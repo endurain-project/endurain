@@ -351,7 +351,7 @@ A change to the tile server publishes `server_settings.tile_settings_changed` in
 
 ### Followers and activities
 
-These modules publish events and subscribe to none. `activity.created`, `activity.deleted` and the follower events are consumed by the modules above, and the thumbnail module consumes `activity.sport_changed`, which an edit that changes an activity's type publishes; nothing subscribes to `activity.updated`.
+These modules publish events and subscribe to none. `activity.created`, `activity.deleted` and the follower events are consumed by the modules above, the thumbnail module consumes `activity.sport_changed`, which an edit that changes an activity's type publishes, and the calories module consumes `activity.updated` to estimate again after a change of start, active time or type.
 
 ### Realtime hints
 
@@ -431,6 +431,7 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `activities.visibility_edit_requested` | `activities.visibility_edit_requested` | Bulk edit pool | The user edits again | Edit state marked failed |
 | `users.deletion_requested` | `users.deletion_requested` | Account deletion pool | The hourly stalled-deletion sweep | Deletion state marked failed |
 | `activity_calories.settle_created` | `activity.created` | Bus | [Daily calorie sweep](#scheduled-jobs) | Net fills the gap |
+| `activity_calories.settle_updated` | `activity.updated` | Bus | [Daily calorie sweep](#scheduled-jobs) | Net fills the gap |
 | `activity_calories.settle_body_profile_changed` | `users.body_profile_changed` | Bus | [Daily calorie sweep](#scheduled-jobs) | Net fills the gap |
 | `activity_calories.settle_weight_changed` | `health_weight.changed` | Bus | [Daily calorie sweep](#scheduled-jobs) | Net fills the gap |
 | `training_threshold_detection.settle_created` | `activity.created` | Bus | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |

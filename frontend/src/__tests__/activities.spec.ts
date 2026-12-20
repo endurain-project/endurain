@@ -5,6 +5,7 @@ import type { ActivityDto, ActivityLapDto, ActivitySamplesDto } from '@/features
 import { apiFetch } from '@/services/http'
 import { queryKeys } from '@/services/queryKeys'
 import {
+  createManualActivity,
   deleteActivity,
   editActivity,
   fetchActivity,
@@ -145,9 +146,10 @@ describe('mapActivitySummary', () => {
 
   it('is the base the full mapper builds on', () => {
     const dto: ActivityDto = { ...activityDto, private_notes: 'secret' }
-    const { privateNotes, ...rest } = mapActivity(dto)
+    const { privateNotes, sourceKinds, ...rest } = mapActivity(dto)
 
     expect(privateNotes).toBe('secret')
+    expect(sourceKinds).toEqual([])
     expect(rest).toEqual(mapActivitySummary(dto))
     expect(mapActivity(activityDto).privateNotes).toBeNull()
   })
@@ -1101,5 +1103,86 @@ describe('refetchActivityFileFromGarmin', () => {
 
     await expect(refetchActivityFileFromGarmin(ACTIVITY_ID)).rejects.toThrow(/failed/)
     expect(apiFetch).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('createManualActivity', () => {
+  const input = {
+    name: 'Pool swim',
+    activityType: 'lap_swimming',
+    startTime: '2026-06-01T07:30:00+01:00',
+    timezone: 'Europe/Lisbon',
+    durationSeconds: 2700,
+    distance: 1500,
+    elevationGain: null,
+    calories: null,
+    workoutRpe: null,
+    workoutFeeling: null,
+    description: '',
+    privateNotes: '   ',
+    visibility: null,
+    gearIds: null,
+  } as const
+
+  it('posts the entry as an idempotent request, leaving out what was left empty', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      ...activityDto,
+      sources: [{ kind: 'manual', channel: 'manual', received_at: '2026-06-01T08:00:00Z' }],
+    })
+
+    const created = await createManualActivity(input)
+
+    expect(apiFetch).toHaveBeenCalledWith('/activities', {
+      method: 'POST',
+      idempotent: true,
+      body: JSON.stringify({
+        name: 'Pool swim',
+        activity_type: 'lap_swimming',
+        start_time: '2026-06-01T07:30:00+01:00',
+        timezone: 'Europe/Lisbon',
+        duration_seconds: 2700,
+        distance: 1500,
+      }),
+    })
+    expect(created.id).toBe(ACTIVITY_ID)
+    expect(created.sourceKinds).toEqual(['manual'])
+  })
+
+  it('sends every value the athlete entered, `[]` for no gear included', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce(activityDto)
+
+    await createManualActivity({
+      ...input,
+      elevationGain: 12,
+      calories: 400,
+      workoutRpe: 60,
+      workoutFeeling: 0,
+      description: 'Easy',
+      privateNotes: 'Sore shoulder',
+      visibility: 'private',
+      gearIds: [],
+    })
+
+    const [, init] = vi.mocked(apiFetch).mock.calls[0] as [string, { body: string }]
+    expect(JSON.parse(init.body)).toEqual({
+      name: 'Pool swim',
+      activity_type: 'lap_swimming',
+      start_time: '2026-06-01T07:30:00+01:00',
+      timezone: 'Europe/Lisbon',
+      duration_seconds: 2700,
+      distance: 1500,
+      elevation_gain: 12,
+      calories: 400,
+      workout_rpe: 60,
+      workout_feeling: 0,
+      description: 'Easy',
+      private_notes: 'Sore shoulder',
+      visibility: 'private',
+      gear_ids: [],
+    })
+  })
+
+  it('maps no sources to an empty list', async () => {
+    expect(mapActivity(activityDto).sourceKinds).toEqual([])
   })
 })

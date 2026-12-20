@@ -1,5 +1,9 @@
 {
   "addActivity": "Pievienot aktivitāti",
+  "addActivityMenu": {
+    "upload": "Augšupielādēt failu",
+    "manual": "Manuāla ievade"
+  },
   "upload": {
     "uploading": "Notiek augšupielāde…",
     "success": "Aktivitāte veiksmīgi augšupielādēta",

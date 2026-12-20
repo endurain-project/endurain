@@ -5,14 +5,12 @@ from collections.abc import Collection, Sequence
 
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.service as activity_social_service
 import modules.users.users.integration_service as users_integration
 import modules.users.users_profile.contracts as users_profile_contracts
-
-#: How many of the latest likers an activity's summary names.
-_RECENT_LIKERS = 3
 
 
 def lock_like_activity_id(like_id: uuid.UUID, db: Session) -> uuid.UUID | None:
@@ -118,7 +116,11 @@ def social_for_activities(
         if activity.user_id is not None
         and activity_social_service.may_list_likers(activity.user_id, requester_user_id, db)
     }
-    liker_ids = activity_social_crud.recent_likers_for_activities(listable, _RECENT_LIKERS, db) if listable else {}
+    liker_ids = (
+        activity_social_crud.recent_likers_for_activities(listable, activity_constants.MAX_RECENT_LIKERS, db)
+        if listable
+        else {}
+    )
     profiles = users_integration.list_public_profiles({user_id for ids in liker_ids.values() for user_id in ids}, db)
     return {
         activity.id: activity_schema.ActivitySocialSummary(

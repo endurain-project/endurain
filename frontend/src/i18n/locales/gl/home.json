@@ -1,5 +1,9 @@
 {
   "addActivity": "Engadir actividade",
+  "addActivityMenu": {
+    "upload": "Subir ficheiro",
+    "manual": "Entrada manual"
+  },
   "upload": {
     "uploading": "Subindo…",
     "success": "Actividade subida correctamente",

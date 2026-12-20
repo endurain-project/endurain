@@ -28,6 +28,8 @@ import type {
   ActivityLap,
   ActivityLapDto,
   ActivitySetDto,
+  ManualActivityDto,
+  ManualActivityInput,
   ActivityStats,
   ActivitySamplesDto,
   ActivityStreams,
@@ -175,7 +177,11 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
  * @returns The activity domain model.
  */
 export function mapActivity(dto: ActivityDto): Activity {
-  return { ...mapActivitySummary(dto), privateNotes: dto.private_notes ?? null }
+  return {
+    ...mapActivitySummary(dto),
+    privateNotes: dto.private_notes ?? null,
+    sourceKinds: (dto.sources ?? []).map((source) => source.kind),
+  }
 }
 
 /**
@@ -951,13 +957,16 @@ export async function updateUserActivitiesVisibility(
  * Applies a full edit to an activity via `PATCH /activities/{id}`. Empty
  * description / private notes are sent as `null` to clear them; the remaining
  * fields are sent so the partial update (backend `exclude_unset`) applies every
- * editable value.
+ * editable value. The measured fields (distance, start, duration, elevation, calories) go only when
+ * the caller set them, which the server takes only for an activity entered by hand.
  *
  * @param id - Activity identifier.
  * @param input - The edited field values from the form.
  * @param version - The row version the form was loaded at, for `If-Match`.
  * @returns The updated activity domain model.
- * @throws {HttpError} When the update fails, including 412 when the copy is stale.
+ * @throws {HttpError} When the update fails, including 412 when the copy is stale, and 409 when a
+ *   recording measured the activity (`measured-by-recording`) or the new time is the effort of
+ *   another activity (`same-effort-exists`).
  */
 export async function editActivity(
   id: string,
@@ -985,11 +994,52 @@ export async function editActivity(
     hide_workout_sets_steps: input.hideWorkoutSetsSteps,
     hide_gear: input.hideGear,
     hide_calories: input.hideCalories,
+    distance: input.distance,
+    start_time: input.startTime,
+    duration_seconds: input.durationSeconds,
+    elevation_gain: input.elevationGain,
+    calories: input.calories,
   }
   const dto = await apiFetch<ActivityDto>(`/activities/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(body),
     headers: ifMatchHeaders(version),
+  })
+  return mapActivity(dto)
+}
+
+/**
+ * Creates an activity from what the athlete entered by hand via `POST /activities`. Optional values
+ * the athlete left empty are left out of the request, so the server applies its defaults (the
+ * athlete's privacy defaults, the default gear of the sport, estimated calories). The request
+ * carries an `Idempotency-Key`, so the replay after a token refresh cannot create it twice.
+ *
+ * @param input - The entered values.
+ * @returns The created activity domain model.
+ * @throws {HttpError} When the request fails, including 409 `same-effort-exists` (naming the
+ *   overlapping activity in {@link HttpError.activityId}) and 422 for a refused value.
+ */
+export async function createManualActivity(input: ManualActivityInput): Promise<Activity> {
+  const body: ManualActivityDto = {
+    name: input.name,
+    activity_type: input.activityType,
+    start_time: input.startTime,
+    timezone: input.timezone,
+    duration_seconds: input.durationSeconds,
+    distance: input.distance,
+    elevation_gain: input.elevationGain ?? undefined,
+    calories: input.calories ?? undefined,
+    workout_rpe: input.workoutRpe ?? undefined,
+    workout_feeling: input.workoutFeeling ?? undefined,
+    description: input.description.trim() ? input.description : undefined,
+    private_notes: input.privateNotes.trim() ? input.privateNotes : undefined,
+    visibility: input.visibility ?? undefined,
+    gear_ids: input.gearIds ?? undefined,
+  }
+  const dto = await apiFetch<ActivityDto>('/activities', {
+    method: 'POST',
+    body: JSON.stringify(body),
+    idempotent: true,
   })
   return mapActivity(dto)
 }

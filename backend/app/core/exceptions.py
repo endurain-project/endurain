@@ -389,6 +389,43 @@ class GearTypeInUseError(ConflictError):
     default_detail = "Activities or default gear holding this gear would no longer fit the new gear type"
 
 
+class SameEffortExistsError(ConflictError):
+    """A manual entry is of the same effort as an activity the owner already has, so it is refused, not attached.
+
+    Renders as ``409``. Clients branch on the ``same-effort-exists`` problem type and read the ``activity_id`` member
+    to point the user at the activity that already records the effort.
+
+    Attributes:
+        activity_id: The id of the owner's activity the entry overlaps.
+    """
+
+    code = "same-effort-exists"
+    default_detail = "An activity of this effort already exists"
+
+    def __init__(self, detail: str | None = None, *, activity_id: uuid.UUID) -> None:
+        """Initialise the error with the activity that holds the effort.
+
+        Args:
+            detail: Message returned to the client.
+            activity_id: The id of the owner's activity the entry overlaps.
+        """
+        super().__init__(detail)
+        self.activity_id = activity_id
+        self.extensions = {"activity_id": str(activity_id)}
+
+
+class RecordedActivityError(ConflictError):
+    """An edit of what an activity measured is refused because a recording of the activity owns it.
+
+    Renders as ``409``. Only an activity the athlete entered by hand, and no recording has replaced, takes its
+    distance, time, elevation or calories from an edit. Clients branch on the ``measured-by-recording`` problem type to
+    tell the user those values come from the recording.
+    """
+
+    code = "measured-by-recording"
+    default_detail = "The distance, time, elevation and calories of an activity come from its recording"
+
+
 class JobAlreadyRunningError(ConflictError):
     """A start route refused a second run of work that is still running.
 

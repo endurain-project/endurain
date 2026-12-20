@@ -242,6 +242,7 @@ _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
 _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
     ("activities/activity/router.py", "delete_activity"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "create_activity_with_uploaded_file"): _PERSONAL,
+    ("activities/activity_ingestion/router.py", "create_manual_activity"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "refresh_activities"): _ROUTINE,
     ("activities/activity_social/router.py", "create_activity_like"): _CONTENT,
     ("activities/activity_social/router.py", "post_activity_comment"): _CONTENT,

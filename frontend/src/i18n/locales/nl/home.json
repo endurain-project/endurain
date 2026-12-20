@@ -1,5 +1,9 @@
 {
   "addActivity": "Activiteit toevoegen",
+  "addActivityMenu": {
+    "upload": "Bestand uploaden",
+    "manual": "Handmatige invoer"
+  },
   "upload": {
     "uploading": "Uploaden…",
     "success": "Activiteit succesvol geüpload",

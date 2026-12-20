@@ -39,7 +39,21 @@ export interface paths {
          */
         get: operations["list_own_activities"];
         put?: never;
-        post?: never;
+        /**
+         * Create Manual Activity
+         * @description Add an activity entered by hand, with no recording.
+         *
+         *     The server derives the end time, the average speed and the pace from the start, the duration and the distance, and
+         *     gives the activity the owner's privacy defaults and default gear unless the request names them. Calories left out
+         *     are estimated from the sport; calories given are kept as entered.
+         *
+         *     An entry that overlaps an activity the owner already has in a compatible sport is refused with `409`, and the
+         *     problem's `activity_id` names that activity. A recording of the same effort that arrives later, a FIT, TCX or GPX
+         *     upload or the Garmin sync, replaces the entry's numbers and keeps its name and description.
+         *
+         *     Send an `Idempotency-Key` to make a retry safe. Requires the `activities:write` scope.
+         */
+        post: operations["create_manual_activity"];
         delete?: never;
         options?: never;
         head?: never;
@@ -347,6 +361,12 @@ export interface paths {
          *     ``If-Match`` with the ETag from the read is required: a request without it is
          *     refused with 428, and a stale tag with 412 rather than silently overwriting
          *     whoever saved in between. The answer carries the activity's likes and comment summary, as the read does.
+         *
+         *     ``distance``, ``start_time``, ``duration_seconds``, ``elevation_gain`` and ``calories`` are accepted only while the
+         *     activity is a manual entry; otherwise the edit is refused with 409 ``measured-by-recording``, or with 409 when the
+         *     activity is a leg of a multisport activity. A new ``start_time``, ``duration_seconds`` or ``activity_type`` that
+         *     makes a manual entry the effort of another of the athlete's activities is refused with 409 ``same-effort-exists``,
+         *     which names that activity.
          */
         patch: operations["edit_activity"];
         trace?: never;
@@ -5432,11 +5452,38 @@ export interface components {
          *         hide_laps: Hide laps from others.
          *         hide_workout_sets_steps: Hide workout sets and steps.
          *         hide_gear: Hide gear from others.
+         *         distance: Total distance in meters; ``0`` for an activity with none. Only an activity entered by hand takes it.
+         *         start_time: When the activity started, with an offset. Only an activity entered by hand takes it.
+         *         duration_seconds: How long the activity lasted, in seconds; at most one week. The server derives the end time
+         *             from it. Only an activity entered by hand takes it.
+         *         elevation_gain: Total elevation gain in meters. Only an activity entered by hand takes it.
+         *         calories: Energy burned in kilocalories; the activity then keeps them instead of an estimate. Only an
+         *             activity entered by hand takes it.
          */
         ActivityEdit: {
             activity_type?: components["schemas"]["ActivityType"] | null;
+            /**
+             * Calories
+             * @description Energy burned in kilocalories
+             */
+            calories?: number | null;
             /** Description */
             description?: string | null;
+            /**
+             * Distance
+             * @description Total distance in meters; 0 for an activity with none
+             */
+            distance?: number | null;
+            /**
+             * Duration Seconds
+             * @description How long the activity lasted, in seconds; at most one week
+             */
+            duration_seconds?: number | null;
+            /**
+             * Elevation Gain
+             * @description Total elevation gain in meters
+             */
+            elevation_gain?: number | null;
             /**
              * Gear Ids
              * @description The gear the activity was done with, at most one of each gear type its type may use; replaces its gear, and an empty list removes it
@@ -5474,6 +5521,8 @@ export interface components {
             name?: string | null;
             /** Private Notes */
             private_notes?: string | null;
+            /** Start Time */
+            start_time?: string | null;
             visibility?: components["schemas"]["ActivityVisibility"] | null;
         };
         /**
@@ -6457,7 +6506,7 @@ export interface components {
              * Channel
              * @description How the source reached the activity; null when it is not known
              */
-            channel?: ("upload" | "bulk_import" | "strava_sync" | "garmin_sync") | null;
+            channel?: ("upload" | "bulk_import" | "strava_sync" | "garmin_sync" | "manual") | null;
             /**
              * External Id
              * @description The provider's activity id, for a Garmin or Strava source
@@ -6468,7 +6517,7 @@ export interface components {
              * @description What the source is: an imported file, a Garmin or Strava activity, or unknown
              * @enum {string}
              */
-            kind: "file" | "garmin" | "strava" | "unknown";
+            kind: "file" | "garmin" | "strava" | "unknown" | "manual";
             /**
              * Received At
              * Format: date-time
@@ -6977,7 +7026,7 @@ export interface components {
          *     method of their sum.
          *
          *     Attributes:
-         *         RECORDED: The file or the provider the activity came from.
+         *         RECORDED: The file, the provider or the athlete the activity came from.
          *         POWER: Estimated from the average power and the active time.
          *         HEART_RATE: Estimated from the average heart rate and the owner's weight, age and sex.
          *         MET: Estimated from the activity type's metabolic equivalent, the owner's weight and the active time.
@@ -11704,6 +11753,291 @@ export interface components {
              * @description Mail server authentication username
              */
             username: string | null;
+        };
+        /**
+         * ManualActivityCreate
+         * @description An activity the athlete enters by hand, with no recording.
+         *
+         *     The server derives the end time, the average speed and the pace from the start, the duration and the distance, and
+         *     takes the privacy flags from the owner's defaults. Unknown and server-owned fields are rejected.
+         *
+         *     Attributes:
+         *         name: Activity name.
+         *         activity_type: The sport type; not multisport, which is its legs.
+         *         start_time: When the activity started, with an offset.
+         *         timezone: The IANA timezone the athlete was in, in which clients show the start time.
+         *         duration_seconds: How long the activity lasted, in seconds; at most one week.
+         *         distance: Total distance in meters; ``0`` for an activity with none.
+         *         elevation_gain: Total elevation gain in meters.
+         *         calories: Energy burned in kilocalories; estimated from the sport when omitted.
+         *         workout_rpe: Rate of perceived exertion, from 10 to 100.
+         *         workout_feeling: Subjective feeling, from 0 to 100.
+         *         description: Public activity description.
+         *         private_notes: Private notes, visible to the owner only.
+         *         visibility: Who may see the activity; the owner's default when omitted.
+         *         gear_ids: The gear the activity was done with; the owner's default gear for the sport when omitted.
+         */
+        ManualActivityCreate: {
+            activity_type: components["schemas"]["ActivityType"];
+            /**
+             * Calories
+             * @description Energy burned in kilocalories; estimated from the sport when omitted
+             */
+            calories?: number | null;
+            /** Description */
+            description?: string | null;
+            /**
+             * Distance
+             * @description Total distance in meters; 0 for an activity with none
+             * @default 0
+             */
+            distance: number;
+            /**
+             * Duration Seconds
+             * @description How long the activity lasted, in seconds; at most one week
+             */
+            duration_seconds: number;
+            /**
+             * Elevation Gain
+             * @description Total elevation gain in meters
+             */
+            elevation_gain?: number | null;
+            /** Gear Ids */
+            gear_ids?: string[] | null;
+            /** Name */
+            name: string;
+            /** Private Notes */
+            private_notes?: string | null;
+            /**
+             * Start Time
+             * Format: date-time
+             */
+            start_time: string;
+            /** Timezone */
+            timezone: string;
+            visibility?: components["schemas"]["ActivityVisibility"] | null;
+            /**
+             * Workout Feeling
+             * @description Subjective feeling score from 0 to 100
+             */
+            workout_feeling?: number | null;
+            /**
+             * Workout Rpe
+             * @description Rate of perceived exertion score from 10 to 100
+             */
+            workout_rpe?: number | null;
+        };
+        /**
+         * ManualActivityRead
+         * @description The activity a manual entry created, as the create answers it.
+         *
+         *     The same as :class:`~modules.activities.activity.schema.ActivityRead`, with the bounds a new manual activity
+         *     has: its one ``manual`` source, no photo and no Garmin gear. They bound the response the replay of an
+         *     ``Idempotency-Key`` stores.
+         *
+         *     Attributes:
+         *         media: Always empty: a new activity has no photo.
+         *         sources: The activity's one manual source.
+         *         garminconnect_gear_ids: Always empty: a manual entry has no Garmin gear.
+         */
+        ManualActivityRead: {
+            activity_type: components["schemas"]["ActivityType"];
+            /**
+             * Average Cad
+             * @description Average cadence in revolutions per minute (steps per minute on foot)
+             */
+            average_cad?: number | null;
+            /**
+             * Average Hr
+             * @description Average heart rate in beats per minute
+             */
+            average_hr?: number | null;
+            /**
+             * Average Power
+             * @description Average power output in watts
+             */
+            average_power?: number | null;
+            /**
+             * Average Speed
+             * @description Average speed in meters per second
+             */
+            average_speed?: number | null;
+            /**
+             * Calories
+             * @description Energy burned in kilocalories
+             */
+            calories?: number | null;
+            /** @description Where calories came from: recorded by the file or provider, or estimated from power, heart rate or the activity type's metabolic equivalent (met); null without calories */
+            calories_method?: components["schemas"]["CaloriesMethod"] | null;
+            /** City */
+            city?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Created At */
+            readonly created_at?: string | null;
+            /** Description */
+            description?: string | null;
+            /**
+             * Distance
+             * @description Total distance in meters
+             */
+            distance: number;
+            /**
+             * Elevation Gain
+             * @description Total elevation gain in meters
+             */
+            elevation_gain?: number | null;
+            /**
+             * Elevation Loss
+             * @description Total elevation loss in meters
+             */
+            elevation_loss?: number | null;
+            /** End Time */
+            end_time?: string | null;
+            /** Garminconnect Activity Id */
+            garminconnect_activity_id?: number | null;
+            /**
+             * Garminconnect Gear Ids
+             * @description Always empty: a manual entry has no Garmin gear
+             */
+            garminconnect_gear_ids?: string[];
+            /**
+             * Gear Ids
+             * @description The gear the activity was done with, at most one of each gear type, in id order
+             */
+            gear_ids?: string[];
+            /** Hide Cadence */
+            hide_cadence?: boolean | null;
+            /** Hide Calories */
+            hide_calories?: boolean | null;
+            /** Hide Elevation */
+            hide_elevation?: boolean | null;
+            /** Hide Gear */
+            hide_gear?: boolean | null;
+            /** Hide Hr */
+            hide_hr?: boolean | null;
+            /** Hide Laps */
+            hide_laps?: boolean | null;
+            /** Hide Location */
+            hide_location?: boolean | null;
+            /** Hide Map */
+            hide_map?: boolean | null;
+            /** Hide Pace */
+            hide_pace?: boolean | null;
+            /** Hide Power */
+            hide_power?: boolean | null;
+            /** Hide Speed */
+            hide_speed?: boolean | null;
+            /** Hide Start Time */
+            hide_start_time?: boolean | null;
+            /** Hide Workout Sets Steps */
+            hide_workout_sets_steps?: boolean | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /**
+             * Is Hidden
+             * @default false
+             */
+            is_hidden: boolean;
+            /** Map Thumbnail Url */
+            map_thumbnail_url?: string | null;
+            /**
+             * Max Cad
+             * @description Maximum cadence in revolutions per minute (steps per minute on foot)
+             */
+            max_cad?: number | null;
+            /**
+             * Max Hr
+             * @description Maximum heart rate in beats per minute
+             */
+            max_hr?: number | null;
+            /**
+             * Max Power
+             * @description Maximum power output in watts
+             */
+            max_power?: number | null;
+            /**
+             * Max Speed
+             * @description Maximum speed in meters per second
+             */
+            max_speed?: number | null;
+            /**
+             * Media
+             * @description Always empty: a new activity has no photo
+             */
+            media?: components["schemas"]["ActivityMediaEmbedded"][];
+            /** Name */
+            name: string;
+            /**
+             * Normalized Power
+             * @description Normalized power in watts
+             */
+            normalized_power?: number | null;
+            /**
+             * Pace
+             * @description Average pace in seconds per meter
+             */
+            pace?: number | null;
+            /** Parent Activity Id */
+            parent_activity_id?: string | null;
+            /** Private Notes */
+            private_notes?: string | null;
+            /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list, the activity read and detail and an edit for a signed-in viewer, null elsewhere */
+            social?: components["schemas"]["ActivitySocialSummary"] | null;
+            /**
+             * Sources
+             * @description The activity's one manual source
+             */
+            sources?: components["schemas"]["ActivitySourceRead"][];
+            /** Start Time */
+            start_time?: string | null;
+            /** Strava Activity Id */
+            strava_activity_id?: number | null;
+            /** Strava Gear Id */
+            strava_gear_id?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            /**
+             * Total Cycles
+             * @description Number of cycles recorded, such as pedal strokes or strides
+             */
+            total_cycles?: number | null;
+            /**
+             * Total Elapsed Time
+             * @description Total elapsed wall-clock time in seconds
+             */
+            total_elapsed_time?: number | null;
+            /**
+             * Total Timer Time
+             * @description Active timer time in seconds
+             */
+            total_timer_time?: number | null;
+            /** Town */
+            town?: string | null;
+            /** Tracker Manufacturer */
+            tracker_manufacturer?: string | null;
+            /** Tracker Model */
+            tracker_model?: string | null;
+            /** Updated At */
+            readonly updated_at?: string | null;
+            /** User Id */
+            user_id?: string | null;
+            /** Version */
+            readonly version?: number | null;
+            visibility?: components["schemas"]["ActivityVisibility"] | null;
+            /**
+             * Workout Feeling
+             * @description Subjective feeling score from 0 to 100
+             */
+            workout_feeling?: number | null;
+            /**
+             * Workout Rpe
+             * @description Rate of perceived exertion score from 10 to 100
+             */
+            workout_rpe?: number | null;
         };
         /**
          * MediaType
@@ -16468,6 +16802,130 @@ export interface operations {
                 };
             };
             /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    create_manual_activity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client-generated key, a quoted string of 1 to 255 printable ASCII characters (`"8e03978e"`). A repeat of the same request with the same key is answered with the first outcome instead of being done twice; the same key with another request is refused. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualActivityCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    /** @description Path of the new resource. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualActivityRead"];
+                };
+            };
+            /** @description The request is refused. A malformed `Idempotency-Key` is refused with this status. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The owner already has an activity of this effort; the problem names it in `activity_id`. A request whose `Idempotency-Key` is still being served is answered with this status and `Retry-After`. */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request does not match the schema. An `Idempotency-Key` already used for a different request is refused with this status. */
             422: {
                 headers: {
                     [name: string]: unknown;

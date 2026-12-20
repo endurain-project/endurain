@@ -22,18 +22,59 @@ from fastapi import (
 )
 
 import core.dependencies as core_dependencies
+import core.etag as core_etag
 import core.file_uploads as core_file_uploads
 import core.idempotency as core_idempotency
 import core.location as core_location
 import core.middleware_body_limit as core_middleware_body_limit
 import core.rate_limit as core_rate_limit
+import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.bulk_import_service as activity_ingestion_bulk_import_service
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
+import modules.activities.activity_ingestion.manual_entry_service as activity_ingestion_manual_entry_service
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.activities.activity_ingestion.service as activity_ingestion_service
 import modules.auth.dependencies as auth_dependencies
 
 router = APIRouter()
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=activity_ingestion_schema.ManualActivityRead,
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": "The owner already has an activity of this effort; the problem names it in `activity_id`."
+        }
+    },
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"]), core_idempotency.Idempotent],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.WRITE)
+def create_manual_activity(
+    request: Request,
+    activity: activity_ingestion_schema.ManualActivityCreate,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    response: Response,
+) -> activity_schema.ActivityRead:
+    """Add an activity entered by hand, with no recording.
+
+    The server derives the end time, the average speed and the pace from the start, the duration and the distance, and
+    gives the activity the owner's privacy defaults and default gear unless the request names them. Calories left out
+    are estimated from the sport; calories given are kept as entered.
+
+    An entry that overlaps an activity the owner already has in a compatible sport is refused with `409`, and the
+    problem's `activity_id` names that activity. A recording of the same effort that arrives later, a FIT, TCX or GPX
+    upload or the Garmin sync, replaces the entry's numbers and keeps its name and description.
+
+    Send an `Idempotency-Key` to make a retry safe. Requires the `activities:write` scope.
+    """
+    created = activity_ingestion_manual_entry_service.create_manual_activity(token_user_id, activity, db)
+    core_location.set_location(response, request, "read_activity", activity_id=created.id)
+    if created.version is not None:
+        core_etag.set_etag(response, created.version)
+    return created
 
 
 @router.post(
