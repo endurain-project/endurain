@@ -35,13 +35,13 @@ class ThresholdTimeline:
     Resolving reads no database, so a series of dates and sports costs one load.
 
     Attributes:
-        recorded: Every threshold value the athlete recorded, entered or detected.
+        recorded: Every threshold value the athlete has, entered or detected, the detected ones stored or not yet.
         birthdate: The athlete's date of birth, or ``None`` when unknown.
         resting_nights: The loaded nights that have a resting heart rate as ``(date, bpm)`` pairs, sorted by date.
             Only these are counted, so a date resolves as ``effective_threshold`` does only within the loaded range.
     """
 
-    recorded: tuple[training_thresholds_schema.TrainingThresholdRead, ...]
+    recorded: tuple[training_thresholds_schema.TrainingThresholdRead | DetectedThreshold, ...]
     birthdate: date | None
     resting_nights: tuple[tuple[date, float], ...]
 
@@ -131,7 +131,9 @@ class ThresholdTimeline:
         if not candidates:
             return None
 
-        def rank(row: training_thresholds_schema.TrainingThresholdRead) -> tuple[bool, bool, int, int]:
+        def rank(
+            row: training_thresholds_schema.TrainingThresholdRead | DetectedThreshold,
+        ) -> tuple[bool, bool, int, int]:
             in_force = row.effective_from <= on_date
             day = row.effective_from.toordinal()
             return (not in_force, row.sport is None, -day if in_force else 0, day)
@@ -189,3 +191,8 @@ class DetectedThreshold:
     value: int
     effective_from: date
     activity_id: uuid.UUID
+
+    @property
+    def source(self) -> training_thresholds_constants.ThresholdSource:
+        """The source of every detected value."""
+        return training_thresholds_constants.ThresholdSource.DETECTED

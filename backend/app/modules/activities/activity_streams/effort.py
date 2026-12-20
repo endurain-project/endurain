@@ -1,8 +1,8 @@
 """Training-effort maths for activity streams.
 
 Pure computation over parsed samples: no session, no ORM, no other module. It reduces the samples of an activity to
-what a training load needs of them, whatever the athlete's thresholds are: the time held at each heart rate and the
-moving speed adjusted for the grade.
+what a training load needs of them, whatever the athlete's thresholds are: the time held at each heart rate, the moving
+speed adjusted for the grade and, on foot, the adjusted meters covered at each heart rate.
 """
 
 import datetime
@@ -49,6 +49,28 @@ def minetti_ratio(grade: np.ndarray | float) -> np.ndarray | float:
     return _minetti_cost(grade) / _minetti_cost(0.0)
 
 
+def _held_bpm(
+    samples: activity_streams_contracts.ParsedSamples,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
+    """Return which samples hold a heart rate, at which whole bpm and for how long.
+
+    Args:
+        samples: The activity's samples.
+
+    Returns:
+        The index of each such sample, its heart rate rounded to a whole bpm and the seconds it holds; ``None`` when no
+        heart-rate time is held.
+    """
+    if samples.heart_rate is None:
+        return None
+    index, heart_rates, held = activities_computation.held_samples(
+        samples.offsets_ms, samples.heart_rate, zero_counts=False
+    )
+    if not held.size or float(held.sum()) == 0.0:
+        return None
+    return index, np.rint(heart_rates).astype(int), held
+
+
 def heart_rate_histogram(samples: activity_streams_contracts.ParsedSamples) -> tuple[int, list[float]] | None:
     """Return the seconds an activity held each whole heart rate.
 
@@ -60,12 +82,10 @@ def heart_rate_histogram(samples: activity_streams_contracts.ParsedSamples) -> t
     Returns:
         The lowest bpm and the seconds held at it and at each bpm above it; ``None`` when no heart-rate time is held.
     """
-    if samples.heart_rate is None:
+    held_bpm = _held_bpm(samples)
+    if held_bpm is None:
         return None
-    heart_rates, held = activities_computation.held_values(samples.offsets_ms, samples.heart_rate, zero_counts=False)
-    if not held.size or float(held.sum()) == 0.0:
-        return None
-    bpm = np.rint(heart_rates).astype(int)
+    _, bpm, held = held_bpm
     lowest = int(bpm.min())
     return lowest, np.bincount(bpm - lowest, weights=held).tolist()
 
@@ -160,6 +180,34 @@ def graded_speed(samples: activity_streams_contracts.ParsedSamples) -> float | N
     return float((graded[kept] * weights).sum() / total)
 
 
+def paced_heart_rates(samples: activity_streams_contracts.ParsedSamples) -> tuple[list[float], list[float]] | None:
+    """Return the grade-adjusted meters an activity covered at each whole heart rate, and the seconds they took.
+
+    Only the samples with both a heart rate and a speed at or above the moving speed minimum count, each for the time
+    it holds its heart rate in :func:`heart_rate_histogram`.
+
+    Args:
+        samples: The activity's samples.
+
+    Returns:
+        The meters and the seconds at each bpm of :func:`heart_rate_histogram`, 0 at a bpm never held moving; ``None``
+        when no moving time has a heart rate.
+    """
+    held_bpm = _held_bpm(samples)
+    graded = _graded_speeds(samples)
+    if held_bpm is None or samples.speed is None or graded is None:
+        return None
+    index, bpm, held = held_bpm
+    moving = _channel(samples.speed)[index] >= activities_computation.MOVING_SPEED_MINIMUM
+    seconds = np.where(moving, held, 0.0)
+    if float(seconds.sum()) == 0.0:
+        return None
+    meters = np.where(moving, graded[index] * held, 0.0)
+    # Counted over every held sample, the stopped ones included, so both stay aligned with the histogram.
+    place = bpm - bpm.min()
+    return np.bincount(place, weights=meters).tolist(), np.bincount(place, weights=seconds).tolist()
+
+
 def _usable_heart_rate(
     samples: activity_streams_contracts.ParsedSamples, on_foot: bool
 ) -> activity_streams_contracts.ParsedSamples | None:
@@ -199,13 +247,17 @@ def effort_of(
     Returns:
         The effort; its fields are ``None`` for what the samples do not hold, all of them when they hold neither
         enough usable heart rate nor a moving speed. A heart rate the cleaning refused leaves no histogram and marks
-        the effort ``hr_rejected``; one without any reading does not.
+        the effort ``hr_rejected``; one without any reading does not. The meters and moving seconds at each heart rate
+        are counted on foot only, where a speed adjusted for the grade tells the effort.
     """
     cleaned = _usable_heart_rate(samples, on_foot)
     histogram = None if cleaned is None else heart_rate_histogram(cleaned)
+    paced = paced_heart_rates(cleaned) if on_foot and cleaned is not None else None
     return activity_streams_contracts.TrainingEffort(
         hr_min_bpm=None if histogram is None else histogram[0],
         hr_seconds=None if histogram is None else tuple(histogram[1]),
         graded_speed=graded_speed(samples),
+        hr_graded_meters=None if paced is None else tuple(paced[0]),
+        hr_moving_seconds=None if paced is None else tuple(paced[1]),
         hr_rejected=cleaned is None,
     )

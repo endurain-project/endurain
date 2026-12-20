@@ -2,9 +2,12 @@
 
 The data migration the ``migrations`` table tracks as row 25, walked in bounded passes (:mod:`migrations.walk`), with
 the API open: an activity whose effort is not stored yet shows its training load computed from its summary alone,
-without the detail of its samples (the heart-rate histogram and the grade-adjusted speed), until the walk fills it. The
-effort is what training load reads of an activity's samples, stored when the activity is created or its analysis is
-applied; the activities stored before the training load existed have none.
+without the detail of its samples (the heart-rate histogram, the grade-adjusted speed and the grade-adjusted meters at
+each heart rate), until the walk fills it. The effort is what training load reads of an activity's samples, stored when
+the activity is created or its analysis is applied; the activities stored before the training load existed have none.
+The data migration that detects the training thresholds of the stored activities
+(:mod:`migrations.threshold_detection`) reads the efforts, so it waits for this walk, which requests it when it ends;
+the detection that runs as activities are stored and every day does not wait.
 
 The walk visits the activities that have samples in id order, one at a time, each in its own transaction, so a pass
 checks its time budget after each. A visited activity is still listed, so the walk keeps the last activity it visited
@@ -33,6 +36,7 @@ import core.scheduler as core_scheduler
 import migrations.crud as migrations_crud
 import migrations.events as migrations_events
 import migrations.outages as migrations_outages
+import migrations.threshold_detection as migrations_threshold_detection
 import migrations.walk as migrations_walk
 import modules.training.training_load.migration_service as training_load_migration
 
@@ -114,8 +118,8 @@ def run_batch(
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 
     Returns:
-        True when activities may be left and the caller must run it again; False when none are, and the migration is
-        executed.
+        True when activities may be left and the caller must run it again; False when none are, the migration is
+        executed and the threshold detection is requested.
 
     Raises:
         Exception: A dependency out of reach or busy (:func:`migrations.outages.is_retried`); the activity it hit is
@@ -159,6 +163,7 @@ def run_batch(
             "Training effort computation finished with activities whose effort could not be computed",
             extra=core_logger.context(failed=summary["failed"], migration=MIGRATION_ID, console=True),
         )
+    migrations_threshold_detection.request_threshold_detection()
     return False
 
 

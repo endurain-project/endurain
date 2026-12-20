@@ -58,6 +58,25 @@ class TestUpsertEffort:
 
         assert crud.get_efforts([activity.id], db) == {activity.id: speed_only}
 
+    def test_stores_the_meters_and_seconds_at_each_heart_rate(self, db, user):
+        activity = make_activity(db, user.id)
+        paced = dataclasses.replace(_EFFORT, hr_graded_meters=(22.5, 60.25), hr_moving_seconds=(9.0, 20.5))
+
+        crud.upsert_effort(activity.id, user.id, paced, db)
+
+        row = db.get(models.TrainingActivityEffort, activity.id)
+        assert row is not None
+        assert (row.hr_graded_meters, row.hr_moving_seconds) == ([22.5, 60.25], [9.0, 20.5])
+        assert crud.get_efforts([activity.id], db) == {activity.id: paced}
+
+    def test_replacing_an_effort_clears_the_meters_and_seconds_the_new_one_lacks(self, db, user):
+        activity = make_activity(db, user.id)
+        make_effort(db, activity, hr_graded_meters=(10800.0,), hr_moving_seconds=(3600.0,))
+
+        crud.upsert_effort(activity.id, user.id, _EFFORT, db)
+
+        assert crud.get_efforts([activity.id], db) == {activity.id: _EFFORT}
+
     def test_stores_a_rejected_heart_rate(self, db, user):
         activity = make_activity(db, user.id)
         rejected = activity_streams_contracts.TrainingEffort(
@@ -90,6 +109,25 @@ class TestGetEfforts:
         assert crud.get_efforts([], db) == {}
 
 
+class TestGetCurrentEfforts:
+    def test_an_effort_of_an_older_version_is_absent_and_one_of_a_later_version_is_not(self, db, user):
+        activity_ids = {}
+        for version in (constants.EFFORT_VERSION - 1, constants.EFFORT_VERSION, constants.EFFORT_VERSION + 1):
+            activity = make_activity(db, user.id)
+            crud.upsert_effort(activity.id, user.id, _EFFORT, db)
+            db.get(models.TrainingActivityEffort, activity.id).effort_version = version
+            activity_ids[version] = activity.id
+        db.flush()
+
+        assert crud.get_current_efforts(activity_ids.values(), db) == {
+            activity_ids[constants.EFFORT_VERSION]: _EFFORT,
+            activity_ids[constants.EFFORT_VERSION + 1]: _EFFORT,
+        }
+
+    def test_no_ids_read_nothing(self, db):
+        assert crud.get_current_efforts([], db) == {}
+
+
 class TestDeleteEffort:
     def test_deletes_the_effort(self, db, user):
         activity = make_activity(db, user.id)
@@ -119,6 +157,17 @@ class TestListCurrentEffortIds:
         db.flush()
 
         assert crud.list_current_effort_ids({**stamps, missing.id: _stamp(db, current)}, db) == {current.id}
+
+    def test_an_effort_of_version_2_which_has_no_meters_at_each_heart_rate_is_not_current(self, db, user):
+        activity = make_activity(db, user.id)
+        make_samples(db, activity, [0, 1000], heart_rate=[120.0, 120.0])
+        make_effort(db, activity)
+        row = db.get(models.TrainingActivityEffort, activity.id)
+        assert row is not None
+        row.effort_version = 2
+        db.flush()
+
+        assert crud.list_current_effort_ids({activity.id: _stamp(db, activity)}, db) == set()
 
     def test_an_effort_whose_samples_were_replaced_since_is_not_current(self, db, user):
         activity = make_activity(db, user.id)

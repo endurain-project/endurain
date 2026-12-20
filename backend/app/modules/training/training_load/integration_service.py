@@ -1,12 +1,14 @@
-"""The operations other modules may call on the training load settings.
+"""The operations other modules may call on the training load settings and the training efforts.
 
 The writes stage; the caller owns the unit of work and commits.
 """
 
 import uuid
+from collections.abc import Collection
 
 from sqlalchemy.orm import Session
 
+import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_load.crud as training_load_crud
 import modules.training.training_load.schema as training_load_schema
@@ -25,6 +27,23 @@ def create_settings(user_id: uuid.UUID, db: Session) -> training_load_schema.Tra
         The staged settings.
     """
     return training_load_crud.create_settings(user_id, db)
+
+
+def get_current_efforts(
+    activity_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, activity_streams_contracts.TrainingEffort]:
+    """Return the efforts of several activities at the current version, for the training threshold detection.
+
+    Performs no access check: which activities the caller may read is decided before this is reached.
+
+    Args:
+        activity_ids: The activities to read, already scoped to the caller.
+        db: Database session.
+
+    Returns:
+        The efforts by activity; an activity whose effort is missing or of an older version is absent.
+    """
+    return training_load_crud.get_current_efforts(activity_ids, db)
 
 
 def _export_settings(user_id: uuid.UUID, db: Session) -> list[training_load_schema.TrainingLoadSettingsRead]:

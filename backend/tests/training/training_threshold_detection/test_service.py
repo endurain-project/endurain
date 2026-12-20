@@ -5,18 +5,20 @@ from datetime import UTC, date, datetime, timedelta
 from unittest import mock
 
 import pytest
-from sqlalchemy import delete, text
+from sqlalchemy import delete, text, update
 from sqlalchemy.exc import OperationalError
 
 import core.database as core_database
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
+import modules.training.training_load.constants as training_load_constants
+import modules.training.training_load.models as training_load_models
 import modules.training.training_threshold_detection.service as detection_service
 import modules.training.training_thresholds.constants as training_thresholds_constants
 import modules.training.training_thresholds.crud as training_thresholds_crud
 import modules.training.training_thresholds.integration_service as training_thresholds_integration
 from tests._factories.activities import make_activity_at, make_samples
-from tests._factories.training import make_threshold
+from tests._factories.training import make_effort, make_threshold
 from tests._factories.users import make_user
 
 _METRIC = training_thresholds_constants.ThresholdMetric
@@ -268,6 +270,73 @@ class TestSettleUser:
 
             with pytest.raises(OperationalError):
                 detection_service.settle_user(user_id, waiter)
+
+
+def _paced_run(db, user_id: uuid.UUID, day: date, speed: float, *, activity_type=activity_constants.ActivityType.RUN):
+    """Stage an activity on a day with no samples, and its effort: 125 s at each of 130 to 165 bpm.
+
+    Its speed is ``speed`` at 160 bpm, and 0.02 m/s more at each bpm above the one before.
+    """
+    activity = make_activity_at(
+        db, user_id, datetime(day.year, day.month, day.day, 8, tzinfo=UTC), activity_type=activity_type.stored
+    )
+    held = (125.0,) * 36
+    meters = tuple((speed + 0.02 * (bpm - 160)) * 125.0 for bpm in range(130, 166))
+    make_effort(db, activity, hr_min_bpm=130, hr_seconds=held, hr_graded_meters=meters, hr_moving_seconds=held)
+    return activity
+
+
+def _age_effort(db, activity_id: uuid.UUID) -> None:
+    """Set the stored effort of an activity back to the version before the current one."""
+    effort = training_load_models.TrainingActivityEffort
+    db.execute(
+        update(effort)
+        .where(effort.activity_id == activity_id)
+        .values(effort_version=training_load_constants.EFFORT_VERSION - 1)
+    )
+
+
+def _paces(db, user_id: uuid.UUID) -> list[tuple[int, date, uuid.UUID | None]]:
+    return sorted(
+        (
+            (row.value, row.effective_from, row.activity_id)
+            for row in training_thresholds_crud.list_thresholds(user_id, db)
+            if row.metric == _METRIC.THRESHOLD_PACE and row.source == _DETECTED
+        ),
+        key=lambda pace: pace[1],
+    )
+
+
+class TestTheDeducedPace:
+    def test_the_stored_efforts_give_a_pace_that_follows_the_runs(self, db, user):
+        make_threshold(db, user.id, metric="threshold_hr", sport="run", value=160, effective_from=date(2024, 1, 1))
+        fast = _paced_run(db, user.id, date(2025, 1, 10), 4.0)
+        slow = _paced_run(db, user.id, date(2025, 6, 10), 3.2)
+        _paced_run(db, user.id, date(2025, 11, 10), 5.0, activity_type=activity_constants.ActivityType.TRAIL_RUN)
+
+        assert detection_service.settle_user(user.id, db) == 2
+
+        assert _paces(db, user.id) == [(250, date(2025, 1, 10), fast.id), (313, date(2025, 6, 10), slow.id)]
+        assert detection_service.settle_user(user.id, db) == 0
+
+    def test_is_read_at_the_threshold_heart_rate_the_same_settle_detects(self, db, user):
+        _run(db, user.id, date(2025, 1, 1), 160.0)
+        _run(db, user.id, date(2025, 1, 8), 160.0)
+        run = _paced_run(db, user.id, date(2025, 1, 10), 4.0)
+
+        detection_service.settle_user(user.id, db)
+
+        assert _paces(db, user.id) == [(250, date(2025, 1, 10), run.id)]
+
+    def test_an_effort_of_an_older_version_does_not_count_until_it_is_computed_again(self, db, user):
+        make_threshold(db, user.id, metric="threshold_hr", sport="run", value=160, effective_from=date(2024, 1, 1))
+        current = _paced_run(db, user.id, date(2025, 1, 10), 4.0)
+        older = _paced_run(db, user.id, date(2025, 6, 10), 3.2)
+        _age_effort(db, older.id)
+
+        detection_service.settle_user(user.id, db)
+
+        assert _paces(db, user.id) == [(250, date(2025, 1, 10), current.id)]
 
 
 class TestSweep:

@@ -14,18 +14,23 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.training.training_threshold_detection.constants as detection_constants
+import modules.training.training_threshold_detection.pace_deduction as pace_deduction
 import modules.training.training_thresholds.constants as training_thresholds_constants
 import modules.training.training_thresholds.contracts as training_thresholds_contracts
 import modules.training.training_thresholds.integration_service as training_thresholds_integration
 import modules.training.training_thresholds.schema as training_thresholds_schema
 
 _METRIC = training_thresholds_constants.ThresholdMetric
+_SPORT = training_thresholds_constants.TrainingSport
 
 #: A metric with the sport it is detected for, ``None`` for all sports.
 type _Scope = tuple[training_thresholds_constants.ThresholdMetric, training_thresholds_constants.TrainingSport | None]
 
 #: The metrics whose values are confirmed by another activity, ranked by heart-rate source and aged.
 _HEART_RATE_METRICS = frozenset({_METRIC.MAX_HR, _METRIC.THRESHOLD_HR})
+
+#: The scope deduced from the values of another one, the running threshold heart rate.
+_DEDUCED_SCOPE: _Scope = (_METRIC.THRESHOLD_PACE, _SPORT.RUN)
 
 
 @dataclass(frozen=True)
@@ -38,12 +43,14 @@ class _Measure:
         activity_id: The activity.
         external: Whether its file names an external heart-rate sensor throughout; any other source, or an unknown one,
             ranks below it.
+        deducible: Whether its type is one the threshold pace is deduced from.
     """
 
     value: int
     day: date
     activity_id: uuid.UUID
     external: bool
+    deducible: bool
 
 
 @dataclass(frozen=True)
@@ -92,11 +99,14 @@ def _ftp(peaks: activity_streams_contracts.ActivityPeaks) -> float | None:
     return _highest(peaks.normalized_power_60m, _share_of(peaks.power_20m))
 
 
+def _pace_of(speed: float | None) -> float | None:
+    """Return the pace of a speed in seconds per kilometre, ``None`` unless the speed is positive."""
+    return None if speed is None or speed <= 0 else 1000 / speed
+
+
 def _threshold_pace(peaks: activity_streams_contracts.ActivityPeaks) -> float | None:
-    """Return the pace of the best 45 minutes in seconds per kilometre, ``None`` unless the speed is positive."""
-    if peaks.speed_45m is None or peaks.speed_45m <= 0:
-        return None
-    return 1000 / peaks.speed_45m
+    """Return the pace of the best 45 minutes in seconds per kilometre, ``None`` without one."""
+    return _pace_of(peaks.speed_45m)
 
 
 _RULES: dict[training_thresholds_constants.ThresholdMetric, _Rule] = {
@@ -107,21 +117,18 @@ _RULES: dict[training_thresholds_constants.ThresholdMetric, _Rule] = {
 }
 
 
-def _value_of(
-    metric: training_thresholds_constants.ThresholdMetric, peaks: activity_streams_contracts.ActivityPeaks
-) -> int | None:
-    """Return the value an activity's peaks give for a metric, rounded half up, or ``None`` for none.
+def _value_of(metric: training_thresholds_constants.ThresholdMetric, candidate: float | None) -> int | None:
+    """Return the value a candidate gives for a metric, rounded half up, or ``None`` for none.
 
     A value outside the metric's bounds is a bad reading, not a threshold, so it gives none.
 
     Args:
         metric: The metric.
-        peaks: The activity's peaks.
+        candidate: The unrounded value, ``None`` for none.
 
     Returns:
-        The rounded value, or ``None`` when the peaks give none or an out-of-bounds one.
+        The rounded value, or ``None`` without a candidate or for an out-of-bounds one.
     """
-    candidate = _RULES[metric].candidate(peaks)
     if candidate is None:
         return None
     value = math.floor(candidate + 0.5)
@@ -155,16 +162,19 @@ def _measures_by_day(
             continue
         sport = activity_constants.SPORT_BY_ACTIVITY_TYPE.get(ref.activity_type.stored)
         external = ref.heart_rate_source is activity_constants.HeartRateSource.EXTERNAL
+        deducible = ref.activity_type in detection_constants.PACE_DEDUCTION_TYPES
         for metric, sports in detection_constants.DETECTED_SPORTS.items():
             if ref.activity_type in detection_constants.UNDETECTED_TYPES_BY_METRIC.get(metric, ()):
                 continue
-            value = _value_of(metric, activity_peaks)
+            value = _value_of(metric, _RULES[metric].candidate(activity_peaks))
             if value is None:
                 continue
             for scope_sport in sports:
                 if scope_sport is None or scope_sport == sport:
                     days = measures.setdefault((metric, scope_sport), {})
-                    days.setdefault(ref.local_date, []).append(_Measure(value, ref.local_date, ref.id, external))
+                    days.setdefault(ref.local_date, []).append(
+                        _Measure(value, ref.local_date, ref.id, external, deducible)
+                    )
     return measures
 
 
@@ -255,7 +265,7 @@ def _heart_rate_of_day(
 def _effort_of_day(
     metric: training_thresholds_constants.ThresholdMetric, measures: Sequence[_Measure], in_force: _InForce | None
 ) -> _Measure | None:
-    """Return the power or pace a day sets: its best one, when it is strictly better than the value in force.
+    """Return the power or the best 45 minutes a day sets: its best, when strictly better than the value in force.
 
     Args:
         metric: The metric.
@@ -270,6 +280,39 @@ def _effort_of_day(
         return best
     held = in_force.detected.value if in_force.detected is not None else in_force.entered
     return best if held is None or _RULES[metric].better(best.value, held) else None
+
+
+def _pace_of_day(
+    measures: Sequence[_Measure], deduced: pace_deduction.DeducedSpeed | None, in_force: _InForce | None
+) -> _Measure | None:
+    """Return the threshold pace a day sets: the faster of the deduced one and the best 45 minutes on road or track.
+
+    Without a deduced one within bounds, it is the best 45 minutes of any type, when faster than the value in force. On
+    a day without a run to name, the deduced one sets nothing, and the best 45 minutes must still be faster than it.
+
+    Args:
+        measures: The best 45 minutes of each activity of the day.
+        deduced: The speed deduced on the day, ``None`` without enough data.
+        in_force: The value in force, ``None`` for none.
+
+    Returns:
+        The measure, or ``None`` when the day sets none.
+    """
+    value = None if deduced is None else _value_of(_METRIC.THRESHOLD_PACE, _pace_of(deduced.speed))
+    if deduced is None or value is None:
+        return _effort_of_day(_METRIC.THRESHOLD_PACE, measures, in_force)
+    run = deduced.run
+    chosen = _best(_METRIC.THRESHOLD_PACE, (measure for measure in measures if measure.deducible))
+    if chosen is None or chosen.value >= value:
+        chosen = None if run is None else _Measure(value, run.day, run.activity_id, run.external, deducible=True)
+    if chosen is None or in_force is None:
+        return chosen
+    if in_force.entered is not None and chosen.value >= in_force.entered:
+        return None
+    held = in_force.detected
+    if held is not None and abs(chosen.value - held.value) < detection_constants.PACE_MIN_CHANGE:
+        return None
+    return chosen
 
 
 def _entered_by_day(
@@ -290,9 +333,111 @@ def _entered_by_day(
     return {row.effective_from: row.value for row in entered if row.metric == metric and row.sport == sport}
 
 
+def _replay(
+    scope: _Scope,
+    measures_by_day: Mapping[date, Sequence[_Measure]],
+    entered: Sequence[training_thresholds_schema.TrainingThresholdRead],
+    today: date,
+    *,
+    max_hr_estimate: Callable[[date], int] | None = None,
+    deduced_speeds: Mapping[date, pace_deduction.DeducedSpeed] | None = None,
+) -> list[training_thresholds_contracts.DetectedThreshold]:
+    """Return the detected values of one scope, replaying its days oldest to newest.
+
+    Args:
+        scope: The metric and sport.
+        measures_by_day: The measures of each day in the scope.
+        entered: The values the athlete entered, of every scope.
+        today: The user's local date today.
+        max_hr_estimate: The age estimate of the max heart rate on a day, ``None`` without a birthdate.
+        deduced_speeds: For the threshold pace, the speeds deduced by day.
+
+    Returns:
+        The values, by date.
+    """
+    metric, sport = scope
+    deduced_speeds = deduced_speeds or {}
+    own_entered = _entered_by_day(entered, metric, sport)
+    shared_entered = _entered_by_day(entered, metric, None) if sport is not None else {}
+    detected: list[training_thresholds_contracts.DetectedThreshold] = []
+    own: _InForce | None = None
+    shared: _InForce | None = None
+    earlier: set[tuple[int, bool]] = set()
+    for day in sorted(measures_by_day.keys() | deduced_speeds.keys() | own_entered.keys() | shared_entered.keys()):
+        if day > today:
+            break
+        if day in own_entered:
+            own = _InForce(own_entered[day])
+        if day in shared_entered:
+            shared = _InForce(shared_entered[day])
+        measures = measures_by_day.get(day, [])
+        if metric in _HEART_RATE_METRICS:
+            measures = _best_of_each_rank(metric, measures)
+        if day not in own_entered:
+            in_force = own if own is not None else shared
+            if metric in _HEART_RATE_METRICS:
+                estimate: int | None = None
+                if metric is _METRIC.MAX_HR and max_hr_estimate is not None:
+                    estimate = max_hr_estimate(day)
+                chosen = _heart_rate_of_day(measures, earlier, in_force, estimate)
+            elif metric is _METRIC.THRESHOLD_PACE:
+                chosen = _pace_of_day(measures, deduced_speeds.get(day), in_force)
+            else:
+                chosen = _effort_of_day(metric, measures, in_force)
+            if chosen is not None:
+                detected.append(
+                    training_thresholds_contracts.DetectedThreshold(
+                        metric=metric,
+                        sport=sport,
+                        value=chosen.value,
+                        effective_from=day,
+                        activity_id=chosen.activity_id,
+                    )
+                )
+                own = _InForce(in_force.entered if in_force is not None else None, chosen)
+        earlier.update((measure.value, measure.external) for measure in measures)
+    return detected
+
+
+def _deduce_speeds(
+    runs: Sequence[pace_deduction.PacedRun],
+    measured_days: Collection[date],
+    entered: Sequence[training_thresholds_schema.TrainingThresholdRead],
+    detected_threshold_hr: Sequence[training_thresholds_contracts.DetectedThreshold],
+    today: date,
+) -> dict[date, pace_deduction.DeducedSpeed]:
+    """Return the speeds at the running threshold heart rate, on the days that have a run or a best 45 minutes.
+
+    Args:
+        runs: The runs it is deduced from, by day, then activity id.
+        measured_days: The days with a best 45 minutes.
+        entered: The values the athlete entered, of every scope.
+        detected_threshold_hr: The running threshold heart rates detected, of every day.
+        today: The user's local date today.
+
+    Returns:
+        The speeds by day; a day without enough data is absent.
+    """
+    recorded: list[
+        training_thresholds_schema.TrainingThresholdRead | training_thresholds_contracts.DetectedThreshold
+    ] = [row for row in entered if row.metric is _METRIC.THRESHOLD_HR]
+    recorded.extend(detected_threshold_hr)
+    timeline = training_thresholds_contracts.ThresholdTimeline(
+        recorded=tuple(recorded), birthdate=None, resting_nights=()
+    )
+
+    def threshold_hr_on(day: date) -> float | None:
+        resolved = timeline.resolve(_METRIC.THRESHOLD_HR, _SPORT.RUN, day)
+        return None if resolved is None else resolved.value
+
+    days = {day for day in {run.day for run in runs} | set(measured_days) if day <= today}
+    return pace_deduction.deduce_speeds(runs, days, threshold_hr_on)
+
+
 def detect(
     day_refs: Sequence[activity_contracts.ActivityDayRef],
     peaks: Mapping[uuid.UUID, activity_streams_contracts.ActivityPeaks],
+    efforts: Mapping[uuid.UUID, activity_streams_contracts.TrainingEffort],
     entered: Sequence[training_thresholds_schema.TrainingThresholdRead],
     today: date,
     *,
@@ -305,7 +450,16 @@ def detect(
     for the scope is theirs, so no activity that day gives one, and a day gives at most one value. The days after today
     are ignored.
 
-    A power or a pace sets a value when it is strictly better than the one in force, so it never gets worse by itself.
+    A power sets a value when it is strictly better than the one in force, so it never gets worse by itself.
+
+    The running threshold pace is deduced from the heart rate, so it follows the athlete's fitness and can come down: it
+    is the pace of the road and track runs of the last ``PACE_WINDOW_DAYS`` days at the running threshold heart rate in
+    force on the day, entered or detected. The best 45 minutes of a road or track run that day take its place when they
+    are faster, whether or not the run has a heart rate; a day without a run to deduce from records only those. Either
+    is recorded when it is at least ``PACE_MIN_CHANGE`` from the detected value in force. While the runs of those days
+    do not have enough data, are not faster at a higher heart rate or give a pace out of bounds, a day gives its best 45
+    minutes instead, on any run but a trail one, when they are strictly faster than the value in force. No pace sets a
+    value that is not faster than the last one the athlete entered.
 
     A heart rate counts only when an activity of an earlier day, of a source at least as high, gave a value close to it:
     an external sensor ranks above every other source. Of each day, only the best heart rate of each rank counts, to set
@@ -318,7 +472,9 @@ def detect(
 
     Args:
         day_refs: The user's stand-alone activities and legs, in any order.
-        peaks: The peaks of the activities, by activity id; an activity without peaks gives nothing.
+        peaks: The peaks of the activities, by activity id; an activity without peaks gives no value of its own.
+        efforts: The efforts of the road and track runs at the current version, by activity id; the pace is not deduced
+            from a run without one.
         entered: The values the athlete entered.
         today: The user's local date today.
         max_hr_estimate: The age estimate of the max heart rate on a day, ``None`` without a birthdate.
@@ -326,45 +482,24 @@ def detect(
     Returns:
         The values, by metric, then sport, then date.
     """
-    detected: list[training_thresholds_contracts.DetectedThreshold] = []
     measures_by_scope = _measures_by_day(day_refs, peaks)
-    for scope in sorted(measures_by_scope, key=lambda scope: (scope[0].value, scope[1].value if scope[1] else "")):
-        metric, sport = scope
-        measures_by_day = measures_by_scope[scope]
-        own_entered = _entered_by_day(entered, metric, sport)
-        shared_entered = _entered_by_day(entered, metric, None) if sport is not None else {}
-        own: _InForce | None = None
-        shared: _InForce | None = None
-        earlier: set[tuple[int, bool]] = set()
-        for day in sorted(measures_by_day.keys() | own_entered.keys() | shared_entered.keys()):
-            if day > today:
-                break
-            if day in own_entered:
-                own = _InForce(own_entered[day])
-            if day in shared_entered:
-                shared = _InForce(shared_entered[day])
-            measures = measures_by_day.get(day, [])
-            if metric in _HEART_RATE_METRICS:
-                measures = _best_of_each_rank(metric, measures)
-            if day not in own_entered:
-                in_force = own if own is not None else shared
-                if metric in _HEART_RATE_METRICS:
-                    estimate: int | None = None
-                    if metric is _METRIC.MAX_HR and max_hr_estimate is not None:
-                        estimate = max_hr_estimate(day)
-                    chosen = _heart_rate_of_day(measures, earlier, in_force, estimate)
-                else:
-                    chosen = _effort_of_day(metric, measures, in_force)
-                if chosen is not None:
-                    detected.append(
-                        training_thresholds_contracts.DetectedThreshold(
-                            metric=metric,
-                            sport=sport,
-                            value=chosen.value,
-                            effective_from=day,
-                            activity_id=chosen.activity_id,
-                        )
-                    )
-                    own = _InForce(in_force.entered if in_force is not None else None, chosen)
-            earlier.update((measure.value, measure.external) for measure in measures)
-    return detected
+    paces_by_day = measures_by_scope.pop(_DEDUCED_SCOPE, {})
+    detected = {
+        scope: _replay(scope, measures_by_day, entered, today, max_hr_estimate=max_hr_estimate)
+        for scope, measures_by_day in measures_by_scope.items()
+    }
+    # After the other scopes: it is read at the threshold heart rates they detect, later ones included, as a day before
+    # every value takes the earliest one.
+    deduced_speeds = _deduce_speeds(
+        pace_deduction.paced_runs(day_refs, efforts),
+        paces_by_day.keys(),
+        entered,
+        detected.get((_METRIC.THRESHOLD_HR, _SPORT.RUN), []),
+        today,
+    )
+    detected[_DEDUCED_SCOPE] = _replay(_DEDUCED_SCOPE, paces_by_day, entered, today, deduced_speeds=deduced_speeds)
+    return [
+        row
+        for scope in sorted(detected, key=lambda scope: (scope[0].value, scope[1].value if scope[1] else ""))
+        for row in detected[scope]
+    ]

@@ -118,9 +118,9 @@ class ActivityPeaksRequestedPayload(VersionedPayload):
     SCHEMA_VERSION: ClassVar[int] = 1
 
 
-# Published at every API start, every hour and when the merge, the peaks walk or the heart-rate sources walk ends, while
-# the detected training thresholds of the activities stored before v0.23 are not settled and no walk they read is
-# pending, to queue one pass of the detection for a worker.
+# Published at every API start, every hour and when the merge, the peaks walk, the efforts walk or the heart-rate
+# sources walk ends, while the detected training thresholds of the activities stored before v0.23 are not settled and no
+# walk they read is pending, to queue one pass of the detection for a worker.
 THRESHOLD_DETECTION_REQUESTED = "migrations.threshold_detection_requested"
 
 
