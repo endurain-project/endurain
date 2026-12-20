@@ -35,22 +35,29 @@ def push_notification(user_id: uuid.UUID, notification: notifications_schema.Not
 def create_garmin_token_expired_notification(
     user_id: uuid.UUID,
     db: Session,
+    *,
+    method: str | None,
 ) -> tuple[notifications_schema.NotificationRead, str]:
     """Stage the notification that a Garmin Connect account was unlinked.
 
     Args:
         user_id: The user whose account was unlinked.
         db: Database session.
+        method: How the account was linked, ``"password"`` or ``"personal_api_key"``; ``None`` when not known.
 
     Returns:
         The staged notification and the websocket message type the caller should
         push once it has committed.
+
+    Raises:
+        ValidationError: If ``method`` is not a link method.
     """
+    options = notifications_schema.GarminTokenExpiredNotificationOptions.model_validate({"method": method})
     notification = notifications_crud.create_notification(
         notifications_schema.NotificationCreate(
             user_id=user_id,
             type=notifications_constants.NotificationType.GARMIN_TOKEN_EXPIRED,
-            options={},
+            options=options.model_dump(),
         ),
         db,
     )
@@ -109,6 +116,58 @@ def create_strava_data_deleted_notification(
         db,
     )
     return notification, notifications_constants.STRAVA_DATA_DELETED_WS_MESSAGE
+
+
+def create_provider_sync_finished_notification(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    provider: str,
+    data: str,
+    start_date: date,
+    end_date: date,
+    outcome: str,
+    error_code: str | None,
+) -> tuple[notifications_schema.NotificationRead, str]:
+    """Stage the notification that a date-range sync of a provider ended.
+
+    Args:
+        user_id: The user whose sync ended.
+        db: Database session.
+        provider: The provider that was synced, as its activity refresh job names it
+            (``"garminconnect"`` or ``"strava"``).
+        data: What the sync pulled, ``"activities"`` or ``"health"``.
+        start_date: First day of the range the user asked for.
+        end_date: Last day of that range, inclusive.
+        outcome: ``"succeeded"`` or ``"failed"``.
+        error_code: Why the sync failed, when it records a reason.
+
+    Returns:
+        The staged notification and the websocket message type the caller should
+        push once it has committed.
+
+    Raises:
+        ValidationError: If ``provider``, ``data`` or ``outcome`` is not one of its values.
+    """
+    options = notifications_schema.ProviderSyncFinishedNotificationOptions.model_validate(
+        {
+            "provider": provider,
+            "data": data,
+            "start_date": start_date,
+            "end_date": end_date,
+            "outcome": outcome,
+            "error_code": error_code,
+        }
+    )
+    notification = notifications_crud.create_notification(
+        notifications_schema.NotificationCreate(
+            user_id=user_id,
+            type=notifications_constants.NotificationType.PROVIDER_SYNC_FINISHED,
+            options=options.model_dump(mode="json"),
+        ),
+        db,
+    )
+    return notification, notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE
 
 
 def delete_interaction_notifications_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> None:

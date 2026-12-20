@@ -452,6 +452,16 @@ class TestInBatches:
         assert len(queued_events(committed_sessions)) == events_before, "the same job runs the next batch"
         assert len(staged_keys(storage)) == 1
 
+    def test_a_batch_stops_at_the_shared_pass_deadline(self, me, committed_sessions, monkeypatch):
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
+        job_id = self._accept(me, {f"{name}.gpx": _ride(day) for day, name in enumerate("ab", 1)})
+
+        with pytest.raises(ContinueJob):
+            _handler()(queued_events(committed_sessions)[0])
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.files_done) == ("pending", 0)
+
     def test_the_batches_import_each_file_once_in_order_and_the_last_one_finishes(
         self, me, committed_sessions, storage, monkeypatch
     ):

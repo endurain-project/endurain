@@ -9,9 +9,10 @@ from pydantic import ConfigDict, model_validator
 
 import modules.garmin.constants as garmin_constants
 
-# Published once per accepted gear, health or activity file sync when durable jobs are enabled; a durable
-# subscriber runs it on a worker. Durable-delivery only: without durable jobs the sync runs on
-# the module's in-process pool, so no best-effort bus subscriber exists for it.
+# Published once per accepted gear, health or activity file sync when durable jobs are enabled, and again for a
+# health range sync each time it is queued after a rate limit cleared; a durable subscriber runs it on a worker.
+# Durable-delivery only: without durable jobs the sync runs on the module's in-process pool, so no best-effort bus
+# subscriber exists for it.
 GARMIN_SYNC_REQUESTED = "garmin.sync_requested"
 
 
@@ -22,8 +23,9 @@ class SyncRequestedPayload(VersionedPayload):
         user_id: The user whose Garmin Connect account to sync.
         job_id: The job the sync records its state against.
         kind: What to pull.
-        start_date: First day of the range; set only for a health sync.
-        end_date: Last day of the range; set only for a health sync.
+        start_date: First day of the range; set only for a health sync or a recent health pull. A health range
+            sync's passes read the range from its sync state, and restore that state from this range when it expired.
+        end_date: Last day of the range; set like ``start_date``.
         activity_id: The activity whose original file to fetch again; set only for an activity file sync.
     """
 
@@ -46,9 +48,12 @@ class SyncRequestedPayload(VersionedPayload):
             The validated payload.
 
         Raises:
-            ValueError: When a health sync carries no start or end date, or an activity file sync no activity.
+            ValueError: When a health sync or a recent health pull carries no start or end date, or an activity file
+                sync no activity.
         """
-        if self.kind == garmin_constants.SyncKind.HEALTH and (self.start_date is None or self.end_date is None):
+        if self.kind in {garmin_constants.SyncKind.HEALTH, garmin_constants.SyncKind.HEALTH_RECENT} and (
+            self.start_date is None or self.end_date is None
+        ):
             raise ValueError("A health sync needs start_date and end_date")
         if self.kind == garmin_constants.SyncKind.ACTIVITY_FILE and self.activity_id is None:
             raise ValueError("An activity file sync needs activity_id")

@@ -28,13 +28,3 @@ export function daysAgoRange(days: number): DateRange {
   start.setDate(start.getDate() - (days - 1))
   return { startDate: toIsoDate(start), endDate: todayIsoDate() }
 }
-
-/**
- * Counts the days in an inclusive date window, both ends included.
- *
- * @param range - The `{ startDate, endDate }` window as `YYYY-MM-DD` strings.
- * @returns The number of calendar days in the window.
- */
-export function rangeDayCount(range: DateRange): number {
-  return (Date.parse(range.endDate) - Date.parse(range.startDate)) / 86_400_000 + 1
-}

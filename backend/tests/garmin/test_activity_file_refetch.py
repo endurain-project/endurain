@@ -47,7 +47,7 @@ def _synced_run(account, user, rate_limits, committed_sessions) -> uuid.UUID:
     """Sync one Garmin Connect run, which keeps its original file, and return the activity."""
     account.add_activity(_RUN_ID, start=_START)
     garmin_activity_service.get_user_garminconnect_activities_by_dates(
-        user.id, _START - timedelta(days=1), _START + timedelta(days=1), rate_limits
+        user.id, _START - timedelta(days=1), _START + timedelta(days=1), rate_limits, lambda: None
     )
     with committed_sessions() as db:
         return db.scalars(select(activity_models.Activity.id).where(activity_models.Activity.user_id == user.id)).one()
@@ -152,7 +152,7 @@ class TestTheRoute:
         archive = garmin_factories.zip_of({TRIATHLON.name: TRIATHLON.read_bytes()})
         account.add_multisport_activity(_TRIATHLON_ID, archive, [], start=datetime(2026, 1, 15, 12, tzinfo=UTC))
         garmin_activity_service.get_user_garminconnect_activities_by_dates(
-            linked.id, _START - timedelta(days=1), _START + timedelta(days=1), rate_limits
+            linked.id, _START - timedelta(days=1), _START + timedelta(days=1), rate_limits, lambda: None
         )
         with committed_sessions() as db:
             leg = db.scalars(

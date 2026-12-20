@@ -18,11 +18,14 @@ The SSO hand-off through `ALLOWED_REDIRECT_URIS` is a first-party protocol for E
 
 ## Garmin Connect
 
-Garmin Connect sync imports activities, gear and health data (body composition, daily steps and sleep). Endurain uses the [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) module.
+Garmin Connect sync imports activities, gear and health data (body composition, daily steps and sleep). You can connect in two ways:
 
-### Connecting
+- **Username and password.** Endurain uses the [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) module to sign in. It supports everything below.
+- **Personal API key.** You create a key in your Garmin Connect account and give it to Endurain, which calls Garmin's official Personal API with it through its own client. It imports activities and health data, but not gear.
 
-Open **Settings → Integrations → Garmin Connect → Connect** and sign in with your Garmin Connect email or username and password. Tick the China option if your account is on connect.garmin.cn.
+### Connecting with a username and password
+
+Open **Settings → Integrations → Garmin Connect → Connect**, confirm with your Endurain password (and MFA code, if enabled) or a fresh identity-provider sign-in, and sign in with your Garmin Connect email or username and password. Tick the China option if your account is on connect.garmin.cn.
 
 ```mermaid
 sequenceDiagram
@@ -42,26 +45,44 @@ sequenceDiagram
     E-->>You: Connected
 ```
 
-- Endurain signs in through Garmin's unofficial login, because Garmin offers no public sign-in for this. Your password is relayed to Garmin once, for that sign-in, and is **never stored**. Endurain keeps the authentication tokens Garmin returns, encrypted, similar to the Strava integration. The login is sent from the browser to the server as plain text inside the request, so use HTTPS. Because it carries your Garmin password and MFA code, linking is limited to 10 attempts per minute, for the link request and for the MFA code alike.
-- The login runs in the background, and the page follows its progress. Only one attempt per user can run at a time. A second one is refused until the first finishes.
-- A failed attempt says why: wrong credentials, wrong MFA code, too many requests (wait a while) or an internal error.
+- Endurain signs in through Garmin's unofficial login. Your password is relayed to Garmin once, for that sign-in, and is **never stored**. Endurain keeps the authentication tokens Garmin returns, encrypted, similar to the Strava integration. The login is sent from the browser to the server as plain text inside the request, so use HTTPS. Because it carries your Garmin password and MFA code, linking is limited to 10 attempts per minute, counted separately for the link request, the MFA code and the personal API key link.
+- The login runs in the background, and the page follows its progress. Only one attempt per user can run at a time, with either method. A second one is refused until the first finishes.
+- A failed attempt says why: wrong credentials, wrong MFA code, a key Garmin refused, too many requests (wait a while) or an internal error.
 - If Garmin later rejects the stored tokens, Endurain unlinks the account, sends you a [notification](notifications.md) and you connect again. Your imported data is kept.
+
+### Linking with a personal API key
+
+Garmin lets you create a personal API key for your own account. Endurain stores the key, encrypted, and exchanges it with Garmin when it syncs. Your Garmin password is not involved, and the key is never shown again.
+
+1. Open `https://connect.garmin.com/app/settings/personalApiToken` while signed in to Garmin Connect.
+2. Choose **Create Key**, accept the terms and choose when the key expires: 30, 90 or 180 days, or one year.
+3. Create the key and copy it. Garmin shows it once.
+4. In Endurain open **Settings → Integrations → Garmin Connect → Connect**, choose the personal API key method, confirm with your Endurain password (and MFA code, if enabled) or a fresh identity-provider sign-in, paste the key and tick the China option if your account is on connect.garmin.cn.
+
+The link runs in the background like the other method, with the same limit of one attempt at a time, but has no MFA step. A key Garmin refuses fails the attempt as an invalid key.
+
+- **Expiry.** A key stops working when it expires or when you delete it in Garmin Connect. Endurain notices at the next sync, unlinks the account, sends you a [notification](notifications.md) and you connect again with a new key. Garmin emails you about a week before a key expires. Your imported data is kept.
+- **No gear.** Garmin's Personal API has no gear, so an account linked with a key has no **Retrieve gear** and its gear sync setting stays off. To retrieve gear, connect with a username and password instead.
+- **Less sleep detail.** Garmin's Personal API sends a night's times, durations, heart rate, SpO2, respiration, stress and scores, but not its sleep stages, HRV status, resting heart rate or skin temperature, so those stay empty for nights synced with a key.
+- **Passwords still work.** Linking with a key is an alternative, not a replacement. You can disconnect and connect again with the other method at any time.
 
 ### What syncs and when
 
 | What | Automatically | On request |
 | ---- | ------------- | ---------- |
 | Activities | On startup and every hour, the last 24 hours | **Retrieve activities**, for the last N days or a date range |
-| Health data | On startup and every 4 hours, the last day | **Retrieve health data**, for a range of at most 31 days |
-| Gear | Never | **Retrieve gear** |
+| Health data | On startup and every 4 hours, the last day | **Retrieve health data**, for the last N days or a date range |
+| Gear | Never | **Retrieve gear** (username and password only) |
 
 The buttons start a background job and return at once. A sync of a kind that is already pending is refused, and you can start only a few syncs per minute, because each one makes several calls to Garmin. **Retrieve gear** also links the gear to the activities Garmin recorded it on: every gear Garmin lists for an activity, the first of each gear type the activity takes. Health data is imported as it is: Endurain does not calculate [sleep scores](sleep-scoring.md) for sleep that comes from Garmin Connect.
+
+A range has no length limit, but it cannot start before 2000-01-01 or end in the future. Endurain fetches a long range in parts, 30 days of activities or 28 days of health data at a time, so a long history is one retrieval, and you can only have one **Retrieve activities** running at a time. When Garmin limits the account, the retrieval of activities or health data waits and continues by itself where it stopped. If it is limited 12 times in a row without getting further, it stops, and you get a notification that it failed. The cards on **Settings → Integrations** show a retrieval that is open, and you get a [notification](notifications.md) when a retrieval of a range ends, so you can leave the page. A restart of a server without [durable jobs](../getting-started/scaling-and-background-jobs.md) and with one web worker resumes a retrieval of activities, but a retrieval of health data is lost and you start it again.
 
 Duplicates are skipped by Garmin's activity id, so retrieving the same range twice is safe. See [Importing data](importing.md#duplicate-detection).
 
 ### Disconnecting
 
-**Disconnect** asks for your password (and MFA code, if enabled), or a fresh sign-in with your identity provider, then removes the stored tokens and the gear sync setting. Everything already imported is kept.
+**Disconnect** asks for your password (and MFA code, if enabled), or a fresh sign-in with your identity provider, then removes the stored tokens or key and the gear sync setting. Everything already imported is kept.
 
 ## Strava
 
@@ -102,11 +123,11 @@ Open **Settings → Integrations → Strava → Connect**, enter the client ID a
 | Activities | On startup and every hour, the last 24 hours | **Retrieve activities**, for the last N days or a date range |
 | Gear | Never | **Retrieve gear** |
 
-Strava's rate limits are per application. When one is hit, Endurain stops calling Strava with that application (client ID) until it expires, and tells you to try again later. Each user connects with their own application, so only that user's syncs pause. Duplicates are skipped by Strava's activity id. To bring in your whole history, use a [Strava bulk export](importing.md#importing-data-from-a-strava-bulk-export-beta) instead of syncing.
+Strava's rate limits are per application. When one is hit, Endurain stops calling Strava with that application (client ID) until it expires. **Retrieve activities**, **Retrieve gear** and **Disconnect** wait for the limit to clear (the short limit 15 minutes after it is hit, the daily one at midnight UTC) and carry on by themselves, and Endurain tells you when. One that has waited 12 times in a row without getting further fails, and you start it again. Connecting while a limit is active fails, and you try again later. Each user connects with their own application, so only that user's syncs pause. Duplicates are skipped by Strava's activity id. To bring in your whole history, use a [Strava bulk export](importing.md#importing-data-from-a-strava-bulk-export-beta) instead of syncing.
 
 ### Disconnecting
 
-**Disconnect** asks for your password (and MFA code, if enabled), or a fresh sign-in with your identity provider, because it deletes imported data. It then asks Strava to revoke Endurain's access, and goes ahead even if Strava cannot be reached, and **deletes the gear and activities that were synced from Strava**, in line with Strava's [API Agreement](https://www.strava.com/legal/api). It also clears the stored tokens, client ID and secret. Activities from other sources, such as an upload, a [Strava bulk export](importing.md#importing-data-from-a-strava-bulk-export-beta) or Garmin Connect, stay.
+**Disconnect** asks for your password (and MFA code, if enabled), or a fresh sign-in with your identity provider, because it deletes imported data. It then asks Strava to revoke Endurain's access, and goes ahead even if Strava cannot be reached, and **deletes the gear and activities that were synced from Strava**, in line with Strava's [API Agreement](https://www.strava.com/legal/api). It also clears the stored tokens, client ID and secret. Activities from other sources, such as an upload, a [Strava bulk export](importing.md#importing-data-from-a-strava-bulk-export-beta) or Garmin Connect, stay. While Strava's rate limit is active the disconnection waits for it and finishes by itself; Strava shows as connected until then. While a disconnect waits for Strava's rate limit, you can't connect Strava again. Connect once the disconnect has finished.
 
 !!! warning
     Disconnecting Strava cannot be undone. [Export your data](export-import.md) first if you want a copy of what was imported.

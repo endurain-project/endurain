@@ -268,7 +268,8 @@ class IdpTokenService:
             domain error: If the IdP is not found, disabled, or misconfigured, or the encryption key cannot
                 be loaded (``CryptographyError``, which keeps the stored token).
         """
-        if not claims.claim(session_id):
+        owner = claims.claim(session_id)
+        if owner is None:
             logger.debug(
                 "Skipped an IdP refresh another worker is running for session <session>",
                 extra=core_logger.context(session=core_hashing.log_fingerprint(str(session_id))),
@@ -277,7 +278,7 @@ class IdpTokenService:
         try:
             return self._refresh_claimed_session(session_id)
         finally:
-            claims.release(session_id)
+            claims.release(session_id, owner)
 
     def _refresh_claimed_session(self, session_id: uuid.UUID) -> dict[str, Any] | None:
         """Exchange a session's stored refresh token with the IdP for new tokens and store them.

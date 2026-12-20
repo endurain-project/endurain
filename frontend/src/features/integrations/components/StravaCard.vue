@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown } from '@lucide/vue'
 
@@ -7,6 +7,7 @@ import type { DateRange, StravaClientInput } from '@/features/integrations/types
 import type { IdpReauth, StepUpInput } from '@/features/security/types'
 import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
 
+import OpenRangeSyncs from '@/features/integrations/components/OpenRangeSyncs.vue'
 import RetrieveRangeDialog from '@/features/integrations/components/RetrieveRangeDialog.vue'
 import StravaConnectDialog from '@/features/integrations/components/StravaConnectDialog.vue'
 import { Alert } from '@/components/ui/alert'
@@ -28,12 +29,13 @@ import {
   useIdpReauthChallenge,
 } from '@/features/security/composables/useIdpStepUp'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
-import { MAX_ACTIVITIES_RANGE_DAYS } from '@/features/integrations/constants'
 import { useToasts } from '@/composables/useToasts'
-import { formatMediumDate } from '@/utils/datetime'
+import { runningJobId } from '@/services/jobStatus'
+import { formatMediumDate, formatMediumDateTime } from '@/utils/datetime'
 import {
   useRetrievalOutcome,
   useRetrieveStravaActivitiesMutation,
+  useOpenStravaUnlinks,
   useRetrieveStravaGearMutation,
   useUnlinkStravaMutation,
 } from '@/features/integrations/composables/useIntegrations'
@@ -57,6 +59,12 @@ const retrieval = useRetrievalOutcome('Strava')
 const activitiesMutation = useRetrieveStravaActivitiesMutation()
 const gearMutation = useRetrieveStravaGearMutation()
 const unlinkMutation = useUnlinkStravaMutation()
+const openUnlinks = useOpenStravaUnlinks()
+
+/** Whether a disconnect is still running or waiting; the server refuses a connect until it ends. */
+const unlinkOpen = computed(
+  () => unlinkMutation.isPending.value || (openUnlinks.data.value?.length ?? 0) > 0,
+)
 
 const handleIdpChallenge = useIdpReauthChallenge()
 const { requirePassword, requireMfa } = useAdminStepUp()
@@ -116,12 +124,15 @@ async function connectStrava(input: StravaClientInput, stepUp: StepUpInput): Pro
 
 function onRetrieveActivities(range: DateRange): void {
   activitiesMutation.mutate(range, {
-    onSuccess: (job) => {
+    onSuccess: () => {
       isActivitiesOpen.value = false
       toasts.info(t('settings.integrations.strava.retrievingActivities'))
-      void retrieval.follow(job.id)
     },
-    onError: () => toasts.error(t('settings.integrations.strava.retrieveActivitiesError')),
+    onError: (error) => {
+      if (!retrieval.reportAlreadyRunning(error)) {
+        toasts.error(t('settings.integrations.strava.retrieveActivitiesError'))
+      }
+    },
   })
 }
 
@@ -141,12 +152,23 @@ function retrieveGear(): void {
 
 function confirmUnlink(stepUp: StepUpInput): void {
   unlinkMutation.mutate(stepUp, {
-    onSuccess: () => {
+    onSuccess: (waitsUntil) => {
       isUnlinkOpen.value = false
-      toasts.success(t('settings.integrations.strava.unlinkSuccess'))
+      if (waitsUntil === null) {
+        toasts.success(t('settings.integrations.strava.unlinkSuccess'))
+      } else {
+        toasts.info(
+          t('settings.integrations.strava.unlinkRateLimited', {
+            time: formatMediumDateTime(waitsUntil, locale.value),
+          }),
+        )
+      }
     },
     onError: (error) => {
-      if (!reportStepUpError(error)) {
+      if (runningJobId(error) !== null) {
+        isUnlinkOpen.value = false
+        toasts.info(t('settings.integrations.strava.unlinkAlreadyRunning'))
+      } else if (!reportStepUpError(error)) {
         toasts.error(t('settings.integrations.strava.unlinkError'))
       }
     },
@@ -173,7 +195,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
       </div>
     </div>
 
-    <Button v-if="!props.linked" size="sm" @click="isConnectOpen = true">
+    <Button v-if="!props.linked" size="sm" :disabled="unlinkOpen" @click="isConnectOpen = true">
       {{ props.revokedAt ? t('settings.integrations.relink') : t('settings.integrations.connect') }}
     </Button>
 
@@ -192,7 +214,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
           {{ t('settings.integrations.retrieveGear') }}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem @select="isConnectOpen = true">
+        <DropdownMenuItem :disabled="unlinkOpen" @select="isConnectOpen = true">
           {{ t('settings.integrations.relink') }}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -204,6 +226,10 @@ function confirmUnlink(stepUp: StepUpInput): void {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+
+    <p v-if="unlinkOpen" class="w-full text-hint">
+      {{ t('settings.integrations.strava.linkBusy') }}
+    </p>
 
     <Alert
       v-if="!props.linked && props.revokedAt && props.dataDeletionAt"
@@ -217,6 +243,13 @@ function confirmUnlink(stepUp: StepUpInput): void {
         })
       }}
     </Alert>
+
+    <OpenRangeSyncs
+      provider="strava"
+      provider-name="Strava"
+      :linked="props.linked"
+      :health="false"
+    />
 
     <StravaConnectDialog
       v-model:open="isConnectOpen"
@@ -234,7 +267,6 @@ function confirmUnlink(stepUp: StepUpInput): void {
       v-model:open="isActivitiesOpen"
       :title="t('settings.integrations.strava.retrieveActivitiesTitle')"
       :pending="activitiesMutation.isPending.value"
-      :max-days="MAX_ACTIVITIES_RANGE_DAYS"
       @submit="onRetrieveActivities"
     />
 

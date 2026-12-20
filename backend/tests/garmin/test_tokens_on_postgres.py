@@ -177,6 +177,26 @@ class TestReencryptionBatch:
         assert core_cryptography.decrypt_token_fernet(stored["di_refresh_token"]) == "refresh"
         assert (stored["di_client_id"], stored["is_cn"]) == ("client-1", False)
 
+    def test_a_personal_api_key_moves_to_the_first_key_and_its_token_still_matches(
+        self, committed_sessions, rotating_keys
+    ):
+        read = {"method": "personal_api_key", "api_key": _under(_OLD_KEY, "personal-key"), "is_cn": False}
+        user_id = _user(committed_sessions, read)
+
+        with committed_sessions() as db:
+            batch = garmin_crud.stage_reencrypt_batch_garmin(None, 10, db)
+            db.commit()
+
+        stored = _stored_token(committed_sessions, user_id)
+        assert (batch.counts.rotated, batch.counts.undecryptable) == (1, 0)
+        assert _opens_under(_NEW_KEY, stored["api_key"])
+        assert core_cryptography.decrypt_token_fernet(stored["api_key"]) == "personal-key"
+        assert (stored["method"], stored["is_cn"]) == ("personal_api_key", False)
+        with committed_sessions() as db:
+            assert garmin_crud.unlink_garminconnect_account_if_token(user_id, read, db) is True
+            db.commit()
+        assert _stored_token(committed_sessions, user_id) is None
+
     def test_a_secret_no_key_opens_is_left_as_it_is_and_counted(self, committed_sessions, rotating_keys):
         stranger = _under(_STRANGER_KEY, "foreign")
         token = self._garmin_token(di_token=_under(_OLD_KEY, "access"), di_refresh_token=stranger)

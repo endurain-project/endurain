@@ -10,7 +10,7 @@ import type {
 
 import type { StepUpInput, StepUpRequestDto } from '@/features/security/types'
 
-import { followJob, JobTimeoutError } from '@/services/jobStatus'
+import { followJob, JobTimeoutError, rateLimitedUntil } from '@/services/jobStatus'
 import { apiFetch } from '@/services/http'
 import { getRuntimeBackendHost } from '@/services/runtime'
 import { toStepUpWire } from '@/features/security/services/security'
@@ -28,18 +28,23 @@ const STRAVA_SYNC_POLL_MS = 1_000
 const STRAVA_SYNC_TIMEOUT_MS = 120_000
 
 /**
- * Follows a queued Strava job (link or unlink) until it finishes.
+ * Follows a queued Strava job (link or unlink) until it finishes or waits for Strava's rate limit.
  *
  * @param queued - The 202 body of the request that queued the job.
  * @param label - The job's name, for the error message.
+ * @returns The finished or waiting job.
  * @throws {Error} When the job fails on the server or does not finish in time.
  */
-async function followStravaSync(queued: StravaSyncStatus, label: string): Promise<void> {
+async function followStravaSync(
+  queued: StravaSyncStatus,
+  label: string,
+): Promise<StravaSyncStatus> {
   let job: StravaSyncStatus
   try {
     job = await followJob<StravaSyncStatus['kind']>(queued.id, {
       intervalMs: STRAVA_SYNC_POLL_MS,
       timeoutMs: STRAVA_SYNC_TIMEOUT_MS,
+      until: (read) => rateLimitedUntil(read) !== null,
     })
   } catch (error) {
     throw error instanceof JobTimeoutError
@@ -49,6 +54,7 @@ async function followStravaSync(queued: StravaSyncStatus, label: string): Promis
   if (job.status === 'failed') {
     throw new Error(`${label} Strava failed`)
   }
+  return job
 }
 
 /**
@@ -147,16 +153,17 @@ export async function retrieveStravaGear(): Promise<StravaSyncStatus> {
 /**
  * Disconnects the user's Strava account. The server queues the unlink, because it revokes the
  * authorization with Strava and deletes what was imported from it, so this follows the queued
- * job until it finishes. Step-up gated.
+ * job until it finishes or waits for Strava's rate limit. Step-up gated.
  *
  * @param stepUp - The step-up credentials.
+ * @returns When the unlink continues, when Strava's rate limit made it wait, or `null` once it finished.
  * @throws {HttpError} When the request fails (403 step-up).
  * @throws {Error} When the unlink fails on the server or does not finish in time.
  */
-export async function unlinkStrava(stepUp: StepUpInput): Promise<void> {
+export async function unlinkStrava(stepUp: StepUpInput): Promise<string | null> {
   const queued = await apiFetch<StravaSyncStatus>('/strava/unlink', {
     method: 'POST',
     body: JSON.stringify({ step_up: toStepUpWire(stepUp) } satisfies StepUpRequestDto),
   })
-  await followStravaSync(queued, 'Unlinking')
+  return rateLimitedUntil(await followStravaSync(queued, 'Unlinking'))
 }

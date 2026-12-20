@@ -1068,7 +1068,7 @@
       "days": "天数",
       "startDate": "开始日期",
       "endDate": "结束日期",
-      "rangeTooLong": "请选择不超过 {count} 天的范围。"
+      "startBeforeFloor": "请选择 {date} 或之后的开始日期。"
     },
     "strava": {
       "title": "Strava",
@@ -1084,6 +1084,7 @@
       "scopeError": "Strava 没有获得 Endurain 所需的全部权限。请重新连接,并保持所有权限处于勾选状态。",
       "completing": "正在完成 Strava 连接…",
       "linkSuccess": "Strava 已连接",
+      "linkBusy": "Strava 仍在连接或断开连接。请在完成后重新连接。",
       "retrieveActivitiesTitle": "获取 Strava 活动",
       "retrievingActivities": "正在后台获取您的 Strava 活动…",
       "retrieveActivitiesError": "无法开始获取 Strava 活动，请重试。",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain 将停止从 Strava 导入，并删除从 Strava 同步的活动和装备。来自其他来源的活动（包括上传的 Strava 导出文件）会保留。",
       "unlinkSuccess": "Strava 已断开连接",
       "unlinkError": "无法断开 Strava 连接，请重试。",
+      "unlinkRateLimited": "Strava 目前正在限制请求。断开连接将于 {time} 自动继续。",
+      "unlinkAlreadyRunning": "正在断开 Strava 连接，将自动完成。",
       "revokedNotice": "Strava 访问已于 {revokedAt} 结束。除非你重新连接，否则通过 Strava 同步的活动和装备将在 {deletionAt} 被删除。"
     },
     "garmin": {
@@ -1111,6 +1114,22 @@
       "invalidCredentials": "Garmin Connect 用户名或密码不正确。",
       "linkError": "无法连接到 Garmin Connect，请重试。",
       "mfaError": "无法提交验证码，请重试。",
+      "methodApiKey": "个人 API 密钥（推荐）",
+      "methodPassword": "用户名和密码",
+      "apiKey": "个人 API 密钥",
+      "apiKeyStepOpen": "在 Garmin Connect 中打开 Personal API Token 页面",
+      "apiKeyStepOpenCn": "在 connect.garmin.cn 上打开同一个 Personal API Token 页面",
+      "apiKeyStepCreate": "创建密钥，接受条款，并选择其有效期。",
+      "apiKeyStepCopy": "复制密钥（Garmin 只显示一次），并粘贴到下方。",
+      "apiKeyNoteStored": "您的密钥以加密方式存储。",
+      "apiKeyNoteExpiry": "密钥过期后，Endurain 会取消 Garmin Connect 的关联并通知您。请使用新密钥重新关联。",
+      "apiKeyNoteGear": "使用个人 API 密钥时无法同步装备。",
+      "invalidApiKey": "Garmin Connect 拒绝了此个人 API 密钥。请检查是否已完整复制，以及是否已过期。",
+      "apiKeyInvalidCharacters": "密钥只能包含可见的 ASCII 字符，不能有空格。请检查是否复制正确。",
+      "tooManyRequests": "Garmin Connect 目前正在限制请求。请几分钟后重试。",
+      "linkedWithApiKey": "已通过个人 API 密钥关联",
+      "linkedWithPassword": "已通过用户名和密码关联",
+      "gearUnavailableWithKey": "使用个人 API 密钥时无法使用装备。",
       "retrieveActivitiesTitle": "获取 Garmin Connect 活动",
       "retrievingActivities": "正在后台获取您的 Garmin Connect 活动…",
       "retrieveActivitiesError": "无法开始获取 Garmin Connect 活动，请重试。",
@@ -1127,7 +1146,11 @@
     },
     "retrieveFinished": "已完成从 {provider} 获取你的数据。",
     "retrieveFailed": "从 {provider} 获取你的数据失败，请重试。",
-    "retrieveAlreadyRunning": "来自 {provider} 的获取任务已在运行，完成后会通知你。"
+    "retrieveAlreadyRunning": "来自 {provider} 的获取任务已在运行，完成后会通知你。",
+    "retrieveRateLimited": "{provider} 目前正在限制请求。获取任务将于 {time} 自动继续。",
+    "rangeSyncActivities": "正在获取 {start} 至 {end} 的活动…",
+    "rangeSyncHealth": "正在获取 {start} 至 {end} 的健康数据…",
+    "rangeSyncRateLimited": "正在等待 {provider} 的请求频率限制；将于 {time} 继续"
   },
   "import": {
     "title": "导入",

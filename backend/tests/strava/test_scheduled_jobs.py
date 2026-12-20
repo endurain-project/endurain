@@ -1,7 +1,9 @@
 """The hourly deletion of the Strava data of users who revoked Endurain's access and did not relink in time."""
 
+import uuid
 from datetime import timedelta
 
+import jasil.runtime as platform_runtime
 from sqlalchemy import select, text
 
 import core.database as core_database
@@ -9,9 +11,11 @@ import modules.activities.activity.models as activity_models
 import modules.strava.constants as strava_constants
 import modules.strava.crud as strava_crud
 import modules.strava.scheduled_jobs as strava_scheduled_jobs
+import modules.strava.sync_state_store as strava_sync_state_store
 from tests._factories import strava as strava_factories
 from tests._factories.activities import make_activity
 from tests._factories.users import make_user
+from tests._helpers.clock import platform_clock
 
 _PAST_GRACE = timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS + 1)
 
@@ -36,11 +40,50 @@ def _revoked_at(user_id):
         return strava_crud.require_strava_integration(user_id, db).revoked_at
 
 
-def test_the_job_is_registered_under_its_own_lock():
-    (job,) = strava_scheduled_jobs.recurring_jobs()
+def test_every_strava_job_has_a_distinct_coordination_lock():
+    jobs = strava_scheduled_jobs.recurring_jobs()
 
-    assert job.func is strava_scheduled_jobs.delete_revoked_data
-    assert job.lock_name == strava_scheduled_jobs.REVOKED_DATA_DELETE_LOCK
+    assert all(job.lock_name for job in jobs)
+    assert len({job.lock_name for job in jobs}) == len(jobs)
+
+
+def test_the_revoked_data_deletion_runs_hourly_under_its_own_lock():
+    (job,) = [
+        job
+        for job in strava_scheduled_jobs.recurring_jobs()
+        if job.lock_name == strava_scheduled_jobs.REVOKED_DATA_DELETE_LOCK
+    ]
+
+    assert (job.func, job.minutes) == (strava_scheduled_jobs.delete_revoked_data, 60)
+
+
+def test_deferred_syncs_are_queued_again_every_five_minutes():
+    (job,) = [
+        job
+        for job in strava_scheduled_jobs.recurring_jobs()
+        if job.lock_name == strava_scheduled_jobs.SYNC_REDISPATCH_LOCK
+    ]
+
+    assert (job.func, job.minutes) == (strava_scheduled_jobs.redispatch_deferred_syncs, 5)
+
+
+def test_the_redispatch_queues_again_a_deferred_sync_over_the_platform_state(committed_sessions, durable_jobs):
+    gear = strava_constants.SyncKind.GEAR
+    states = strava_sync_state_store.StravaSyncStateStore(platform_runtime.get_state())
+    user_id = uuid.uuid4()
+    job = states.begin(user_id, gear, conflict="busy")
+    states.defer(
+        user_id,
+        gear,
+        job_id=job.id,
+        retry_at=platform_clock().now() - timedelta(seconds=1),
+        now=platform_clock().now(),
+    )
+
+    strava_scheduled_jobs.redispatch_deferred_syncs()
+
+    assert states.list_deferred(gear) == []
+    assert states.get(user_id, gear).retry_at is None
 
 
 def test_every_user_past_the_grace_period_is_deleted_page_by_page_and_the_others_are_left(db):

@@ -13,7 +13,7 @@ from pathlib import Path
 import jasil.jobs.registry as jobs_registry
 import pytest
 from jasil.events import Event
-from jasil.jobs import DeferJob
+from jasil.jobs import ContinueJob, DeferJob
 from jasil.jobs.registry import JobHandlerRegistry
 from pydantic import ValidationError
 from sqlalchemy import text
@@ -297,6 +297,40 @@ class TestAnAcceptedRefresh:
         assert [(record.levelno, record.getMessage(), record.job_id) for record in lines] == [
             (logging.INFO, "Provider refresh deferred until the rate limit clears", uuid.UUID(response.json()["id"]))
         ]
+
+    def test_a_pass_that_stops_with_chunks_left_continues_the_same_job_until_the_window_is_done(
+        self, me, registry, stub_provider, committed_sessions, monkeypatch
+    ):
+        stub_provider.link(me.user.id)
+        start = datetime(2026, 1, 1, tzinfo=UTC)
+        with committed_sessions() as db:
+            job = stage_job(
+                db,
+                me.user.id,
+                kind=_Kind.REFRESH,
+                provider="stub",
+                window_start=start,
+                window_end=start + timedelta(days=100),
+            )
+            db.commit()
+        handler = registry.get(ingestion_subscribers.REFRESH_REQUESTED_SUBSCRIBER_ID)
+        event = _event_for(ingestion_events.ACTIVITY_REFRESH_REQUESTED, job.id)
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
+
+        with pytest.raises(ContinueJob):
+            handler(event)
+
+        row = read_job(committed_sessions, job.id)
+        assert (row.status, row.cursor) == (
+            "pending",
+            (start + timedelta(days=30)).isoformat(),
+        )
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 3600.0)
+
+        handler(event)
+
+        assert read_job(committed_sessions, job.id).status == "completed"
+        assert len(stub_provider.calls) == 4
 
     def test_a_provider_failure_is_raised_for_the_retry_and_the_job_stays_claimable(
         self, me, registry, stub_provider, committed_sessions

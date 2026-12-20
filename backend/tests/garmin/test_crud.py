@@ -11,6 +11,7 @@ import core.exceptions as core_exceptions
 import modules.garmin.crud as crud
 import modules.garmin.integration_service as garmin_integration
 import modules.garmin.models as garmin_models
+import modules.garmin.token_utils as garmin_token_utils
 import modules.users.users.models as users_models
 from tests._factories.users import make_user
 
@@ -29,6 +30,10 @@ def _garmin(label: str = "a") -> dict[str, Any]:
     }
 
 
+def _key(api_key: str = "personal-key") -> dict[str, Any]:
+    return garmin_token_utils.serialize_personal_api_key(api_key, False)
+
+
 def _read(db, user_id):
     db.flush()
     db.expire_all()
@@ -42,12 +47,12 @@ class TestCreateAndRead:
         stored = _read(db, user.id)
 
         assert (stored.token, stored.sync_gear) == (None, False)
-        assert garmin_integration.is_linked(user.id, db) is False
+        assert garmin_integration.get_profile_status(user.id, db).is_linked is False
 
     def test_a_user_without_a_link_row_reads_none_and_is_refused_where_it_is_required(self, db):
         assert crud.get_garmin_link(uuid.uuid4(), db) is None
         with pytest.raises(core_exceptions.NotFoundError):
-            garmin_integration.is_linked(uuid.uuid4(), db)
+            garmin_integration.get_profile_status(uuid.uuid4(), db)
 
     def test_a_second_row_for_a_user_is_a_conflict(self, db, user):
         with pytest.raises(core_exceptions.ConflictError):
@@ -66,7 +71,7 @@ class TestLink:
         crud.link_garminconnect_account(user.id, token, db)
 
         assert _read(db, user.id).token == token
-        assert garmin_integration.is_linked(user.id, db) is True
+        assert garmin_integration.get_profile_status(user.id, db).is_linked is True
 
     def test_linking_a_missing_user_is_not_found(self, db):
         with pytest.raises(core_exceptions.NotFoundError):
@@ -79,6 +84,25 @@ class TestLink:
         assert crud.set_garminconnect_sync_gear_if_linked(user.id, sync_gear, db) is True
 
         assert _read(db, user.id).sync_gear is sync_gear
+
+    def test_a_link_switches_gear_sync_off_only_when_asked_to(self, db, user):
+        crud.link_garminconnect_account(user.id, _garmin(), db)
+        crud.set_garminconnect_sync_gear_if_linked(user.id, True, db)
+
+        crud.link_garminconnect_account(user.id, _garmin("b"), db)
+        assert _read(db, user.id).sync_gear is True
+
+        key = _key()
+        crud.link_garminconnect_account(user.id, key, db, sync_gear=False)
+        stored = _read(db, user.id)
+        assert (stored.token, stored.sync_gear) == (key, False)
+
+    def test_a_key_linked_account_keeps_gear_sync_off(self, db, user):
+        crud.link_garminconnect_account(user.id, _key(), db, sync_gear=False)
+
+        assert crud.set_garminconnect_sync_gear_if_linked(user.id, True, db) is True
+
+        assert _read(db, user.id).sync_gear is False
 
     def test_an_account_that_is_not_linked_takes_no_gear_sync_preference(self, db, user):
         assert crud.set_garminconnect_sync_gear_if_linked(user.id, True, db) is False
@@ -153,6 +177,21 @@ class TestRefresh:
         crud.link_garminconnect_account(user.id, reencrypted, db)
 
         assert crud.replace_garminconnect_token_if_token(user.id, old, _garmin("new"), db) is True
+
+    def test_a_personal_api_key_re_encrypted_under_a_new_key_still_matches_what_the_caller_read(self, db, user):
+        old = _key()
+        crud.link_garminconnect_account(user.id, old, db, sync_gear=False)
+        reencrypted = {**old, "api_key": core_cryptography.encrypt_token_fernet("personal-key")}
+        assert reencrypted["api_key"] != old["api_key"]
+        crud.link_garminconnect_account(user.id, reencrypted, db)
+
+        assert crud.unlink_garminconnect_account_if_token(user.id, old, db) is True
+
+    def test_another_personal_api_key_is_not_the_one_read(self, db, user):
+        crud.link_garminconnect_account(user.id, _key("current"), db, sync_gear=False)
+
+        assert crud.unlink_garminconnect_account_if_token(user.id, _key("old"), db) is False
+        assert _read(db, user.id).token is not None
 
     def test_a_refresh_from_a_replaced_token_is_dropped(self, db, user):
         current = _garmin("current")

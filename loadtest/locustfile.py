@@ -1247,11 +1247,15 @@ class LifecycleUser(UploadMixin, ApiUser):
             return
         started = time.monotonic()
         unlink = self.api(
-            "POST", "/strava/unlink", "deletion POST /strava/unlink", ok=(202,), json={"step_up": step_up}
+            "POST",
+            "/strava/unlink",
+            "deletion POST /strava/unlink",
+            ok=(202,),
+            json={"step_up": {"current_password": password}},
         )
         if unlink.status_code != 202:
             return
-        job = self.wait_final(unlink.json()["id"], "deletion GET /jobs/{id}")
+        job = self.wait_final(unlink.json()["id"], "deletion GET /jobs/{id}", deferrable=True)
         strava["unlink"] = job["status"] if job else "unknown"
         strava["outcome"] = strava["unlink"]
         if _burst_overlaps(started_at) and strava["unlink"] != "succeeded":

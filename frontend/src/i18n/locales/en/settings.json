@@ -1068,7 +1068,7 @@
       "days": "Number of days",
       "startDate": "Start date",
       "endDate": "End date",
-      "rangeTooLong": "Choose a range of up to {count} day. | Choose a range of up to {count} days."
+      "startBeforeFloor": "Choose a start date on or after {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1084,6 +1084,7 @@
       "scopeError": "Strava didn't get every permission Endurain needs. Connect again and keep all permissions ticked.",
       "completing": "Finishing the Strava connection…",
       "linkSuccess": "Strava connected",
+      "linkBusy": "Strava is still connecting or disconnecting. Connect again once that has finished.",
       "retrieveActivitiesTitle": "Retrieve Strava activities",
       "retrievingActivities": "Retrieving your Strava activities in the background…",
       "retrieveActivitiesError": "Couldn't start retrieving Strava activities. Please try again.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain will stop importing from Strava and delete the activities and gear it synced from Strava. Activities from other sources, including uploaded Strava export files, are kept.",
       "unlinkSuccess": "Strava disconnected",
       "unlinkError": "Couldn't disconnect Strava. Please try again.",
+      "unlinkRateLimited": "Strava is limiting requests right now. Disconnecting continues by itself at {time}.",
+      "unlinkAlreadyRunning": "Disconnecting Strava is already in progress and finishes by itself.",
       "revokedNotice": "Strava access ended on {revokedAt}. Strava-synced activities and gear will be deleted on {deletionAt} unless you reconnect."
     },
     "garmin": {
@@ -1111,6 +1114,22 @@
       "invalidCredentials": "Your Garmin Connect username or password is incorrect.",
       "linkError": "Couldn't connect to Garmin Connect. Please try again.",
       "mfaError": "Couldn't submit the code. Please try again.",
+      "methodApiKey": "Personal API key (recommended)",
+      "methodPassword": "Username and password",
+      "apiKey": "Personal API key",
+      "apiKeyStepOpen": "Open the Personal API Token page in Garmin Connect",
+      "apiKeyStepOpenCn": "Open the same Personal API Token page on connect.garmin.cn",
+      "apiKeyStepCreate": "Create a key, accept the terms and choose how long it lasts.",
+      "apiKeyStepCopy": "Copy the key (Garmin shows it only once) and paste it below.",
+      "apiKeyNoteStored": "Your key is stored encrypted.",
+      "apiKeyNoteExpiry": "When the key expires, Endurain unlinks Garmin Connect and notifies you. Link again with a new key.",
+      "apiKeyNoteGear": "Gear sync is not available with a personal API key.",
+      "invalidApiKey": "Garmin Connect rejected this personal API key. Check that you copied all of it and that it has not expired.",
+      "apiKeyInvalidCharacters": "The key can only contain visible ASCII characters, with no spaces. Check that you copied it correctly.",
+      "tooManyRequests": "Garmin Connect is limiting requests right now. Please try again in a few minutes.",
+      "linkedWithApiKey": "Linked with a personal API key",
+      "linkedWithPassword": "Linked with username and password",
+      "gearUnavailableWithKey": "Gear is not available with a personal API key.",
       "retrieveActivitiesTitle": "Retrieve Garmin Connect activities",
       "retrievingActivities": "Retrieving your Garmin Connect activities in the background…",
       "retrieveActivitiesError": "Couldn't start retrieving Garmin Connect activities. Please try again.",
@@ -1127,7 +1146,11 @@
     },
     "retrieveFinished": "Finished retrieving your data from {provider}.",
     "retrieveFailed": "Retrieving your data from {provider} failed. Please try again.",
-    "retrieveAlreadyRunning": "A retrieval from {provider} is already running. You will be notified when it finishes."
+    "retrieveAlreadyRunning": "A retrieval from {provider} is already running. You will be notified when it finishes.",
+    "retrieveRateLimited": "{provider} is limiting requests right now. The retrieval continues by itself at {time}.",
+    "rangeSyncActivities": "Retrieving activities from {start} to {end}…",
+    "rangeSyncHealth": "Retrieving health data from {start} to {end}…",
+    "rangeSyncRateLimited": "Waiting for {provider}'s rate limit; continues at {time}"
   },
   "import": {
     "title": "Import",

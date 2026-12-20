@@ -3,8 +3,13 @@
 from enum import StrEnum
 
 import core.job_status as core_job_status
+import core.sync_range as core_sync_range
 
 PROVIDER_NAME = "strava"
+
+#: How many days one activity list call may cover: Strava filters by ``after``/``before`` with no span cap, so a
+#: range is walked in checkpoint-sized chunks.
+ACTIVITY_WINDOW = core_sync_range.WindowLimit(None)
 
 #: The name the Strava export layout registers under with bulk import.
 BULK_IMPORT_FORMAT_NAME = "strava"
@@ -53,8 +58,13 @@ PROFILE_ARCHIVE_KEY = "strava_integration"
 #: Strava's gear sync setting.
 LEGACY_PROFILE_SYNC_GEAR_FIELD = "strava_sync_gear"
 
-#: Event source recorded on a queued sync.
+# Event sources recorded on a queued sync, by who asked for it.
 SYNC_SOURCE_API = "api:strava_sync"
+SYNC_SOURCE_SCHEDULER = "scheduler:strava_sync"
+
+#: Minutes between two passes that queue again the gear syncs and unlinks whose rate limit cleared: Strava's
+#: short limit resets every 15 minutes.
+SYNC_REDISPATCH_MINUTES = 5
 
 
 class SyncKind(StrEnum):

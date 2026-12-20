@@ -10,12 +10,13 @@ from sqlalchemy.orm import Session
 import core.cryptography as core_cryptography
 import core.exceptions as core_exceptions
 import core.key_rotation as core_key_rotation
+import modules.garmin.constants as garmin_constants
 import modules.garmin.contracts as garmin_contracts
 import modules.garmin.models as garmin_models
 import modules.garmin.serializers as garmin_serializers
 
 #: The encrypted values inside the stored token; the rest of its keys are kept as Garmin Connect issued them.
-_GARMIN_TOKEN_SECRET_KEYS = ("di_token", "di_refresh_token")
+_GARMIN_TOKEN_SECRET_KEYS = ("di_token", "di_refresh_token", "api_key")
 
 
 def _lock_link(user_id: uuid.UUID, db: Session) -> garmin_models.GarminLinks | None:
@@ -131,27 +132,33 @@ def _same_garmin_token(stored: dict[str, Any] | None, expected: dict[str, Any]) 
     )
 
 
-def link_garminconnect_account(user_id: uuid.UUID, token: dict[str, Any], db: Session) -> None:
+def link_garminconnect_account(
+    user_id: uuid.UUID, token: dict[str, Any], db: Session, *, sync_gear: bool | None = None
+) -> None:
     """Link a Garmin Connect account by storing its token (flushed, not committed).
 
     Args:
         user_id: The user.
         token: Garmin Connect token data.
         db: SQLAlchemy database session.
+        sync_gear: Whether Garmin Connect gear is synchronised from now on; ``None`` leaves the setting as it is.
 
     Raises:
         NotFoundError: If the user has no Garmin Connect link row.
     """
     link = _lock_link_or_404(user_id, db)
     link.token = token
+    if sync_gear is not None:
+        link.sync_gear = sync_gear
     db.flush()
 
 
 def set_garminconnect_sync_gear_if_linked(user_id: uuid.UUID, sync_gear: bool, db: Session) -> bool:
     """Set whether a user's Garmin Connect gear is synchronised, only while it is linked (flushed, not committed).
 
-    The setting lives with the link: an unlink clears it. The row is locked while the token is checked, so an unlink
-    committed after the caller last read the link is never overwritten.
+    The setting lives with the link: an unlink clears it. An account linked with a personal API key has no gear, so its
+    setting stays off. The row is locked while the token is checked, so an unlink or a link committed after the caller
+    last read the link is never overwritten.
 
     Args:
         user_id: The user.
@@ -159,7 +166,7 @@ def set_garminconnect_sync_gear_if_linked(user_id: uuid.UUID, sync_gear: bool, d
         db: SQLAlchemy database session.
 
     Returns:
-        True when the setting was stored, False when Garmin Connect is not linked.
+        True when the setting was stored (off for a personal API key link), False when Garmin Connect is not linked.
 
     Raises:
         NotFoundError: If the user has no Garmin Connect link row.
@@ -167,7 +174,7 @@ def set_garminconnect_sync_gear_if_linked(user_id: uuid.UUID, sync_gear: bool, d
     link = _lock_link_or_404(user_id, db)
     if link.token is None:
         return False
-    link.sync_gear = sync_gear
+    link.sync_gear = sync_gear and link.token.get("method") != garmin_constants.GarminLinkMethod.PERSONAL_API_KEY
     db.flush()
     return True
 

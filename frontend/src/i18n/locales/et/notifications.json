@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect vajab tähelepanu",
-      "body": "Sinu Garmin Connecti seanss aegus. Ühenda see uuesti, et sünkroonimine jätkuks."
+      "body": "Sinu Garmin Connecti seanss aegus. Ühenda see uuesti, et sünkroonimine jätkuks.",
+      "bodyApiKey": "Sinu Garmin Connecti isiklik API võti aegus või kustutati. Loo uus võti ja ühenda uuesti."
     },
     "stravaTokenExpired": {
       "title": "Strava vajab tähelepanu",
@@ -165,6 +166,24 @@
     "unknown": {
       "title": "Teavitus",
       "body": "Sul on uus teavitus."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Tegevused toodud",
+        "body": "Teenuse {provider} tegevused ajavahemikust {start} kuni {end} on toodud."
+      },
+      "activitiesFailed": {
+        "title": "Tegevusi ei õnnestunud tuua",
+        "body": "Teenuse {provider} tegevusi ajavahemikust {start} kuni {end} ei õnnestunud tuua."
+      },
+      "healthSucceeded": {
+        "title": "Terviseandmed toodud",
+        "body": "Teenuse {provider} terviseandmed ajavahemikust {start} kuni {end} on toodud."
+      },
+      "healthFailed": {
+        "title": "Terviseandmeid ei õnnestunud tuua",
+        "body": "Teenuse {provider} terviseandmeid ajavahemikust {start} kuni {end} ei õnnestunud tuua."
+      }
     }
   }
 }

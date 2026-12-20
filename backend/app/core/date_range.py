@@ -54,6 +54,19 @@ def refuse_reversed_range(start_date: date | None, end_date: date | None) -> Non
         )
 
 
+@dataclass(frozen=True)
+class SyncDateRange:
+    """The inclusive calendar dates a client asked a sync route to fetch.
+
+    Attributes:
+        start_date: First day to fetch.
+        end_date: Last day to fetch.
+    """
+
+    start_date: date
+    end_date: date
+
+
 def get_date_range(
     start_date: Annotated[
         WindowDate | None, Query(description="First day to include (inclusive, `YYYY-MM-DD`).")
@@ -78,3 +91,24 @@ def get_date_range(
 
 #: The optional window of a list or chart, declared as ``date_range: core_date_range.DateRangeQuery``.
 DateRangeQuery = Annotated[DateRange, Depends(get_date_range)]
+
+
+def get_sync_date_range(
+    start_date: Annotated[date, Query(description="First day to fetch (inclusive, `YYYY-MM-DD`).")],
+    end_date: Annotated[date, Query(description="Last day to fetch (inclusive, `YYYY-MM-DD`).")],
+) -> SyncDateRange:
+    """Resolve the inclusive dates a provider sync is asked to fetch.
+
+    Args:
+        start_date: First day to fetch.
+        end_date: Last day to fetch.
+
+    Returns:
+        The requested dates.
+    """
+    refuse_reversed_range(start_date, end_date)
+    return SyncDateRange(start_date, end_date)
+
+
+#: The required window of a provider sync, declared as ``sync_range: core_date_range.SyncDateRangeQuery``.
+SyncDateRangeQuery = Annotated[SyncDateRange, Depends(get_sync_date_range)]

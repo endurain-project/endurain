@@ -3,10 +3,10 @@
 import os
 import tempfile
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-import garminconnect
 import jasil.providers as platform_providers
 
 import core.database as core_database
@@ -18,6 +18,8 @@ import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
+import modules.garmin.client_service as garmin_client_service
+import modules.garmin.connect_client_service as garmin_connect_client_service
 import modules.garmin.constants as garmin_constants
 import modules.garmin.gear_service as garmin_gear_service
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
@@ -40,7 +42,7 @@ def _child_activity_ids(detail: dict[str, Any]) -> list[int]:
 
 
 def _leg_gear(
-    garminconnect_client: garminconnect.Garmin, activity_id: int, user_id: uuid.UUID
+    garminconnect_client: garmin_connect_client_service.ConnectClient, activity_id: int, user_id: uuid.UUID
 ) -> tuple[activity_ingestion_integration.LegGear, ...]:
     """Read the gear of each leg of a multisport activity and resolve it to local gear.
 
@@ -56,7 +58,7 @@ def _leg_gear(
     """
     child_gear = [
         garmin_gear_service.gear_list(garminconnect_client.get_activity_gear(child_id))
-        for child_id in _child_activity_ids(garminconnect_client.get_activity(str(activity_id)))
+        for child_id in _child_activity_ids(garminconnect_client.get_activity(activity_id))
     ]
     leg_gear = []
     for gear in child_gear:
@@ -117,7 +119,7 @@ def _extract_archive(zip_data: bytes, activity_id: int, user_id: uuid.UUID, work
 
 
 def _download_and_ingest_activity(
-    garminconnect_client: garminconnect.Garmin,
+    garminconnect_client: garmin_client_service.GarminClient,
     activity: dict[str, Any],
     user_id: uuid.UUID,
     rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
@@ -129,7 +131,8 @@ def _download_and_ingest_activity(
     sync can never be blocked by a file a previous attempt left behind.
 
     The archive is marked incomplete until each of its files is stored or refused, so after any failure in between the
-    next sync ingests it again; a file stored before is recognised and not stored twice.
+    next sync ingests it again; a file stored before is recognised and not stored twice. Gear is read only through a
+    username and password link: the personal API has no gear, so a key-linked activity carries none.
 
     Args:
         garminconnect_client: A client authenticated as the user.
@@ -147,12 +150,13 @@ def _download_and_ingest_activity(
     activity_id = activity["activityId"]
     activity_name = activity["activityName"]
 
-    activity_gear = garmin_gear_service.gear_list(garminconnect_client.get_activity_gear(activity_id))
-    leg_gear = _leg_gear(garminconnect_client, int(activity_id), user_id) if activity.get("isParent") else ()
-    zip_data = garminconnect_client.download_activity(
-        activity_id,
-        dl_fmt=garminconnect_client.ActivityDownloadFormat.ORIGINAL,
-    )
+    activity_gear: list[dict[str, Any]] = []
+    leg_gear: tuple[activity_ingestion_integration.LegGear, ...] = ()
+    if isinstance(garminconnect_client, garmin_connect_client_service.ConnectClient):
+        activity_gear = garmin_gear_service.gear_list(garminconnect_client.get_activity_gear(activity_id))
+        if activity.get("isParent"):
+            leg_gear = _leg_gear(garminconnect_client, int(activity_id), user_id)
+    zip_data = garminconnect_client.download_original(activity_id)
 
     stored: list[activity_schema.ActivityRead] = []
     unavailable: core_exceptions.ServiceUnavailableError | None = None
@@ -254,10 +258,10 @@ def _process_listed_activity(
     logger.debug("Processing activity", extra=core_logger.context(user_id=user_id, activity_id=activity_id))
     try:
         return _download_and_ingest_activity(session.client, activity, user_id, rate_limits)
-    except garminconnect.GarminConnectAuthenticationError as err:
+    except garmin_client_service.GarminAuthRejectedError as err:
         garmin_service.handle_rejected_token(user_id, session, err)
         raise activity_ingestion_integration.WindowStoppedError from err
-    except garminconnect.GarminConnectTooManyRequestsError as err:
+    except garmin_client_service.GarminRateLimitedError as err:
         # Ingestion skips what is already stored, so the deferred refresh resumes where this stopped.
         raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err
 
@@ -268,6 +272,7 @@ def fetch_and_process_activities_by_dates(
     end_date: datetime,
     user_id: uuid.UUID,
     rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
+    touch: Callable[[], None],
 ) -> list[activity_schema.ActivityRead] | None:
     """Fetch a user's Garmin Connect activities in a window and store the new ones.
 
@@ -283,6 +288,7 @@ def fetch_and_process_activities_by_dates(
         end_date: End of the window.
         user_id: The user the activities belong to.
         rate_limits: The shared Garmin Connect rate-limit state.
+        touch: Called after each activity, so a long window keeps its job alive.
 
     Returns:
         The stored activities, or ``None`` when there were none.
@@ -292,17 +298,14 @@ def fetch_and_process_activities_by_dates(
         Exception: The first failure of the window fetch or of an activity.
     """
     try:
-        garmin_activities = session.client.get_activities_by_date(
-            str(start_date.date()),
-            str(end_date.date()),
-        )
-    except garminconnect.GarminConnectAuthenticationError as err:
+        garmin_activities = session.client.get_activities_by_date(start_date.date(), end_date.date())
+    except garmin_client_service.GarminAuthRejectedError as err:
         garmin_service.handle_rejected_token(user_id, session, err)
         return None
-    except garminconnect.GarminConnectTooManyRequestsError as err:
+    except garmin_client_service.GarminRateLimitedError as err:
         raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err
 
-    if garmin_activities is None:
+    if not garmin_activities:
         logger.debug(
             "No new Garmin Connect activities found",
             extra=core_logger.context(user_id=user_id, start_date=start_date.date(), end_date=end_date.date()),
@@ -315,6 +318,7 @@ def fetch_and_process_activities_by_dates(
         provider=garmin_constants.PROVIDER_NAME,
         user_id=user_id,
         describe=lambda activity: {"activity_id": activity["activityId"]},
+        touch=touch,
         propagate=(core_exceptions.TooManyRequestsError,),
     )
     parsed_activities = [parsed for activity_result in stored for parsed in activity_result]
@@ -326,6 +330,7 @@ def get_user_garminconnect_activities_by_dates(
     start_date: datetime,
     end_date: datetime,
     rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
+    touch: Callable[[], None],
 ) -> list[activity_schema.ActivityRead] | None:
     """Fetch and store one user's Garmin Connect activities recorded in a window.
 
@@ -334,6 +339,7 @@ def get_user_garminconnect_activities_by_dates(
         start_date: Start of the window.
         end_date: End of the window.
         rate_limits: The shared Garmin Connect rate-limit state.
+        touch: Called after each activity, so a long window keeps its job alive.
 
     Returns:
         The stored activities, or ``None`` when Garmin Connect is not linked or
@@ -351,7 +357,7 @@ def get_user_garminconnect_activities_by_dates(
             "Started Garmin Connect activities processing for date range to",
             extra=core_logger.context(user_id=user_id, start_date=start_date.date(), end_date=end_date.date()),
         )
-        processed = fetch_and_process_activities_by_dates(session, start_date, end_date, user_id, rate_limits)
+        processed = fetch_and_process_activities_by_dates(session, start_date, end_date, user_id, rate_limits, touch)
         logger.info(
             "Garmin Connect activities processed",
             extra=core_logger.context(user_id=user_id, count=len(processed) if processed else 0),
@@ -393,13 +399,11 @@ def refetch_activity_file(
         if session is None:
             return False
         try:
-            zip_data = session.client.download_activity(
-                str(garmin_activity_id), dl_fmt=session.client.ActivityDownloadFormat.ORIGINAL
-            )
-        except garminconnect.GarminConnectAuthenticationError as err:
+            zip_data = session.client.download_original(garmin_activity_id)
+        except garmin_client_service.GarminAuthRejectedError as err:
             garmin_service.handle_rejected_token(user_id, session, err)
             return False
-        except garminconnect.GarminConnectTooManyRequestsError as err:
+        except garmin_client_service.GarminRateLimitedError as err:
             raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err
     restored = False
     with tempfile.TemporaryDirectory(prefix="garmin-activity-file-") as work_dir:

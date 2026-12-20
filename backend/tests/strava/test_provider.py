@@ -79,7 +79,8 @@ def test_a_refresh_job_stores_the_activities_strava_returns_for_the_window(sign_
 
     assert _stored(user.id) == ["1001"]
     finished = sign_in(user).client.get(f"{_API}/jobs/{job['id']}")
-    assert (finished.json()["status"], len(finished.json()["activity_ids"])) == ("succeeded", 1)
+    # A date-range sync lists no activity ids: the list of a long range would grow without bound.
+    assert (finished.json()["status"], finished.json()["activity_ids"]) == ("succeeded", [])
 
 
 def test_a_rate_limited_application_defers_the_job_until_the_limit_clears(

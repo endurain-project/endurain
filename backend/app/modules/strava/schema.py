@@ -1,5 +1,6 @@
 """Strava request and response shapes, and the settings its profile archive entry carries."""
 
+from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
@@ -79,9 +80,14 @@ class StravaSyncStatus(core_job_status.JobStatusOpenFailure):
 
     Attributes:
         kind: The job kind: ``strava_link``, ``strava_gear`` or ``strava_unlink``.
+        retry_after: When a gear sync or unlink waiting for Strava's rate limit runs again; ``null`` unless it waits.
+            ``error_code`` is ``too_many_requests`` when the sync kept meeting the limit and was failed.
     """
 
     kind: Literal["strava_link", "strava_gear", "strava_unlink"]
+    retry_after: datetime | None = Field(
+        default=None, description="When a sync waiting for Strava's rate limit runs again"
+    )
 
 
 class StravaProfileSettings(BaseModel):

@@ -4,10 +4,12 @@ import { useI18n } from 'vue-i18n'
 import { ChevronDown } from '@lucide/vue'
 
 import type { DateRange } from '@/features/integrations/types'
+import type { ProfileDetails } from '@/features/profile/types'
 import type { IdpReauth, StepUpInput } from '@/features/security/types'
 import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
 
 import GarminLoginDialog from '@/features/integrations/components/GarminLoginDialog.vue'
+import OpenRangeSyncs from '@/features/integrations/components/OpenRangeSyncs.vue'
 import RetrieveRangeDialog from '@/features/integrations/components/RetrieveRangeDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -27,10 +29,6 @@ import {
   useIdpReauthChallenge,
 } from '@/features/security/composables/useIdpStepUp'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
-import {
-  MAX_ACTIVITIES_RANGE_DAYS,
-  MAX_GARMIN_HEALTH_RANGE_DAYS,
-} from '@/features/integrations/constants'
 import { useToasts } from '@/composables/useToasts'
 import {
   useRetrieveGarminActivitiesMutation,
@@ -43,6 +41,8 @@ import {
 const props = defineProps<{
   /** Whether a Garmin Connect account is currently connected. */
   linked: boolean
+  /** How the account is linked, or `null` while it is not. */
+  linkMethod: ProfileDetails['garminLinkMethod']
   /** The identity-provider sign-in the browser just returned from, if any. */
   resume: IdpStepUpResume | null
 }>()
@@ -60,13 +60,17 @@ const isConnectOpen = ref(false)
 const isActivitiesOpen = ref(false)
 const isHealthOpen = ref(false)
 const isUnlinkOpen = ref(false)
+const connectReauth = ref<IdpReauth | null>(null)
 const unlinkReauth = ref<IdpReauth | null>(null)
 const handleIdpChallenge = useIdpReauthChallenge()
 const { requirePassword, requireMfa } = useAdminStepUp()
 
-/** Reopens the unlink dialog once the identity-provider sign-in returns. */
+/** Reopens the dialog the identity-provider sign-in was for, with its proof. */
 onMounted(() => {
-  if (props.resume?.action === 'garmin_unlink') {
+  if (props.resume?.action === 'garmin_link') {
+    connectReauth.value = props.resume.reauth
+    isConnectOpen.value = true
+  } else if (props.resume?.action === 'garmin_unlink') {
     unlinkReauth.value = props.resume.reauth
     isUnlinkOpen.value = true
   }
@@ -74,24 +78,26 @@ onMounted(() => {
 
 function onRetrieveActivities(range: DateRange): void {
   activitiesMutation.mutate(range, {
-    onSuccess: (job) => {
+    onSuccess: () => {
       isActivitiesOpen.value = false
       toasts.info(t('settings.integrations.garmin.retrievingActivities'))
-      void retrieval.follow(job.id)
     },
-    onError: () => toasts.error(t('settings.integrations.garmin.retrieveActivitiesError')),
+    onError: (error) => {
+      if (!retrieval.reportAlreadyRunning(error)) {
+        toasts.error(t('settings.integrations.garmin.retrieveActivitiesError'))
+      }
+    },
   })
 }
 
 function onRetrieveHealth(range: DateRange): void {
   healthMutation.mutate(range, {
-    onSuccess: (job) => {
+    onSuccess: () => {
       isHealthOpen.value = false
       toasts.info(t('settings.integrations.garmin.retrievingHealth'))
-      void retrieval.follow(job.id)
     },
     onError: (error) => {
-      if (!retrieval.resumeOnConflict(error)) {
+      if (!retrieval.reportAlreadyRunning(error)) {
         toasts.error(t('settings.integrations.garmin.retrieveHealthError'))
       }
     },
@@ -150,6 +156,18 @@ function confirmUnlink(stepUp: StepUpInput): void {
           </Badge>
         </div>
         <p class="text-hint">{{ t('settings.integrations.garmin.subtitle') }}</p>
+        <template v-if="props.linked && props.linkMethod">
+          <p class="text-hint" data-testid="garmin-link-method">
+            {{
+              props.linkMethod === 'personal_api_key'
+                ? t('settings.integrations.garmin.linkedWithApiKey')
+                : t('settings.integrations.garmin.linkedWithPassword')
+            }}
+          </p>
+          <p v-if="props.linkMethod === 'personal_api_key'" class="text-hint">
+            {{ t('settings.integrations.garmin.gearUnavailableWithKey') }}
+          </p>
+        </template>
       </div>
     </div>
 
@@ -168,7 +186,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
         <DropdownMenuItem @select="isActivitiesOpen = true">
           {{ t('settings.integrations.retrieveActivities') }}
         </DropdownMenuItem>
-        <DropdownMenuItem @select="retrieveGear">
+        <DropdownMenuItem v-if="props.linkMethod !== 'personal_api_key'" @select="retrieveGear">
           {{ t('settings.integrations.retrieveGear') }}
         </DropdownMenuItem>
         <DropdownMenuItem @select="isHealthOpen = true">
@@ -184,13 +202,25 @@ function confirmUnlink(stepUp: StepUpInput): void {
       </DropdownMenuContent>
     </DropdownMenu>
 
-    <GarminLoginDialog v-model:open="isConnectOpen" />
+    <OpenRangeSyncs
+      provider="garminconnect"
+      provider-name="Garmin Connect"
+      :linked="props.linked"
+      health
+    />
+
+    <GarminLoginDialog
+      v-model:open="isConnectOpen"
+      v-model:reauth="connectReauth"
+      :require-password="requirePassword"
+      :require-mfa="requireMfa"
+      :restored-context="props.resume?.action === 'garmin_link' ? props.resume.pending : undefined"
+    />
 
     <RetrieveRangeDialog
       v-model:open="isActivitiesOpen"
       :title="t('settings.integrations.garmin.retrieveActivitiesTitle')"
       :pending="activitiesMutation.isPending.value"
-      :max-days="MAX_ACTIVITIES_RANGE_DAYS"
       @submit="onRetrieveActivities"
     />
 
@@ -198,7 +228,6 @@ function confirmUnlink(stepUp: StepUpInput): void {
       v-model:open="isHealthOpen"
       :title="t('settings.integrations.garmin.retrieveHealthTitle')"
       :pending="healthMutation.isPending.value"
-      :max-days="MAX_GARMIN_HEALTH_RANGE_DAYS"
       @submit="onRetrieveHealth"
     />
 

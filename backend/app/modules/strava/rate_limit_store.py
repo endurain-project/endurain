@@ -7,6 +7,7 @@ import jasil.providers as platform_providers
 
 import core.logger as core_logger
 import core.provider_rate_limit as core_provider_rate_limit
+import core.refresh_claim as core_refresh_claim
 import modules.strava.constants as strava_constants
 
 logger = core_logger.get_logger(__name__)
@@ -30,10 +31,8 @@ class StravaRateLimitStore:
     in the state provider (in-process under the ``local`` profile, Redis when
     distributed), so they expire on their own. Strava rotates the refresh token on
     every refresh, so two replicas refreshing one user at once would invalidate each
-    other; a claim lets only one of them refresh. Each claim stores a token only its holder
-    knows, and a release deletes the claim only while it still holds that token: a holder whose
-    claim expired mid-refresh and was taken by another replica frees nothing. A claim a holder
-    never releases expires on its own.
+    other; a :mod:`core.refresh_claim` claim lets only one of them refresh, and a release frees it
+    only while its holder still holds it.
     """
 
     def __init__(self, state: platform_providers.StateProvider) -> None:
@@ -119,18 +118,19 @@ class StravaRateLimitStore:
             user_id: The user whose token is about to be refreshed.
 
         Returns:
-            The token that identifies this claim, to give to ``release_token_refresh``, or ``None`` when
+            The token that identifies this claim, to give to ``release_token_refresh``
+            (:data:`core.refresh_claim.UNRECORDED_OWNER` when the state is unreachable), or ``None`` when
             another caller already holds the claim.
         """
-        token = uuid.uuid4().bytes
         try:
-            claimed = self._state.set_if_absent(
-                _REFRESH_CLAIM_KEY.format(user_id=user_id), token, strava_constants.TOKEN_REFRESH_CLAIM_TTL_SECONDS
+            return core_refresh_claim.claim(
+                self._state,
+                _REFRESH_CLAIM_KEY.format(user_id=user_id),
+                strava_constants.TOKEN_REFRESH_CLAIM_TTL_SECONDS,
             )
         except platform_providers.StateBackendUnavailableError as err:
             logger.warning("Could not claim the Strava token refresh; refreshing anyway", exc_info=err)
-            return token
-        return token if claimed else None
+            return core_refresh_claim.UNRECORDED_OWNER
 
     def release_token_refresh(self, user_id: uuid.UUID, token: bytes) -> None:
         """Release the claim on refreshing a user's Strava token once the refresh is over.
@@ -143,6 +143,6 @@ class StravaRateLimitStore:
             token: The token ``claim_token_refresh`` returned.
         """
         try:
-            self._state.delete_if_equals(_REFRESH_CLAIM_KEY.format(user_id=user_id), token)
+            core_refresh_claim.release(self._state, _REFRESH_CLAIM_KEY.format(user_id=user_id), token)
         except platform_providers.StateBackendUnavailableError as err:
             logger.warning("Could not release the Strava token refresh claim; it expires on its own", exc_info=err)
