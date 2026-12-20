@@ -1,7 +1,7 @@
 """Add the training effort of activities
 
 Adds ``training_activity_efforts``: what an activity's samples say about how hard it was, whatever the athlete's
-thresholds (the seconds held at each heart rate and the grade-adjusted moving speed). A data migration (id 24)
+thresholds (the seconds held at each heart rate and the grade-adjusted moving speed). A data migration (id 25)
 computes the effort of the activities stored before it, with the API open: an activity only has no training load
 until then. The migration is registered pending when a samples row exists, and executed on a database without any,
 such as a new install.
@@ -9,7 +9,7 @@ such as a new install.
 The downgrade deletes the migration row, then drops the index and the table.
 
 Revision ID: 932afd5768c9
-Revises: 277505822c77
+Revises: d4b8a1e7c935
 Create Date: 2026-12-16 00:00:00.000000
 
 """
@@ -22,12 +22,12 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "932afd5768c9"
-down_revision: str | None = "277505822c77"
+down_revision: str | None = "d4b8a1e7c935"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 #: The ``migrations`` row of the data migration that computes the efforts of the stored activities.
-_TRAINING_EFFORTS_MIGRATION_ID = 24
+_TRAINING_EFFORTS_MIGRATION_ID = 25
 
 
 def upgrade() -> None:

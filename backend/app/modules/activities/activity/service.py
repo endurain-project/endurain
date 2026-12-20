@@ -1399,6 +1399,85 @@ def _without_unfitting_gear(
     return activity_attributes.model_copy(update={"gear_ids": fitting})
 
 
+def _manual_edit_columns(
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID,
+    activity_attributes: activity_schema.ActivityEdit,
+    if_match: str,
+    db: Session,
+) -> dict[str, object]:
+    """Decide the columns an edit of what an athlete entered by hand writes, or refuse it.
+
+    An edit of what the activity measured is allowed only on an activity the athlete entered by hand that no recording
+    has replaced and that is no leg. A new time, or a new sport on such an activity, must not make it the effort of
+    another activity of the owner. A new sport on any other activity is not looked at. The caller holds the owner's
+    matching lock, so no ingest attaches a recording or stores another activity between these reads and the write. Of
+    the time the edit leaves alone, the activity keeps the stored value, and a distance or a duration gives it a new
+    average speed and pace.
+
+    Args:
+        activity_id: The activity.
+        user_id: The owner.
+        activity_attributes: The edit, with at least one measured field or a sport set.
+        if_match: The ``If-Match`` precondition, checked before the activity is looked at further.
+        db: Database session, holding the owner's matching lock.
+
+    Returns:
+        The columns to write besides those the edit names; they replace those of the edit with the same name.
+
+    Raises:
+        NotFoundError: When the activity is missing or not the user's.
+        PreconditionFailedError: When ``if_match`` does not name the activity's version.
+        RecordedActivityError: When a measured field is edited and any source of the activity is not the manual entry.
+        ConflictError: When a measured field is edited on a leg, whose values are its multisport activity's.
+        SameEffortExistsError: When the new time or sport is the effort of another activity of the owner.
+        ProcessingError: When the activity has no start or end.
+    """
+    before = activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db)
+    if before is None:
+        raise core_exceptions.NotFoundError(f"Activity {activity_id} not found")
+    if before.version is None or before.start_time is None or before.end_time is None:
+        raise core_exceptions.ProcessingError(f"Activity {activity_id} has no version or time")
+    core_etag.require_if_match(if_match, before.version, "activity")
+    sources = activity_source_crud.list_for_activities([activity_id], db)
+    entered_by_hand = {source.kind for source in sources} == {activity_constants.SOURCE_KIND_MANUAL}
+    measures = bool(activity_constants.MANUAL_MEASURED_FIELDS & activity_attributes.model_fields_set)
+    if measures and not entered_by_hand:
+        raise core_exceptions.RecordedActivityError()
+    if measures and before.parent_activity_id is not None:
+        raise core_exceptions.ConflictError(
+            "The distance, time, elevation and calories of a leg are set on its multisport activity"
+        )
+    if not entered_by_hand:
+        return {}
+
+    values: dict[str, object] = {}
+    start = core_timezone.to_utc_aware(activity_attributes.start_time or before.start_time)
+    duration = float(
+        activity_attributes.duration_seconds
+        or (core_timezone.to_utc_aware(before.end_time) - core_timezone.to_utc_aware(before.start_time)).total_seconds()
+    )
+    end = start + timedelta(seconds=duration)
+    activity_type = activity_attributes.activity_type or before.activity_type
+    moved = activity_attributes.start_time is not None or activity_attributes.duration_seconds is not None
+    retyped = activity_type != before.activity_type
+    if (moved or retyped) and before.parent_activity_id is None:
+        activity_ingestion_service.refuse_same_effort(
+            user_id, activity_type.stored, start, end, db, exclude=[activity_id]
+        )
+    if moved:
+        values["end_time"] = end
+    if activity_attributes.duration_seconds is not None:
+        values["total_elapsed_time"] = duration
+        values["total_timer_time"] = duration
+    if activity_attributes.distance is not None or activity_attributes.duration_seconds is not None:
+        distance = activity_attributes.distance if activity_attributes.distance is not None else before.distance
+        values["average_speed"], values["pace"] = activities_computation.average_speed_and_pace(distance, duration)
+    if activity_attributes.calories is not None:
+        values["calories_method"] = activity_constants.CaloriesMethod.RECORDED.stored
+    return values
+
+
 def edit_activity(
     activity_id: uuid.UUID,
     user_id: uuid.UUID,
@@ -1414,6 +1493,11 @@ def edit_activity(
     transaction as the change — a consumer can never see
     a row that changed without the fact that it did.
 
+    An edit of what the activity measured (:data:`~modules.activities.activity.constants.MANUAL_MEASURED_FIELDS`) is
+    taken only by an activity the athlete entered by hand, which no recording has replaced and which is no leg. A new
+    time or sport on such an activity must not make it the effort of another activity. Both take the owner's matching
+    lock first, as ingestion does.
+
     Args:
         activity_id: ID of the activity.
         user_id: ID of the user.
@@ -1423,6 +1507,13 @@ def edit_activity(
 
     Returns:
         The updated activity, with its likes and comment summary unless it is a leg.
+
+    Raises:
+        NotFoundError: When the activity is missing or not the user's.
+        PreconditionFailedError: When ``if_match`` does not name the activity's version.
+        RecordedActivityError: When a measured field is edited and a source of the activity is not the manual entry.
+        ConflictError: When a measured field is edited on a leg.
+        SameEffortExistsError: When a new time or sport is the effort of another activity of the owner.
     """
     logger.debug(
         "Editing an activity",
@@ -1435,6 +1526,13 @@ def edit_activity(
         f"Activity {activity_id} not found",
     ):
         try:
+            measures = bool(activity_constants.MANUAL_MEASURED_FIELDS & activity_attributes.model_fields_set)
+            matches_efforts = measures or activity_attributes.activity_type is not None
+            if matches_efforts:
+                # Before any row lock, as ingestion takes them: an ingest attaching a recording cannot interleave
+                # with the check that the activity has none or with the comparison of its effort, and the two cannot
+                # wait on each other's locks.
+                activity_source_crud.lock_user_matching(user_id, db)
             if activity_attributes.gear_ids is not None or activity_attributes.activity_type is not None:
                 # Its type and gear are read under the lock, so a bulk gear assignment cannot change them meanwhile.
                 activity_crud.lock_activities(user_id, [activity_id], db)
@@ -1442,8 +1540,23 @@ def edit_activity(
                 _require_edited_gear_fits(activity_id, user_id, activity_attributes, db)
             elif activity_attributes.activity_type is not None:
                 activity_attributes = _without_unfitting_gear(activity_id, user_id, activity_attributes, db)
-            # The fields the client sent, and the gear a type change drops; the CRUD applies the same set.
-            changed_fields = [field for field in activity_attributes.model_dump(exclude_unset=True) if field != "id"]
+            derived_values = (
+                _manual_edit_columns(activity_id, user_id, activity_attributes, if_match, db) if matches_efforts else {}
+            )
+            # The columns the client sent, and the gear a type change drops, and those derived from them; the CRUD
+            # applies the same set. A duration is no column: its columns are the derived ones.
+            changed_fields = list(
+                dict.fromkeys(
+                    [
+                        *(
+                            field
+                            for field in activity_attributes.model_dump(exclude_unset=True)
+                            if field not in ("id", "duration_seconds")
+                        ),
+                        *derived_values,
+                    ]
+                )
+            )
             visibility_fields = [
                 field for field in changed_fields if activity_privacy_service.is_visibility_field(field)
             ]
@@ -1452,7 +1565,9 @@ def edit_activity(
                 if visibility_fields or "activity_type" in changed_fields
                 else None
             )
-            updated = activity_crud.edit_activity(user_id, activity_id, activity_attributes, db, if_match=if_match)
+            updated = activity_crud.edit_activity(
+                user_id, activity_id, activity_attributes, db, if_match=if_match, derived_values=derived_values
+            )
             if before is not None and visibility_fields:
                 activity_privacy_service.stage_visibility_update(
                     activity_id, user_id, before, updated, visibility_fields, db

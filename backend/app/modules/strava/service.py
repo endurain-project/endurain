@@ -82,8 +82,8 @@ def unlink_account(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Stra
     user's Strava settings. Strava is then asked to revoke the authorization, with no database session
     open. A grant Strava already refused has nothing to revoke, and a refresh or deauthorization that fails
     otherwise is logged: the account is unlinked locally anyway. A rate-limited refresh is the exception, as
-    it stops the unlink with nothing changed, so the account stays linked and a later attempt can still
-    revoke it. The imported activities are deleted in batches, one transaction each, and the gear and the
+    it stops the unlink with nothing changed: the account stays linked, the unlink job waits for the limit, and
+    its next run revokes it. The imported activities are deleted in batches, one transaction each, and the gear and the
     unlink then commit together last, so an interrupted unlink still finds the account linked and finishes
     when it runs again.
 
@@ -96,8 +96,8 @@ def unlink_account(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Stra
 
     Raises:
         NotFoundError: When the user has no Strava rows.
-        TooManyRequestsError: When Strava's rate limit is active, or another process is refreshing the
-            token, so the unlink is deferred.
+        TooManyRequestsError: When Strava's rate limit is active, or another process is refreshing the token; the
+            sync runner defers the unlink until it clears.
     """
     with core_database.SessionLocal() as db:
         integration = strava_client_service.fetch_integration_and_validate_token(user_id, db)

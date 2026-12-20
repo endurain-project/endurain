@@ -7,6 +7,7 @@ Strava section of a profile archive through the callbacks composition installs.
 """
 
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timedelta
 
 import jasil.runtime as platform_runtime
@@ -35,6 +36,7 @@ def _fetch_window(
     user_id: uuid.UUID,
     window_start: datetime,
     window_end: datetime,
+    touch: Callable[[], None],
 ) -> list[activity_schema.ActivityRead] | None:
     """Fetch and store a user's Strava activities recorded in the given window.
 
@@ -42,6 +44,7 @@ def _fetch_window(
         user_id: The user whose Strava account to pull from.
         window_start: Inclusive start of the window.
         window_end: Inclusive end of the window.
+        touch: Called after each activity, so a long window keeps its job alive.
 
     Returns:
         The stored activities, or ``None`` when Strava is not linked.
@@ -51,13 +54,17 @@ def _fetch_window(
         window_start,
         window_end,
         strava_rate_limit_store.StravaRateLimitStore(platform_runtime.get_state()),
+        touch,
     )
 
 
 def register_activity_provider() -> None:
     """Register Strava, and its export format, on the activities provider registry."""
     activity_ingestion_integration.register_activity_provider(
-        strava_constants.PROVIDER_NAME, _fetch_window, strava_service.linked_user_ids
+        strava_constants.PROVIDER_NAME,
+        _fetch_window,
+        strava_service.linked_user_ids,
+        window=strava_constants.ACTIVITY_WINDOW,
     )
     strava_bulk_import_service.register_bulk_import_format()
 
@@ -82,7 +89,14 @@ def read_sync_job(job: core_job_status.JobRef, state: StateProvider) -> strava_s
     if found is None:
         return None
     current, sync_state = found
-    return strava_schema.StravaSyncStatus.model_validate({**current.envelope(), "status": sync_state.status})
+    return strava_schema.StravaSyncStatus.model_validate(
+        {
+            **current.envelope(),
+            "status": sync_state.status,
+            "error_code": sync_state.error_code,
+            "retry_after": sync_state.retry_at,
+        }
+    )
 
 
 def create_strava_rows(user_id: uuid.UUID, db: Session) -> None:

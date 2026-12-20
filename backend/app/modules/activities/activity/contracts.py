@@ -345,11 +345,11 @@ class NewSource:
     """One source row to stage with an activity: a single identity, a provider id or a file hash, or none at all.
 
     Attributes:
-        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
+        kind: ``file``, ``garmin``, ``strava``, ``unknown`` or ``manual``.
         external_id: The provider's activity id as text; set for ``garmin`` and ``strava``.
         file_sha256: The file's SHA-256; set for ``file``.
         session_start: The start of the recording, whole seconds; ``None`` for a whole file (a multisport activity),
-            for a Strava activity and for an unknown source.
+            for a Strava activity, for an unknown source and for a manual one.
         precedence: The source's precedence.
         channel: How the source reached the activity, one of the ``SOURCE_CHANNEL_*`` constants; ``None`` when it is
             not known.
@@ -366,6 +366,16 @@ class NewSource:
 #: The source of an activity whose recording is unknown: it has no identity, so it matches nothing.
 UNKNOWN_SOURCE = NewSource(
     activity_constants.SOURCE_KIND_UNKNOWN, None, None, None, activity_constants.SOURCE_PRECEDENCE_UNKNOWN
+)
+
+#: The source of an activity the athlete entered by hand: it has no identity, and a recording of the effort outranks it.
+MANUAL_SOURCE = NewSource(
+    activity_constants.SOURCE_KIND_MANUAL,
+    None,
+    None,
+    None,
+    activity_constants.SOURCE_PRECEDENCE_MANUAL,
+    activity_constants.SOURCE_CHANNEL_MANUAL,
 )
 
 
@@ -552,7 +562,9 @@ class SourceArchiveRecord(BaseModel):
     external_id: str | None = Field(default=None, pattern=PROVIDER_ACTIVITY_ID_PATTERN)
     file_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     session_start: datetime | None = None
-    precedence: int = Field(ge=0, le=activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE)
+    precedence: int = Field(
+        ge=activity_constants.SOURCE_PRECEDENCE_MANUAL, le=activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE
+    )
     channel: activity_constants.SourceChannel | None = None
 
     @field_validator("external_id", mode="before")
@@ -570,18 +582,23 @@ class SourceArchiveRecord(BaseModel):
 
     @model_validator(mode="after")
     def _one_identity(self) -> SourceArchiveRecord:
-        """Require exactly one of the external id and the file hash, and neither for an unknown source.
+        """Require one identity for a known source and none for an unknown or a manual one, and the manual precedence.
 
         Returns:
             The record.
 
         Raises:
-            ValueError: When a known source has both or neither, or an unknown one has either.
+            ValueError: When a known source has both or neither, or an identity-less one has either, or when the
+                precedence is the manual one for a recording or another one for a manual source.
         """
+        if (self.kind == activity_constants.SOURCE_KIND_MANUAL) != (
+            self.precedence == activity_constants.SOURCE_PRECEDENCE_MANUAL
+        ):
+            raise ValueError("only a manual source has the manual precedence")
         identities = (self.external_id is not None) + (self.file_sha256 is not None)
-        if self.kind == activity_constants.SOURCE_KIND_UNKNOWN:
+        if self.kind in activity_constants.IDENTITYLESS_SOURCE_KINDS:
             if identities:
-                raise ValueError("an unknown source has neither external_id nor file_sha256")
+                raise ValueError(f"a {self.kind} source has neither external_id nor file_sha256")
         elif identities != 1:
             raise ValueError("a source has exactly one of external_id and file_sha256")
         return self

@@ -21,6 +21,7 @@ import {
   activityTypeIsVirtual,
   presentActivityType,
 } from '@/features/activities/utils/activityType'
+import { isManualEntry } from '@/features/activities/utils/manualEntry'
 import { canViewField, isActivityOwner } from '@/features/activities/utils/privacy'
 import { formatZonedDateTime } from '@/utils/datetime'
 
@@ -114,6 +115,9 @@ const showPrivateNotes = computed(
               {{ t(presentation.labelKey) }}
             </ActivityTypeBadge>
             <Badge v-if="isVirtual" variant="outline">{{ t('activities.virtual') }}</Badge>
+            <Badge v-if="isManualEntry(activity)" variant="outline">{{
+              t('activities.manualEntry')
+            }}</Badge>
             <Badge variant="secondary" class="gap-1">
               <component :is="visibilityIcon" class="size-3.5 shrink-0" aria-hidden="true" />
               {{ t(visibilityLabel) }}

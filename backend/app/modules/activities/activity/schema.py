@@ -355,6 +355,7 @@ class ActivitySocialSummary(BaseModel):
     )
     recent_likers: list[users_schema.UserPublicRead] = Field(
         default_factory=list,
+        max_length=activity_constants.MAX_RECENT_LIKERS,
         description="Up to three of the latest likers, newest like first; empty unless the viewer may list who liked",
     )
 
@@ -582,6 +583,13 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         hide_laps: Hide laps from others.
         hide_workout_sets_steps: Hide workout sets and steps.
         hide_gear: Hide gear from others.
+        distance: Total distance in meters; ``0`` for an activity with none. Only an activity entered by hand takes it.
+        start_time: When the activity started, with an offset. Only an activity entered by hand takes it.
+        duration_seconds: How long the activity lasted, in seconds; at most one week. The server derives the end time
+            from it. Only an activity entered by hand takes it.
+        elevation_gain: Total elevation gain in meters. Only an activity entered by hand takes it.
+        calories: Energy burned in kilocalories; the activity then keeps them instead of an estimate. Only an
+            activity entered by hand takes it.
     """
 
     not_clearable = (
@@ -603,6 +611,11 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         "hide_laps",
         "hide_workout_sets_steps",
         "hide_gear",
+        "distance",
+        "start_time",
+        "duration_seconds",
+        "elevation_gain",
+        "calories",
     )
 
     model_config = ConfigDict(extra="forbid")
@@ -632,6 +645,25 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     hide_laps: StrictBool | None = None
     hide_workout_sets_steps: StrictBool | None = None
     hide_gear: StrictBool | None = None
+    distance: int | None = Field(
+        default=None,
+        ge=0,
+        le=activity_constants.MAX_WHOLE,
+        description="Total distance in meters; 0 for an activity with none",
+    )
+    start_time: core_types.RecordInstant | None = None
+    duration_seconds: int | None = Field(
+        default=None,
+        ge=1,
+        le=int(activity_constants.EFFORT_LOOKBACK.total_seconds()),
+        description="How long the activity lasted, in seconds; at most one week",
+    )
+    elevation_gain: int | None = Field(
+        default=None, ge=0, le=activity_constants.MAX_WHOLE, description="Total elevation gain in meters"
+    )
+    calories: int | None = Field(
+        default=None, ge=0, le=activity_constants.MAX_WHOLE, description="Energy burned in kilocalories"
+    )
 
     @field_validator("activity_type")
     @classmethod

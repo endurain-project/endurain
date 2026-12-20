@@ -8,7 +8,7 @@ persists its contributed components, and publishes ``activity.created``.
 import dataclasses
 import uuid
 from collections.abc import Collection, Sequence
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -200,7 +200,10 @@ def _stage_activity(
         )
         raise core_exceptions.ProcessingError("Error creating activity")
 
-    channel = source.channel if source is not None else "unknown"
+    if source is not None:
+        channel = source.channel
+    else:
+        channel = identity.channel if identity is not None and identity.channel is not None else "unknown"
     logger.debug(
         "Created activity from parsed file",
         extra=core_logger.context(activity_id=created_activity.id, user_id=created_activity.user_id, channel=channel),
@@ -308,11 +311,6 @@ def _winner_of_the_race(
     return winner
 
 
-#: How long before a recording starts an activity may start and still be the same effort: it must be a recording that
-#: runs into this one, and a day's activity is never longer than this.
-_EFFORT_LOOKBACK = timedelta(days=7)
-
-
 def _candidates(
     user_id: uuid.UUID | None, start: datetime | None, end: datetime | None, db: Session
 ) -> list[activity_contracts.EffortCandidate]:
@@ -329,7 +327,7 @@ def _candidates(
     """
     if user_id is None or start is None or end is None:
         return []
-    return activity_crud.list_effort_candidates(user_id, start, end, _EFFORT_LOOKBACK, db)
+    return activity_crud.list_effort_candidates(user_id, start, end, activity_constants.EFFORT_LOOKBACK, db)
 
 
 def _rank(start: datetime, end: datetime, candidate: activity_contracts.EffortCandidate) -> tuple[bool, float]:
@@ -447,6 +445,35 @@ def _effort_of(parsed: activity_contracts.ParsedActivity, db: Session) -> activi
         core_timezone.to_utc_aware(activity.end_time),
         db,
     )
+
+
+def refuse_same_effort(
+    user_id: uuid.UUID,
+    sport: int,
+    start: datetime,
+    end: datetime,
+    db: Session,
+    *,
+    exclude: Collection[uuid.UUID] = (),
+) -> None:
+    """Refuse an activity of a time and a sport when the owner already has an activity of the same effort.
+
+    The caller holds the owner's matching lock, so the answer is not outdated before the caller writes.
+
+    Args:
+        user_id: The owner.
+        sport: The activity's stored sport type.
+        start: When the activity starts, aware.
+        end: When the activity ends, aware.
+        db: Database session.
+        exclude: Activities that do not count, such as the one being edited.
+
+    Raises:
+        SameEffortExistsError: When the owner has an activity of the same effort; it names that activity.
+    """
+    candidate = _find_same_effort(user_id, sport, start, end, db, exclude=exclude)
+    if candidate is not None:
+        raise core_exceptions.SameEffortExistsError(activity_id=candidate.id)
 
 
 def _is_multisport(parsed: activity_contracts.ParsedActivity) -> bool:
@@ -604,6 +631,39 @@ def _ingest(
         # never decides its status.
         db.rollback()
         raise
+
+
+def ingest_manual(parsed: activity_contracts.ParsedActivity, db: Session) -> activity_schema.ActivityRead:
+    """Stage an activity the athlete entered by hand, or refuse it when the owner already has the effort.
+
+    Nothing is committed: the caller commits, and the event follows that commit. The owner's matching lock is taken
+    first and held to the end of the transaction, so a manual entry and an import of one user take turns. An entry is
+    never attached to an activity of the same effort, as a recording is: the athlete decides what to do with the
+    duplicate, so it does not go through :func:`ingest`. It is stored with the manual source, which any later recording
+    of the effort outranks. A refusal stages nothing, so the session needs no rollback and the caller's transaction is
+    left as it was.
+
+    Args:
+        parsed: The canonical parsed activity, with no recording source and no components.
+        db: Database session.
+
+    Returns:
+        The staged activity.
+
+    Raises:
+        SameEffortExistsError: When the owner has an activity of the same effort; it names that activity.
+        ProcessingError: When the activity could not be created.
+    """
+    activity = parsed.activity
+    activity_source_crud.lock_user_matching(activity.user_id, db)
+    refuse_same_effort(
+        activity.user_id,
+        activity.activity_type.stored,
+        core_timezone.to_utc_aware(activity.start_time),
+        core_timezone.to_utc_aware(activity.end_time),
+        db,
+    )
+    return _stage_activity(parsed, _component_work(parsed), activity_contracts.MANUAL_SOURCE, db)
 
 
 def store_parsed_activity(

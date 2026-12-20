@@ -20,6 +20,7 @@ from sqlalchemy import select
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.service as activity_service
+import modules.activities.activity_ingestion.events as activity_ingestion_events
 import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.events as activity_social_events
 import modules.activities.activity_social.service as activity_social_service
@@ -233,6 +234,52 @@ _DELIVERIES = {
         notifications_constants.ADMIN_USER_PROMOTED_WS_MESSAGE,
         _naming,
     ),
+    "range-refresh-finished": Delivery(
+        activity_ingestion_events.ACTIVITY_RANGE_REFRESH_FINISHED,
+        notifications_subscribers.RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "job_id": "22222222-2222-4222-8222-222222222222",
+            "provider": "strava",
+            "start_date": "2026-01-01",
+            "end_date": "2026-02-01",
+            "outcome": "failed",
+            "error_code": "provider_unavailable",
+        },
+        _TYPES.PROVIDER_SYNC_FINISHED,
+        notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE,
+        lambda _named, _idp_name: {
+            "provider": "strava",
+            "data": "activities",
+            "start_date": "2026-01-01",
+            "end_date": "2026-02-01",
+            "outcome": "failed",
+            "error_code": "provider_unavailable",
+        },
+    ),
+    # A Garmin Connect refresh job names its provider garminconnect, and the notification carries the same name
+    "garmin-range-refresh-finished": Delivery(
+        activity_ingestion_events.ACTIVITY_RANGE_REFRESH_FINISHED,
+        notifications_subscribers.RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "job_id": "33333333-3333-4333-8333-333333333333",
+            "provider": "garminconnect",
+            "start_date": "2024-03-24",
+            "end_date": "2026-12-18",
+            "outcome": "succeeded",
+        },
+        _TYPES.PROVIDER_SYNC_FINISHED,
+        notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE,
+        lambda _named, _idp_name: {
+            "provider": "garminconnect",
+            "data": "activities",
+            "start_date": "2024-03-24",
+            "end_date": "2026-12-18",
+            "outcome": "succeeded",
+            "error_code": None,
+        },
+    ),
 }
 
 
@@ -362,7 +409,7 @@ def test_every_consumer_is_registered_for_both_delivery_paths(durable):
         notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID,
         notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID,
     } < registered
-    assert len(registered) == 18
+    assert len(registered) == 19
 
 
 def test_a_malformed_event_fails_the_durable_job_and_is_absorbed_on_the_bus(db, hints, durable, bus):

@@ -24,6 +24,7 @@ import modules.users.users_privacy_settings.schema as privacy_schema
 import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.export_service as export_service
 import modules.users.users_profile.service as profile_service
+from tests._factories import garmin as garmin_factories
 from tests._factories import strava as strava_factories
 from tests._factories.profile import FaultyStorage
 from tests._factories.users import PASSWORD, make_admin, make_user
@@ -72,12 +73,24 @@ class TestGetProfile:
 
         assert (profile.id, profile.name) == (user.id, "Ada")
         assert (profile.is_strava_linked, profile.is_garminconnect_linked) == (True, True)
+        assert profile.garminconnect_link_method == "password"
         assert profile.strava_revoked_at is None and profile.strava_data_deletion_at is None
         assert (profile.hide_activity_map, profile.discoverable) == (True, False)
         assert profile.default_activity_visibility == "private"
         assert (profile.has_local_password, profile.mfa_enabled) == (True, False)
         assert profile.pending_email is None
         assert profile.privacy_settings_version >= 1
+
+    def test_the_profile_names_how_garmin_connect_is_linked(self, db):
+        unlinked = make_user(db)
+        key_linked = make_user(db)
+        garmin_factories.link_garmin_api_key(db, key_linked.id)
+
+        none = profile_service.get_profile(unlinked.id, db)
+        by_key = profile_service.get_profile(key_linked.id, db)
+
+        assert (none.is_garminconnect_linked, none.garminconnect_link_method) == (False, None)
+        assert (by_key.is_garminconnect_linked, by_key.garminconnect_link_method) == (True, "personal_api_key")
 
     def test_a_revoked_strava_link_names_when_its_data_will_be_deleted(self, db):
         user = make_user(db)

@@ -14,6 +14,10 @@ from sqlalchemy.orm import Session
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
+import modules.activities.activity.schema as activity_schema
+import modules.activities.activity.service as activity_service
+import modules.activities.activity_ingestion.manual_entry_service as manual_entry_service
+import modules.activities.activity_ingestion.schema as ingestion_schema
 from tests._factories.activities import DEFAULT_START, make_activity, make_activity_at, make_source
 from tests._factories.users import make_user
 from tests.activities.activity_profile_transfer import support
@@ -177,6 +181,62 @@ class TestImport:
 
         [activity] = activity_integration.list_user_activities_page(target.id, db, page_number=1, num_records=10)
         assert (activity.strava_activity_id, activity.garminconnect_activity_id) == (7, 8)
+
+
+class TestAManualActivity:
+    def _entered(self, db: Session, user_id: uuid.UUID):
+        return manual_entry_service.create_manual_activity(
+            user_id,
+            ingestion_schema.ManualActivityCreate(
+                name="By hand",
+                activity_type=activity_constants.ActivityType.RUN,
+                start_time=DEFAULT_START,
+                timezone="UTC",
+                duration_seconds=1800,
+                distance=5000,
+            ),
+            db,
+        )
+
+    def test_the_archive_lists_its_manual_source(self, db: Session, storage) -> None:
+        user = make_user(db)
+        activity = self._entered(db, user.id)
+
+        exported = support.export_activities(db, user.id, storage)
+
+        [record] = exported.json(_PATH)
+        assert (record["activity_id"], record["kind"], record["channel"], record["precedence"]) == (
+            str(activity.id),
+            "manual",
+            "manual",
+            activity_constants.SOURCE_PRECEDENCE_MANUAL,
+        )
+
+    def test_a_restored_activity_has_exactly_its_manual_source_and_is_still_editable(
+        self, db: Session, storage
+    ) -> None:
+        source_user = make_user(db)
+        self._entered(db, source_user.id)
+        entries = support.export_activities(db, source_user.id, storage).entries
+        target = make_user(db)
+
+        restored = support.import_activities(db, target.id, storage, entries)
+
+        assert _sources_of(db, target.id) == [
+            ("By hand", "manual", None, None, None, activity_constants.SOURCE_PRECEDENCE_MANUAL)
+        ]
+        assert _channels_of(db, target.id) == ["manual"]
+        assert restored.counts["activity_sources"] == 1
+        [activity] = activity_integration.list_user_activities_page(target.id, db, page_number=1, num_records=10)
+        assert activity.id is not None and activity.version is not None
+        edited = activity_service.edit_activity(
+            activity.id,
+            target.id,
+            activity_schema.ActivityEdit(distance=6000),
+            db,
+            if_match=f'"{activity.version}"',
+        )
+        assert edited.distance == 6000
 
 
 class TestAnOlderArchive:

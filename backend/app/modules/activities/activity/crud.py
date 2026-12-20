@@ -1978,7 +1978,7 @@ def merge_into(
     if kept is None or merged is None:
         raise core_exceptions.NotFoundError("An activity of the merge is gone")
     before = activity_serializers.to_read_schema(kept)
-    moved = [source for source in merged.sources if source.kind != activity_constants.SOURCE_KIND_UNKNOWN]
+    moved = [source for source in merged.sources if source.kind not in activity_constants.IDENTITYLESS_SOURCE_KINDS]
     for source in moved:
         merged.sources.remove(source)
     kept.sources.extend(moved)
@@ -2415,6 +2415,7 @@ def edit_activity(
     db: Session,
     *,
     if_match: str,
+    derived_values: Mapping[str, object] | None = None,
 ) -> activity_schema.ActivityRead:
     """Stage partial updates to a user's activity.
 
@@ -2427,6 +2428,8 @@ def edit_activity(
         if_match: The ``If-Match`` precondition. Checked against the very
             row this function edits, so the version it compares is the version the
             flush's ``version_id_col`` guard then holds the write to.
+        derived_values: Column values the service derived from the edit, such as an end time; they are written with
+            the edit's own and win over them.
 
     Returns:
         The updated activity as a serialized schema.
@@ -2446,7 +2449,7 @@ def edit_activity(
         raise core_exceptions.NotFoundError("Activity not found")
     core_etag.require_if_match(if_match, db_activity.version, "activity")
 
-    values = activity_serializers.to_update_values(activity_attributes)
+    values = {**activity_serializers.to_update_values(activity_attributes), **(derived_values or {})}
     if db_activity.parent_activity_id is not None and activity_constants.PRIVACY_FIELDS.intersection(values):
         raise core_exceptions.ConflictError("The privacy of a leg is set on its multisport activity")
     if db_activity.activity_type == activity_constants.ActivityType.MULTISPORT.stored and {

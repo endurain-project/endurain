@@ -23,6 +23,7 @@ import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.constants as file_storage_constants
+import modules.activities.activity_file_storage.files as file_storage_files
 import modules.activities.activity_file_storage.integration_service as file_storage
 import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_ingestion.migration_service as migration_service
@@ -623,10 +624,11 @@ class TestWhenNothingCanBeReprocessed:
     def test_a_corrupted_file_fails_and_changes_nothing(self, db, owner, storage, isolation, tmp_path, caplog):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         degrade(db, activity_id)
+        key = _retained_ref(db, activity_id).storage_key
         storage.save(
             file_storage_constants.ACTIVITY_FILE_STORAGE_AREA,
-            _retained_ref(db, activity_id).storage_key,
-            b"this is not a fit file at all",
+            key,
+            file_storage_files.encode_blob(key, b"this is not a fit file at all"),
         )
         before = (_values(db, activity_id, _DERIVED), _children(db, activity_id))
 

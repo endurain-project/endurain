@@ -14,6 +14,7 @@ export type ActivitySummaryDto = Schemas['ActivitySummaryRead']
 export type ActivitySamplesDto = Schemas['ActivitySamplesRead']
 export type ActivityLapDto = Schemas['ActivityLapsRead']
 export type ActivityEditDto = Schemas['ActivityEdit']
+export type ManualActivityDto = Schemas['ManualActivityCreate']
 export type ActivityMediaDto = Schemas['ActivityMediaRead']
 export type ActivityWorkoutStepDto = Schemas['ActivityWorkoutStepsRead']
 export type ActivitySetDto = Schemas['ActivitySetsRead']
@@ -317,12 +318,17 @@ export interface ActivitySummary {
   privacy: ActivityPrivacy
 }
 
+/** What a source of an activity is: an imported file, a Garmin or Strava activity, an entry by hand or unknown. */
+export type ActivitySourceKind = Schemas['ActivitySourceRead']['kind']
+
 /**
- * The full activity a single read returns: the {@link ActivitySummary} plus the private notes, which
- * only the owner's single-activity read carries.
+ * The full activity a single read returns: the {@link ActivitySummary} plus the private notes and
+ * the kind of each source, which only the owner's single-activity read carries.
  */
 export interface Activity extends ActivitySummary {
   privateNotes: string | null
+  /** The kind of each source the activity's data came from, oldest first; empty for anyone but the owner. */
+  sourceKinds: ActivitySourceKind[]
 }
 
 /** One page of a user's activities plus the server-reported total count. */
@@ -373,6 +379,42 @@ export interface ActivityEditInput {
   hideWorkoutSetsSteps?: boolean
   hideGear?: boolean
   hideCalories?: boolean
+  /** Distance in metres; set only for an activity entered by hand, which the edit then changes. */
+  distance?: number
+  /** Start as an ISO 8601 string with an offset; set only for an activity entered by hand. */
+  startTime?: string
+  /** Duration in seconds; set only for an activity entered by hand. */
+  durationSeconds?: number
+  /** Elevation gain in metres; set only for an activity entered by hand. */
+  elevationGain?: number
+  /** Calories in kilocalories; set only for an activity entered by hand. */
+  calories?: number
+}
+
+/**
+ * What creating an activity by hand sends. Each optional member is `null` when the athlete left it empty,
+ * and is then left out of the request so the server applies its default.
+ */
+export interface ManualActivityInput {
+  name: string
+  activityType: ActivityType
+  /** Start as an ISO 8601 string with the offset of {@link ManualActivityInput.timezone} at that moment. */
+  startTime: string
+  /** IANA timezone the start is a wall clock in. */
+  timezone: string
+  durationSeconds: number
+  /** Distance in metres; `0` for none. */
+  distance: number
+  elevationGain: number | null
+  calories: number | null
+  workoutRpe: number | null
+  workoutFeeling: number | null
+  description: string
+  privateNotes: string
+  /** `null` for the athlete's privacy default. */
+  visibility: ActivityVisibility | null
+  /** The gear to use, `[]` for none, or `null` for the default gear of the sport. */
+  gearIds: string[] | null
 }
 
 /**

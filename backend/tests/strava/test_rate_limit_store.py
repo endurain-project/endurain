@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 import jasil.runtime as platform_runtime
 import pytest
 
+import core.refresh_claim as core_refresh_claim
 import modules.strava.rate_limit_store as strava_rate_limit_store
 from tests._factories.strava import UnavailableState
 
@@ -120,10 +121,14 @@ class TestTokenRefreshClaim:
 
         assert tracker.claim_token_refresh(user_id) is None, "the new owner still holds the claim"
 
-    def test_an_unreachable_state_does_not_stop_the_refresh_or_fail_the_release(self):
+    def test_an_unreachable_state_does_not_stop_the_refresh_or_fail_the_release(self, caplog):
         down = strava_rate_limit_store.StravaRateLimitStore(UnavailableState())
         user_id = uuid.uuid4()
 
-        token = down.claim_token_refresh(user_id)
-        assert token is not None
-        down.release_token_refresh(user_id, token)
+        with caplog.at_level("WARNING"):
+            token = down.claim_token_refresh(user_id)
+            assert token == core_refresh_claim.UNRECORDED_OWNER
+            down.release_token_refresh(user_id, token)
+
+        assert "refreshing anyway" in caplog.text
+        assert "expires on its own" in caplog.text

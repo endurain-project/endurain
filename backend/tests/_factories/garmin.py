@@ -3,8 +3,9 @@
 Garmin Connect is a third party, so it is faked at the boundary the module calls: the ``garminconnect.Garmin`` client
 the module builds. :class:`GarminAccount` stands for one Garmin Connect account (its activities, gear, health data, the
 answers it gives and the errors it raises) and :meth:`GarminAccount.install` makes every client the module builds talk
-to it. Everything of ours (the stored token, the activities, gear and health records a sync writes, the shared state)
-stays real.
+to it. An account linked with a personal API key is faked one level lower, at ``httpx2.Client``'s ``get`` and ``post``
+(:class:`PersonalApiNetwork`). Everything of ours (the stored token, the activities, gear and health records a sync
+writes, the shared state) stays real.
 """
 
 import io
@@ -16,10 +17,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import garminconnect
+import httpx2
 import jasil.runtime as jasil_runtime
 import pytest
 from sqlalchemy.orm import Session
 
+import modules.garmin.constants as garmin_constants
 import modules.garmin.crud as garmin_crud
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.token_utils as garmin_token_utils
@@ -27,6 +30,9 @@ import modules.garmin.token_utils as garmin_token_utils
 #: The tokens of an account linked without any.
 ACCESS_TOKEN = "access-1"
 REFRESH_TOKEN = "refresh-1"
+
+#: The personal API key of an account linked with one, when no other is given.
+API_KEY = "personal-key-5e8b"
 
 #: The start of an activity made without one.
 DEFAULT_ACTIVITY_START = datetime(2026, 1, 15, 8, 0, tzinfo=UTC)
@@ -168,9 +174,9 @@ class FakeGarmin:
         """Answer the device the account last used."""
         return self._answer("get_device_last_used", None, {"userProfileNumber": 42})
 
-    def get_gear(self, user_profile_number: int) -> object:
-        """Answer the gear of the account."""
-        return self._answer("get_gear", user_profile_number, self._account.gear)
+    def get_gear(self, user_profile_number: str) -> object:
+        """Answer the gear of the account, whose profile number the client takes as text."""
+        return self._answer("get_gear", int(user_profile_number), self._account.gear)
 
     def get_body_composition(self, start: str, end: str) -> dict[str, Any]:
         """Answer the body composition entries of the window."""
@@ -499,6 +505,91 @@ def link_garmin(
         garmin_crud.set_garminconnect_sync_gear_if_linked(user_id, True, db)
     db.flush()
     return token
+
+
+def link_garmin_api_key(
+    db: Session, user_id: uuid.UUID, *, api_key: str = API_KEY, is_cn: bool = False
+) -> dict[str, Any]:
+    """Link Garmin Connect with a personal API key through the module's own storage path (flushed, not committed).
+
+    Args:
+        db: Database session.
+        user_id: The user linking Garmin Connect.
+        api_key: The personal API key, stored encrypted with the configured key.
+        is_cn: Whether the account is on Garmin's China region.
+
+    Returns:
+        The token as stored.
+    """
+    token = garmin_token_utils.serialize_personal_api_key(api_key, is_cn)
+    garmin_crud.link_garminconnect_account(user_id, token, db, sync_gear=False)
+    db.flush()
+    return token
+
+
+class PersonalApiNetwork:
+    """Stands in for ``httpx2.Client``'s ``get`` and ``post``: answers from a script and records each request.
+
+    Attributes:
+        exchanges: The answers to the key exchanges (``POST``), in order; an exception is raised instead.
+        gets: The answers to the data calls (``GET``), in order; an exception is raised instead.
+        requests: Every request sent, as its method, its URL and the keyword arguments it was sent with.
+        on_request: Called with the method before each request is answered.
+    """
+
+    def __init__(self) -> None:
+        """Build a network with nothing scripted."""
+        self.exchanges: list[httpx2.Response | Exception] = []
+        self.gets: list[httpx2.Response | Exception] = []
+        self.requests: list[dict[str, Any]] = []
+        self.on_request: Callable[[str], None] | None = None
+
+    def install(self, monkeypatch: pytest.MonkeyPatch) -> PersonalApiNetwork:
+        """Make every ``httpx2.Client`` send its ``get`` and ``post`` to a Personal API host here.
+
+        Any other URL, such as the test client's calls to the application, goes out as it would.
+
+        Args:
+            monkeypatch: The test's monkeypatch.
+
+        Returns:
+            The network.
+        """
+        hosts = (garmin_constants.PERSONAL_API_HOST, garmin_constants.PERSONAL_API_HOST_CN)
+        send_post, send_get = httpx2.Client.post, httpx2.Client.get
+
+        def post(http: httpx2.Client, url: Any, **kwargs: Any) -> httpx2.Response:
+            return self.post(url, **kwargs) if str(url).startswith(hosts) else send_post(http, url, **kwargs)
+
+        def get(http: httpx2.Client, url: Any, **kwargs: Any) -> httpx2.Response:
+            return self.get(url, **kwargs) if str(url).startswith(hosts) else send_get(http, url, **kwargs)
+
+        monkeypatch.setattr(httpx2.Client, "post", post)
+        monkeypatch.setattr(httpx2.Client, "get", get)
+        return self
+
+    def post(self, url: str, **kwargs: Any) -> httpx2.Response:
+        """Answer a ``POST`` from :attr:`exchanges`."""
+        self.requests.append({"method": "POST", "url": url, **kwargs})
+        return self._answer(self.exchanges, "POST", url)
+
+    def get(self, url: str, **kwargs: Any) -> httpx2.Response:
+        """Answer a ``GET`` from :attr:`gets`."""
+        self.requests.append({"method": "GET", "url": url, **kwargs})
+        return self._answer(self.gets, "GET", url)
+
+    def _answer(self, script: list[httpx2.Response | Exception], method: str, url: str) -> httpx2.Response:
+        if self.on_request is not None:
+            self.on_request(method)
+        answer = script.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        answer.request = httpx2.Request(method, url)
+        return answer
+
+    def calls(self, method: str) -> list[dict[str, Any]]:
+        """List the requests sent with a method."""
+        return [request for request in self.requests if request["method"] == method]
 
 
 def rate_limits() -> garmin_rate_limit_store.GarminRateLimitStore:

@@ -30,6 +30,8 @@ def to_read_schema(
         files_done=orm_job.files_done,
         files_failed=orm_job.files_failed,
         provider=orm_job.provider,
+        window_start=orm_job.window_start,
+        window_end=orm_job.window_end,
         status=activity_ingestion_constants.IngestionJobStatus(orm_job.status).job_state,
         error_code=(
             activity_ingestion_constants.IngestionJobErrorCode(orm_job.error_code) if orm_job.error_code else None

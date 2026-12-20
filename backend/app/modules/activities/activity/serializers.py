@@ -185,7 +185,8 @@ def to_update_values(activity_attributes: pydantic.BaseModel) -> dict[str, objec
     Only fields the caller explicitly set are returned, so a nullable field can be
     cleared (``private_notes=None``) without unset fields being overwritten. The
     markdown fields are sanitized on the way in, as :func:`to_orm` does for a new
-    row, and the primary key is never written.
+    row, and the primary key is never written. ``duration_seconds`` of an edit is not a column, so it is left out: the
+    service that accepts it derives the columns it stands for.
 
     Args:
         activity_attributes: The edit (or read model) carrying the new values.
@@ -198,6 +199,7 @@ def to_update_values(activity_attributes: pydantic.BaseModel) -> dict[str, objec
         if markdown_field in values:
             values[markdown_field] = core_sanitization.sanitize_markdown(values[markdown_field])
     values.pop("id", None)
+    values.pop("duration_seconds", None)
     return values
 
 

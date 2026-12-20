@@ -50,7 +50,8 @@ def stage_file(
         user_id: The owner.
         sha256: Hex SHA-256 of ``data``.
         extension: The file's extension, e.g. ``".fit"``.
-        data: The raw (already decompressed) file bytes.
+        data: The raw (already decompressed) file bytes. The blob is stored as the row's key says: gzip-compressed
+            under a ``.gz`` key, as is under the older key of a row taken again.
         storage: The blob-storage provider.
 
     Returns:
@@ -60,7 +61,7 @@ def stage_file(
         ref, state, created = activity_file_storage_crud.take_live_file(user_id, sha256, extension, len(data), db)
         db.commit()
     if state != _State.ATTACHED or not storage.exists(_AREA, ref.storage_key):
-        storage.save(_AREA, ref.storage_key, data)
+        storage.save(_AREA, ref.storage_key, activity_file_storage_files.encode_blob(ref.storage_key, data))
     logger.debug(
         "Staged the activity source file",
         extra=core_logger.context(file_id=ref.file_id, user_id=user_id, created=created),
@@ -110,7 +111,7 @@ def settle_adopted_file(
     Args:
         activity_id: The adopted activity.
         staged: What :func:`stage_adoption` returned.
-        data: The file's bytes.
+        data: The file's uncompressed bytes; the shared row's blob is written as its key says.
         storage: The blob-storage provider.
     """
     own_key = staged.own_key
@@ -121,7 +122,9 @@ def settle_adopted_file(
             "The shared activity source file had no blob; it is written from the adopted one",
             extra=core_logger.context(file_id=staged.ref.file_id),
         )
-        storage.save(_AREA, staged.ref.storage_key, data)
+        storage.save(
+            _AREA, staged.ref.storage_key, activity_file_storage_files.encode_blob(staged.ref.storage_key, data)
+        )
     storage.delete(_AREA, own_key)
     logger.debug(
         "Collapsed a legacy activity source file into the row of the same bytes",
@@ -403,6 +406,11 @@ def erase_user_files(
     Account erasure runs it once the user's activities are gone and before the user row is deleted. A storage
     failure propagates so the deletion job runs again. At least one batch runs, so every pass makes progress.
 
+    A row is deleted only while it still names the key whose blob was deleted. The compression walk repoints a row to
+    its ``.gz`` key; a row repointed after it was listed stays, and the next batch lists it again with its new key,
+    deleting that blob and then the row. Every batch deletes the rows it listed or leaves a row that a later batch
+    lists with a new key, and a row is repointed at most once, so the loop ends.
+
     Args:
         user_id: The user.
         storage: The blob-storage provider.
@@ -424,7 +432,7 @@ def erase_user_files(
         for ref in refs:
             storage.delete(_AREA, ref.storage_key)
         with core_database.SessionLocal() as db:
-            activity_file_storage_crud.delete_files([ref.file_id for ref in refs], db)
+            activity_file_storage_crud.delete_files_at_keys(refs, db)
             db.commit()
         removed += len(refs)
         if deadline is not None and time.monotonic() >= deadline:
@@ -464,7 +472,8 @@ def read_file(
         storage: The blob-storage provider.
 
     Returns:
-        The file's ``(extension, data)``, or ``None`` when the activity has no retained file.
+        The file's ``(extension, data)`` with the data uncompressed, or ``None`` when the activity has no retained
+        file.
     """
     if ref is None:
         return activity_file_storage_files.read_legacy_file(activity_id, storage)
@@ -472,7 +481,7 @@ def read_file(
     if data is None:
         logger.warning("A retained activity file has no blob", extra=core_logger.context(file_id=ref.file_id))
         return None
-    return ref.extension, data
+    return ref.extension, activity_file_storage_files.decode_blob(ref.storage_key, data)
 
 
 def has_blob(ref: activity_file_storage_contracts.ActivityFileRef, storage: platform_providers.StorageProvider) -> bool:
@@ -497,7 +506,8 @@ def restore_blob(
 
     Args:
         ref: The file row.
-        data: The file's bytes, fetched again from where it came from.
+        data: The file's uncompressed bytes, fetched again from where it came from. The blob is written as the row's
+            key says.
         storage: The blob-storage provider.
 
     Returns:
@@ -505,6 +515,6 @@ def restore_blob(
     """
     if core_hashing.sha256_hex(data) != ref.sha256:
         return False
-    storage.save(_AREA, ref.storage_key, data)
+    storage.save(_AREA, ref.storage_key, activity_file_storage_files.encode_blob(ref.storage_key, data))
     logger.info("Restored the blob of a retained activity file", extra=core_logger.context(file_id=ref.file_id))
     return True

@@ -73,7 +73,7 @@ The table below details the gear types supported by Endurain. `gear_type` in a g
 
 ### Gear an activity type takes
 
-An activity carries the gear in its `gear_ids`, at most one gear of each gear type, and only of the gear types its activity type takes. A default gear assignment (`PATCH /profile/default-gear`) follows the same rule. A gear of another type, or two gears of one type, is `400` with `urn:endurain:error:invalid-input`. Changing only an activity's type removes the gear the new type does not take. Gear moved from v0.22 keeps whatever activity type it had, so such an activity can carry gear its type does not take; a `gear_ids` sent afterwards must leave that gear out. A gear's type cannot change while an activity or default gear holding it would not take the new type (`409`, `urn:endurain:error:gear-type-in-use`). An activity type not listed takes no gear, and a multisport activity carries none of its own: its legs do.
+An activity carries the gear in its `gear_ids`, at most one gear of each gear type, and only of the gear types its activity type takes. A default gear assignment (`PATCH /profile/default-gear`) follows the same rule, and so does the `gear_ids` of a manual entry (`POST /activities`), which takes the default gear when it is left out. A gear of another type, or two gears of one type, is `400` with `urn:endurain:error:invalid-input`. Changing only an activity's type removes the gear the new type does not take. Gear moved from v0.22 keeps whatever activity type it had, so such an activity can carry gear its type does not take; a `gear_ids` sent afterwards must leave that gear out. A gear's type cannot change while an activity or default gear holding it would not take the new type (`409`, `urn:endurain:error:gear-type-in-use`). An activity type not listed takes no gear, and a multisport activity carries none of its own: its legs do.
 
 | Activity types | Gear types |
 | -------------- | ---------- |
@@ -200,12 +200,12 @@ Every enumerated value is a string. The API refuses the number the database stor
 | ----- | ------ |
 | `visibility` of an activity, the `visibility` of the bulk edit and `default_activity_visibility` of the profile | `public`, `followers`, `private` |
 | `media_type` of an activity photo | `photo` |
-| `type` of a notification | `new_activity`, `new_follower_request`, `new_follower_request_accepted`, `garmin_token_expired`, `strava_token_expired`, `strava_data_deleted`, `idp_linked`, `account_security_changed`, `new_device_sign_in`, `activity_like`, `activity_comment`, `admin_new_sign_up_approval_request`, `admin_user_promoted` |
+| `type` of a notification | `new_activity`, `new_follower_request`, `new_follower_request_accepted`, `garmin_token_expired`, `strava_token_expired`, `strava_data_deleted`, `idp_linked`, `account_security_changed`, `new_device_sign_in`, `activity_like`, `activity_comment`, `admin_new_sign_up_approval_request`, `admin_user_promoted`, `provider_sync_finished` |
 | `bristol_type` of a bowel movement | `type_1` to `type_7` |
 | `stage_type` of a sleep stage | `deep`, `light`, `rem`, `awake` |
 | `period` of `GET /users/{user_id}/activities/stats` | `week`, `month` |
 | `period` of `GET /activities/summaries` | `week`, `month`, `year`, `lifetime` |
 
-`is_strava_linked` and `is_garminconnect_linked` of the signed-in user are booleans.
+`is_strava_linked` and `is_garminconnect_linked` of the signed-in user are booleans. `garminconnect_link_method` of the signed-in user is how Garmin Connect is linked: `null` while it is not, `password` or `personal_api_key`.
 
 The summary's `type` filter takes an activity type key and its `year` runs from 1900 to the current year; an unknown value is `422`. The stats answer one entry per sport plus `other`, which adds up the activity types that belong to no sport (yoga, strength training, racquet sports and so on).

@@ -222,6 +222,12 @@ def edit_activity(
     ``If-Match`` with the ETag from the read is required: a request without it is
     refused with 428, and a stale tag with 412 rather than silently overwriting
     whoever saved in between. The answer carries the activity's likes and comment summary, as the read does.
+
+    ``distance``, ``start_time``, ``duration_seconds``, ``elevation_gain`` and ``calories`` are accepted only while the
+    activity is a manual entry; otherwise the edit is refused with 409 ``measured-by-recording``, or with 409 when the
+    activity is a leg of a multisport activity. A new ``start_time``, ``duration_seconds`` or ``activity_type`` that
+    makes a manual entry the effort of another of the athlete's activities is refused with 409 ``same-effort-exists``,
+    which names that activity.
     """
     activity = activity_service.edit_activity(activity_id, token_user_id, activity_attributes, db, if_match=if_match)
     if activity.version is not None:

@@ -1,5 +1,9 @@
 {
   "addActivity": "Etkinlik ekle",
+  "addActivityMenu": {
+    "upload": "Dosya yükle",
+    "manual": "Elle giriş"
+  },
   "upload": {
     "uploading": "Yükleniyor…",
     "success": "Etkinlik başarıyla yüklendi",

@@ -1068,7 +1068,7 @@
       "days": "Număr de zile",
       "startDate": "Dată de început",
       "endDate": "Dată de sfârșit",
-      "rangeTooLong": "Alege un interval de cel mult {count} zi. | Alege un interval de cel mult {count} zile. | Alege un interval de cel mult {count} de zile."
+      "startBeforeFloor": "Alege o dată de început de la {date} încoace."
     },
     "strava": {
       "title": "Strava",
@@ -1084,6 +1084,7 @@
       "scopeError": "Strava nu a primit toate permisiunile de care are nevoie Endurain. Conectează-te din nou și lasă toate permisiunile bifate.",
       "completing": "Se finalizează conexiunea Strava…",
       "linkSuccess": "Strava conectat",
+      "linkBusy": "Strava încă se conectează sau se deconectează. Conectează-te din nou după ce se termină.",
       "retrieveActivitiesTitle": "Preia activitățile Strava",
       "retrievingActivities": "Se preiau activitățile tale Strava în fundal…",
       "retrieveActivitiesError": "Nu am putut începe preluarea activităților Strava. Te rugăm să încerci din nou.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain va înceta importul din Strava și va șterge activitățile și echipamentul sincronizate din Strava. Activitățile din alte surse, inclusiv fișierele de export Strava încărcate, sunt păstrate.",
       "unlinkSuccess": "Strava deconectat",
       "unlinkError": "Nu am putut deconecta Strava. Te rugăm să încerci din nou.",
+      "unlinkRateLimited": "Strava limitează cererile chiar acum. Deconectarea continuă automat la {time}.",
+      "unlinkAlreadyRunning": "Deconectarea Strava este deja în curs și se încheie automat.",
       "revokedNotice": "Accesul la Strava a luat sfârșit la {revokedAt}. Activitățile și echipamentul sincronizate cu Strava vor fi șterse la {deletionAt}, dacă nu te reconectezi."
     },
     "garmin": {
@@ -1111,6 +1114,22 @@
       "invalidCredentials": "Numele de utilizator sau parola ta Garmin Connect este incorect.",
       "linkError": "Nu am putut conecta la Garmin Connect. Te rugăm să încerci din nou.",
       "mfaError": "Nu am putut trimite codul. Te rugăm să încerci din nou.",
+      "methodApiKey": "Cheie API personală (recomandat)",
+      "methodPassword": "Nume de utilizator și parolă",
+      "apiKey": "Cheie API personală",
+      "apiKeyStepOpen": "Deschide pagina Personal API Token din Garmin Connect",
+      "apiKeyStepOpenCn": "Deschide aceeași pagină Personal API Token pe connect.garmin.cn",
+      "apiKeyStepCreate": "Creează o cheie, acceptă termenii și alege cât timp să fie valabilă.",
+      "apiKeyStepCopy": "Copiază cheia (Garmin o afișează o singură dată) și lipește-o mai jos.",
+      "apiKeyNoteStored": "Cheia ta este stocată criptat.",
+      "apiKeyNoteExpiry": "Când cheia expiră, Endurain deconectează Garmin Connect și te notifică. Conectează din nou cu o cheie nouă.",
+      "apiKeyNoteGear": "Sincronizarea echipamentului nu este disponibilă cu o cheie API personală.",
+      "invalidApiKey": "Garmin Connect a respins această cheie API personală. Verifică dacă ai copiat-o complet și dacă nu a expirat.",
+      "apiKeyInvalidCharacters": "Cheia poate conține doar caractere ASCII vizibile, fără spații. Verificați dacă ați copiat-o corect.",
+      "tooManyRequests": "Garmin Connect limitează momentan cererile. Încearcă din nou peste câteva minute.",
+      "linkedWithApiKey": "Conectat cu o cheie API personală",
+      "linkedWithPassword": "Conectat cu nume de utilizator și parolă",
+      "gearUnavailableWithKey": "Echipamentul nu este disponibil cu o cheie API personală.",
       "retrieveActivitiesTitle": "Preia activitățile Garmin Connect",
       "retrievingActivities": "Se preiau activitățile tale Garmin Connect în fundal…",
       "retrieveActivitiesError": "Nu am putut începe preluarea activităților Garmin Connect. Te rugăm să încerci din nou.",
@@ -1127,7 +1146,11 @@
     },
     "retrieveFinished": "Preluarea datelor tale din {provider} s-a încheiat.",
     "retrieveFailed": "Preluarea datelor tale din {provider} a eșuat. Încearcă din nou.",
-    "retrieveAlreadyRunning": "O preluare din {provider} este deja în curs. Vei fi notificat când se încheie."
+    "retrieveAlreadyRunning": "O preluare din {provider} este deja în curs. Vei fi notificat când se încheie.",
+    "retrieveRateLimited": "{provider} limitează cererile chiar acum. Preluarea continuă automat la {time}.",
+    "rangeSyncActivities": "Se preiau activitățile din {start} până în {end}…",
+    "rangeSyncHealth": "Se preiau datele de sănătate din {start} până în {end}…",
+    "rangeSyncRateLimited": "Se așteaptă limita de cereri {provider}; continuă la {time}"
   },
   "import": {
     "title": "Import",

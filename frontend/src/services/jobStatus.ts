@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/vue-query'
 
 import { watchJob } from '@/composables/useRealtime'
 import { apiFetch, HttpError } from '@/services/http'
+import { MAX_PAGE_SIZE } from '@/services/pagination'
 import { queryKeys } from '@/services/queryKeys'
 import type { Schemas } from '@/types'
 
@@ -81,6 +82,16 @@ export function isTerminalJobState(state: JobState): boolean {
 }
 
 /**
+ * When a job that waits for a provider's rate limit runs again.
+ *
+ * @param job - Any job.
+ * @returns The job's `retry_after` while it is `queued` waiting for a rate limit, otherwise `null`.
+ */
+export function rateLimitedUntil(job: Job): string | null {
+  return job.status === 'queued' && 'retry_after' in job ? (job.retry_after ?? null) : null
+}
+
+/**
  * Raised when {@link followJob} gives up on a job that is still running. The job may still finish
  * server-side; only the client stopped watching.
  */
@@ -132,21 +143,63 @@ export function listJobs(params: ListJobsParams = {}, signal?: AbortSignal): Pro
   return apiFetch<JobPage>(search ? `/jobs?${search}` : '/jobs', { signal })
 }
 
+/** The states of a job that has not ended; a job waiting for a rate limit is `queued`. */
+const OPEN_JOB_STATES: readonly JobState[] = ['queued', 'running']
+
+/**
+ * Lists every one of the caller's jobs of one kind that has not ended, each state filtered by the
+ * server and followed to its last page.
+ *
+ * @param kind - What the jobs do.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The queued and running jobs of that kind, each once.
+ * @throws {HttpError} When a request fails.
+ */
+export async function listOpenJobs<K extends JobKind>(
+  kind: K,
+  signal?: AbortSignal,
+): Promise<JobOf<K>[]> {
+  // Keyed by id: a job that moves from queued to running between the two reads shows up in both,
+  // and the later read is the newer state.
+  const open = new Map<string, JobOf<K>>()
+  for (const status of OPEN_JOB_STATES) {
+    let cursor: string | undefined
+    do {
+      const page = await listJobs({ kind, status, cursor, numRecords: MAX_PAGE_SIZE }, signal)
+      // The list is filtered by kind on the server; the check narrows the type and drops nothing.
+      for (const job of page.items) {
+        if (isJobOf(job, kind)) {
+          open.set(job.id, job)
+        }
+      }
+      cursor = page.next_cursor ?? undefined
+    } while (cursor)
+  }
+  return [...open.values()]
+}
+
 /**
  * Follows a job until it finishes. A realtime hint for the job ends a wait early; otherwise the
  * job is read every `intervalMs` (slower while the socket is open, see `jobPollInterval`). Start
  * it right after the 202 that returned the id.
  *
  * @param id - The job id.
- * @param options - Abort signal, the interval between reads, and how long to follow.
- * @returns The finished job, succeeded or failed; the caller decides what a failure means.
+ * @param options - Abort signal, the interval between reads, how long to follow, and `until`, which
+ *   ends the follow early on an unfinished job it accepts.
+ * @returns The finished job, succeeded or failed, or the unfinished job `until` accepted; the caller
+ *   decides what either means.
  * @throws {JobTimeoutError} When the job is still running at the deadline.
  * @throws {HttpError} When a read fails.
  * @throws The signal's reason when it aborts.
  */
 export async function followJob<K extends JobKind = JobKind>(
   id: string,
-  options: { signal?: AbortSignal; intervalMs?: number; timeoutMs?: number } = {},
+  options: {
+    signal?: AbortSignal
+    intervalMs?: number
+    timeoutMs?: number
+    until?: (job: JobOf<K>) => boolean
+  } = {},
 ): Promise<JobOf<K>> {
   const intervalMs = options.intervalMs ?? FOLLOW_INTERVAL_MS
   const deadline = Date.now() + (options.timeoutMs ?? FOLLOW_TIMEOUT_MS)
@@ -155,7 +208,7 @@ export async function followJob<K extends JobKind = JobKind>(
     for (;;) {
       options.signal?.throwIfAborted()
       const job = await fetchJob<K>(id, options.signal)
-      if (isTerminalJobState(job.status)) {
+      if (isTerminalJobState(job.status) || options.until?.(job) === true) {
         return job
       }
       if (Date.now() >= deadline) {

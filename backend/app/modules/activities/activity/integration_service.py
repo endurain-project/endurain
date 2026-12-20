@@ -830,6 +830,29 @@ def store_parsed_activity(
     return activity_ingestion_service.store_parsed_activity(parsed, db)
 
 
+def store_manual_activity(
+    parsed: activity_contracts.ParsedActivity,
+    db: Session,
+) -> activity_schema.ActivityRead:
+    """Stage an activity the athlete entered by hand through the ingestion seam.
+
+    The activity and the ``activity.created`` event are staged together; the caller commits. An entry of the same
+    effort as an activity the owner already has is refused, not attached.
+
+    Args:
+        parsed: The canonical parsed activity, with no recording source and no components.
+        db: Database session.
+
+    Returns:
+        The stored activity.
+
+    Raises:
+        SameEffortExistsError: When the owner has an activity of the same effort; it names that activity.
+        ProcessingError: When the activity could not be created.
+    """
+    return activity_ingestion_service.ingest_manual(parsed, db)
+
+
 def list_standalone_activities_starting_between(
     user_id: uuid.UUID, earliest: datetime, latest: datetime, db: Session
 ) -> list[activity_schema.ActivityRead]:
@@ -933,6 +956,25 @@ def get_types_of_activities(
         The type by activity ID; an activity that does not exist is absent.
     """
     return activity_crud.get_types_of_activities(activity_ids, db)
+
+
+def get_activity_with_social(
+    activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session
+) -> activity_schema.ActivityRead:
+    """Return an activity the requester owns or may see, with its likes and comment summary, as the read route does.
+
+    Args:
+        activity_id: The activity to read.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+
+    Returns:
+        The activity, visibility-masked for a non-owner, with ``social`` set unless it is a leg.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not visible to the requester.
+    """
+    return activity_service.get_activity_with_social(activity_id, requester_user_id, db)
 
 
 def get_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead | None:

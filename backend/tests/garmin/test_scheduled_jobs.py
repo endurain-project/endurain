@@ -20,6 +20,18 @@ def test_every_garmin_job_has_a_distinct_coordination_lock():
     assert len({job.lock_name for job in jobs}) == len(jobs)
 
 
+def _job_locked_by(lock_name: str) -> core_scheduler.ScheduledJob:
+    (job,) = [job for job in garmin_scheduled_jobs.recurring_jobs() if job.lock_name == lock_name]
+    return job
+
+
+def test_deferred_health_syncs_are_queued_again_every_five_minutes():
+    """A rate-limited health range sync resumes a few minutes after its limit clears, on every profile."""
+    job = _job_locked_by(garmin_scheduled_jobs.HEALTH_REDISPATCH_LOCK)
+
+    assert (job.func, job.minutes) == (garmin_scheduled_jobs.redispatch_deferred_health_syncs, 5)
+
+
 def test_the_activity_pull_is_not_a_garmin_job_any_more():
     """It is one refresh job per linked user, queued by activity ingestion."""
     assert "garmin_activity_sync" not in {job.lock_name for job in garmin_scheduled_jobs.recurring_jobs()}
@@ -40,7 +52,7 @@ def test_the_startup_health_pull_is_queued_under_the_recurring_jobs_lock_and_que
     monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", True)
     events: list[Event] = []
     jasil_runtime.get_active_platform().events.subscribe(garmin_events.GARMIN_SYNC_REQUESTED, events.append)
-    (recurring,) = garmin_scheduled_jobs.recurring_jobs()
+    recurring = _job_locked_by(garmin_scheduled_jobs.HEALTH_SYNC_LOCK)
 
     garmin_scheduled_jobs.schedule_recent_health()
 

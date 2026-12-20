@@ -5,6 +5,7 @@ dependencies, summaries, the file-import parsers) can import without pulling in
 the ingestion/parsing machinery.
 """
 
+from datetime import timedelta
 from enum import StrEnum
 from typing import Literal, get_args
 
@@ -99,7 +100,7 @@ class CaloriesMethod(StoredStrEnum):
     method of their sum.
 
     Attributes:
-        RECORDED: The file or the provider the activity came from.
+        RECORDED: The file, the provider or the athlete the activity came from.
         POWER: Estimated from the average power and the active time.
         HEART_RATE: Estimated from the average heart rate and the owner's weight, age and sex.
         MET: Estimated from the activity type's metabolic equivalent, the owner's weight and the active time.
@@ -121,26 +122,32 @@ DEFAULT_ACTIVITY_NAME = "Workout"
 #: when nothing identifies where its recording came from (an activity restored from an archive with no ids and no
 #: file, one stored before sources existed with neither, an import with nothing to identify it): it has no identity,
 #: so it never matches a re-import, and it is not Strava's, so the activity is never taken for live Strava data.
+#: ``manual`` is an activity the athlete entered by hand, with no recording: it has no identity either, and a recording
+#: of the same effort replaces its numbers.
 SOURCE_KIND_FILE = "file"
 SOURCE_KIND_GARMIN = "garmin"
 SOURCE_KIND_STRAVA = "strava"
 SOURCE_KIND_UNKNOWN = "unknown"
+SOURCE_KIND_MANUAL = "manual"
 #: Every kind, as a schema field accepts it.
-SourceKind = Literal["file", "garmin", "strava", "unknown"]
+SourceKind = Literal["file", "garmin", "strava", "unknown", "manual"]
 SOURCE_KINDS: tuple[str, ...] = get_args(SourceKind)
+#: The kinds that carry neither an external id nor a file hash, so no identity matches a re-import.
+IDENTITYLESS_SOURCE_KINDS: frozenset[str] = frozenset({SOURCE_KIND_UNKNOWN, SOURCE_KIND_MANUAL})
 
-#: How a source reached its activity, as ``activity_sources.channel`` stores it: an upload, a bulk import, a Strava sync
-#: or a Garmin Connect sync. A channel says how the source arrived; the kind above says what identifies it, and a
-#: kind can arrive by several channels (a file by upload or by bulk import). A Garmin or Strava source whose arrival
-#: was not recorded is taken to have come through that provider's sync (:data:`SYNC_CHANNEL_BY_KIND`); any other is
-#: ``None`` when it is not known: an activity restored from an archive that does not record it, or one stored before
-#: channels were recorded.
+#: How a source reached its activity, as ``activity_sources.channel`` stores it: an upload, a bulk import, a Strava
+#: sync, a Garmin Connect sync or a manual entry. A channel says how the source arrived; the kind above says what
+#: identifies it, and a kind can arrive by several channels (a file by upload or by bulk import). A Garmin or Strava
+#: source whose arrival was not recorded is taken to have come through that provider's sync
+#: (:data:`SYNC_CHANNEL_BY_KIND`); any other is ``None`` when it is not known: an activity restored from an archive that
+#: does not record it, or one stored before channels were recorded.
 SOURCE_CHANNEL_UPLOAD = "upload"
 SOURCE_CHANNEL_BULK_IMPORT = "bulk_import"
 SOURCE_CHANNEL_STRAVA_SYNC = "strava_sync"
 SOURCE_CHANNEL_GARMIN_SYNC = "garmin_sync"
+SOURCE_CHANNEL_MANUAL = "manual"
 #: Every channel, as a schema field accepts it.
-SourceChannel = Literal["upload", "bulk_import", "strava_sync", "garmin_sync"]
+SourceChannel = Literal["upload", "bulk_import", "strava_sync", "garmin_sync", "manual"]
 SOURCE_CHANNELS: tuple[str, ...] = get_args(SourceChannel)
 
 #: The channel of a provider's source whose arrival was not recorded: its provider's sync.
@@ -150,12 +157,22 @@ SYNC_CHANNEL_BY_KIND: dict[str, str] = {
 }
 
 #: How much a source's data is trusted: a device file (a FIT upload, the Garmin sync) over a generic file (TCX, GPX)
-#: over the Strava API's streams. A source with a higher precedence is the better record of the same effort. An unknown
-#: source ranks with a device file, so an activity of unknown origin is never replaced.
+#: over the Strava API's streams over a manual entry. A source with a higher precedence is the better record of the same
+#: effort: a manual entry is replaced by any recording that can recompute it. An unknown source ranks with a device
+#: file, so an activity of unknown origin is never replaced.
 SOURCE_PRECEDENCE_DEVICE_FILE = 2
 SOURCE_PRECEDENCE_GENERIC_FILE = 1
 SOURCE_PRECEDENCE_API = 0
+SOURCE_PRECEDENCE_MANUAL = -1
 SOURCE_PRECEDENCE_UNKNOWN = SOURCE_PRECEDENCE_DEVICE_FILE
+
+#: How long before a recording starts an activity may start and still be the same effort: it must be a recording that
+#: runs into this one, and a day's activity is never longer than this. It is also the longest an activity a client
+#: enters by hand may last.
+EFFORT_LOOKBACK = timedelta(days=7)
+
+#: The largest whole number an activity's integer columns (distance, elevation gain, calories) hold.
+MAX_WHOLE = 2**31 - 1
 
 
 def file_source_precedence(extension: str) -> int:
@@ -252,6 +269,9 @@ def activity_types_taking_gear_type(gear_type: gears_schema.GearType) -> frozens
         activity_type for activity_type, gear_types in GEAR_TYPES_BY_ACTIVITY_TYPE.items() if gear_type in gear_types
     )
 
+
+#: How many of the latest likers an activity's social summary names.
+MAX_RECENT_LIKERS = 3
 
 #: The most gear one activity can carry: one of each gear type its type may use.
 MAX_GEARS_PER_ACTIVITY = max(len(gear_types) for gear_types in GEAR_TYPES_BY_ACTIVITY_TYPE.values())
@@ -373,6 +393,10 @@ class SummaryPeriod(StrEnum):
     YEAR = "year"
     LIFETIME = "lifetime"
 
+
+#: The ``ActivityEdit`` fields that state what was measured. A recording owns them, so only an activity the athlete
+#: entered by hand, whose every source is manual, accepts them.
+MANUAL_MEASURED_FIELDS = frozenset({"distance", "start_time", "duration_seconds", "elevation_gain", "calories"})
 
 #: The activity fields that decide who may see an activity or a part of it. A multisport activity owns them for
 #: its legs.

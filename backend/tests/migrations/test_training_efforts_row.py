@@ -12,7 +12,7 @@ from tests._helpers import alembic_chain
 
 _PREVIOUS_HEAD = "ec063b789c97"
 _REVISION = "932afd5768c9"
-_TRAINING_EFFORTS_MIGRATION_ID = 24
+_TRAINING_EFFORTS_MIGRATION_ID = 25
 
 
 def _training_efforts_row(engine) -> dict | None:

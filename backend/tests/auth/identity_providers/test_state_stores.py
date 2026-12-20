@@ -14,6 +14,8 @@ from jasil.providers import StateBackendUnavailableError
 
 import core.attempt_state as core_attempt_state
 import core.exceptions as core_exceptions
+import core.refresh_claim as core_refresh_claim
+import modules.auth.identity_providers.constants as idp_constants
 import modules.auth.identity_providers.contracts as idp_contracts
 import modules.auth.identity_providers.logout_token_replay_store as logout_token_replay_store
 import modules.auth.identity_providers.refresh_claim_store as refresh_claim_store
@@ -45,6 +47,9 @@ class DownState(MemoryState):
         raise StateBackendUnavailableError("down")
 
     def get_and_delete(self, key):
+        raise StateBackendUnavailableError("down")
+
+    def delete_if_equals(self, key, expected):
         raise StateBackendUnavailableError("down")
 
 
@@ -200,18 +205,32 @@ class TestRefreshClaims:
     def test_one_refresh_of_a_session_holds_the_claim_until_it_is_released(self):
         claims = refresh_claim_store.IdpRefreshClaimStore(MemoryState(jasil_testing.FixedClock()))
 
-        assert claims.claim(SESSION_ID) is True
-        assert claims.claim(SESSION_ID) is False
-        assert claims.claim(uuid.uuid4()) is True
-        claims.release(SESSION_ID)
-        assert claims.claim(SESSION_ID) is True
+        owner = claims.claim(SESSION_ID)
+        assert owner is not None
+        assert claims.claim(SESSION_ID) is None
+        assert claims.claim(uuid.uuid4()) is not None
+        claims.release(SESSION_ID, owner)
+        assert claims.claim(SESSION_ID) is not None
+
+    def test_a_release_after_the_claim_expired_leaves_the_new_holders_claim(self):
+        clock = jasil_testing.FixedClock()
+        state = MemoryState(clock)
+        first = refresh_claim_store.IdpRefreshClaimStore(state).claim(SESSION_ID)
+        assert first is not None
+        clock.advance(idp_constants.TOKEN_REFRESH_CLAIM_TTL_SECONDS + 1)
+        assert refresh_claim_store.IdpRefreshClaimStore(state).claim(SESSION_ID) is not None
+
+        refresh_claim_store.IdpRefreshClaimStore(state).release(SESSION_ID, first)
+
+        assert refresh_claim_store.IdpRefreshClaimStore(state).claim(SESSION_ID) is None
 
     def test_an_outage_lets_the_refresh_go_on_and_the_release_fail_quietly(self, caplog):
         claims = refresh_claim_store.IdpRefreshClaimStore(DownState())
 
         with caplog.at_level(logging.WARNING):
-            assert claims.claim(SESSION_ID) is True
-            claims.release(SESSION_ID)
+            owner = claims.claim(SESSION_ID)
+            assert owner == core_refresh_claim.UNRECORDED_OWNER
+            claims.release(SESSION_ID, owner)
 
         assert "refreshing anyway" in caplog.text
         assert "expires on its own" in caplog.text

@@ -1,6 +1,6 @@
 """Compute the training effort of the activities stored before it, as a resumable job.
 
-The data migration the ``migrations`` table tracks as row 24, walked in bounded passes (:mod:`migrations.walk`), with
+The data migration the ``migrations`` table tracks as row 25, walked in bounded passes (:mod:`migrations.walk`), with
 the API open: an activity whose effort is not stored yet shows its training load computed from its summary alone,
 without the detail of its samples (the heart-rate histogram and the grade-adjusted speed), until the walk fills it. The
 effort is what training load reads of an activity's samples, stored when the activity is created or its analysis is
@@ -39,7 +39,7 @@ import modules.training.training_load.migration_service as training_load_migrati
 logger = core_logger.get_logger(__name__)
 
 #: The ``migrations`` row this job completes; the Alembic revision that adds the row names the same id.
-MIGRATION_ID = 24
+MIGRATION_ID = 25
 #: Held by a pass for as long as it runs, so two passes, on two replicas or on a worker and the pool, never overlap.
 LOCK_NAME = "training_efforts"
 EFFORTS_SUBSCRIBER_ID = "migrations.training_efforts"

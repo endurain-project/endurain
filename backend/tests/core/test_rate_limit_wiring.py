@@ -266,6 +266,7 @@ _TIERED_ENDPOINTS = [
     pytest.param(users_goals_router.update_user_goal, core_rate_limit.WRITE, id="goal-update"),
     pytest.param(users_goals_router.delete_user_goal, core_rate_limit.WRITE, id="goal-delete"),
     pytest.param(users_default_gear_router.edit_user_default_gear, core_rate_limit.WRITE, id="default-gear-edit"),
+    pytest.param(ingestion_router.create_manual_activity, core_rate_limit.WRITE, id="activity-manual-create"),
     pytest.param(
         ingestion_router.create_activity_with_uploaded_file,
         core_rate_limit.UPLOAD,
@@ -305,6 +306,7 @@ _TIERED_ENDPOINTS = [
         garmin_router.garminconnect_retrieve_health_days, core_rate_limit.PROVIDER_SYNC, id="garmin-retrieve-health"
     ),
     pytest.param(garmin_router.garminconnect_link, core_rate_limit.SENSITIVE, id="garmin-link"),
+    pytest.param(garmin_router.garminconnect_link_api_key, core_rate_limit.SENSITIVE, id="garmin-link-api-key"),
     pytest.param(garmin_router.garminconnect_mfa_code, core_rate_limit.SENSITIVE, id="garmin-mfa"),
     pytest.param(garmin_router.garminconnect_unlink, core_rate_limit.WRITE, id="garmin-unlink"),
     pytest.param(activity_media_router.create_activity_media, core_rate_limit.UPLOAD, id="media-upload"),

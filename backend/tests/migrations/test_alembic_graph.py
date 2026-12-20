@@ -38,11 +38,16 @@ def test_the_head_is_the_v0_23_effort_samples_stamp_revision() -> None:
     assert alembic_chain.script_directory().get_heads() == ["b1f7c3a9d5e2"]
 
 
-def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_eleven_v0_23_ones() -> None:
+def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_sixteen_v0_23_ones() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
         "b1f7c3a9d5e2",
         "932afd5768c9",
+        "d4b8a1e7c935",
+        "4b9e2c7a1d35",
+        "a3e7c1d94b28",
+        "07f858e6501c",
+        "eb8a53629ad5",
         "277505822c77",
         "8630bb8a0dbd",
         "f7ee54cd9e8e",
@@ -155,9 +160,34 @@ def test_the_training_zone_sets_revision_follows_the_detected_training_threshold
     assert script.get_revision("277505822c77").down_revision == "8630bb8a0dbd"
 
 
-def test_the_training_activity_efforts_revision_follows_the_training_zone_sets_revision() -> None:
+def test_the_ingestion_job_cursor_comment_revision_follows_the_training_zone_sets_revision() -> None:
     script = alembic_chain.script_directory()
-    assert script.get_revision("932afd5768c9").down_revision == "277505822c77"
+    assert script.get_revision("eb8a53629ad5").down_revision == "277505822c77"
+
+
+def test_the_one_open_range_refresh_revision_follows_the_ingestion_job_cursor_comment_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("07f858e6501c").down_revision == "eb8a53629ad5"
+
+
+def test_the_deferrals_without_progress_revision_follows_the_one_open_range_refresh_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("a3e7c1d94b28").down_revision == "07f858e6501c"
+
+
+def test_the_activity_file_compression_revision_follows_the_deferrals_without_progress_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("4b9e2c7a1d35").down_revision == "a3e7c1d94b28"
+
+
+def test_the_manual_activity_sources_revision_follows_the_activity_file_compression_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("d4b8a1e7c935").down_revision == "4b9e2c7a1d35"
+
+
+def test_the_training_activity_efforts_revision_follows_the_manual_activity_sources_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("932afd5768c9").down_revision == "d4b8a1e7c935"
 
 
 def test_the_effort_samples_stamp_revision_follows_the_training_activity_efforts_revision() -> None:
@@ -176,6 +206,11 @@ def test_every_revision_since_the_baseline_is_in_its_release_directory() -> None
     assert [revision for revision, directory in directories.items() if directory == "v0_23_0"] == [
         "b1f7c3a9d5e2",
         "932afd5768c9",
+        "d4b8a1e7c935",
+        "4b9e2c7a1d35",
+        "a3e7c1d94b28",
+        "07f858e6501c",
+        "eb8a53629ad5",
         "277505822c77",
         "8630bb8a0dbd",
         "f7ee54cd9e8e",

@@ -1068,7 +1068,7 @@
       "days": "Antall dager",
       "startDate": "Startdato",
       "endDate": "Sluttdato",
-      "rangeTooLong": "Velg en periode på opptil {count} dag. | Velg en periode på opptil {count} dager."
+      "startBeforeFloor": "Velg en startdato fra og med {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1084,6 +1084,7 @@
       "scopeError": "Strava fikk ikke alle tillatelsene Endurain trenger. Koble til på nytt, og la alle tillatelser være avkrysset.",
       "completing": "Fullfører Strava-tilkoblingen…",
       "linkSuccess": "Strava tilkoblet",
+      "linkBusy": "Strava kobler fortsatt til eller fra. Koble til igjen når det er ferdig.",
       "retrieveActivitiesTitle": "Hent Strava-aktiviteter",
       "retrievingActivities": "Henter Strava-aktivitetene dine i bakgrunnen…",
       "retrieveActivitiesError": "Kunne ikke starte henting av Strava-aktiviteter. Vennligst prøv igjen.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain slutter å importere fra Strava og sletter aktivitetene og utstyret som er synkronisert fra Strava. Aktiviteter fra andre kilder, også opplastede Strava-eksportfiler, beholdes.",
       "unlinkSuccess": "Strava frakoblet",
       "unlinkError": "Kunne ikke koble fra Strava. Vennligst prøv igjen.",
+      "unlinkRateLimited": "Strava begrenser forespørsler akkurat nå. Frakoblingen fortsetter av seg selv {time}.",
+      "unlinkAlreadyRunning": "Frakobling av Strava pågår allerede og fullføres av seg selv.",
       "revokedNotice": "Tilgangen til Strava opphørte {revokedAt}. Aktiviteter og utstyr som er synkronisert med Strava, slettes {deletionAt} med mindre du kobler til igjen."
     },
     "garmin": {
@@ -1111,6 +1114,22 @@
       "invalidCredentials": "Garmin Connect-brukernavnet eller -passordet ditt er feil.",
       "linkError": "Kunne ikke koble til Garmin Connect. Vennligst prøv igjen.",
       "mfaError": "Kunne ikke sende inn koden. Vennligst prøv igjen.",
+      "methodApiKey": "Personlig API-nøkkel (anbefalt)",
+      "methodPassword": "Brukernavn og passord",
+      "apiKey": "Personlig API-nøkkel",
+      "apiKeyStepOpen": "Åpne siden Personal API Token i Garmin Connect",
+      "apiKeyStepOpenCn": "Åpne den samme Personal API Token-siden på connect.garmin.cn",
+      "apiKeyStepCreate": "Opprett en nøkkel, godta vilkårene og velg hvor lenge den skal gjelde.",
+      "apiKeyStepCopy": "Kopier nøkkelen (Garmin viser den bare én gang) og lim den inn nedenfor.",
+      "apiKeyNoteStored": "Nøkkelen din lagres kryptert.",
+      "apiKeyNoteExpiry": "Når nøkkelen utløper, kobler Endurain fra Garmin Connect og varsler deg. Koble til på nytt med en ny nøkkel.",
+      "apiKeyNoteGear": "Synkronisering av utstyr er ikke tilgjengelig med en personlig API-nøkkel.",
+      "invalidApiKey": "Garmin Connect avviste denne personlige API-nøkkelen. Kontroller at du har kopiert hele nøkkelen og at den ikke er utløpt.",
+      "apiKeyInvalidCharacters": "Nøkkelen kan bare inneholde synlige ASCII-tegn, uten mellomrom. Sjekk at du har kopiert den riktig.",
+      "tooManyRequests": "Garmin Connect begrenser forespørsler akkurat nå. Prøv igjen om noen minutter.",
+      "linkedWithApiKey": "Koblet til med en personlig API-nøkkel",
+      "linkedWithPassword": "Koblet til med brukernavn og passord",
+      "gearUnavailableWithKey": "Utstyr er ikke tilgjengelig med en personlig API-nøkkel.",
       "retrieveActivitiesTitle": "Hent Garmin Connect-aktiviteter",
       "retrievingActivities": "Henter Garmin Connect-aktivitetene dine i bakgrunnen…",
       "retrieveActivitiesError": "Kunne ikke starte henting av Garmin Connect-aktiviteter. Vennligst prøv igjen.",
@@ -1127,7 +1146,11 @@
     },
     "retrieveFinished": "Hentingen av dataene dine fra {provider} er fullført.",
     "retrieveFailed": "Hentingen av dataene dine fra {provider} mislyktes. Vennligst prøv igjen.",
-    "retrieveAlreadyRunning": "En henting fra {provider} pågår allerede. Du får beskjed når den er ferdig."
+    "retrieveAlreadyRunning": "En henting fra {provider} pågår allerede. Du får beskjed når den er ferdig.",
+    "retrieveRateLimited": "{provider} begrenser forespørsler akkurat nå. Hentingen fortsetter av seg selv {time}.",
+    "rangeSyncActivities": "Henter aktiviteter fra {start} til {end}…",
+    "rangeSyncHealth": "Henter helsedata fra {start} til {end}…",
+    "rangeSyncRateLimited": "Venter på forespørselsgrensen til {provider}; fortsetter {time}"
   },
   "import": {
     "title": "Importer",

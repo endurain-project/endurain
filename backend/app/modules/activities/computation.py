@@ -184,6 +184,24 @@ def elevation_steps(values: Sequence[float]) -> tuple[list[float], list[float]]:
     return gains, losses
 
 
+def average_speed_and_pace(distance: float, duration_seconds: float) -> tuple[float | None, float | None]:
+    """Derive the average speed and pace of an activity that has only a distance and a duration.
+
+    For an activity entered by hand, which has no samples to measure them from.
+
+    Args:
+        distance: Total distance in meters.
+        duration_seconds: The time the distance was covered in, in seconds.
+
+    Returns:
+        The average speed in m/s and the average pace in s/m; both ``None`` when the distance or the duration is not
+        positive.
+    """
+    if distance <= 0 or duration_seconds <= 0:
+        return None, None
+    return distance / duration_seconds, duration_seconds / distance
+
+
 def calculate_pace_from_duration(
     distance: float,
     duration_seconds: float,

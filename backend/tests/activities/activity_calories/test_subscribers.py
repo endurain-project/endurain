@@ -70,6 +70,74 @@ class TestDurableHandler:
             calories_subscribers.settle_created_activity_for_event(event)
 
 
+def _updated(activity, *changed_fields: str):
+    payload = activity_events.ActivityUpdatedPayload(
+        activity_id=activity.id, user_id=activity.user_id, changed_fields=list(changed_fields)
+    )
+    return new_event(activity_events.ACTIVITY_UPDATED, payload.model_dump(mode="json"), source="test")
+
+
+class TestAnUpdatedActivity:
+    @pytest.mark.parametrize("field", ["total_timer_time", "start_time", "activity_type"])
+    def test_a_new_active_time_or_start_settles_the_activity(self, db, created, field):
+        activity, _event = created
+
+        calories_subscribers.settle_updated_activity_for_event(_updated(activity, "name", field))
+
+        assert _calories(db, activity) == (735, _METHOD.MET.stored)
+
+    def test_any_other_change_leaves_the_calories_alone(self, db, created):
+        activity, _event = created
+
+        calories_subscribers.settle_updated_activity_for_event(_updated(activity, "name", "distance", "end_time"))
+
+        assert _calories(db, activity) == (None, None)
+
+    def test_recorded_calories_are_left_as_they_are(self, db, created):
+        activity, _event = created
+        row = db.get(activity_models.Activity, activity.id)
+        row.calories, row.calories_method = 321, _METHOD.RECORDED.stored
+        db.commit()
+
+        calories_subscribers.settle_updated_activity_for_event(_updated(activity, "total_timer_time"))
+
+        assert _calories(db, activity) == (321, _METHOD.RECORDED.stored)
+
+    def test_a_new_sport_settles_an_estimate_again_and_leaves_recorded_calories(self, db, created):
+        activity, _event = created
+        row = db.get(activity_models.Activity, activity.id)
+        row.calories, row.calories_method = 1, _METHOD.MET.stored
+        db.commit()
+
+        calories_subscribers.settle_updated_activity_for_event(_updated(activity, "activity_type"))
+        assert _calories(db, activity) == (735, _METHOD.MET.stored)
+
+        row = db.get(activity_models.Activity, activity.id)
+        row.calories, row.calories_method = 321, _METHOD.RECORDED.stored
+        db.commit()
+        calories_subscribers.settle_updated_activity_for_event(_updated(activity, "activity_type"))
+        assert _calories(db, activity) == (321, _METHOD.RECORDED.stored)
+
+    def test_the_activity_is_settled_when_the_event_is_published(self, db, events, created):
+        activity, _event = created
+        calories_subscribers.register_bus_subscribers(events)
+
+        events.publish(_updated(activity, "total_timer_time"))
+
+        assert _calories(db, activity) == (735, _METHOD.MET.stored)
+
+    def test_a_failure_in_the_handler_never_reaches_the_publisher(self, db):
+        event = new_event(activity_events.ACTIVITY_UPDATED, {"activity_id": "not-a-uuid"}, source="test")
+
+        calories_subscribers.on_activity_updated_settle_calories(event)
+
+    def test_a_malformed_event_raises_so_the_runner_retries_it(self, db):
+        event = new_event(activity_events.ACTIVITY_UPDATED, {"activity_id": "not-a-uuid"}, source="test")
+
+        with pytest.raises(pydantic.ValidationError):
+            calories_subscribers.settle_updated_activity_for_event(event)
+
+
 class TestAChangeToTheOwnersBody:
     def test_a_birthdate_or_gender_change_settles_every_activity_of_the_user(self, db, created):
         activity, _event = created

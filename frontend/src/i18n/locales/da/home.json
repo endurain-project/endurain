@@ -1,5 +1,9 @@
 {
   "addActivity": "Tilføj aktivitet",
+  "addActivityMenu": {
+    "upload": "Upload fil",
+    "manual": "Manuel registrering"
+  },
   "upload": {
     "uploading": "Uploader…",
     "success": "Aktivitet uploadet",
