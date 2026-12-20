@@ -13,6 +13,10 @@ export type EffectiveThresholdsDto = Schemas['TrainingThresholdsEffectiveRead']
 export type TrainingLoadSeriesDto = Schemas['TrainingLoadSeriesRead']
 /** Raw per-activity training load payload. */
 export type ActivityTrainingLoadDto = Schemas['ActivityTrainingLoadRead']
+/** Raw training load settings payload. */
+export type TrainingLoadSettingsDto = Schemas['TrainingLoadSettingsRead']
+/** PUT body of the training load settings. */
+export type TrainingLoadSettingsUpdateDto = Schemas['TrainingLoadSettingsUpdate']
 
 /** The method that gave an activity's load. */
 export type TrainingLoadMethod = Schemas['TrainingLoadMethod']
@@ -243,3 +247,14 @@ export interface EffectiveZones {
 
 /** The zones in force per kind; a kind is `null` when no set and no default applies. */
 export type EffectiveZonesByKind = Record<ZoneKind, EffectiveZones | null>
+
+/**
+ * How the training load is measured, mapped from {@link TrainingLoadSettingsDto}.
+ *
+ * @property heartRateFirstSports - The sports measured by heart rate before any other method.
+ * @property version - The row version, sent back in `If-Match`.
+ */
+export interface TrainingLoadSettings {
+  heartRateFirstSports: TrainingSport[]
+  version: number
+}

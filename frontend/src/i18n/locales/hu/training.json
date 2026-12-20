@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Ettől: {metric} {value}, {source}",
     "missing": "Ehhez a tevékenységhez nincs edzésterhelés. Adj meg értéket ezekhez: {thresholds}, hogy legyen.",
-    "missingLink": "Ugrás az edzésküszöbökre"
+    "missingLink": "Ugrás az edzésküszöbökre",
+    "settings": {
+      "title": "Először a pulzus",
+      "description": "Az Endurain minden tevékenységet az első olyan módszerrel mér, amelyhez megvannak az adatok és a küszöbértékek. Kapcsolj be egy sportot, hogy először pulzus alapján mérje, a korábbi tevékenységeknél is. A többi sportot csak pulzus alapján méri.",
+      "loadError": "Nem sikerült betölteni ezt a beállítást",
+      "saveError": "Nem sikerült menteni ezt a beállítást. Kérjük, próbáld újra."
+    }
   }
 }

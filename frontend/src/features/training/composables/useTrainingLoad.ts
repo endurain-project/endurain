@@ -1,12 +1,18 @@
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useQuery } from '@tanstack/vue-query'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 
-import type { TrainingLoadRange } from '@/features/training/types'
+import type { TrainingLoadRange, TrainingLoadSettings } from '@/features/training/types'
 
+import { useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
 import { queryKeys } from '@/services/queryKeys'
 import { useAuthStore } from '@/features/auth/stores/auth'
-import { fetchActivityTrainingLoad, fetchTrainingLoad } from '@/features/training/services/load'
+import {
+  fetchActivityTrainingLoad,
+  fetchTrainingLoad,
+  fetchTrainingLoadSettings,
+  updateTrainingLoadSettings,
+} from '@/features/training/services/load'
 
 /**
  * The daily fitness, fatigue and form of a date window. Gated on authentication so it never fires on
@@ -43,5 +49,39 @@ export function useActivityTrainingLoadQuery(
     queryKey: computed(() => queryKeys.training.activityLoad(toValue(id) ?? '')),
     queryFn: ({ signal }) => fetchActivityTrainingLoad(toValue(id) ?? '', signal),
     enabled: computed(() => isAuthenticated.value && toValue(id) !== null && toValue(enabled)),
+  })
+}
+
+/**
+ * How the authenticated user's training load is measured. Gated on authentication.
+ *
+ * @returns The TanStack Query result for the settings.
+ */
+export function useTrainingLoadSettingsQuery() {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQuery({
+    queryKey: queryKeys.training.loadSettings(),
+    queryFn: ({ signal }) => fetchTrainingLoadSettings(signal),
+    enabled: isAuthenticated,
+  })
+}
+
+/**
+ * Settings mutation. Caches the stored settings, so the next write carries their new version even when
+ * the refetch fails, and invalidates every training load query on settle, as each load depends on them.
+ *
+ * @returns The TanStack Query mutation for replacing the settings.
+ */
+export function useUpdateTrainingLoadSettingsMutation() {
+  const client = useQueryClient()
+
+  return useInvalidatingMutation<TrainingLoadSettings, TrainingLoadSettings>({
+    mutationKey: queryKeys.training.loads(),
+    mutationFn: async (settings) => {
+      const stored = await updateTrainingLoadSettings(settings)
+      client.setQueryData(queryKeys.training.loadSettings(), stored)
+      return stored
+    },
   })
 }

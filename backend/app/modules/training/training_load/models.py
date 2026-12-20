@@ -1,9 +1,9 @@
-"""SQLAlchemy ORM model for the training effort of activities."""
+"""SQLAlchemy ORM models for the training effort of activities and the training load settings of users."""
 
 import uuid
 from datetime import datetime
 
-from sqlalchemy import REAL, CheckConstraint, DateTime, Double, ForeignKey, SmallInteger
+from sqlalchemy import REAL, CheckConstraint, DateTime, Double, ForeignKey, SmallInteger, String
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -69,3 +69,42 @@ class TrainingActivityEffort(Base):
         nullable=True,
         comment="When the samples the effort was computed from were stored; NULL when they had no stored row",
     )
+
+
+class TrainingLoadSettings(Base):
+    """How a user's training load is measured; every user has one row.
+
+    Attributes:
+        id: Primary key, a random UUID.
+        user_id: Foreign key to the users table (unique).
+        heart_rate_first_sports: The sports with another method whose load is measured by heart rate first.
+        version: Optimistic-concurrency counter.
+    """
+
+    __tablename__ = "training_load_settings"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+        comment="User ID that the settings belong to",
+    )
+    heart_rate_first_sports: Mapped[list[str]] = mapped_column(
+        ARRAY(String(length=32)),
+        nullable=False,
+        server_default="{}",
+        default=list,
+        comment="Sports with another method whose training load is measured by heart rate first",
+    )
+    version: Mapped[int] = mapped_column(
+        nullable=False,
+        server_default="1",
+        default=1,
+        comment="Optimistic-concurrency counter, surfaced to clients as the ETag",
+    )
+
+    # SQLAlchemy bumps ``version`` on each ORM flush and adds it to the UPDATE's
+    # WHERE clause, raising StaleDataError when the row moved underneath.
+    __mapper_args__ = {"version_id_col": version}  # noqa: RUF012

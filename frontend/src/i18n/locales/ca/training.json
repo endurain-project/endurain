@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Des de {metric} {value}, {source}",
     "missing": "Aquesta activitat no té càrrega d'entrenament. Afegeix un valor per a {thresholds} per obtenir-ne una.",
-    "missingLink": "Ves als llindars d'entrenament"
+    "missingLink": "Ves als llindars d'entrenament",
+    "settings": {
+      "title": "Primer la freqüència cardíaca",
+      "description": "Endurain mesura cada activitat amb el primer mètode per al qual té les dades i els llindars. Activa un esport per mesurar-lo primer per freqüència cardíaca, incloses les activitats passades. Els altres esports només es mesuren per freqüència cardíaca.",
+      "loadError": "No s'ha pogut carregar aquesta opció",
+      "saveError": "No s'ha pogut desar aquesta opció. Torna-ho a intentar."
+    }
   }
 }

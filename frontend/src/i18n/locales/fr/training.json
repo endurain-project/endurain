@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "{metric} {value}, {source}",
     "missing": "Aucune charge d'entraînement pour cette activité. Ajoutez une valeur pour {thresholds} pour en obtenir une.",
-    "missingLink": "Aller aux seuils d'entraînement"
+    "missingLink": "Aller aux seuils d'entraînement",
+    "settings": {
+      "title": "Fréquence cardiaque d'abord",
+      "description": "Endurain mesure chaque activité par la première méthode pour laquelle il dispose des données et des seuils. Activez un sport pour le mesurer d'abord par la fréquence cardiaque, y compris pour les activités passées. Les autres sports sont mesurés uniquement par la fréquence cardiaque.",
+      "loadError": "Impossible de charger ce réglage",
+      "saveError": "Impossible d'enregistrer ce réglage. Veuillez réessayer."
+    }
   }
 }

@@ -286,6 +286,12 @@
     "listSeparator": "、",
     "thresholdLine": "來自 {metric} {value}，{source}",
     "missing": "此活動沒有訓練負荷。請新增 {thresholds} 的數值以取得訓練負荷。",
-    "missingLink": "前往訓練閾值"
+    "missingLink": "前往訓練閾值",
+    "settings": {
+      "title": "心率優先",
+      "description": "Endurain 以第一個具備資料與閾值的方法來衡量每項活動。開啟某項運動後將優先按心率衡量，過去的活動也適用。其他運動僅按心率衡量。",
+      "loadError": "無法載入此設定",
+      "saveError": "無法儲存此設定。請再試一次。"
+    }
   }
 }

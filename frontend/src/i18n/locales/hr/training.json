@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Iz {metric} {value}, {source}",
     "missing": "Za ovu aktivnost nema trenažnog opterećenja. Dodaj vrijednost za {thresholds} da bi se izračunalo.",
-    "missingLink": "Idi na pragove treninga"
+    "missingLink": "Idi na pragove treninga",
+    "settings": {
+      "title": "Prvo otkucaji srca",
+      "description": "Endurain mjeri svaku aktivnost prvom metodom za koju ima podatke i pragove. Uključite sport da se prvo mjeri prema otkucajima srca, i za prošle aktivnosti. Ostali sportovi mjere se samo prema otkucajima srca.",
+      "loadError": "Nije moguće učitati ovu postavku",
+      "saveError": "Nije moguće spremiti ovu postavku. Pokušajte ponovno."
+    }
   }
 }

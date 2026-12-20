@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Z {metric} {value}, {source}",
     "missing": "Brak obciążenia treningowego dla tej aktywności. Dodaj wartość dla {thresholds}, aby je otrzymać.",
-    "missingLink": "Przejdź do progów treningowych"
+    "missingLink": "Przejdź do progów treningowych",
+    "settings": {
+      "title": "Najpierw tętno",
+      "description": "Endurain mierzy każdą aktywność pierwszą metodą, dla której ma dane i progi. Włącz sport, aby mierzyć go najpierw według tętna, także dla wcześniejszych aktywności. Pozostałe sporty są mierzone tylko według tętna.",
+      "loadError": "Nie udało się wczytać tego ustawienia",
+      "saveError": "Nie udało się zapisać tego ustawienia. Spróbuj ponownie."
+    }
   }
 }

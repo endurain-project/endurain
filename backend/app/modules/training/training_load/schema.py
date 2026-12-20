@@ -1,9 +1,9 @@
-"""Pydantic response shapes for training load."""
+"""Pydantic request and response shapes for training load."""
 
 import datetime
 import uuid
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_serializer, field_validator
 
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_thresholds.constants as training_thresholds_constants
@@ -120,3 +120,56 @@ class ActivityTrainingLoadRead(BaseModel):
             The factor to two decimals, or ``None``.
         """
         return None if value is None else round(value, 2)
+
+
+class TrainingLoadSettingsUpdate(BaseModel):
+    """Schema for replacing a user's training load settings.
+
+    Attributes:
+        heart_rate_first_sports: The sports with another method whose load is measured by heart rate first.
+    """
+
+    heart_rate_first_sports: list[training_thresholds_constants.TrainingSport] = Field(
+        ...,
+        max_length=len(training_thresholds_constants.TrainingSport),
+        description=(
+            "Sports whose training load is measured by heart rate first, among the sports that have another method; "
+            "the other methods are used when heart rate gives no load. A sport left out keeps the standard order: "
+            "power, swim, pace, then heart rate"
+        ),
+    )
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+    @field_validator("heart_rate_first_sports")
+    @classmethod
+    def _check_sports(
+        cls, value: list[training_thresholds_constants.TrainingSport]
+    ) -> list[training_thresholds_constants.TrainingSport]:
+        """Refuse a sport without another method, and keep each sport once, in the order sports are declared.
+
+        Args:
+            value: The sports sent.
+
+        Returns:
+            The same sports without repeats, in a stable order.
+
+        Raises:
+            ValueError: If heart rate is the only method of a sport.
+        """
+        for sport in value:
+            if sport not in training_load_constants.HEART_RATE_FIRST_SPORTS:
+                raise ValueError(f"{sport} has no other method than heart rate")
+        return [sport for sport in training_thresholds_constants.TrainingSport if sport in value]
+
+
+class TrainingLoadSettingsRead(TrainingLoadSettingsUpdate):
+    """Schema for reading a user's training load settings.
+
+    Attributes:
+        version: Optimistic-concurrency counter, also sent as the ETag.
+    """
+
+    version: StrictInt = Field(..., ge=1, description="Optimistic-concurrency counter, also sent as the ETag")
+
+    model_config = ConfigDict(from_attributes=True, extra="ignore")

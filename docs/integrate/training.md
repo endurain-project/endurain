@@ -340,8 +340,8 @@ The answer is `200` with the set, its new `version` and the new `ETag`.
 
 | Scope | Allows |
 | ----- | ------ |
-| `training:read` | Read the thresholds, the effective values, the zone sets, the effective zones and the training load |
-| `training:write` | Create, change and delete thresholds and zone sets |
+| `training:read` | Read the thresholds, the effective values, the zone sets, the effective zones, the training load and its settings |
+| `training:write` | Create, change and delete thresholds and zone sets, and change the training load settings |
 
 Every user holds both. An [API key](api-keys.md) holds them only when it was created with them.
 
@@ -351,12 +351,14 @@ The thresholds in force on an activity's day and sport set the boundaries of its
 
 ## Training load
 
-Training load measures how hard an activity was against the athlete's thresholds, with 100 for one hour at threshold, and builds the daily load, fitness, fatigue and form from it. Both routes act on the signed-in athlete only, need `training:read`, are limited like other expensive reads (see [Errors, concurrency and rate limits](errors-and-limits.md)) and set no `ETag`: they are computed from the stored activities and the thresholds when asked, so back-dating a threshold changes the answers.
+Training load measures how hard an activity was against the athlete's thresholds, with 100 for one hour at threshold, and builds the daily load, fitness, fatigue and form from it. The two load routes act on the signed-in athlete only, need `training:read`, are limited like other expensive reads (see [Errors, concurrency and rate limits](errors-and-limits.md)) and set no `ETag`: they are computed from the stored activities and the thresholds when asked, so back-dating a threshold changes the answers.
 
 | Method and path | Purpose | Success |
 | --------------- | ------- | ------- |
 | `GET /training/load` | The daily load, fitness, fatigue and form of a window. | `200` |
 | `GET /training/load/activities/{activity_id}` | The load of one activity and how it was computed. | `200` |
+| `GET /training/load/settings` | The sports measured by heart rate first. | `200` |
+| `PUT /training/load/settings` | Replace them. Needs `If-Match`. | `200` |
 
 ### Daily series
 
@@ -417,10 +419,35 @@ All four are numbers rounded to one decimal. Fitness and fatigue start at 0 the 
 | `threshold_source` | `entered`, `detected`, `measured` or `estimated`, as in the [effective values](#effective-values). |
 | `missing_thresholds` | When `load` is `null`, the thresholds that would give it one, in method order, for the methods the activity has data for. Empty otherwise. |
 
-The method is the first of power, swim, pace and heart rate whose data the activity has and whose thresholds resolve. Power needs `normalized_power` and a cycling or running activity; swim needs a swimming activity with a distance; pace needs a running activity and a speed; heart rate needs a heart-rate histogram or an average heart rate. A threshold that resolves but cannot be used, such as a threshold heart rate not above the resting one, is not listed as missing, and the next method is tried. Every method except heart rate from samples needs the activity's timer time.
+The method is the first of power, swim, pace and heart rate (heart rate first for the sports of the [settings](#load-settings)) whose data the activity has and whose thresholds resolve. Power needs `normalized_power` and a cycling or running activity; swim needs a swimming activity with a distance; pace needs a running activity and a speed; heart rate needs a heart-rate histogram or an average heart rate. A threshold that resolves but cannot be used, such as a threshold heart rate not above the resting one, is not listed as missing, and the next method is tried. Every method except heart rate from samples needs the activity's timer time.
 
 A multisport activity answers the sum of the loads of its legs as `load`, with every other member `null` and `missing_thresholds` empty. A leg answers as any activity.
 
 - **Another athlete's activity is `404`**, even if it is public or the caller follows its owner, and so is an activity that does not exist.
 
 The load of an activity stored before v0.23 is computed from its summary until a background step stores the detail of its samples: its heart-rate load then uses the average heart rate and its pace load uses distance over time, without the slope adjustment. See [Training](../features/training.md#activities-stored-before-v023).
+
+### Load settings
+
+`GET /training/load/settings` answers the sports the athlete measures by heart rate first, with an `ETag`. Every athlete has settings; the list is empty until they choose a sport.
+
+```json
+{ "heart_rate_first_sports": ["run", "bike"], "version": 2 }
+```
+
+`PUT /training/load/settings` replaces the list and needs `training:write`. Send the `ETag` you read as `If-Match`.
+
+```http
+PUT /api/v1/training/load/settings
+If-Match: "2"
+Content-Type: application/json
+```
+
+```json
+{ "heart_rate_first_sports": ["run"] }
+```
+
+The answer is `200` with the settings and the new `ETag`. Repeated sports are kept once. Loads are computed when asked, so the change applies to every activity of the sport at once.
+
+- **Only `run`, `bike` and `swim` are accepted**, the sports with another method than heart rate. Any other sport, a list of more than 15 entries, a missing list or another field is `422`.
+- **A missing `If-Match` is `428`.** A stale one is `412`. See [Errors, concurrency and rate limits](errors-and-limits.md).

@@ -135,6 +135,84 @@ class TestPriority:
         assert result.threshold_value == 200.0
 
 
+class TestHeartRateFirst:
+    _INPUTS = _inputs(distance=10000, normalized_power=250)
+    _ROWS = (*_HR_ROWS, _row(_METRIC.THRESHOLD_PACE, 270, _SPORT.RUN), _row(_METRIC.FTP, 250, _SPORT.RUN))
+
+    def test_a_sport_set_to_heart_rate_first_uses_it_before_power_and_pace(self):
+        result = service._load_of(self._INPUTS, _HOUR_AT_170, _timeline(*self._ROWS), _K, [_SPORT.RUN])
+
+        assert result.method is _METHOD.HEART_RATE
+
+    def test_an_average_heart_rate_alone_comes_before_power_and_pace_too(self):
+        inputs = _inputs(distance=10000, normalized_power=250, average_hr=170)
+
+        result = service._load_of(inputs, None, _timeline(*self._ROWS), _K, [_SPORT.RUN])
+
+        assert result.method is _METHOD.HEART_RATE
+
+    def test_another_sport_keeps_the_default_order(self):
+        result = service._load_of(self._INPUTS, _HOUR_AT_170, _timeline(*self._ROWS), _K, [_SPORT.BIKE])
+
+        assert result.method is _METHOD.POWER
+
+    def test_without_a_heart_rate_the_default_order_follows(self):
+        result = service._load_of(self._INPUTS, None, _timeline(*self._ROWS[-2:]), _K, [_SPORT.RUN])
+
+        assert result.method is _METHOD.POWER
+
+    def test_without_the_heart_rate_thresholds_the_default_order_follows(self):
+        result = service._load_of(self._INPUTS, _HOUR_AT_170, _timeline(*self._ROWS[-2:]), _K, [_SPORT.RUN])
+
+        assert result.method is _METHOD.POWER
+
+    def test_without_any_threshold_the_heart_rate_ones_are_missing_first(self):
+        result = service._load_of(_inputs(distance=10000), _HOUR_AT_170, _timeline(), _K, [_SPORT.RUN])
+
+        assert result.missing == (_METRIC.THRESHOLD_HR, _METRIC.RESTING_HR, _METRIC.MAX_HR, _METRIC.THRESHOLD_PACE)
+
+    def test_a_ride_set_to_heart_rate_first_uses_it_before_power(self):
+        inputs = _inputs(_TYPE.RIDE, distance=30000, normalized_power=250)
+        timeline = _timeline(_row(_METRIC.FTP, 250, _SPORT.BIKE), *_HR_ROWS)
+
+        default = service._load_of(inputs, _HOUR_AT_170, timeline, _K)
+        chosen = service._load_of(inputs, _HOUR_AT_170, timeline, _K, [_SPORT.BIKE])
+
+        assert (default.method, chosen.method) == (_METHOD.POWER, _METHOD.HEART_RATE)
+
+    def test_a_swim_set_to_heart_rate_first_uses_it_before_css(self):
+        inputs = _inputs(_TYPE.OPEN_WATER_SWIMMING, distance=3600)
+        timeline = _timeline(_row(_METRIC.CSS, 100, _SPORT.SWIM), *_HR_ROWS)
+
+        default = service._load_of(inputs, _HOUR_AT_170, timeline, _K)
+        chosen = service._load_of(inputs, _HOUR_AT_170, timeline, _K, [_SPORT.SWIM])
+
+        assert (default.method, chosen.method) == (_METHOD.SWIM, _METHOD.HEART_RATE)
+
+    def test_a_type_without_a_sport_is_measured_as_without_the_setting_when_every_sport_is_chosen(self):
+        inputs = _inputs(_TYPE.STRENGTH_TRAINING, distance=1000, normalized_power=250, average_hr=170)
+        timeline = _timeline(
+            _row(_METRIC.FTP, 250, _SPORT.BIKE), _row(_METRIC.THRESHOLD_PACE, 240, _SPORT.RUN), *_HR_ROWS
+        )
+
+        chosen = service._load_of(inputs, None, timeline, _K, list(_SPORT))
+
+        assert chosen == service._load_of(inputs, None, timeline, _K)
+        assert service._load_of(inputs, None, _timeline(), _K, list(_SPORT)).missing == (
+            _METRIC.THRESHOLD_HR,
+            _METRIC.RESTING_HR,
+            _METRIC.MAX_HR,
+        )
+
+    def test_heart_rate_thresholds_that_cannot_be_used_fall_back_to_the_next_method(self):
+        rows = (_row(_METRIC.RESTING_HR, 100), _row(_METRIC.MAX_HR, 190), _row(_METRIC.THRESHOLD_HR, 90))
+        timeline = _timeline(*rows, _row(_METRIC.THRESHOLD_PACE, 270, _SPORT.RUN))
+
+        result = service._load_of(_inputs(distance=10000, average_hr=150), None, timeline, _K, [_SPORT.RUN])
+
+        assert (result.method, result.threshold_metric, result.missing) == (_METHOD.PACE, _METRIC.THRESHOLD_PACE, ())
+
+
 class TestSwim:
     def test_a_swim_is_measured_against_css(self):
         timeline = _timeline(_row(_METRIC.CSS, 100, _SPORT.SWIM))

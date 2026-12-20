@@ -151,6 +151,12 @@ A multisport activity has the sum of the loads of its legs.
 
 The page of each of your activities shows its load, the method and the threshold it used, and what is missing when it has no load. An activity has no load when none of the methods that its data allows has the thresholds it needs. Enter the missing thresholds and the load appears.
 
+### Measure a sport by heart rate first
+
+On the Training page you can choose to measure running, cycling or swimming by heart rate first. For a sport you choose, Endurain tries heart rate, then power, swimming and pace in the order above. An activity without a usable heart rate, or without the heart-rate thresholds, still gets its load from the next method. The other sports are not in the list, because heart rate is their only method.
+
+No sport is chosen at the start. The choice applies to all your activities of the sport, past ones included, so your fitness, fatigue and form change at once.
+
 ## Fitness, fatigue and form
 
 From the daily loads, Endurain draws three lines. A day without activity has a load of 0.
@@ -165,7 +171,7 @@ Fitness and fatigue are calculated from your first activity with a load, not fro
 
 ## What you need to enter
 
-Endurain needs these thresholds for each method. A method is tried in this order, so with a power meter and an FTP you get the power load, and without them the next method that can be measured.
+Endurain needs these thresholds for each method. A method is tried in this order (heart rate comes first for the [sports you chose](#measure-a-sport-by-heart-rate-first)), so with a power meter and an FTP you get the power load, and without them the next method that can be measured.
 
 | Method | Thresholds it needs |
 | ------ | ------------------- |

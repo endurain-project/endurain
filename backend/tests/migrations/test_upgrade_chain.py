@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "b1f7c3a9d5e2"
+_HEAD_REVISION = "c4e8a1f6b370"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -241,6 +241,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "uq_activity_sources_manual"),
         # v0.23 adds the training efforts of activities.
         ("add_index", "ix_training_activity_efforts_user_id"),
+        # v0.23 adds the training load settings.
+        ("add_index", "ix_training_load_settings_user_id"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
     # retention setting for them, no workout step name, no ingestion job claim token or deferral count and no list of

@@ -129,6 +129,7 @@ import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.integration_service as strava_integration
 import modules.strava.scheduled_jobs as strava_scheduled_jobs
 import modules.strava.subscriber_registry as strava_subscriber_registry
+import modules.training.training_load.integration_service as training_load_integration
 import modules.training.training_load.scheduled_jobs as training_load_scheduled_jobs
 import modules.training.training_load.subscriber_registry as training_load_subscriber_registry
 import modules.training.training_threshold_detection.scheduled_jobs as threshold_detection_scheduled_jobs
@@ -842,6 +843,7 @@ def configure_user_contributors() -> None:
                 health_targets_integration.create_health_targets,
                 strava_integration.create_strava_rows,
                 garmin_integration.create_garmin_link,
+                training_load_integration.create_settings,
             ),
             stage_height_change=health_weight_integration.recalculate_bmi_for_user,
         )
@@ -882,6 +884,7 @@ def configure_user_contributors() -> None:
     users_contributor_registry.register_profile_section(garmin_integration.profile_section())
     users_contributor_registry.register_profile_section(training_thresholds_integration.profile_section())
     users_contributor_registry.register_profile_section(training_zones_integration.profile_section())
+    users_contributor_registry.register_profile_section(training_load_integration.profile_section())
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:

@@ -4,9 +4,13 @@ import type {
   TrainingLoadRange,
   TrainingLoadSeries,
   TrainingLoadSeriesDto,
+  TrainingLoadSettings,
+  TrainingLoadSettingsDto,
+  TrainingLoadSettingsUpdateDto,
 } from '@/features/training/types'
 
 import { apiFetch } from '@/services/http'
+import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
 
 /**
  * Maps a raw series payload to the clean {@link TrainingLoadSeries} model, the single boundary where the wire
@@ -49,6 +53,19 @@ export function mapActivityTrainingLoad(dto: ActivityTrainingLoadDto): ActivityT
 }
 
 /**
+ * Maps a raw settings payload to the clean {@link TrainingLoadSettings} model.
+ *
+ * @param dto - Raw settings payload from the backend.
+ * @returns The normalized settings.
+ */
+export function mapTrainingLoadSettings(dto: TrainingLoadSettingsDto): TrainingLoadSettings {
+  return {
+    heartRateFirstSports: dto.heart_rate_first_sports,
+    version: rowVersion(dto.version),
+  }
+}
+
+/**
  * Fetches the daily fitness, fatigue and form of a date window. No end date is sent: the backend ends the
  * window on the user's today in their own timezone, which the browser's clock may not match.
  *
@@ -82,4 +99,39 @@ export async function fetchActivityTrainingLoad(
 ): Promise<ActivityTrainingLoad> {
   const dto = await apiFetch<ActivityTrainingLoadDto>(`/training/load/activities/${id}`, { signal })
   return mapActivityTrainingLoad(dto)
+}
+
+/**
+ * Fetches how the authenticated user's training load is measured.
+ *
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The settings, mapped to the clean model.
+ * @throws {HttpError} When the request fails.
+ */
+export async function fetchTrainingLoadSettings(
+  signal?: AbortSignal,
+): Promise<TrainingLoadSettings> {
+  const dto = await apiFetch<TrainingLoadSettingsDto>('/training/load/settings', { signal })
+  return mapTrainingLoadSettings(dto)
+}
+
+/**
+ * Replaces how the authenticated user's training load is measured.
+ *
+ * @param settings - Every sport to measure by heart rate first, and the version the settings were read at.
+ * @returns The stored settings, mapped to the clean model.
+ * @throws {HttpError} When the request fails, including 412 when stale.
+ */
+export async function updateTrainingLoadSettings(
+  settings: TrainingLoadSettings,
+): Promise<TrainingLoadSettings> {
+  const payload: TrainingLoadSettingsUpdateDto = {
+    heart_rate_first_sports: settings.heartRateFirstSports,
+  }
+  const dto = await apiFetch<TrainingLoadSettingsDto>('/training/load/settings', {
+    method: 'PUT',
+    headers: ifMatchHeaders(settings.version),
+    body: JSON.stringify(payload),
+  })
+  return mapTrainingLoadSettings(dto)
 }

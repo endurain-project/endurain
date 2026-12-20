@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "{metric} {value}, {source}",
     "missing": "Tälle aktiviteetille ei ole harjoituskuormaa. Lisää arvo kohteelle {thresholds}, niin sitä lasketaan.",
-    "missingLink": "Siirry harjoittelun kynnysarvoihin"
+    "missingLink": "Siirry harjoittelun kynnysarvoihin",
+    "settings": {
+      "title": "Syke ensin",
+      "description": "Endurain mittaa jokaisen aktiviteetin ensimmäisellä menetelmällä, jolle on tiedot ja kynnysarvot. Kytke laji päälle, niin se mitataan ensin sykkeellä, myös aiemmissa aktiviteeteissa. Muut lajit mitataan vain sykkeellä.",
+      "loadError": "Asetusta ei voitu ladata",
+      "saveError": "Asetusta ei voitu tallentaa. Yritä uudelleen."
+    }
   }
 }

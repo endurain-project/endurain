@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Desde {metric} {value}, {source}",
     "missing": "Non hai carga de adestramento para esta actividade. Engade un valor para {thresholds} para obtela.",
-    "missingLink": "Ir aos límites de adestramento"
+    "missingLink": "Ir aos límites de adestramento",
+    "settings": {
+      "title": "Primeiro a frecuencia cardíaca",
+      "description": "Endurain mide cada actividade co primeiro método para o que ten os datos e os límites. Activa un deporte para medilo primeiro por frecuencia cardíaca, incluídas as actividades pasadas. Os demais deportes só se miden por frecuencia cardíaca.",
+      "loadError": "Non se puido cargar este axuste",
+      "saveError": "Non se puido gardar este axuste. Por favor, téntao de novo."
+    }
   }
 }

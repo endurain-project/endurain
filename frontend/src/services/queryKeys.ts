@@ -539,6 +539,8 @@ export const queryKeys = {
     loadSeries: (start: string) => ['training', 'load', 'series', start] as const,
     /** The training load of one activity. */
     activityLoad: (id: string) => ['training', 'load', 'activity', id] as const,
+    /** How the training load is measured. */
+    loadSettings: () => ['training', 'load', 'settings'] as const,
   },
 
   /**

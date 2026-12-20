@@ -1,4 +1,4 @@
-"""CRUD operations for the training effort of activities."""
+"""CRUD operations for the training effort of activities and the training load settings of users."""
 
 import uuid
 from collections.abc import Collection, Mapping
@@ -8,9 +8,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
 
+import core.etag as core_etag
+import core.exceptions as core_exceptions
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_load.models as training_load_models
+import modules.training.training_load.schema as training_load_schema
 
 _Model = training_load_models.TrainingActivityEffort
 
@@ -98,3 +101,96 @@ def list_current_effort_ids(stamps: Mapping[uuid.UUID, datetime], db: Session) -
         _Model.activity_id.in_(stamps.keys()), _Model.effort_version >= training_load_constants.EFFORT_VERSION
     )
     return {activity_id for activity_id, stored_at in db.execute(stmt) if stored_at == stamps[activity_id]}
+
+
+def _select_settings(user_id: uuid.UUID, db: Session) -> training_load_models.TrainingLoadSettings:
+    """Select a user's training load settings as an ORM row.
+
+    Args:
+        user_id: The ID of the user.
+        db: Database session.
+
+    Returns:
+        The settings ORM row.
+
+    Raises:
+        NotFoundError: If the user has no settings.
+    """
+    settings = training_load_models.TrainingLoadSettings
+    row = db.execute(select(settings).where(settings.user_id == user_id)).scalar_one_or_none()
+    if row is None:
+        raise core_exceptions.NotFoundError("Training load settings not found")
+    return row
+
+
+def get_settings(user_id: uuid.UUID, db: Session) -> training_load_schema.TrainingLoadSettingsRead:
+    """Return a user's training load settings.
+
+    Args:
+        user_id: The ID of the user.
+        db: Database session.
+
+    Returns:
+        The settings.
+
+    Raises:
+        NotFoundError: If the user has no settings.
+    """
+    return training_load_schema.TrainingLoadSettingsRead.model_validate(_select_settings(user_id, db))
+
+
+def settings_exist(user_id: uuid.UUID, db: Session) -> bool:
+    """Report whether a user has training load settings.
+
+    Args:
+        user_id: The ID of the user.
+        db: Database session.
+
+    Returns:
+        True when the user has settings.
+    """
+    settings = training_load_models.TrainingLoadSettings
+    return bool(db.execute(select(select(settings.id).where(settings.user_id == user_id).exists())).scalar())
+
+
+def create_settings(user_id: uuid.UUID, db: Session) -> training_load_schema.TrainingLoadSettingsRead:
+    """Stage the default training load settings of a user (flushed, not committed).
+
+    Args:
+        user_id: The ID of the user.
+        db: Database session.
+
+    Returns:
+        The staged settings, with no sport measured by heart rate first.
+    """
+    row = training_load_models.TrainingLoadSettings(user_id=user_id)
+    db.add(row)
+    db.flush()
+    db.refresh(row)
+    return training_load_schema.TrainingLoadSettingsRead.model_validate(row)
+
+
+def update_settings(
+    user_id: uuid.UUID, data: training_load_schema.TrainingLoadSettingsUpdate, db: Session, *, if_match: str
+) -> training_load_schema.TrainingLoadSettingsRead:
+    """Stage the replacement of a user's training load settings (flushed, not committed).
+
+    Args:
+        user_id: The ID of the user.
+        data: The new settings.
+        db: Database session.
+        if_match: The ``If-Match`` precondition.
+
+    Returns:
+        The updated settings.
+
+    Raises:
+        NotFoundError: If the user has no settings.
+        PreconditionFailedError: When ``if_match`` does not name the row's version.
+    """
+    row = _select_settings(user_id, db)
+    core_etag.require_if_match(if_match, row.version, "training load settings")
+    row.heart_rate_first_sports = [sport.value for sport in data.heart_rate_first_sports]
+    db.flush()
+    db.refresh(row)
+    return training_load_schema.TrainingLoadSettingsRead.model_validate(row)

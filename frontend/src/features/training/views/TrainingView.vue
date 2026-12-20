@@ -6,6 +6,7 @@ import { Plus } from '@lucide/vue'
 import type { Threshold, ThresholdMetric } from '@/features/training/types'
 
 import TrainingLoadChart from '@/features/training/components/TrainingLoadChart.vue'
+import TrainingLoadSettingsCard from '@/features/training/components/TrainingLoadSettingsCard.vue'
 import TrainingLoadSummary from '@/features/training/components/TrainingLoadSummary.vue'
 import ThresholdFormDialog from '@/features/training/components/ThresholdFormDialog.vue'
 import ThresholdMetricCard from '@/features/training/components/ThresholdMetricCard.vue'
@@ -188,6 +189,8 @@ function confirmDelete(): void {
         <TrainingLoadChart :days="loadDays" variant="curve" />
         <TrainingLoadChart :days="loadDays" variant="daily" />
       </template>
+
+      <TrainingLoadSettingsCard />
     </section>
 
     <h2 class="text-section-heading">{{ t('training.thresholdsTitle') }}</h2>
