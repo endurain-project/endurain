@@ -60,7 +60,8 @@ def start_link(
         ProviderScopeInsufficientError: When the granted scopes lack one the link needs; the state is left unused.
         PoolFullError: When every link slot of this process is busy; the state is left unused.
         InvalidInputError: When the state is unknown or expired.
-        JobAlreadyRunningError: When a link is already in progress for the user.
+        JobAlreadyRunningError: When a link is already in progress for the user, or an unlink is still pending
+            (queued, running or waiting for a rate limit); it names that job.
     """
     granted = set(link.scope.split(","))
     missing = [scope for scope in strava_constants.REQUIRED_OAUTH_SCOPES if scope not in granted]
@@ -72,6 +73,13 @@ def start_link(
         _audit_link_failure(user_id, strava_audit_actions.LinkFailureReason.INSUFFICIENT_SCOPE)
         raise core_exceptions.ProviderScopeInsufficientError(
             f"Strava did not grant every required permission; missing: {', '.join(missing)}"
+        )
+    # A waiting unlink would revoke this link and delete its data when it runs, so connect once it has ended.
+    unlinking = states.pending_job_id(user_id, strava_constants.SyncKind.UNLINK)
+    if unlinking is not None:
+        logger.info("Strava link refused: an unlink is still pending", extra=core_logger.context(user_id=user_id))
+        raise core_exceptions.JobAlreadyRunningError(
+            "Strava is still being disconnected; connect again once that has finished", job_id=unlinking
         )
     # Checked before the state is used up, so a refused link can be retried with the same callback.
     _link_pool.require_capacity()

@@ -1,4 +1,4 @@
-"""Garmin Connect token storage format and session restore."""
+"""Garmin Connect token storage formats and the restore of a username and password session."""
 
 import json
 from typing import Any
@@ -7,6 +7,7 @@ import garminconnect
 
 import core.cryptography as core_cryptography
 import core.logger as core_logger
+import modules.garmin.constants as garmin_constants
 
 logger = core_logger.get_logger(__name__)
 
@@ -101,6 +102,26 @@ def serialize_garmin_token(client: garminconnect.client.Client, is_cn: bool = Fa
             core_cryptography.encrypt_token_fernet(client.di_refresh_token) if client.di_refresh_token else None
         ),
         "di_client_id": client.di_client_id,
+        "is_cn": is_cn,
+    }
+
+
+def serialize_personal_api_key(api_key: str, is_cn: bool) -> dict[str, Any]:
+    """Build the storable form of a personal API key link, encrypting the key.
+
+    Args:
+        api_key: The personal API key Garmin Connect accepted.
+        is_cn: Whether the account is on Garmin's China region.
+
+    Returns:
+        The token as stored on the user's Garmin Connect link.
+
+    Raises:
+        CryptographyError: When the key cannot be encrypted.
+    """
+    return {
+        "method": garmin_constants.GarminLinkMethod.PERSONAL_API_KEY.value,
+        "api_key": core_cryptography.encrypt_token_fernet(api_key),
         "is_cn": is_cn,
     }
 

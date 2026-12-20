@@ -62,6 +62,19 @@ def test_every_secret_moves_to_the_first_key_and_the_other_keys_stay(db, keys):
     assert token["n"] == 1
 
 
+def test_a_personal_api_key_moves_to_the_first_key_and_the_rest_of_the_token_stays(db, keys):
+    user = make_user(db)
+    token = {"method": "personal_api_key", "api_key": _under(_OLD_KEY, "personal-key"), "is_cn": True}
+    crud.link_garminconnect_account(user.id, token, db, sync_gear=False)
+    keys()
+
+    service.reencrypt_stored_secrets(db)
+
+    stored = _token(db, user.id)
+    assert Fernet(_NEW_KEY.encode()).decrypt(stored["api_key"].encode()) == b"personal-key"
+    assert (stored["method"], stored["is_cn"]) == ("personal_api_key", True)
+
+
 def test_nothing_changes_while_one_key_is_configured(db, keys):
     user = make_user(db)
     _link_under_old_key(db, user.id)

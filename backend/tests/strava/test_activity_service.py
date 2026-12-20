@@ -19,6 +19,7 @@ import modules.gears.gear.schema as gears_schema
 import modules.strava.activity_service as strava_activity_service
 import modules.strava.client_service as strava_client_service
 import modules.strava.crud as strava_crud
+import modules.strava.integration_service as strava_integration_service
 import modules.users.users_privacy_settings.models as privacy_models
 from tests._factories import strava as strava_factories
 from tests._factories.activities import make_activity
@@ -70,8 +71,8 @@ def _list(strava, *activity_ids):
     )
 
 
-def _sync(user, rate_limits):
-    return strava_activity_service.get_user_strava_activities_by_dates(user.id, _START, _END, rate_limits)
+def _sync(user, rate_limits, touch=lambda: None):
+    return strava_activity_service.get_user_strava_activities_by_dates(user.id, _START, _END, rate_limits, touch)
 
 
 def _stored(user_id):
@@ -100,6 +101,29 @@ def _laps_of(activity_id):
         ).all()
         db.expunge_all()
         return list(rows)
+
+
+class TestTheSignOfLife:
+    def test_the_callback_is_called_after_each_activity_of_the_window(self, db, strava, rate_limits):
+        user = _linked(db)
+        _list(strava, 1001, 1002)
+        _activity(strava, 1001)
+        _activity(strava, 1002)
+        touched: list[int] = []
+
+        _sync(user, rate_limits, lambda: touched.append(1))
+
+        assert len(touched) == 2
+
+    def test_the_registered_fetch_forwards_the_callback(self, db, strava, rate_limits):
+        user = _linked(db)
+        _list(strava, 1001)
+        _activity(strava, 1001)
+        touched: list[int] = []
+
+        strava_integration_service._fetch_window(user.id, _START, _END, lambda: touched.append(1))
+
+        assert len(touched) == 1
 
 
 class TestASyncedWindow:

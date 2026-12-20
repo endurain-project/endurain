@@ -8,25 +8,24 @@ import { Button } from '@/components/ui/button'
 import { FormDialog } from '@/components/ui/form-dialog'
 import { inputFieldClass } from '@/components/ui/input/fieldClasses'
 import { Label } from '@/components/ui/label'
-import { daysAgoRange, rangeDayCount } from '@/features/integrations/utils/dateRange'
-import { todayIsoDate } from '@/utils/datetime'
+import { EARLIEST_SYNC_DATE } from '@/features/integrations/constants'
+import { daysAgoRange } from '@/features/integrations/utils/dateRange'
+import { formatMediumDate, todayIsoDate } from '@/utils/datetime'
 
 const open = defineModel<boolean>('open', { required: true })
 
-const props = defineProps<{
+defineProps<{
   /** Dialog heading (provided by the caller per data type). */
   title: string
   /** Whether the retrieve request is in flight. */
   pending: boolean
-  /** Longest window, in days, the server accepts for this data type. */
-  maxDays: number
 }>()
 
 const emit = defineEmits<{
   submit: [range: DateRange]
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 type Mode = 'days' | 'range'
 const mode = ref<Mode>('days')
@@ -37,6 +36,13 @@ const endDate = ref('')
 // The viewer's local calendar day: bounding the pickers by the UTC day stopped
 // users east of UTC selecting today, and let those far west select tomorrow.
 const today = computed(() => todayIsoDate())
+
+/** Most days back "last N days" may reach: from today to the earliest syncable day, both included. */
+const maxDays = computed(
+  () => (Date.parse(today.value) - Date.parse(EARLIEST_SYNC_DATE)) / 86_400_000 + 1,
+)
+
+const earliestLabel = computed(() => formatMediumDate(EARLIEST_SYNC_DATE, locale.value, 'UTC'))
 
 /** The window the current input selects, or `null` while the input is incomplete or invalid. */
 const range = computed<DateRange | null>(() => {
@@ -50,8 +56,12 @@ const range = computed<DateRange | null>(() => {
   return { startDate: startDate.value, endDate: endDate.value }
 })
 
-const tooLong = computed(() => range.value !== null && rangeDayCount(range.value) > props.maxDays)
-const canSubmit = computed(() => range.value !== null && !tooLong.value)
+const startsBeforeFloor = computed(
+  () => range.value !== null && range.value.startDate < EARLIEST_SYNC_DATE,
+)
+const canSubmit = computed(
+  () => range.value !== null && !startsBeforeFloor.value && range.value.endDate <= today.value,
+)
 
 // Reset to the default "last 7 days" each time the dialog opens.
 watch(open, (isOpen) => {
@@ -125,6 +135,7 @@ function onSubmit(): void {
             id="retrieve-start"
             v-model="startDate"
             type="date"
+            :min="EARLIEST_SYNC_DATE"
             :max="today"
             :disabled="pending"
             :class="inputFieldClass"
@@ -143,8 +154,8 @@ function onSubmit(): void {
         </div>
       </div>
 
-      <p v-if="tooLong" class="text-hint text-destructive">
-        {{ t('settings.integrations.retrieve.rangeTooLong', { count: maxDays }) }}
+      <p v-if="startsBeforeFloor" class="text-hint text-destructive">
+        {{ t('settings.integrations.retrieve.startBeforeFloor', { date: earliestLabel }) }}
       </p>
     </div>
   </FormDialog>

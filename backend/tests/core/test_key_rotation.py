@@ -369,6 +369,16 @@ class TestTokenSwapsSurviveRotation:
 
         assert garmin_crud.unlink_garminconnect_account_if_token(user_id, read, db) is True
 
+    def test_garmin_personal_api_key_unlink_after_rotation(self, db, user_id, rotating_keys):
+        read = {"method": "personal_api_key", "api_key": _token(OLD_KEY, "personal-key"), "is_cn": False}
+        self._garmin_row(db, user_id, read)
+        garmin_service.reencrypt_stored_secrets(db)
+        stored = db.execute(select(garmin_models.GarminLinks.token)).scalar_one()
+        assert stored["api_key"] != read["api_key"]
+        assert _plain(stored["api_key"]) == "personal-key"
+
+        assert garmin_crud.unlink_garminconnect_account_if_token(user_id, read, db) is True
+
     def test_garmin_swap_with_other_token_fails(self, db, user_id, rotating_keys):
         self._garmin_row(db, user_id, {"di_token": _token(NEW_KEY, "di"), "di_client_id": "c"})
         other = {"di_token": _token(OLD_KEY, "other"), "di_client_id": "c"}

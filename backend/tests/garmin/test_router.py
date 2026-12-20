@@ -2,27 +2,35 @@
 
 import threading
 import time
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import garminconnect
+import httpx2
 import pytest
 from sqlalchemy import select
 
 import core.config as core_config
+import core.cryptography as core_cryptography
+import core.sync_runner as core_sync_runner
 import core.timezone as core_timezone
+import modules.activities.activity_ingestion.constants as activity_ingestion_constants
+import modules.auth.login_audit.audit_actions as login_audit_actions
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.constants as garmin_constants
 import modules.garmin.models as garmin_models
 import modules.garmin.sync_service as garmin_sync_service
 from tests._factories import garmin as garmin_factories
 from tests._factories.auth import SignedIn
+from tests._factories.ingestion import stage_job
 from tests._factories.tokens import audit_rows
 from tests._factories.users import PASSWORD, make_user
+from tests._helpers.clock import platform_clock
 from tests.garmin.conftest import stored_access_token, stored_token
 
 _URL = f"{core_config.ROOT_PATH}/garmin"
-_BODY = {"username": "me@example.com", "password": "pw", "is_cn": False}
 _STEP_UP = {"step_up": {"current_password": PASSWORD}}
+_BODY = {"username": "me@example.com", "password": "pw", "is_cn": False, **_STEP_UP}
+_KEY_BODY = {"api_key": garmin_factories.API_KEY, **_STEP_UP}
 
 
 def _today():
@@ -94,6 +102,117 @@ class TestLink:
         assert me.client.post(f"{_URL}/link", json={**_BODY, "password": "x" * 1000}).status_code == 422
 
 
+class TestApiKeyLink:
+    def test_a_key_link_answers_running_at_once_and_the_poll_reports_the_outcome(
+        self, committed_sessions, personal_api, me, link_pool
+    ):
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+
+        response = me.client.post(
+            f"{_URL}/link/api-key", json={**_KEY_BODY, "api_key": f"  {garmin_factories.API_KEY}\n"}
+        )
+
+        body = response.json()
+        assert response.status_code == 202
+        assert (body["kind"], body["status"], body["error_code"], body["mfa_required"]) == (
+            "garmin_link",
+            "running",
+            None,
+            False,
+        )
+        assert response.headers["Content-Location"] == f"{core_config.ROOT_PATH}/jobs/{body['id']}"
+        link_pool.drain()
+        polled = me.client.get(response.headers["Content-Location"])
+        assert (polled.json()["id"], polled.json()["status"]) == (body["id"], "succeeded")
+        token = stored_token(committed_sessions, me.user.id)
+        assert token is not None
+        assert core_cryptography.decrypt_token_fernet(token["api_key"]) == garmin_factories.API_KEY
+        assert personal_api.calls("POST")[0]["headers"]["Authorization"] == f"ApiKey {garmin_factories.API_KEY}"
+        assert garmin_factories.API_KEY not in response.text + polled.text
+
+    def test_a_second_link_while_one_runs_is_a_conflict_naming_the_running_job(
+        self, personal_api, account, me, link_pool, blocked_pool
+    ):
+        personal_api.on_request = lambda _method: blocked_pool.release.wait(10)
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+        first = me.client.post(f"{_URL}/link/api-key", json=_KEY_BODY)
+
+        second = me.client.post(f"{_URL}/link/api-key", json=_KEY_BODY)
+        password = me.client.post(f"{_URL}/link", json=_BODY)
+
+        assert (first.status_code, second.status_code, password.status_code) == (202, 409, 409)
+        running = f"{core_config.ROOT_PATH}/jobs/{first.json()['id']}"
+        assert second.headers["Content-Location"] == password.headers["Content-Location"] == running
+        assert len(personal_api.calls("POST")) <= 1
+        assert account.clients == []
+
+    def test_a_refused_key_reports_its_reason_and_can_be_retried(self, personal_api, me, link_pool):
+        personal_api.exchanges = [httpx2.Response(401)]
+        first = me.client.post(f"{_URL}/link/api-key", json=_KEY_BODY)
+        link_pool.drain()
+
+        polled = me.client.get(first.headers["Content-Location"]).json()
+        assert (polled["status"], polled["error_code"]) == ("failed", "invalid_api_key")
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+        assert me.client.post(f"{_URL}/link/api-key", json=_KEY_BODY).status_code == 202
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {**_STEP_UP},
+            {**_STEP_UP, "api_key": " \t\n "},
+            {**_STEP_UP, "api_key": "k" * 501},
+            {**_KEY_BODY, "username": "me@example.com"},
+            {**_KEY_BODY, "user_id": "00000000-0000-4000-8000-000000000001"},
+            {**_STEP_UP, "api_key": f"{garmin_factories.API_KEY}\n{garmin_factories.API_KEY}"},
+        ],
+        ids=["missing", "blank", "oversized", "unknown-field", "server-owned-field", "embedded-newline"],
+    )
+    def test_an_invalid_body_is_a_validation_error_that_does_not_echo_the_key(self, personal_api, me, body):
+        response = me.client.post(f"{_URL}/link/api-key", json=body)
+
+        assert response.status_code == 422
+        assert "k" * 501 not in response.text
+        assert garmin_factories.API_KEY not in response.text
+        assert personal_api.requests == []
+
+
+_ROUTES = [
+    pytest.param("/link", _BODY, id="password"),
+    pytest.param("/link/api-key", _KEY_BODY, id="api-key"),
+]
+
+
+class TestLinkStepUp:
+    @pytest.mark.parametrize(("path", "body"), _ROUTES)
+    def test_a_link_without_the_step_up_is_a_validation_error_and_starts_nothing(
+        self, path, body, me, personal_api, account, link_states
+    ):
+        response = me.client.post(f"{_URL}{path}", json={k: v for k, v in body.items() if k != "step_up"})
+
+        assert response.status_code == 422
+        assert link_states.get(me.user.id) is None
+        assert personal_api.requests == [] and account.clients == []
+
+    @pytest.mark.parametrize(("path", "body"), _ROUTES)
+    def test_a_wrong_password_is_refused_and_leaves_no_attempt_behind(
+        self, path, body, me, personal_api, account, link_states, link_pool
+    ):
+        refused = me.client.post(f"{_URL}{path}", json={**body, "step_up": {"current_password": "wrong"}})
+
+        assert refused.status_code in (401, 403), refused.text
+        assert link_states.get(me.user.id) is None
+        assert personal_api.requests == [] and account.clients == []
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+        assert me.client.post(f"{_URL}{path}", json=body).status_code == 202
+
+    @pytest.mark.parametrize(("path", "body"), _ROUTES)
+    def test_a_refused_step_up_is_audited_once_by_the_step_up_service(self, path, body, me, committed_sessions):
+        me.client.post(f"{_URL}{path}", json={**body, "step_up": {"current_password": "wrong"}})
+
+        assert len(audit_rows(committed_sessions, login_audit_actions.STEP_UP_VERIFY)) == 1
+
+
 class TestMfa:
     def test_a_code_with_no_login_waiting_is_a_conflict(self, me, link_states):
         link_states.begin(me.user.id, conflict="busy")
@@ -152,6 +271,13 @@ class TestSyncRoutes:
 
         assert (first.status_code, second.status_code) == (202, 409)
 
+    def test_a_gear_sync_of_a_key_linked_account_is_a_conflict(self, sign_in, key_linked, sync_states, personal_api):
+        response = sign_in(key_linked).client.post(f"{_URL}/gear")
+
+        assert response.status_code == 409
+        assert sync_states.get(key_linked.id, garmin_constants.SyncKind.GEAR) is None
+        assert personal_api.requests == []
+
     def test_a_health_sync_is_queued_and_names_its_job(self, linked_me, sync_pool, account):
         day = _today().isoformat()
 
@@ -162,6 +288,36 @@ class TestSyncRoutes:
         assert response.status_code == 202
         assert (body["kind"], body["status"]) == ("garmin_sync_health", "queued")
         assert response.headers["Content-Location"] == f"{core_config.ROOT_PATH}/jobs/{body['id']}"
+        assert (body["start_date"], body["end_date"]) == (day, day)
+        polled = linked_me.client.get(response.headers["Content-Location"]).json()
+        assert (polled["start_date"], polled["end_date"]) == (day, day)
+
+    def test_a_health_sync_waiting_for_a_rate_limit_reads_with_when_it_runs_again(self, linked_me, sync_states):
+        job = sync_states.begin(linked_me.user.id, garmin_constants.SyncKind.HEALTH, conflict="busy")
+        retry_at = datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=15)
+        sync_states.defer(
+            linked_me.user.id,
+            garmin_constants.SyncKind.HEALTH,
+            job_id=job.id,
+            retry_at=retry_at,
+            now=platform_clock().now(),
+        )
+
+        response = linked_me.client.get(f"{core_config.ROOT_PATH}/jobs/{job.id}")
+
+        assert response.status_code == 200
+        body = response.json()
+        assert (body["kind"], body["status"], body["error_code"]) == ("garmin_sync_health", "queued", None)
+        assert datetime.fromisoformat(body["retry_after"]) == retry_at
+
+    def test_the_scheduled_recent_pull_reads_as_its_own_kind(self, linked_me, sync_states):
+        job = sync_states.begin(linked_me.user.id, garmin_constants.SyncKind.HEALTH_RECENT, conflict="busy")
+
+        response = linked_me.client.get(f"{core_config.ROOT_PATH}/jobs/{job.id}")
+
+        assert (response.status_code, response.json()["kind"]) == (200, "garmin_sync_health_recent")
+        assert response.json()["retry_after"] is None
+        assert (response.json()["start_date"], response.json()["end_date"]) == (None, None)
 
     def test_a_reversed_health_range_is_a_validation_error(self, linked_me):
         today = _today()
@@ -173,16 +329,27 @@ class TestSyncRoutes:
 
         assert response.status_code == 422
 
-    def test_a_health_range_beyond_the_cap_is_refused_and_nothing_is_queued(self, linked_me, sync_states):
-        today = _today()
-        too_long = today - timedelta(days=garmin_constants.MAX_HEALTH_RANGE_DAYS)
+    def test_a_health_range_starting_before_the_floor_date_is_refused_and_nothing_is_queued(
+        self, linked_me, sync_states
+    ):
+        before_the_floor = core_sync_runner.EARLIEST_SYNC_DATE - timedelta(days=1)
 
         response = linked_me.client.post(
-            f"{_URL}/health", params={"start_date": too_long.isoformat(), "end_date": today.isoformat()}
+            f"{_URL}/health", params={"start_date": before_the_floor.isoformat(), "end_date": _today().isoformat()}
         )
 
         assert response.status_code == 400
         assert sync_states.get(linked_me.user.id, garmin_constants.SyncKind.HEALTH) is None
+
+    def test_a_multi_year_health_range_is_queued(self, linked_me, sync_pool, account):
+        today = _today()
+
+        response = linked_me.client.post(
+            f"{_URL}/health",
+            params={"start_date": (today - timedelta(days=5 * 366)).isoformat(), "end_date": today.isoformat()},
+        )
+
+        assert response.status_code == 202
 
     def test_an_activities_range_ending_in_the_future_is_refused(self, linked_me):
         tomorrow = (_today() + timedelta(days=1)).isoformat()
@@ -190,6 +357,31 @@ class TestSyncRoutes:
         response = linked_me.client.post(f"{_URL}/activities", params={"start_date": tomorrow, "end_date": tomorrow})
 
         assert response.status_code == 400
+
+    def test_a_second_open_activities_range_is_a_conflict_naming_the_open_job(self, linked_me, committed_sessions):
+        today = _today()
+        with committed_sessions() as db:
+            open_range = stage_job(
+                db,
+                linked_me.user.id,
+                kind=activity_ingestion_constants.IngestionJobKind.REFRESH,
+                provider=garmin_constants.PROVIDER_NAME,
+                window_start=datetime.now(UTC) - timedelta(days=9),
+                window_end=datetime.now(UTC),
+            )
+            db.commit()
+
+        response = linked_me.client.post(
+            f"{_URL}/activities",
+            params={
+                "start_date": (today - timedelta(days=3)).isoformat(),
+                "end_date": (today - timedelta(days=1)).isoformat(),
+            },
+        )
+
+        assert response.status_code == 409, response.text
+        assert response.headers["Content-Location"] == f"{core_config.ROOT_PATH}/jobs/{open_range.id}"
+        assert response.json()["job_id"] == str(open_range.id)
 
     def test_the_status_routes_are_gone(self, linked_me):
         assert linked_me.client.get(f"{_URL}/link/status").status_code in (404, 405)

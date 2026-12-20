@@ -40,6 +40,7 @@ const profile: ProfileDetails = {
   stravaRevokedAt: null,
   stravaDataDeletionAt: null,
   garminLinked: false,
+  garminLinkMethod: null,
   photoPath: null,
   avatarUrl: null,
   privacy: {} as ProfileDetails['privacy'],

@@ -3,7 +3,6 @@
 import uuid
 from typing import Any
 
-import garminconnect
 from sqlalchemy.orm import Session
 
 import core.database as core_database
@@ -12,6 +11,8 @@ import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
+import modules.garmin.client_service as garmin_client_service
+import modules.garmin.connect_client_service as garmin_connect_client_service
 import modules.garmin.crud as garmin_crud
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.service as garmin_service
@@ -40,7 +41,9 @@ def gear_list(answer: object) -> list[dict[str, Any]]:
     return answer
 
 
-def fetch_and_process_gear(garminconnect_client: garminconnect.Garmin, user_id: uuid.UUID) -> int:
+def fetch_and_process_gear(
+    garminconnect_client: garmin_connect_client_service.ConnectClient, user_id: uuid.UUID
+) -> int:
     """Fetch the user's Garmin Connect gear and store the pieces not stored yet.
 
     Garmin is called with no session open; the gear is stored in one short one.
@@ -184,8 +187,8 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: garmin_rate_limit_store.Garmi
         rate_limits: The shared Garmin Connect rate-limit state.
 
     Returns:
-        True when the gear was synced, False when the account is not linked, was unlinked, or
-        Garmin Connect rejected its token.
+        True when the gear was synced, False when the account is not linked, was unlinked, is linked with a personal
+        API key (which reaches no gear), or Garmin Connect rejected its token.
     """
     logger.info(
         "Started Garmin Connect gear processing",
@@ -195,11 +198,21 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: garmin_rate_limit_store.Garmi
     with garmin_service.linked_session(user_id, rate_limits) as session:
         if session is None:
             return False
+        client = session.client
+        if not isinstance(client, garmin_connect_client_service.ConnectClient):
+            # A sync queued before the account was re-linked with a personal API key.
+            logger.info(
+                "Garmin Connect gear not synced: the account is linked with a personal API key",
+                extra=core_logger.context(user_id=user_id),
+            )
+            return False
         try:
-            fetch_and_process_gear(session.client, user_id)
-        except garminconnect.GarminConnectAuthenticationError as err:
+            fetch_and_process_gear(client, user_id)
+        except garmin_client_service.GarminAuthRejectedError as err:
             garmin_service.handle_rejected_token(user_id, session, err)
             return False
+        except garmin_client_service.GarminRateLimitedError as err:
+            raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err
 
     with core_database.SessionLocal() as db:
         # The account may have been unlinked while the gear was being fetched

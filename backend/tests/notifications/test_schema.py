@@ -2,7 +2,7 @@
 
 import typing
 import uuid
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 
 import pytest
 from pydantic import ValidationError
@@ -83,9 +83,34 @@ class TestTypedOptions:
             ("new_follower_request_accepted", {"user_id": str(_ID_2), "user_name": "A", "user_username": "a"}),
             ("admin_new_sign_up_approval_request", {"user_id": str(_ID_2), "user_name": "A", "user_username": "a"}),
             ("garmin_token_expired", {}),
+            ("garmin_token_expired", {"method": "password"}),
+            ("garmin_token_expired", {"method": "personal_api_key"}),
+            ("garmin_token_expired", {"method": None}),
             ("strava_token_expired", {}),
             ("strava_token_expired", {"delete_on": "2026-12-01"}),
             ("strava_data_deleted", {}),
+            (
+                "provider_sync_finished",
+                {
+                    "provider": "garminconnect",
+                    "data": "health",
+                    "start_date": "2026-01-01",
+                    "end_date": "2026-02-01",
+                    "outcome": "failed",
+                    "error_code": "too_many_requests",
+                },
+            ),
+            (
+                "provider_sync_finished",
+                {
+                    "provider": "strava",
+                    "data": "activities",
+                    "start_date": "2026-01-01",
+                    "end_date": "2026-02-01",
+                    "outcome": "succeeded",
+                    "error_code": None,
+                },
+            ),
             ("idp_linked", {"idp_id": str(IDP_ID), "idp_name": None}),
             ("account_security_changed", {"change": "password"}),
             ("account_security_changed", {"change": "idp_unlinked", "idp_id": str(IDP_ID), "idp_name": "Keycloak"}),
@@ -126,6 +151,56 @@ class TestTypedOptions:
         assert isinstance(read.options, notifications_schema.IdpLinkedNotificationOptions)
         assert read.options.idp_name == "Keycloak"
         assert read.options.idp_id == IDP_ID
+
+    def test_a_garmin_notice_stored_before_the_method_was_kept_reads_as_a_null_method(self):
+        read = self._read("garmin_token_expired", {})
+
+        assert isinstance(read.options, notifications_schema.GarminTokenExpiredNotificationOptions)
+        assert read.options.method is None
+        assert read.model_dump(mode="json")["options"] == {"method": None}
+
+    def test_a_garmin_notice_refuses_a_method_it_does_not_know(self):
+        with pytest.raises(ValidationError):
+            self._read("garmin_token_expired", {"method": "oauth"})
+
+    def test_a_provider_sync_finished_notice_round_trips(self):
+        options = {
+            "provider": "garminconnect",
+            "data": "activities",
+            "start_date": "2026-01-01",
+            "end_date": "2026-02-01",
+            "outcome": "succeeded",
+            "error_code": None,
+        }
+
+        read = self._read("provider_sync_finished", options)
+
+        assert isinstance(read.options, notifications_schema.ProviderSyncFinishedNotificationOptions)
+        assert (read.options.start_date, read.options.end_date) == (date(2026, 1, 1), date(2026, 2, 1))
+        assert read.model_dump(mode="json")["options"] == options
+        assert notifications_schema.NOTIFICATION_READ_ADAPTER.validate_python(read.model_dump(mode="json")) == read
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"provider": "polar"},
+            {"data": "gear"},
+            {"outcome": "running"},
+            {"start_date": "not a date"},
+            {"provider": None},
+        ],
+    )
+    def test_a_provider_sync_finished_notice_refuses_a_value_it_does_not_know(self, change):
+        options = {
+            "provider": "garminconnect",
+            "data": "health",
+            "start_date": "2026-01-01",
+            "end_date": "2026-02-01",
+            "outcome": "succeeded",
+        } | change
+
+        with pytest.raises(ValidationError):
+            self._read("provider_sync_finished", options)
 
     def test_the_retired_duplicate_activity_type_is_gone(self):
         import modules.notifications.constants as notifications_constants

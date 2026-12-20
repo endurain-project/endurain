@@ -99,6 +99,11 @@ ignore_imports =
 #
 # Stating the rule over the whole module means a new sub-package inherits it
 # instead of having to be added to a list.
+#
+# This contract and three below (``activity-file-import-purity``,
+# ``providers-no-users-orm``, ``users-profile-owns-no-sections``) name every
+# provider module. ``tests/architecture/test_provider_import_contracts.py`` finds
+# the modules that register an activity provider and fails when a list leaves one out.
 [importlinter:contract:activities-provider-agnostic]
 name = The activities module must not import a provider — providers register with it
 type = forbidden

@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 from tests._helpers import alembic_chain
 
-_PREVIOUS_HEAD = "277505822c77"
+_PREVIOUS_HEAD = "a3e7c1d94b28"
 _REVISION = "4b9e2c7a1d35"
 _COMPRESSION_MIGRATION_ID = 24
 _TABLE = "activity_file_replaced_blobs"

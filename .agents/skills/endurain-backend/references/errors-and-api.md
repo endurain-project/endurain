@@ -48,7 +48,10 @@
 - A client-editable resource has a `version`; reads set `ETag` with `core_etag.set_etag(response, version)`, `PUT`/`PATCH` take `IfMatch`, and a stale tag is 412 (missing header 428). `IfMatch` refuses `*`: only in-process callers pass `if_match="*"`. Creates, deletes and actions are not versioned.
 - Slow work starts with `POST` and answers 202 with a status the client polls (headers in the guide).
 - An action is `POST /{id}/<verb>` (`TestRouteConventions.test_an_action_is_a_post`).
-- Link, sync and unlink routes of a provider mirror each other (`POST /link`, `DELETE /link`, status via a polled route); a new provider copies Garmin and Strava rather than inventing names. The pools, the claim-start-release step, the queue-a-sync step, the run-and-record state machine and the durable job with its dead-letter hook live in `core/sync_runner.py`; a provider passes in what its work is and keeps only what differs.
+- Link, sync and unlink routes of a provider mirror each other (`POST /link`, `DELETE /link`, status via a polled route); a new provider copies Garmin and Strava rather than inventing names.
+  The pools, the claim-start-release step, the queue-a-sync step, the run-and-record state machine, the ranged pass (`ranged_pass`), the redispatch of deferred syncs (`redispatch_deferred`), the give-up rule (`MAX_DEFERRALS_WITHOUT_PROGRESS`, `deferrals_exhausted`), the pass budget (`pass_deadline`) and the durable job with its dead-letter hook live in `core/sync_runner.py`; a provider passes in what its work is and keeps only what differs.
+  The range walk lives in `core/sync_range.py` (`WindowLimit`, `walk_days`, `walk_instants`) and the token-refresh claim in `core/refresh_claim.py` (an owner token, released with `delete_if_equals`).
+  The full checklist for a new provider is `docs/developer-guide/activity-ingestion.md` (Adding a provider).
 - A provider rate-limit response is raised as `TooManyRequestsError(retry_at=...)`; ingestion defers the job until then.
 
 ## Pagination

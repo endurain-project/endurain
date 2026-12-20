@@ -282,12 +282,32 @@ class TestRateLimitState:
     def test_only_one_caller_holds_the_token_refresh_claim_until_it_is_released(self, state):
         store = garmin_rate_limit_store.GarminRateLimitStore(state)
 
-        assert store.claim_token_refresh(USER)
-        assert not store.claim_token_refresh(USER)
-        assert store.claim_token_refresh(OTHER)
+        owner = store.claim_token_refresh(USER)
+        assert owner is not None
+        assert store.claim_token_refresh(USER) is None
+        assert store.claim_token_refresh(OTHER) is not None
 
-        store.release_token_refresh(USER)
-        assert store.claim_token_refresh(USER)
+        store.release_token_refresh(USER, owner)
+        assert store.claim_token_refresh(USER) is not None
+
+    def test_a_release_after_the_claim_expired_leaves_the_new_owners_claim(self, state, advance):
+        store = garmin_rate_limit_store.GarminRateLimitStore(state)
+        expired = store.claim_token_refresh(USER)
+        assert expired is not None
+        advance(garmin_constants.TOKEN_REFRESH_CLAIM_TTL_SECONDS + 1)
+        assert garmin_rate_limit_store.GarminRateLimitStore(state).claim_token_refresh(USER) is not None
+
+        store.release_token_refresh(USER, expired)
+
+        assert store.claim_token_refresh(USER) is None
+
+    def test_an_unreachable_state_is_raised_by_the_refresh_claim_and_its_release(self):
+        store = garmin_rate_limit_store.GarminRateLimitStore(UnavailableState())
+
+        with pytest.raises(StateBackendUnavailableError):
+            store.claim_token_refresh(USER)
+        with pytest.raises(StateBackendUnavailableError):
+            store.release_token_refresh(USER, b"x")
 
     def test_an_archive_is_incomplete_for_its_user_and_activity_until_marked_complete(self, state):
         store = garmin_rate_limit_store.GarminRateLimitStore(state)
@@ -302,7 +322,7 @@ class TestRateLimitState:
 
     def test_an_abandoned_token_refresh_claim_expires(self, state, advance):
         store = garmin_rate_limit_store.GarminRateLimitStore(state)
-        assert store.claim_token_refresh(USER)
+        assert store.claim_token_refresh(USER) is not None
         advance(garmin_constants.TOKEN_REFRESH_CLAIM_TTL_SECONDS + 1)
 
-        assert store.claim_token_refresh(USER)
+        assert store.claim_token_refresh(USER) is not None

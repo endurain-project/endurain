@@ -4,10 +4,13 @@ import uuid
 from datetime import date
 
 import jasil.runtime as platform_runtime
+import pytest
 from jasil.testing import capture_hints
+from pydantic import ValidationError
 from sqlalchemy import select
 
 import modules.notifications.constants as notifications_constants
+import modules.notifications.crud as notifications_crud
 import modules.notifications.integration_service as notifications_integration
 import modules.notifications.models as notifications_models
 import modules.websocket.keys as websocket_keys
@@ -28,13 +31,39 @@ class TestStagedNotices:
             db.commit()
 
         with committed_sessions() as db:
-            notification, ws_message = notifications_integration.create_garmin_token_expired_notification(user.id, db)
+            notification, ws_message = notifications_integration.create_garmin_token_expired_notification(
+                user.id, db, method="password"
+            )
             assert [(n.id, n.user_id, n.type) for n in _stored(db)] == [
                 (notification.id, user.id, _TYPES.GARMIN_TOKEN_EXPIRED.stored)
             ]
             db.rollback()
             assert _stored(db) == []
         assert ws_message == notifications_constants.GARMIN_UNLINKED_WS_MESSAGE
+
+    @pytest.mark.parametrize("method", ["password", "personal_api_key", None])
+    def test_a_garmin_notice_carries_how_the_account_was_linked(self, db, method):
+        user = make_user(db)
+
+        notification, _ = notifications_integration.create_garmin_token_expired_notification(user.id, db, method=method)
+
+        assert notification.options.method == method
+        (row,) = _stored(db)
+        assert row.options == {"method": method}
+
+    def test_a_garmin_notice_stored_with_no_options_reads_from_the_database_as_a_null_method(self, db):
+        user = make_user(db)
+        stored = make_notification_of(db, user.id, _TYPES.GARMIN_TOKEN_EXPIRED)
+
+        read = notifications_crud.get_user_notification_by_id(stored.id, user.id, db)
+
+        assert read is not None and read.options.method is None
+
+    def test_a_garmin_notice_refuses_a_method_it_does_not_know(self, db):
+        user = make_user(db)
+
+        with pytest.raises(ValidationError):
+            notifications_integration.create_garmin_token_expired_notification(user.id, db, method="oauth")
 
     def test_a_strava_notice_carries_no_day_when_the_token_was_only_rejected(self, db):
         user = make_user(db)
@@ -63,6 +92,73 @@ class TestStagedNotices:
 
         assert (notification.user_id, notification.type) == (user.id, _TYPES.STRAVA_DATA_DELETED)
         assert ws_message == notifications_constants.STRAVA_DATA_DELETED_WS_MESSAGE
+
+
+class TestProviderSyncFinished:
+    def test_a_finished_sync_notice_is_staged_for_the_user_and_not_committed(self, committed_sessions):
+        with committed_sessions() as db:
+            user = make_user(db)
+            db.commit()
+
+        with committed_sessions() as db:
+            notification, ws_message = notifications_integration.create_provider_sync_finished_notification(
+                user.id,
+                db,
+                provider="garminconnect",
+                data="health",
+                start_date=date(2026, 1, 1),
+                end_date=date(2026, 2, 1),
+                outcome="succeeded",
+                error_code=None,
+            )
+            assert [(n.id, n.user_id, n.type) for n in _stored(db)] == [
+                (notification.id, user.id, _TYPES.PROVIDER_SYNC_FINISHED.stored)
+            ]
+            db.rollback()
+            assert _stored(db) == []
+        assert ws_message == notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE
+
+    def test_the_options_are_stored_and_read_back_from_the_database(self, db):
+        user = make_user(db)
+
+        notification, _ = notifications_integration.create_provider_sync_finished_notification(
+            user.id,
+            db,
+            provider="strava",
+            data="activities",
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 2, 1),
+            outcome="failed",
+            error_code="provider_unavailable",
+        )
+
+        (row,) = _stored(db)
+        assert row.options == {
+            "provider": "strava",
+            "data": "activities",
+            "start_date": "2026-01-01",
+            "end_date": "2026-02-01",
+            "outcome": "failed",
+            "error_code": "provider_unavailable",
+        }
+        read = notifications_crud.get_user_notification_by_id(notification.id, user.id, db)
+        assert read == notification
+        assert read.options.end_date == date(2026, 2, 1)
+
+    def test_a_provider_it_does_not_know_is_refused(self, db):
+        user = make_user(db)
+
+        with pytest.raises(ValidationError):
+            notifications_integration.create_provider_sync_finished_notification(
+                user.id,
+                db,
+                provider="polar",
+                data="health",
+                start_date=date(2026, 1, 1),
+                end_date=date(2026, 2, 1),
+                outcome="succeeded",
+                error_code=None,
+            )
 
 
 def test_erasing_a_user_removes_the_notifications_that_name_them(db):

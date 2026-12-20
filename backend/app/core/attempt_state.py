@@ -8,9 +8,10 @@ same subject, and a state, which the poll reads. Each attempt is a job with its 
 """
 
 import json
+import math
 import uuid
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import NoReturn
 
@@ -221,7 +222,8 @@ class AttemptStateStore:
             longest legitimate run, and each recorded progress renews the claim, so only a dead replica's claim
             runs out, which frees a retry.
         _index: The index the jobs are found by.
-        _announce: Tells the owner's client that a job reached a final status, when the feature wires it.
+        _announce: Tells the owner's client that a job reached a final status, or made a change a record asks to
+            announce, when the feature wires it.
     """
 
     def __init__(
@@ -240,8 +242,8 @@ class AttemptStateStore:
             namespace: The feature that owns the entries, in the storage keys.
             name: Names this kind of attempt in the storage keys.
             ttl_seconds: Lifetime of the claim and the state.
-            announce: Called with the job's reference when it reaches a final status, to tell the owner's
-                client; the store holds no transport of its own.
+            announce: Called with the job's reference when it reaches a final status, or a record asks for it, to
+                tell the owner's client; the store holds no transport of its own.
         """
         self._state = state
         self._namespace = namespace
@@ -256,11 +258,10 @@ class AttemptStateStore:
     def _claim_key(self, subject: str) -> str:
         return key(self._namespace, f"{self._name}:claim", subject)
 
-    def _write(self, stored: StoredJob) -> None:
-        self._state.set(
-            self._state_key(stored.job.subject), stored.model_dump_json().encode(), ttl_seconds=self._ttl_seconds
-        )
-        self._index.put(stored.job, self._ttl_seconds)
+    def _write(self, stored: StoredJob, ttl_seconds: int | None = None) -> None:
+        ttl = self._ttl_seconds if ttl_seconds is None else ttl_seconds
+        self._state.set(self._state_key(stored.job.subject), stored.model_dump_json().encode(), ttl_seconds=ttl)
+        self._index.put(stored.job, ttl)
 
     def _read_stored(self, subject: str) -> StoredJob | None:
         value = self._state.get(self._state_key(subject))
@@ -301,16 +302,68 @@ class AttemptStateStore:
             id=uuid.uuid4(), kind=kind, owner_id=owner_id, subject=subject, created_at=datetime.now(UTC)
         )
         try:
-            if not self._state.set_if_absent(self._claim_key(subject), str(job.id).encode(), self._ttl_seconds):
+            if not self._take(job, initial):
                 raise core_exceptions.JobAlreadyRunningError(conflict, job_id=self._running_job_id(subject))
-            try:
-                self._write(StoredJob(job=job, state=initial.model_dump(mode="json")))
-            except StateBackendUnavailableError:
-                self.release(subject)
-                raise
         except StateBackendUnavailableError as err:
             raise_unavailable(f"begin {self._namespace}:{self._name}", err)
         return job
+
+    def restore(
+        self, subject: str, job_id: uuid.UUID, state: BaseModel, *, kind: str, owner_id: uuid.UUID
+    ) -> core_job_status.JobRef | None:
+        """Take the claim again for a job whose claim and state expired, and record its state anew.
+
+        For a job that is still running somewhere, such as a queued pass that waited longer than the store's
+        lifetime. Nothing is taken while another attempt holds the claim or a state is recorded for the subject,
+        whether a newer attempt's or a finished one's: either means this job was superseded. The job is indexed
+        again under its own id, created now, so ``GET /jobs/{job_id}`` finds it again.
+
+        Args:
+            subject: What the attempt is for.
+            job_id: The job whose claim expired.
+            state: The state to record once the claim is held.
+            kind: What the job does, for its reference.
+            owner_id: The user who started the job, who may read it.
+
+        Returns:
+            The job's new reference, or None when another attempt holds the subject.
+
+        Raises:
+            StateUnavailableError: When storage is unavailable.
+        """
+        job = core_job_status.JobRef(
+            id=job_id, kind=kind, owner_id=owner_id, subject=subject, created_at=datetime.now(UTC)
+        )
+        try:
+            if self._read_stored(subject) is not None or not self._take(job, state):
+                return None
+        except StateBackendUnavailableError as err:
+            raise_unavailable(f"restore {self._namespace}:{self._name}", err)
+        return job
+
+    def _take(self, job: core_job_status.JobRef, state: BaseModel) -> bool:
+        """Take a subject's claim for a job with one atomic ``set_if_absent`` and record its state.
+
+        A state that cannot be written gives the claim back, so a failed start blocks nothing.
+
+        Args:
+            job: The job taking the claim.
+            state: The state to record once the claim is held.
+
+        Returns:
+            True when the claim was taken, False when another attempt holds it.
+
+        Raises:
+            StateBackendUnavailableError: When storage is unavailable.
+        """
+        if not self._state.set_if_absent(self._claim_key(job.subject), str(job.id).encode(), self._ttl_seconds):
+            return False
+        try:
+            self._write(StoredJob(job=job, state=state.model_dump(mode="json")))
+        except StateBackendUnavailableError:
+            self.release(job.subject)
+            raise
+        return True
 
     def release(self, subject: str) -> None:
         """Drop a claim, leaving it to expire when storage cannot be reached.
@@ -349,7 +402,15 @@ class AttemptStateStore:
             )
 
     def record(
-        self, subject: str, job_id: uuid.UUID, state: BaseModel, *, finished: bool, strict: bool = False
+        self,
+        subject: str,
+        job_id: uuid.UUID,
+        state: BaseModel | Callable[[bytes], BaseModel],
+        *,
+        finished: bool,
+        strict: bool = False,
+        ttl_seconds: int | None = None,
+        announce: bool = False,
     ) -> None:
         """Record an attempt's progress or outcome, for the attempt that still owns the subject.
 
@@ -359,17 +420,22 @@ class AttemptStateStore:
 
         A finished attempt releases its claim and any other progress renews it, each only while the claim still
         holds this job's id, so an attempt superseded in between leaves the newer claim alone. A finished attempt
-        stamps its job's ``finished_at`` and is announced. A failure to record is logged, not raised: the attempt
-        itself must still finish, and the entries expire on their own. A state that a later decision depends on is
-        recorded ``strict``, so losing it raises instead. An attempt whose job has expired has no job to
-        record against: only its claim is kept or released.
+        stamps its job's ``finished_at`` and is announced; progress is announced only when ``announce`` asks. A
+        failure to record is logged, not raised: the attempt itself must still finish, and the entries expire on
+        their own. A state that a later decision depends on is recorded ``strict``, so losing it raises instead. An
+        attempt whose job has expired has no job to record against: only its claim is kept or released.
 
         Args:
             subject: What the attempt is for.
             job_id: The job the caller is running.
-            state: The new state.
+            state: The new state, or a function that builds it from the job's current state (its JSON, as the
+                feature's model validates it), so a change keeps what it does not name.
             finished: Whether the attempt is over.
             strict: Raise when the state cannot be recorded.
+            ttl_seconds: How long the state, the job and a renewed claim last from now, when not the store's
+                lifetime: for an attempt that waits longer than that before it runs again.
+            announce: Announce an attempt that is not finished, for a change its client shows at once, such as a
+                wait that starts or ends.
 
         Raises:
             StateUnavailableError: When ``strict`` and storage is unavailable.
@@ -394,11 +460,14 @@ class AttemptStateStore:
                 job = stored.job
                 if finished and job.finished_at is None:
                     job = job.model_copy(update={"finished_at": datetime.now(UTC)})
-                self._write(StoredJob(job=job, state=state.model_dump(mode="json")))
+                new_state = state if isinstance(state, BaseModel) else state(stored.state_json())
+                self._write(StoredJob(job=job, state=new_state.model_dump(mode="json")), ttl_seconds)
             if finished:
                 self._state.delete_if_equals(self._claim_key(subject), claim_value)
             elif job is not None:
-                self._state.expire_if_equals(self._claim_key(subject), claim_value, self._ttl_seconds)
+                self._state.expire_if_equals(
+                    self._claim_key(subject), claim_value, self._ttl_seconds if ttl_seconds is None else ttl_seconds
+                )
         except StateBackendUnavailableError as err:
             if strict:
                 raise_unavailable(f"record {self._namespace}:{self._name}", err)
@@ -408,7 +477,7 @@ class AttemptStateStore:
                 extra=core_logger.context(namespace=self._namespace, name=self._name),
             )
             return
-        if finished and job is not None and self._announce is not None:
+        if (finished or announce) and job is not None and self._announce is not None:
             self._announce(job)
 
     def read_stored(self, subject: str) -> StoredJob | None:
@@ -469,11 +538,26 @@ class AttemptStateStore:
 class SyncState(BaseModel):
     """The recorded state of one queued sync.
 
+    Every field but ``status`` has a default, so a sync that records only its status, and a state stored before the
+    other fields existed, read the same.
+
     Attributes:
         status: Where the sync is.
+        start_date: First day of the range a ranged sync covers; set when it begins, never changed.
+        end_date: Last day of that range, inclusive; set when it begins, never changed.
+        cursor: The first day a ranged sync has still to fetch; ``None`` until a part of the range is done.
+        retry_at: When a sync deferred by a rate limit runs again; ``None`` unless it waits for one.
+        deferrals_without_progress: How many times in a row the sync was deferred without its cursor moving.
+        error_code: Why the sync failed, when it records a reason; ``None`` unless ``status`` is ``failed``.
     """
 
     status: core_job_status.JobState
+    start_date: date | None = None
+    end_date: date | None = None
+    cursor: date | None = None
+    retry_at: datetime | None = None
+    deferrals_without_progress: int = 0
+    error_code: str | None = None
 
 
 #: Lifetime of a queued sync's claim and state: longer than any sync takes, shorter than a stuck claim should
@@ -486,9 +570,17 @@ class SyncStateStore:
 
     A sync is accepted with 202 and runs on a worker, possibly on another replica. Each sync is a job with its
     own id, read at ``GET /jobs/{job_id}``, and its claim keeps a user from queueing the same kind of sync twice.
+    Every write of a sync starts from the state its job has recorded and changes only what it names, so a ranged
+    sync keeps its range, cursor and deferral count across its status changes. A sync deferred by a rate limit, or
+    whose next pass a full in-process pool handed over, is also listed in an index of its kind, ordered by when it
+    runs again, which a redispatch walks.
     A feature subclasses this to fix its namespace, lifetime and job kinds.
 
     Attributes:
+        _state: The platform state provider.
+        _namespace: The feature that owns the syncs, in the storage keys.
+        _ttl_seconds: How long a sync's claim and state last after each write; a deferral keeps them, and its list
+            entry, that long past when the sync runs again.
         _attempts: The claim and state storage for the feature's syncs.
         _job_kind: The job kind of each sync kind.
     """
@@ -509,9 +601,12 @@ class SyncStateStore:
             namespace: The feature that owns the syncs, in the storage keys.
             ttl_seconds: How long a sync's claim and state last.
             job_kind: Returns the job kind of a sync kind, e.g. ``garmin_sync_gear`` for ``gear``.
-            announce: Called with the job's reference when a sync reaches a final status, to tell the owner's
-                client; the store holds no transport of its own.
+            announce: Called with the job's reference when a sync reaches a final status, is deferred or is queued
+                again by the redispatch, to tell the owner's client; the store holds no transport of its own.
         """
+        self._state = state
+        self._namespace = namespace
+        self._ttl_seconds = ttl_seconds
         self._attempts = AttemptStateStore(state, namespace, "sync", ttl_seconds, announce=announce)
         self._job_kind = job_kind
 
@@ -519,8 +614,18 @@ class SyncStateStore:
     def _subject(user_id: uuid.UUID, kind: StrEnum) -> str:
         return f"{user_id}:{kind.value}"
 
+    def _deferred_key(self, kind: StrEnum) -> str:
+        return key(self._namespace, "sync_deferred", kind.value)
+
     def begin(
-        self, user_id: uuid.UUID, kind: StrEnum, *, conflict: str, owner_id: uuid.UUID | None = None
+        self,
+        user_id: uuid.UUID,
+        kind: StrEnum,
+        *,
+        conflict: str,
+        owner_id: uuid.UUID | None = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
     ) -> core_job_status.JobRef:
         """Record a sync as a queued job unless one of this kind is still pending.
 
@@ -529,6 +634,8 @@ class SyncStateStore:
             kind: What the sync does.
             conflict: The detail of the error for a sync already pending.
             owner_id: The user who asked for the sync and may read it, when not ``user_id`` itself.
+            start_date: First day of the range, for a sync that covers one.
+            end_date: Last day of the range, inclusive, for a sync that covers one.
 
         Returns:
             The new job's reference.
@@ -539,31 +646,193 @@ class SyncStateStore:
         """
         return self._attempts.begin(
             self._subject(user_id, kind),
-            SyncState(status=core_job_status.JobState.QUEUED),
+            SyncState(status=core_job_status.JobState.QUEUED, start_date=start_date, end_date=end_date),
             kind=self._job_kind(kind),
             owner_id=user_id if owner_id is None else owner_id,
             conflict=conflict,
         )
 
+    def restore(
+        self, user_id: uuid.UUID, kind: StrEnum, *, job_id: uuid.UUID, start_date: date, end_date: date
+    ) -> SyncState | None:
+        """Take a ranged sync's claim again, as the same job, once its claim and state have expired.
+
+        For a pass that waited in a queue longer than the store's lifetime. The state is recorded ``RUNNING``, for
+        the pass that restores it, with the range it was queued with and no cursor, so the pass starts again at the
+        first day; the job is owned by the user it syncs, as :meth:`begin` records it by default. Nothing is taken
+        when another sync of the kind holds the claim or has a state recorded: this one was superseded.
+
+        Args:
+            user_id: The user being synced.
+            kind: What the sync does.
+            job_id: The job whose state expired.
+            start_date: First day of the range the sync was queued with.
+            end_date: Last day of that range, inclusive.
+
+        Returns:
+            The restored state, or None when another sync of the kind holds it.
+
+        Raises:
+            StateUnavailableError: When storage is unavailable.
+        """
+        state = SyncState(status=core_job_status.JobState.RUNNING, start_date=start_date, end_date=end_date)
+        job = self._attempts.restore(
+            self._subject(user_id, kind), job_id, state, kind=self._job_kind(kind), owner_id=user_id
+        )
+        return state if job is not None else None
+
     def set_status(
-        self, user_id: uuid.UUID, kind: StrEnum, status: core_job_status.JobState, *, job_id: uuid.UUID
+        self,
+        user_id: uuid.UUID,
+        kind: StrEnum,
+        status: core_job_status.JobState,
+        *,
+        job_id: uuid.UUID,
+        cursor: date | None = None,
+        error_code: str | None = None,
+        announce: bool = False,
     ) -> None:
         """Record a sync's progress or outcome; a finished sync frees the claim.
 
-        A sync that a newer one has superseded records nothing.
+        The rest of the job's state is kept: a new ``cursor`` replaces the old one and, when it moved, restarts the
+        deferral count, and a wait for a rate limit ends. A sync that a newer one has superseded records nothing. A
+        finished sync is announced to its client, and so is progress with ``announce``; a checkpoint is not.
 
         Args:
             user_id: The user being synced.
             kind: What the sync does.
             status: The new status.
             job_id: The job the caller is running.
+            cursor: The first day a ranged sync has still to fetch, once a part of its range is done.
+            error_code: Why the sync failed, when ``status`` is ``FAILED`` and the feature records a reason.
+            announce: Announce a change that does not finish the sync, such as the end of a wait the redispatch
+                queues again.
         """
+
+        def change(current: bytes) -> SyncState:
+            state = SyncState.model_validate_json(current)
+            moved = cursor is not None and cursor != state.cursor
+            return SyncState.model_validate(
+                {
+                    **state.model_dump(),
+                    "status": status,
+                    "cursor": cursor if cursor is not None else state.cursor,
+                    "retry_at": None,
+                    "deferrals_without_progress": 0 if moved else state.deferrals_without_progress,
+                    "error_code": error_code,
+                }
+            )
+
         self._attempts.record(
             self._subject(user_id, kind),
             job_id,
-            SyncState(status=status),
+            change,
             finished=status in core_job_status.TERMINAL_STATES,
+            announce=announce,
         )
+
+    def defer(
+        self,
+        user_id: uuid.UUID,
+        kind: StrEnum,
+        *,
+        job_id: uuid.UUID,
+        retry_at: datetime | None,
+        now: datetime,
+        counted: bool = True,
+    ) -> None:
+        """Leave a sync queued until a rate limit clears, keeping its claim, and list it for the redispatch.
+
+        Both writes are strict: a deferral that is lost would leave the sync running, its claim held and nothing
+        to run it again until the claim expires. The claim, the state and the deferral entry last until
+        ``retry_at`` and a full lifetime after it, so a redispatch that runs late still finds the sync. A sync
+        deferred without a ``retry_at`` (a pass the in-process pool had no room for) waits for no rate limit: it is
+        listed as due ``now`` and its state shows no wait, so a client does not report one. The job is announced, so
+        its client shows the change at once.
+
+        Args:
+            user_id: The user being synced.
+            kind: What the sync does.
+            job_id: The job the caller is running.
+            retry_at: When the sync may run again once a rate limit clears, or None when it waits for none.
+            now: The current time, on the clock the state expires its entries by.
+            counted: Whether this deferral counts as one without progress; a redispatch that could not queue the
+                sync puts its wait back without counting it.
+
+        Raises:
+            StateUnavailableError: When storage is unavailable.
+        """
+
+        def change(current: bytes) -> SyncState:
+            state = SyncState.model_validate_json(current)
+            return SyncState.model_validate(
+                {
+                    **state.model_dump(),
+                    "status": core_job_status.JobState.QUEUED,
+                    "retry_at": retry_at,
+                    "deferrals_without_progress": state.deferrals_without_progress + (1 if counted else 0),
+                    "error_code": None,
+                }
+            )
+
+        due_at = now if retry_at is None else retry_at
+        ttl_seconds = self._ttl_seconds + max(0, math.ceil((due_at - now).total_seconds()))
+        self._attempts.record(
+            self._subject(user_id, kind),
+            job_id,
+            change,
+            finished=False,
+            strict=True,
+            ttl_seconds=ttl_seconds,
+            announce=True,
+        )
+        try:
+            self._state.index_add(self._deferred_key(kind), f"{user_id}|{job_id}", due_at.timestamp(), ttl_seconds)
+        except StateBackendUnavailableError as err:
+            raise_unavailable(f"defer {self._namespace}:sync", err)
+
+    def list_deferred(self, kind: StrEnum) -> list[tuple[uuid.UUID, uuid.UUID, datetime]]:
+        """List the syncs of a kind that wait for the redispatch, latest first.
+
+        Args:
+            kind: What the syncs do.
+
+        Returns:
+            Each deferred sync as ``(user id, job id, when it may run again)``.
+
+        Raises:
+            StateUnavailableError: When storage is unavailable.
+        """
+        deferred: list[tuple[uuid.UUID, uuid.UUID, datetime]] = []
+        before: tuple[float, str] | None = None
+        while True:
+            try:
+                entries = self._state.index_range(self._deferred_key(kind), limit=LIST_BATCH_SIZE, before=before)
+            except StateBackendUnavailableError as err:
+                raise_unavailable(f"list deferred {self._namespace}:sync", err)
+            for member, score in entries:
+                user_id, job_id = member.split("|")
+                deferred.append((uuid.UUID(user_id), uuid.UUID(job_id), datetime.fromtimestamp(score, UTC)))
+            if len(entries) < LIST_BATCH_SIZE:
+                return deferred
+            member, score = entries[-1]
+            before = (score, member)
+
+    def remove_deferred(self, user_id: uuid.UUID, kind: StrEnum, *, job_id: uuid.UUID) -> None:
+        """Take a sync off the list of those that wait for the redispatch.
+
+        Args:
+            user_id: The user being synced.
+            kind: What the sync does.
+            job_id: The deferred job.
+
+        Raises:
+            StateUnavailableError: When storage is unavailable.
+        """
+        try:
+            self._state.index_remove(self._deferred_key(kind), f"{user_id}|{job_id}")
+        except StateBackendUnavailableError as err:
+            raise_unavailable(f"remove deferred {self._namespace}:sync", err)
 
     def discard(self, user_id: uuid.UUID, kind: StrEnum) -> None:
         """Drop a sync's claim, state and job, for one that was called off.
@@ -592,6 +861,27 @@ class SyncStateStore:
         """
         value = self._attempts.read(self._subject(user_id, kind), job_id=job_id)
         return SyncState.model_validate_json(value) if value is not None else None
+
+    def pending_job_id(self, user_id: uuid.UUID, kind: StrEnum) -> uuid.UUID | None:
+        """Name the sync of a kind that is still pending for a user.
+
+        A sync waiting for a rate limit is pending: it is queued with a ``retry_at``.
+
+        Args:
+            user_id: The user being synced.
+            kind: What the sync does.
+
+        Returns:
+            The pending sync's job id, or None when none is queued or running, or its state has expired.
+
+        Raises:
+            StateUnavailableError: When storage is unavailable.
+        """
+        stored = self._attempts.read_stored(self._subject(user_id, kind))
+        if stored is None:
+            return None
+        state = SyncState.model_validate_json(stored.state_json())
+        return stored.job.id if state.status in core_job_status.PENDING_STATES else None
 
     def read_job(self, job: core_job_status.JobRef) -> tuple[core_job_status.JobRef, SyncState] | None:
         """Read the sync a job reference names.

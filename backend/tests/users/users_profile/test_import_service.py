@@ -254,6 +254,16 @@ class TestWhatTheArchiveWrites:
             before[1].token,
         )
 
+    def test_an_account_linked_with_a_personal_api_key_keeps_gear_sync_off(self, committed_sessions, storage, owner):
+        with committed_sessions() as db:
+            token = garmin_factories.link_garmin_api_key(db, owner.id)
+            db.commit()
+
+        _import(committed_sessions, storage, owner.id, profile_archive(owner, garmin_integration=[{"sync_gear": True}]))
+
+        _, garmin = self._stored_gear_sync(committed_sessions, owner.id)
+        assert (garmin.token, garmin.sync_gear) == (token, False)
+
     def test_an_unlinked_account_takes_no_gear_sync_setting(self, committed_sessions, storage, owner):
         archive = profile_archive(
             owner, strava_integration=[{"sync_gear": True}], garmin_integration=[{"sync_gear": True}]

@@ -51,6 +51,13 @@ def _deferred_job(factory, user_id: uuid.UUID, *, due_in: timedelta) -> uuid.UUI
     return job_id
 
 
+def _deferrals(factory, job_id: uuid.UUID) -> int:
+    with factory() as db:
+        return db.execute(
+            text("SELECT deferrals_without_progress FROM activity_ingestion_jobs WHERE id = :i"), {"i": job_id}
+        ).scalar_one()
+
+
 def _retry_after(factory, job_id: uuid.UUID) -> datetime | None:
     with factory() as db:
         return db.execute(
@@ -69,7 +76,9 @@ class TestDeferral:
 
         assert _retry_after(committed_sessions, job_id) == written_at + timedelta(minutes=10)
 
-    def test_an_app_clock_ahead_of_the_database_does_not_lengthen_the_wait(self, committed_sessions, monkeypatch):
+    def test_an_app_clock_ahead_of_the_database_does_not_lengthen_the_wait(
+        self, committed_sessions, storage, monkeypatch
+    ):
         # The provider's limit clears five minutes from now by the app's clock, which runs an hour ahead of the
         # database's: the refresh is due five minutes from now by the database clock, not sixty-five.
         job_id, claim_token = _claimed_refresh(committed_sessions, _user(committed_sessions))
@@ -81,20 +90,54 @@ class TestDeferral:
                 return datetime.now(tz) + skew
 
         monkeypatch.setattr(ingestion_service, "datetime", _AheadClock)
-        ingestion_service.defer_ingestion_job(job_id, _AheadClock.now(UTC) + timedelta(minutes=5), claim_token)
+        ingestion_service.defer_ingestion_job(job_id, _AheadClock.now(UTC) + timedelta(minutes=5), claim_token, storage)
 
         with committed_sessions() as db:
             remaining = _retry_after(committed_sessions, job_id) - database_now(db)
         assert timedelta(minutes=4) < remaining <= timedelta(minutes=5)
 
-    def test_a_limit_that_already_cleared_is_due_at_once(self, committed_sessions):
+    def test_a_limit_that_already_cleared_is_due_at_once(self, committed_sessions, storage):
         job_id, claim_token = _claimed_refresh(committed_sessions, _user(committed_sessions))
 
-        ingestion_service.defer_ingestion_job(job_id, datetime.now(UTC) - timedelta(minutes=3), claim_token)
+        ingestion_service.defer_ingestion_job(job_id, datetime.now(UTC) - timedelta(minutes=3), claim_token, storage)
 
         with committed_sessions() as db:
             assert ingestion_crud.release_due_deferred_jobs(10, db) == [(job_id, _owner(committed_sessions, job_id))]
             db.commit()
+
+    def test_each_deferral_counts_one_more_and_a_release_keeps_the_count(self, committed_sessions):
+        job_id, claim_token = _claimed_refresh(committed_sessions, _user(committed_sessions))
+
+        with committed_sessions() as db:
+            ingestion_crud.mark_deferred(job_id, timedelta(minutes=-1), db, claim_token=claim_token)
+            db.commit()
+        with committed_sessions() as db:
+            ingestion_crud.release_due_deferred_jobs(10, db)
+            db.commit()
+        assert _deferrals(committed_sessions, job_id) == 1
+
+        with committed_sessions() as db:
+            new_token = ingestion_crud.mark_processing(job_id, db, lease=_LEASE)
+            db.commit()
+        assert new_token is not None
+        with committed_sessions() as db:
+            ingestion_crud.mark_deferred(job_id, timedelta(minutes=-1), db, claim_token=new_token)
+            db.commit()
+        assert _deferrals(committed_sessions, job_id) == 2
+
+    def test_a_checkpoint_restarts_the_count(self, committed_sessions):
+        job_id, claim_token = _claimed_refresh(committed_sessions, _user(committed_sessions))
+        with committed_sessions() as db:
+            db.execute(
+                text("UPDATE activity_ingestion_jobs SET deferrals_without_progress = 5 WHERE id = :i"), {"i": job_id}
+            )
+            db.commit()
+
+        with committed_sessions() as db:
+            ingestion_crud.record_refresh_progress(job_id, "2026-02-01T00:00:00+00:00", db, claim_token=claim_token)
+            db.commit()
+
+        assert _deferrals(committed_sessions, job_id) == 0
 
 
 def _owner(factory, job_id: uuid.UUID) -> uuid.UUID:

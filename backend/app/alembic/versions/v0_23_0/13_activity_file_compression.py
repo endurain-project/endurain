@@ -11,7 +11,7 @@ the previous release cannot read a ``.gz`` blob, so a database downgraded after 
 restored from a backup taken before the upgrade, or the files are lost to that release.
 
 Revision ID: 4b9e2c7a1d35
-Revises: 277505822c77
+Revises: a3e7c1d94b28
 Create Date: 2026-12-18 00:00:00.000000
 
 """
@@ -23,7 +23,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "4b9e2c7a1d35"
-down_revision: str | None = "277505822c77"
+down_revision: str | None = "a3e7c1d94b28"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

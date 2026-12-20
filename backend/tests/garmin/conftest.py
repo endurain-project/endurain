@@ -66,6 +66,22 @@ def linked(make_linked) -> users_schema.UserRead:
 
 
 @pytest.fixture
+def key_linked(committed_sessions) -> users_schema.UserRead:
+    """A committed user with Garmin Connect linked with the personal API key ``garmin_factories.API_KEY``."""
+    with committed_sessions() as db:
+        user = make_user(db, timezone="UTC")
+        garmin_factories.link_garmin_api_key(db, user.id)
+        db.commit()
+    return user
+
+
+@pytest.fixture
+def personal_api(monkeypatch) -> garmin_factories.PersonalApiNetwork:
+    """The Garmin Connect Personal API every client of a key-linked account talks to."""
+    return garmin_factories.PersonalApiNetwork().install(monkeypatch)
+
+
+@pytest.fixture
 def unlinked(committed_sessions) -> users_schema.UserRead:
     """A committed user who has not linked Garmin Connect."""
     with committed_sessions() as db:

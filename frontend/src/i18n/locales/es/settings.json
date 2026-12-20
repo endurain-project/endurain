@@ -1068,7 +1068,7 @@
       "days": "Número de días",
       "startDate": "Fecha de inicio",
       "endDate": "Fecha de fin",
-      "rangeTooLong": "Elige un intervalo de hasta {count} día. | Elige un intervalo de hasta {count} días."
+      "startBeforeFloor": "Elige una fecha de inicio a partir del {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1084,6 +1084,7 @@
       "scopeError": "Strava no recibió todos los permisos que Endurain necesita. Vuelve a conectar y deja todos los permisos marcados.",
       "completing": "Finalizando la conexión con Strava…",
       "linkSuccess": "Strava conectado",
+      "linkBusy": "Strava todavía se está conectando o desconectando. Vuelve a conectar cuando termine.",
       "retrieveActivitiesTitle": "Recuperar actividades de Strava",
       "retrievingActivities": "Recuperando tus actividades de Strava en segundo plano…",
       "retrieveActivitiesError": "No se pudo iniciar la recuperación de actividades de Strava. Inténtalo de nuevo.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain dejará de importar desde Strava y eliminará las actividades y el equipamiento sincronizados desde Strava. Las actividades de otras fuentes, incluidos los archivos de exportación de Strava subidos, se conservan.",
       "unlinkSuccess": "Strava desconectado",
       "unlinkError": "No se pudo desconectar Strava. Inténtalo de nuevo.",
+      "unlinkRateLimited": "Strava está limitando las solicitudes ahora mismo. La desconexión continúa automáticamente a las {time}.",
+      "unlinkAlreadyRunning": "La desconexión de Strava ya está en curso y terminará automáticamente.",
       "revokedNotice": "El acceso a Strava terminó el {revokedAt}. Las actividades y el equipamiento sincronizados con Strava se eliminarán el {deletionAt} si no te vuelves a conectar."
     },
     "garmin": {
@@ -1111,6 +1114,22 @@
       "invalidCredentials": "Tu usuario o contraseña de Garmin Connect es incorrecto.",
       "linkError": "No se pudo conectar con Garmin Connect. Inténtalo de nuevo.",
       "mfaError": "No se pudo enviar el código. Inténtalo de nuevo.",
+      "methodApiKey": "Clave de API personal (recomendada)",
+      "methodPassword": "Usuario y contraseña",
+      "apiKey": "Clave de API personal",
+      "apiKeyStepOpen": "Abre la página Personal API Token en Garmin Connect",
+      "apiKeyStepOpenCn": "Abre la misma página Personal API Token en connect.garmin.cn",
+      "apiKeyStepCreate": "Crea una clave, acepta los términos y elige cuánto tiempo durará.",
+      "apiKeyStepCopy": "Copia la clave (Garmin solo la muestra una vez) y pégala abajo.",
+      "apiKeyNoteStored": "Tu clave se guarda cifrada.",
+      "apiKeyNoteExpiry": "Cuando la clave caduque, Endurain desvincula Garmin Connect y te avisa. Vuelve a vincular con una clave nueva.",
+      "apiKeyNoteGear": "La sincronización de equipamiento no está disponible con una clave de API personal.",
+      "invalidApiKey": "Garmin Connect rechazó esta clave de API personal. Comprueba que la copiaste completa y que no ha caducado.",
+      "apiKeyInvalidCharacters": "La clave solo puede contener caracteres ASCII visibles, sin espacios. Comprueba que la copiaste correctamente.",
+      "tooManyRequests": "Garmin Connect está limitando las solicitudes en este momento. Inténtalo de nuevo en unos minutos.",
+      "linkedWithApiKey": "Vinculado con una clave de API personal",
+      "linkedWithPassword": "Vinculado con usuario y contraseña",
+      "gearUnavailableWithKey": "El equipamiento no está disponible con una clave de API personal.",
       "retrieveActivitiesTitle": "Recuperar actividades de Garmin Connect",
       "retrievingActivities": "Recuperando tus actividades de Garmin Connect en segundo plano…",
       "retrieveActivitiesError": "No se pudo iniciar la recuperación de actividades de Garmin Connect. Inténtalo de nuevo.",
@@ -1127,7 +1146,11 @@
     },
     "retrieveFinished": "Se terminó de recuperar tus datos de {provider}.",
     "retrieveFailed": "No se pudieron recuperar tus datos de {provider}. Inténtalo de nuevo.",
-    "retrieveAlreadyRunning": "Ya hay una recuperación de {provider} en curso. Se te avisará cuando termine."
+    "retrieveAlreadyRunning": "Ya hay una recuperación de {provider} en curso. Se te avisará cuando termine.",
+    "retrieveRateLimited": "{provider} está limitando las solicitudes ahora mismo. La recuperación continúa automáticamente a las {time}.",
+    "rangeSyncActivities": "Recuperando actividades del {start} al {end}…",
+    "rangeSyncHealth": "Recuperando datos de salud del {start} al {end}…",
+    "rangeSyncRateLimited": "Esperando el límite de solicitudes de {provider}; continúa a las {time}"
   },
   "import": {
     "title": "Importar",
