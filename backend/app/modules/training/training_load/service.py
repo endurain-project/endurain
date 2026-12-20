@@ -713,6 +713,39 @@ def _load_of(
     return training_load_contracts.ActivityLoad(None, None, None, None, None, None, tuple(missing))
 
 
+def _threshold_of(
+    metric: _METRIC,
+    sport: thresholds_constants.TrainingSport | None,
+    day: date,
+    timeline: thresholds_contracts.ThresholdTimeline,
+) -> thresholds_contracts.ResolvedThreshold | None:
+    """Return the threshold an activity is measured against on its day.
+
+    An activity without a sport, when no threshold heart rate for all sports exists, takes the highest one of the
+    sports, which gives the lowest load of those their values would give. Each sport answers as
+    ``ThresholdTimeline.resolve`` does, so with its earliest value before any is in force. This is decided here and
+    not in ``resolve``, whose published answer without a sport counts only the values for all sports.
+
+    Args:
+        metric: The threshold.
+        sport: The activity's sport, ``None`` when it has none.
+        day: The activity's local date.
+        timeline: The athlete's thresholds.
+
+    Returns:
+        The threshold as resolved on the day, the first sport's when several are equally high, or ``None``.
+    """
+    found = timeline.resolve(metric, sport, day)
+    if found is not None or sport is not None or metric is not _METRIC.THRESHOLD_HR:
+        return found
+    of_sports = [
+        of_sport
+        for each in thresholds_constants.TrainingSport
+        if (of_sport := timeline.resolve(metric, each, day)) is not None
+    ]
+    return max(of_sports, key=lambda threshold: threshold.value, default=None)
+
+
 def _apply(
     candidate: _Candidate,
     inputs: activity_contracts.TrainingLoadInputs,
@@ -734,7 +767,7 @@ def _apply(
     resolved = {
         metric: found
         for metric in candidate.metrics
-        if (found := timeline.resolve(metric, sport, inputs.local_date)) is not None
+        if (found := _threshold_of(metric, sport, inputs.local_date, timeline)) is not None
     }
     lacking = [metric for metric in candidate.metrics if metric not in resolved]
     if lacking:

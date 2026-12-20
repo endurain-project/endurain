@@ -36,6 +36,12 @@ def _row(metric: _METRIC, value: int, sport: _SPORT | None = None, effective_fro
     )
 
 
+def _detected(value: int, sport: _SPORT, effective_from: date) -> thresholds_contracts.DetectedThreshold:
+    return thresholds_contracts.DetectedThreshold(
+        metric=_METRIC.THRESHOLD_HR, sport=sport, value=value, effective_from=effective_from, activity_id=uuid.uuid4()
+    )
+
+
 def _timeline(*rows, birthdate: date | None = None) -> thresholds_contracts.ThresholdTimeline:
     return thresholds_contracts.ThresholdTimeline(recorded=tuple(rows), birthdate=birthdate, resting_nights=())
 
@@ -400,6 +406,172 @@ class TestRejectedHeartRate:
         inputs = _inputs(average_hr=170, workout_rpe=50)
 
         assert service._rated(inputs, self._REJECTED, _timeline(*_HR_ROWS), _K) is None
+
+
+class TestThresholdHeartRateWithoutASport:
+    """An activity type without a sport borrows the highest threshold heart rate of the sports."""
+
+    _REST, _MAX, _ALL_SPORTS = _HR_ROWS
+    _OF_RUNNING = _row(_METRIC.THRESHOLD_HR, 170, _SPORT.RUN)
+
+    @pytest.mark.parametrize(
+        ("average_hr", "effort"),
+        [pytest.param(None, _HOUR_AT_170, id="histogram"), pytest.param(170, None, id="average")],
+    )
+    def test_the_detected_value_of_a_sport_measures_it_aged_to_its_day(self, average_hr, effort):
+        # Ten years on, 170 bpm is worth 163.7.
+        timeline = _timeline(self._REST, self._MAX, _detected(170, _SPORT.RUN, date(2015, 3, 10)))
+
+        result = service._load_of(_inputs(_TYPE.STRENGTH_TRAINING, average_hr=average_hr), effort, timeline, _K, ())
+        run = service._load_of(_inputs(average_hr=average_hr), effort, timeline, _K, ())
+
+        assert (result.method, result.threshold_metric) == (_METHOD.HEART_RATE, _METRIC.THRESHOLD_HR)
+        assert result.threshold_value == pytest.approx(163.74, abs=0.01)
+        assert result.threshold_source is thresholds_constants.ThresholdSource.DETECTED
+        assert result.missing == ()
+        assert result.load is not None and result.load > 100.0
+        assert result.load == run.load
+
+    @pytest.mark.parametrize("sport", list(_SPORT))
+    def test_the_value_of_any_sport_measures_it(self, sport):
+        timeline = _timeline(self._REST, self._MAX, _row(_METRIC.THRESHOLD_HR, 170, sport))
+
+        result = service._load_of(_inputs(_TYPE.YOGA), _HOUR_AT_170, timeline, _K, ())
+
+        assert (result.threshold_value, result.load) == (170.0, pytest.approx(100.0))
+
+    @pytest.mark.parametrize(
+        ("higher", "lower"),
+        [(_SPORT.RUN, _SPORT.BIKE), (_SPORT.BIKE, _SPORT.RUN), (_SPORT.INLINE_SKATING, _SPORT.RUN)],
+    )
+    def test_the_highest_value_of_the_sports_is_used(self, higher, lower):
+        values = (_row(_METRIC.THRESHOLD_HR, 170, higher), _row(_METRIC.THRESHOLD_HR, 150, lower))
+        timeline = _timeline(self._REST, self._MAX, *values)
+
+        result = service._load_of(_inputs(_TYPE.YOGA), _HOUR_AT_170, timeline, _K, ())
+
+        assert (result.threshold_value, result.load) == (170.0, pytest.approx(100.0))
+
+    @pytest.mark.parametrize(
+        ("of_cycling", "of_running", "source"),
+        [
+            (_detected(160, _SPORT.BIKE, _DAY), _row(_METRIC.THRESHOLD_HR, 160, _SPORT.RUN), "entered"),
+            (_row(_METRIC.THRESHOLD_HR, 160, _SPORT.BIKE), _detected(160, _SPORT.RUN, _DAY), "detected"),
+        ],
+        ids=["running entered", "running detected"],
+    )
+    def test_the_first_sport_is_used_when_values_are_equal(self, of_cycling, of_running, source):
+        timeline = _timeline(self._REST, self._MAX, of_cycling, of_running)
+
+        result = service._load_of(_inputs(_TYPE.YOGA), _HOUR_AT_170, timeline, _K, ())
+
+        assert (result.threshold_value, result.threshold_source) == (160.0, source)
+
+    def test_values_are_compared_as_aged_to_the_day(self):
+        # The 170 bpm of running is worth 163.7 on the day, less than the 165 of cycling.
+        timeline = _timeline(
+            self._REST,
+            self._MAX,
+            _detected(170, _SPORT.RUN, date(2015, 3, 10)),
+            _row(_METRIC.THRESHOLD_HR, 165, _SPORT.BIKE),
+        )
+
+        result = service._load_of(_inputs(_TYPE.YOGA), _HOUR_AT_170, timeline, _K, ())
+
+        assert (result.threshold_value, result.threshold_source) == (165.0, "entered")
+
+    def test_before_every_value_the_highest_of_the_earliest_ones_is_used(self):
+        timeline = _timeline(
+            self._REST,
+            self._MAX,
+            _row(_METRIC.THRESHOLD_HR, 150, _SPORT.RUN, date(2025, 6, 1)),
+            _row(_METRIC.THRESHOLD_HR, 172, _SPORT.RUN, date(2025, 9, 1)),
+            _row(_METRIC.THRESHOLD_HR, 160, _SPORT.BIKE, date(2025, 7, 1)),
+        )
+
+        result = service._load_of(_inputs(_TYPE.YOGA), _HOUR_AT_170, timeline, _K, ())
+
+        assert result.threshold_value == 160.0
+
+    def test_a_value_not_yet_in_force_is_used_when_it_is_above_one_in_force_for_another_sport(self):
+        timeline = _timeline(
+            self._REST,
+            self._MAX,
+            _row(_METRIC.THRESHOLD_HR, 150, _SPORT.BIKE, date(2024, 1, 1)),
+            _row(_METRIC.THRESHOLD_HR, 172, _SPORT.RUN, date(2025, 6, 1)),
+        )
+
+        result = service._load_of(_inputs(_TYPE.YOGA), _HOUR_AT_170, timeline, _K, ())
+
+        assert result.threshold_value == 172.0
+
+    def test_only_the_resting_heart_rate_is_missing_when_a_sport_has_a_threshold(self):
+        timeline = _timeline(self._MAX, self._OF_RUNNING)
+
+        result = service._load_of(_inputs(_TYPE.YOGA), _HOUR_AT_170, timeline, _K, ())
+
+        assert (result.load, result.missing) == (None, (_METRIC.RESTING_HR,))
+
+    def test_a_value_of_a_sport_not_above_the_resting_heart_rate_is_not_missing(self):
+        timeline = _timeline(_row(_METRIC.RESTING_HR, 100), self._MAX, _row(_METRIC.THRESHOLD_HR, 90, _SPORT.RUN))
+
+        result = service._load_of(_inputs(_TYPE.YOGA), _HOUR_AT_170, timeline, _K, ())
+
+        assert (result.load, result.method, result.missing) == (None, None, ())
+
+    def test_it_calibrates_the_perceived_exertion(self):
+        timeline = _timeline(self._REST, self._MAX, self._OF_RUNNING)
+
+        rated = service._rated(_inputs(_TYPE.STRENGTH_TRAINING, workout_rpe=50), _HOUR_AT_170, timeline, _K)
+
+        assert rated == service._Rated(_DAY, 50, pytest.approx(100.0))
+
+    @pytest.mark.parametrize("effective_from", [date(2024, 1, 1), date(2026, 1, 1)])
+    def test_a_value_for_all_sports_is_used_even_below_that_of_a_sport(self, effective_from):
+        for_all = _row(_METRIC.THRESHOLD_HR, 150, effective_from=effective_from)
+        timeline = _timeline(self._REST, self._MAX, for_all, self._OF_RUNNING)
+
+        result = service._load_of(_inputs(_TYPE.YOGA), _HOUR_AT_170, timeline, _K, ())
+
+        assert result.threshold_value == 150.0
+
+    def test_without_a_value_for_any_sport_it_is_missing_and_the_load_is_estimated(self):
+        inputs = _inputs(_TYPE.YOGA)
+        measured = service._load_of(inputs, _HOUR_AT_170, _timeline(self._REST, self._MAX), _K, ())
+
+        result = service._with_estimate(inputs, measured, service._History())
+
+        assert (result.method, result.missing) == (_METHOD.ASSUMED, (_METRIC.THRESHOLD_HR,))
+
+    def test_a_rejected_heart_rate_is_not_measured(self):
+        inputs = _inputs(_TYPE.YOGA, average_hr=170)
+        timeline = _timeline(self._REST, self._MAX, self._OF_RUNNING)
+        measured = service._load_of(inputs, _effort(hr_rejected=True), timeline, _K, ())
+
+        result = service._with_estimate(inputs, measured, service._History())
+
+        assert (result.method, result.missing) == (_METHOD.ASSUMED, ())
+
+    def test_a_walk_does_not_borrow_the_value_of_running(self):
+        timeline = _timeline(self._REST, self._MAX, self._OF_RUNNING)
+
+        result = service._load_of(_inputs(_TYPE.WALK), _HOUR_AT_170, timeline, _K, ())
+
+        assert (result.load, result.missing) == (None, (_METRIC.THRESHOLD_HR,))
+
+    def test_a_type_without_a_sport_has_no_power_method_even_with_an_ftp_for_cycling(self):
+        timeline = _timeline(_row(_METRIC.FTP, 250, _SPORT.BIKE))
+
+        result = service._load_of(_inputs(_TYPE.YOGA, normalized_power=250), None, timeline, _K, ())
+
+        assert (result.load, result.method, result.missing) == (None, None, ())
+
+    def test_the_max_heart_rate_of_a_sport_is_not_borrowed(self):
+        timeline = _timeline(self._REST, self._ALL_SPORTS, _row(_METRIC.MAX_HR, 190, _SPORT.RUN))
+
+        result = service._load_of(_inputs(_TYPE.YOGA), _HOUR_AT_170, timeline, _K, ())
+
+        assert (result.load, result.missing) == (None, (_METRIC.MAX_HR,))
 
 
 class TestMissingThresholds:

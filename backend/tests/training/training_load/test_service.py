@@ -51,10 +51,17 @@ def _activity(db, user_id, activity_type: activity_constants.ActivityType, day: 
     )
 
 
-def _heart_rates(db, user_id):
-    """Stage rest 50, max 190 and threshold 170 bpm: an hour at 170 bpm is a load of 100."""
-    for metric, value in (("resting_hr", 50), ("max_hr", 190), ("threshold_hr", 170)):
-        make_threshold(db, user_id, metric=metric, value=value)
+def _heart_rates(db, user_id, *, threshold_sport: str | None = None):
+    """Stage rest 50, max 190 and threshold 170 bpm: an hour at 170 bpm is a load of 100.
+
+    The threshold is for all sports, or for ``threshold_sport`` only.
+    """
+    for metric, sport, value in (
+        ("resting_hr", None, 50),
+        ("max_hr", None, 190),
+        ("threshold_hr", threshold_sport, 170),
+    ):
+        make_threshold(db, user_id, metric=metric, sport=sport, value=value)
 
 
 def _ftp(db, user_id, value: int = 250, effective_from: date = date(2024, 1, 1)):
@@ -239,6 +246,59 @@ class TestActivityLoad:
     def test_a_missing_activity_is_not_found(self, db, user):
         with pytest.raises(core_exceptions.NotFoundError):
             service.activity_load(user.id, uuid.uuid4(), db)
+
+
+class TestThresholdHeartRateWithoutASport:
+    """Activities of a type without a sport, for an athlete whose threshold heart rate is recorded for running only."""
+
+    def test_the_route_and_the_series_measure_it_by_heart_rate(self, db, user):
+        _heart_rates(db, user.id, threshold_sport="run")
+        activity = _activity(db, user.id, _TYPE.STRENGTH_TRAINING, distance=0)
+        make_effort(db, activity, hr_min_bpm=170, graded_speed=None)
+
+        result = service.activity_load(user.id, activity.id, db)
+
+        assert (result.method, result.load) == (constants.TrainingLoadMethod.HEART_RATE, pytest.approx(100.0))
+        assert _series(db, user.id, _DAY, _DAY)[0].load == result.load
+
+    def test_a_transition_is_measured_and_added_to_its_multisport_activity(self, db, user):
+        _heart_rates(db, user.id, threshold_sport="run")
+        _ftp(db, user.id)
+        parent, legs = make_multisport(
+            db,
+            user.id,
+            legs=(
+                {"activity_type": _TYPE.RIDE.stored, "distance": 40000, "minutes": 60, "normalized_power": 250},
+                {"activity_type": _TYPE.TRANSITION.stored, "distance": 0, "minutes": 30, "average_hr": 170},
+            ),
+        )
+
+        leg = service.activity_load(user.id, legs[1].id, db)
+
+        assert (leg.method, leg.load) == (constants.TrainingLoadMethod.HEART_RATE, pytest.approx(50.0))
+        assert service.activity_load(user.id, parent.id, db).load == pytest.approx(150.0)
+        assert _series(db, user.id, _DAY, _DAY)[0].load == pytest.approx(150.0)
+
+    def test_three_measured_activities_give_the_usual_load_of_their_type(self, db, user):
+        _heart_rates(db, user.id, threshold_sport="run")
+        for n in (1, 2, 3):
+            _activity(db, user.id, _TYPE.YOGA, _DAY - timedelta(days=n), distance=0, average_hr=170)
+        activity = _activity(db, user.id, _TYPE.YOGA, distance=0)
+
+        result = service.activity_load(user.id, activity.id, db)
+
+        assert (result.method, result.load) == (constants.TrainingLoadMethod.USUAL, pytest.approx(100.0))
+
+    def test_the_thresholds_of_another_user_are_not_borrowed(self, db, user, other):
+        _heart_rates(db, other.id, threshold_sport="run")
+        for metric, value in (("resting_hr", 50), ("max_hr", 190)):
+            make_threshold(db, user.id, metric=metric, value=value)
+        activity = _activity(db, user.id, _TYPE.YOGA, distance=0, average_hr=170)
+
+        result = service.activity_load(user.id, activity.id, db)
+
+        assert result.method is constants.TrainingLoadMethod.ASSUMED
+        assert result.missing == (thresholds_constants.ThresholdMetric.THRESHOLD_HR,)
 
 
 class TestEstimatedLoad:
