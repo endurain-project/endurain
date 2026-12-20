@@ -24,8 +24,7 @@
     "title": "Endurain yükseltiliyor",
     "message": "Sunucu verilerinizi bu sürüm için güncelliyor. İşlem bitene kadar Endurain kullanılamaz; bittiğinde bu sayfa kendiliğinden yeniden yüklenir.",
     "steps": {
-      "activityReprocess": "Yeniden hesaplanacak kalan etkinlikler: {remaining}",
-      "activityMerge": "Yinelenen etkinlikler için kontrol edilecek kalan kullanıcılar: {remaining}"
+      "activityReprocess": "Yeniden hesaplanacak kalan etkinlikler: {remaining}"
     },
     "stepOther": "Bu adımda kalan: {remaining}"
   },

@@ -63,24 +63,6 @@ def replace_activity_media_paths(changes: Sequence[tuple[uuid.UUID, str, str]], 
     db.flush()
 
 
-def move_media(moves: Sequence[activity_media_contracts.MediaMove], db: Session) -> None:
-    """Stage media records onto the activity each moves to, under its new key.
-
-    The caller commits.
-
-    Args:
-        moves: The records, with the keys their blobs were copied to.
-        db: Database session.
-    """
-    for move in moves:
-        db.execute(
-            update(activity_media_models.ActivityMedia)
-            .where(activity_media_models.ActivityMedia.id == move.media_id)
-            .values(activity_id=move.to_activity_id, media_path=move.new_path)
-        )
-    db.flush()
-
-
 def get_activity_media_by_id(
     activity_media_id: uuid.UUID,
     db: Session,
@@ -128,26 +110,6 @@ def get_media_for_activity(
         .limit(num_records)
     )
     return [activity_media_serializers.to_read_schema(media) for media in db.scalars(stmt).all()]
-
-
-def get_every_media_for_activity(
-    activity_id: uuid.UUID, db: Session
-) -> list[activity_media_contracts.ActivityMediaRecord]:
-    """Retrieve all of a single activity's media records, oldest first.
-
-    Permission is the caller's concern.
-
-    Args:
-        activity_id: Activity ID to fetch media for.
-        db: Database session.
-
-    Returns:
-        The media records (empty when the activity has none).
-    """
-    return [
-        activity_media_serializers.to_read_schema(media)
-        for media in db.scalars(_media_for_activity_query(activity_id)).all()
-    ]
 
 
 def _media_for_activity_query(activity_id: uuid.UUID) -> Select[activity_media_models.ActivityMedia]:

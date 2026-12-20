@@ -519,7 +519,7 @@ module only through that module's `migration_service.py`.
   start for as long as it takes. Keep it to seconds.
 - **Background walk**, the default for anything longer: a `migrations.walk.Walk` that startup and an hourly job
   request while it is due, walked in bounded passes on a durable job or a pool of its own, resumable after a crash
-  (`activity_reprocess.py` and `activity_merge.py` are the examples). Its `remaining` says how much work it has left,
+  (`activity_reprocess.py` and `track_overviews.py` are the examples). Its `remaining` says how much work it has left,
   in its own unit. The API stays open while it runs.
 - **A walk that closes the API**: list it in `migrations/upgrade_service.py` (`WALKS_CLOSING_THE_API`, in the order
   the walks run) only when its half-done state would mislead a user, such as activities not yet recomputed beside

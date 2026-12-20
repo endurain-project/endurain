@@ -9,7 +9,6 @@ from typing import Any
 from sqlalchemy import (
     Row,
     Select,
-    Uuid,
     and_,
     case,
     exists,
@@ -18,7 +17,6 @@ from sqlalchemy import (
     or_,
     select,
     tuple_,
-    type_coerce,
 )
 from sqlalchemy import (
     delete as sa_delete,
@@ -1065,10 +1063,9 @@ def list_heatmap_activity_ids(
 ) -> list[uuid.UUID]:
     """List the ids of a user's own activities that count towards their heatmap.
 
-    Legs are listed with their multisport activity, as the legs hold the samples. A hidden activity (hidden by its
-    owner, or a duplicate stored before v0.22) and a virtual one, whose positions are those of a virtual world, are left
-    out. A type filter
-    keeps an activity of one of the types and the legs of a multisport activity of one of them. The date range is
+    Legs are listed with their multisport activity, as the legs hold the samples. A hidden activity and a virtual one,
+    whose positions are those of a virtual world, are left out. A type filter keeps an activity of one of the types and
+    the legs of a multisport activity of one of them. The date range is
     evaluated in each activity's own timezone.
 
     Args:
@@ -1810,190 +1807,6 @@ def list_effort_candidates(
     ]
 
 
-def _gear_ids_expression() -> ColumnElement[Sequence[uuid.UUID]]:
-    """Return the ids of an activity's gear, in id order, as an array; empty when it has none.
-
-    Returns:
-        The expression, over ``activities``.
-    """
-    return type_coerce(
-        func.array(
-            select(activity_models.ActivityGear.gear_id)
-            .where(activity_models.ActivityGear.activity_id == activity_models.Activity.id)
-            .order_by(activity_models.ActivityGear.gear_id)
-            .scalar_subquery()
-        ),
-        postgresql.ARRAY(Uuid[uuid.UUID]()),
-    )
-
-
-def _merge_candidates_query(user_id: uuid.UUID, condition: ColumnElement[bool]) -> Select[*tuple[Any, ...]]:
-    """Build the query of a user's activities as merge candidates, with the precedence of each one's best source.
-
-    Args:
-        user_id: The owner.
-        condition: Which of the activities, such as the top-level ones.
-
-    Returns:
-        The query; every activity has a source, so each one is in it.
-    """
-    best = (
-        select(
-            activity_models.ActivitySource.activity_id,
-            func.max(activity_models.ActivitySource.precedence).label("precedence"),
-        )
-        .where(activity_models.ActivitySource.user_id == user_id)
-        .group_by(activity_models.ActivitySource.activity_id)
-        .subquery()
-    )
-    return (
-        select(
-            activity_models.Activity.id,
-            activity_models.Activity.start_time,
-            activity_models.Activity.end_time,
-            activity_models.Activity.activity_type,
-            activity_models.Activity.is_hidden,
-            activity_models.Activity.created_at,
-            best.c.precedence,
-            activity_models.Activity.description,
-            activity_models.Activity.private_notes,
-            _gear_ids_expression().label("gear_ids"),
-            activity_query.is_live_strava_data().label("is_live_strava"),
-        )
-        .join(best, best.c.activity_id == activity_models.Activity.id)
-        .where(activity_models.Activity.user_id == user_id, condition)
-    )
-
-
-def _to_merge_candidate(row: Row[*tuple[Any, ...]]) -> activity_contracts.MergeCandidate:
-    return activity_contracts.MergeCandidate(
-        row.id,
-        row.start_time,
-        row.end_time,
-        row.activity_type,
-        row.is_hidden,
-        row.created_at,
-        row.precedence,
-        row.description,
-        row.private_notes,
-        tuple(row.gear_ids),
-        row.is_live_strava,
-    )
-
-
-def list_merge_candidates(user_id: uuid.UUID, db: Session) -> list[activity_contracts.MergeCandidate]:
-    """List a user's top-level activities as candidates for a merge of two activities of one effort.
-
-    Args:
-        user_id: The owner.
-        db: Database session.
-
-    Returns:
-        Every top-level activity of the user, earliest start first.
-    """
-    query = _merge_candidates_query(user_id, activity_query.is_top_level()).order_by(
-        activity_models.Activity.start_time, activity_models.Activity.id
-    )
-    return [_to_merge_candidate(row) for row in db.execute(query).all()]
-
-
-def list_leg_merge_candidates(
-    user_id: uuid.UUID, parent_id: uuid.UUID, db: Session
-) -> list[activity_contracts.MergeCandidate]:
-    """List the legs of a user's multisport activity as candidates for the merge of it with another of its effort.
-
-    Args:
-        user_id: The owner.
-        parent_id: The multisport activity.
-        db: Database session.
-
-    Returns:
-        Its legs, earliest start first.
-    """
-    query = _merge_candidates_query(user_id, activity_models.Activity.parent_activity_id == parent_id).order_by(
-        activity_models.Activity.start_time, activity_models.Activity.id
-    )
-    return [_to_merge_candidate(row) for row in db.execute(query).all()]
-
-
-def lock_merge_candidates(
-    user_id: uuid.UUID, activity_ids: Collection[uuid.UUID], db: Session
-) -> dict[uuid.UUID, activity_contracts.MergeCandidate]:
-    """Lock a user's top-level activities and then all their legs, each in id order, and read them as merge candidates.
-
-    The merge deletes the legs of one activity and writes the privacy of the other's, so it locks every leg of both
-    here, before either write.
-
-    Args:
-        user_id: The owner.
-        activity_ids: The activities.
-        db: Database session, in the transaction that merges them.
-
-    Returns:
-        The activities that exist, are the user's and are not legs, by id.
-    """
-    query = (
-        _merge_candidates_query(user_id, activity_query.is_top_level())
-        .where(activity_models.Activity.id.in_(activity_ids))
-        .order_by(activity_models.Activity.id)
-        .with_for_update(of=activity_models.Activity)
-    )
-    candidates = {row.id: _to_merge_candidate(row) for row in db.execute(query).all()}
-    _legs_of(list(candidates), user_id, db)
-    return candidates
-
-
-def merge_into(
-    kept_id: uuid.UUID, merged_id: uuid.UUID, user_id: uuid.UUID, values: Mapping[str, object], db: Session
-) -> tuple[activity_schema.ActivityRead, activity_schema.ActivityRead, list[activity_contracts.DeletedActivity]]:
-    """Stage the merge of one activity into another of its effort: its sources move, then it is deleted.
-
-    The merged activity's ``unknown`` source, if it has one, goes with it: what it stood for is the kept activity now.
-    The kept activity takes ``values`` through the ORM, so its ``version`` moves when one of them changes it; its
-    ``updated_at`` moves either way, as its sources changed. The caller has locked both rows.
-
-    Args:
-        kept_id: The activity that stays.
-        merged_id: The activity whose sources move to the kept one before it is deleted.
-        user_id: The owner of both.
-        values: The column values the kept activity takes, as :func:`activity_serializers.to_update_values` gives them.
-        db: Database session; the caller commits.
-
-    Returns:
-        The kept activity before and after, and the deleted activity followed by the legs deleted with it.
-
-    Raises:
-        NotFoundError: When either activity is missing or not the user's.
-    """
-    rows = {
-        row.id: row
-        for row in db.scalars(
-            select(activity_models.Activity).where(
-                activity_models.Activity.user_id == user_id,
-                activity_models.Activity.id.in_((kept_id, merged_id)),
-            )
-        ).all()
-    }
-    kept, merged = rows.get(kept_id), rows.get(merged_id)
-    if kept is None or merged is None:
-        raise core_exceptions.NotFoundError("An activity of the merge is gone")
-    before = activity_serializers.to_read_schema(kept)
-    moved = [source for source in merged.sources if source.kind not in activity_constants.IDENTITYLESS_SOURCE_KINDS]
-    for source in moved:
-        merged.sources.remove(source)
-    kept.sources.extend(moved)
-    for key, value in values.items():
-        if getattr(kept, key) != value:
-            setattr(kept, key, value)
-    deleted = [activity_contracts.DeletedActivity(merged.id, merged.file_id), *_legs_of([merged.id], user_id, db)]
-    db.delete(merged)
-    _record_deletions(deleted, user_id, db)
-    db.flush()
-    touch_activity(kept_id, db)
-    db.refresh(kept)
-    return before, activity_serializers.to_read_schema(kept), deleted
-
-
 def count_owners_after(after: uuid.UUID | None, db: Session) -> int:
     """Count the users who own activities after a position, in id order.
 
@@ -2524,28 +2337,6 @@ def write_legs_privacy(
         for leg in legs
         if not all(getattr(leg, key) == value for key, value in values.items())
     ]
-
-
-def write_leg_values(
-    user_id: uuid.UUID, values_by_leg: Mapping[uuid.UUID, Mapping[str, object]], db: Session
-) -> list[tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]]:
-    """Stage column values on legs of a multisport activity, each its own, in the caller's transaction.
-
-    Args:
-        user_id: Owner user ID.
-        values_by_leg: The column values each leg takes.
-        db: Database session.
-
-    Returns:
-        The ``(before, after)`` of each leg, in id order.
-    """
-    legs = db.scalars(
-        select(activity_models.Activity)
-        .where(activity_models.Activity.user_id == user_id, activity_models.Activity.id.in_(values_by_leg))
-        .order_by(activity_models.Activity.id)
-        .with_for_update()
-    ).all()
-    return [_write_leg(leg, values_by_leg[leg.id], db) for leg in legs]
 
 
 def lock_activities(user_id: uuid.UUID, activity_ids: Sequence[uuid.UUID], db: Session) -> None:

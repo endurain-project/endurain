@@ -24,8 +24,7 @@
     "title": "Nadgradnja Enduraina",
     "message": "Strežnik posodablja vaše podatke za to različico. Do konca Endurain ni na voljo, nato pa se ta stran sama znova naloži.",
     "steps": {
-      "activityReprocess": "Aktivnosti, ki jih je še treba preračunati: {remaining}",
-      "activityMerge": "Uporabniki, ki jih je še treba preveriti glede podvojenih aktivnosti: {remaining}"
+      "activityReprocess": "Aktivnosti, ki jih je še treba preračunati: {remaining}"
     },
     "stepOther": "Preostalo v tem koraku: {remaining}"
   },

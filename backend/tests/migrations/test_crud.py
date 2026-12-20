@@ -28,6 +28,5 @@ def test_only_the_migrations_not_yet_executed_are_pending(db):
     make_migration(db, 1, executed=True)
     pending = make_migration(db, 2)
 
-    # The v0.22 lost Strava copies (id 17) are pending in a freshly migrated database; its reprocess (id 15) and merge
-    # (id 16) have no activities to walk there and are executed.
-    assert {row.id for row in migrations_crud.get_migrations_not_executed(db)} == {17, pending.id}
+    # Every data migration the upgrade registers is executed in a freshly migrated database: it holds nothing to walk.
+    assert {row.id for row in migrations_crud.get_migrations_not_executed(db)} == {pending.id}

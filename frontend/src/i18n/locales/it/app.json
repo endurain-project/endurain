@@ -24,8 +24,7 @@
     "title": "Aggiornamento di Endurain in corso",
     "message": "Il server sta aggiornando i tuoi dati per questa versione. Endurain non è disponibile finché non termina; poi questa pagina si ricaricherà da sola.",
     "steps": {
-      "activityReprocess": "Attività ancora da ricalcolare: {remaining}",
-      "activityMerge": "Utenti ancora da controllare per attività duplicate: {remaining}"
+      "activityReprocess": "Attività ancora da ricalcolare: {remaining}"
     },
     "stepOther": "Rimanenti in questo passaggio: {remaining}"
   },

@@ -34,13 +34,14 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v0_23_manual_activity_sources_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["d4b8a1e7c935"]
+def test_the_head_is_the_v0_22_data_migrations_retirement() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["b068c7658534"]
 
 
-def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_fifteen_v0_23_ones() -> None:
+def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_sixteen_v0_23_ones() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "b068c7658534",
         "d4b8a1e7c935",
         "4b9e2c7a1d35",
         "a3e7c1d94b28",
@@ -185,6 +186,11 @@ def test_the_manual_activity_sources_revision_follows_the_activity_file_compress
     assert script.get_revision("d4b8a1e7c935").down_revision == "4b9e2c7a1d35"
 
 
+def test_the_v0_22_data_migrations_retirement_follows_the_manual_activity_sources_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("b068c7658534").down_revision == "d4b8a1e7c935"
+
+
 def test_every_revision_since_the_baseline_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {
@@ -194,6 +200,7 @@ def test_every_revision_since_the_baseline_is_in_its_release_directory() -> None
     }
     assert set(directories.values()) == {"v0_22_0", "v0_23_0"}
     assert [revision for revision, directory in directories.items() if directory == "v0_23_0"] == [
+        "b068c7658534",
         "d4b8a1e7c935",
         "4b9e2c7a1d35",
         "a3e7c1d94b28",

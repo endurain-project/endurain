@@ -24,8 +24,7 @@
     "title": "Upgrading Endurain",
     "message": "The server is updating your data for this version. Endurain is unavailable until it finishes, and this page reloads by itself when it does.",
     "steps": {
-      "activityReprocess": "Activities left to recalculate: {remaining}",
-      "activityMerge": "Users left to check for duplicate activities: {remaining}"
+      "activityReprocess": "Activities left to recalculate: {remaining}"
     },
     "stepOther": "Left in this step: {remaining}"
   },

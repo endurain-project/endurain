@@ -24,8 +24,7 @@
     "title": "Actualizando Endurain",
     "message": "El servidor está actualizando tus datos para esta versión. Endurain no estará disponible hasta que termine, y esta página se recargará sola cuando lo haga.",
     "steps": {
-      "activityReprocess": "Actividades pendientes de recalcular: {remaining}",
-      "activityMerge": "Usuarios pendientes de revisar por actividades duplicadas: {remaining}"
+      "activityReprocess": "Actividades pendientes de recalcular: {remaining}"
     },
     "stepOther": "Pendientes en este paso: {remaining}"
   },

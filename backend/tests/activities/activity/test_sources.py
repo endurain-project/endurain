@@ -412,19 +412,6 @@ class TestAManualSource:
 
         assert activity_source_crud.has_known_source(mine.id, db) is True
 
-    def test_a_merge_does_not_move_it_to_the_kept_activity(self, db, owner):
-        kept = make_activity_at(
-            db, owner.id, DEFAULT_START, source=activity_contracts.NewSource("file", None, _SHA, DEFAULT_START, 2)
-        )
-        merged = make_activity_at(db, owner.id, DEFAULT_START, source=activity_contracts.MANUAL_SOURCE)
-        db.commit()
-        [plan] = ingestion_service.plan_merges(owner.id, db)
-        assert (plan.kept_id, plan.merged_id) == (kept.id, merged.id)
-
-        assert ingestion_service.merge(plan, owner.id, db, source="test")
-
-        assert _kinds(db, kept.id) == [("file", 2)]
-
 
 class TestRegroupingLegs:
     def _legacy_legs(self, db, owner):

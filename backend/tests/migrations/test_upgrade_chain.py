@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "d4b8a1e7c935"
+_HEAD_REVISION = "b068c7658534"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -32,17 +32,13 @@ _LEGACY_DEFAULT_GEAR_COLUMNS = (
     "snowboard_gear_id",
     "windsurf_gear_id",
 )
-#: The data migrations an upgrade of a database without activities registers: the v0.22 reprocess and the merge after
-#: it executed, with nothing to walk, pending the v0.22 startup one that makes private the activities that lost a shared
-#: Strava id, the heatmap track backfill and the track overview backfill executed, with no samples to walk, the
-#: thumbnail recolouring executed, with no thumbnail to draw again, the login photo conversion executed, with no
-#: login photo set, the activity peaks backfill and the threshold detection executed, with no samples to read, and the
-#: file compression executed, with no activity.
+#: The data migrations an upgrade of a database without activities ends with: the reprocess executed, with nothing to
+#: walk, the track overview backfill executed, with no samples to walk, the thumbnail recolouring executed, with no
+#: thumbnail to draw again, the login photo conversion executed, with no login photo set, the activity peaks backfill
+#: and the threshold detection executed, with no samples to read, and the file compression executed, with no activity.
+#: The v0.22 rows 16 to 18 are retired.
 _HEAD_DATA_MIGRATIONS = {
     15: True,
-    16: True,
-    17: False,
-    18: True,
     19: True,
     20: True,
     21: True,
@@ -426,6 +422,16 @@ def test_the_v0_21_data_migration_retirement_is_irreversible(upgrade_db):
         alembic_chain.downgrade(upgrade_db, alembic_chain.V0_21_HEAD)
 
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _RETIREMENT_REVISION
+
+
+def test_the_v0_22_data_migration_retirement_is_irreversible_and_drops_the_lost_strava_copies(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, "head")
+    assert _scalar(upgrade_db, "SELECT to_regclass('migration_lost_strava_copies')") is None
+
+    with pytest.raises(NotImplementedError, match="restore the database from the backup"):
+        alembic_chain.downgrade(upgrade_db, "d4b8a1e7c935")
+
+    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
 
 
 def test_the_baseline_cannot_be_downgraded(upgrade_db):

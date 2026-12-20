@@ -722,7 +722,7 @@ class TestTheWalkLeavesNoLegacyLayout:
         db.commit()
         return ids
 
-    @pytest.mark.usefixtures("merge_requests")
+    @pytest.mark.usefixtures("compression_requests")
     def test_no_activity_needs_the_legacy_read_paths_after_the_walk(
         self, db, owner, storage, isolation, platform, tmp_path, monkeypatch
     ):

@@ -8,8 +8,8 @@ The walk lists the activities below ``ANALYSIS_VERSION`` and settles them one at
 transaction: a reprocessed activity is stamped by the reprocess itself, any other (no retained file, no matching
 session, an unreadable file, an unexpected failure) is stamped here so it is not listed again. The migration is marked
 executed only when nothing is left below the version, so a walk that stops, in a pass or in a crash, resumes from what
-is left; the walk then requests the merge (:mod:`migrations.activity_merge`), which reads what it recomputed, and the
-compression of the retained files (:mod:`migrations.activity_file_compression`), which moves the files it adopted. A
+is left; the walk then requests the compression of the retained files (:mod:`migrations.activity_file_compression`),
+which moves the files it adopted. A
 dependency that is unavailable or busy (storage, the platform state, a service, the database unreachable, a deadlock, a
 serialization failure, a lock or statement timeout) stops the pass with the activity it hit unstamped, so a later pass
 retries it. A busy dependency or a storage refusal is counted per activity in the platform state, shared by every
@@ -40,7 +40,6 @@ import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.scheduler as core_scheduler
 import migrations.activity_file_compression as migrations_activity_file_compression
-import migrations.activity_merge as migrations_activity_merge
 import migrations.crud as migrations_crud
 import migrations.events as migrations_events
 import migrations.outages as migrations_outages
@@ -160,7 +159,7 @@ def run_batch(
 
     Returns:
         True when activities may be left and the caller must run it again; False when none are, the migration is
-        executed, and the merge and the file compression are requested.
+        executed, and the file compression is requested.
 
     Raises:
         Exception: An outage or a busy dependency (:func:`migrations.outages.is_retried`); the activity it hit is left
@@ -196,7 +195,6 @@ def run_batch(
             "Activity reprocess finished with activities that kept data in the layout of an earlier release",
             extra=core_logger.context(failed=summary["failed"], migration=MIGRATION_ID, console=True),
         )
-    migrations_activity_merge.request_merge()
     migrations_activity_file_compression.request_activity_file_compression()
     return False
 

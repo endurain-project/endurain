@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session, sessionmaker
 
 import core.database as core_database
 import migrations.activity_file_compression as migrations_activity_file_compression
-import migrations.activity_merge as migrations_activity_merge
 import modules.auth.access_tokens.service as auth_token_manager
 import modules.auth.credentials.integration_service as auth_password_hasher
 import modules.auth.credentials.password_hasher as credentials_password_hasher
@@ -125,15 +124,16 @@ def _publish_local_platform(tmp_path, request):
 
 
 @pytest.fixture
-def merge_requests(monkeypatch: pytest.MonkeyPatch) -> list[None]:
-    """Record the merge requests a reprocess walk makes when it ends, one entry each, instead of making them.
+def compression_requests(monkeypatch: pytest.MonkeyPatch) -> list[None]:
+    """Record the file compression requests a reprocess walk makes when it ends, one entry each, instead of making them.
 
-    Without durable jobs a request runs a merge pass on the merge's own pool thread, outside the test's session, so a
-    test whose reprocess walk ends uses this. The file compression the walk requests too is not run either.
+    Without durable jobs a request runs a compression pass on the compression's own pool thread, outside the test's
+    session, so a test whose reprocess walk ends uses this.
     """
     requests: list[None] = []
-    monkeypatch.setattr(migrations_activity_merge, "request_merge", lambda: requests.append(None))
-    monkeypatch.setattr(migrations_activity_file_compression, "request_activity_file_compression", lambda: None)
+    monkeypatch.setattr(
+        migrations_activity_file_compression, "request_activity_file_compression", lambda: requests.append(None)
+    )
     return requests
 
 

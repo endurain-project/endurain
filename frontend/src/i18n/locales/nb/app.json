@@ -24,8 +24,7 @@
     "title": "Endurain oppgraderes",
     "message": "Serveren oppdaterer dataene dine for denne versjonen. Endurain er utilgjengelig til det er ferdig, og siden lastes inn på nytt av seg selv etterpå.",
     "steps": {
-      "activityReprocess": "Aktiviteter som gjenstår å beregne på nytt: {remaining}",
-      "activityMerge": "Brukere som gjenstår å sjekke for doble aktiviteter: {remaining}"
+      "activityReprocess": "Aktiviteter som gjenstår å beregne på nytt: {remaining}"
     },
     "stepOther": "Gjenstår i dette trinnet: {remaining}"
   },

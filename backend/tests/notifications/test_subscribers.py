@@ -51,7 +51,6 @@ from tests._factories.identity_links import make_identity_provider
 from tests._factories.notifications import make_notification_of
 from tests._factories.users import make_user
 from tests._helpers.concurrency import run_while_held
-from tests.activities.activity_social.test_merged_activities import _merge, _stage_pair
 
 _TYPES = notifications_constants.NotificationType
 _CHANGE = account_security_events.AccountSecurityChange
@@ -721,23 +720,11 @@ class TestActivityInteractions:
 
         return legs[0], absorb
 
-    @staticmethod
-    def _by_merge(db, owner):
-        """An activity that is merged into another of its effort, and the function that does it."""
-        kept, merged = _stage_pair(db, owner.id)
-
-        def absorb():
-            _merge(owner.id)(db)
-            return kept.id
-
-        return merged, absorb
-
-    @pytest.mark.parametrize("setup", ["_by_regroup", "_by_merge"])
     @pytest.mark.parametrize("kind", ["like", "comment"])
     def test_an_interaction_moved_before_delivery_notifies_naming_the_surviving_activity(
-        self, db, hints, durable, owner, actor, kind, setup
+        self, db, hints, durable, owner, actor, kind
     ):
-        activity, absorb = getattr(self, setup)(db, owner)
+        activity, absorb = self._by_regroup(db, owner)
         like, comment = make_like(db, activity, actor.id), make_comment(db, activity, actor.id)
         event = (self._like_event if kind == "like" else self._comment_event)(
             owner, actor, activity, like.id if kind == "like" else comment.id
@@ -777,8 +764,8 @@ class TestActivityInteractions:
 
 
 class TestInteractionNotificationsRacingAnAbsorb:
-    """A regroup or merge that commits while a handler holds the interaction row leaves a notification that names
-    the surviving activity."""
+    """A regroup that commits while a handler holds the interaction row leaves a notification that names the surviving
+    activity."""
 
     @pytest.mark.parametrize("kind", ["like", "comment"])
     def test_a_regroup_committing_after_the_handler_took_the_row_repoints_its_notification(

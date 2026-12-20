@@ -439,48 +439,6 @@ def attach_if_same_effort(
     return activity_ingestion_service.attach_if_same_effort(user_id, source, sport, start, end, db)
 
 
-def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.MergePlan]:
-    """Pair a user's top-level activities that are of one effort, each activity in one pair at most.
-
-    Args:
-        user_id: The owner.
-        db: Database session.
-
-    Returns:
-        The pairs, those whose owner-filled fields conflict included.
-    """
-    return activity_ingestion_service.plan_merges(user_id, db)
-
-
-def lock_merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session) -> bool:
-    """Lock the two activities of a merge, then the legs of both, until the transaction ends.
-
-    Args:
-        plan: The pair, as :func:`plan_merges` gave it.
-        user_id: The owner.
-        db: Database session.
-
-    Returns:
-        True when both activities still exist and are not legs.
-    """
-    return len(activity_crud.lock_merge_candidates(user_id, (plan.kept_id, plan.merged_id), db)) == 2
-
-
-def merge_activities(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *, source: str) -> bool:
-    """Stage the merge of two activities of one effort, with its events; the caller holds the matching lock and commits.
-
-    Args:
-        plan: The pair, as :func:`plan_merges` gave it.
-        user_id: The owner.
-        db: Database session.
-        source: The caller recorded on the published events.
-
-    Returns:
-        True when the activities were merged; False when the pair no longer merges as planned.
-    """
-    return activity_ingestion_service.merge(plan, user_id, db, source=source)
-
-
 def count_owners_after(after: uuid.UUID | None, db: Session) -> int:
     """Count the users who own activities after a position, in id order.
 

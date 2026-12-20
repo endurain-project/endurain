@@ -258,49 +258,6 @@ class TestHeatmapExtent:
             assert min_y <= y <= max_y
 
 
-class TestMissingHeatmapTracks:
-    def test_samples_with_positions_and_no_track_are_listed_and_counted(self, db, activity):
-        listed_before = set(streams_crud.list_activity_ids_missing_heatmap_track(None, 1000, db))
-        streams_crud.create_activity_samples(
-            activity.id,
-            stream_contracts.ParsedSamples(offsets_ms=[0, 1], latitude=[45.0, 45.1], longitude=[7.0, 7.0]),
-            db,
-        )
-        without_gps = make_activity(db, activity.user_id)
-        streams_crud.create_activity_samples(
-            without_gps.id, stream_contracts.ParsedSamples(offsets_ms=[0], heart_rate=[90.0]), db
-        )
-        with_track = make_activity(db, activity.user_id)
-        _route(db, with_track, 45.0, 7.0)
-
-        listed = set(streams_crud.list_activity_ids_missing_heatmap_track(None, 1000, db)) - listed_before
-
-        assert listed == {activity.id}
-        assert streams_crud.count_samples_missing_heatmap_track(db) >= 1
-
-    def test_the_list_pages_after_an_id(self, db, activity):
-        streams_crud.create_activity_samples(
-            activity.id,
-            stream_contracts.ParsedSamples(offsets_ms=[0, 1], latitude=[45.0, 45.1], longitude=[7.0, 7.0]),
-            db,
-        )
-
-        assert activity.id not in streams_crud.list_activity_ids_missing_heatmap_track(activity.id, 1000, db)
-
-    def test_samples_are_locked_for_their_track_only_while_they_have_none(self, db, activity):
-        assert streams_crud.lock_samples_missing_heatmap_track(activity.id, db) is False, "no samples"
-        streams_crud.create_activity_samples(
-            activity.id,
-            stream_contracts.ParsedSamples(offsets_ms=[0, 1], latitude=[45.0, 45.1], longitude=[7.0, 7.0]),
-            db,
-        )
-        assert streams_crud.lock_samples_missing_heatmap_track(activity.id, db) is True
-
-        streams_crud.create_heatmap_track(activity.id, heatmap.build_track([45.0, 45.1], [7.0, 7.0]), db)
-
-        assert streams_crud.lock_samples_missing_heatmap_track(activity.id, db) is False
-
-
 class TestHeatmapTrackLifecycle:
     def test_deleting_the_activity_deletes_its_track(self, db, activity):
         _route(db, activity, 45.0, 7.0)
