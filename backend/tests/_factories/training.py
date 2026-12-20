@@ -47,6 +47,7 @@ def make_effort(
     hr_min_bpm: int | None = 150,
     hr_seconds: tuple[float, ...] | None = (3600.0,),
     graded_speed: float | None = 3.0,
+    hr_rejected: bool = False,
 ) -> activity_streams_contracts.TrainingEffort:
     """Stage the training effort of an activity through the module's upsert function (flushed, not committed).
 
@@ -56,6 +57,7 @@ def make_effort(
         hr_min_bpm: The lowest bpm of the histogram; the default histogram is an hour at 150 bpm.
         hr_seconds: The seconds held at each bpm from ``hr_min_bpm`` up.
         graded_speed: The grade-adjusted moving speed in m/s.
+        hr_rejected: Whether the cleaning refused the samples' heart rate.
 
     Returns:
         The staged effort, stamped with the stamp of the activity's samples as they are stored now, so it is current;
@@ -66,6 +68,7 @@ def make_effort(
         hr_min_bpm=hr_min_bpm,
         hr_seconds=hr_seconds,
         graded_speed=graded_speed,
+        hr_rejected=hr_rejected,
         samples_stored_at=db.scalar(select(samples.stored_at).where(samples.activity_id == activity.id)),
     )
     training_load_crud.upsert_effort(activity.id, activity.user_id, effort, db)

@@ -653,7 +653,13 @@ def _heart_rate_method(
     seconds: float,
     k: float,
 ) -> _Candidate | None:
-    """Return the heart rate method when the activity has a heart-rate histogram, or an average with active time."""
+    """Return the heart rate method from a heart-rate histogram, or from the average with active time.
+
+    The average falls back only for a heart rate that is absent from the samples or not read from them yet. A heart
+    rate the cleaning refused gives no method: the summary's average comes from the same faulty readings.
+    """
+    if effort is not None and effort.hr_rejected:
+        return None
     histogram = _histogram_method(effort, k)
     if histogram is not None:
         return histogram

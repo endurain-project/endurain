@@ -7,10 +7,12 @@ moving speed adjusted for the grade.
 
 import datetime
 from collections.abc import Sequence
+from dataclasses import replace
 
 import numpy as np
 
 import modules.activities.activity_streams.contracts as activity_streams_contracts
+import modules.activities.activity_streams.heart_rate_quality as activity_streams_heart_rate_quality
 import modules.activities.computation as activities_computation
 
 #: The distance over which the grade at a sample is measured, centred on it.
@@ -80,8 +82,8 @@ def _channel(values: Sequence[float | None]) -> np.ndarray:
     return np.array([np.nan if value is None else value for value in values], dtype=float)
 
 
-def _grades(samples: activity_streams_contracts.ParsedSamples, kept: np.ndarray) -> np.ndarray:
-    """Return the grade at the kept samples, as a fraction.
+def _grades(samples: activity_streams_contracts.ParsedSamples) -> np.ndarray:
+    """Return the grade at each sample, as a fraction.
 
     The grade at a sample is the rise over the stretch of ``_GRADE_WINDOW_METERS`` centred on its distance, cut where
     the recording starts or ends. A sample without a distance, or whose stretch is shorter than
@@ -89,12 +91,11 @@ def _grades(samples: activity_streams_contracts.ParsedSamples, kept: np.ndarray)
 
     Args:
         samples: The activity's samples.
-        kept: The indexes of the samples to grade.
 
     Returns:
-        One grade per kept sample.
+        One grade per sample.
     """
-    grades = np.zeros(len(kept))
+    grades = np.zeros(len(samples.offsets_ms))
     if samples.distance is None or samples.elevation is None:
         return grades
     distance = _channel(samples.distance)
@@ -104,15 +105,28 @@ def _grades(samples: activity_streams_contracts.ParsedSamples, kept: np.ndarray)
         return grades
     path, first = np.unique(distance[both], return_index=True)
     height = elevation[both][first]
-    at = distance[kept]
-    has_distance = ~np.isnan(at)
-    low = np.maximum(at[has_distance] - _GRADE_WINDOW_METERS / 2, path[0])
-    high = np.minimum(at[has_distance] + _GRADE_WINDOW_METERS / 2, path[-1])
+    has_distance = ~np.isnan(distance)
+    low = np.maximum(distance[has_distance] - _GRADE_WINDOW_METERS / 2, path[0])
+    high = np.minimum(distance[has_distance] + _GRADE_WINDOW_METERS / 2, path[-1])
     span = high - low
     usable = span >= _GRADE_MIN_SPAN_METERS
     rise = np.interp(high, path, height) - np.interp(low, path, height)
     grades[has_distance] = np.divide(rise, span, out=np.zeros_like(span), where=usable)
     return grades
+
+
+def _graded_speeds(samples: activity_streams_contracts.ParsedSamples) -> np.ndarray | None:
+    """Return the speed at each sample adjusted for the grade, in m/s.
+
+    Args:
+        samples: The activity's samples.
+
+    Returns:
+        One speed per sample, ``NaN`` where it has none; ``None`` without a speed channel.
+    """
+    if samples.speed is None:
+        return None
+    return _channel(samples.speed) * minetti_ratio(_grades(samples))
 
 
 def graded_speed(samples: activity_streams_contracts.ParsedSamples) -> float | None:
@@ -128,7 +142,8 @@ def graded_speed(samples: activity_streams_contracts.ParsedSamples) -> float | N
     Returns:
         The time-weighted grade-adjusted speed; ``None`` without a speed channel or without a moving sample.
     """
-    if samples.speed is None:
+    graded = _graded_speeds(samples)
+    if samples.speed is None or graded is None:
         return None
     speed = _channel(samples.speed)
     kept = np.flatnonzero(speed >= activities_computation.MOVING_SPEED_MINIMUM)
@@ -142,24 +157,55 @@ def graded_speed(samples: activity_streams_contracts.ParsedSamples) -> float | N
     total = float(weights.sum())
     if total == 0.0:
         return None
-    adjusted = speed[kept] * minetti_ratio(_grades(samples, kept))
-    return float((adjusted * weights).sum() / total)
+    return float((graded[kept] * weights).sum() / total)
 
 
-def effort_of(samples: activity_streams_contracts.ParsedSamples) -> activity_streams_contracts.TrainingEffort:
-    """Return what an activity's samples say about how hard it was.
+def _usable_heart_rate(
+    samples: activity_streams_contracts.ParsedSamples, on_foot: bool
+) -> activity_streams_contracts.ParsedSamples | None:
+    """Return the samples with their heart rate cleaned of the readings that are not the athlete's.
 
     Args:
         samples: The activity's samples.
+        on_foot: Whether the athlete runs or walks.
+
+    Returns:
+        The cleaned samples, as they are without a heart-rate channel; ``None`` when the cleaning refused the heart
+        rate, as covering too little of the recording.
+    """
+    if samples.heart_rate is None:
+        return samples
+    graded = _graded_speeds(samples)
+    usable = activity_streams_heart_rate_quality.usable_heart_rate(
+        samples.offsets_ms,
+        samples.heart_rate,
+        speed=None if graded is None else [None if np.isnan(speed) else speed for speed in graded.tolist()],
+        on_foot=on_foot,
+    )
+    return None if usable is None else replace(samples, heart_rate=usable)
+
+
+def effort_of(
+    samples: activity_streams_contracts.ParsedSamples, *, on_foot: bool
+) -> activity_streams_contracts.TrainingEffort:
+    """Return what an activity's samples say about how hard it was.
+
+    The heart rate is cleaned of the sensor's faults first, so its time can differ from the one the zones count.
+
+    Args:
+        samples: The activity's samples.
+        on_foot: Whether the athlete runs or walks.
 
     Returns:
         The effort; its fields are ``None`` for what the samples do not hold, all of them when they hold neither
-        heart-rate time nor a moving speed.
+        enough usable heart rate nor a moving speed. A heart rate the cleaning refused leaves no histogram and marks
+        the effort ``hr_rejected``; one without any reading does not.
     """
-    histogram = heart_rate_histogram(samples)
-    speed = graded_speed(samples)
+    cleaned = _usable_heart_rate(samples, on_foot)
+    histogram = None if cleaned is None else heart_rate_histogram(cleaned)
     return activity_streams_contracts.TrainingEffort(
         hr_min_bpm=None if histogram is None else histogram[0],
         hr_seconds=None if histogram is None else tuple(histogram[1]),
-        graded_speed=speed,
+        graded_speed=graded_speed(samples),
+        hr_rejected=cleaned is None,
     )

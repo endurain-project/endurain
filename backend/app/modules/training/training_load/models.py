@@ -14,7 +14,7 @@ class TrainingActivityEffort(Base):
     """What one activity's samples say about how hard it was, whatever the athlete's thresholds.
 
     A row exists when the activity has samples; its fields are all ``None`` when they hold no heart-rate time or moving
-    speed.
+    speed. A heart rate the cleaning refused leaves no histogram, so a load is never measured from it.
 
     Attributes:
         activity_id: Primary key and foreign key to the activity.
@@ -22,6 +22,7 @@ class TrainingActivityEffort(Base):
         hr_min_bpm: The lowest bpm of ``hr_seconds``; ``None`` without heart-rate time.
         hr_seconds: The seconds held at each whole bpm from ``hr_min_bpm`` up; ``None`` without heart-rate time.
         graded_speed: The grade-adjusted moving speed in m/s; ``None`` without moving speed samples.
+        hr_rejected: Whether the samples' heart-rate readings were refused as too little usable time.
         effort_version: The ``EFFORT_VERSION`` that computed the row.
         samples_stored_at: When the samples the row was computed from were stored; ``None`` when they had no stored row.
     """
@@ -31,6 +32,10 @@ class TrainingActivityEffort(Base):
         CheckConstraint(
             "(hr_min_bpm IS NULL) = (hr_seconds IS NULL)",
             name="ck_training_activity_efforts_hr_together",
+        ),
+        CheckConstraint(
+            "NOT hr_rejected OR hr_seconds IS NULL",
+            name="ck_training_activity_efforts_hr_rejected_without_histogram",
         ),
     )
 
@@ -58,6 +63,12 @@ class TrainingActivityEffort(Base):
         Double,
         nullable=True,
         comment="Grade-adjusted moving speed in m/s; NULL when the activity has no moving speed samples",
+    )
+    hr_rejected: Mapped[bool] = mapped_column(
+        nullable=False,
+        default=False,
+        server_default="false",
+        comment="Whether the heart-rate readings were refused as too little usable time; then hr_seconds is NULL",
     )
     effort_version: Mapped[int] = mapped_column(
         SmallInteger,

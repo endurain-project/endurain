@@ -10,6 +10,7 @@ from pydantic import InstanceOf, TypeAdapter
 from sqlalchemy.orm import Session
 
 import core.pagination as core_pagination
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.contracts as activity_streams_contracts
@@ -431,7 +432,8 @@ def training_effort_of(
     samples = activity_streams_service.stored_samples_of(activity, db)
     if samples is None:
         return None
-    return replace(activity_streams_effort.effort_of(samples), samples_stored_at=stored_at)
+    on_foot = activity_constants.is_step_cadence_type(activity.activity_type.stored)
+    return replace(activity_streams_effort.effort_of(samples, on_foot=on_foot), samples_stored_at=stored_at)
 
 
 def list_samples_stamps(
