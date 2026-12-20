@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "a3e7c1d94b28"
+_HEAD_REVISION = "4b9e2c7a1d35"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -36,8 +36,20 @@ _LEGACY_DEFAULT_GEAR_COLUMNS = (
 #: it executed, with nothing to walk, pending the v0.22 startup one that makes private the activities that lost a shared
 #: Strava id, the heatmap track backfill and the track overview backfill executed, with no samples to walk, the
 #: thumbnail recolouring executed, with no thumbnail to draw again, the login photo conversion executed, with no
-#: login photo set, and the activity peaks backfill and the threshold detection executed, with no samples to read.
-_HEAD_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True, 19: True, 20: True, 21: True, 22: True, 23: True}
+#: login photo set, the activity peaks backfill and the threshold detection executed, with no samples to read, and the
+#: file compression executed, with no activity.
+_HEAD_DATA_MIGRATIONS = {
+    15: True,
+    16: True,
+    17: False,
+    18: True,
+    19: True,
+    20: True,
+    21: True,
+    22: True,
+    23: True,
+    24: True,
+}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
 
@@ -222,6 +234,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "uq_training_zone_sets_all_sports"),
         # v0.23 allows one open date-range refresh per user and provider.
         ("add_index", "uq_activity_ingestion_jobs_user_provider_open_range_refresh"),
+        # v0.23 adds the blobs a file compression replaced.
+        ("add_index", "ix_activity_file_replaced_blobs_replaced_at"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
     # retention setting for them, no workout step name, no ingestion job claim token or deferral count and no list of

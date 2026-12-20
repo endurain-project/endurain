@@ -19,6 +19,7 @@ import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.mail as core_mail
 import core.scheduler as core_scheduler
+import migrations.activity_file_compression as migrations_activity_file_compression
 import migrations.activity_heatmap_tracks as migrations_activity_heatmap_tracks
 import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_peaks as migrations_activity_peaks
@@ -612,6 +613,20 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         shutdown=migrations_activity_merge.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_activity_file_compression",
+        register_durable=migrations_activity_file_compression.register_durable_handlers,
+        nets=migrations_activity_file_compression.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_file_compression.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_file_compression",
+                "Requesting the compression of the activity files stored before v0.23",
+                migrations_activity_file_compression.request_activity_file_compression,
+            ),
+        ),
+        shutdown=migrations_activity_file_compression.shutdown_pool,
     ),
     RuntimeModule(
         name="migrations_activity_heatmap_tracks",

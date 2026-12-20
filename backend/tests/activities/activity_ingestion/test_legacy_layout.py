@@ -41,7 +41,7 @@ import modules.activities.activity_streams.samples as stream_samples
 import modules.activities.activity_streams.service as streams_service
 import modules.activities.computation as activities_computation
 from tests._factories.activities import DEFAULT_START, make_activity
-from tests._factories.ingestion import ConnectionProbe, retain_file, retained_file, store_legacy_file
+from tests._factories.ingestion import ConnectionProbe, retain_file, retained_file, store_legacy_file, stored_bytes
 from tests._factories.reprocess import (
     FIXTURES,
     OLD,
@@ -143,7 +143,7 @@ class TestAdoptingALegacyFile:
         )
         assert file.storage_key == f"processed/{activity_id}.fit"
         assert _keys(storage, "files/") == []
-        assert storage.get(_AREA, file.storage_key) == _RUN_BYTES
+        assert stored_bytes(storage, file.storage_key) == _RUN_BYTES
         assert row.analysis_version == activities_computation.ANALYSIS_VERSION
 
     def test_a_fit_source_keeps_the_device_file_precedence(self, db, owner, storage, isolation, tmp_path):
@@ -353,7 +353,7 @@ class TestSameBytesCollapse:
         migration_service.reprocess_activity(second, storage, isolation)
 
         [file] = _files(db)
-        assert storage.get(_AREA, file.storage_key) == _RUN_BYTES
+        assert stored_bytes(storage, file.storage_key) == _RUN_BYTES
         assert _keys(storage, "processed/") == [f"processed/{first}.fit"]
 
     def test_a_pending_row_of_an_upload_in_flight_is_taken_and_given_its_blob(self, db, owner, storage, isolation):
@@ -370,7 +370,7 @@ class TestSameBytesCollapse:
         [file] = _files(db)
         assert (file.id, file.state) == (pending.file_id, _State.ATTACHED)
         assert _row(db, activity_id).file_id == pending.file_id
-        assert storage.get(_AREA, pending.storage_key) == _RUN_BYTES
+        assert stored_bytes(storage, pending.storage_key) == _RUN_BYTES
         assert _keys(storage, "processed/") == []
 
     def test_deleting_the_activity_whose_key_the_row_carries_keeps_the_file_for_the_others(
@@ -386,7 +386,7 @@ class TestSameBytesCollapse:
 
         file_storage_service.release_unreferenced(file.id, storage)
 
-        assert storage.get(_AREA, file.storage_key) == _RUN_BYTES
+        assert stored_bytes(storage, file.storage_key) == _RUN_BYTES
         assert [row.id for row in _files(db)] == [file.id]
 
 
@@ -690,7 +690,7 @@ class TestTheHashOfALegacyFileSource:
         ).one()
         [file] = _files(db)
         assert source.file_sha256 == file.sha256 == _sha(_RUN_BYTES)
-        assert storage.get(_AREA, file.storage_key) == _RUN_BYTES
+        assert stored_bytes(storage, file.storage_key) == _RUN_BYTES
 
 
 class TestTheWalkLeavesNoLegacyLayout:

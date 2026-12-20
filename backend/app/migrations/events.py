@@ -117,3 +117,20 @@ class ThresholdDetectionRequestedPayload(VersionedPayload):
     model_config = ConfigDict(extra="ignore")
 
     SCHEMA_VERSION: ClassVar[int] = 1
+
+
+# Published at every API start, every hour and when the reprocess ends, while the activity files stored before v0.23
+# may be left uncompressed and no activity waits for the reprocess, to queue one pass of the walk that compresses them
+# for a worker.
+ACTIVITY_FILE_COMPRESSION_REQUESTED = "migrations.activity_file_compression_requested"
+
+
+class ActivityFileCompressionRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.activity_file_compression_requested`` event.
+
+    The request names no file: the pass walks the retained files that are not compressed from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1

@@ -27,7 +27,9 @@ import core.database as core_database
 import core.sync_range as core_sync_range
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_file_storage.constants as file_storage_constants
 import modules.activities.activity_file_storage.crud as file_storage_crud
+import modules.activities.activity_file_storage.files as file_storage_files
 import modules.activities.activity_file_storage.integration_service as file_storage_integration
 import modules.activities.activity_file_storage.models as file_storage_models
 import modules.activities.activity_ingestion.constants as ingestion_constants
@@ -766,6 +768,20 @@ def retained_file(activity_id: uuid.UUID, storage: platform_providers.StoragePro
         file_id = activity_integration.get_file_ids([activity_id], db).get(activity_id)
         ref = file_storage_integration.resolve_refs([file_id], db).get(file_id) if file_id else None
     return file_storage_integration.read_file(activity_id, ref, storage)
+
+
+def stored_bytes(storage: platform_providers.StorageProvider, key: str) -> bytes | None:
+    """Read a retained-file blob and return the file's bytes, decompressed when its key says it is compressed.
+
+    Args:
+        storage: The blob-storage provider.
+        key: The blob's key in the activity-files area.
+
+    Returns:
+        The file's uncompressed bytes, or ``None`` when there is no blob under the key.
+    """
+    data = storage.get(file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, key)
+    return None if data is None else file_storage_files.decode_blob(key, data)
 
 
 def file_rows(sessions: sessionmaker[Session]) -> list[file_storage_models.ActivityFile]:
