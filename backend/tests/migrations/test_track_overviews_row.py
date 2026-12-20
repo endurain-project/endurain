@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 from tests._helpers import alembic_chain
 
-_PREVIOUS_HEAD = "a7d3e91c5b20"
+_PREVIOUS_HEAD = alembic_chain.V0_22_HEAD
 _REVISION = "3f6b2d8a9c41"
 _TRACK_OVERVIEWS_MIGRATION_ID = 19
 
@@ -57,6 +57,7 @@ def _insert_samples(engine) -> None:
 def test_the_upgrade_registers_the_migration_as_pending_on_a_database_with_samples(upgrade_db):
     alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
     _insert_samples(upgrade_db)
+    alembic_chain.finish_v0_22_data_migrations(upgrade_db)
     assert _track_overviews_row(upgrade_db) is None
 
     alembic_chain.upgrade(upgrade_db, _REVISION)

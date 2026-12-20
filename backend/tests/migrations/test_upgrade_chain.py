@@ -356,12 +356,12 @@ def test_the_v0_22_upgrade_retires_the_v0_21_data_migrations_once_they_have_all_
     with upgrade_db.begin() as connection:
         connection.execute(sa.text("CREATE TABLE uuid_migration_ids (old_id integer, new_id uuid)"))
 
-    alembic_chain.upgrade(upgrade_db, "head")
+    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_22_HEAD)
 
-    assert _migrations_state(upgrade_db) == _HEAD_DATA_MIGRATIONS
+    assert _migrations_state(upgrade_db) == {15: True, 16: True, 17: False, 18: True}
     assert _scalar(upgrade_db, "SELECT to_regclass('uuid_migration_ids')") is None
     assert _scalar(upgrade_db, "SELECT count(*) FROM users") == 1
-    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
+    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == alembic_chain.V0_22_HEAD
 
 
 def test_each_revision_commits_on_its_own_so_a_failure_rolls_back_only_the_revision_that_failed(upgrade_db):

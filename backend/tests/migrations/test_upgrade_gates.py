@@ -42,7 +42,7 @@ def _upgrade_from_v0_21(engine, *, users: int, rows: dict[int, bool]) -> None:
     alembic_chain.upgrade(engine, alembic_chain.V0_21_HEAD)
     _insert_users(engine, users)
     _record_migrations(engine, rows)
-    alembic_chain.upgrade(engine, "head")
+    alembic_chain.upgrade(engine, alembic_chain.V0_22_HEAD)
 
 
 def test_a_fresh_install_without_users_passes_with_every_migration_pending(upgrade_db):

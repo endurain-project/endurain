@@ -8,7 +8,7 @@ import sqlalchemy as sa
 from modules.users.users_default_gear.constants import LEGACY_ARCHIVE_GEAR_FIELDS
 from tests._helpers import alembic_chain
 
-_PREVIOUS_HEAD = "a7d3e91c5b20"
+_PREVIOUS_HEAD = alembic_chain.V0_22_HEAD
 _REVISION = "5e8b2c7d1f40"
 _USER = uuid.UUID("00000000-0000-0000-0000-000000000001")
 _RUN, _WALK, _INDOOR_WALK, _RIDE = 1, 11, 31, 4
@@ -80,6 +80,7 @@ def test_the_upgrade_keeps_the_gear_of_every_activity_as_its_one_row(upgrade_db)
     with_gear = _insert_activity(upgrade_db, _RUN, shoes)
     _insert_activity(upgrade_db, _RUN, None)
 
+    alembic_chain.finish_v0_22_data_migrations(upgrade_db)
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
     assert _rows(upgrade_db, "SELECT activity_id, gear_id FROM activity_gears") == {(with_gear, shoes)}
@@ -95,6 +96,7 @@ def test_the_upgrade_stamps_the_activities_with_gear_so_a_sync_sends_them_again(
     with upgrade_db.begin() as connection:
         connection.execute(sa.text("UPDATE activities SET updated_at = '2026-01-01T00:00:00Z'"))
 
+    alembic_chain.finish_v0_22_data_migrations(upgrade_db)
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
     stamped = _rows(upgrade_db, "SELECT id, version FROM activities WHERE updated_at > '2026-01-01T00:00:00Z'")
@@ -109,6 +111,7 @@ def test_the_upgrade_turns_each_default_gear_column_into_a_row_and_keeps_the_ver
     bike = _insert_gear(upgrade_db, "Bike", 1)
     default_gear_id = _insert_default_gear(upgrade_db, run=shoes, walk=shoes, ride=bike)
 
+    alembic_chain.finish_v0_22_data_migrations(upgrade_db)
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
     assert _rows(upgrade_db, "SELECT default_gear_id, activity_type, gear_id FROM users_default_gear_assignments") == {
@@ -138,6 +141,7 @@ def test_the_upgrade_turns_the_garmin_gear_id_into_a_list_and_stamps_the_activit
         connection.execute(sa.text("UPDATE activities SET updated_at = '2026-01-01T00:00:00Z'"))
     _set_garmin_gear_id(upgrade_db, with_garmin_gear, "g-1")
 
+    alembic_chain.finish_v0_22_data_migrations(upgrade_db)
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
     assert _rows(upgrade_db, "SELECT id, array_to_string(garminconnect_gear_ids, ',') FROM activities") == {
@@ -153,6 +157,7 @@ def test_the_downgrade_puts_the_first_garmin_gear_id_back(upgrade_db):
     alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
     _insert_user(upgrade_db)
     activity_id = _insert_activity(upgrade_db, _RUN, None)
+    alembic_chain.finish_v0_22_data_migrations(upgrade_db)
     alembic_chain.upgrade(upgrade_db, _REVISION)
     with upgrade_db.begin() as connection:
         connection.execute(sa.text("UPDATE activities SET garminconnect_gear_ids = ARRAY['g-1', 'g-2']"))
@@ -168,6 +173,7 @@ def test_the_downgrade_puts_the_gear_with_the_lowest_id_back(upgrade_db):
     shoes = _insert_gear(upgrade_db, "Shoes", 2)
     activity_id = _insert_activity(upgrade_db, _RUN, shoes)
     default_gear_id = _insert_default_gear(upgrade_db, run=shoes)
+    alembic_chain.finish_v0_22_data_migrations(upgrade_db)
     alembic_chain.upgrade(upgrade_db, _REVISION)
     treadmill = _insert_gear(upgrade_db, "Treadmill", 9)
     with upgrade_db.begin() as connection:
@@ -209,6 +215,7 @@ def test_the_upgrade_maps_every_default_gear_column_as_a_legacy_archive_restore_
             sa.insert(default_gear).values(id=default_gear_id, user_id=_USER, version=1, **gear_by_column)
         )
 
+    alembic_chain.finish_v0_22_data_migrations(upgrade_db)
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
     assert _rows(upgrade_db, "SELECT default_gear_id, activity_type, gear_id FROM users_default_gear_assignments") == {
@@ -222,6 +229,7 @@ def test_the_downgrade_puts_an_indoor_walk_default_back_in_the_walk_column_when_
     alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
     _insert_user(upgrade_db)
     default_gear_id = _insert_default_gear(upgrade_db)
+    alembic_chain.finish_v0_22_data_migrations(upgrade_db)
     alembic_chain.upgrade(upgrade_db, _REVISION)
     shoes = _insert_gear(upgrade_db, "Shoes", 2)
     with upgrade_db.begin() as connection:
@@ -243,6 +251,7 @@ def test_the_downgrade_prefers_the_walk_default_over_the_indoor_walk_one(upgrade
     walking_shoes = _insert_gear(upgrade_db, "Walking shoes", 2)
     indoor_shoes = _insert_gear(upgrade_db, "Indoor shoes", 2)
     default_gear_id = _insert_default_gear(upgrade_db, walk=walking_shoes)
+    alembic_chain.finish_v0_22_data_migrations(upgrade_db)
     alembic_chain.upgrade(upgrade_db, _REVISION)
     with upgrade_db.begin() as connection:
         connection.execute(

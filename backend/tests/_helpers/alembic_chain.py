@@ -17,6 +17,10 @@ from migrations import schema_scope
 
 #: The baseline revision, which is the head of the v0.21.x install, the only supported source of an upgrade to v0.22.
 V0_21_HEAD = "e95a7c1d4b36"
+#: The head of the v0.22.x install, the only supported source of an upgrade to v0.23.
+V0_22_HEAD = "a7d3e91c5b20"
+#: The data migrations a v0.22.x install must have executed before the v0.23 upgrade gate lets it through.
+V0_22_DATA_MIGRATIONS = (15, 16, 17, 18)
 
 _APP_DIR = Path(__file__).resolve().parents[2] / "app"
 
@@ -52,6 +56,17 @@ def downgrade(engine: Engine, revision: str) -> None:
     """Run ``alembic downgrade`` to a revision on a plain connection, so Alembic owns the transaction."""
     with engine.connect() as connection:
         command.downgrade(alembic_config(connection), revision)
+
+
+def finish_v0_22_data_migrations(engine: Engine) -> None:
+    """Mark the v0.22 data migrations executed, as on a v0.22.x install whose upgrade finished."""
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text("UPDATE migrations SET executed = true WHERE id IN :ids").bindparams(
+                sa.bindparam("ids", expanding=True)
+            ),
+            {"ids": list(V0_22_DATA_MIGRATIONS)},
+        )
 
 
 def bootstrap_substrate(engine: Engine) -> None:

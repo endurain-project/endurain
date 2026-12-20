@@ -62,7 +62,7 @@ def test_the_upgrade_renames_nicknames_that_only_the_collation_makes_equal(upgra
     others_gear = _insert_gear(upgrade_db, other, "ΟΔΟΣ", "2026-01-01")
     before = {gear_id: version for gear_id, (_, version) in _gears(upgrade_db, owner).items()}
 
-    alembic_chain.upgrade(upgrade_db, "head")
+    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_22_HEAD)
 
     after = _gears(upgrade_db, owner)
     assert after[oldest] == ("ΟΔΟΣ", before[oldest])
@@ -90,7 +90,7 @@ def test_a_renamed_gear_is_stamped_so_sync_reports_it(upgrade_db):
         stamp = connection.execute(sa.text("SELECT now() - interval '1 day'")).scalar_one()
         connection.execute(sa.text("UPDATE gear SET updated_at = :stamp"), {"stamp": stamp})
 
-    alembic_chain.upgrade(upgrade_db, "head")
+    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_22_HEAD)
 
     with upgrade_db.connect() as connection:
         rows = connection.execute(sa.text("SELECT id, updated_at > :stamp AS moved FROM gear"), {"stamp": stamp})
@@ -98,7 +98,7 @@ def test_a_renamed_gear_is_stamped_so_sync_reports_it(upgrade_db):
 
 
 def test_the_unique_index_uses_the_collation_and_refuses_an_equal_nickname(upgrade_db):
-    alembic_chain.upgrade(upgrade_db, "head")
+    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_22_HEAD)
     owner, other = _insert_user(upgrade_db), _insert_user(upgrade_db)
     _insert_gear(upgrade_db, owner, "ΟΔΟΣ", "2026-01-01")
 
@@ -118,7 +118,7 @@ def test_the_unique_index_uses_the_collation_and_refuses_an_equal_nickname(upgra
 
 
 def test_the_downgrade_restores_the_lower_index_and_drops_the_collation(upgrade_db):
-    alembic_chain.upgrade(upgrade_db, "head")
+    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_22_HEAD)
 
     alembic_chain.downgrade(upgrade_db, _PREVIOUS_HEAD)
 
