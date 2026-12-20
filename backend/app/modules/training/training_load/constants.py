@@ -59,6 +59,9 @@ FATIGUE_DAYS: Final[int] = 7
 HRSS_K_MALE: Final[float] = 1.92
 HRSS_K_FEMALE: Final[float] = 1.67
 
+#: How far above the max heart rate, in bpm, a reading counts: an effort can pass the known max a little. Chosen value.
+MAX_HR_MARGIN_BPM: Final[int] = 8
+
 #: The usual hourly load of a sport: the median of its measured activities in this many days, at least this many.
 USUAL_WINDOW_DAYS: Final[int] = 180
 USUAL_MIN_ACTIVITIES: Final[int] = 3

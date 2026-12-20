@@ -87,6 +87,8 @@ def hrss_from_histogram(
     max_hr: float,
     threshold_hr: float,
     k: float,
+    highest_hr: float | None,
+    min_share: float,
 ) -> tuple[float, None] | None:
     """Compute the heart rate stress score from the seconds held at each bpm.
 
@@ -97,18 +99,20 @@ def hrss_from_histogram(
         max_hr: Maximum heart rate, in bpm.
         threshold_hr: Lactate threshold heart rate, in bpm.
         k: Exponent of the weight, from ``HRSS_K_MALE`` or ``HRSS_K_FEMALE``.
+        highest_hr: The highest heart rate that counts, in bpm, or None to count every bin.
+        min_share: The smallest share of the seconds of the histogram that has to count.
 
     Returns:
-        ``(load, None)``, or None when ``max_hr <= resting_hr``, ``threshold_hr <= resting_hr`` or the
-        histogram is empty.
+        ``(load, None)``, or None when ``max_hr <= resting_hr``, ``threshold_hr <= resting_hr``, the histogram is
+        empty or less than ``min_share`` of its seconds count.
     """
     if not hr_seconds or not _hr_thresholds_valid(resting_hr, max_hr, threshold_hr):
         return None
-    trimp = sum(
-        seconds * _hr_weight(hr_min_bpm + offset, resting_hr, max_hr, k)
-        for offset, seconds in enumerate(hr_seconds)
-        if seconds > 0
-    )
+    held = [(hr_min_bpm + offset, seconds) for offset, seconds in enumerate(hr_seconds) if seconds > 0]
+    counted = [(hr, seconds) for hr, seconds in held if highest_hr is None or hr <= highest_hr]
+    if sum(seconds for _, seconds in counted) < min_share * sum(seconds for _, seconds in held):
+        return None
+    trimp = sum(seconds * _hr_weight(hr, resting_hr, max_hr, k) for hr, seconds in counted)
     return _hrss(trimp, resting_hr, max_hr, threshold_hr, k)
 
 
@@ -119,6 +123,7 @@ def hrss_from_average(
     max_hr: float,
     threshold_hr: float,
     k: float,
+    highest_hr: float | None,
 ) -> tuple[float, None] | None:
     """Compute the heart rate stress score from the average heart rate.
 
@@ -129,12 +134,15 @@ def hrss_from_average(
         max_hr: Maximum heart rate, in bpm.
         threshold_hr: Lactate threshold heart rate, in bpm.
         k: Exponent of the weight, from ``HRSS_K_MALE`` or ``HRSS_K_FEMALE``.
+        highest_hr: The highest heart rate that counts, in bpm, or None to count any.
 
     Returns:
-        ``(load, None)``, or None when ``active_seconds <= 0``, ``max_hr <= resting_hr`` or
-        ``threshold_hr <= resting_hr``.
+        ``(load, None)``, or None when ``active_seconds <= 0``, ``max_hr <= resting_hr``,
+        ``threshold_hr <= resting_hr`` or ``average_hr`` is above ``highest_hr``.
     """
     if active_seconds <= 0 or not _hr_thresholds_valid(resting_hr, max_hr, threshold_hr):
+        return None
+    if highest_hr is not None and average_hr > highest_hr:
         return None
     trimp = active_seconds * _hr_weight(average_hr, resting_hr, max_hr, k)
     return _hrss(trimp, resting_hr, max_hr, threshold_hr, k)

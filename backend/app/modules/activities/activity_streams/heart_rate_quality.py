@@ -9,10 +9,9 @@ from collections.abc import Sequence
 
 import numpy as np
 
+import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.computation as activities_computation
 
-#: The smallest share of the recorded time a usable heart rate covers.
-_MIN_COVERAGE = 0.6
 #: The longest time, in seconds, between two usable readings whose samples in between are interpolated.
 _MAX_FILLED_GAP_SECONDS = 30
 
@@ -194,8 +193,8 @@ def usable_heart_rate(
 
     Returns:
         The heart rate of each sample, aligned with ``offsets_ms``, unchanged when it has no reading above 0; ``None``
-        when it has one and the usable readings hold less than ``_MIN_COVERAGE`` of the recorded time, so ``None``
-        always means a heart rate refused, never an absent one.
+        when it has one and the usable readings hold less than ``MIN_HEART_RATE_COVERAGE`` of the recorded time, so
+        ``None`` always means a heart rate refused, never an absent one.
     """
     readings, held = activities_computation.held_values(offsets_ms, heart_rate, zero_counts=False)
     if not readings.size:
@@ -212,4 +211,5 @@ def usable_heart_rate(
     for index in np.flatnonzero(_fill_short_gaps(offsets, values, usable)).tolist():
         cleaned[index] = float(values[index])
     _, kept = activities_computation.held_values(offsets_ms, cleaned, zero_counts=False)
-    return cleaned if kept.sum() >= _MIN_COVERAGE * _recorded_seconds(offsets_ms) else None
+    least = activity_streams_constants.MIN_HEART_RATE_COVERAGE * _recorded_seconds(offsets_ms)
+    return cleaned if kept.sum() >= least else None
