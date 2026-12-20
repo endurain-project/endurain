@@ -147,19 +147,6 @@ class TestSamplesComponent:
         assert activity_streams_crud.get_activity_samples(activity.id, db) is None
         assert activity_streams_crud.get_activity_samples(other.id, db) is not None
 
-    def test_clear_also_deletes_the_old_waypoint_streams_a_reprocess_would_leave_behind(self, db: Session):
-        owner = user_factory.make_user(db).id
-        activity = activity_factory.make_activity(db, owner)
-        other = activity_factory.make_activity(db, owner, start_time=activity_factory.DEFAULT_START + timedelta(days=1))
-        activity_factory.make_samples(db, activity, [0], heart_rate=[1])
-        activity_factory.make_stream(db, activity, 1, [{"time": "2025-03-10T08:00:00", "hr": 1}])
-        activity_factory.make_stream(db, other, 1, [{"time": "2025-03-10T08:00:00", "hr": 2}])
-
-        activity_streams_integration.samples_ingestion_contributor().clear(activity.id, db)
-
-        assert activity_streams_crud.get_activity_streams(activity.id, db) == []
-        assert len(activity_streams_crud.get_activity_streams(other.id, db)) == 1
-
     def test_only_the_samples_contributor_stores_streams(self):
         keys = [contributor.key for contributor in contributor_registry.activity_ingestion_contributors()]
 

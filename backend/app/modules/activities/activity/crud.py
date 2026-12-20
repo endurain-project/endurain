@@ -942,30 +942,6 @@ def get_existing_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session) ->
     return set(db.scalars(stmt).all())
 
 
-def get_unadopted_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
-    """Return which of the given activities may still keep a file of their own under their own id.
-
-    A top-level activity does while it has no file row. A leg always may: its file may be its own recording, which
-    the reprocess adopts, or a copy of its multisport activity's file, which the reprocess deletes once the parent's
-    write commits; a leg whose visit failed keeps its file either way.
-
-    Args:
-        activity_ids: The IDs to look up.
-        db: Database session.
-
-    Returns:
-        The subset of ``activity_ids`` that exist and are a leg or reference no file row.
-    """
-    if not activity_ids:
-        return set()
-    model = activity_models.Activity
-    stmt = select(model.id).where(
-        model.id.in_(activity_ids),
-        or_(model.file_id.is_(None), model.parent_activity_id.is_not(None)),
-    )
-    return set(db.scalars(stmt).all())
-
-
 def get_file_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UUID, uuid.UUID]:
     """Return the retained file row each of the given activities references.
 
@@ -1004,9 +980,7 @@ def get_referenced_file_ids(file_ids: Sequence[uuid.UUID], db: Session) -> set[u
     return {file_id for file_id in referenced if file_id is not None}
 
 
-def set_activity_file_id(
-    activity_id: uuid.UUID, file_id: uuid.UUID, db: Session, *, below_analysis_version: int | None = None
-) -> bool:
+def set_activity_file_id(activity_id: uuid.UUID, file_id: uuid.UUID, db: Session) -> bool:
     """Stage the retained file row an activity references.
 
     A derived value, so it is written with a Core ``UPDATE`` that leaves ``version`` alone, and only while the
@@ -1016,19 +990,13 @@ def set_activity_file_id(
         activity_id: Target activity ID.
         file_id: The retained file row.
         db: Database session.
-        below_analysis_version: When given, write only while the activity is below this analysis version, so the
-            adoption of a file stored before rows never attaches a file that a better source, which stamps the
-            current version and may keep no file, recomputed the activity away from.
 
     Returns:
-        ``True`` when the activity exists with no file row (and below ``below_analysis_version`` when given) and was
-        updated, ``False`` otherwise.
+        ``True`` when the activity exists with no file row and was updated, ``False`` otherwise.
     """
     stmt = sa_update(activity_models.Activity).where(
         activity_models.Activity.id == activity_id, activity_models.Activity.file_id.is_(None)
     )
-    if below_analysis_version is not None:
-        stmt = stmt.where(activity_models.Activity.analysis_version < below_analysis_version)
     matched = core_database.rowcount(db, stmt.values(file_id=file_id))
     db.flush()
     return matched == 1
@@ -1511,7 +1479,7 @@ def update_derived_values(
     The write holds only while the activity still references the file the analysis read and is still below
     ``analysis_version``, so a reprocess that read an old file never overwrites what a better source recomputed the
     activity from since: a recompute that keeps a file changes the reference, and one that keeps none (which leaves
-    the reference ``None``, as an activity with a legacy file has it) stamps the current version.
+    the reference ``None``) stamps the current version.
 
     Args:
         activity_id: Target activity ID.

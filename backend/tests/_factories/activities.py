@@ -31,7 +31,6 @@ import modules.activities.activity_streams.contracts as activity_streams_contrac
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 import modules.activities.activity_streams.models as activity_streams_models
-import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 import modules.activities.activity_workout_steps.crud as activity_workout_steps_crud
 import modules.activities.activity_workout_steps.schema as activity_workout_steps_schema
@@ -475,33 +474,6 @@ def make_samples(
             )
         db.flush()
     return row
-
-
-def make_stream(
-    db: Session,
-    activity: activity_schema.ActivityRead,
-    stream_type: int,
-    waypoints: Sequence[Mapping[str, object]],
-) -> activity_streams_schema.ActivityStreamsRead:
-    """Stage one old-format stream for an activity, as an activity stored before v0.22 has it (flushed, not committed).
-
-    Nothing writes this format any more, so the row is added to the table directly.
-
-    Args:
-        db: Database session.
-        activity: The parent activity.
-        stream_type: The stored stream type code.
-        waypoints: The stream's samples.
-
-    Returns:
-        The stream as stored.
-    """
-    row = activity_streams_models.ActivityStreams(
-        activity_id=activity.id, stream_type=stream_type, stream_waypoints=[dict(w) for w in waypoints]
-    )
-    db.add(row)
-    db.flush()
-    return activity_streams_schema.ActivityStreamsRead.model_validate(row)
 
 
 def make_stored_media(

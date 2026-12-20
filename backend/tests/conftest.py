@@ -11,7 +11,6 @@ from pwdlib.hashers.argon2 import Argon2Hasher
 from sqlalchemy.orm import Session, sessionmaker
 
 import core.database as core_database
-import migrations.activity_file_compression as migrations_activity_file_compression
 import modules.auth.access_tokens.service as auth_token_manager
 import modules.auth.credentials.integration_service as auth_password_hasher
 import modules.auth.credentials.password_hasher as credentials_password_hasher
@@ -121,20 +120,6 @@ def _publish_local_platform(tmp_path, request):
     if real_database:
         users_contributor_registry.clear()
     jasil_testing.reset_all()
-
-
-@pytest.fixture
-def compression_requests(monkeypatch: pytest.MonkeyPatch) -> list[None]:
-    """Record the file compression requests a reprocess walk makes when it ends, one entry each, instead of making them.
-
-    Without durable jobs a request runs a compression pass on the compression's own pool thread, outside the test's
-    session, so a test whose reprocess walk ends uses this.
-    """
-    requests: list[None] = []
-    monkeypatch.setattr(
-        migrations_activity_file_compression, "request_activity_file_compression", lambda: requests.append(None)
-    )
-    return requests
 
 
 @pytest.fixture(scope="session")

@@ -14,7 +14,7 @@ import modules.activities.activity_streams.crud as streams_crud
 import modules.activities.activity_streams.heatmap as heatmap
 import modules.activities.activity_streams.models as stream_models
 import modules.activities.activity_streams.serializers as streams_serializers
-from tests._factories.activities import make_activity, make_samples, make_stream
+from tests._factories.activities import make_activity, make_samples
 from tests._factories.users import make_user
 
 _HR = stream_constants.STREAM_TYPE_HR
@@ -24,39 +24,6 @@ _MAP = stream_constants.STREAM_TYPE_MAP
 @pytest.fixture
 def activity(db):
     return make_activity(db, make_user(db).id)
-
-
-class TestStoredBeforeTheSamples:
-    def test_a_stream_keeps_its_samples_in_order_with_their_json_types(self, db, activity):
-        waypoints = [{"time": "2025-03-10T08:00:01", "hr": 120, "x": None}, {"time": "2025-03-10T08:00:00", "hr": 0.5}]
-
-        stored = make_stream(db, activity, _HR, waypoints)
-
-        assert (stored.activity_id, stored.stream_type, stored.stream_waypoints) == (activity.id, _HR, waypoints)
-        assert streams_crud.get_activity_streams(activity.id, db)[0].stream_waypoints == waypoints
-
-
-class TestRead:
-    def test_an_activitys_streams_are_read_and_another_activitys_are_not(self, db, activity):
-        other = make_activity(db, make_user(db).id)
-        make_stream(db, activity, _HR, [{"hr": 1}])
-        make_stream(db, activity, _MAP, [{"lat": 1.0, "lon": 2.0}])
-        make_stream(db, other, _HR, [{"hr": 9}])
-
-        streams = streams_crud.get_activity_streams(activity.id, db)
-
-        assert sorted(s.stream_type for s in streams) == [_HR, _MAP]
-        assert all(s.activity_id == activity.id for s in streams)
-
-    def test_the_streams_of_an_activity_are_deleted_and_no_other_activitys(self, db, activity):
-        other = make_activity(db, make_user(db).id)
-        make_stream(db, activity, _HR, [{"hr": 1}])
-        make_stream(db, other, _HR, [{"hr": 2}])
-
-        streams_crud.delete_activity_streams(activity.id, db)
-
-        assert streams_crud.get_activity_streams(activity.id, db) == []
-        assert len(streams_crud.get_activity_streams(other.id, db)) == 1
 
 
 class TestSamples:

@@ -210,7 +210,7 @@ def test_an_activity_sent_back_to_the_reprocess_while_the_expiry_waits_keeps_its
     assert _activity(committed_sessions, activity_id).file_id == file_id
 
 
-def test_a_failing_step_does_not_skip_the_others_and_the_job_still_fails(monkeypatch):
+def test_a_failing_expiry_does_not_skip_the_sweep_and_the_job_still_fails(monkeypatch):
     calls = []
 
     def failing_expiry():
@@ -219,11 +219,8 @@ def test_a_failing_step_does_not_skip_the_others_and_the_job_still_fails(monkeyp
 
     monkeypatch.setattr(file_jobs, "expire_retained_files", failing_expiry)
     monkeypatch.setattr(file_jobs.activity_file_storage_service, "sweep", lambda _storage: calls.append("sweep") or 0)
-    monkeypatch.setattr(
-        file_jobs.core_blob_sweep, "sweep_unreferenced_blobs", lambda *_a, **_k: calls.append("legacy") or 0
-    )
 
     with pytest.raises(RuntimeError, match="deadlock"):
         file_jobs.sweep_orphaned_activity_files()
 
-    assert calls == ["expire", "sweep", "legacy"]
+    assert calls == ["expire", "sweep"]

@@ -44,16 +44,6 @@ class ActivityStreamsBase(BaseModel):
     strava_activity_stream_id: StrictInt | None = None
 
 
-class ActivityStreamsRead(ActivityStreamsBase):
-    """A stored stream, as the services handle it.
-
-    Attributes:
-        id: Unique stream identifier.
-    """
-
-    id: uuid.UUID
-
-
 class ZoneTime(BaseModel):
     """The time an activity spent in one zone.
 

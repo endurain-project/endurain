@@ -263,7 +263,7 @@ def _write_activity_files(ctx: users_profile_contracts.ProfileExportContext, act
         ctx.db.rollback()
         for activity_id in batch:
             ref = refs.get(file_ids[activity_id]) if activity_id in file_ids else None
-            stored = activity_file_storage_integration.read_file(activity_id, ref, ctx.storage)
+            stored = activity_file_storage_integration.read_file(ref, ctx.storage) if ref is not None else None
             if stored is None:
                 continue
             extension, data = stored

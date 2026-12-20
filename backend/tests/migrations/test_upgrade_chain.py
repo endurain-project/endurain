@@ -10,7 +10,8 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "b068c7658534"
+_DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
+_HEAD_REVISION = "94c6d99533e0"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -234,6 +235,10 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_activity_file_replaced_blobs_replaced_at"),
         # v0.23 adds the manual activity sources.
         ("add_index", "uq_activity_sources_manual"),
+        # v0.23 drops the old waypoint streams, the legacy idempotency key and the legacy provider id columns.
+        ("remove_index", "ix_activities_streams_activity_id"),
+        ("remove_index", "uq_activities_user_dedup_key"),
+        ("remove_index", "ix_activities_user_id_strava_activity_id"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
     # retention setting for them, no workout step name, no ingestion job claim token or deferral count and no list of
@@ -255,10 +260,13 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "server_settings", "activity_file_retention_days"),
         ("add_column", "activities", "garminconnect_gear_ids"),
     }
-    # The baseline still holds the import record that v0.22 drops, and the gear columns and the max heart rate that
-    # v0.23 drops.
+    # The baseline still holds the import record that v0.22 drops, and the gear columns, the max heart rate, the
+    # legacy idempotency key and the legacy provider id columns that v0.23 drops.
     assert removed == {
         ("remove_column", "activities", "import_info"),
+        ("remove_column", "activities", "dedup_key"),
+        ("remove_column", "activities", "strava_activity_id"),
+        ("remove_column", "activities", "garminconnect_activity_id"),
         ("remove_column", "users", "max_heart_rate"),
         ("remove_column", "activities", "gear_id"),
         ("remove_column", "activities", "garminconnect_gear_id"),
@@ -425,12 +433,31 @@ def test_the_v0_21_data_migration_retirement_is_irreversible(upgrade_db):
 
 
 def test_the_v0_22_data_migration_retirement_is_irreversible_and_drops_the_lost_strava_copies(upgrade_db):
-    alembic_chain.upgrade(upgrade_db, "head")
+    alembic_chain.upgrade(upgrade_db, _DATA_MIGRATIONS_RETIREMENT_REVISION)
     assert _scalar(upgrade_db, "SELECT to_regclass('migration_lost_strava_copies')") is None
 
     with pytest.raises(NotImplementedError, match="restore the database from the backup"):
         alembic_chain.downgrade(upgrade_db, "d4b8a1e7c935")
 
+    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _DATA_MIGRATIONS_RETIREMENT_REVISION
+
+
+def test_the_legacy_activity_storage_is_dropped_and_its_downgrade_adds_it_back_empty(upgrade_db):
+    legacy_columns = (
+        "SELECT count(*) FROM information_schema.columns WHERE table_name = 'activities' "
+        "AND column_name IN ('dedup_key', 'strava_activity_id', 'garminconnect_activity_id')"
+    )
+    alembic_chain.upgrade(upgrade_db, "head")
+    assert _scalar(upgrade_db, "SELECT to_regclass('activities_streams')") is None
+    assert _scalar(upgrade_db, legacy_columns) == 0
+
+    alembic_chain.downgrade(upgrade_db, _DATA_MIGRATIONS_RETIREMENT_REVISION)
+
+    assert _scalar(upgrade_db, "SELECT count(*) FROM activities_streams") == 0
+    assert _scalar(upgrade_db, legacy_columns) == 3
+    assert _scalar(upgrade_db, "SELECT to_regclass('uq_activities_user_dedup_key')") is not None
+    assert _scalar(upgrade_db, "SELECT to_regclass('ix_activities_user_id_strava_activity_id')") is not None
+    alembic_chain.upgrade(upgrade_db, "head")
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
 
 

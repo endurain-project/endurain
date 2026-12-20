@@ -10,7 +10,6 @@ import jasil.providers as platform_providers
 import core.database as core_database
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_ingestion.reprocess_service as activity_ingestion_reprocess_service
-import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.activities.computation as activities_computation
 
 ReprocessOutcome = activity_ingestion_reprocess_service.ReprocessOutcome
@@ -23,10 +22,9 @@ def reprocess_activity(
 ) -> ReprocessOutcome:
     """Recompute one activity from its retained file and write it over the stored values.
 
-    Opens its own short sessions, so none is held while the file is read, parsed or adopted, and commits one transaction
-    per step: the adoption of a file stored before file rows, then the activity (a multisport activity with its legs).
-    It publishes no event. An activity with no retained file, no session that starts where it does, or an unreadable
-    file keeps its values, though its file, when it has one, is adopted.
+    Opens its own short sessions, so none is held while the file is read or parsed, and commits the activity (a
+    multisport activity with its legs) in one transaction. It publishes no event. An activity with no retained file, no
+    session that starts where it does, or an unreadable file keeps its values.
 
     Args:
         activity_id: The activity to reprocess.
@@ -37,23 +35,6 @@ def reprocess_activity(
         What was done.
     """
     return activity_ingestion_reprocess_service.reprocess_activity(activity_id, storage, isolation)
-
-
-def convert_legacy_streams(activity_id: uuid.UUID) -> bool:
-    """Convert the old waypoint streams of an activity the reprocess did not rewrite to its samples, and delete them.
-
-    Commits its own transaction.
-
-    Args:
-        activity_id: The activity.
-
-    Returns:
-        ``True`` when the activity had old streams.
-    """
-    with core_database.SessionLocal() as db:
-        converted = activity_streams_integration.convert_legacy_streams(activity_id, db)
-        db.commit()
-    return converted
 
 
 def count_activities_to_reprocess() -> int:

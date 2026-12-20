@@ -613,19 +613,6 @@ def set_start_point(activity_id: uuid.UUID, latitude: float, longitude: float, d
     return activity_crud.set_start_point(activity_id, latitude, longitude, db)
 
 
-def lock_activity(activity_id: uuid.UUID, db: Session) -> bool:
-    """Lock an activity row until the transaction ends, so a recompute or reprocess of it waits.
-
-    Args:
-        activity_id: The activity.
-        db: Database session.
-
-    Returns:
-        ``True`` when the activity exists.
-    """
-    return activity_crud.lock_file_id(activity_id, db)[0]
-
-
 def lock_against_regrouping(activity_id: uuid.UUID, db: Session) -> None:
     """Keep an activity from becoming a multisport leg until the transaction ends.
 
@@ -1310,23 +1297,6 @@ def filter_existing_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session)
     return activity_crud.get_existing_activity_ids(activity_ids, db)
 
 
-def filter_unadopted_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
-    """Return which of the given activities may still keep a file of their own under their own id.
-
-    Used by the ``processed/`` sweep to keep the file of an activity the reprocess walk has not adopted: a top-level
-    activity's while it has no file row, and any leg's, as only the walk tells a leg's own recording from a copy of
-    its multisport activity's file.
-
-    Args:
-        activity_ids: The IDs to look up.
-        db: Database session.
-
-    Returns:
-        The subset of ``activity_ids`` that exist and are a leg or reference no file row.
-    """
-    return activity_crud.get_unadopted_activity_ids(activity_ids, db)
-
-
 def get_file_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UUID, uuid.UUID]:
     """Return the retained source file row each of the given activities references.
 
@@ -1353,9 +1323,7 @@ def filter_referenced_file_ids(file_ids: Sequence[uuid.UUID], db: Session) -> se
     return activity_crud.get_referenced_file_ids(file_ids, db)
 
 
-def set_file_id(
-    activity_id: uuid.UUID, file_id: uuid.UUID, db: Session, *, below_analysis_version: int | None = None
-) -> bool:
+def set_file_id(activity_id: uuid.UUID, file_id: uuid.UUID, db: Session) -> bool:
     """Stage the retained source file row an activity with no file row references.
 
     The caller commits.
@@ -1364,15 +1332,11 @@ def set_file_id(
         activity_id: ID of the activity.
         file_id: The retained file row.
         db: Database session.
-        below_analysis_version: When given, write only while the activity is below this analysis version: the
-            condition the reprocess's derived write holds to, which a better source that recomputed the activity
-            meanwhile no longer meets.
 
     Returns:
-        ``True`` when the activity exists with no file row (and below ``below_analysis_version`` when given) and was
-        updated, ``False`` otherwise.
+        ``True`` when the activity exists with no file row and was updated, ``False`` otherwise.
     """
-    return activity_crud.set_activity_file_id(activity_id, file_id, db, below_analysis_version=below_analysis_version)
+    return activity_crud.set_activity_file_id(activity_id, file_id, db)
 
 
 def detach_file(activity_ids: Collection[uuid.UUID], file_id: uuid.UUID, db: Session) -> None:

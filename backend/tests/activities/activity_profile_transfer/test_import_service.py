@@ -189,7 +189,6 @@ class TestRestoreProfile:
         assert samples is not None
         assert (samples.offsets_ms, samples.heart_rate) == ([0, 2000], [120.0, 130.0])
         assert (restored.counts["activity_streams"], restored.counts["activity_samples"]) == (1, 0)
-        assert streams_crud.get_activity_streams(activity.id, db) == []
 
     def test_the_files_and_media_are_stored_under_the_new_activity_ids(self, db: Session, storage) -> None:
         _, entries = _seed_source(db, storage)

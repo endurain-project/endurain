@@ -3,8 +3,8 @@
 Adds ``activity_file_replaced_blobs``, the keys of the old blobs a compressed copy replaced and the walk has not deleted
 yet. From v0.23.0 a retained activity file is stored gzip-compressed, under a key ending in ``.gz``; the upgrade
 registers the data migration that compresses the files stored before (id 24): pending when an activity exists,
-executed otherwise, such as on a new install. With an activity the walk runs even when no file is retained yet, as the
-reprocess may adopt files later, which the walk then compresses.
+executed otherwise, such as on a new install. With an activity the walk runs even when no file is retained: blobs stored
+before v0.22 that no row names may be left under ``processed/``, and the walk deletes them when it ends.
 
 The downgrade deletes the row and drops the table. It does not decompress the files already compressed: the code of
 the previous release cannot read a ``.gz`` blob, so a database downgraded after files were compressed has to be

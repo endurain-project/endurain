@@ -10,12 +10,12 @@ import pytest
 from sqlalchemy import select, text
 
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
-import modules.activities.activity_file_storage.contracts as activity_file_storage_contracts
 import modules.activities.activity_file_storage.crud as file_crud
 import modules.activities.activity_file_storage.files as activity_file_storage_files
 import modules.activities.activity_file_storage.migration_service as migration_service
 import modules.activities.activity_file_storage.models as file_models
 from core import database as core_database
+from tests._factories.ingestion import make_file_row
 from tests._factories.profile import FaultyStorage
 from tests._factories.users import make_user
 
@@ -36,20 +36,9 @@ def user(committed_sessions):
         return created
 
 
-def _make_ref(
-    user_id: uuid.UUID, key: str | None, *, data: bytes = _DATA, attached: bool = True
-) -> activity_file_storage_contracts.ActivityFileRef:
-    with core_database.SessionLocal() as db:
-        ref, _state, _created = file_crud.take_live_file(user_id, _sha(data), ".fit", len(data), db, storage_key=key)
-        if attached:
-            file_crud.mark_attached(ref.file_id, db)
-        db.commit()
-    return ref
-
-
 def _uncompressed(user_id: uuid.UUID, storage, *, data: bytes = _DATA, prefix: str = "files", attached=True):
     key = f"{prefix}/{uuid.uuid4()}.fit"
-    ref = _make_ref(user_id, key, data=data, attached=attached)
+    ref = make_file_row(user_id, data, storage_key=key, attached=attached)
     storage.save(AREA, key, data)
     return ref
 
@@ -92,7 +81,7 @@ class TestCompressFile:
         assert storage.get(AREA, old_key) == _DATA
 
     def test_a_missing_blob_returns_false_and_leaves_the_row(self, storage, committed_sessions, user):
-        ref = _make_ref(user.id, f"files/{uuid.uuid4()}.fit")
+        ref = make_file_row(user.id, _DATA, storage_key=f"files/{uuid.uuid4()}.fit")
 
         assert migration_service.compress_file(ref, storage, _NOW) is False
 
@@ -201,6 +190,19 @@ class TestDeleteReplacedBefore:
         assert migration_service.has_replaced_blobs() is True
 
 
+class TestDeleteProcessedLeftovers:
+    def test_deletes_the_processed_blobs_no_row_names_and_leaves_the_rest(self, storage, user):
+        named = _uncompressed(user.id, storage, prefix="processed")
+        storage.save(AREA, "processed/leftover.fit", b"x")
+        storage.save(AREA, "files/unrelated.fit", b"x")
+
+        assert migration_service.delete_processed_leftovers(storage) == 1
+
+        assert storage.get(AREA, "processed/leftover.fit") is None
+        assert storage.get(AREA, named.storage_key) is not None, "a file the walk could not compress keeps its blob"
+        assert storage.get(AREA, "files/unrelated.fit") == b"x"
+
+
 class TestListing:
     def _rows(self, user_id, storage):
         refs = [_uncompressed(user_id, storage, data=bytes([i]) * 10) for i in range(3)]
@@ -208,8 +210,8 @@ class TestListing:
 
     def test_lists_only_attached_rows_without_a_gz_key_in_id_order(self, storage, user):
         refs = self._rows(user.id, storage)
-        _make_ref(user.id, None, data=b"compressed")
-        _make_ref(user.id, f"files/{uuid.uuid4()}.fit", data=b"pending", attached=False)
+        make_file_row(user.id, b"compressed")
+        make_file_row(user.id, b"pending", storage_key=f"files/{uuid.uuid4()}.fit", attached=False)
 
         listed = migration_service.list_uncompressed_after(None, 10)
 

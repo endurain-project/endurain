@@ -2,12 +2,10 @@
 
 import jasil.runtime as platform_runtime
 
-import core.blob_sweep as core_blob_sweep
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.scheduler as core_scheduler
-import modules.activities.activity_file_storage.constants as activity_file_storage_constants
 import modules.activities.activity_file_storage.service as activity_file_storage_service
 import modules.activities.computation as activities_computation
 import modules.server_settings.integration_service as server_settings_integration
@@ -22,35 +20,19 @@ def sweep_orphaned_activity_files() -> None:
 
     The net for the cleanup subscriber. Files past the configured retention are first marked ``deleting``. The row
     sweep is a database query: it deletes the files of crashed uploads and, through the recent deletion tombstones,
-    of activities whose deletion event was lost, and finishes the deletions that failed. A second pass lists the
-    ``processed/`` prefix, the files stored before rows existed, and deletes those no row names and whose activity is
-    gone or is a top-level activity with a file row of its own; a leg's is kept (see ``live_processed_keys``).
-    Scheduler-invoked, with no request to carry the provider, so this entry point resolves it; the scheduler's lock
-    keeps it to one replica. A step that fails does not stop the others, and the failure is still raised.
+    of activities whose deletion event was lost, and finishes the deletions that failed. Scheduler-invoked, with no
+    request to carry the provider, so this entry point resolves it; the scheduler's lock keeps it to one replica. The
+    sweep runs when the expiry fails, and the failure is still raised.
     """
     storage = platform_runtime.get_active_platform().storage
-    removed_files = removed_legacy = 0
     try:
         expire_retained_files()
     finally:
-        # Each step runs when an earlier one raised; the error then reaches the scheduler once, chained to the
-        # later one, which logs the whole chain.
-        try:
-            removed_files = activity_file_storage_service.sweep(storage)
-        finally:
-            try:
-                removed_legacy = core_blob_sweep.sweep_unreferenced_blobs(
-                    storage,
-                    activity_file_storage_constants.ACTIVITY_FILE_STORAGE_AREA,
-                    activity_file_storage_service.live_processed_keys,
-                    prefix="processed/",
-                )
-            finally:
-                if removed_files or removed_legacy:
-                    logger.info(
-                        "Removed orphaned activity source files",
-                        extra=core_logger.context(removed=removed_files, removed_legacy=removed_legacy),
-                    )
+        # The sweep runs when the expiry raised; the error then reaches the scheduler once, chained to a sweep error,
+        # which logs the whole chain.
+        removed = activity_file_storage_service.sweep(storage)
+        if removed:
+            logger.info("Removed orphaned activity source files", extra=core_logger.context(removed=removed))
 
 
 def expire_retained_files() -> None:

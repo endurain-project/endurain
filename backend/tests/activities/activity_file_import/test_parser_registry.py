@@ -356,9 +356,6 @@ class TestStoringParsedFiles:
         assert {
             name for name in stream_constants.SAMPLE_CHANNELS if getattr(stored_samples, name) is not None
         } == _channels(parsed.activities[0])
-        assert not db.scalars(
-            select(streams_models.ActivityStreams).where(streams_models.ActivityStreams.activity_id == activity.id)
-        ).all()
         lap_count = len(
             db.scalars(
                 select(laps_models.ActivityLaps).where(laps_models.ActivityLaps.activity_id == activity.id)

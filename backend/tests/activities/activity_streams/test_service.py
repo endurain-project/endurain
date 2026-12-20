@@ -10,7 +10,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_streams.constants as stream_constants
 import modules.activities.activity_streams.schema as streams_schema
 import modules.activities.activity_streams.service as streams_service
-from tests._factories.activities import make_activity, make_samples, make_stream
+from tests._factories.activities import make_activity, make_samples
 from tests._factories.followers import make_follow
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.training import make_threshold, make_zone_set
@@ -166,7 +166,7 @@ class TestAuthenticated:
 
         assert str(refused.value) == str(missing.value)
 
-    def test_an_activity_without_samples_or_streams_has_an_empty_timeline_and_no_channels(self, db, owner):
+    def test_an_activity_without_samples_has_an_empty_timeline_and_no_channels(self, db, owner):
         activity = make_activity(db, owner.id)
 
         streams = streams_service.get_activity_streams(activity.id, owner.id, db)
@@ -617,71 +617,6 @@ class TestHiddenZones:
         assert streams.power_zones is not None
 
 
-class TestStoredBeforeTheSamples:
-    """An activity stored before v0.22 has only old waypoint streams until the reprocess converts it."""
-
-    @staticmethod
-    def _old_streams(db, activity):
-        for stream_type, key, values in (
-            (_TYPE.HEART_RATE, "hr", _HR),
-            (_TYPE.SPEED, "vel", [4.0, 2.0, 0.0, 5.0, 8.0, 4.0]),
-            (_TYPE.PACE, "pace", [0.25, 0.5, 0.2, 0.125, 0.25]),
-        ):
-            make_stream(
-                db,
-                activity,
-                stream_type.stored,
-                [{"time": f"2025-03-10T08:00:0{i}", key: value} for i, value in enumerate(values)],
-            )
-        make_stream(
-            db,
-            activity,
-            _TYPE.MAP.stored,
-            [{"time": f"2025-03-10T08:00:0{i}", "lat": 38.0 + i, "lon": -9.0 - i} for i in range(6)],
-        )
-
-    def test_the_old_streams_are_served_as_samples(self, db, owner):
-        activity = make_activity(db, owner.id)
-        self._old_streams(db, activity)
-
-        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
-
-        assert streams.offsets_ms == _OFFSETS
-        assert streams.heart_rate == _HR
-        assert streams.speed == [4.0, 2.0, 0.0, 5.0, 8.0, 4.0]
-        assert streams.pace == _PACE
-        assert streams.latitude == [38.0, 39.0, 40.0, 41.0, 42.0, 43.0]
-        assert streams.heart_rate_zones is not None
-
-    def test_the_masking_applies_to_the_converted_streams(self, db, owner, follower):
-        activity = make_activity(db, owner.id, visibility=_VISIBILITY.FOLLOWERS, hide_map=True, hide_hr=True)
-        self._old_streams(db, activity)
-
-        streams = streams_service.get_activity_streams(activity.id, follower.id, db)
-
-        assert (streams.latitude, streams.longitude, streams.heart_rate) == (None, None, None)
-        assert streams.speed is not None
-        assert streams.heart_rate_zones is None
-
-    def test_the_samples_win_over_the_old_streams(self, db, owner):
-        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
-        make_stream(db, activity, _TYPE.POWER.stored, [{"time": "2025-03-10T08:00:00", "power": 999}])
-
-        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
-
-        assert streams.power == _CHANNELS["power"][0]
-
-    def test_nothing_is_persisted_by_serving_them(self, db, owner):
-        import modules.activities.activity_streams.crud as streams_crud
-
-        activity = make_activity(db, owner.id)
-        self._old_streams(db, activity)
-
-        streams_service.get_activity_streams(activity.id, owner.id, db)
-
-        assert streams_crud.get_activity_samples(activity.id, db) is None
-
-
 class TestPublic:
     @pytest.fixture(autouse=True)
     def _links_on(self, db):
@@ -728,16 +663,6 @@ class TestPublic:
 
         assert streams.heart_rate_zones is not None
         assert streams.heart_rate_zones.zones[0] == _ZONE_1.model_copy(update={"high": None})
-
-    def test_a_legacy_activity_with_a_hidden_start_time_serves_its_converted_streams_and_no_start(self, db, owner):
-        activity = make_activity(db, owner.id, visibility=_VISIBILITY.PUBLIC, hide_start_time=True)
-        TestStoredBeforeTheSamples._old_streams(db, activity)
-
-        streams = streams_service.get_public_activity_streams(activity.id, db)
-
-        assert streams.offsets_ms == _OFFSETS
-        assert streams.heart_rate == _HR
-        assert "start_time" not in streams.model_dump()
 
     def test_a_public_reader_is_never_the_owner_whoever_the_activity_belongs_to(self, db, owner):
         activity = _shared(db, owner, _VISIBILITY.PUBLIC, hide_hr=True)

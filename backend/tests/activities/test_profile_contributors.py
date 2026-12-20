@@ -159,7 +159,6 @@ def test_legacy_profile_contributor_restores_old_stream_records_as_samples_from_
     ((samples),) = _stored_samples(db, activity.id)
     assert samples.offsets_ms == [0, 1000, 2000]
     assert (samples.heart_rate, samples.speed) == ([140.0, None, 150.0], [None, 3.0, None])
-    assert activity_streams_crud.get_activity_streams(activity.id, db) == []
 
 
 def test_the_legacy_contributor_only_restores_and_the_samples_one_exports() -> None:

@@ -668,13 +668,9 @@ def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessio
         assert strava_crud.require_strava_integration(user_id, db).sync_gear is True
         garmin = garmin_crud.get_garmin_link(user_id, db)
         assert garmin is not None and garmin.sync_gear is True
-        # The streams of the old archive are stored as samples, and no old stream row is written.
+        # The streams of the old archive are stored as samples.
         owned = "FROM {table} t JOIN activities a ON a.id = t.activity_id WHERE a.user_id = :u"
         assert (
             db.execute(text("SELECT count(*) " + owned.format(table="activity_samples")), {"u": user_id}).scalar_one()
             == 3
-        )
-        assert (
-            db.execute(text("SELECT count(*) " + owned.format(table="activities_streams")), {"u": user_id}).scalar_one()
-            == 0
         )

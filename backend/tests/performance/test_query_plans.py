@@ -27,7 +27,6 @@ _ROWS = 250
 _LARGE_TABLES = frozenset(
     {
         "activities",
-        "activities_streams",
         "activity_laps",
         "activity_sets",
         "activity_workout_steps",

@@ -11,48 +11,8 @@ import modules.activities.activity_streams.constants as activity_streams_constan
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.models as activity_streams_models
 import modules.activities.activity_streams.peaks as activity_streams_peaks
-import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_streams.serializers as activity_streams_serializers
 import modules.activities.activity_streams.track_overview as activity_streams_track_overview
-
-
-def get_activity_streams(
-    activity_id: uuid.UUID,
-    db: Session,
-) -> list[activity_streams_schema.ActivityStreamsRead]:
-    """Get every stream belonging to an activity.
-
-    Performs no access check and no per-type masking: both are decided by
-    :mod:`modules.activities.activity_streams.service`.
-
-    Args:
-        activity_id: The activity identifier.
-        db: Database session.
-
-    Returns:
-        The activity's streams, empty when it has none.
-    """
-    stmt = select(activity_streams_models.ActivityStreams).where(
-        activity_streams_models.ActivityStreams.activity_id == activity_id,
-    )
-    activity_streams: list[activity_streams_models.ActivityStreams] = list(db.scalars(stmt).all())
-
-    return activity_streams_serializers.to_read_schemas(activity_streams)
-
-
-def delete_activity_streams(activity_id: uuid.UUID, db: Session) -> None:
-    """Stage the removal of every stream an activity stored before the columnar samples (flushed, not committed).
-
-    Args:
-        activity_id: The parent activity ID.
-        db: Database session.
-    """
-    db.execute(
-        delete(activity_streams_models.ActivityStreams).where(
-            activity_streams_models.ActivityStreams.activity_id == activity_id
-        )
-    )
-    db.flush()
 
 
 def create_activity_samples(
