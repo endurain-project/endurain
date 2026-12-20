@@ -47,12 +47,12 @@ def redispatch_deferred_refreshes() -> None:
 
 
 def fail_orphaned_local_refreshes() -> None:
-    """Fail the refreshes a restart cost the in-process pool, before the startup fan-out queues new ones."""
+    """Fail the default-window refreshes a restart cost the in-process pool, before the fan-out queues new ones."""
     activity_ingestion_service.fail_orphaned_local_refreshes()
 
 
 def resume_orphaned_local_jobs() -> None:
-    """Submit again the uploads and bulk imports a restart cost the in-process pool.
+    """Submit again the uploads, bulk imports and date-range refreshes a restart cost the in-process pool.
 
     Startup-invoked, with no request to carry the providers, so this entry point resolves them. The
     service only submits to the pool, so startup does not wait for the jobs.

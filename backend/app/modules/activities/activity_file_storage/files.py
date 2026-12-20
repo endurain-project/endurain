@@ -1,11 +1,14 @@
 """Storage addressing and removal for retained activity source files.
 
 Package-private: the key layout is shared by the service and the cleanup subscriber, neither of which may import
-the other's private names. A file with a row is stored under ``files/{file_id}{ext}`` and the row holds the key.
-A file stored before rows existed has no row: its key is derived from the activity id plus one of the known source
-extensions, and is probed and deleted through the legacy functions below until those files are adopted.
+the other's private names. A file with a row is stored under ``files/{file_id}{ext}.gz``, gzip-compressed, and the
+row holds the key. A row may still name an older uncompressed key (``files/{file_id}{ext}``, or a ``processed/`` key
+an adoption gave it): the key's ``.gz`` suffix says whether the blob is compressed. A file stored before rows
+existed has no row: its key is derived from the activity id plus one of the known source extensions, and is probed
+and deleted through the legacy functions below until those files are adopted.
 """
 
+import gzip
 import uuid
 from collections.abc import Collection
 
@@ -16,6 +19,12 @@ import modules.activities.activity_file_storage.constants as activity_file_stora
 # The ``processed`` hierarchy belongs in the key because JASIL storage areas are
 # single namespace components.
 _PROCESSED_KEY_PREFIX = "processed"
+
+#: The suffix of a storage key whose blob is gzip-compressed.
+COMPRESSED_SUFFIX = ".gz"
+
+# The gzip level of a stored blob: source files are text or sparse binary, and level 6 trades size against time.
+_COMPRESSION_LEVEL = 6
 
 # The activity source-file extensions we retain. A ``.gz`` upload is decompressed before storage, so only the inner
 # formats are ever stored.
@@ -42,9 +51,56 @@ def file_key(file_id: uuid.UUID, extension: str) -> str:
         extension: The source-file extension, with or without a leading dot.
 
     Returns:
-        The storage key, e.g. ``"files/{file_id}.fit"``.
+        The storage key, e.g. ``"files/{file_id}.fit.gz"``.
     """
-    return f"{activity_file_storage_constants.FILE_KEY_PREFIX}/{file_id}{normalize_extension(extension)}"
+    return (
+        f"{activity_file_storage_constants.FILE_KEY_PREFIX}/{file_id}{normalize_extension(extension)}"
+        f"{COMPRESSED_SUFFIX}"
+    )
+
+
+def is_compressed_key(key: str) -> bool:
+    """Return whether the blob stored under a key is gzip-compressed.
+
+    Args:
+        key: A storage key in the activity-files area.
+
+    Returns:
+        ``True`` when the key ends in :data:`COMPRESSED_SUFFIX`.
+    """
+    return key.endswith(COMPRESSED_SUFFIX)
+
+
+def encode_blob(key: str, data: bytes) -> bytes:
+    """Return the bytes to store under a key: gzip-compressed for a compressed key, unchanged otherwise.
+
+    The gzip header carries no timestamp, so the same bytes always compress to the same blob.
+
+    Args:
+        key: The storage key the blob is written to.
+        data: The file's uncompressed bytes.
+
+    Returns:
+        The blob to store.
+    """
+    if is_compressed_key(key):
+        return gzip.compress(data, compresslevel=_COMPRESSION_LEVEL, mtime=0)
+    return data
+
+
+def decode_blob(key: str, data: bytes) -> bytes:
+    """Return a stored blob's file bytes: decompressed for a compressed key, unchanged otherwise.
+
+    Args:
+        key: The storage key the blob was read from.
+        data: The stored blob.
+
+    Returns:
+        The file's uncompressed bytes.
+    """
+    if is_compressed_key(key):
+        return gzip.decompress(data)
+    return data
 
 
 def legacy_file_key(activity_id: uuid.UUID, extension: str) -> str:

@@ -28,6 +28,7 @@ def run_window[ItemT, ResultT](
     provider: str,
     user_id: uuid.UUID,
     describe: Callable[[ItemT], dict[str, object]],
+    touch: Callable[[], None],
     propagate: tuple[type[BaseException], ...] = (),
 ) -> list[ResultT]:
     """Process each activity of a window and raise the first failure once the window is done.
@@ -38,13 +39,15 @@ def run_window[ItemT, ResultT](
         provider: The provider's name, for the log.
         user_id: The user whose window it is, for the log.
         describe: Names an activity for the log, such as its provider id.
+        touch: Called after each activity, whatever its outcome, outside the per-activity error handling, so a
+            window that runs long keeps its job alive and an error it raises ends the window.
         propagate: Failures that end the window at once and are raised as they are.
 
     Returns:
         What ``process`` returned for each activity it handled.
 
     Raises:
-        BaseException: Whatever ``propagate`` names, as soon as it is raised.
+        BaseException: Whatever ``propagate`` names, as soon as it is raised, and whatever ``touch`` raises.
         Exception: The first failure of an activity, after the rest of the window was processed.
     """
     results: list[ResultT] = []
@@ -65,6 +68,7 @@ def run_window[ItemT, ResultT](
                 exc_info=err,
                 extra=core_logger.context(describe(item), provider=provider, user_id=user_id),
             )
+        touch()
     if first_failure is not None:
         logger.warning(
             "Some activities of the window were not processed",

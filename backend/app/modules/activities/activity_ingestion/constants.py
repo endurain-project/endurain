@@ -159,6 +159,7 @@ class IngestionJobErrorCode(StrEnum):
     NO_ACTIVITIES_FOUND = "no_activities_found"
     PROCESSING_FAILED = "processing_failed"
     PROVIDER_UNAVAILABLE = "provider_unavailable"
+    TOO_MANY_REQUESTS = "too_many_requests"
 
 
 class RestoreOutcome(StrEnum):

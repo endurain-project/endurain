@@ -19,6 +19,7 @@ import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.mail as core_mail
 import core.scheduler as core_scheduler
+import migrations.activity_file_compression as migrations_activity_file_compression
 import migrations.activity_heatmap_tracks as migrations_activity_heatmap_tracks
 import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_peaks as migrations_activity_peaks
@@ -363,12 +364,12 @@ MODULES: tuple[RuntimeModule, ...] = (
         startup_tasks=(
             StartupTask(
                 "fail_orphaned_local_refreshes",
-                "Failing provider refreshes lost with the previous process",
+                "Failing default-window provider refreshes lost with the previous process",
                 activity_ingestion_scheduled_jobs.fail_orphaned_local_refreshes,
             ),
             StartupTask(
                 "resume_orphaned_local_jobs",
-                "Resuming uploads and bulk imports lost with the previous process",
+                "Resuming uploads, bulk imports and date-range activity syncs lost with the previous process",
                 activity_ingestion_scheduled_jobs.resume_orphaned_local_jobs,
             ),
             StartupTask(
@@ -614,6 +615,20 @@ MODULES: tuple[RuntimeModule, ...] = (
         shutdown=migrations_activity_merge.shutdown_pool,
     ),
     RuntimeModule(
+        name="migrations_activity_file_compression",
+        register_durable=migrations_activity_file_compression.register_durable_handlers,
+        nets=migrations_activity_file_compression.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_file_compression.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_file_compression",
+                "Requesting the compression of the activity files stored before v0.23",
+                migrations_activity_file_compression.request_activity_file_compression,
+            ),
+        ),
+        shutdown=migrations_activity_file_compression.shutdown_pool,
+    ),
+    RuntimeModule(
         name="migrations_activity_heatmap_tracks",
         register_durable=migrations_activity_heatmap_tracks.register_durable_handlers,
         nets=migrations_activity_heatmap_tracks.DURABLE_SUBSCRIBER_NETS,
@@ -811,7 +826,7 @@ def configure_user_contributors() -> None:
         users_contributors.ProfileReaders(
             follow_counts=followers_integration.get_profile_follow_counts,
             strava_status=strava_integration.get_profile_status,
-            is_garminconnect_linked=garmin_integration.is_linked,
+            garmin_status=garmin_integration.get_profile_status,
         )
     )
     # Sections run in this order on import, so a section follows the ones whose ids it reads.

@@ -14,7 +14,7 @@ import modules.activities.activity_file_storage.constants as file_storage_consta
 import modules.activities.activity_file_storage.integration_service as file_storage
 import modules.activities.activity_file_storage.service as file_storage_service
 from tests._factories.activities import make_activity_at
-from tests._factories.ingestion import file_rows, retain_file
+from tests._factories.ingestion import file_rows, retain_file, stored_bytes
 from tests._factories.users import make_user
 from tests._helpers.concurrency import Worker, wait_until_a_session_waits_for_a_lock
 
@@ -47,7 +47,7 @@ def test_a_cleanup_waits_for_an_upload_attaching_to_the_file_and_then_keeps_it(c
         worker.join()
 
     assert worker.error is None
-    assert storage.get(_AREA, f"files/{file_id}.fit") == b"shared"
+    assert stored_bytes(storage, f"files/{file_id}.fit.gz") == b"shared"
     assert [(row.id, row.state) for row in file_rows(committed_sessions)] == [(file_id, _State.ATTACHED)]
 
 
@@ -61,12 +61,12 @@ def test_an_upload_meeting_a_file_the_cleanup_removed_is_refused_and_stages_a_ne
 
     file_storage_service.release_unreferenced(file_id, storage)
 
-    assert storage.get(_AREA, f"files/{file_id}.fit") is None
+    assert stored_bytes(storage, f"files/{file_id}.fit.gz") is None
     with committed_sessions() as db, pytest.raises(core_exceptions.StagedFileReleasedError):
         file_storage.mark_attached(file_id, db)
     staged = file_storage.stage_file(user.id, hashlib.sha256(b"shared").hexdigest(), ".fit", b"shared", storage)
     assert staged.created is True
-    assert storage.get(_AREA, staged.ref.storage_key) == b"shared"
+    assert stored_bytes(storage, staged.ref.storage_key) == b"shared"
 
 
 class _SavesAfter:
@@ -105,7 +105,7 @@ def test_a_release_leaves_the_row_another_upload_of_the_same_bytes_took_and_is_s
 
     assert second.created is False
     assert second.ref.file_id == first.ref.file_id
-    assert storage.get(_AREA, second.ref.storage_key) == b"same"
+    assert stored_bytes(storage, second.ref.storage_key) == b"same"
     assert [(row.id, row.state) for row in file_rows(committed_sessions)] == [(first.ref.file_id, _State.PENDING)]
 
 
@@ -117,5 +117,5 @@ def test_a_release_removes_the_row_nobody_else_took(committed_sessions, storage)
 
     file_storage.release_unattached(staged.ref.file_id, storage)
 
-    assert storage.get(_AREA, staged.ref.storage_key) is None
+    assert stored_bytes(storage, staged.ref.storage_key) is None
     assert file_rows(committed_sessions) == []

@@ -4,8 +4,10 @@ import type { DateRange } from '@/features/integrations/types'
 
 import * as realtime from '@/composables/useRealtime'
 import { apiFetch } from '@/services/http'
+import { toStepUpWire } from '@/features/security/services/security'
 import {
   linkGarmin,
+  linkGarminApiKey,
   retrieveGarminActivities,
   retrieveGarminGear,
   retrieveGarminHealth,
@@ -20,8 +22,7 @@ import {
   beginStravaState,
   unlinkStrava,
 } from '@/features/integrations/services/strava'
-import { daysAgoRange, rangeDayCount } from '@/features/integrations/utils/dateRange'
-import { todayIsoDate } from '@/utils/datetime'
+import { daysAgoRange } from '@/features/integrations/utils/dateRange'
 
 vi.mock('@/services/http', () => ({
   apiFetch: vi.fn<typeof apiFetch>(),
@@ -45,24 +46,21 @@ const stepUp = { currentPassword: 'pw', mfaCode: null }
 const range: DateRange = { startDate: '2026-01-01', endDate: '2026-01-07' }
 
 describe('daysAgoRange', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 2, 10, 12, 0, 0))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('spans exactly the requested number of days, today included', () => {
-    const result = daysAgoRange(7)
-    expect(result.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect(result.endDate).toBe(todayIsoDate())
-    expect(rangeDayCount(result)).toBe(7)
+    expect(daysAgoRange(7)).toEqual({ startDate: '2026-03-04', endDate: '2026-03-10' })
   })
 
   it('is today alone for a one-day window', () => {
-    const result = daysAgoRange(1)
-    expect(result.startDate).toBe(result.endDate)
-  })
-})
-
-describe('rangeDayCount', () => {
-  it('counts both ends of the range', () => {
-    expect(rangeDayCount({ startDate: '2026-01-01', endDate: '2026-01-01' })).toBe(1)
-    expect(rangeDayCount({ startDate: '2026-01-01', endDate: '2026-01-31' })).toBe(31)
-    expect(rangeDayCount({ startDate: '2026-03-01', endDate: '2026-03-31' })).toBe(31)
+    expect(daysAgoRange(1)).toEqual({ startDate: '2026-03-10', endDate: '2026-03-10' })
   })
 })
 
@@ -197,7 +195,7 @@ describe('strava service', () => {
 
       const done = unlinkStrava(stepUp)
       await vi.advanceTimersByTimeAsync(2_000)
-      await done
+      expect(await done).toBeNull()
 
       expect(apiFetch).toHaveBeenNthCalledWith(1, '/strava/unlink', {
         method: 'POST',
@@ -207,6 +205,22 @@ describe('strava service', () => {
         signal: undefined,
       })
       expect(apiFetch).toHaveBeenCalledTimes(3)
+    })
+
+    it("resolves with when it continues once the unlink waits for Strava's rate limit", async () => {
+      vi.useFakeTimers()
+      vi.mocked(apiFetch)
+        .mockResolvedValueOnce(stravaJob('strava_unlink', 'queued'))
+        .mockResolvedValueOnce({
+          ...stravaJob('strava_unlink', 'queued'),
+          retry_after: '2026-12-19T12:00:00Z',
+        })
+
+      const done = unlinkStrava(stepUp)
+      await vi.advanceTimersByTimeAsync(1_000)
+
+      await expect(done).resolves.toBe('2026-12-19T12:00:00Z')
+      expect(apiFetch).toHaveBeenCalledTimes(2)
     })
 
     it("follows the unlink job's hints once the 202 gives its id", async () => {
@@ -263,20 +277,38 @@ describe('garmin service', () => {
     }
     vi.mocked(apiFetch).mockResolvedValue(queued)
 
-    const status = await linkGarmin({ username: 'rider', password: 'pw', isCn: false })
+    const status = await linkGarmin({ username: 'rider', password: 'pw', isCn: false, stepUp })
 
     expect(apiFetch).toHaveBeenCalledWith('/garmin/link', {
       method: 'POST',
-      body: JSON.stringify({ username: 'rider', password: 'pw', is_cn: false }),
+      body: JSON.stringify({
+        username: 'rider',
+        password: 'pw',
+        is_cn: false,
+        step_up: toStepUpWire(stepUp),
+      }),
     })
     expect(status).toEqual(queued)
   })
 
   it('linkGarmin forwards the China-region flag', async () => {
-    await linkGarmin({ username: 'rider', password: 'pw', isCn: true })
+    await linkGarmin({ username: 'rider', password: 'pw', isCn: true, stepUp })
     expect(apiFetch).toHaveBeenCalledWith('/garmin/link', {
       method: 'POST',
-      body: JSON.stringify({ username: 'rider', password: 'pw', is_cn: true }),
+      body: JSON.stringify({
+        username: 'rider',
+        password: 'pw',
+        is_cn: true,
+        step_up: toStepUpWire(stepUp),
+      }),
+    })
+  })
+
+  it('linkGarminApiKey POSTs the key with the step-up', async () => {
+    await linkGarminApiKey({ apiKey: 'key-1', isCn: false, stepUp })
+    expect(apiFetch).toHaveBeenCalledWith('/garmin/link/api-key', {
+      method: 'POST',
+      body: JSON.stringify({ api_key: 'key-1', is_cn: false, step_up: toStepUpWire(stepUp) }),
     })
   })
 

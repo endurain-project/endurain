@@ -13,7 +13,7 @@ activity was created) to every activity left without a source, drops the index a
 comments.
 
 Revision ID: d4b8a1e7c935
-Revises: 277505822c77
+Revises: 4b9e2c7a1d35
 Create Date: 2026-12-18 00:00:00.000000
 
 """
@@ -25,7 +25,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "d4b8a1e7c935"
-down_revision: str | None = "277505822c77"
+down_revision: str | None = "4b9e2c7a1d35"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

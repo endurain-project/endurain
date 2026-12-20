@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from tests._helpers import alembic_chain
 
-_PREVIOUS_HEAD = "277505822c77"
+_PREVIOUS_HEAD = "4b9e2c7a1d35"
 _REVISION = "d4b8a1e7c935"
 
 

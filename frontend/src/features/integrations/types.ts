@@ -1,4 +1,5 @@
 import type { Schemas } from '@/types'
+import type { StepUpInput } from '@/features/security/types'
 
 /** Strava client-credentials body (snake_case wire shape). */
 export type StravaClientDto = Schemas['StravaClientCredentials']
@@ -12,6 +13,9 @@ export type StravaSyncStatus = Schemas['StravaSyncStatus']
 
 /** Garmin Connect login body. */
 export type GarminLoginDto = Schemas['GarminLogin']
+
+/** Garmin Connect personal API key link body. */
+export type GarminApiKeyLinkDto = Schemas['GarminApiKeyLink']
 
 /** Garmin Connect MFA-code body. */
 export type GarminMfaDto = Schemas['MFARequest']
@@ -37,6 +41,17 @@ export interface GarminLoginInput {
   password: string
   /** Whether to authenticate against Garmin's China region (connect.garmin.cn). */
   isCn: boolean
+  /** The step-up that authorises the link. */
+  stepUp: StepUpInput
+}
+
+/** The Garmin Connect personal API key the link dialog collects. */
+export interface GarminApiKeyLinkInput {
+  apiKey: string
+  /** Whether the key belongs to a Garmin China account (connect.garmin.cn). */
+  isCn: boolean
+  /** The step-up that authorises the link. */
+  stepUp: StepUpInput
 }
 
 /** An inclusive start/end date window, each formatted `YYYY-MM-DD`. */

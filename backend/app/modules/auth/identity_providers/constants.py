@@ -86,6 +86,7 @@ class StepUpAction(StrEnum):
         STRAVA_UNLINK: Disconnect Strava and delete what was imported from it.
         STRAVA_CLIENT_SET: Replace the Strava API client id and secret.
         GARMIN_UNLINK: Disconnect Garmin Connect.
+        GARMIN_LINK: Link Garmin Connect with a username and password or a personal API key.
     """
 
     API_KEY_CREATE = "api_key_create"
@@ -120,6 +121,7 @@ class StepUpAction(StrEnum):
     STRAVA_UNLINK = "strava_unlink"
     STRAVA_CLIENT_SET = "strava_client_set"
     GARMIN_UNLINK = "garmin_unlink"
+    GARMIN_LINK = "garmin_link"
 
 
 #: Scopes requested from a provider that configures none.

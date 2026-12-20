@@ -1068,7 +1068,7 @@
       "days": "Dienų skaičius",
       "startDate": "Pradžios data",
       "endDate": "Pabaigos data",
-      "rangeTooLong": "Pasirinkite ne ilgesnį nei {count} dienos laikotarpį. | Pasirinkite ne ilgesnį nei {count} dienų laikotarpį. | Pasirinkite ne ilgesnį nei {count} dienų laikotarpį."
+      "startBeforeFloor": "Pasirinkite pradžios datą nuo {date} arba vėlesnę."
     },
     "strava": {
       "title": "Strava",
@@ -1084,6 +1084,7 @@
       "scopeError": "Strava negavo visų Endurain reikalingų leidimų. Prisijunkite iš naujo ir palikite visus leidimus pažymėtus.",
       "completing": "Baigiamas Strava prijungimas…",
       "linkSuccess": "Strava prijungta",
+      "linkBusy": "Strava vis dar jungiasi arba atsijungia. Prisijunkite iš naujo, kai tai baigsis.",
       "retrieveActivitiesTitle": "Gauti Strava veiklas",
       "retrievingActivities": "Jūsų Strava veiklos gaunamos fone…",
       "retrieveActivitiesError": "Nepavyko pradėti gauti Strava veiklų. Bandykite dar kartą.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain nustos importuoti iš Strava ir ištrins iš Strava sinchronizuotas veiklas ir įrangą. Veiklos iš kitų šaltinių, įskaitant įkeltus Strava eksporto failus, bus išsaugotos.",
       "unlinkSuccess": "Strava atjungta",
       "unlinkError": "Nepavyko atjungti Strava. Bandykite dar kartą.",
+      "unlinkRateLimited": "Strava šiuo metu riboja užklausas. Atjungimas bus tęsiamas automatiškai {time}.",
+      "unlinkAlreadyRunning": "Strava jau atjungiama ir tai baigsis automatiškai.",
       "revokedNotice": "Prieiga prie Strava baigėsi {revokedAt}. Su Strava sinchronizuotos veiklos ir įranga bus ištrintos {deletionAt}, jei neprisijungsite iš naujo."
     },
     "garmin": {
@@ -1111,6 +1114,22 @@
       "invalidCredentials": "Jūsų Garmin Connect naudotojo vardas arba slaptažodis neteisingas.",
       "linkError": "Nepavyko prisijungti prie Garmin Connect. Bandykite dar kartą.",
       "mfaError": "Nepavyko pateikti kodo. Bandykite dar kartą.",
+      "methodApiKey": "Asmeninis API raktas (rekomenduojama)",
+      "methodPassword": "Naudotojo vardas ir slaptažodis",
+      "apiKey": "Asmeninis API raktas",
+      "apiKeyStepOpen": "Atidarykite „Garmin Connect“ puslapį Personal API Token",
+      "apiKeyStepOpenCn": "Atidarykite tą patį puslapį Personal API Token adresu connect.garmin.cn",
+      "apiKeyStepCreate": "Sukurkite raktą, sutikite su sąlygomis ir pasirinkite, kiek laiko jis galios.",
+      "apiKeyStepCopy": "Nukopijuokite raktą („Garmin“ jį parodo tik vieną kartą) ir įklijuokite žemiau.",
+      "apiKeyNoteStored": "Jūsų raktas saugomas užšifruotas.",
+      "apiKeyNoteExpiry": "Kai raktas baigs galioti, „Endurain“ atjungs „Garmin Connect“ ir jus informuos. Prijunkite iš naujo su nauju raktu.",
+      "apiKeyNoteGear": "Įrangos sinchronizavimas su asmeniniu API raktu neprieinamas.",
+      "invalidApiKey": "„Garmin Connect“ atmetė šį asmeninį API raktą. Patikrinkite, ar nukopijavote jį visą ir ar jis nebaigė galioti.",
+      "apiKeyInvalidCharacters": "Raktą gali sudaryti tik matomi ASCII simboliai be tarpų. Patikrinkite, ar jį nukopijavote teisingai.",
+      "tooManyRequests": "„Garmin Connect“ šiuo metu ribojamos užklausos. Pabandykite dar kartą po kelių minučių.",
+      "linkedWithApiKey": "Prijungta asmeniniu API raktu",
+      "linkedWithPassword": "Prijungta naudotojo vardu ir slaptažodžiu",
+      "gearUnavailableWithKey": "Įranga su asmeniniu API raktu neprieinama.",
       "retrieveActivitiesTitle": "Gauti Garmin Connect veiklas",
       "retrievingActivities": "Jūsų Garmin Connect veiklos gaunamos fone…",
       "retrieveActivitiesError": "Nepavyko pradėti gauti Garmin Connect veiklų. Bandykite dar kartą.",
@@ -1127,7 +1146,11 @@
     },
     "retrieveFinished": "Jūsų duomenų gavimas iš {provider} baigtas.",
     "retrieveFailed": "Nepavyko gauti jūsų duomenų iš {provider}. Bandykite dar kartą.",
-    "retrieveAlreadyRunning": "Duomenų gavimas iš {provider} jau vyksta. Pranešime, kai jis baigsis."
+    "retrieveAlreadyRunning": "Duomenų gavimas iš {provider} jau vyksta. Pranešime, kai jis baigsis.",
+    "retrieveRateLimited": "{provider} šiuo metu riboja užklausas. Duomenų gavimas bus tęsiamas automatiškai {time}.",
+    "rangeSyncActivities": "Gaunamos veiklos nuo {start} iki {end}…",
+    "rangeSyncHealth": "Gaunami sveikatos duomenys nuo {start} iki {end}…",
+    "rangeSyncRateLimited": "Laukiama {provider} užklausų limito; tęsiama {time}"
   },
   "import": {
     "title": "Importavimas",

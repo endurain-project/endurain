@@ -184,6 +184,7 @@ const profile: ProfileDetails = {
   stravaRevokedAt: null,
   stravaDataDeletionAt: null,
   garminLinked: false,
+  garminLinkMethod: null,
   privacy: {} as ProfileDetails['privacy'],
 }
 

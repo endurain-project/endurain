@@ -16,7 +16,7 @@ import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
 import modules.activities.computation as activities_computation
-from tests._factories.ingestion import fit_file, retained_file
+from tests._factories.ingestion import fit_file, retained_file, stored_bytes
 from tests._factories.reprocess import RUN, TRIATHLON, degrade, import_fixture, import_legacy_legs, start_ordered
 from tests._factories.users import make_user
 
@@ -220,7 +220,7 @@ class TestAFileRowWhoseBlobIsGone:
 
         assert outcome is _Outcome.RESTORED
         assert [file.id for file in _file_rows(db)] == [row.id]
-        assert storage.get(_AREA, row.storage_key) == RUN.read_bytes()
+        assert stored_bytes(storage, row.storage_key) == RUN.read_bytes()
         assert _row(db, activity_id).updated_at == updated_at
 
     def test_other_bytes_replace_the_row_and_recompute_the_activity(self, db, owner, storage, tmp_path):

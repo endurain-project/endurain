@@ -8,6 +8,8 @@ import {
   isTerminalJobState,
   JobTimeoutError,
   listJobs,
+  listOpenJobs,
+  rateLimitedUntil,
   seedJob,
   type Job,
 } from '@/services/jobStatus'
@@ -51,6 +53,19 @@ describe('isTerminalJobState', () => {
   })
 })
 
+describe('rateLimitedUntil', () => {
+  it('is the retry_after of a queued job that waits', () => {
+    expect(rateLimitedUntil(job('queued', { retry_after: '2026-12-18T10:30:00Z' }))).toBe(
+      '2026-12-18T10:30:00Z',
+    )
+  })
+
+  it('is null for a queued job without one and for a running job that still carries one', () => {
+    expect(rateLimitedUntil(job('queued'))).toBeNull()
+    expect(rateLimitedUntil(job('running', { retry_after: 'x' }))).toBeNull()
+  })
+})
+
 describe('fetchJob', () => {
   it('encodes the id into the path, so a hostile id cannot climb out of /jobs', async () => {
     vi.mocked(apiFetch).mockResolvedValue(job('queued'))
@@ -75,6 +90,27 @@ describe('listJobs', () => {
       '/jobs?kind=profile_export&status=running&cursor=c1&num_records=1',
       { signal: undefined },
     )
+  })
+})
+
+describe('listOpenJobs', () => {
+  it('lists a job that moved from queued to running between the two reads once, as last read', async () => {
+    const id = '00000000-0000-4000-8000-0000000000b1'
+    const base = { id, kind: 'profile_export', created_at: '2026-01-01T00:00:00Z' }
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({
+        items: [{ ...base, status: 'queued' }],
+        num_records: 1,
+      })
+      .mockResolvedValueOnce({
+        items: [{ ...base, status: 'running' }],
+        num_records: 1,
+      })
+
+    const jobs = await listOpenJobs('profile_export')
+
+    expect(jobs).toHaveLength(1)
+    expect(jobs[0]?.status).toBe('running')
   })
 })
 
@@ -105,6 +141,21 @@ describe('followJob', () => {
     expect(apiFetch).toHaveBeenCalledTimes(3)
     expect(watchJob).toHaveBeenCalledExactlyOnceWith('00000000-0000-4000-8000-0000000000a1')
     expect(wait).toHaveBeenCalledWith(0)
+    expect(stop).toHaveBeenCalledOnce()
+  })
+
+  it('returns the unfinished job once until accepts it', async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(job('queued'))
+      .mockResolvedValueOnce(job('queued', { retry_after: '2026-12-18T10:30:00Z' }))
+
+    const waiting = await followJob('00000000-0000-4000-8000-0000000000a1', {
+      intervalMs: 0,
+      until: (read) => rateLimitedUntil(read) !== null,
+    })
+
+    expect(waiting.status).toBe('queued')
+    expect(apiFetch).toHaveBeenCalledTimes(2)
     expect(stop).toHaveBeenCalledOnce()
   })
 

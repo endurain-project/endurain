@@ -62,8 +62,9 @@ class ActivityIngestionJob(Base):
         files_total: For a bulk import, how many importable files its archive holds.
         files_done: For a bulk import, files imported so far.
         files_failed: For a bulk import, files that could not be imported.
-        cursor: For a bulk import, the last archive member handled, so the next
-            batch resumes after it.
+        cursor: Where the job resumes: for a bulk import, the last archive member handled, so the
+            next batch resumes after it; for a refresh, the ISO datetime the next chunk of its window
+            starts at, null before the first chunk is done.
         provider: For a refresh, the one provider to sync; null syncs every linked
             provider.
         window_start: For a refresh, the start of the window to fetch; null means
@@ -73,6 +74,8 @@ class ActivityIngestionJob(Base):
         claim_token: Set to a fresh value by every claim; each later write by the claimant must name it, so a
             worker whose lease expired and whose job another worker claimed cannot write to the job.
         retry_after: When a deferred refresh runs again; set only while ``status`` is deferred.
+        deferrals_without_progress: For a refresh, how many times in a row a rate limit deferred it since it last
+            recorded a checkpoint; at core.sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS the next limit fails it.
         error_code: Stable, sanitized reason when ``status`` is failed.
         activity_ids: UUID strings of the activities created by the import, so the client can refresh
             exactly what changed instead of invalidating the whole feed.
@@ -96,6 +99,16 @@ class ActivityIngestionJob(Base):
             unique=True,
             postgresql_where=text("kind = 'bulk_import' AND completed_at IS NULL"),
             sqlite_where=text("kind = 'bulk_import' AND completed_at IS NULL"),
+        ),
+        # One date-range refresh open per user and provider, decided the same way. A default-window refresh
+        # (no window_start) is not covered: the scheduled fan-out and the user's own refresh skip a user who has one.
+        Index(
+            "uq_activity_ingestion_jobs_user_provider_open_range_refresh",
+            "user_id",
+            "provider",
+            unique=True,
+            postgresql_where=text("kind = 'refresh' AND window_start IS NOT NULL AND completed_at IS NULL"),
+            sqlite_where=text("kind = 'refresh' AND window_start IS NOT NULL AND completed_at IS NULL"),
         ),
     )
 
@@ -160,7 +173,10 @@ class ActivityIngestionJob(Base):
     cursor: Mapped[str | None] = mapped_column(
         String(500),
         nullable=True,
-        comment="Last archive member a bulk import handled; the next batch resumes after it",
+        comment=(
+            "Where the job resumes: the last archive member a bulk import handled, or the ISO datetime "
+            "the next chunk of a refresh's window starts at"
+        ),
     )
     provider: Mapped[str | None] = mapped_column(
         String(50),
@@ -192,6 +208,13 @@ class ActivityIngestionJob(Base):
         DateTime(timezone=True),
         nullable=True,
         comment="When a deferred refresh runs again; a provider's rate limit clears then",
+    )
+    deferrals_without_progress: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+        comment="Rate-limit deferrals in a row since a refresh last recorded progress",
     )
     error_code: Mapped[str | None] = mapped_column(
         String(50),

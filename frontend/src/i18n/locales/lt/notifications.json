@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect reikia dėmesio",
-      "body": "Jūsų Garmin Connect sesija baigėsi. Prijunkite iš naujo, kad sinchronizavimas tęstųsi."
+      "body": "Jūsų Garmin Connect sesija baigėsi. Prijunkite iš naujo, kad sinchronizavimas tęstųsi.",
+      "bodyApiKey": "Jūsų asmeninis „Garmin Connect“ API raktas baigė galioti arba buvo ištrintas. Sukurkite naują raktą ir prijunkite iš naujo."
     },
     "stravaTokenExpired": {
       "title": "Strava reikia dėmesio",
@@ -165,6 +166,24 @@
     "unknown": {
       "title": "Pranešimas",
       "body": "Turite naują pranešimą."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Veiklos gautos",
+        "body": "{provider} veiklos nuo {start} iki {end} gautos."
+      },
+      "activitiesFailed": {
+        "title": "Nepavyko gauti veiklų",
+        "body": "Nepavyko gauti {provider} veiklų nuo {start} iki {end}."
+      },
+      "healthSucceeded": {
+        "title": "Sveikatos duomenys gauti",
+        "body": "{provider} sveikatos duomenys nuo {start} iki {end} gauti."
+      },
+      "healthFailed": {
+        "title": "Nepavyko gauti sveikatos duomenų",
+        "body": "Nepavyko gauti {provider} sveikatos duomenų nuo {start} iki {end}."
+      }
     }
   }
 }

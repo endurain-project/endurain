@@ -16,7 +16,7 @@ import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_file_storage.subscribers as file_subscribers
 from tests._factories.activities import make_activity
 from tests._factories.garmin import activity_gpx
-from tests._factories.ingestion import fit_file, retain_file, store_legacy_file
+from tests._factories.ingestion import fit_file, retain_file, store_legacy_file, stored_bytes
 from tests._factories.users import make_user
 
 _API = core_config.ROOT_PATH
@@ -62,7 +62,7 @@ class TestOnTheBus:
         response = me.client.delete(f"{_API}/activities/{activity.id}", headers={"If-Match": etag})
 
         assert response.status_code == 204
-        assert storage.get(_AREA, f"files/{file_id}.fit") is None
+        assert stored_bytes(storage, f"files/{file_id}.fit.gz") is None
         assert _state_of(committed_sessions, file_id) is None
         assert file_storage.read_file(other, None, storage) is not None
 
@@ -122,9 +122,9 @@ class TestOnADurableWorker:
 
         handler(_deleted_event(gone_activity, gone_file))
 
-        assert storage.get(_AREA, f"files/{gone_file}.fit") is None
+        assert stored_bytes(storage, f"files/{gone_file}.fit.gz") is None
         assert _state_of(committed_sessions, gone_file) is None
-        assert storage.get(_AREA, f"files/{kept_file}.fit") == b"two"
+        assert stored_bytes(storage, f"files/{kept_file}.fit.gz") == b"two"
 
     def test_keeps_a_file_another_activity_still_references(self, handler, storage, committed_sessions, user):
         with committed_sessions() as db:
@@ -139,7 +139,7 @@ class TestOnADurableWorker:
 
         handler(_deleted_event(first.id, shared))
 
-        assert storage.get(_AREA, f"files/{shared}.fit") == b"shared"
+        assert stored_bytes(storage, f"files/{shared}.fit.gz") == b"shared"
         assert _state_of(committed_sessions, shared) == _State.ATTACHED
 
     def test_a_retry_after_a_storage_failure_finishes_the_removal(
@@ -154,7 +154,7 @@ class TestOnADurableWorker:
         break_storage()
         handler(_deleted_event(activity_id, file_id))
 
-        assert storage.get(_AREA, f"files/{file_id}.fit") is None
+        assert stored_bytes(storage, f"files/{file_id}.fit.gz") is None
         assert _state_of(committed_sessions, file_id) is None
 
     def test_an_event_for_a_row_that_is_gone_is_a_no_op(self, handler):
@@ -187,7 +187,7 @@ class TestOnADurableWorker:
 
         handler(_deleted_event(gone))
 
-        assert storage.get(_AREA, f"processed/{gone}.fit") is not None
+        assert stored_bytes(storage, f"processed/{gone}.fit") is not None
         assert _state_of(committed_sessions, staged.ref.file_id) == _State.ATTACHED
 
     def test_an_activity_that_never_had_a_file_is_not_an_error(self, handler):

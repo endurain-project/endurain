@@ -8,9 +8,15 @@ import modules.activities.activity_ingestion.window_service as window_service
 from tests._helpers.auth import MOCK_USER_ID
 
 
-def _run(items, process, **kwargs):
+def _run(items, process, touch=lambda: None, **kwargs):
     return window_service.run_window(
-        items, process, provider="acme", user_id=MOCK_USER_ID, describe=lambda item: {"item": item}, **kwargs
+        items,
+        process,
+        provider="acme",
+        user_id=MOCK_USER_ID,
+        describe=lambda item: {"item": item},
+        touch=touch,
+        **kwargs,
     )
 
 
@@ -91,3 +97,46 @@ def test_a_skipped_activity_is_logged_with_its_description_as_a_warning(caplog):
 
     assert "could not be processed" in caplog.text
     assert "Some activities of the window were not processed" in caplog.text
+
+
+def test_touch_is_called_once_per_activity_whatever_its_outcome():
+    touched = []
+
+    def process(item):
+        if item == 2:
+            raise ValueError("bad activity")
+        return None if item == 3 else item
+
+    with pytest.raises(ValueError, match="bad activity"):
+        _run([1, 2, 3], process, touch=lambda: touched.append(1))
+
+    assert len(touched) == 3
+
+
+def test_touch_is_not_called_for_a_propagated_failure_or_a_stopped_window():
+    touched = []
+
+    def propagating(item):
+        raise core_exceptions.TooManyRequestsError("slow down", scope=core_exceptions.TooManyRequestsScope.PROVIDER)
+
+    def stopping(item):
+        raise activity_ingestion_contracts.WindowStoppedError
+
+    with pytest.raises(core_exceptions.TooManyRequestsError):
+        _run([1], propagating, touch=lambda: touched.append(1), propagate=(core_exceptions.TooManyRequestsError,))
+    assert _run([1], stopping, touch=lambda: touched.append(1)) == []
+
+    assert touched == []
+
+
+def test_a_lost_claim_from_touch_ends_the_window_and_is_not_taken_for_a_failed_activity(caplog):
+    seen = []
+
+    def lost() -> None:
+        raise core_exceptions.JobClaimLostError()
+
+    with caplog.at_level("WARNING"), pytest.raises(core_exceptions.JobClaimLostError):
+        _run([1, 2, 3], lambda item: seen.append(item), touch=lost)
+
+    assert seen == [1]
+    assert "could not be processed" not in caplog.text

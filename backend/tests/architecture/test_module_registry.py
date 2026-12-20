@@ -55,6 +55,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "activity_geocoding.reverse_geocode",
     "migrations.activity_reprocess",
     "migrations.activity_merge",
+    "migrations.activity_file_compression",
     "migrations.activity_heatmap_tracks",
     "migrations.activity_peaks",
     "migrations.threshold_detection",
@@ -316,7 +317,7 @@ class TestConfigureUserContributors:
         readers = users_contributor_registry.profile_readers()
         assert readers.follow_counts is runtime_module_registry.followers_integration.get_profile_follow_counts
         assert readers.strava_status is runtime_module_registry.strava_integration.get_profile_status
-        assert readers.is_garminconnect_linked is runtime_module_registry.garmin_integration.is_linked
+        assert readers.garmin_status is runtime_module_registry.garmin_integration.get_profile_status
 
     def test_registers_the_profile_sections_in_import_order(self):
         import modules.users.contributor_registry as users_contributor_registry

@@ -26,7 +26,8 @@ class JobKind(StrEnum):
         GEAR_DELETION: A gear being unassigned from its activities and deleted.
         GARMIN_LINK: A Garmin Connect login, which may wait for an MFA code.
         GARMIN_SYNC_GEAR: A pull of gear from Garmin Connect.
-        GARMIN_SYNC_HEALTH: A pull of health data from Garmin Connect.
+        GARMIN_SYNC_HEALTH: A pull of a range of health data from Garmin Connect.
+        GARMIN_SYNC_HEALTH_RECENT: The scheduled pull of the last day of health data from Garmin Connect.
         GARMIN_SYNC_ACTIVITY_FILE: A fetch of one activity's original file from Garmin Connect.
         STRAVA_LINK: A Strava account link.
         STRAVA_GEAR: A pull of gear from Strava.
@@ -44,6 +45,7 @@ class JobKind(StrEnum):
     GARMIN_LINK = "garmin_link"
     GARMIN_SYNC_GEAR = "garmin_sync_gear"
     GARMIN_SYNC_HEALTH = "garmin_sync_health"
+    GARMIN_SYNC_HEALTH_RECENT = "garmin_sync_health_recent"
     GARMIN_SYNC_ACTIVITY_FILE = "garmin_sync_activity_file"
     STRAVA_LINK = "strava_link"
     STRAVA_GEAR = "strava_gear"

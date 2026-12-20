@@ -5,6 +5,7 @@ import threading
 import uuid
 
 import jasil.audit.models as audit_models
+import jasil.runtime as platform_runtime
 import pytest
 from sqlalchemy import select
 
@@ -15,6 +16,7 @@ import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.constants as strava_constants
 import modules.strava.crud as strava_crud
 import modules.strava.link_service as strava_link_service
+import modules.strava.sync_state_store as strava_sync_state_store
 from tests._factories import strava as strava_factories
 from tests._factories.users import PASSWORD, make_user
 
@@ -233,6 +235,31 @@ class TestLinkRefusals:
         link_pool.drain()
 
         assert (full.status_code, retried.status_code) == (503, 202)
+
+    def test_a_link_while_an_unlink_waits_is_refused_names_the_unlink_and_leaves_the_state_for_a_retry(
+        self, sign_in, user, strava, link_pool
+    ):
+        client = sign_in(user).client
+        state = _state(client)
+        states = strava_sync_state_store.StravaSyncStateStore(platform_runtime.get_state())
+        unlink = states.begin(user.id, strava_constants.SyncKind.UNLINK, conflict="busy")
+
+        refused = client.post(f"{_API}/strava/link", json=_link_body(state))
+
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["job_id"] == str(unlink.id)
+        assert refused.headers["Content-Location"].endswith(f"/jobs/{unlink.id}")
+        assert strava.calls == []
+        assert states.get(user.id, strava_constants.SyncKind.LINK) is None
+        states.set_status(
+            user.id, strava_constants.SyncKind.UNLINK, strava_constants.SyncStatus.SUCCEEDED, job_id=unlink.id
+        )
+        strava.on("POST", "/oauth/token", strava_factories.ok(strava_factories.token_payload("a", "r")))
+
+        retried = client.post(f"{_API}/strava/link", json=_link_body(state))
+        link_pool.drain()
+
+        assert retried.status_code == 202, retried.text
 
 
 class TestLinkExchange:

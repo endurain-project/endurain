@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect potrebuje pozornost",
-      "body": "Tvoja seja Garmin Connect je potekla. Znova jo poveži, da nadaljuješ s sinhronizacijo."
+      "body": "Tvoja seja Garmin Connect je potekla. Znova jo poveži, da nadaljuješ s sinhronizacijo.",
+      "bodyApiKey": "Vaš osebni ključ API za Garmin Connect je potekel ali bil izbrisan. Ustvarite nov ključ in povežite znova."
     },
     "stravaTokenExpired": {
       "title": "Strava potrebuje pozornost",
@@ -165,6 +166,24 @@
     "unknown": {
       "title": "Obvestilo",
       "body": "Imaš novo obvestilo."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktivnosti pridobljene",
+        "body": "Aktivnosti storitve {provider} od {start} do {end} so pridobljene."
+      },
+      "activitiesFailed": {
+        "title": "Aktivnosti ni bilo mogoče pridobiti",
+        "body": "Aktivnosti storitve {provider} od {start} do {end} ni bilo mogoče pridobiti."
+      },
+      "healthSucceeded": {
+        "title": "Zdravstveni podatki pridobljeni",
+        "body": "Zdravstveni podatki storitve {provider} od {start} do {end} so pridobljeni."
+      },
+      "healthFailed": {
+        "title": "Zdravstvenih podatkov ni bilo mogoče pridobiti",
+        "body": "Zdravstvenih podatkov storitve {provider} od {start} do {end} ni bilo mogoče pridobiti."
+      }
     }
   }
 }

@@ -991,7 +991,8 @@ export interface paths {
          *
          *     Returns ``202`` with a job handle; poll ``GET /jobs/{job_id}``
          *     for the outcome. The range is fetched by a background job, never on this
-         *     request or an API worker thread.
+         *     request or an API worker thread. A second range while one is still open for the same user and provider is
+         *     answered 409 with a ``Content-Location`` naming the open job.
          */
         post: operations["garminconnect_retrieve_activities_days"];
         delete?: never;
@@ -1064,9 +1065,9 @@ export interface paths {
          * Garminconnect Retrieve Health Days
          * @description Queue a sync of the user's Garmin Connect health data for a date range.
          *
-         *     The range must not exceed 31 days; a background job runs it. Poll
-         *     ``GET /jobs/{job_id}`` for the outcome. A second request while one is pending is
-         *     answered 409.
+         *     A background job runs it; the range may start no earlier than 2000-01-01 and may not end in
+         *     the future. Poll ``GET /jobs/{job_id}`` for the outcome. A second request while one is pending
+         *     is answered 409.
          */
         post: operations["garminconnect_retrieve_health_days"];
         delete?: never;
@@ -1086,14 +1087,40 @@ export interface paths {
         put?: never;
         /**
          * Garminconnect Link
-         * @description Start linking a Garmin Connect account and return at once.
+         * @description Start linking a Garmin Connect account after the step-up in `step_up`, and return at once.
          *
-         *     The login runs in the background. Poll ``GET /jobs/{job_id}``: when it reports
-         *     ``mfa_required``, submit the code to ``POST /garmin/mfa`` and keep polling until it
-         *     reports ``succeeded`` or ``failed``. A second request while one is running is answered 409 with a
-         *     ``Content-Location`` naming that job.
+         *     It needs a signed-in session: an API key cannot step up. The login runs in the background. Poll
+         *     ``GET /jobs/{job_id}``: when it reports ``mfa_required``, submit the code to ``POST /garmin/mfa`` and keep
+         *     polling until it reports ``succeeded`` or ``failed``. A second request while one is running is answered 409 with
+         *     a ``Content-Location`` naming that job.
          */
         post: operations["garminconnect_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/garmin/link/api-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Garminconnect Link Api Key
+         * @description Start linking a Garmin Connect account with a personal API key after the step-up in `step_up`.
+         *
+         *     It needs a signed-in session: an API key cannot step up. The key is exchanged with Garmin Connect in the
+         *     background and stored encrypted once Garmin Connect accepts it. Poll ``GET /jobs/{job_id}`` until it reports
+         *     ``succeeded`` or ``failed``; a refused key fails with ``error_code`` ``invalid_api_key``. A second request
+         *     while a link is running is answered 409 with a ``Content-Location`` naming that job. An account linked with a
+         *     key syncs activities and health data but no gear.
+         */
+        post: operations["garminconnect_link_api_key"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4119,7 +4146,8 @@ export interface paths {
          *
          *     Returns ``202`` with a job handle; poll ``GET /jobs/{job_id}``
          *     for the outcome. The range is fetched by a background job, never on this
-         *     request or an API worker thread.
+         *     request or an API worker thread. A second range while one is still open for the same user and provider is
+         *     answered 409 with a ``Content-Location`` naming the open job.
          */
         post: operations["strava_retrieve_activities_days"];
         delete?: never;
@@ -4142,7 +4170,8 @@ export interface paths {
          * @description Queue a sync of the user's Strava gear; a background job runs it.
          *
          *     Poll ``GET /jobs/{job_id}`` for the outcome. A second request while one is
-         *     pending is answered 409.
+         *     pending is answered 409. When Strava rate limits the application the job waits: it reads
+         *     ``queued`` with ``retry_after`` and runs again then.
          */
         post: operations["strava_retrieve_gear"];
         delete?: never;
@@ -4236,7 +4265,8 @@ export interface paths {
          *
          *     The job revokes the authorization with Strava and deletes the activities and gear
          *     imported from it. It needs a signed-in session: an API key cannot step up. Poll
-         *     ``GET /jobs/{job_id}`` for the outcome.
+         *     ``GET /jobs/{job_id}`` for the outcome. When Strava rate limits the application the job waits: it reads
+         *     ``queued`` with ``retry_after`` and runs again then. The account stays linked until it runs.
          */
         post: operations["strava_unlink"];
         delete?: never;
@@ -5100,7 +5130,7 @@ export interface components {
         };
         /**
          * AccountNoticeNotificationRead
-         * @description A Garmin-unlinked or Strava-data-deleted notification, which carries no options.
+         * @description A Strava-data-deleted notification, which carries no options.
          */
         AccountNoticeNotificationRead: {
             /**
@@ -5126,7 +5156,7 @@ export interface components {
              * @description Type of the notification (enum property replaced by openapi-typescript)
              * @enum {string}
              */
-            type: "garmin_token_expired" | "strava_data_deleted";
+            type: "strava_data_deleted";
             /**
              * User Id
              * Format: uuid
@@ -5555,10 +5585,14 @@ export interface components {
          *             finished import with failures still ends ``succeeded``.
          *         provider: The one provider a refresh syncs; ``None`` when it syncs every
          *             linked provider.
+         *         window_start: Start of the range a date-range refresh syncs; ``None`` for a refresh of the last day and
+         *             for any other kind.
+         *         window_end: End of that range; ``None`` under the same conditions.
          *         status: Current lifecycle state. A refresh waiting for a provider's rate limit to clear is ``queued``
          *             with ``retry_after`` set.
          *         retry_after: When a deferred refresh runs again.
-         *         error_code: Sanitized failure reason when ``status`` is ``failed``.
+         *         error_code: Sanitized failure reason when ``status`` is ``failed``; ``too_many_requests`` when a refresh kept
+         *             meeting a provider's rate limit without progress and was given up.
          *         activity_ids: Ids created by the import once it completes.
          *         created_at: When the request was accepted.
          *         updated_at: When the job last changed state.
@@ -5612,6 +5646,16 @@ export interface components {
              * Format: date-time
              */
             readonly updated_at: string;
+            /**
+             * Window End
+             * @description The range a refresh syncs; null for a refresh of the last day
+             */
+            window_end?: string | null;
+            /**
+             * Window Start
+             * @description The range a refresh syncs; null for a refresh of the last day
+             */
+            window_start?: string | null;
         };
         /**
          * ActivityInteractionNotificationOptions
@@ -7389,6 +7433,32 @@ export interface components {
          */
         FollowStatus: "pending" | "accepted";
         /**
+         * GarminApiKeyLink
+         * @description A personal API key a user submits to link Garmin Connect.
+         *
+         *     The key never appears in a representation or a validation error. It holds visible ASCII only, which an
+         *     ``Authorization`` header carries.
+         *
+         *     Attributes:
+         *         api_key: The personal API key.
+         *         is_cn: Whether the account is on Garmin's China region.
+         *         step_up: The caller's step-up verification, which linking needs.
+         */
+        GarminApiKeyLink: {
+            /**
+             * Api Key
+             * Format: password
+             */
+            api_key: string;
+            /**
+             * Is Cn
+             * @default false
+             */
+            is_cn: boolean;
+            /** @description Step-up verification authorising the link */
+            step_up: components["schemas"]["StepUpVerification"];
+        };
+        /**
          * GarminLinkStatus
          * @description Where a Garmin Connect link attempt is.
          *
@@ -7435,6 +7505,12 @@ export interface components {
         /**
          * GarminLogin
          * @description Credentials a user submits to link Garmin Connect.
+         *
+         *     Attributes:
+         *         username: The Garmin Connect username.
+         *         password: The Garmin Connect password.
+         *         is_cn: Whether the account is on Garmin's China region.
+         *         step_up: The caller's step-up verification, which linking needs.
          */
         GarminLogin: {
             /**
@@ -7447,6 +7523,8 @@ export interface components {
              * Format: password
              */
             password: string;
+            /** @description Step-up verification authorising the link */
+            step_up: components["schemas"]["StepUpVerification"];
             /** Username */
             username: string;
         };
@@ -7455,7 +7533,12 @@ export interface components {
          * @description Where a queued Garmin Connect gear, health or activity file sync is.
          *
          *     Attributes:
-         *         kind: What the sync pulls, as its job kind.
+         *         kind: What the sync pulls, as its job kind; ``garmin_sync_health_recent`` is the scheduled pull of the last
+         *             day of health data.
+         *         retry_after: When a health range sync waiting for Garmin Connect's rate limit runs again; ``null`` unless
+         *             it waits. ``error_code`` is ``too_many_requests`` when the sync kept meeting the limit and was failed.
+         *         start_date: First day a health range sync fetches; ``null`` for other kinds.
+         *         end_date: Last day a health range sync fetches, inclusive; ``null`` for other kinds.
          */
         GarminSyncStatus: {
             /**
@@ -7464,6 +7547,11 @@ export interface components {
              * @description When the job was accepted
              */
             readonly created_at: string;
+            /**
+             * End Date
+             * @description Last day a health range sync fetches; null for other kinds
+             */
+            end_date?: string | null;
             /**
              * Error Code
              * @description Why the job failed; null unless it failed
@@ -7484,9 +7572,69 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "garmin_sync_activity_file" | "garmin_sync_gear" | "garmin_sync_health";
+            kind: "garmin_sync_activity_file" | "garmin_sync_gear" | "garmin_sync_health" | "garmin_sync_health_recent";
+            /**
+             * Retry After
+             * @description When a sync waiting for Garmin's rate limit runs again
+             */
+            retry_after?: string | null;
+            /**
+             * Start Date
+             * @description First day a health range sync fetches; null for other kinds
+             */
+            start_date?: string | null;
             /** @description Where the job is */
             status: components["schemas"]["JobState"];
+        };
+        /**
+         * GarminTokenExpiredNotificationOptions
+         * @description Options of the notification that a Garmin Connect account was unlinked.
+         *
+         *     Attributes:
+         *         method: How the account was linked; absent on a notification stored before the method was kept.
+         */
+        GarminTokenExpiredNotificationOptions: {
+            /**
+             * Method
+             * @description How Garmin Connect was linked; null when not recorded
+             */
+            method?: ("password" | "personal_api_key") | null;
+        };
+        /**
+         * GarminTokenExpiredNotificationRead
+         * @description A Garmin-unlinked notification.
+         */
+        GarminTokenExpiredNotificationRead: {
+            /**
+             * Created At
+             * Format: date-time
+             * @description Timestamp of creation
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             * @description Unique notification ID
+             */
+            readonly id: string;
+            options: components["schemas"]["GarminTokenExpiredNotificationOptions"];
+            /**
+             * Read
+             * @description Whether notification is read
+             * @default false
+             */
+            read: boolean;
+            /**
+             * @description Type of the notification (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "garmin_token_expired";
+            /**
+             * User Id
+             * Format: uuid
+             * @description FK to user
+             */
+            user_id: string;
         };
         /**
          * GearChange
@@ -10996,7 +11144,7 @@ export interface components {
          *     produce.
          * @enum {string}
          */
-        IngestionJobErrorCode: "unsupported_format" | "invalid_file" | "no_activities_found" | "processing_failed" | "provider_unavailable";
+        IngestionJobErrorCode: "unsupported_format" | "invalid_file" | "no_activities_found" | "processing_failed" | "provider_unavailable" | "too_many_requests";
         /**
          * Interval
          * @description Recurrence intervals for user goals.
@@ -11021,7 +11169,8 @@ export interface components {
          *         GEAR_DELETION: A gear being unassigned from its activities and deleted.
          *         GARMIN_LINK: A Garmin Connect login, which may wait for an MFA code.
          *         GARMIN_SYNC_GEAR: A pull of gear from Garmin Connect.
-         *         GARMIN_SYNC_HEALTH: A pull of health data from Garmin Connect.
+         *         GARMIN_SYNC_HEALTH: A pull of a range of health data from Garmin Connect.
+         *         GARMIN_SYNC_HEALTH_RECENT: The scheduled pull of the last day of health data from Garmin Connect.
          *         GARMIN_SYNC_ACTIVITY_FILE: A fetch of one activity's original file from Garmin Connect.
          *         STRAVA_LINK: A Strava account link.
          *         STRAVA_GEAR: A pull of gear from Strava.
@@ -11031,7 +11180,7 @@ export interface components {
          *         PROFILE_IMPORT: A profile export archive being imported.
          * @enum {string}
          */
-        JobKind: "activity_upload" | "activity_refresh" | "activity_bulk_import" | "activities_bulk_edit" | "gear_deletion" | "garmin_link" | "garmin_sync_gear" | "garmin_sync_health" | "garmin_sync_activity_file" | "strava_link" | "strava_gear" | "strava_unlink" | "user_deletion" | "profile_export" | "profile_import";
+        JobKind: "activity_upload" | "activity_refresh" | "activity_bulk_import" | "activities_bulk_edit" | "gear_deletion" | "garmin_link" | "garmin_sync_gear" | "garmin_sync_health" | "garmin_sync_health_recent" | "garmin_sync_activity_file" | "strava_link" | "strava_gear" | "strava_unlink" | "user_deletion" | "profile_export" | "profile_import";
         /**
          * JobPage
          * @description A keyset slice of the caller's jobs, newest first.
@@ -11220,7 +11369,7 @@ export interface components {
          * @description Why a Garmin Connect link attempt failed, for the client to word.
          * @enum {string}
          */
-        LinkFailure: "invalid_credentials" | "incorrect_mfa" | "too_many_requests" | "internal";
+        LinkFailure: "invalid_credentials" | "incorrect_mfa" | "invalid_api_key" | "too_many_requests" | "internal";
         /**
          * LogEntry
          * @description One record of the application log.
@@ -12091,7 +12240,7 @@ export interface components {
          */
         NotificationPage: {
             /** Items */
-            items: (components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"])[];
+            items: (components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["GarminTokenExpiredNotificationRead"] | components["schemas"]["ProviderSyncFinishedNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"])[];
             /** Next Cursor */
             next_cursor?: string | null;
             /** Num Records */
@@ -12788,6 +12937,91 @@ export interface components {
             timezone?: string | null;
             units?: components["schemas"]["Units"] | null;
             weight_units?: components["schemas"]["Units"] | null;
+        };
+        /**
+         * ProviderSyncFinishedNotificationOptions
+         * @description Options of the notification that a date-range sync of a provider ended.
+         *
+         *     Attributes:
+         *         provider: The provider that was synced, named as its activity refresh job names it.
+         *         data: What the sync pulled, activities or health data.
+         *         start_date: First day of the range the user asked for.
+         *         end_date: Last day of that range, inclusive.
+         *         outcome: Whether the sync succeeded or failed.
+         *         error_code: Why it failed, when the sync records a reason.
+         */
+        ProviderSyncFinishedNotificationOptions: {
+            /**
+             * Data
+             * @description What the sync pulled
+             * @enum {string}
+             */
+            data: "activities" | "health";
+            /**
+             * End Date
+             * Format: date
+             * @description Last day of the range, inclusive
+             */
+            end_date: string;
+            /**
+             * Error Code
+             * @description Why the sync failed, when it records a reason
+             */
+            error_code?: string | null;
+            /**
+             * Outcome
+             * @description Whether the sync succeeded or failed
+             * @enum {string}
+             */
+            outcome: "succeeded" | "failed";
+            /**
+             * Provider
+             * @description Provider that was synced, named as its activity refresh job names it
+             * @enum {string}
+             */
+            provider: "garminconnect" | "strava";
+            /**
+             * Start Date
+             * Format: date
+             * @description First day of the range
+             */
+            start_date: string;
+        };
+        /**
+         * ProviderSyncFinishedNotificationRead
+         * @description A date-range-sync-finished notification.
+         */
+        ProviderSyncFinishedNotificationRead: {
+            /**
+             * Created At
+             * Format: date-time
+             * @description Timestamp of creation
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             * @description Unique notification ID
+             */
+            readonly id: string;
+            options: components["schemas"]["ProviderSyncFinishedNotificationOptions"];
+            /**
+             * Read
+             * @description Whether notification is read
+             * @default false
+             */
+            read: boolean;
+            /**
+             * @description Type of the notification (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "provider_sync_finished";
+            /**
+             * User Id
+             * Format: uuid
+             * @description FK to user
+             */
+            user_id: string;
         };
         /**
          * ProviderType
@@ -13495,9 +13729,10 @@ export interface components {
          *         STRAVA_UNLINK: Disconnect Strava and delete what was imported from it.
          *         STRAVA_CLIENT_SET: Replace the Strava API client id and secret.
          *         GARMIN_UNLINK: Disconnect Garmin Connect.
+         *         GARMIN_LINK: Link Garmin Connect with a username and password or a personal API key.
          * @enum {string}
          */
-        StepUpAction: "api_key_create" | "idp_link" | "idp_unlink" | "email_change" | "username_change" | "account_delete" | "profile_export" | "profile_device_forget" | "profile_devices_forget_others" | "profile_devices_forget_all" | "mfa_enable" | "mfa_disable" | "mfa_backup_codes" | "admin_credential_reset" | "admin_mfa_reset" | "admin_credential_change_require" | "admin_user_edit" | "admin_user_delete" | "admin_idp_unlink" | "admin_user_create" | "admin_idp_create" | "admin_idp_edit" | "admin_idp_delete" | "admin_sessions_revoke" | "admin_api_keys_revoke" | "admin_mail_settings_edit" | "admin_server_settings_edit" | "admin_server_log_clear" | "admin_activity_comment_delete" | "strava_unlink" | "strava_client_set" | "garmin_unlink";
+        StepUpAction: "api_key_create" | "idp_link" | "idp_unlink" | "email_change" | "username_change" | "account_delete" | "profile_export" | "profile_device_forget" | "profile_devices_forget_others" | "profile_devices_forget_all" | "mfa_enable" | "mfa_disable" | "mfa_backup_codes" | "admin_credential_reset" | "admin_mfa_reset" | "admin_credential_change_require" | "admin_user_edit" | "admin_user_delete" | "admin_idp_unlink" | "admin_user_create" | "admin_idp_create" | "admin_idp_edit" | "admin_idp_delete" | "admin_sessions_revoke" | "admin_api_keys_revoke" | "admin_mail_settings_edit" | "admin_server_settings_edit" | "admin_server_log_clear" | "admin_activity_comment_delete" | "strava_unlink" | "strava_client_set" | "garmin_unlink" | "garmin_link";
         /**
          * StepUpRequest
          * @description Request body of an operation that needs nothing but a step-up verification.
@@ -13642,6 +13877,8 @@ export interface components {
          *
          *     Attributes:
          *         kind: The job kind: ``strava_link``, ``strava_gear`` or ``strava_unlink``.
+         *         retry_after: When a gear sync or unlink waiting for Strava's rate limit runs again; ``null`` unless it waits.
+         *             ``error_code`` is ``too_many_requests`` when the sync kept meeting the limit and was failed.
          */
         StravaSyncStatus: {
             /**
@@ -13671,6 +13908,11 @@ export interface components {
              * @enum {string}
              */
             kind: "strava_gear" | "strava_link" | "strava_unlink";
+            /**
+             * Retry After
+             * @description When a sync waiting for Strava's rate limit runs again
+             */
+            retry_after?: string | null;
             /** @description Where the job is */
             status: components["schemas"]["JobState"];
         };
@@ -15137,6 +15379,7 @@ export interface components {
          *         strava_data_deletion_at: When the user's Strava data is deleted unless they relink, ``None`` while
          *             access is intact.
          *         is_garminconnect_linked: Garmin Connect status.
+         *         garminconnect_link_method: How Garmin Connect is linked, ``None`` while it is not.
          *         default_activity_visibility: Default visibility level.
          *         hide_activity_start_time: Hide start time setting.
          *         hide_activity_location: Hide location setting.
@@ -15214,6 +15457,11 @@ export interface components {
              * @default monday
              */
             first_day_of_week: components["schemas"]["WeekDay"];
+            /**
+             * Garminconnect Link Method
+             * @description How Garmin Connect is linked; null when not linked
+             */
+            garminconnect_link_method?: ("password" | "personal_api_key") | null;
             /**
              * @description User's gender
              * @default unspecified
@@ -20925,7 +21173,9 @@ export interface operations {
     garminconnect_retrieve_activities_days: {
         parameters: {
             query: {
+                /** @description First day to fetch (inclusive, `YYYY-MM-DD`). */
                 start_date: string;
+                /** @description Last day to fetch (inclusive, `YYYY-MM-DD`). */
                 end_date: string;
             };
             header?: never;
@@ -21221,7 +21471,9 @@ export interface operations {
     garminconnect_retrieve_health_days: {
         parameters: {
             query: {
+                /** @description First day to fetch (inclusive, `YYYY-MM-DD`). */
                 start_date: string;
+                /** @description Last day to fetch (inclusive, `YYYY-MM-DD`). */
                 end_date: string;
             };
             header?: never;
@@ -21328,6 +21580,116 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GarminLogin"];
+            };
+        };
+        responses: {
+            /** @description Accepted. The work runs in the background as a job; `Content-Location` names where to poll it. */
+            202: {
+                headers: {
+                    /** @description Path of the job to poll for the outcome, `/jobs/{job_id}`. */
+                    "Content-Location"?: string;
+                    /** @description Seconds to wait before the first poll. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GarminLinkStatus"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    garminconnect_link_api_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GarminApiKeyLink"];
             };
         };
         responses: {
@@ -29137,7 +29499,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"];
+                    "application/json": components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["GarminTokenExpiredNotificationRead"] | components["schemas"]["ProviderSyncFinishedNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -37959,7 +38321,9 @@ export interface operations {
     strava_retrieve_activities_days: {
         parameters: {
             query: {
+                /** @description First day to fetch (inclusive, `YYYY-MM-DD`). */
                 start_date: string;
+                /** @description Last day to fetch (inclusive, `YYYY-MM-DD`). */
                 end_date: string;
             };
             header?: never;

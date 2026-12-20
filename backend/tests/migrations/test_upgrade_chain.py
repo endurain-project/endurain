@@ -36,8 +36,20 @@ _LEGACY_DEFAULT_GEAR_COLUMNS = (
 #: it executed, with nothing to walk, pending the v0.22 startup one that makes private the activities that lost a shared
 #: Strava id, the heatmap track backfill and the track overview backfill executed, with no samples to walk, the
 #: thumbnail recolouring executed, with no thumbnail to draw again, the login photo conversion executed, with no
-#: login photo set, and the activity peaks backfill and the threshold detection executed, with no samples to read.
-_HEAD_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True, 19: True, 20: True, 21: True, 22: True, 23: True}
+#: login photo set, the activity peaks backfill and the threshold detection executed, with no samples to read, and the
+#: file compression executed, with no activity.
+_HEAD_DATA_MIGRATIONS = {
+    15: True,
+    16: True,
+    17: False,
+    18: True,
+    19: True,
+    20: True,
+    21: True,
+    22: True,
+    23: True,
+    24: True,
+}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
 
@@ -220,11 +232,16 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_training_zone_sets_user_id"),
         ("add_index", "uq_training_zone_sets_sport"),
         ("add_index", "uq_training_zone_sets_all_sports"),
+        # v0.23 allows one open date-range refresh per user and provider.
+        ("add_index", "uq_activity_ingestion_jobs_user_provider_open_range_refresh"),
+        # v0.23 adds the blobs a file compression replaced.
+        ("add_index", "ix_activity_file_replaced_blobs_replaced_at"),
         # v0.23 adds the manual activity sources.
         ("add_index", "uq_activity_sources_manual"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
-    # retention setting for them, no workout step name, no ingestion job claim token and no list of Garmin gear ids.
+    # retention setting for them, no workout step name, no ingestion job claim token or deferral count and no list of
+    # Garmin gear ids.
     assert added == {
         ("add_column", "activities", "parent_activity_id"),
         ("add_column", "activities", "analysis_version"),
@@ -237,6 +254,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "activity_deletions", "file_id"),
         ("add_column", "activity_workout_steps", "name"),
         ("add_column", "activity_ingestion_jobs", "claim_token"),
+        ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
         ("add_column", "server_settings", "activity_file_retention"),
         ("add_column", "server_settings", "activity_file_retention_days"),
         ("add_column", "activities", "garminconnect_gear_ids"),
@@ -274,6 +292,14 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
             "is_hidden",
             "Indicates if the activity is hidden (e.g., duplicate activity waiting to be reviewed by the user)",
             "Whether the owner hides the activity from everyone else",
+        ),
+        (
+            "modify_comment",
+            "activity_ingestion_jobs",
+            "cursor",
+            "Last archive member a bulk import handled; the next batch resumes after it",
+            "Where the job resumes: the last archive member a bulk import handled, or the ISO datetime "
+            "the next chunk of a refresh's window starts at",
         ),
         ("modify_nullable", "activity_workout_steps", "duration_type", False, True),
         (

@@ -57,4 +57,4 @@ Under **Settings → My profile → Default gear** you can choose gear for every
 
 ## Gear from Strava and Garmin Connect
 
-Use **Retrieve gear** in the integration's menu on **Settings → Integrations** to import your provider's gear in the background. Activities synced from the provider are then linked to that gear. Gear imported from Strava is removed again when you unlink Strava. See [Integrations](integrations.md).
+Use **Retrieve gear** in the integration's menu on **Settings → Integrations** to import your provider's gear in the background. Garmin Connect gear needs an account linked with a username and password: an account linked with a [personal API key](integrations.md#linking-with-a-personal-api-key) cannot retrieve gear, because Garmin's Personal API has none. Activities synced from the provider are then linked to that gear. Gear imported from Strava is removed again when you unlink Strava. See [Integrations](integrations.md).

@@ -5,6 +5,7 @@ import {
   LockKeyhole,
   LogIn,
   MessageCircle,
+  RefreshCw,
   ShieldAlert,
   ThumbsUp,
   UserCheck,
@@ -166,7 +167,27 @@ export function presentNotification(
       return {
         icon: Watch,
         titleKey: `${base}.garminTokenExpired.title`,
-        bodyKey: `${base}.garminTokenExpired.body`,
+        // A rejected or deleted personal API key needs a new key, not a new sign-in.
+        bodyKey:
+          notification.options.method === 'personal_api_key'
+            ? `${base}.garminTokenExpired.bodyApiKey`
+            : `${base}.garminTokenExpired.body`,
+        to: { name: 'settings', query: { tab: 'integrations' } },
+      }
+    }
+    case 'provider_sync_finished': {
+      const { provider, data, outcome, start_date, end_date } = notification.options
+      const prefix = `${base}.providerSyncFinished.${data}${outcome === 'succeeded' ? 'Succeeded' : 'Failed'}`
+      return {
+        icon: provider === 'garminconnect' ? Watch : RefreshCw,
+        titleKey: `${prefix}.title`,
+        bodyKey: `${prefix}.body`,
+        bodyParams: {
+          provider: provider === 'garminconnect' ? 'Garmin Connect' : 'Strava',
+          // A date-only value, so it is read in UTC to never shift a day.
+          start: formatMediumDate(start_date, context.locale, 'UTC'),
+          end: formatMediumDate(end_date, context.locale, 'UTC'),
+        },
         to: { name: 'settings', query: { tab: 'integrations' } },
       }
     }
