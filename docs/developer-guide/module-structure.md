@@ -832,14 +832,15 @@ code it describes changes.
 - **Storage lifecycle.** The daily thumbnail sweep lists the whole thumbnail area twice, to delete orphaned
   blobs and then to clear references to missing blobs: its keys are flat `{id}.webp`, so no prefix narrows the
   walk.
-- **Broad exception handling.** The 85 `except Exception` and `BaseException` handlers outside the migrations
-  sit in `core` and `main.py` (25), `activities` (16, mostly ingestion), `users` (13, mostly the profile
-  import), `auth` (17, mostly the identity providers), the provider services of `strava` (10) and `garmin`
-  (2) and `gears` (2); `followers`, `health`, `jobs`, `notifications`, `server_settings`, `sync` and `websocket` have none. The
-  migrations hold 6 more. Many are deliberate boundaries (a job records a failure and re-raises, a
-  provider call degrades to a warning), but each should name the errors it expects. Narrowing them in bulk
-  risks hiding a real failure as an expected one, so they are narrowed as the code around them is touched.
-  The 13 that swallow the error (no `raise` in the handler) are counted per file in
+- **Broad exception handling.** The 86 `except Exception` and `BaseException` handlers outside the migrations
+  sit in `core` and `main.py` (25), `activities` (17, mostly ingestion), `auth` (17, mostly the identity
+  providers), `users` (12, mostly the profile import), the provider services of `strava` (10), `garmin` (2)
+  and `gears` (2), and `training` (1); `followers`, `health`, `jobs`, `notifications`, `server_settings`,
+  `sync` and `websocket` have none. The migrations hold 8 more. Many are deliberate boundaries (a job records
+  a failure and re-raises, a provider call degrades to a warning), but each should name the errors it expects.
+  Narrowing them in bulk risks hiding a real failure as an expected one, so they are narrowed as the code
+  around them is touched. The 24 that swallow the error (no unconditional `raise` at the handler's top level;
+  a `raise` nested in an `if` re-raises only some paths) are counted per file in
   `tests/architecture/test_broad_except.py`, each a boundary that must outlive any failure and commented as
   such; the test fails on a new one and on a count that is not lowered when a handler is narrowed. Ruff's
   `BLE001` is not used because it accepts a handler that logs with `exc_info`.

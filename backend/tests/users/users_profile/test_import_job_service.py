@@ -146,6 +146,34 @@ class TestRequestImport:
         rows = _audit(committed_sessions, profile_audit_actions.PROFILE_IMPORT_REQUEST.id)
         assert [row.target_owner_id for row in rows] == [str(owner.id)]
 
+    def test_staging_the_archive_ends_the_requests_read_transaction_first(
+        self, committed_sessions, owner, states, storage
+    ):
+        open_during_staging = []
+
+        class Watching:
+            """Storage that records whether the request's session held a transaction during the staging write."""
+
+            def __init__(self, storage, db):
+                self._storage = storage
+                self._db = db
+
+            def save_stream(self, area, key, stream):
+                open_during_staging.append(self._db.in_transaction())
+                self._storage.save_stream(area, key, stream)
+
+            def __getattr__(self, name):
+                return getattr(self._storage, name)
+
+        with committed_sessions() as db:
+            # The authentication read every request makes before the route runs.
+            db.execute(select(1))
+            assert db.in_transaction()
+
+            job_service.request_import(owner.id, _saver(b"zip"), states, Watching(storage, db), db)
+
+        assert open_during_staging == [False]
+
     def test_a_pending_import_refuses_a_second_and_stages_nothing(self, committed_sessions, owner, states, storage):
         _queued(states, owner.id)
         read = []

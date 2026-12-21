@@ -112,6 +112,10 @@ def request_import(
         profile_transfer_pool.pool.require_capacity()
     job = states.begin(user_id, conflict="A profile import is already in progress")
 
+    # The authentication read holds a pooled connection until the transaction ends; the archive can be
+    # 500 MiB, so staging it must not keep that connection.
+    db.commit()
+
     staged_key = f"{profile_constants.import_staged_prefix(user_id)}{uuid.uuid4()}.zip"
     with tempfile.TemporaryDirectory(prefix="profile-import-") as incoming_dir:
         try:
