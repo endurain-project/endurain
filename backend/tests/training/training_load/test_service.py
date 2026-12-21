@@ -357,12 +357,14 @@ class TestActivityLoad:
             service.activity_load(user.id, uuid.uuid4(), db)
 
 
-class TestThresholdHeartRateWithoutASport:
-    """Activities of a type without a sport, for an athlete whose threshold heart rate is recorded for running only."""
+class TestBorrowedThresholdHeartRate:
+    """Activities of another sport or of a type without one, for an athlete whose threshold heart rate is recorded for
+    running only."""
 
-    def test_the_route_and_the_series_measure_it_by_heart_rate(self, db, user):
+    @pytest.mark.parametrize("activity_type", [_TYPE.STRENGTH_TRAINING, _TYPE.HIKE])
+    def test_the_route_and_the_series_measure_it_by_heart_rate(self, db, user, activity_type):
         _heart_rates(db, user.id, threshold_sport="run")
-        activity = _activity(db, user.id, _TYPE.STRENGTH_TRAINING, distance=0)
+        activity = _activity(db, user.id, activity_type, distance=0)
         make_effort(db, activity, hr_min_bpm=170, graded_speed=None)
 
         result = service.activity_load(user.id, activity.id, db)

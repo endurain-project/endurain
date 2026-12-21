@@ -19,7 +19,7 @@ A threshold is a value that marks a limit of your effort, such as the heart rate
 
 Power is a cycling threshold, and also a running one for athletes with a running power meter. Pace is a running threshold, and swimming has its own, CSS. Other sports have heart-rate thresholds only. This is how Strava, Polar and TrainingPeaks split them. An FTP, a threshold pace or a CSS is never for all sports, and Endurain refuses one for any other sport. For running, enter the critical power (CP) your running power meter, such as Stryd, reports.
 
-A value for all sports applies to every sport on the days when that sport has no value of its own in force. A value for one sport applies to that sport only, from its start date. There is one exception: without a threshold heart rate for all sports, the [training load](#training-load) of an activity whose type belongs to no sport uses the threshold heart rate of one of your sports.
+A value for all sports applies to every sport on the days when that sport has no value of its own in force. A value for one sport applies to that sport only, from its start date. There is one exception: without a threshold heart rate for all sports, the [training load](#training-load) of an activity whose type belongs to no sport uses the threshold heart rate of one of your sports when its type belongs to no sport, or its sport has no threshold heart rate of its own.
 
 A value you enter for all sports also overrides the values Endurain detected for one sport, from its start date on: once your threshold heart rate for all sports is in force, a detected running threshold heart rate no longer applies to your runs. The detected values before that date still apply.
 
@@ -162,7 +162,7 @@ Endurain measures an activity by the first method that has both the data and you
 
    A reading more than 8 bpm above your maximum heart rate on the activity's day is not usable either, and its time counts in the same way; one between your maximum and that limit counts as your maximum. When an average heart rate used instead of the samples is above the limit, the activity's heart rate is not used at all, as above. This applies only to a maximum you entered or one detected from your activities, not to one estimated from your age, which can be well below your own. Entering your maximum heart rate is what makes the limit fit you.
 
-   An activity type that belongs to no sport, such as yoga or strength training, is measured against your threshold heart rate for all sports. If you have none, the highest threshold heart rate of your sports on that day is used, and a sport with no value in force yet counts with its earliest one. Only the threshold heart rate is borrowed in this way, and only by these types: a sport without a threshold heart rate, such as walking when you have one for running only, does not borrow one.
+   An activity whose sport has no threshold heart rate of its own, such as walking when you have one for running only, or whose type belongs to no sport, such as yoga or strength training, is measured against your threshold heart rate for all sports. If you have none, the highest threshold heart rate of your sports on that day is used, and a sport with no value in force yet counts with its earliest one. Only the threshold heart rate is borrowed in this way.
 
 When none of them can measure an activity, Endurain estimates its load from its active time, so that a session without data still counts:
 

@@ -449,8 +449,8 @@ class TestRejectedHeartRate:
         assert service._rated(inputs, self._REJECTED, _timeline(*_HR_ROWS), _K) is None
 
 
-class TestThresholdHeartRateWithoutASport:
-    """An activity type without a sport borrows the highest threshold heart rate of the sports."""
+class TestBorrowedThresholdHeartRate:
+    """An activity without a threshold heart rate of its sport or for all sports borrows the highest of the sports."""
 
     _REST, _MAX, _ALL_SPORTS = _HR_ROWS
     _OF_RUNNING = _row(_METRIC.THRESHOLD_HR, 170, _SPORT.RUN)
@@ -593,10 +593,25 @@ class TestThresholdHeartRateWithoutASport:
 
         assert (result.method, result.missing) == (_METHOD.ASSUMED, ())
 
-    def test_a_walk_does_not_borrow_the_value_of_running(self):
-        timeline = _timeline(self._REST, self._MAX, self._OF_RUNNING)
+    @pytest.mark.parametrize("activity_type", [_TYPE.WALK, _TYPE.HIKE, _TYPE.ROWING, _TYPE.NORDIC_SKI])
+    def test_a_sport_without_a_value_borrows_the_highest_of_the_sports(self, activity_type):
+        of_cycling = _row(_METRIC.THRESHOLD_HR, 160, _SPORT.BIKE)
+        timeline = _timeline(self._REST, self._MAX, self._OF_RUNNING, of_cycling)
+
+        result = service._load_of(_inputs(activity_type), _HOUR_AT_170, timeline, _K, ())
+
+        assert (result.method, result.threshold_value, result.missing) == (_METHOD.HEART_RATE, 170.0, ())
+        assert result.load == pytest.approx(100.0)
+
+    def test_a_sport_with_a_value_of_its_own_does_not_borrow(self):
+        timeline = _timeline(self._REST, self._MAX, self._OF_RUNNING, _row(_METRIC.THRESHOLD_HR, 150, _SPORT.WALK))
 
         result = service._load_of(_inputs(_TYPE.WALK), _HOUR_AT_170, timeline, _K, ())
+
+        assert result.threshold_value == 150.0
+
+    def test_a_sport_without_a_value_for_any_sport_is_missing_it(self):
+        result = service._load_of(_inputs(_TYPE.HIKE), _HOUR_AT_170, _timeline(self._REST, self._MAX), _K, ())
 
         assert (result.load, result.missing) == (None, (_METRIC.THRESHOLD_HR,))
 

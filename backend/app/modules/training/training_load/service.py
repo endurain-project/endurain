@@ -741,10 +741,10 @@ def _threshold_of(
 ) -> thresholds_contracts.ResolvedThreshold | None:
     """Return the threshold an activity is measured against on its day.
 
-    An activity without a sport, when no threshold heart rate for all sports exists, takes the highest one of the
-    sports, which gives the lowest load of those their values would give. Each sport answers as
-    ``ThresholdTimeline.resolve`` does, so with its earliest value before any is in force. This is decided here and
-    not in ``resolve``, whose published answer without a sport counts only the values for all sports.
+    An activity whose sport has no threshold heart rate, or that has no sport, takes the highest one of the sports when
+    no threshold heart rate for all sports exists, which gives the lowest load of those their values would give. Each
+    sport answers as ``ThresholdTimeline.resolve`` does, so with its earliest value before any is in force. This is
+    decided here and not in ``resolve``, whose published answer counts only the values of the sport and for all sports.
 
     Args:
         metric: The threshold.
@@ -756,7 +756,7 @@ def _threshold_of(
         The threshold as resolved on the day, the first sport's when several are equally high, or ``None``.
     """
     found = timeline.resolve(metric, sport, day)
-    if found is not None or sport is not None or metric is not _METRIC.THRESHOLD_HR:
+    if found is not None or metric is not _METRIC.THRESHOLD_HR:
         return found
     of_sports = [
         of_sport
