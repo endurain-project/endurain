@@ -60,6 +60,8 @@ export interface HealthDashboard {
   skinTempDeviation: number | null
   /** Latest weight in kilograms, or `null`. */
   weightKg: number | null
+  /** The `yyyy-mm-dd` day the latest weight was measured, today or earlier; `null` without a weight. */
+  weightDate: string | null
   /** Body Mass Index, or `null`. */
   bmi: number | null
   /** Today's step count, or `null`. */
@@ -114,8 +116,8 @@ export interface WeightEntry {
   userId: string
   /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
   version: number
-  /** Measurement date as a `yyyy-mm-dd` string, or `null`. */
-  date: string | null
+  /** Measurement date as a `yyyy-mm-dd` string. */
+  date: string
   /** Body weight in kilograms, or `null`. */
   weightKg: number | null
   /** Body Mass Index, or `null`. */

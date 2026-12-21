@@ -98,6 +98,16 @@ describe('health dashboard service', () => {
       poopCount: 1,
     })
   })
+
+  it('maps the day the latest weight was measured', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      weight: { date: '2026-03-07', weight_kg: 72.5, bmi: 23.1 },
+    })
+
+    const dashboard = await fetchHealthDashboard()
+
+    expect([dashboard.weightKg, dashboard.weightDate]).toEqual([72.5, '2026-03-07'])
+  })
 })
 
 /** Builds a full HealthWeightRead wire payload, overridable per case. */

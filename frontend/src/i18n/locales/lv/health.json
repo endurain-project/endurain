@@ -21,6 +21,11 @@
   "dashboard": {
     "title": "Informācijas panelis",
     "subtitle": "Jūsu ikdienas labsajūta vienā mirklī",
+    "groups": {
+      "recovery": "Atjaunošanās",
+      "body": "Ķermenis",
+      "daily": "Ikdienas paradumi"
+    },
     "sleep": "Miegs",
     "restingHeartRate": "Miera SD",
     "avgSkinTemperatureDeviation": "Ādas temp. nov.",
@@ -51,6 +56,7 @@
     "hrvLow": "Zems",
     "hrvPoor": "Vājš",
     "labelNoData": "Nav datu",
+    "measured": "Izmērīts {when}",
     "errorTitle": "Neizdevās ielādēt jūsu veselības datus",
     "errorDescription": "Ielādējot jūsu ikdienas veselības statistiku, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
     "retry": "Mēģināt vēlreiz"

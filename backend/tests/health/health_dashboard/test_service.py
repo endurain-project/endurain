@@ -97,6 +97,14 @@ class TestGetDailyStats:
         assert (result.sleep, result.steps, result.water, result.poop) == (None, None, None, None)
         assert result.weight.weight_kg == 71.0
 
+    def test_the_latest_weight_carries_the_day_it_was_measured(self, db, user):
+        measured_on = _today() - timedelta(days=3)
+        make_health_weight(db, user.id, date=measured_on, weight_kg=71.0)
+
+        result = _stats(db, user)
+
+        assert result.weight.date == measured_on
+
     def test_another_users_records_are_not_shown(self, db, user):
         other = make_user(db, timezone="UTC")
         make_health_steps(db, other.id, date=_today())

@@ -25,21 +25,27 @@ Records come from you or, for weight, steps and sleep, from a [Garmin Connect sy
 
 ## The dashboard
 
-The dashboard reads each metric for your today and shows only what exists:
+The dashboard reads each metric for your today and shows only what exists. Its cards come in three groups:
 
-| Card | Shows |
-| ---- | ----- |
-| Sleep | Total sleep |
-| Resting HR | Resting heart rate and the HRV status |
-| Skin temp. dev. | Skin temperature deviation |
-| Weight | Your latest weight, not only today's |
-| BMI | The BMI of your latest weight, with its class |
-| Steps | Today's steps |
-| Fasting | The running fast, if any |
-| Water intake | Today's total |
-| Bowel movements | Today's count |
+| Group | Card | Shows |
+| ----- | ---- | ----- |
+| Recovery | Sleep | Total sleep |
+| Recovery | Resting HR | Resting heart rate and the HRV status |
+| Recovery | Skin temp. dev. | Skin temperature deviation |
+| Body | Weight | Your latest weight, not only today's, and how long ago it was measured |
+| Body | BMI | The BMI of your latest weight, with its class |
+| Daily habits | Steps | Today's steps |
+| Daily habits | Water intake | Today's total |
+| Daily habits | Fasting | The running fast, if any |
+| Daily habits | Bowel movements | Today's count |
 
-Cards with a target show it next to the value.
+Each card's title opens the metric's own page; the skin temperature opens Sleep and the BMI opens Weight.
+
+Cards with a target show it next to the value. Steps, water and fasting build up during the day, so a bar shows how much of the target you have reached; the other cards show an arrow for above or below it.
+
+Sleep, resting heart rate, weight, steps, water and bowel movements draw a line of their last 7 days under the value. A day without a record is a gap in the line.
+
+Water, bowel movements and weight have a button on their card to log one without leaving the dashboard. A day holds one water and one weight record, so when today already has one the button edits it instead.
 
 A card with no data reads **No data** rather than zero.
 

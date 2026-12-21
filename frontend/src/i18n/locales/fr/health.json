@@ -21,6 +21,11 @@
   "dashboard": {
     "title": "Tableau de bord",
     "subtitle": "Votre bien-être quotidien en un coup d'œil",
+    "groups": {
+      "recovery": "Récupération",
+      "body": "Corps",
+      "daily": "Habitudes quotidiennes"
+    },
     "sleep": "Sommeil",
     "restingHeartRate": "FC au repos",
     "avgSkinTemperatureDeviation": "Écart temp. cutanée",
@@ -51,6 +56,7 @@
     "hrvLow": "Faible",
     "hrvPoor": "Mauvais",
     "labelNoData": "Aucune donnée",
+    "measured": "Mesuré {when}",
     "errorTitle": "Impossible de charger vos données de santé",
     "errorDescription": "Une erreur s'est produite lors du chargement de vos statistiques de santé quotidiennes. Veuillez réessayer.",
     "retry": "Réessayer"

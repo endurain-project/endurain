@@ -21,6 +21,11 @@
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Your daily wellbeing at a glance",
+    "groups": {
+      "recovery": "Recovery",
+      "body": "Body",
+      "daily": "Daily habits"
+    },
     "sleep": "Sleep",
     "restingHeartRate": "Resting HR",
     "avgSkinTemperatureDeviation": "Skin temp. dev.",
@@ -51,6 +56,7 @@
     "hrvLow": "Low",
     "hrvPoor": "Poor",
     "labelNoData": "No data",
+    "measured": "Measured {when}",
     "errorTitle": "Couldn't load your health data",
     "errorDescription": "Something went wrong loading your daily health stats. Please try again.",
     "retry": "Try again"

@@ -21,6 +21,11 @@
   "dashboard": {
     "title": "Pulpit",
     "subtitle": "Twoje codzienne samopoczucie w skrócie",
+    "groups": {
+      "recovery": "Regeneracja",
+      "body": "Ciało",
+      "daily": "Codzienne nawyki"
+    },
     "sleep": "Sen",
     "restingHeartRate": "Tętno spocz.",
     "avgSkinTemperatureDeviation": "Odch. temp. skóry",
@@ -51,6 +56,7 @@
     "hrvLow": "Niskie",
     "hrvPoor": "Słabe",
     "labelNoData": "Brak danych",
+    "measured": "Zmierzono {when}",
     "errorTitle": "Nie udało się wczytać danych o zdrowiu",
     "errorDescription": "Coś poszło nie tak podczas wczytywania Twoich dziennych statystyk zdrowia. Spróbuj ponownie.",
     "retry": "Spróbuj ponownie"

@@ -21,6 +21,11 @@
   "dashboard": {
     "title": "Töölaud",
     "subtitle": "Sinu igapäevane heaolu ühe pilguga",
+    "groups": {
+      "recovery": "Taastumine",
+      "body": "Keha",
+      "daily": "Igapäevased harjumused"
+    },
     "sleep": "Uni",
     "restingHeartRate": "Puhke-pulss",
     "avgSkinTemperatureDeviation": "Nahatemp. hälve",
@@ -51,6 +56,7 @@
     "hrvLow": "Madal",
     "hrvPoor": "Kehv",
     "labelNoData": "Andmed puuduvad",
+    "measured": "Mõõdetud {when}",
     "errorTitle": "Sinu terviseandmeid ei õnnestunud laadida",
     "errorDescription": "Sinu igapäevase tervisestatistika laadimisel läks midagi valesti. Palun proovi uuesti.",
     "retry": "Proovi uuesti"

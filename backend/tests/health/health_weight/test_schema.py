@@ -27,6 +27,18 @@ def _create(**fields: object) -> health_weight_schema.HealthWeightCreate:
     return health_weight_schema.HealthWeightCreate(**{"weight_kg": 70.0, **fields})
 
 
+def _read(**fields: object) -> health_weight_schema.HealthWeightRead:
+    return health_weight_schema.HealthWeightRead(
+        **{
+            "id": "00000000-0000-4000-8000-000000000001",
+            "user_id": "00000000-0000-4000-8000-000000000002",
+            "updated_at": datetime.now(UTC),
+            "weight_kg": 70.0,
+            **fields,
+        }
+    )
+
+
 def _tomorrow() -> date:
     return datetime.now(UTC).date() + timedelta(days=1)
 
@@ -92,7 +104,7 @@ class TestDateBounds:
         assert health_weight_schema.HealthWeightCreate(weight_kg=70.0, date=_tomorrow()).date == _tomorrow()
 
     def test_a_stored_row_read_back_is_not_held_to_the_bounds(self):
-        record = health_weight_schema.HealthWeightBase(date=date(1800, 1, 1))
+        record = _read(date=date(1800, 1, 1))
 
         assert record.date == date(1800, 1, 1)
 
@@ -136,3 +148,9 @@ class TestServerWrites:
     def test_an_import_update_cannot_clear_the_source(self):
         with pytest.raises(ValidationError, match="source cannot be null"):
             health_weight_contracts.HealthWeightImportUpdate(source=None)
+
+
+class TestRead:
+    def test_a_read_record_always_has_its_date(self):
+        with pytest.raises(ValidationError, match="date"):
+            _read()

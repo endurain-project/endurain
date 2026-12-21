@@ -21,6 +21,11 @@
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Il tuo benessere quotidiano a colpo d'occhio",
+    "groups": {
+      "recovery": "Recupero",
+      "body": "Corpo",
+      "daily": "Abitudini quotidiane"
+    },
     "sleep": "Sonno",
     "restingHeartRate": "FC a riposo",
     "avgSkinTemperatureDeviation": "Dev. temp. cutanea",
@@ -51,6 +56,7 @@
     "hrvLow": "Basso",
     "hrvPoor": "Scarso",
     "labelNoData": "Nessun dato",
+    "measured": "Misurato {when}",
     "errorTitle": "Impossibile caricare i dati sulla salute",
     "errorDescription": "Si è verificato un errore durante il caricamento delle statistiche di salute quotidiane. Riprova.",
     "retry": "Riprova"

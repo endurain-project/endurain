@@ -39,5 +39,7 @@ def test_a_record_read_without_a_source_is_manual(kind):
         fields["date_time"] = "2026-01-01T07:00:00Z"
     if kind == "fasting":
         fields["fast_start_time"] = "2026-01-01T07:00:00Z"
+    if kind == "weight":
+        fields["date"] = "2026-01-01"
 
     assert read(**fields).source == "manual"

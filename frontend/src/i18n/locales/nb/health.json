@@ -21,6 +21,11 @@
   "dashboard": {
     "title": "Oversikt",
     "subtitle": "Ditt daglige velvære i et øyekast",
+    "groups": {
+      "recovery": "Restitusjon",
+      "body": "Kropp",
+      "daily": "Daglige vaner"
+    },
     "sleep": "Søvn",
     "restingHeartRate": "Hvilepuls",
     "avgSkinTemperatureDeviation": "Hudtemp.avvik",
@@ -51,6 +56,7 @@
     "hrvLow": "Lav",
     "hrvPoor": "Dårlig",
     "labelNoData": "Ingen data",
+    "measured": "Målt {when}",
     "errorTitle": "Kunne ikke laste helsedataene dine",
     "errorDescription": "Noe gikk galt under lasting av den daglige helsestatistikken din. Vennligst prøv igjen.",
     "retry": "Prøv igjen"

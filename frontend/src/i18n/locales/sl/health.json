@@ -21,6 +21,11 @@
   "dashboard": {
     "title": "Nadzorna plošča",
     "subtitle": "Tvoje dnevno počutje na prvi pogled",
+    "groups": {
+      "recovery": "Regeneracija",
+      "body": "Telo",
+      "daily": "Dnevne navade"
+    },
     "sleep": "Spanje",
     "restingHeartRate": "Srčni utrip v mir.",
     "avgSkinTemperatureDeviation": "Odklon temp. kože",
@@ -51,6 +56,7 @@
     "hrvLow": "Nizek",
     "hrvPoor": "Slab",
     "labelNoData": "Ni podatkov",
+    "measured": "Izmerjeno {when}",
     "errorTitle": "Zdravstvenih podatkov ni bilo mogoče naložiti",
     "errorDescription": "Med nalaganjem tvojih dnevnih zdravstvenih statistik je prišlo do napake. Prosim, poskusi znova.",
     "retry": "Poskusi znova"

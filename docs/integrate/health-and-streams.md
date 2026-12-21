@@ -8,7 +8,7 @@ Weight, steps, sleep, water, poop and fasting are written the same way. All path
 
 - **One record per day** for weight, steps, sleep and water. A `POST` for a day that already has one is `409`, and the day's record is changed with `PATCH /health/{metric}/{id}`. Water does not add to the day: send the new total.
 - **A date is not in the future.** A record dated after the athlete's own today is `400`, on create and on a `PATCH` that moves it. A poop or fasting time counts as the day it falls on in the athlete's time zone.
-- **`date` may be left out** on weight, steps, sleep and water: the record is for the athlete's today.
+- **`date` may be left out** on weight, steps, sleep and water: the record is for the athlete's today. A weight read back always has its `date`.
 - **`source` is read-only.** Every record answers it: `manual` for what a person entered, `garmin` for what the Garmin sync wrote. A request cannot set it.
 - **The unit is in the name** of a measurement: mass `_kg`, duration `_seconds`, volume `_ml` and a percentage `_percent`. Counts, scores and rates keep a plain name.
 
@@ -42,6 +42,10 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 - **The sleep list leaves out the sleep stages.** A night in `GET /health/sleep` has every field of the record except `sleep_stages`, and `has_sleep_stages` says whether it has any. `GET /health/sleep/{health_sleep_id}` returns the night with its stages; read it before editing them. A night holds at most 1440 stages, one per minute of a day; more is `422`.
 - **The sleep list can keep only the nights with a resting heart rate.** `GET /health/sleep?has_resting_heart_rate=true` returns those nights, and `false` the nights without one; the `total` counts the same nights.
 - **A chart is aggregated.** It answers with a `bucket` (`day`, `week` or `month`, the finest that keeps it to 366 points) and one point per bucket that holds a value, so a long range stays small.
+
+## The daily dashboard
+
+`GET /health/stats/daily` answers the athlete's today in one read: the night's sleep, today's steps, water and bowel movements, the running fast and the latest weight. A metric without data is `null`. The weight is the latest on or before today, so it carries the `date` it was measured on. `targets` is `null` unless the caller holds `health-targets:read`.
 
 ## Activity streams
 

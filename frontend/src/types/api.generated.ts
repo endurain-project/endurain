@@ -10349,6 +10349,7 @@ export interface components {
          * @description Latest weight metrics for dashboard display.
          *
          *     Attributes:
+         *         date: The day the weight was measured, the user's today or earlier.
          *         weight_kg: Weight in kilograms.
          *         bmi: Body Mass Index.
          */
@@ -10358,6 +10359,12 @@ export interface components {
              * @description Body Mass Index
              */
             bmi?: number | null;
+            /**
+             * Date
+             * Format: date
+             * @description The day the weight was measured; the latest weight on or before the user's today
+             */
+            date: string;
             /**
              * Weight Kg
              * @description Weight in kilograms
@@ -10372,6 +10379,7 @@ export interface components {
          *     and referencing weight records in the system.
          *
          *     Attributes:
+         *         date (datetime_date): The date of the measurement; every stored record has one.
          *         source (Source | None): The source or device from which the weight data was obtained.
          *         id (uuid.UUID): Unique identifier for the weight record to update.
          *         user_id (uuid.UUID): Foreign key reference to the user.
@@ -10399,9 +10407,10 @@ export interface components {
             bone_mass_kg?: number | null;
             /**
              * Date
+             * Format: date
              * @description Health weight date (date)
              */
-            date?: string | null;
+            date: string;
             /**
              * Id
              * Format: uuid

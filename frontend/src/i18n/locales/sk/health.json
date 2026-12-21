@@ -21,6 +21,11 @@
   "dashboard": {
     "title": "Prehľad",
     "subtitle": "Vaše denné zdravie na prvý pohľad",
+    "groups": {
+      "recovery": "Regenerácia",
+      "body": "Telo",
+      "daily": "Denné návyky"
+    },
     "sleep": "Spánok",
     "restingHeartRate": "Pokojová TF",
     "avgSkinTemperatureDeviation": "Odch. tepl. pokožky",
@@ -51,6 +56,7 @@
     "hrvLow": "Nízke",
     "hrvPoor": "Slabé",
     "labelNoData": "Žiadne údaje",
+    "measured": "Namerané {when}",
     "errorTitle": "Vaše zdravotné údaje sa nepodarilo načítať",
     "errorDescription": "Pri načítavaní vašich denných zdravotných štatistík sa niečo pokazilo. Skúste to znova.",
     "retry": "Skúsiť znova"

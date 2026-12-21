@@ -92,6 +92,22 @@ export function formatRelativeTime(
 }
 
 /**
+ * Formats a calendar day relative to another as a localized phrase such as "today", "yesterday" or
+ * "3 days ago", counting whole days so the time of day never matters.
+ *
+ * @param iso - The `YYYY-MM-DD` day to describe.
+ * @param today - The `YYYY-MM-DD` day it is measured from.
+ * @param locale - BCP-47 locale tag controlling the output language.
+ * @returns The localized relative-day phrase.
+ */
+export function formatRelativeDay(iso: string, today: string, locale = 'en'): string {
+  const days = Math.round(
+    (parseIsoDate(iso).getTime() - parseIsoDate(today).getTime()) / MS_PER_DAY,
+  )
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
+}
+
+/**
  * Returns today's date as a `yyyy-mm-dd` string, the value shape a native
  * `<input type="date">` expects. Shared by every form that defaults a date
  * field to today.
