@@ -236,7 +236,7 @@ def app(committed_sessions, _publish_local_platform, tmp_path, monkeypatch) -> I
     monkeypatch.setattr(core_config.settings, "DATA_DIR", str(data_dir))
     monkeypatch.setattr(core_config.settings, "LOGS_DIR", str(tmp_path / "logs"))
     monkeypatch.setattr(core_config.settings, "FILES_DIR", str(data_dir / "activity_files"))
-    for name in ("SERVER_IMAGES_DIR", "FILES_PROCESSED_DIR", "FILES_BULK_IMPORT_DIR", "FILES_UPLOAD_INCOMING_DIR"):
+    for name in ("SERVER_IMAGES_DIR", "FILES_BULK_IMPORT_DIR", "FILES_UPLOAD_INCOMING_DIR"):
         monkeypatch.setattr(core_config, name, str(data_dir / name.lower()))
     # The pre-flight requires the variable; the settings already hold its value.
     monkeypatch.setenv("ENDURAIN_HOST", core_config.settings.ENDURAIN_HOST)

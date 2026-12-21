@@ -861,7 +861,6 @@ settings = Settings()
 # Derived module-level paths and runtime state.
 SERVER_IMAGES_DIR = f"{settings.DATA_DIR}/{SERVER_IMAGES_URL_PATH}"
 
-FILES_PROCESSED_DIR = f"{settings.FILES_DIR}/processed"
 FILES_BULK_IMPORT_DIR = f"{settings.FILES_DIR}/bulk_import"
 # Landing spot for an upload's stream, between the request receiving the bytes
 # and the platform StorageProvider taking ownership of them. This is the only
@@ -1336,7 +1335,6 @@ def check_required_dirs() -> None:
         settings.DATA_DIR,
         SERVER_IMAGES_DIR,
         settings.FILES_DIR,
-        FILES_PROCESSED_DIR,
         FILES_BULK_IMPORT_DIR,
         FILES_UPLOAD_INCOMING_DIR,
         settings.LOGS_DIR,

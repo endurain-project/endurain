@@ -810,7 +810,6 @@ class TestCheckRequiredDirs:
             patch("core.config.settings.LOGS_DIR", str(tmp_path / "logs")),
             patch("core.config.settings.FILES_DIR", str(test_data / "activity_files")),
             patch("core.config.SERVER_IMAGES_DIR", str(test_data / "server_images")),
-            patch("core.config.FILES_PROCESSED_DIR", str(test_data / "activity_files" / "processed")),
             patch("core.config.FILES_BULK_IMPORT_DIR", str(test_data / "activity_files" / "bulk_import")),
             patch(
                 "core.config.FILES_UPLOAD_INCOMING_DIR",
@@ -833,7 +832,6 @@ class TestCheckRequiredDirs:
             "core.config.settings.LOGS_DIR": tmp_path / "logs",
             "core.config.settings.FILES_DIR": test_data / "files",
             "core.config.SERVER_IMAGES_DIR": test_data / "server_images",
-            "core.config.FILES_PROCESSED_DIR": test_data / "files" / "processed",
             "core.config.FILES_BULK_IMPORT_DIR": test_data / "files" / "bulk_import",
             "core.config.FILES_UPLOAD_INCOMING_DIR": test_data / "files" / "upload_incoming",
         }
@@ -857,7 +855,6 @@ class TestCheckRequiredDirs:
             patch("core.config.settings.LOGS_DIR", str(tmp_path / "logs")),
             patch("core.config.settings.FILES_DIR", str(tmp_path / "files")),
             patch("core.config.SERVER_IMAGES_DIR", str(tmp_path / "server_images")),
-            patch("core.config.FILES_PROCESSED_DIR", str(tmp_path / "processed")),
             patch("core.config.FILES_BULK_IMPORT_DIR", str(tmp_path / "bulk_import")),
             pytest.raises(OSError, match="Required directory is not a directory"),
         ):
