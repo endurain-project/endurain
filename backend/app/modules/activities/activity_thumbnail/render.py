@@ -134,9 +134,9 @@ def render_activity_thumbnail(
         (fewer than two route points across the lines, a tile provider that needs a key).
 
     Raises:
-        ProcessingError: When rendering was attempted and failed (tile server
-            unreachable, malformed route points). Distinct from a skip so a durable
-            job is retried instead of recorded as done.
+        ServiceUnavailableError: When the tile server did not serve every tile, which a later attempt may get past.
+        ProcessingError: When rendering was attempted and failed otherwise (malformed route points, a tile that is
+            not an image). Distinct from a skip so a durable job is retried instead of recorded as done.
     """
     waypoint_count = sum(len(line.points) for line in lines)
     if waypoint_count < 2:

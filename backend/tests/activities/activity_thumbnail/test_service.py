@@ -200,11 +200,11 @@ class TestGenerateForActivity:
 
         assert (_key_of(db, activity), list(storage.list_keys(_AREA, ""))) == (None, [])
 
-    def test_a_tile_server_that_fails_is_a_processing_error_and_stores_nothing(self, db, owner, storage, tiles):
+    def test_a_tile_server_that_fails_is_unavailable_and_stores_nothing(self, db, owner, storage, tiles):
         tiles.status = 500
         activity = _routed(db, owner)
 
-        with pytest.raises(core_exceptions.ProcessingError):
+        with pytest.raises(core_exceptions.ServiceUnavailableError):
             thumbnail_service.generate_thumbnail_for_activity(activity.id, owner.id, storage, db)
 
         assert (_key_of(db, activity), list(storage.list_keys(_AREA, ""))) == (None, [])

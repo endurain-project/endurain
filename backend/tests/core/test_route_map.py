@@ -7,12 +7,15 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 from staticmap import StaticMap
+from urllib3.exceptions import NewConnectionError, ReadTimeoutError
 
+import core.exceptions as core_exceptions
 import core.route_map as core_route_map
 from core.route_map import RouteMapLine, RouteMapRenderRequest, UnsafeTileServerError, _GuardedStaticMap, render
 
 _TILE_HOST = "tiles.example.com"
 _PUBLIC_ADDRESS = "93.184.216.34"
+_OTHER_PUBLIC_ADDRESS = "93.184.216.35"
 
 
 def _png_tile() -> bytes:
@@ -48,6 +51,8 @@ class _TileServer:
         self.pools: list[dict] = []
         self.requests: list[dict] = []
         self.closed = 0
+        self.refusing: set[str] = set()
+        self.error: Exception | None = None
 
     def pool(self, address, **kwargs):
         server = self
@@ -56,6 +61,10 @@ class _TileServer:
         class Pool:
             def request(self, method, target, **options):
                 server.requests.append({"method": method, "target": target, **options})
+                if address in server.refusing:
+                    raise NewConnectionError(None, "Failed to establish a new connection: [Errno 111] refused")
+                if server.error is not None:
+                    raise server.error
                 return SimpleNamespace(status=server.status, data=server.body)
 
             def close(self):
@@ -132,6 +141,36 @@ class TestRenderRouteMap:
 
         assert caplog.records[-1].host == _TILE_HOST
 
+    def test_a_tile_server_that_does_not_serve_every_tile_is_unavailable_and_the_error_names_no_tile_url(
+        self, dns, tile_server
+    ):
+        dns(_PUBLIC_ADDRESS)
+        tile_server.status = 503
+        request = _request()
+        keyed = RouteMapRenderRequest(**{**request.__dict__, "tile_url": f"{request.tile_url}?api_key=secret-key"})
+
+        with pytest.raises(core_exceptions.ServiceUnavailableError) as raised:
+            render(keyed)
+
+        assert raised.value.__cause__ is None and raised.value.__suppress_context__ is True
+        assert "secret-key" not in repr(raised.value) and _TILE_HOST not in raised.value.detail
+
+    def test_a_tile_server_that_drops_the_connection_is_unavailable(self, dns, tile_server):
+        dns(_PUBLIC_ADDRESS)
+        tile_server.error = ReadTimeoutError(None, "/1/2/3.png", "Read timed out.")
+
+        with pytest.raises(core_exceptions.ServiceUnavailableError):
+            render(_request())
+
+    def test_a_render_dials_the_next_validated_address_when_one_refuses_the_connection(self, dns, tile_server):
+        dns(_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS)
+        tile_server.refusing = {_PUBLIC_ADDRESS}
+
+        data = render(_request())
+
+        assert Image.open(BytesIO(data)).format == "WEBP"
+        assert {pool["address"] for pool in tile_server.pools} == {_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS}
+
     def test_fewer_than_two_coordinates_in_all_is_refused(self):
         short = _request(RouteMapLine(coordinates=((-9.0, 38.0),), color="#00aa00"))
 
@@ -179,7 +218,9 @@ class TestRenderRouteMap:
 class TestGuardedStaticMap:
     @staticmethod
     def _map() -> _GuardedStaticMap:
-        return _GuardedStaticMap(100, 100, pinned_host=_TILE_HOST, pinned_address=_PUBLIC_ADDRESS)
+        return _GuardedStaticMap(
+            100, 100, pinned_host=_TILE_HOST, pinned_addresses=(_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS)
+        )
 
     def test_pins_each_request_to_the_validated_address(self, dns, tile_server):
         lookups = dns(_PUBLIC_ADDRESS)
@@ -214,3 +255,39 @@ class TestGuardedStaticMap:
             self._map().get("https://other.example.com/1/2/3.png", headers={})
 
         assert tile_server.pools == []
+
+    def test_dials_the_next_validated_address_when_one_refuses_the_connection(self, tile_server):
+        tile_server.refusing = {_PUBLIC_ADDRESS}
+        tile_server.body = b"tile"
+
+        result = self._map().get(f"https://{_TILE_HOST}/1/2/3.png", headers={})
+
+        assert result == (200, b"tile")
+        assert [pool["address"] for pool in tile_server.pools] == [_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS]
+        assert tile_server.closed == 2
+
+    def test_a_connection_every_address_refuses_raises_the_last_refusal(self, tile_server):
+        tile_server.refusing = {_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS}
+
+        with pytest.raises(NewConnectionError):
+            self._map().get(f"https://{_TILE_HOST}/1/2/3.png", headers={})
+
+        assert [pool["address"] for pool in tile_server.pools] == [_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS]
+
+    def test_a_dropped_connection_is_not_dialled_again_on_another_address(self, tile_server):
+        tile_server.error = ReadTimeoutError(None, "/1/2/3.png", "Read timed out.")
+
+        with pytest.raises(ReadTimeoutError):
+            self._map().get(f"https://{_TILE_HOST}/1/2/3.png", headers={})
+
+        assert [pool["address"] for pool in tile_server.pools] == [_PUBLIC_ADDRESS]
+
+    def test_a_tile_that_cannot_be_fetched_is_logged_with_the_error_type_and_host_but_no_url(self, tile_server, caplog):
+        tile_server.error = ReadTimeoutError(None, "/1/2/3.png?api_key=secret-key", "Read timed out.")
+
+        with pytest.raises(ReadTimeoutError):
+            self._map().get(f"https://{_TILE_HOST}/1/2/3.png?api_key=secret-key", headers={})
+
+        [record] = [r for r in caplog.records if r.getMessage() == "Could not fetch a map tile"]
+        assert (record.levelname, record.host, record.error_type) == ("WARNING", _TILE_HOST, "ReadTimeoutError")
+        assert "secret-key" not in str(record.__dict__)

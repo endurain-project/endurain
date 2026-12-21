@@ -11,6 +11,7 @@ from jasil.events import new_event
 from sqlalchemy.orm import Session
 
 import core.config as core_config
+import core.exceptions as core_exceptions
 import core.job_queues as core_job_queues
 import core.local_pool as core_local_pool
 import migrations.events as migrations_events
@@ -156,6 +157,28 @@ class TestRunningABatch:
         assert _executed(db)
         [finished] = [r for r in caplog.records if r.getMessage() == "Thumbnail recolouring finished"]
         assert (finished.rendered, finished.failed) == (1, 1)
+
+    def test_a_tile_server_out_of_reach_stops_the_pass_and_a_later_pass_draws_the_thumbnail(
+        self, db, storage, isolation, state, monkeypatch
+    ):
+        first, second = _stored_in_one_colour(db, storage)
+
+        def unavailable(_activity_id, _lines, **_):
+            raise core_exceptions.ServiceUnavailableError("The map tile server did not serve every tile")
+
+        monkeypatch.setattr(thumbnail_render, "render_activity_thumbnail", unavailable)
+        with pytest.raises(core_exceptions.ServiceUnavailableError):
+            colors_job.run_batch(storage, isolation, state, None)
+        assert (_blob(storage, first), _blob(storage, second)) == (_STALE, _STALE)
+        assert not _executed(db)
+
+        monkeypatch.setattr(
+            thumbnail_render, "render_activity_thumbnail", lambda _activity_id, _lines, **_: _RECOLOURED
+        )
+        assert colors_job.run_batch(storage, isolation, state, None) is False
+
+        assert (_blob(storage, first), _blob(storage, second)) == (_RECOLOURED, _RECOLOURED)
+        assert _executed(db)
 
     def test_the_operator_sees_the_walk_start_progress_and_finish_on_the_console(
         self, db, storage, isolation, state, caplog
