@@ -203,6 +203,8 @@ def _persist_media_bytes(
     content_hash = core_hashing.sha256_hex(data)
     existing = activity_media_crud.get_activity_media_by_content_hash(activity_id, content_hash, db)
     if existing is not None:
+        # The duplicate check read; the caller may go on to file I/O, so it must not keep the connection.
+        db.commit()
         logger.debug(
             "Skipping re-store: identical media already stored for this activity",
             extra=core_logger.context(activity_id=activity_id, media_id=existing.id),
@@ -236,6 +238,8 @@ def _persist_media_bytes(
         # wanted too — return the winner rather than surfacing a conflict for
         # what the caller experiences as a successful store.
         winner = activity_media_crud.get_activity_media_by_content_hash(activity_id, content_hash, db)
+        # The winner read ends before the storage cleanup, so no transaction stays open across it.
+        db.commit()
         _cleanup_orphaned_blob(storage, storage_key, activity_id)
         if winner is None:
             raise
@@ -429,6 +433,9 @@ def store_activity_media(
         ConflictError: On a duplicate key.
     """
     _require_owned_activity(activity_id, requester_user_id, db)
+    # The ownership read holds a pooled connection until the transaction ends; reading and
+    # validating the upload must not keep it.
+    db.commit()
     data = read_data()
 
     created = _persist_media_bytes(activity_id, original_filename, data, storage, db)
