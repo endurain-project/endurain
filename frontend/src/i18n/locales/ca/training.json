@@ -274,6 +274,7 @@
       "title": "No s'ha pogut carregar la teva càrrega d'entrenament",
       "description": "Hi ha hagut un error en carregar la teva càrrega d'entrenament. Pots tornar-ho a provar."
     },
+    "updating": "S'està actualitzant amb els teus darrers canvis…",
     "activityTitle": "Càrrega d'entrenament",
     "load": "Càrrega",
     "intensityFactor": "Factor d'intensitat",

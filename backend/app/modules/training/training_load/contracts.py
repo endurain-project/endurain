@@ -1,7 +1,7 @@
 """Contracts of the training load module."""
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from modules.training.training_load.constants import TrainingLoadMethod
 from modules.training.training_thresholds.constants import ThresholdMetric, ThresholdSource
@@ -31,6 +31,27 @@ class ActivityLoad:
 
 
 @dataclass(frozen=True)
+class LoadComputation:
+    """Whether a user's stored daily loads are current.
+
+    Attributes:
+        requested_version: Counts the changes of what the loads read; each change adds one.
+        computed_version: The ``requested_version`` the stored days were computed at; ``None`` before the first
+            recompute.
+        computed_at: When the stored days were last computed; ``None`` before the first recompute.
+    """
+
+    requested_version: int
+    computed_version: int | None
+    computed_at: datetime | None
+
+    @property
+    def pending(self) -> bool:
+        """Whether a change came after the stored days were computed, or they never were."""
+        return self.computed_version is None or self.computed_version < self.requested_version
+
+
+@dataclass(frozen=True)
 class DayValues:
     """The training load numbers of one day.
 
@@ -47,3 +68,17 @@ class DayValues:
     fitness: float
     fatigue: float
     form: float
+
+
+@dataclass(frozen=True)
+class LoadSeries:
+    """The training load numbers of a window, and whether they are about to change.
+
+    Attributes:
+        days: One entry per day of the window, oldest first.
+        updating: Whether the stored daily loads are being recomputed after a change, so the days are those from before
+            it.
+    """
+
+    days: list[DayValues]
+    updating: bool

@@ -178,7 +178,7 @@ The page of each of your activities shows its load, the method and the threshold
 
 On the Training load page you can choose to measure running, cycling or swimming by heart rate first. For a sport you choose, Endurain tries heart rate, then power, swimming and pace in the order above. An activity without a usable heart rate, or without the heart-rate thresholds, still gets its load from the next method. The other sports are not in the list, because heart rate is their only method.
 
-No sport is chosen at the start. The choice applies to all your activities of the sport, past ones included, so your fitness, fatigue and form change at once.
+No sport is chosen at the start. The choice applies to all your activities of the sport, past ones included: the load of each activity changes at once, and your fitness, fatigue and form [shortly after](#when-the-curve-follows-a-change).
 
 ## Fitness, fatigue and form
 
@@ -208,11 +208,19 @@ Endurain needs these thresholds for each method. A method is tried in this order
 
 Most of these need not be entered. Resting heart rate can be measured from your sleep and maximum heart rate estimated from your age (see [When you enter nothing](#when-you-enter-nothing)), and maximum heart rate, threshold heart rate, FTP and threshold pace are detected from your activities (see [Detected from your activities](#detected-from-your-activities)). CSS is the only one you always enter yourself.
 
-Thresholds are dated, so the load of each activity uses the values in force on its day, a detected heart rate lowered to that day. A load estimated from perceived exertion or from the usual load comes from the activities of the 180 days before, so from the thresholds in force on their days. The load curve is calculated when you open it, not stored: when you record, change or delete a threshold, or one is detected, the loads, fitness, fatigue and form change at once. Back-dating a threshold changes the loads of the activities from that date on.
+Thresholds are dated, so the load of each activity uses the values in force on its day, a detected heart rate lowered to that day. A load estimated from perceived exertion or from the usual load comes from the activities of the 180 days before, so from the thresholds in force on their days. When you record, change or delete a threshold, or one is detected, the loads, fitness, fatigue and form follow. Back-dating a threshold changes the loads of the activities from that date on.
+
+## When the curve follows a change
+
+The load of one activity, on its page, is calculated each time you open it. The daily loads behind your fitness, fatigue and form are stored, so the curve opens fast however long your history is. They are calculated again from your whole history, in the background, after anything they depend on changes: an activity added, edited or deleted, a threshold recorded or detected, a night's sleep (its resting heart rate), your birthdate or gender, or the choice of sports measured by heart rate first. This usually takes a few seconds. Until it is done, the Training load page and the Dashboard show the curve from before the change and say that it is updating, and they show the new curve once it is ready.
+
+A change made in a way that sends no notice of it, such as a profile import, reaches the curve within a day, when Endurain checks every curve again. So does an activity dated after the day you stored it.
 
 ## Activities stored before v0.23
 
 What an activity's samples say about its effort (the time held at each heart rate, the normalized speed adjusted for the slope with the moving time it covers and, on foot, the distance covered at each heart rate, adjusted in the same way) is stored once for each activity, in the background, when it is created or reprocessed. After the upgrade to v0.23, a background step does this for the activities you already have; see [Background work](../getting-started/background-work-by-module.md#training-load). Until it has reached an activity, the activity has a load from its summary alone: the heart-rate method uses its average heart rate over its timer time, and the pace method uses its distance over its timer time, so a hilly run has no slope adjustment and an uneven one no normalization yet. Power and swimming loads use the summary in every case. Once the step has run, the load uses the detail.
+
+The daily loads are stored from v0.23 on. Until they are stored for you the first time, which the hourly check does in the first hours after the upgrade, the curve is calculated from your activities when you open it, so it shows the same values, only more slowly.
 
 ## Who can see it
 

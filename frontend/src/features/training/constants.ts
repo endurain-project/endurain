@@ -201,3 +201,6 @@ export const ZONE_PRESETS: readonly ZonePreset[] = [
 
 /** The methods that estimate a load: the last three of the backend `TrainingLoadMethod`. */
 export const ESTIMATED_LOAD_METHODS: readonly TrainingLoadMethod[] = ['rpe', 'usual', 'assumed']
+
+/** How often the load series is read again while the backend says its days are being recomputed. */
+export const LOAD_UPDATING_POLL_MS = 5_000

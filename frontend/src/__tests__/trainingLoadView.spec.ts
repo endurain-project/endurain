@@ -8,6 +8,7 @@ import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
 import { shiftDays, todayIsoDate } from '@/utils/datetime'
 import TrainingLoadView from '@/features/training/views/TrainingLoadView.vue'
+import { LOAD_UPDATING_POLL_MS } from '@/features/training/constants'
 
 vi.mock('@/services/http', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/http')>()),
@@ -25,14 +26,20 @@ function loadDay(date: string, load: number, fitness: number, fatigue: number, f
   return { date, load, fitness, fatigue, form }
 }
 
-/** Serves the load series and the load settings the page reads. */
-function serve(days: unknown[] = []) {
+/**
+ * Serves the load series and the load settings the page reads. The series says it is updating for the first
+ * `updatingReads` reads.
+ */
+function serve(days: unknown[] = [], updatingReads = 0) {
+  let reads = 0
   vi.mocked(apiFetch).mockImplementation((path: string) => {
     if (path === '/training/load/settings') {
       return Promise.resolve({ heart_rate_first_sports: [], version: 1 })
     }
     if (path.startsWith('/training/load?')) {
-      return Promise.resolve({ start_date: '2026-03-01', end_date: '2026-03-10', days })
+      reads += 1
+      const updating = reads <= updatingReads
+      return Promise.resolve({ start_date: '2026-03-01', end_date: '2026-03-10', days, updating })
     }
     return Promise.reject(new Error(`unexpected read of ${path}`))
   })
@@ -127,6 +134,44 @@ describe('TrainingLoadView', () => {
       i18n.global.t('training.load.empty.title'),
     )
     expect(wrapper.find('[data-testid="training-load-summary"]').exists()).toBe(false)
+  })
+
+  it('says the series is updating while its days are recomputed', async () => {
+    serve([loadDay('2026-03-10', 80, 1, 5, 0)], 1)
+
+    const wrapper = await mountView()
+
+    expect(wrapper.find('[data-testid="training-load-updating"]').text()).toBe(
+      i18n.global.t('training.load.updating'),
+    )
+    expect(wrapper.find('[data-testid="training-load-summary"]').exists()).toBe(true)
+  })
+
+  it('says nothing of an update when the days are current', async () => {
+    serve([loadDay('2026-03-10', 80, 1, 5, 0)])
+
+    const wrapper = await mountView()
+
+    expect(wrapper.find('[data-testid="training-load-updating"]').exists()).toBe(false)
+  })
+
+  it('reads the series again while it is updating, and stops once it is current', async () => {
+    vi.useFakeTimers()
+    try {
+      serve([loadDay('2026-03-10', 80, 1, 5, 0)], 1)
+      const wrapper = await mountView()
+      expect(loadPaths()).toHaveLength(1)
+
+      await vi.advanceTimersByTimeAsync(LOAD_UPDATING_POLL_MS)
+      await flushPromises()
+      expect(loadPaths()).toHaveLength(2)
+      expect(wrapper.find('[data-testid="training-load-updating"]').exists()).toBe(false)
+
+      await vi.advanceTimersByTimeAsync(LOAD_UPDATING_POLL_MS * 3)
+      expect(loadPaths()).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('shows the error state when the series fails to load', async () => {

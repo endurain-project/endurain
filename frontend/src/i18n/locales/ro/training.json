@@ -274,6 +274,7 @@
       "title": "Nu am putut încărca încărcarea de antrenament",
       "description": "A apărut o problemă la încărcarea datelor de antrenament. Poți încerca din nou."
     },
+    "updating": "Se actualizează cu ultimele tale modificări…",
     "activityTitle": "Încărcare de antrenament",
     "load": "Încărcare",
     "intensityFactor": "Factor de intensitate",

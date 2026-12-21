@@ -274,6 +274,7 @@
       "title": "Antrenman yükünüz yüklenemedi",
       "description": "Antrenman yükünüz yüklenirken bir sorun oluştu. Tekrar deneyebilirsiniz."
     },
+    "updating": "Son değişiklikleriniz ile güncelleniyor…",
     "activityTitle": "Antrenman yükü",
     "load": "Yük",
     "intensityFactor": "Yoğunluk faktörü",

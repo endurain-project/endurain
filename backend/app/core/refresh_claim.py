@@ -1,13 +1,15 @@
-"""One holder at a time for refreshing a token, over the platform ``StateProvider``.
+"""One holder at a time for a refresh, over the platform ``StateProvider``.
 
 A provider that rotates its refresh token on every refresh rejects the second of two concurrent refreshes, and one
-with reuse detection revokes the grant, so only the holder of a claim refreshes. Each claim stores an owner token
-only its holder knows, and a release deletes the claim only while it still holds that token: a holder whose claim
-expired mid-refresh and was taken by another frees nothing. A claim its holder never releases expires on its own.
+with reuse detection revokes the grant, so only the holder of a claim refreshes the token. Data derived from a user's
+records, such as their stored daily training loads, is recomputed by the holder alone, so a burst of changes does not
+replay it on every worker. Each claim stores an owner token only its holder knows, and a release deletes the claim
+only while it still holds that token: a holder whose claim expired mid-refresh and was taken by another frees nothing.
+A claim its holder never releases expires on its own.
 
 An unreachable state is raised, not absorbed: whether a refresh may go ahead without a claim is the caller's
 decision. A caller that goes ahead holds :data:`UNRECORDED_OWNER`, whose release frees nothing. The caller builds
-the key, so the storage key of each token stays its own.
+the key, so the storage key of each claim stays its own.
 """
 
 import uuid
@@ -20,11 +22,11 @@ UNRECORDED_OWNER: Final = b""
 
 
 def claim(state: platform_providers.StateProvider, key: str, ttl_seconds: int) -> bytes | None:
-    """Claim the right to refresh the token a key names.
+    """Claim the right to refresh what a key names.
 
     Args:
         state: The platform state provider.
-        key: The claim's storage key, which names the token to refresh.
+        key: The claim's storage key, which names what to refresh.
         ttl_seconds: Seconds until a claim that is never released expires.
 
     Returns:

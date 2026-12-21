@@ -274,6 +274,7 @@
       "title": "Neizdevās ielādēt treniņa slodzi",
       "description": "Ielādējot treniņa slodzi, radās kļūda. Varat mēģināt vēlreiz."
     },
+    "updating": "Tiek atjaunināts ar jūsu jaunākajām izmaiņām…",
     "activityTitle": "Treniņa slodze",
     "load": "Slodze",
     "intensityFactor": "Intensitātes faktors",

@@ -1,13 +1,19 @@
 """An activity's training effort is settled when it is created or its analysis is applied."""
 
+from datetime import date
+
 import jasil.runtime as platform_runtime
 import pydantic
 import pytest
 from jasil.events import new_event
 
 import modules.activities.activity.events as activity_events
+import modules.health.health_sleep.events as health_sleep_events
 import modules.training.training_load.crud as crud
+import modules.training.training_load.events as training_load_events
 import modules.training.training_load.subscribers as subscribers
+import modules.training.training_thresholds.events as training_thresholds_events
+import modules.users.users.events as users_events
 from tests._factories.activities import make_activity, make_multisport, make_samples
 
 
@@ -118,3 +124,128 @@ class TestUpdatedHandler:
         subscribers.settle_updated_effort_for_event(_updated(parent, "analysis_version"))
 
         assert _stored(db, parent) is None
+
+
+_STALE_DAY = date(2020, 1, 1)
+
+
+def _stale(db, user_id):
+    """Store a day no activity has, which a recompute drops."""
+    crud.replace_days(user_id, {_STALE_DAY: 99.0}, db)
+    db.commit()
+
+
+def _days(db, user_id):
+    return crud.get_daily_loads(user_id, None, db)
+
+
+def _pending(db, user_id):
+    computation = crud.get_computation(user_id, db)
+    assert computation is not None
+    return computation.pending
+
+
+def _deleted(activity, user_id):
+    payload = activity_events.ActivityDeletedPayload(activity_id=activity.id, user_id=user_id)
+    return new_event(activity_events.ACTIVITY_DELETED, payload.model_dump(mode="json"), source="test")
+
+
+def _user_event(name, payload_type, user_id):
+    return new_event(name, payload_type(user_id=user_id).model_dump(mode="json"), source="test")
+
+
+class TestDailyLoads:
+    def test_a_created_activity_is_in_the_owners_days(self, db, user, activity):
+        subscribers.settle_created_effort_for_event(_created(activity))
+
+        assert set(_days(db, user.id)) == {activity.start_time.date()}
+        assert not _pending(db, user.id)
+
+    @pytest.mark.parametrize("changed_field", ["distance", "start_time", "workout_rpe", "analysis_version"])
+    def test_an_update_of_what_a_load_reads_recomputes_the_owners_days(self, db, user, activity, changed_field):
+        _stale(db, user.id)
+
+        subscribers.settle_updated_effort_for_event(_updated(activity, changed_field))
+
+        assert set(_days(db, user.id)) == {activity.start_time.date()}
+        assert not _pending(db, user.id)
+
+    def test_an_update_of_nothing_a_load_reads_leaves_the_days_alone(self, db, user, activity):
+        _stale(db, user.id)
+
+        subscribers.settle_updated_effort_for_event(_updated(activity, "name", "private_notes"))
+
+        assert set(_days(db, user.id)) == {_STALE_DAY}
+
+    def test_a_deleted_activity_recomputes_the_owners_days(self, db, user, activity):
+        _stale(db, user.id)
+
+        subscribers.recompute_deleted_for_event(_deleted(activity, user.id))
+
+        assert set(_days(db, user.id)) == {activity.start_time.date()}
+
+    def test_a_deleted_activity_without_an_owner_recomputes_nothing(self, db, user, activity):
+        _stale(db, user.id)
+
+        subscribers.recompute_deleted_for_event(_deleted(activity, None))
+
+        assert set(_days(db, user.id)) == {_STALE_DAY}
+
+    @pytest.mark.parametrize(
+        ("handler", "name", "payload_type"),
+        [
+            pytest.param(
+                subscribers.recompute_entered_thresholds_for_event,
+                training_thresholds_events.TRAINING_THRESHOLDS_ENTERED_CHANGED,
+                training_thresholds_events.EnteredThresholdsChangedPayload,
+                id="entered thresholds",
+            ),
+            pytest.param(
+                subscribers.recompute_detected_thresholds_for_event,
+                training_thresholds_events.TRAINING_THRESHOLDS_DETECTED_CHANGED,
+                training_thresholds_events.DetectedThresholdsChangedPayload,
+                id="detected thresholds",
+            ),
+            pytest.param(
+                subscribers.recompute_sleep_for_event,
+                health_sleep_events.HEALTH_SLEEP_CHANGED,
+                health_sleep_events.SleepChangedPayload,
+                id="sleep",
+            ),
+            pytest.param(
+                subscribers.recompute_body_profile_for_event,
+                users_events.USERS_BODY_PROFILE_CHANGED,
+                users_events.BodyProfileChangedPayload,
+                id="body profile",
+            ),
+        ],
+    )
+    def test_a_change_of_what_the_loads_read_recomputes_the_users_days(
+        self, db, user, activity, handler, name, payload_type
+    ):
+        _stale(db, user.id)
+
+        handler(_user_event(name, payload_type, user.id))
+
+        assert set(_days(db, user.id)) == {activity.start_time.date()}
+        assert not _pending(db, user.id)
+
+    def test_a_settings_change_recomputes_what_its_write_requested(self, db, user, activity):
+        _stale(db, user.id)
+        event = _user_event(
+            training_load_events.TRAINING_LOAD_SETTINGS_CHANGED, training_load_events.SettingsChangedPayload, user.id
+        )
+        subscribers.recompute_settings_for_event(event)
+        assert set(_days(db, user.id)) == {_STALE_DAY}
+
+        crud.request_recompute(user.id, db)
+        db.commit()
+        subscribers.recompute_settings_for_event(event)
+
+        assert set(_days(db, user.id)) == {activity.start_time.date()}
+
+    def test_a_malformed_event_raises_so_the_runner_retries_it(self, db):
+        event = new_event(health_sleep_events.HEALTH_SLEEP_CHANGED, {"user_id": "not-a-uuid"}, source="test")
+
+        with pytest.raises(pydantic.ValidationError):
+            subscribers.recompute_sleep_for_event(event)

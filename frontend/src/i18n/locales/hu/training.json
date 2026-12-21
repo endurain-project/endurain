@@ -274,6 +274,7 @@
       "title": "Nem sikerült betölteni az edzésterhelést",
       "description": "Hiba történt az edzésterhelés betöltésekor. Próbáld újra."
     },
+    "updating": "Frissítés a legutóbbi módosításaid alapján…",
     "activityTitle": "Edzésterhelés",
     "load": "Terhelés",
     "intensityFactor": "Intenzitástényező",

@@ -274,6 +274,7 @@
       "title": "Nie udało się wczytać obciążenia treningowego",
       "description": "Podczas wczytywania obciążenia treningowego wystąpił błąd. Spróbuj ponownie."
     },
+    "updating": "Aktualizowanie po ostatnich zmianach…",
     "activityTitle": "Obciążenie treningowe",
     "load": "Obciążenie",
     "intensityFactor": "Współczynnik intensywności",

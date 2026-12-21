@@ -828,6 +828,7 @@ def configure_user_contributors() -> None:
                 strava_integration.create_strava_rows,
                 garmin_integration.create_garmin_link,
                 training_load_integration.create_settings,
+                training_load_integration.create_computation,
             ),
             stage_height_change=health_weight_integration.recalculate_bmi_for_user,
         )

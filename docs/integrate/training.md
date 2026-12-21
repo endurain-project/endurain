@@ -360,7 +360,7 @@ The thresholds in force on an activity's day and sport set the boundaries of its
 
 ## Training load
 
-Training load measures how hard an activity was against the athlete's thresholds, with 100 for one hour at threshold, and builds the daily load, fitness, fatigue and form from it. The two load routes act on the signed-in athlete only, need `training:read`, are limited like other expensive reads (see [Errors, concurrency and rate limits](errors-and-limits.md)) and set no `ETag`: they are computed from the stored activities and the thresholds when asked, so back-dating a threshold changes the answers.
+Training load measures how hard an activity was against the athlete's thresholds, with 100 for one hour at threshold, and builds the daily load, fitness, fatigue and form from it. The two load routes act on the signed-in athlete only, need `training:read`, are limited like other expensive reads (see [Errors, concurrency and rate limits](errors-and-limits.md)) and set no `ETag`. The load of one activity is computed from the stored activity and the thresholds when asked; the daily series is read from daily loads the server stores and recomputes in the background after a change, so back-dating a threshold changes both answers.
 
 | Method and path | Purpose | Success |
 | --------------- | ------- | ------- |
@@ -388,7 +388,8 @@ Training load measures how hard an activity was against the athlete's thresholds
     { "date": "2026-03-01", "load": 0.0, "fitness": 41.2, "fatigue": 35.0, "form": 6.5 },
     { "date": "2026-03-02", "load": 84.3, "fitness": 42.1, "fatigue": 41.9, "form": 6.2 },
     { "date": "2026-03-03", "load": 55.0, "fitness": 42.4, "fatigue": 43.6, "form": 0.2 }
-  ]
+  ],
+  "updating": false
 }
 ```
 
@@ -400,6 +401,8 @@ Training load measures how hard an activity was against the athlete's thresholds
 | `form` | The previous day's fitness minus its fatigue. |
 
 All four are numbers rounded to one decimal. Fitness and fatigue start at 0 the day before the athlete's first activity with a load and run over the whole history, not from the start of the window, so a window carries the values of the full series.
+
+`updating` is `true` while the server recomputes the athlete's daily loads after a change of what they read: an activity created, edited in a field a load reads or deleted, a threshold entered or detected, a night's resting heart rate, the birthdate or gender, or the [load settings](#load-settings). The days are then the ones from before the change. The recompute runs in the background, usually within seconds; read the series again until `updating` is `false`. A change that publishes no event, such as a profile import, reaches the series within a day.
 
 ### One activity
 
@@ -460,7 +463,7 @@ Content-Type: application/json
 { "heart_rate_first_sports": ["run"] }
 ```
 
-The answer is `200` with the settings and the new `ETag`. Repeated sports are kept once. Loads are computed when asked, so the change applies to every activity of the sport at once.
+The answer is `200` with the settings and the new `ETag`. Repeated sports are kept once. The load of an activity is computed when asked, so the change applies to it at once; the daily series answers `updating: true` until its days are recomputed with the new settings.
 
 - **Only `run`, `bike` and `swim` are accepted**, the sports with another method than heart rate. Any other sport, a list of more than 15 entries, a missing list or another field is `422`.
 - **A missing `If-Match` is `428`.** A stale one is `412`. See [Errors, concurrency and rate limits](errors-and-limits.md).

@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { TrainingLoadRange, TrainingLoadSettings } from '@/features/training/types'
 
 import { useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
+import { LOAD_UPDATING_POLL_MS } from '@/features/training/constants'
 import { queryKeys } from '@/services/queryKeys'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import {
@@ -16,7 +17,8 @@ import {
 
 /**
  * The daily fitness, fatigue and form of a date window. Gated on authentication so it never fires on
- * the login screen.
+ * the login screen. Read again every {@link LOAD_UPDATING_POLL_MS} while the backend says the days are
+ * being recomputed after a change.
  *
  * @param range - The reactive window, by its first day.
  * @returns The TanStack Query result for the series.
@@ -28,6 +30,7 @@ export function useTrainingLoadQuery(range: MaybeRefOrGetter<TrainingLoadRange>)
     queryKey: computed(() => queryKeys.training.loadSeries(toValue(range).startDate)),
     queryFn: ({ signal }) => fetchTrainingLoad(toValue(range), signal),
     enabled: isAuthenticated,
+    refetchInterval: (query) => (query.state.data?.updating ? LOAD_UPDATING_POLL_MS : false),
   })
 }
 

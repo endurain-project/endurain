@@ -52,11 +52,17 @@ class TrainingLoadSeriesRead(BaseModel):
         start_date: First day of the window.
         end_date: Last day of the window.
         days: One entry per day, oldest first.
+        updating: Whether the days are recomputed after a change, so they are the ones from before it.
     """
 
     start_date: datetime.date = Field(..., description="First day of the window (local date)")
     end_date: datetime.date = Field(..., description="Last day of the window (local date)")
     days: list[TrainingLoadDayRead] = Field(..., description="One entry per day of the window, oldest first")
+    updating: bool = Field(
+        ...,
+        description="True while the days are recomputed after a change of an activity, a threshold, a night's "
+        "resting heart rate, the body profile or the settings; they are the days from before it until then",
+    )
 
 
 class ActivityTrainingLoadRead(BaseModel):

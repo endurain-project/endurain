@@ -274,6 +274,7 @@
       "title": "Nije moguće učitati opterećenje treninga",
       "description": "Došlo je do greške pri učitavanju opterećenja treninga. Možete pokušati ponovo."
     },
+    "updating": "Ažurira se prema vašim najnovijim promenama…",
     "activityTitle": "Opterećenje treninga",
     "load": "Opterećenje",
     "intensityFactor": "Faktor intenziteta",

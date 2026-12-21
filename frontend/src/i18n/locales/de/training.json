@@ -274,6 +274,7 @@
       "title": "Deine Trainingsbelastung konnte nicht geladen werden",
       "description": "Beim Laden deiner Trainingsbelastung ist ein Fehler aufgetreten. Du kannst es erneut versuchen."
     },
+    "updating": "Wird mit deinen letzten Änderungen aktualisiert…",
     "activityTitle": "Trainingsbelastung",
     "load": "Belastung",
     "intensityFactor": "Intensitätsfaktor",

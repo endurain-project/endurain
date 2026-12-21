@@ -274,6 +274,7 @@
       "title": "Non se puido cargar a túa carga de adestramento",
       "description": "Algo fallou ao cargar a túa carga de adestramento. Podes tentalo de novo."
     },
+    "updating": "Actualizando cos teus últimos cambios…",
     "activityTitle": "Carga de adestramento",
     "load": "Carga",
     "intensityFactor": "Factor de intensidade",

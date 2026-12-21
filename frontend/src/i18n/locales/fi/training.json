@@ -274,6 +274,7 @@
       "title": "Harjoituskuormaa ei voitu ladata",
       "description": "Harjoituskuorman lataamisessa tapahtui virhe. Voit yrittää uudelleen."
     },
+    "updating": "Päivitetään viimeisimmillä muutoksillasi…",
     "activityTitle": "Harjoituskuorma",
     "load": "Kuormitus",
     "intensityFactor": "Intensiteettikerroin",

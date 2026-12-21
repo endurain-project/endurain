@@ -8,10 +8,13 @@ A detected value is derived from the athlete's activities, so a client can neith
 the athlete enters overrides the detected ones it covers: recording one, or moving it to another date, deletes the
 detected values on or after its date in its scope. Recording, changing or deleting one publishes
 ``training_thresholds.entered_changed`` for the detection to run again, which measures the activities after each
-entered value against it. Every write takes the user's thresholds lock, which the detection takes too.
+entered value against it. A detection that changes the detected values publishes
+``training_thresholds.detected_changed``, for the loads measured against them to follow. Every write takes the user's
+thresholds lock, which the detection takes too.
 """
 
 import uuid
+from collections.abc import Sequence
 from datetime import date, timedelta
 
 from pydantic import ValidationError
@@ -218,6 +221,32 @@ def delete_threshold(user_id: uuid.UUID, threshold_id: uuid.UUID, db: Session, *
         training_thresholds_event_publishers.publish_entered_changed(user_id, db)
         db.commit()
     logger.info("Training threshold deleted", extra=core_logger.context(user_id=user_id, threshold_id=threshold_id))
+
+
+def replace_detected_thresholds(
+    user_id: uuid.UUID, detected: Sequence[training_thresholds_contracts.DetectedThreshold], db: Session
+) -> int:
+    """Stage the athlete's detected threshold values so they are exactly the given ones, and say so when they changed.
+
+    ``training_thresholds.detected_changed`` is staged when a value was inserted, updated or deleted. The caller
+    commits.
+
+    Args:
+        user_id: The athlete.
+        detected: The detected values the athlete should have.
+        db: Database session.
+
+    Returns:
+        How many values were inserted, updated or deleted.
+
+    Raises:
+        ConflictError: If a detected value is on a date for which the athlete entered a value for the same
+            threshold and sport.
+    """
+    changed = training_thresholds_crud.replace_detected(user_id, detected, db)
+    if changed:
+        training_thresholds_event_publishers.publish_detected_changed(user_id, db)
+    return changed
 
 
 def load_timeline(

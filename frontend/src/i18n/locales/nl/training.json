@@ -274,6 +274,7 @@
       "title": "Je trainingsbelasting kon niet worden geladen",
       "description": "Er ging iets mis bij het laden van je trainingsbelasting. Je kunt het opnieuw proberen."
     },
+    "updating": "Bijwerken met je laatste wijzigingen…",
     "activityTitle": "Trainingsbelasting",
     "load": "Belasting",
     "intensityFactor": "Intensiteitsfactor",

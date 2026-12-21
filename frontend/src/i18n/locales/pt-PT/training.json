@@ -274,6 +274,7 @@
       "title": "Não foi possível carregar a tua carga de treino",
       "description": "Ocorreu um erro ao carregar a tua carga de treino. Podes tentar novamente."
     },
+    "updating": "A atualizar com as tuas alterações mais recentes…",
     "activityTitle": "Carga de treino",
     "load": "Carga",
     "intensityFactor": "Fator de intensidade",

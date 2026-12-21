@@ -1,5 +1,8 @@
-"""The scheduled training effort sweep, run as the scheduler runs it: the entry point opens its own session."""
+"""The scheduled training effort and load sweeps, run as the scheduler runs them: each entry point opens its session."""
 
+from datetime import UTC, datetime, timedelta
+
+import jasil.runtime as platform_runtime
 import pytest
 
 import core.exceptions as core_exceptions
@@ -7,9 +10,11 @@ import modules.activities.activity_streams.integration_service as streams_integr
 import modules.training.training_load.constants as constants
 import modules.training.training_load.crud as crud
 import modules.training.training_load.models as models
+import modules.training.training_load.recompute_claim_store as recompute_claim_store
 import modules.training.training_load.scheduled_jobs as jobs
 import modules.training.training_load.service as service
 import modules.training.training_load.subscriber_registry as registry
+import modules.training.training_load.subscribers as subscribers
 from tests._factories.activities import make_activity, make_samples
 from tests._factories.training import make_effort
 
@@ -95,11 +100,11 @@ def test_a_failure_on_one_activity_does_not_stop_the_others(db, user, monkeypatc
     assert any(record.exc_info for record in caplog.records)
 
 
-def test_the_recurring_job_runs_hourly_under_the_sweep_lock():
-    [job] = jobs.recurring_jobs()
+def test_the_recurring_jobs_run_hourly_each_under_its_lock():
+    efforts, loads = jobs.recurring_jobs()
 
-    assert job.func is jobs.run_effort_sweep
-    assert (job.minutes, job.lock_name) == (60, jobs.SWEEP_LOCK_NAME)
+    assert (efforts.func, efforts.minutes, efforts.lock_name) == (jobs.run_effort_sweep, 60, jobs.SWEEP_LOCK_NAME)
+    assert (loads.func, loads.minutes, loads.lock_name) == (jobs.run_load_sweep, 60, jobs.LOAD_SWEEP_LOCK_NAME)
 
 
 def test_a_pass_settles_at_most_the_cap_and_the_next_pass_takes_the_rest(db, user, monkeypatch):
@@ -154,3 +159,67 @@ def test_an_activity_whose_samples_hold_no_effort_is_settled_once(db, user, monk
 
     assert settled == [activity.id]
     assert _effort(db, activity) is not None
+
+
+def _computation(db, user_id):
+    return db.get(models.TrainingLoadComputation, user_id, populate_existing=True)
+
+
+class TestLoadSweep:
+    def test_it_recomputes_the_pending_users(self, db, user):
+        activity = _with_samples(db, user)
+        service.request_recompute(user.id, db)
+
+        jobs.run_load_sweep()
+
+        assert set(crud.get_daily_loads(user.id, None, db)) == {activity.start_time.date()}
+        assert not crud.get_computation(user.id, db).pending
+
+    def test_it_refreshes_a_user_computed_longer_ago_than_the_interval(self, db, user):
+        activity = _with_samples(db, user)
+        _computation(db, user.id).computed_at = datetime.now(UTC) - constants.REFRESH_INTERVAL - timedelta(hours=1)
+        db.commit()
+
+        jobs.run_load_sweep()
+
+        assert set(crud.get_daily_loads(user.id, None, db)) == {activity.start_time.date()}
+
+    def test_it_leaves_a_user_computed_recently_alone(self, db, user):
+        _with_samples(db, user)
+        db.commit()
+
+        jobs.run_load_sweep()
+
+        assert crud.get_daily_loads(user.id, None, db) == {}
+
+    def test_a_failure_on_one_user_is_logged_and_the_sweep_moves_on(self, db, user, other, monkeypatch, app_log):
+        for each in (user, other):
+            _with_samples(db, each)
+            service.request_recompute(each.id, db)
+        compute = service._daily_loads_through
+
+        def fail_for_user(user_id, end, session):
+            if user_id == user.id:
+                raise core_exceptions.NotFoundError("User not found")
+            return compute(user_id, end, session)
+
+        monkeypatch.setattr(service, "_daily_loads_through", fail_for_user)
+
+        jobs.run_load_sweep()
+
+        assert crud.get_computation(user.id, db).pending
+        assert not crud.get_computation(other.id, db).pending
+        assert "Could not recompute a user's daily training loads" in app_log.text
+
+    def test_it_stops_once_the_time_budget_is_spent_with_the_user_it_is_on_finished(self, db, user, other):
+        for each in (user, other):
+            service.request_recompute(each.id, db)
+        claims = recompute_claim_store.RecomputeClaimStore(platform_runtime.get_active_platform().state)
+
+        assert service.sweep_loads(claims, 0.0, db) == (1, 0)
+        assert [crud.get_computation(each.id, db).pending for each in (user, other)].count(True) == 1
+
+    def test_the_recompute_subscribers_are_repaired_by_the_load_sweep(self):
+        nets = {net.subscriber_id: net.backfill for net in registry.DURABLE_SUBSCRIBER_NETS}
+
+        assert {nets[subscriber_id] for subscriber_id in subscribers.RECOMPUTE_SUBSCRIBER_IDS} == {jobs.run_load_sweep}

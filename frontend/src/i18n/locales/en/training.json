@@ -274,6 +274,7 @@
       "title": "Couldn't load your training load",
       "description": "Something went wrong while loading your training load. You can try again."
     },
+    "updating": "Updating with your latest changes…",
     "activityTitle": "Training load",
     "load": "Load",
     "intensityFactor": "Intensity factor",

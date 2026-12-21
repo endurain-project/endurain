@@ -1,17 +1,19 @@
-"""CRUD operations for the training effort of activities and the training load settings of users."""
+"""CRUD operations for the training effort of activities, and the training load settings and daily loads of users."""
 
 import uuid
 from collections.abc import Collection, Mapping
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
 
+import core.database as core_database
 import core.etag as core_etag
 import core.exceptions as core_exceptions
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.training.training_load.constants as training_load_constants
+import modules.training.training_load.contracts as training_load_contracts
 import modules.training.training_load.models as training_load_models
 import modules.training.training_load.schema as training_load_schema
 
@@ -227,3 +229,142 @@ def update_settings(
     db.flush()
     db.refresh(row)
     return training_load_schema.TrainingLoadSettingsRead.model_validate(row)
+
+
+_Day = training_load_models.TrainingLoadDay
+_Computation = training_load_models.TrainingLoadComputation
+
+
+def create_computation(user_id: uuid.UUID, db: Session) -> None:
+    """Stage the computation row of a new user, current since a user without activities has no load.
+
+    Args:
+        user_id: The new user.
+        db: The session the row is staged in.
+    """
+    db.add(_Computation(user_id=user_id, requested_version=1, computed_version=1, computed_at=func.now()))
+
+
+def get_computation(user_id: uuid.UUID, db: Session) -> training_load_contracts.LoadComputation | None:
+    """Return whether a user's stored daily loads are current.
+
+    Args:
+        user_id: The user.
+        db: The database session.
+
+    Returns:
+        The computation, or ``None`` for a user without a row.
+    """
+    row = db.get(_Computation, user_id, populate_existing=True)
+    if row is None:
+        return None
+    return training_load_contracts.LoadComputation(
+        requested_version=row.requested_version, computed_version=row.computed_version, computed_at=row.computed_at
+    )
+
+
+def request_recompute(user_id: uuid.UUID, db: Session) -> None:
+    """Stage a change of what a user's loads read, so their stored daily loads are pending.
+
+    Every user has a row from their creation on; a user without one is gone, and nothing is staged.
+
+    Args:
+        user_id: The user whose loads changed.
+        db: The session the request is staged in.
+    """
+    db.execute(
+        update(_Computation)
+        .where(_Computation.user_id == user_id)
+        .values(requested_version=_Computation.requested_version + 1)
+        .execution_options(synchronize_session=False)
+    )
+
+
+def mark_computed(user_id: uuid.UUID, version: int, db: Session) -> bool:
+    """Stage that a user's stored daily loads were computed at a version, unless a newer one is stored already.
+
+    Takes the row's lock, so it runs before the days are written: of two recomputes, the one with the older version
+    writes nothing.
+
+    Args:
+        user_id: The user.
+        version: The ``requested_version`` read before the inputs were.
+        db: The session the change is staged in.
+
+    Returns:
+        Whether the version was marked; False when the stored days are of a newer one, or the user has no row.
+    """
+    stmt = (
+        update(_Computation)
+        .where(
+            _Computation.user_id == user_id,
+            or_(_Computation.computed_version.is_(None), _Computation.computed_version <= version),
+        )
+        .values(computed_version=version, computed_at=func.now())
+        .execution_options(synchronize_session=False)
+    )
+    return core_database.rowcount(db, stmt) == 1
+
+
+def replace_days(user_id: uuid.UUID, loads: Mapping[date, float], db: Session) -> None:
+    """Stage a user's daily loads: the changed ones are written and the days not given are dropped.
+
+    A day whose stored load is the one given is not written, so a recompute that changes nothing writes nothing.
+
+    Args:
+        user_id: The user.
+        loads: The load of every day that has one.
+        db: The session the change is staged in.
+    """
+    stored = get_daily_loads(user_id, None, db)
+    gone = [day for day in stored if day not in loads]
+    if gone:
+        db.execute(delete(_Day).where(_Day.user_id == user_id, _Day.date.in_(gone)))
+    changed = [
+        {"user_id": user_id, "date": day, "load": load} for day, load in loads.items() if stored.get(day) != load
+    ]
+    if changed:
+        stmt = postgresql.insert(_Day).values(changed)
+        db.execute(
+            stmt.on_conflict_do_update(index_elements=[_Day.user_id, _Day.date], set_={"load": stmt.excluded.load})
+        )
+
+
+def get_daily_loads(user_id: uuid.UUID, end: date | None, db: Session) -> dict[date, float]:
+    """Return a user's stored daily loads up to a day.
+
+    Args:
+        user_id: The user.
+        end: The last day read, or ``None`` for every day.
+        db: The database session.
+
+    Returns:
+        The load of each stored day.
+    """
+    stmt = select(_Day.date, _Day.load).where(_Day.user_id == user_id)
+    if end is not None:
+        stmt = stmt.where(_Day.date <= end)
+    return {day: load for day, load in db.execute(stmt)}
+
+
+def list_due_user_ids(refreshed_before: datetime, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the users whose stored daily loads are pending, then those last computed before a time.
+
+    Args:
+        refreshed_before: The users computed before it are listed after the pending ones.
+        limit: The most users listed.
+        db: The database session.
+
+    Returns:
+        The user ids, pending ones first, each group oldest computed first.
+    """
+    pending = or_(
+        _Computation.computed_version.is_(None), _Computation.computed_version < _Computation.requested_version
+    )
+    stmt = (
+        select(_Computation.user_id)
+        .where(or_(pending, _Computation.computed_at < refreshed_before))
+        .order_by(pending.desc(), _Computation.computed_at.asc().nulls_first(), _Computation.user_id)
+        .limit(limit)
+    )
+    return list(db.scalars(stmt))

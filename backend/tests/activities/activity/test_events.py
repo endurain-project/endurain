@@ -50,7 +50,9 @@ class TestSingleActivity:
         assert event.metadata["user_id"] == str(owner.id)
         assert event.schema_version == activity_events.ActivityUpdatedPayload.SCHEMA_VERSION
 
-    def test_deleted_names_only_the_activity_and_correlates_the_owner_in_the_metadata(self, db, owner, published):
+    def test_deleted_names_the_activity_and_its_owner_and_correlates_the_owner_in_the_metadata(
+        self, db, owner, published
+    ):
         activity = make_activity(db, owner.id)
 
         activity_service.delete_activity(activity.id, owner.id, db, if_match="*")
@@ -58,6 +60,7 @@ class TestSingleActivity:
         [event] = published[activity_events.ACTIVITY_DELETED]
         assert event.payload["activity_id"] == str(activity.id)
         assert event.payload["file_id"] is None
+        assert event.payload["user_id"] == str(owner.id)
         assert event.metadata["user_id"] == str(owner.id)
         assert event.source == "api:delete_activity"
         assert event.schema_version == activity_events.ActivityDeletedPayload.SCHEMA_VERSION

@@ -274,6 +274,7 @@
       "title": "Træningsbelastningen kunne ikke indlæses",
       "description": "Der opstod en fejl under indlæsningen af din træningsbelastning. Du kan prøve igen."
     },
+    "updating": "Opdaterer med dine seneste ændringer…",
     "activityTitle": "Træningsbelastning",
     "load": "Belastning",
     "intensityFactor": "Intensitetsfaktor",

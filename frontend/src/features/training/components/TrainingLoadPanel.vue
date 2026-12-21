@@ -28,6 +28,7 @@ const loadQuery = useTrainingLoadQuery(() => loadRangeFor(props.range, today))
 const loadDays = computed(() => loadQuery.data.value?.days ?? [])
 const lastDay = computed(() => loadDays.value[loadDays.value.length - 1] ?? null)
 const hasLoad = computed(() => loadDays.value.some((day) => day.load > 0 || day.fitness > 0))
+const updating = computed(() => loadQuery.data.value?.updating ?? false)
 </script>
 
 <template>
@@ -47,15 +48,26 @@ const hasLoad = computed(() => loadDays.value.some((day) => day.load > 0 || day.
     <Skeleton class="h-24 rounded-card" />
     <Skeleton class="h-72 rounded-card" />
   </div>
-  <Card v-else-if="!hasLoad" data-testid="training-load-empty">
-    <EmptyState
-      :title="t('training.load.empty.title')"
-      :description="t('training.load.empty.description')"
-    />
-  </Card>
   <template v-else>
-    <TrainingLoadSummary v-if="lastDay" :day="lastDay" />
-    <TrainingLoadChart :days="loadDays" variant="curve" />
-    <TrainingLoadChart v-if="daily" :days="loadDays" variant="daily" />
+    <p
+      v-if="updating"
+      class="text-meta text-muted-foreground"
+      role="status"
+      aria-live="polite"
+      data-testid="training-load-updating"
+    >
+      {{ t('training.load.updating') }}
+    </p>
+    <Card v-if="!hasLoad" data-testid="training-load-empty">
+      <EmptyState
+        :title="t('training.load.empty.title')"
+        :description="t('training.load.empty.description')"
+      />
+    </Card>
+    <template v-else>
+      <TrainingLoadSummary v-if="lastDay" :day="lastDay" />
+      <TrainingLoadChart :days="loadDays" variant="curve" />
+      <TrainingLoadChart v-if="daily" :days="loadDays" variant="daily" />
+    </template>
   </template>
 </template>

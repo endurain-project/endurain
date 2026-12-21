@@ -36,6 +36,7 @@ _EXPECTED_DELETED_SUBSCRIBERS = {
     "activity_thumbnail.cleanup",
     "activity_file_storage.cleanup",
     "activity_media.cleanup",
+    "training_load.recompute_activity_deleted",
 }
 
 #: Long work a user asked for and waits to finish, which a dedicated background worker may take.
@@ -169,7 +170,7 @@ class TestRuntimeModuleRegistry:
         runtime_module_registry.register_bus_subscribers(events)
         event_types = [call.args[0] for call in events.subscribe.call_args_list]
         assert event_types.count(activity_events.ACTIVITY_CREATED) == 6
-        assert event_types.count(activity_events.ACTIVITY_DELETED) == 3
+        assert event_types.count(activity_events.ACTIVITY_DELETED) == 4
 
     def test_registers_every_activity_durable_handler(self):
         registry = _register_durable_handlers()
@@ -314,6 +315,7 @@ class TestConfigureUserContributors:
             runtime_module_registry.strava_integration.create_strava_rows,
             runtime_module_registry.garmin_integration.create_garmin_link,
             runtime_module_registry.training_load_integration.create_settings,
+            runtime_module_registry.training_load_integration.create_computation,
         )
         assert hooks.stage_height_change is runtime_module_registry.health_weight_integration.recalculate_bmi_for_user
         readers = users_contributor_registry.profile_readers()

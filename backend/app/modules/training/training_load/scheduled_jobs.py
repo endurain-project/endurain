@@ -1,5 +1,6 @@
 """Scheduled work owned by the training-load package."""
 
+import jasil.runtime as platform_runtime
 from sqlalchemy.exc import SQLAlchemyError
 
 import core.database as core_database
@@ -10,13 +11,15 @@ import core.scheduler as core_scheduler
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_load.crud as training_load_crud
+import modules.training.training_load.recompute_claim_store as training_load_recompute_claim_store
 import modules.training.training_load.service as training_load_service
 
 logger = core_logger.get_logger(__name__)
 
 SWEEP_LOCK_NAME = "training_effort_sweep"
+LOAD_SWEEP_LOCK_NAME = "training_load_sweep"
 
-#: Minutes between two passes: an hour.
+#: Minutes between two passes of each sweep: an hour.
 SWEEP_INTERVAL_MINUTES = 60
 
 
@@ -69,8 +72,29 @@ def run_effort_sweep() -> None:
         logger.debug("Training effort sweep complete", extra=extra)
 
 
+def run_load_sweep() -> None:
+    """Scheduled reconciliation net: recompute the stored daily loads left pending or computed longest ago.
+
+    See :func:`modules.training.training_load.service.sweep_loads`. A pass runs for at most
+    ``LOAD_SWEEP_TIME_BUDGET_SECONDS``, and the next pass takes the rest.
+
+    Scheduler-invoked, with no request to carry a session, so this entry point opens it and resolves the state that
+    holds the recompute claims; the scheduler's lock keeps it to one replica.
+    """
+    claims = training_load_recompute_claim_store.RecomputeClaimStore(platform_runtime.get_active_platform().state)
+    with core_database.SessionLocal() as db:
+        recomputed, failed = training_load_service.sweep_loads(
+            claims, training_load_constants.LOAD_SWEEP_TIME_BUDGET_SECONDS, db
+        )
+    extra = core_logger.context(recomputed=recomputed, failed=failed)
+    if recomputed or failed:
+        logger.info("Training load sweep complete", extra=extra)
+    else:
+        logger.debug("Training load sweep complete", extra=extra)
+
+
 def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
-    """Return the training effort reconciliation jobs.
+    """Return the training effort and daily load reconciliation jobs.
 
     Returns:
         The jobs to schedule.
@@ -78,5 +102,8 @@ def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
     return (
         core_scheduler.ScheduledJob(
             run_effort_sweep, SWEEP_INTERVAL_MINUTES, "settle training efforts", lock_name=SWEEP_LOCK_NAME
+        ),
+        core_scheduler.ScheduledJob(
+            run_load_sweep, SWEEP_INTERVAL_MINUTES, "recompute daily training loads", lock_name=LOAD_SWEEP_LOCK_NAME
         ),
     )

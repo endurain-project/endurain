@@ -274,6 +274,7 @@
       "title": "無法載入訓練負荷",
       "description": "載入訓練負荷時發生錯誤。您可以再試一次。"
     },
+    "updating": "正在根據你的最新變更進行更新…",
     "activityTitle": "訓練負荷",
     "load": "負荷",
     "intensityFactor": "強度係數",

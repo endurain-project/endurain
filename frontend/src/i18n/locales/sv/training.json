@@ -274,6 +274,7 @@
       "title": "Kunde inte läsa in din träningsbelastning",
       "description": "Något gick fel när din träningsbelastning skulle läsas in. Du kan försöka igen."
     },
+    "updating": "Uppdateras med dina senaste ändringar…",
     "activityTitle": "Träningsbelastning",
     "load": "Belastning",
     "intensityFactor": "Intensitetsfaktor",

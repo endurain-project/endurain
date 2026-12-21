@@ -13,7 +13,7 @@ import modules.users.users.integration_service as users_integration
 from tests._factories.activities import make_activity
 from tests._factories.api_keys import key_client, make_api_key
 from tests._factories.followers import make_follow
-from tests._factories.training import make_effort, make_threshold
+from tests._factories.training import make_effort, make_threshold, recompute_loads
 from tests._factories.users import make_user
 
 _URL = f"{core_config.ROOT_PATH}/training/load"
@@ -51,6 +51,7 @@ def make_ride(committed_sessions):
                 normalized_power=power,
             )
             db.commit()
+            recompute_loads(db, user_id)
         return ride
 
     return make

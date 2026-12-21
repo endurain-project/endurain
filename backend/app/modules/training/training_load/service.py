@@ -1,8 +1,15 @@
 """Training load: settle each activity's effort, and compute loads, fitness, fatigue and form from it.
 
-Only what depends on the activity alone, its effort, is stored. A load is computed when read, from the effort, the
-activity's summary and the thresholds in force on the activity's day, so back-dating a threshold changes the loads it
-covers. An activity that no method measures gets an estimated load from its active time.
+What depends on the activity alone, its effort, is stored as the activity changes. A load is computed from the effort,
+the activity's summary and the thresholds in force on the activity's day, so back-dating a threshold changes the loads
+it covers. An activity that no method measures gets an estimated load from its active time.
+
+The load of each day is stored too, so the daily series reads no activity. A change of what the loads read (an
+activity, an effort, a threshold, a night's resting heart rate, the body profile or the settings) is requested in the
+user's computation row, and :func:`recompute` replays the user's whole history into the stored days. Until then the
+series reads the days from before the change and says it is updating. A user whose days were never computed, as one
+with activities stored before v0.23 whose turn in the data migration has not come, has the series computed when read.
+The load of one activity is always computed when read.
 
 The perceived exertion is calibrated against heart rate loads computed from the samples only, which the stored effort
 holds. Until an activity's effort is computed, as after a bulk import, or computed again when a version that did not
@@ -11,13 +18,16 @@ nothing; an estimate of a later activity may then move to another method once th
 """
 
 import bisect
+import time
 import uuid
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+import jasil.orm as jasil_orm
 from pydantic import ValidationError
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 import core.date_range as core_date_range
@@ -34,7 +44,9 @@ import modules.activities.activity_streams.integration_service as activity_strea
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_load.contracts as training_load_contracts
 import modules.training.training_load.crud as training_load_crud
+import modules.training.training_load.event_publishers as training_load_event_publishers
 import modules.training.training_load.maths as training_load_maths
+import modules.training.training_load.recompute_claim_store as training_load_recompute_claim_store
 import modules.training.training_load.schema as training_load_schema
 import modules.training.training_thresholds.constants as thresholds_constants
 import modules.training.training_thresholds.contracts as thresholds_contracts
@@ -167,7 +179,9 @@ class _History:
 
 
 def settle_effort(activity_id: uuid.UUID, db: Session) -> bool:
-    """Store the effort of an activity from its samples, or delete it when the activity has no samples.
+    """Store the effort of an activity from its samples, or delete it when the activity has no samples, and commit.
+
+    The owner's stored daily loads are requested to be recomputed in the same transaction.
 
     Args:
         activity_id: The activity.
@@ -189,6 +203,7 @@ def settle_effort(activity_id: uuid.UUID, db: Session) -> bool:
         training_load_crud.delete_effort(activity_id, db)
     else:
         training_load_crud.upsert_effort(activity_id, activity.user_id, effort, db)
+    training_load_crud.request_recompute(activity.user_id, db)
     db.commit()
     logger.debug("Settled an activity's training effort", extra=core_logger.context(activity_id=activity_id))
     return effort is not None
@@ -252,7 +267,8 @@ def update_settings(
 ) -> training_load_schema.TrainingLoadSettingsRead:
     """Replace how a user's training load is measured, and commit.
 
-    Loads are computed when read, so the change applies to every activity at once.
+    The load of an activity is computed when read, so the change applies to it at once; the stored daily loads are
+    requested to be recomputed, and the published ``training_load.settings_changed`` recomputes them.
 
     Args:
         user_id: The user.
@@ -274,6 +290,8 @@ def update_settings(
         "Training load settings not found",
     ):
         updated = training_load_crud.update_settings(user_id, data, db, if_match=if_match)
+        training_load_crud.request_recompute(user_id, db)
+        training_load_event_publishers.publish_settings_changed(user_id, db)
         db.commit()
     logger.info("Updated the training load settings", extra=core_logger.context(user_id=user_id))
     return updated
@@ -283,6 +301,9 @@ def restore_profile_records(
     records: list[dict[str, Any]], user_id: uuid.UUID, ids: users_profile_contracts.ProfileIdMaps, db: Session
 ) -> int:
     """Stage the training load settings of a profile archive over the ones the account has.
+
+    A restored setting requests the user's stored daily loads be recomputed, and stages
+    ``training_load.settings_changed``, which recomputes them once the import commits.
 
     Args:
         records: The archived rows.
@@ -305,15 +326,20 @@ def restore_profile_records(
         # A system writer (the profile importer), so it names no version.
         training_load_crud.update_settings(user_id, data, db, if_match="*")
         staged += 1
+    if staged:
+        training_load_crud.request_recompute(user_id, db)
+        training_load_event_publishers.publish_settings_changed(user_id, db)
     return staged
 
 
 def load_series(
     user_id: uuid.UUID, date_range: core_date_range.DateRange, db: Session
-) -> list[training_load_contracts.DayValues]:
-    """Compute the load, fitness, fatigue and form of each day of a window.
+) -> training_load_contracts.LoadSeries:
+    """Return the load, fitness, fatigue and form of each day of a window.
 
     Fitness and fatigue are averages over the user's whole history, so a window shows the values of the full series.
+    They are read from the stored daily loads, or computed from the activities for a user whose days were never
+    computed.
 
     Args:
         user_id: The athlete.
@@ -321,7 +347,7 @@ def load_series(
         db: Database session.
 
     Returns:
-        One entry per day of the window, oldest first.
+        One entry per day of the window, oldest first, and whether a recompute of the stored days is pending.
 
     Raises:
         InvalidInputError: If the window ends after the user's local today, starts after it ends, or spans more than
@@ -338,12 +364,170 @@ def load_series(
         raise core_exceptions.InvalidInputError(
             f"The window must not span more than {training_load_constants.MAX_WINDOW_DAYS} days"
         )
+    computation = training_load_crud.get_computation(user_id, db)
+    if computation is None or computation.computed_version is None:
+        daily, updating = _daily_loads_through(user_id, end, db), False
+    else:
+        daily, updating = training_load_crud.get_daily_loads(user_id, end, db), computation.pending
+    first_day = min((day for day, load in daily.items() if load > 0), default=start)
+    return training_load_contracts.LoadSeries(
+        days=training_load_maths.daily_series(daily, first_day, start, end), updating=updating
+    )
+
+
+def request_recompute(user_id: uuid.UUID, db: Session) -> None:
+    """Record a change of what a user's loads read, so their stored daily loads are pending, and commit.
+
+    Args:
+        user_id: The user whose loads changed.
+        db: Database session.
+    """
+    training_load_crud.request_recompute(user_id, db)
+    db.commit()
+    logger.debug("Requested a recompute of the daily training loads", extra=core_logger.context(user_id=user_id))
+
+
+def recompute(
+    user_id: uuid.UUID,
+    claims: training_load_recompute_claim_store.RecomputeClaimStore,
+    db: Session,
+    *,
+    refresh: bool = False,
+) -> bool:
+    """Recompute a user's stored daily loads while a change is pending, each pass in its own transaction.
+
+    Holds the user's recompute claim, so recomputes on other workers leave the work to this one; one that finds the
+    claim held returns at once. A change requested while the claim is held, by such a recompute or during a pass, is
+    seen when the pending state is read again, before and after the release.
+
+    Args:
+        user_id: The user.
+        claims: The recompute claims.
+        db: Database session with nothing staged, as its open transaction is ended; each pass commits.
+        refresh: Recompute once even without a pending change, as the scheduled net does for days computed long ago.
+
+    Returns:
+        Whether the days were computed; False when nothing was pending, the claim was held or the user is gone.
+
+    Raises:
+        StateBackendUnavailableError: When the shared state holding the claim is unreachable.
+    """
+    computed = False
+    while True:
+        # Each read of the pending state ends its transaction before the shared state is called, so no connection
+        # waits on that call.
+        db.rollback()
+        owner = claims.claim(user_id)
+        if owner is None:
+            return computed
+        try:
+            while (computation := training_load_crud.get_computation(user_id, db)) is not None and (
+                computation.pending or (refresh and not computed)
+            ):
+                _compute(user_id, computation.requested_version, db)
+                computed = True
+        finally:
+            db.rollback()
+            claims.release(user_id, owner)
+        computation = training_load_crud.get_computation(user_id, db)
+        if computation is None or not computation.pending:
+            db.rollback()
+            return computed
+
+
+def sweep_loads(
+    claims: training_load_recompute_claim_store.RecomputeClaimStore, time_budget: float, db: Session
+) -> tuple[int, int]:
+    """Recompute the stored daily loads of the users left pending, then of those computed longest ago.
+
+    Reconciliation net for the recompute subscribers: it reaches a change whose event was lost or that publishes none
+    (a profile restore, a reprocess, an activity dated after the day it was stored on), and the requests of the
+    efforts the effort sweep and the data migrations settle. A user is refreshed once their days are older than
+    ``REFRESH_INTERVAL``. A user whose recompute fails is rolled back and logged, and the sweep moves on; one out of
+    reach (the database or the shared state) stops it, as every later user would fail too.
+
+    Args:
+        claims: The recompute claims.
+        time_budget: Seconds after which the sweep stops, the user it is on finished; at least one is.
+        db: Database session.
+
+    Returns:
+        The users recomputed, and those whose recompute failed.
+
+    Raises:
+        StateBackendUnavailableError: When the shared state holding the claims is unreachable.
+    """
+    deadline = time.monotonic() + time_budget
+    refreshed_before = datetime.now(UTC) - training_load_constants.REFRESH_INTERVAL
+    recomputed = failed = 0
+    attempted: set[uuid.UUID] = set()
+    while True:
+        due = [
+            user_id
+            # Listed past the users attempted, whose recompute failed or was left to the holder of their claim.
+            for user_id in training_load_crud.list_due_user_ids(
+                refreshed_before, training_load_constants.LOAD_SWEEP_BATCH_SIZE + len(attempted), db
+            )
+            if user_id not in attempted
+        ]
+        db.rollback()
+        if not due:
+            return recomputed, failed
+        for user_id in due:
+            attempted.add(user_id)
+            try:
+                recomputed += recompute(user_id, claims, db, refresh=True)
+            except (SQLAlchemyError, core_exceptions.NotFoundError) as err:
+                # A user deleted meanwhile, or a database failure on one user, must not stop the rest; any other
+                # error is a bug.
+                db.rollback()
+                if jasil_orm.is_database_unavailable(err):
+                    raise
+                failed += 1
+                logger.warning(
+                    "Could not recompute a user's daily training loads; the sweep moves on",
+                    exc_info=err,
+                    extra=core_logger.context(user_id=user_id),
+                )
+            if time.monotonic() >= deadline:
+                return recomputed, failed
+
+
+def _compute(user_id: uuid.UUID, version: int, db: Session) -> None:
+    """Store a user's daily loads up to their local today at a version, and commit.
+
+    The version is marked computed before the days are written, which takes the row's lock, so a recompute that read
+    an older version than the stored one writes nothing.
+
+    Args:
+        user_id: The user.
+        version: The ``requested_version`` read before the activities are.
+        db: Database session.
+    """
+    daily = _daily_loads_through(user_id, users_integration.local_today(user_id, db), db)
+    if not training_load_crud.mark_computed(user_id, version, db):
+        db.rollback()
+        return
+    training_load_crud.replace_days(user_id, daily, db)
+    db.commit()
+    logger.debug("Recomputed the daily training loads", extra=core_logger.context(user_id=user_id, days=len(daily)))
+
+
+def _daily_loads_through(user_id: uuid.UUID, end: date, db: Session) -> dict[date, float]:
+    """Compute the load of each day of a user's history up to a day, from the activities.
+
+    Args:
+        user_id: The athlete.
+        end: The last local date.
+        db: Database session.
+
+    Returns:
+        The total load by local date, for each day with an activity that has one.
+    """
     timeline = thresholds_integration.threshold_timeline(user_id, None, end, db)
     k = _hrss_exponent(user_id, db)
     heart_rate_first = training_load_crud.get_settings(user_id, db).heart_rate_first_sports
-    daily = _daily_loads(list(_measure_each(user_id, None, end, timeline, k, heart_rate_first, db)))
-    first_day = min((day for day, load in daily.items() if load > 0), default=start)
-    return training_load_maths.daily_series(daily, first_day, start, end)
+    return _daily_loads(list(_measure_each(user_id, None, end, timeline, k, heart_rate_first, db)))
 
 
 def _daily_loads(measured: Sequence[_Measurement]) -> dict[date, float]:

@@ -274,6 +274,7 @@
       "title": "Impossible de charger votre charge d'entraînement",
       "description": "Une erreur s'est produite lors du chargement de votre charge d'entraînement. Vous pouvez réessayer."
     },
+    "updating": "Mise à jour avec vos dernières modifications…",
     "activityTitle": "Charge d'entraînement",
     "load": "Charge",
     "intensityFactor": "Facteur d'intensité",

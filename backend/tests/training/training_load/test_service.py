@@ -16,7 +16,7 @@ import modules.training.training_load.service as service
 import modules.training.training_thresholds.constants as thresholds_constants
 import modules.users.users.integration_service as users_integration
 from tests._factories.activities import make_activity, make_multisport, make_samples
-from tests._factories.training import make_detected_threshold, make_effort, make_threshold
+from tests._factories.training import make_detected_threshold, make_effort, make_threshold, recompute_loads
 from tests._factories.users import make_user
 
 _TYPE = activity_constants.ActivityType
@@ -69,7 +69,9 @@ def _ftp(db, user_id, value: int = 250, effective_from: date = date(2024, 1, 1))
 
 
 def _series(db, user_id, start: date, end: date):
-    return service.load_series(user_id, core_date_range.DateRange(start, end), db)
+    """Recompute the stored daily loads of what the test staged, then read the window's days from them."""
+    recompute_loads(db, user_id)
+    return service.load_series(user_id, core_date_range.DateRange(start, end), db).days
 
 
 class TestSettleEffort:
@@ -925,14 +927,14 @@ class TestLoadSeries:
     def test_the_default_window_is_ninety_days_ending_on_the_users_local_today(self, db, user):
         today = users_integration.local_today(user.id, db)
 
-        series = service.load_series(user.id, core_date_range.DateRange(), db)
+        series = service.load_series(user.id, core_date_range.DateRange(), db).days
 
         assert (len(series), series[0].date, series[-1].date) == (90, today - timedelta(days=89), today)
 
     def test_a_start_alone_runs_to_today(self, db, user):
         today = users_integration.local_today(user.id, db)
 
-        series = service.load_series(user.id, core_date_range.DateRange(start_date=today - timedelta(days=4)), db)
+        series = service.load_series(user.id, core_date_range.DateRange(start_date=today - timedelta(days=4)), db).days
 
         assert [entry.date for entry in series] == [today - timedelta(days=n) for n in (4, 3, 2, 1, 0)]
 

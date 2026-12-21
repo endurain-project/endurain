@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "c6f1b8e3a924"
+_HEAD_REVISION = "d4a9e2c7f135"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -180,9 +180,11 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         # v0.23 retires the lost Strava copies and drops the waypoint streams.
         ("remove_table", "migration_lost_strava_copies"),
         ("remove_table", "activities_streams"),
-        # v0.23 adds the training efforts of activities and the training load settings.
+        # v0.23 adds the training efforts of activities, and the training load settings and daily loads of users.
         ("add_table", "training_activity_efforts"),
         ("add_table", "training_load_settings"),
+        ("add_table", "training_load_days"),
+        ("add_table", "training_load_computations"),
     }
     assert indexes == {
         ("remove_index", "ix_users_integrations_user_id"),

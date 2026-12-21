@@ -30,6 +30,7 @@ export function mapTrainingLoadSeries(dto: TrainingLoadSeriesDto): TrainingLoadS
       fatigue: day.fatigue,
       form: day.form,
     })),
+    updating: dto.updating,
   }
 }
 

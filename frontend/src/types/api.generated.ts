@@ -14489,6 +14489,7 @@ export interface components {
          *         start_date: First day of the window.
          *         end_date: Last day of the window.
          *         days: One entry per day, oldest first.
+         *         updating: Whether the days are recomputed after a change, so they are the ones from before it.
          */
         TrainingLoadSeriesRead: {
             /**
@@ -14508,6 +14509,11 @@ export interface components {
              * @description First day of the window (local date)
              */
             start_date: string;
+            /**
+             * Updating
+             * @description True while the days are recomputed after a change of an activity, a threshold, a night's resting heart rate, the body profile or the settings; they are the days from before it until then
+             */
+            updating: boolean;
         };
         /**
          * TrainingLoadSettingsRead

@@ -274,6 +274,7 @@
       "title": "无法加载训练负荷",
       "description": "加载训练负荷时出错。您可以重试。"
     },
+    "updating": "正在根据你的最新更改进行更新…",
     "activityTitle": "训练负荷",
     "load": "负荷",
     "intensityFactor": "强度系数",

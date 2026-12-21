@@ -1,5 +1,6 @@
 """The training load settings: defaults, the versioned write, their effect on loads and the profile archive."""
 
+import jasil.runtime as platform_runtime
 import pytest
 
 import core.config as core_config
@@ -7,8 +8,9 @@ import modules.activities.activity.constants as activity_constants
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_load.integration_service as training_load_integration
 import modules.training.training_load.service as service
+import modules.training.training_load.subscribers as training_load_subscribers
 from tests._factories.activities import make_activity
-from tests._factories.training import make_effort, make_threshold
+from tests._factories.training import make_effort, make_threshold, recompute_loads
 from tests._factories.users import make_user
 
 _LOAD_URL = f"{core_config.ROOT_PATH}/training/load"
@@ -37,6 +39,7 @@ def make_run(committed_sessions):
             run = make_activity(db, user_id, activity_type=activity_constants.ActivityType.RUN.stored, distance=10000)
             make_effort(db, run, hr_min_bpm=170)
             db.commit()
+            recompute_loads(db, user_id)
         return run
 
     return make
@@ -111,6 +114,7 @@ class TestEffectThroughTheRoutes:
         assert (before, _method_of(me, run)) == ("pace", "heart_rate")
 
     def test_the_write_changes_the_load_series(self, me, make_run):
+        training_load_subscribers.register_bus_subscribers(platform_runtime.get_active_platform().events)
         make_run(me.user.id)
         before = _load_on_the_run_day(me)
 

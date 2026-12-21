@@ -30,11 +30,12 @@ def get_training_load_series(
 
     The window is a range of local dates; the last 90 days when no window is given.
     """
-    days = training_load_service.load_series(token_user_id, date_range, db)
+    series = training_load_service.load_series(token_user_id, date_range, db)
     return training_load_schema.TrainingLoadSeriesRead(
-        start_date=days[0].date,
-        end_date=days[-1].date,
-        days=[training_load_schema.TrainingLoadDayRead.model_validate(day) for day in days],
+        start_date=series.days[0].date,
+        end_date=series.days[-1].date,
+        days=[training_load_schema.TrainingLoadDayRead.model_validate(day) for day in series.days],
+        updating=series.updating,
     )
 
 

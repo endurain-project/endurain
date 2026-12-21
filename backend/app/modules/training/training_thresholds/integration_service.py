@@ -123,7 +123,7 @@ def replace_detected_thresholds(
 ) -> int:
     """Stage the athlete's detected threshold values so they are exactly the given ones.
 
-    The caller commits.
+    Stages ``training_thresholds.detected_changed`` when a value changed. The caller commits.
 
     Args:
         user_id: The athlete.
@@ -137,7 +137,7 @@ def replace_detected_thresholds(
         ConflictError: If a detected value is on a date for which the athlete entered a value for the same
             threshold and sport.
     """
-    return training_thresholds_crud.replace_detected(user_id, detected, db)
+    return training_thresholds_service.replace_detected_thresholds(user_id, detected, db)
 
 
 def profile_section() -> users_profile_contracts.ProfileArchiveSection:

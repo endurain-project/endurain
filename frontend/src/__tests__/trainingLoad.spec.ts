@@ -23,10 +23,12 @@ describe('mapTrainingLoadSeries', () => {
         { date: '2026-03-01', load: 80, fitness: 2, fatigue: 11.4, form: 0 },
         { date: '2026-03-02', load: 0, fitness: 1.9, fatigue: 9.8, form: -9.4 },
       ],
+      updating: false,
     })
 
     expect(series.startDate).toBe('2026-03-01')
     expect(series.endDate).toBe('2026-03-02')
+    expect(series.updating).toBe(false)
     expect(series.days[1]).toEqual({
       date: '2026-03-02',
       load: 0,
@@ -34,6 +36,17 @@ describe('mapTrainingLoadSeries', () => {
       fatigue: 9.8,
       form: -9.4,
     })
+  })
+
+  it('says whether the days are being recomputed after a change', () => {
+    const series = mapTrainingLoadSeries({
+      start_date: '2026-03-01',
+      end_date: '2026-03-01',
+      days: [],
+      updating: true,
+    })
+
+    expect(series.updating).toBe(true)
   })
 })
 
@@ -84,6 +97,7 @@ describe('load services', () => {
       start_date: '2026-03-01',
       end_date: '2026-03-31',
       days: [],
+      updating: false,
     })
     const signal = new AbortController().signal
 

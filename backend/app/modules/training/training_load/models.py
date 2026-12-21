@@ -1,9 +1,21 @@
-"""SQLAlchemy ORM models for the training effort of activities and the training load settings of users."""
+"""SQLAlchemy ORM models for the training effort of activities, and the load settings and daily loads of users."""
 
 import uuid
+from datetime import date as date_type
 from datetime import datetime
 
-from sqlalchemy import REAL, CheckConstraint, DateTime, Double, ForeignKey, SmallInteger, String
+from sqlalchemy import (
+    REAL,
+    BigInteger,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Double,
+    ForeignKey,
+    SmallInteger,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -164,3 +176,82 @@ class TrainingLoadSettings(Base):
     # SQLAlchemy bumps ``version`` on each ORM flush and adds it to the UPDATE's
     # WHERE clause, raising StaleDataError when the row moved underneath.
     __mapper_args__ = {"version_id_col": version}  # noqa: RUF012
+
+
+class TrainingLoadDay(Base):
+    """The training load of one local day of a user, measured and estimated loads together.
+
+    Written by the recompute of the user's loads, so the daily series reads no activity; a day without a row has no
+    load.
+
+    Attributes:
+        id: Primary key.
+        user_id: Foreign key to the users table.
+        date: The local date; one row per user and date.
+        load: The sum of the loads of the day's activities.
+    """
+
+    __tablename__ = "training_load_days"
+    __table_args__ = (UniqueConstraint("user_id", "date", name="uq_training_load_days_user_date"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        comment="User ID that the day belongs to",
+    )
+    date: Mapped[date_type] = mapped_column(Date, nullable=False, comment="Local date of the day")
+    load: Mapped[float] = mapped_column(
+        Double, nullable=False, comment="Sum of the training loads of the day's activities"
+    )
+
+
+class TrainingLoadComputation(Base):
+    """Whether a user's stored daily loads are current; every user has one row.
+
+    A change of what the loads read adds one to ``requested_version``; a recompute stores the days and sets
+    ``computed_version`` to the ``requested_version`` it read before reading the inputs, so a change during it stays
+    pending.
+
+    Attributes:
+        user_id: Primary key and foreign key to the users table.
+        requested_version: Counts the changes of what the loads read.
+        computed_version: The ``requested_version`` the stored days were computed at; ``None`` before the first
+            recompute.
+        computed_at: When the stored days were last computed; ``None`` before the first recompute.
+    """
+
+    __tablename__ = "training_load_computations"
+    __table_args__ = (
+        CheckConstraint(
+            "(computed_version IS NULL) = (computed_at IS NULL)",
+            name="ck_training_load_computations_computed_together",
+        ),
+        CheckConstraint(
+            "computed_version IS NULL OR computed_version <= requested_version",
+            name="ck_training_load_computations_computed_not_ahead",
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+        comment="User ID whose daily training loads the row tracks",
+    )
+    requested_version: Mapped[int] = mapped_column(
+        BigInteger,
+        nullable=False,
+        default=1,
+        server_default="1",
+        comment="Counts the changes of what the user's training loads read",
+    )
+    computed_version: Mapped[int | None] = mapped_column(
+        BigInteger,
+        nullable=True,
+        comment="requested_version the stored daily loads were computed at; NULL before the first recompute",
+    )
+    computed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="When the stored daily loads were last computed; NULL before the first recompute",
+    )

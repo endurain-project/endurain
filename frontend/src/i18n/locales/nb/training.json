@@ -274,6 +274,7 @@
       "title": "Kunne ikke laste treningsbelastningen",
       "description": "Noe gikk galt under lasting av treningsbelastningen. Du kan prøve igjen."
     },
+    "updating": "Oppdaterer med de siste endringene dine…",
     "activityTitle": "Treningsbelastning",
     "load": "Belastning",
     "intensityFactor": "Intensitetsfaktor",

@@ -29,6 +29,16 @@ def create_settings(user_id: uuid.UUID, db: Session) -> training_load_schema.Tra
     return training_load_crud.create_settings(user_id, db)
 
 
+def create_computation(user_id: uuid.UUID, db: Session) -> None:
+    """Stage the row that says a new user's stored daily loads are current.
+
+    Args:
+        user_id: The user.
+        db: Database session.
+    """
+    training_load_crud.create_computation(user_id, db)
+
+
 def get_current_efforts(
     activity_ids: Collection[uuid.UUID], db: Session
 ) -> dict[uuid.UUID, activity_streams_contracts.TrainingEffort]:

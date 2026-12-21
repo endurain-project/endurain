@@ -209,14 +209,16 @@ def publish_activities_deleted(
 
     Args:
         deleted: The removed activities. May be empty, in which case nothing is published.
-        user_id: The owning user's ID, attached as correlation metadata.
+        user_id: The owning user's ID, carried in each payload and attached as correlation metadata.
         db: The producer's DB session holding the staged deletes.
         source: Origin label identifying the bulk operation.
     """
     platform_publisher.publish_many_on_commit(
         activity_events.ACTIVITY_DELETED,
         [
-            activity_events.ActivityDeletedPayload(activity_id=item.id, file_id=item.file_id).model_dump(mode="json")
+            activity_events.ActivityDeletedPayload(
+                activity_id=item.id, file_id=item.file_id, user_id=user_id
+            ).model_dump(mode="json")
             for item in deleted
         ],
         source=source,

@@ -3,6 +3,7 @@
 import uuid
 from datetime import date
 
+import jasil.runtime as platform_runtime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,6 +11,8 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.models as activity_streams_models
 import modules.training.training_load.crud as training_load_crud
+import modules.training.training_load.recompute_claim_store as training_load_recompute_claim_store
+import modules.training.training_load.service as training_load_service
 import modules.training.training_thresholds.constants as training_thresholds_constants
 import modules.training.training_thresholds.contracts as training_thresholds_contracts
 import modules.training.training_thresholds.crud as training_thresholds_crud
@@ -169,3 +172,15 @@ def make_detected_threshold(
         for row in training_thresholds_crud.list_thresholds(user_id, db)
         if (row.metric, row.sport, row.effective_from) == (metric, sport, effective_from)
     )
+
+
+def recompute_loads(db: Session, user_id: uuid.UUID) -> None:
+    """Request and run the recompute of a user's stored daily loads, as the events of a change do; commits.
+
+    Args:
+        db: Database session.
+        user_id: The user whose activities, thresholds or settings the test changed.
+    """
+    training_load_service.request_recompute(user_id, db)
+    claims = training_load_recompute_claim_store.RecomputeClaimStore(platform_runtime.get_active_platform().state)
+    training_load_service.recompute(user_id, claims, db)

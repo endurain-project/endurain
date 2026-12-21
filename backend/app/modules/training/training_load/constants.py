@@ -1,5 +1,6 @@
 """Constants of the training load module."""
 
+from datetime import timedelta
 from enum import StrEnum
 from typing import Final
 
@@ -12,6 +13,35 @@ EFFORT_VERSION: Final[int] = 5
 
 #: Most activities one pass of the scheduled effort net attempts, failed ones included.
 SWEEP_MAX_SETTLES: Final[int] = 200
+
+#: The activity columns a load reads, directly or through the local date and the leaf condition; an update that writes
+#: one of them recomputes the owner's stored daily loads.
+ACTIVITY_LOAD_FIELDS: Final[frozenset[str]] = frozenset(
+    {
+        "activity_type",
+        "start_time",
+        "timezone",
+        "total_timer_time",
+        "distance",
+        "normalized_power",
+        "average_hr",
+        "workout_rpe",
+        "parent_activity_id",
+        "analysis_version",
+    }
+)
+
+#: How long a recompute of a user's stored daily loads holds its claim when its holder never releases it.
+RECOMPUTE_CLAIM_SECONDS: Final[int] = 600
+
+#: The scheduled net recomputes a user whose stored daily loads were computed longer ago than this, so a change whose
+#: event was lost, or that publishes none, reaches them within it.
+REFRESH_INTERVAL: Final[timedelta] = timedelta(days=1)
+
+#: Seconds one pass of the scheduled load net recomputes users for, the user it is on finished.
+LOAD_SWEEP_TIME_BUDGET_SECONDS: Final[float] = 600.0
+#: Users listed at a time by the scheduled load net.
+LOAD_SWEEP_BATCH_SIZE: Final[int] = 100
 
 
 class TrainingLoadMethod(StrEnum):

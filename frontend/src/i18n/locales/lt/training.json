@@ -274,6 +274,7 @@
       "title": "Nepavyko įkelti treniruočių apkrovos",
       "description": "Įkeliant treniruočių apkrovą įvyko klaida. Galite bandyti dar kartą."
     },
+    "updating": "Atnaujinama pagal naujausius jūsų pakeitimus…",
     "activityTitle": "Treniruočių apkrova",
     "load": "Apkrova",
     "intensityFactor": "Intensyvumo koeficientas",

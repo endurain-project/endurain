@@ -104,11 +104,13 @@ export interface TrainingLoadDay {
  * @property startDate - ISO local date of the first day.
  * @property endDate - ISO local date of the last day.
  * @property days - One entry per day.
+ * @property updating - Whether the days are being recomputed after a change, so they are the ones from before it.
  */
 export interface TrainingLoadSeries {
   startDate: string
   endDate: string
   days: TrainingLoadDay[]
+  updating: boolean
 }
 
 /**
