@@ -3,7 +3,10 @@
 from typing import TypedDict
 
 #: Storage area and key of the custom login-page photo. On the local backend the area is the
-#: ``{DATA_DIR}/server_images`` directory.
+#: ``{DATA_DIR}/server_images`` directory. The area holds this one fixed key, so its lifecycle needs no
+#: sweep: the delete route removes the blob once the settings row clears the flag, a delete the storage
+#: backend refuses leaves a blob the next upload overwrites at the same key, and a leftover is invisible
+#: while the flag is clear — one server-branding image, not user data.
 LOGIN_PHOTO_STORAGE_AREA = "server_images"
 LOGIN_PHOTO_STORAGE_KEY = "login.webp"
 

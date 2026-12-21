@@ -24,8 +24,7 @@
     "title": "Endurain 正在升级",
     "message": "服务器正在为此版本更新你的数据。完成前 Endurain 不可用，完成后此页面会自动重新加载。",
     "steps": {
-      "activityReprocess": "待重新计算的活动：{remaining}",
-      "activityMerge": "待检查重复活动的用户：{remaining}"
+      "activityReprocess": "待重新计算的活动：{remaining}"
     },
     "stepOther": "此步骤剩余：{remaining}"
   },

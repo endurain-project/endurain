@@ -24,8 +24,7 @@
     "title": "Endurain opgraderes",
     "message": "Serveren opdaterer dine data til denne version. Endurain er utilgængelig, indtil det er færdigt, og siden genindlæses automatisk bagefter.",
     "steps": {
-      "activityReprocess": "Aktiviteter, der mangler at blive genberegnet: {remaining}",
-      "activityMerge": "Brugere, der mangler at blive tjekket for dobbelte aktiviteter: {remaining}"
+      "activityReprocess": "Aktiviteter, der mangler at blive genberegnet: {remaining}"
     },
     "stepOther": "Tilbage i dette trin: {remaining}"
   },

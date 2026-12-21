@@ -27,15 +27,8 @@ def _samples(db: Session, activity_id) -> stream_models.ActivitySamples | None:
     return db.get(stream_models.ActivitySamples, activity_id)
 
 
-def _streams(db: Session, activity_id) -> dict[int, list[dict]]:
-    rows = db.execute(
-        select(stream_models.ActivityStreams).where(stream_models.ActivityStreams.activity_id == activity_id)
-    ).scalars()
-    return {row.stream_type: row.stream_waypoints for row in rows}
-
-
 class TestAFileWithAGpsTrack:
-    def test_the_samples_are_stored_and_the_old_streams_are_not(self, db, owner, storage, tmp_path):
+    def test_the_samples_are_stored(self, db, owner, storage, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
 
         samples = _samples(db, activity_id)
@@ -45,7 +38,6 @@ class TestAFileWithAGpsTrack:
         for channel in (samples.heart_rate, samples.elevation, samples.latitude, samples.longitude):
             assert channel is not None
             assert len(channel) == len(samples.offsets_ms)
-        assert _streams(db, activity_id) == {}
 
     def test_the_start_point_is_the_first_position(self, db, owner, storage, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)

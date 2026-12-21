@@ -8,11 +8,10 @@ from sqlalchemy import select, text
 
 import core.exceptions as core_exceptions
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
-import modules.activities.activity_file_storage.files as activity_file_storage_files
 import modules.activities.activity_file_storage.integration_service as file_storage
 import modules.activities.activity_file_storage.models as file_models
 from tests._factories.activities import make_activity
-from tests._factories.ingestion import retain_file, store_legacy_file, stored_bytes
+from tests._factories.ingestion import retain_file, stored_bytes
 from tests._factories.users import make_user
 
 AREA = activity_file_storage_constants.ACTIVITY_FILE_STORAGE_AREA
@@ -151,24 +150,14 @@ class TestReadFile:
         user = _user(committed_sessions)
         staged = file_storage.stage_file(user.id, _sha(b"gpx"), ".gpx", b"gpx", storage)
 
-        assert file_storage.read_file(uuid.uuid4(), staged.ref, storage) == (".gpx", b"gpx")
+        assert file_storage.read_file(staged.ref, storage) == (".gpx", b"gpx")
 
     def test_a_row_whose_blob_is_missing_has_no_file(self, storage, committed_sessions):
         user = _user(committed_sessions)
         staged = file_storage.stage_file(user.id, _sha(b"gpx"), ".gpx", b"gpx", storage)
         storage.delete(AREA, staged.ref.storage_key)
 
-        assert file_storage.read_file(uuid.uuid4(), staged.ref, storage) is None
-
-    @pytest.mark.parametrize("extension", [".gpx", ".fit", ".tcx"])
-    def test_an_activity_without_a_row_is_probed_under_its_own_id(self, storage, extension):
-        activity_id = uuid.uuid4()
-        store_legacy_file(activity_id, b"legacy", storage, extension=extension)
-
-        assert file_storage.read_file(activity_id, None, storage) == (extension, b"legacy")
-
-    def test_an_activity_with_no_file_at_all_has_none(self, storage):
-        assert file_storage.read_file(uuid.uuid4(), None, storage) is None
+        assert file_storage.read_file(staged.ref, storage) is None
 
     def test_resolves_the_references_of_the_given_rows(self, storage, committed_sessions):
         user = _user(committed_sessions)
@@ -202,29 +191,6 @@ class TestRelease:
         assert stored_bytes(storage, f"files/{file_id}.fit.gz") == b"x"
         assert _rows(committed_sessions)[0].state == _State.ATTACHED
 
-    def test_deletes_the_file_an_activity_without_a_row_stored(self, storage):
-        activity_id = uuid.uuid4()
-        store_legacy_file(activity_id, b"x", storage)
-
-        file_storage.delete_legacy_activity_file(activity_id, storage)
-
-        assert file_storage.read_file(activity_id, None, storage) is None
-
-    def test_keeps_a_legacy_blob_a_file_row_names(self, storage, committed_sessions):
-        with committed_sessions() as db:
-            user = make_user(db)
-            db.commit()
-        activity_id = uuid.uuid4()
-        store_legacy_file(activity_id, b"x", storage)
-        with committed_sessions() as db:
-            staged = file_storage.stage_adoption(activity_id, user.id, "b" * 64, ".fit", 1, db)
-            file_storage.mark_attached(staged.ref.file_id, db)
-            db.commit()
-
-        file_storage.delete_legacy_activity_file(activity_id, storage)
-
-        assert file_storage.read_file(activity_id, None, storage) == (".fit", b"x")
-
 
 class TestEraseUserFiles:
     def test_removes_every_file_of_the_user_in_any_state_and_no_other(self, storage, committed_sessions):
@@ -247,9 +213,3 @@ class TestEraseUserFiles:
         assert stored_bytes(storage, deleting.ref.storage_key) is None
         assert stored_bytes(storage, kept.ref.storage_key) == b"a"
         assert [row.id for row in _rows(committed_sessions)] == [kept.ref.file_id]
-
-
-def test_the_legacy_key_parser_ignores_the_keys_of_files_with_a_row():
-    file_id = uuid.uuid4()
-    assert activity_file_storage_files.activity_id_of_processed_key(f"files/{file_id}.fit.gz") is None
-    assert activity_file_storage_files.activity_id_of_processed_key(f"processed/{file_id}.fit") == file_id

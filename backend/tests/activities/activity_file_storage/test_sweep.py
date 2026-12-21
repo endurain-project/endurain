@@ -5,24 +5,19 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
-import jasil.runtime as platform_runtime
 import pytest
 from jasil.providers import StorageBackendUnavailableError
-from sqlalchemy import delete, select, text
+from sqlalchemy import select, text
 
-import migrations.activity_reprocess as reprocess_job
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.integration_service as activity_integration
-import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
 import modules.activities.activity_file_storage.integration_service as file_storage
 import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_file_storage.scheduled_jobs as file_jobs
 import modules.activities.activity_file_storage.service as file_storage_service
-import modules.activities.activity_ingestion.migration_service as ingestion_migration
-import modules.activities.computation as activities_computation
 from tests._factories.activities import make_activity, make_activity_at
-from tests._factories.ingestion import age_stored_objects, retain_file, store_legacy_file, stored_bytes
+from tests._factories.ingestion import retain_file, stored_bytes
 from tests._factories.users import make_user
 from tests._helpers.concurrency import Worker
 from tests.performance import _support as support
@@ -257,152 +252,3 @@ def test_the_row_sweep_lists_no_storage(storage, committed_sessions, user):
     with patch.object(type(storage), "iter_objects", side_effect=AssertionError("listed")) as listing:
         assert file_storage_service.sweep(storage) == 1
     listing.assert_not_called()
-
-
-class TestLegacyFiles:
-    def test_deletes_the_file_of_an_activity_that_is_gone_and_spares_files_with_a_row(
-        self, storage, committed_sessions, user, tmp_path
-    ):
-        with committed_sessions() as db:
-            alive = make_activity(db, user.id)
-            holder = make_activity(db, user.id)
-            db.commit()
-        with_row = retain_file(user.id, holder.id, b"row", storage)
-        orphan = uuid.uuid4()
-        store_legacy_file(alive.id, b"alive", storage)
-        store_legacy_file(orphan, b"orphan", storage)
-        storage.save(AREA, "upload_staging/staged.fit", b"staged")
-        age_stored_objects(tmp_path, 2 * 3600)
-        recent = uuid.uuid4()
-        store_legacy_file(recent, b"just written", storage)
-
-        file_jobs.sweep_orphaned_activity_files()
-
-        assert file_storage.read_file(orphan, None, storage) is None
-        assert file_storage.read_file(alive.id, None, storage) == (".fit", b"alive")
-        assert file_storage.read_file(recent, None, storage) is not None, "its activity row may not have committed"
-        assert stored_bytes(storage, f"files/{with_row}.fit.gz") == b"row"
-        assert stored_bytes(storage, "upload_staging/staged.fit") == b"staged"
-
-
-class TestAdoptedLegacyFiles:
-    """A file adopted at its ``processed/`` key is named by its row, whichever activity the key carries."""
-
-    @staticmethod
-    def _adopt_for_two(committed_sessions, user_id: uuid.UUID, data: bytes):
-        """Adopt one legacy blob for two activities of a user, under the key of the first."""
-        with committed_sessions() as db:
-            owner_of_key = make_activity(db, user_id)
-            sharer = make_activity(db, user_id, start_time=owner_of_key.start_time.replace(day=2))
-            db.commit()
-        with committed_sessions() as db:
-            staged = file_storage.stage_adoption(owner_of_key.id, user_id, _sha(data), ".fit", len(data), db)
-            for activity_id in (owner_of_key.id, sharer.id):
-                assert activity_integration.set_file_id(activity_id, staged.ref.file_id, db)
-            file_storage.mark_attached(staged.ref.file_id, db)
-            db.commit()
-        return owner_of_key.id, sharer.id, staged.ref
-
-    def test_the_blob_a_row_names_survives_the_deletion_of_the_activity_its_key_carries(
-        self, storage, committed_sessions, user, tmp_path
-    ):
-        data = b"shared bytes"
-        owner_of_key, sharer, ref = self._adopt_for_two(committed_sessions, user.id, data)
-        store_legacy_file(owner_of_key, data, storage)
-        with committed_sessions() as db:
-            db.execute(delete(activity_models.Activity).where(activity_models.Activity.id == owner_of_key))
-            db.commit()
-        age_stored_objects(tmp_path, 2 * 3600)
-
-        file_jobs.sweep_orphaned_activity_files()
-
-        assert ref.storage_key == f"processed/{owner_of_key}.fit"
-        assert stored_bytes(storage, ref.storage_key) == data
-        assert file_storage.read_file(sharer, ref, storage) == (".fit", data)
-
-    def test_settling_deletes_the_activitys_own_blob_whatever_extension_the_shared_row_has(
-        self, storage, committed_sessions, user
-    ):
-        data = b"identical bytes"
-        with committed_sessions() as db:
-            first = make_activity(db, user.id)
-            second = make_activity(db, user.id, start_time=first.start_time.replace(day=2))
-            db.commit()
-        store_legacy_file(first.id, data, storage, extension=".fit")
-        store_legacy_file(second.id, data, storage, extension=".gpx")
-        for activity_id, extension in ((first.id, ".fit"), (second.id, ".gpx")):
-            with committed_sessions() as db:
-                staged = file_storage.stage_adoption(activity_id, user.id, _sha(data), extension, len(data), db)
-                assert activity_integration.set_file_id(activity_id, staged.ref.file_id, db)
-                file_storage.mark_attached(staged.ref.file_id, db)
-                db.commit()
-            file_storage.settle_adopted_file(activity_id, staged, data, storage)
-
-        assert stored_bytes(storage, f"processed/{first.id}.fit") == data
-        assert stored_bytes(storage, f"processed/{second.id}.gpx") is None
-
-    @pytest.mark.usefixtures("merge_requests")
-    def test_the_blob_of_a_leg_whose_visit_failed_is_kept(
-        self, storage, isolation, committed_sessions, user, tmp_path, monkeypatch
-    ):
-        # The failure stamps the leg with no file row; its blob may be its own recording, so the sweep keeps it.
-        with committed_sessions() as db:
-            parent = make_activity(db, user.id)
-            leg = make_activity(db, user.id, parent_activity_id=parent.id)
-            db.commit()
-        store_legacy_file(leg.id, b"own recording", storage)
-
-        def broken(_activity_id, _storage):
-            raise RuntimeError("boom")
-
-        monkeypatch.setattr(ingestion_migration, "reprocess_activity", broken)
-        reprocess_job.run_batch(storage, isolation, platform_runtime.get_active_platform().state, None)
-        with committed_sessions() as db:
-            row = db.get(activity_models.Activity, leg.id)
-            assert (row.analysis_version, row.file_id) == (activities_computation.ANALYSIS_VERSION, None)
-        age_stored_objects(tmp_path, 2 * 3600)
-
-        file_jobs.sweep_orphaned_activity_files()
-
-        assert stored_bytes(storage, f"processed/{leg.id}.fit") == b"own recording"
-
-    def test_the_blob_of_a_leg_the_walk_has_not_visited_is_kept(self, storage, committed_sessions, user, tmp_path):
-        # It may be the leg's own recording, which only the walk tells from a copy of the multisport file.
-        with committed_sessions() as db:
-            parent = make_activity(db, user.id)
-            leg = make_activity(db, user.id, parent_activity_id=parent.id)
-            db.commit()
-        store_legacy_file(leg.id, b"own recording", storage)
-        age_stored_objects(tmp_path, 2 * 3600)
-
-        file_jobs.sweep_orphaned_activity_files()
-
-        assert stored_bytes(storage, f"processed/{leg.id}.fit") == b"own recording"
-
-    def test_the_blob_of_a_standalone_activity_not_yet_adopted_is_kept(
-        self, storage, committed_sessions, user, tmp_path
-    ):
-        with committed_sessions() as db:
-            waiting = make_activity(db, user.id)
-            db.commit()
-        store_legacy_file(waiting.id, b"not yet adopted", storage)
-        age_stored_objects(tmp_path, 2 * 3600)
-
-        file_jobs.sweep_orphaned_activity_files()
-
-        assert stored_bytes(storage, f"processed/{waiting.id}.fit") == b"not yet adopted"
-
-    def test_the_blob_of_an_activity_with_a_row_of_its_own_is_deleted_when_no_row_names_it(
-        self, storage, committed_sessions, user, tmp_path
-    ):
-        with committed_sessions() as db:
-            adopted = make_activity(db, user.id)
-            db.commit()
-        row = retain_file(user.id, adopted.id, b"row", storage)
-        store_legacy_file(adopted.id, b"left over", storage)
-        age_stored_objects(tmp_path, 2 * 3600)
-
-        file_jobs.sweep_orphaned_activity_files()
-
-        assert stored_bytes(storage, f"processed/{adopted.id}.fit") is None
-        assert stored_bytes(storage, f"files/{row}.fit.gz") == b"row"

@@ -36,7 +36,7 @@ def _set_version(committed_sessions, table: str, revision: str) -> None:
 
 @pytest.fixture
 def application_schema_behind(committed_sessions):
-    _set_version(committed_sessions, "alembic_version", alembic_chain.V0_21_HEAD)
+    _set_version(committed_sessions, "alembic_version", alembic_chain.V0_22_HEAD)
 
 
 @pytest.fixture

@@ -5,9 +5,9 @@ activity, and ``training_thresholds.activity_id``, the activity a detected value
 the source is ``detected``. The foreign key to ``activities`` deletes a detected value with its activity.
 
 The upgrade registers the data migration that detects the thresholds of the activities stored before this revision
-(id 23): pending when a samples row exists, executed otherwise, such as on a new install or an upgrade from v0.21,
-whose activities the reprocess stores later and the daily detection reads. The downgrade deletes the row and the
-detected values, which are derived data and are detected again, and drops the columns, the index and the constraints.
+(id 23): pending when a samples row exists, executed otherwise, such as on a new install. The downgrade deletes the
+row and the detected values, which are derived data and are detected again, and drops the columns, the index and the
+constraints.
 
 Revision ID: 8630bb8a0dbd
 Revises: f7ee54cd9e8e

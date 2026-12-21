@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Collection, Mapping, Sequence
-from datetime import UTC, date, datetime
+from datetime import datetime
 
 from sqlalchemy import Select, exists, func, select, text
 from sqlalchemy import update as sa_update
@@ -599,22 +599,6 @@ def was_created_after(user_id: uuid.UUID, moment: datetime, db: Session) -> bool
     model = users_models.Users
     stmt = select(exists().where(model.id == user_id, model.created_at > moment))
     return bool(db.execute(stmt).scalar_one())
-
-
-def get_created_date(user_id: uuid.UUID, db: Session) -> date:
-    """Return the UTC calendar date a user's account was created on.
-
-    Args:
-        user_id: ID of the user.
-        db: Database session.
-
-    Returns:
-        The date of the account's creation time in UTC.
-
-    Raises:
-        NotFoundError: If the user does not exist.
-    """
-    return _get_user_model_by_id(user_id, db).created_at.astimezone(UTC).date()
 
 
 def stage_deletion_request(user_id: uuid.UUID, db: Session) -> None:

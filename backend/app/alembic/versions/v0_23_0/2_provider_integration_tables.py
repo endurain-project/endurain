@@ -17,7 +17,7 @@ Each direction locks the tables it copies from before reading them, so a process
 during the upgrade cannot commit a token write after the copy that the drop would then lose: a write in flight
 commits first and is copied, and a later one waits and then fails on the dropped table.
 
-The downgrade recreates ``users_integrations`` as the v0.21 baseline declared it, fills one row per user from the
+The downgrade recreates ``users_integrations`` as the v0.22 baseline declares it, fills one row per user from the
 three tables (``version`` back at 1), and drops them.
 
 Revision ID: 304dc6e88eb3

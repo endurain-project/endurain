@@ -34,13 +34,15 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v0_23_manual_activity_sources_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["d4b8a1e7c935"]
+def test_the_head_is_the_legacy_activity_storage_drop() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["94c6d99533e0"]
 
 
-def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_fourteen_v0_23_ones() -> None:
+def test_the_history_is_the_v0_22_baseline_and_the_seventeen_v0_23_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "94c6d99533e0",
+        "b068c7658534",
         "d4b8a1e7c935",
         "4b9e2c7a1d35",
         "a3e7c1d94b28",
@@ -55,75 +57,15 @@ def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_fou
         "5e8b2c7d1f40",
         "304dc6e88eb3",
         "3f6b2d8a9c41",
-        "a7d3e91c5b20",
-        "f2a6c9d41b37",
-        "8e4a1d6c2f95",
-        "5d2f8b7a1c64",
-        "c04c1a80a2ee",
-        "9afd65316723",
-        "4dd2f2f9eaa0",
-        "c3d8f1a6b2e9",
-        "e6b3f9a1c4d7",
-        "a47c3e9b1f62",
-        "8b4f2c6e1d93",
-        "d1e7a39f5c80",
-        "5a3c8e1f7d24",
-        "7e2b4d9a1c56",
-        "4c9e1a7d3b68",
-        "2b7e5f0c9d31",
-        "6a1d9c4e7b25",
-        "4f8c2b6d1a93",
-        "9e3b7a2c5d18",
-        "7d4a9c1e6b52",
-        "5b8e2d4f6a13",
-        "3c1f5a7d9e24",
-        "069908f3eab8",
-        "daa50e9181bb",
-        "86ddd2645a0c",
-        "3c9e5a7d1f20",
-        "8d2f61b0c7a4",
-        "50ac9225ce4f",
-        "b6cf67a93d94",
-        alembic_chain.V0_21_HEAD,
+        "89816b85d583",
+        alembic_chain.V0_22_HEAD,
     ]
 
 
-def test_the_v0_22_chain_starts_from_the_v0_21_head() -> None:
+def test_the_v0_23_chain_starts_from_the_v0_22_head_with_the_upgrade_gate() -> None:
     script = alembic_chain.script_directory()
-    assert script.get_revision("b6cf67a93d94").down_revision == alembic_chain.V0_21_HEAD
-    assert script.get_revision("50ac9225ce4f").down_revision == "b6cf67a93d94"
-    assert script.get_revision("8d2f61b0c7a4").down_revision == "50ac9225ce4f"
-    assert script.get_revision("3c9e5a7d1f20").down_revision == "8d2f61b0c7a4"
-    assert script.get_revision("86ddd2645a0c").down_revision == "3c9e5a7d1f20"
-    assert script.get_revision("daa50e9181bb").down_revision == "86ddd2645a0c"
-    assert script.get_revision("069908f3eab8").down_revision == "daa50e9181bb"
-    assert script.get_revision("3c1f5a7d9e24").down_revision == "069908f3eab8"
-    assert script.get_revision("5b8e2d4f6a13").down_revision == "3c1f5a7d9e24"
-    assert script.get_revision("7d4a9c1e6b52").down_revision == "5b8e2d4f6a13"
-    assert script.get_revision("9e3b7a2c5d18").down_revision == "7d4a9c1e6b52"
-    assert script.get_revision("4f8c2b6d1a93").down_revision == "9e3b7a2c5d18"
-    assert script.get_revision("6a1d9c4e7b25").down_revision == "4f8c2b6d1a93"
-    assert script.get_revision("2b7e5f0c9d31").down_revision == "6a1d9c4e7b25"
-    assert script.get_revision("4c9e1a7d3b68").down_revision == "2b7e5f0c9d31"
-    assert script.get_revision("7e2b4d9a1c56").down_revision == "4c9e1a7d3b68"
-    assert script.get_revision("5a3c8e1f7d24").down_revision == "7e2b4d9a1c56"
-    assert script.get_revision("d1e7a39f5c80").down_revision == "5a3c8e1f7d24"
-    assert script.get_revision("8b4f2c6e1d93").down_revision == "d1e7a39f5c80"
-    assert script.get_revision("a47c3e9b1f62").down_revision == "8b4f2c6e1d93"
-    assert script.get_revision("e6b3f9a1c4d7").down_revision == "a47c3e9b1f62"
-    assert script.get_revision("c3d8f1a6b2e9").down_revision == "e6b3f9a1c4d7"
-    assert script.get_revision("4dd2f2f9eaa0").down_revision == "c3d8f1a6b2e9"
-    assert script.get_revision("9afd65316723").down_revision == "4dd2f2f9eaa0"
-    assert script.get_revision("c04c1a80a2ee").down_revision == "9afd65316723"
-    assert script.get_revision("5d2f8b7a1c64").down_revision == "c04c1a80a2ee"
-    assert script.get_revision("8e4a1d6c2f95").down_revision == "5d2f8b7a1c64"
-    assert script.get_revision("f2a6c9d41b37").down_revision == "8e4a1d6c2f95"
-    assert script.get_revision("a7d3e91c5b20").down_revision == "f2a6c9d41b37"
-
-
-def test_the_v0_23_chain_starts_from_the_v0_22_head() -> None:
-    script = alembic_chain.script_directory()
-    assert script.get_revision("3f6b2d8a9c41").down_revision == "a7d3e91c5b20"
+    assert script.get_revision("89816b85d583").down_revision == "a7d3e91c5b20"
+    assert script.get_revision("3f6b2d8a9c41").down_revision == "89816b85d583"
     assert script.get_revision("304dc6e88eb3").down_revision == "3f6b2d8a9c41"
     assert script.get_revision("5e8b2c7d1f40").down_revision == "304dc6e88eb3"
 
@@ -183,15 +125,24 @@ def test_the_manual_activity_sources_revision_follows_the_activity_file_compress
     assert script.get_revision("d4b8a1e7c935").down_revision == "4b9e2c7a1d35"
 
 
-def test_every_revision_since_the_baseline_is_in_its_release_directory() -> None:
+def test_the_v0_22_data_migrations_retirement_follows_the_manual_activity_sources_revision() -> None:
     script = alembic_chain.script_directory()
-    directories = {
-        revision.revision: Path(revision.path).parent.name
-        for revision in script.walk_revisions()
-        if revision.revision != alembic_chain.V0_21_HEAD
-    }
-    assert set(directories.values()) == {"v0_22_0", "v0_23_0"}
+    assert script.get_revision("b068c7658534").down_revision == "d4b8a1e7c935"
+
+
+def test_the_legacy_activity_storage_drop_follows_the_v0_22_data_migrations_retirement() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("94c6d99533e0").down_revision == "b068c7658534"
+
+
+def test_every_revision_is_in_its_release_directory() -> None:
+    script = alembic_chain.script_directory()
+    directories = {revision.revision: Path(revision.path).parent.name for revision in script.walk_revisions()}
+    assert directories.pop(alembic_chain.V0_22_HEAD) == "v0_22_0"
+    assert set(directories.values()) == {"v0_23_0"}
     assert [revision for revision, directory in directories.items() if directory == "v0_23_0"] == [
+        "94c6d99533e0",
+        "b068c7658534",
         "d4b8a1e7c935",
         "4b9e2c7a1d35",
         "a3e7c1d94b28",
@@ -206,13 +157,14 @@ def test_every_revision_since_the_baseline_is_in_its_release_directory() -> None
         "5e8b2c7d1f40",
         "304dc6e88eb3",
         "3f6b2d8a9c41",
+        "89816b85d583",
     ]
 
 
 def test_the_baseline_is_the_only_revision_without_a_parent() -> None:
     script = alembic_chain.script_directory()
     roots = [revision.revision for revision in script.walk_revisions() if revision.down_revision is None]
-    assert roots == [alembic_chain.V0_21_HEAD]
+    assert roots == [alembic_chain.V0_22_HEAD]
 
 
 def test_every_down_revision_resolves(script_directory: ScriptDirectory) -> None:
@@ -243,7 +195,7 @@ def test_registered_data_migration_ids_are_unique() -> None:
                 f"Data migration id {migration_id} is registered twice: {seen[migration_id].name} and {path.name}"
             )
             seen[migration_id] = path
-    assert "7" in seen, "The baseline must register the v0.19.0 data migration"
+    assert {"15", "16", "17", "18"} <= seen.keys(), "The baseline must register the v0.22 data migrations"
 
 
 def _opens_an_autocommit_block(path: Path) -> bool:

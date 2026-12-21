@@ -1336,7 +1336,8 @@
         "files_incomplete": "verileriniz içe aktarıldı ancak bazı dosyalar eksik. Tekrar içe aktarmayın; verileriniz çoğalır.",
         "processing_failed": "bir şeyler ters gitti. Hiçbir şey içe aktarılmadı, bu yüzden tekrar deneyebilirsiniz.",
         "wrong_account": "arşiv farklı bir hesaptan dışa aktarılmış. Hiçbir şey içe aktarılmadı.",
-        "older_version": "arşiv Endurain'in eski bir sürümüyle dışa aktarılmış. Hiçbir şey içe aktarılmadı."
+        "older_version": "arşiv Endurain'in eski bir sürümüyle dışa aktarılmış. Hiçbir şey içe aktarılmadı.",
+        "newer_version": "arşiv Endurain'in daha yeni bir sürümüyle dışa aktarılmış. Hiçbir şey içe aktarılmadı; önce bu sunucuyu güncelleyin."
       }
     },
     "blockedUsers": {

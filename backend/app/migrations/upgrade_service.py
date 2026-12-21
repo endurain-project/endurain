@@ -16,7 +16,6 @@ import core.database as core_database
 import core.job_queues as core_job_queues
 import core.logger as core_logger
 import core.scheduler as core_scheduler
-import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_reprocess as migrations_activity_reprocess
 import migrations.crud as migrations_crud
 import migrations.schema as migrations_schema
@@ -26,10 +25,7 @@ logger = core_logger.get_logger(__name__)
 
 #: The walks that close the API until their row is executed, in the order they run; the status reports the first
 #: one still pending.
-WALKS_CLOSING_THE_API: tuple[migrations_walk.Walk, ...] = (
-    migrations_activity_reprocess.WALK,
-    migrations_activity_merge.WALK,
-)
+WALKS_CLOSING_THE_API: tuple[migrations_walk.Walk, ...] = (migrations_activity_reprocess.WALK,)
 
 
 def _pending_walks() -> list[migrations_walk.Walk]:

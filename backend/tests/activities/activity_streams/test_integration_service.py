@@ -14,11 +14,9 @@ import modules.activities.activity_streams.contracts as stream_contracts
 import modules.activities.activity_streams.crud as streams_crud
 import modules.activities.activity_streams.integration_service as streams_integration
 import modules.activities.activity_streams.models as streams_models
-from tests._factories.activities import TRIATHLON_LEGS, make_activity, make_multisport, make_samples, make_stream
+from tests._factories.activities import TRIATHLON_LEGS, make_activity, make_multisport, make_samples
 from tests._factories.users import make_user
 
-_HR = stream_constants.STREAM_TYPE_HR
-_MAP = stream_constants.STREAM_TYPE_MAP
 _TYPE = activity_constants.ActivityType
 
 
@@ -29,15 +27,6 @@ def _line(activity_type, *points):
 @pytest.fixture
 def activity(db):
     return make_activity(db, make_user(db).id)
-
-
-def _old_map(db, activity, points):
-    make_stream(
-        db,
-        activity,
-        _MAP,
-        [{"time": f"2025-03-10T08:00:{i:02d}", "lat": lat, "lon": lon} for i, (lat, lon) in enumerate(points)],
-    )
 
 
 class TestProfileArchive:
@@ -52,16 +41,7 @@ class TestProfileArchive:
             (activity.id, [0, 1000], [100.0, 110.0], None)
         ]
 
-    def test_the_export_converts_the_old_streams_of_an_activity_the_reprocess_has_not_reached(self, db, activity):
-        make_stream(
-            db, activity, _HR, [{"time": "2025-03-10T08:00:00", "hr": 120}, {"time": "2025-03-10T08:00:03", "hr": 121}]
-        )
-
-        [exported] = streams_integration.profile_contributor().export([activity.id], db)
-
-        assert (exported.offsets_ms, exported.heart_rate) == ([0, 3000], [120.0, 121.0])
-
-    def test_an_activity_with_neither_samples_nor_streams_is_not_exported(self, db, activity):
+    def test_an_activity_without_samples_is_not_exported(self, db, activity):
         assert streams_integration.profile_contributor().export([activity.id], db) == []
 
     def test_restore_re_keys_the_archived_samples_and_skips_other_activities(self, db, activity):
@@ -91,28 +71,6 @@ class TestProfileArchive:
         with pytest.raises(pydantic.ValidationError):
             streams_integration.profile_contributor().restore([record], archived_id, activity, db)
 
-    def test_an_old_archive_of_streams_restores_as_samples_and_stored_zones_are_dropped(self, db, activity):
-        archived_id = uuid.uuid4()
-        records = [
-            {
-                "id": str(uuid.uuid4()),
-                "activity_id": str(archived_id),
-                "stream_type": _HR,
-                "stream_waypoints": [{"time": "2025-03-10T08:00:00", "hr": 1}],
-                "strava_activity_stream_id": 9,
-                "zone_percentages": {"hr": {}},
-            },
-            {"activity_id": str(uuid.uuid4()), "stream_type": _HR, "stream_waypoints": []},
-        ]
-
-        restored = streams_integration.legacy_profile_contributor().restore(records, archived_id, activity, db)
-
-        stored = streams_crud.get_activity_samples(activity.id, db)
-        assert restored == 1
-        assert stored is not None
-        assert (stored.offsets_ms, stored.heart_rate) == ([0], [1.0])
-        assert streams_crud.get_activity_streams(activity.id, db) == []
-
     def test_restored_samples_give_the_activity_its_start_point_and_make_it_a_thumbnail_candidate(self, db, activity):
         archived_id = uuid.uuid4()
         records = [
@@ -137,70 +95,6 @@ class TestProfileArchive:
         streams_integration.profile_contributor().restore(records, archived_id, activity, db)
 
         assert activity_integration.get_activity_start_point(activity.id, db) is None
-
-    def test_restored_old_streams_give_the_activity_its_start_point(self, db, activity):
-        archived_id = uuid.uuid4()
-        records = [
-            {
-                "activity_id": str(archived_id),
-                "stream_type": _MAP,
-                "stream_waypoints": [
-                    {"time": "2025-03-10T08:00:00", "lat": 38.7, "lon": -9.1},
-                    {"time": "2025-03-10T08:00:01", "lat": 38.8, "lon": -9.2},
-                ],
-            }
-        ]
-
-        streams_integration.legacy_profile_contributor().restore(records, archived_id, activity, db)
-
-        assert activity_integration.get_activity_start_point(activity.id, db) == (38.7, -9.1)
-        candidates = activity_integration.list_activities_without_thumbnail(db, due_at=datetime.now(UTC))
-        assert activity.id in {candidate.id for candidate in candidates}
-
-    def test_an_old_archived_stream_with_an_unknown_field_is_refused(self, db, activity):
-        archived_id = uuid.uuid4()
-        record = {"activity_id": str(archived_id), "stream_type": _HR, "stream_waypoints": [], "bogus": 1}
-
-        with pytest.raises(pydantic.ValidationError):
-            streams_integration.legacy_profile_contributor().restore([record], archived_id, activity, db)
-
-
-class TestRoutesFromOldStreams:
-    def test_an_activity_with_samples_has_its_route_from_them(self, db, activity):
-        make_samples(db, activity, [0, 1000], latitude=[1.0, 2.0], longitude=[3.0, 4.0])
-
-        found = streams_integration.get_routes_for_reprocess([activity.id, uuid.uuid4()], db)
-
-        assert found == {activity.id: [_line(_TYPE.RUN, (1.0, 3.0), (2.0, 4.0))]}
-
-    def test_an_activity_without_samples_has_its_route_from_its_old_map_stream(self, db, activity):
-        _old_map(db, activity, [(1.0, 2.0), (1.5, 2.5)])
-
-        assert streams_integration.get_routes_for_reprocess([activity.id], db) == {
-            activity.id: [_line(_TYPE.RUN, (1.0, 2.0), (1.5, 2.5))]
-        }
-
-    def test_the_route_before_and_after_a_reprocess_that_changes_nothing_is_the_same(self, db, activity):
-        _old_map(db, activity, [(1.0, 2.0), (1.5, 2.5)])
-        before = streams_integration.get_routes_for_reprocess([activity.id], db)
-        make_samples(db, activity, [0, 1000], latitude=[1.0, 1.5], longitude=[2.0, 2.5])
-        streams_crud.delete_activity_streams(activity.id, db)
-
-        assert streams_integration.get_routes_for_reprocess([activity.id], db) == before
-
-    def test_a_multisport_activity_has_one_line_per_leg_old_and_new_in_start_order(self, db, activity):
-        parent, legs = make_multisport(db, activity.user_id)
-        _old_map(db, legs[0], [(1.0, 1.0), (1.5, 1.5)])
-        make_samples(db, legs[2], [0], latitude=[3.0], longitude=[3.0])
-
-        found = streams_integration.get_routes_for_reprocess([parent.id], db)
-
-        assert found == {
-            parent.id: [_line(_TYPE.OPEN_WATER_SWIMMING, (1.0, 1.0), (1.5, 1.5)), _line(_TYPE.RIDE, (3.0, 3.0))]
-        }
-
-    def test_no_activities_have_no_routes(self, db):
-        assert streams_integration.get_routes_for_reprocess([], db) == {}
 
 
 class TestRoutesFromSamples:
@@ -245,13 +139,11 @@ class TestRoutesFromSamples:
         make_samples(db, legs[2], [0], latitude=[3.0], longitude=[3.0])
 
         found = streams_integration.get_routes_for_activities([parent.id, legs[2].id], db)
-        before_reprocess = streams_integration.get_routes_for_reprocess([parent.id], db)
 
         assert found == {
             parent.id: [_line(_TYPE.OPEN_WATER_SWIMMING, (1.0, 1.0))],
             legs[2].id: [_line(_TYPE.RIDE, (3.0, 3.0))],
         }
-        assert before_reprocess == {parent.id: [_line(_TYPE.OPEN_WATER_SWIMMING, (1.0, 1.0))]}
 
     def test_a_multisport_activity_whose_legs_have_no_position_has_no_route(self, db, activity):
         parent, _legs = make_multisport(db, activity.user_id)
@@ -318,30 +210,6 @@ class TestHeatmapTrackIsStoredWithTheSamples:
         ]
 
         streams_integration.profile_contributor().restore(records, archived_id, activity, db)
-
-        assert _track(db, activity.id) is not None
-
-    def test_restored_old_streams_store_their_track(self, db, activity):
-        archived_id = uuid.uuid4()
-        records = [
-            {
-                "activity_id": str(archived_id),
-                "stream_type": _MAP,
-                "stream_waypoints": [
-                    {"time": f"2025-03-10T08:00:{i:02d}", "lat": lat, "lon": lon}
-                    for i, (lat, lon) in enumerate(zip(_ROUTE_LATITUDES, _ROUTE_LONGITUDES, strict=True))
-                ],
-            }
-        ]
-
-        streams_integration.legacy_profile_contributor().restore(records, archived_id, activity, db)
-
-        assert _track(db, activity.id) is not None
-
-    def test_converted_old_streams_store_their_track(self, db, activity):
-        _old_map(db, activity, list(zip(_ROUTE_LATITUDES, _ROUTE_LONGITUDES, strict=True)))
-
-        assert streams_integration.convert_legacy_streams(activity.id, db) is True
 
         assert _track(db, activity.id) is not None
 

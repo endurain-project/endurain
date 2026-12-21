@@ -7,7 +7,6 @@ from decimal import Decimal
 
 from sqlalchemy import (
     DECIMAL,
-    BigInteger,
     CheckConstraint,
     DateTime,
     Double,
@@ -67,9 +66,6 @@ class Activity(UpdatedAtMixin, Base):
         gear_links: The activity's gear, at most one of each gear type.
         gear_ids: The ids of the activity's gear, in id order; setting it replaces the gear.
         strava_gear_id: Strava gear ID.
-        legacy_strava_activity_id: Legacy Strava activity ID column, written but not read; ``strava_activity_id``
-            reads the sources.
-        legacy_garminconnect_activity_id: Legacy Garmin Connect activity ID column, likewise.
         garminconnect_gear_ids: The Garmin Connect gear IDs the activity was recorded with, in Garmin's order.
         is_hidden: Whether the activity is hidden.
         hide_start_time: Hide start time from others.
@@ -88,7 +84,6 @@ class Activity(UpdatedAtMixin, Base):
         tracker_manufacturer: Device manufacturer.
         tracker_model: Device model.
         map_thumbnail_path: Path to the static map thumbnail.
-        dedup_key: Legacy idempotency key, neither written nor read: ``activity_sources`` identifies re-imports.
         sources: The activity's sources, the best first.
         location_next_lookup_at: Earliest time the location backfill may look this activity up again.
         thumbnail_next_attempt_at: Earliest time the thumbnail backfill may try this activity again.
@@ -96,23 +91,17 @@ class Activity(UpdatedAtMixin, Base):
         start_latitude: Latitude of the activity's start point, in degrees; null without a position.
         start_longitude: Longitude of the activity's start point, in degrees; null without a position.
         file_id: Opaque id of the retained source file row, null for a leg, a provider activity and an activity whose
-            file was not adopted yet.
+            file was not retained.
         updated_at: When the activity last changed, including a derived change such as its thumbnail or media.
     """
 
     __tablename__ = "activities"
 
     __table_args__ = (
-        # Legacy: ``activity_sources`` and its unique indexes now make a re-import a no-op. Nothing writes
-        # ``dedup_key`` any more, so this index holds only the keys of activities stored before; it goes with the
-        # column.
-        Index("uq_activities_user_dedup_key", "user_id", "dedup_key", unique=True),
         Index("ix_activities_user_id_updated_at_id", "user_id", "updated_at", "id"),
         # The look for the same effort reads a user's activities by the window their start falls in, and the global map
         # reads them newest first in keyset slices.
         Index("ix_activities_user_id_start_time", "user_id", "start_time"),
-        # Strava ids are looked up for the owner only; two accounts may link the same Strava athlete.
-        Index("ix_activities_user_id_strava_activity_id", "user_id", "strava_activity_id"),
         # The legs of a multisport parent are read through it.
         Index("ix_activities_user_id_parent_activity_id", "user_id", "parent_activity_id"),
         # The cascade from a deleted parent and the read of its legs look them up by the parent alone.
@@ -323,21 +312,6 @@ class Activity(UpdatedAtMixin, Base):
         nullable=True,
         comment="Strava gear ID",
     )
-    # The two provider id columns are legacy: ``activity_sources`` holds the ids and ``strava_activity_id`` and
-    # ``garminconnect_activity_id`` below read them from there. The columns are still written, by ``to_orm`` only,
-    # until the release that drops them.
-    legacy_strava_activity_id: Mapped[int | None] = mapped_column(
-        "strava_activity_id",
-        BigInteger,
-        nullable=True,
-        comment="Strava activity ID",
-    )
-    legacy_garminconnect_activity_id: Mapped[int | None] = mapped_column(
-        "garminconnect_activity_id",
-        BigInteger,
-        nullable=True,
-        comment="Garmin Connect activity ID",
-    )
     garminconnect_gear_ids: Mapped[list[str]] = mapped_column(
         ARRAY(String(45)),
         nullable=False,
@@ -423,11 +397,6 @@ class Activity(UpdatedAtMixin, Base):
     total_cycles: Mapped[int | None] = mapped_column(
         nullable=True,
         comment=("Total number of cycles (e.g., pedal strokes) recorded"),
-    )
-    dedup_key: Mapped[str | None] = mapped_column(
-        String(255),
-        nullable=True,
-        comment=("Stable idempotency key (provider id or content hash) to no-op re-imports"),
     )
     sources: Mapped[list[ActivitySource]] = relationship(
         lazy="selectin",

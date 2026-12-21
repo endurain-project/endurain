@@ -194,37 +194,6 @@ def _zones_of(
     return zones
 
 
-def stored_samples_of(
-    activity: activity_schema.ActivityRead, db: Session
-) -> activity_streams_contracts.ParsedSamples | None:
-    """Read an activity's samples.
-
-    An activity stored before v0.22 has no samples row until the reprocess converts it, so its old waypoint streams
-    are read and converted instead, without persisting the result.
-
-    Args:
-        activity: The parent activity.
-        db: Database session.
-
-    Returns:
-        The samples, or ``None`` when the activity has none.
-    """
-    stored = activity_streams_crud.get_activity_samples(activity.id, db)
-    if stored is not None:
-        return stored
-    # A public read passes the masked activity, whose start time is withheld; the conversion needs the stored one, and
-    # its offsets from the start reveal nothing of it.
-    start_time = activity.start_time
-    if start_time is None:
-        full = activity_integration.get_activity(activity.id, db)
-        start_time = None if full is None else full.start_time
-    if start_time is None:
-        return None
-    return activity_streams_samples.samples_from_streams(
-        activity_streams_crud.get_activity_streams(activity.id, db), start_time
-    )
-
-
 def _serve(
     activity: activity_schema.ActivityRead,
     *,
@@ -244,7 +213,9 @@ def _serve(
         The streams: an empty timeline with every channel ``null`` when the activity has no samples.
     """
     hidden = set() if is_owner else {channel for channel in _SERVED_CHANNELS if _is_channel_hidden(activity, channel)}
-    samples = stored_samples_of(activity, db) or activity_streams_contracts.ParsedSamples(offsets_ms=[])
+    samples = activity_streams_crud.get_activity_samples(activity.id, db) or activity_streams_contracts.ParsedSamples(
+        offsets_ms=[]
+    )
     zones = _zones_of(samples, activity, hidden, db, is_owner=is_owner)
     served = activity_streams_samples.downsample(samples, max_points) if max_points else samples
 
@@ -382,11 +353,10 @@ def list_track_overviews(
 
     The owner reads their own activities, so no visibility mask applies and the ones they hide are drawn. Virtual
     activities have no track on the map, and neither has an activity without GPS samples: a multisport activity is
-    drawn by the tracks of its legs, each in its own sport, and an activity stored before v0.22 has one once the
-    reprocess converts it. A multisport activity lists every leg, a leg without GPS too, so each counts in its sport
-    as the summary counts it. A slice covers ``num_records`` activities, a multisport activity with its legs counting as
-    one, and one without a track has no item, so a slice can hold fewer items than that, even none, and still name a
-    next one.
+    drawn by the tracks of its legs, each in its own sport. A multisport activity lists every leg, a leg without GPS
+    too, so each counts in its sport as the summary counts it. A slice covers ``num_records`` activities, a multisport
+    activity with its legs counting as one, and one without a track has no item, so a slice can hold fewer items than
+    that, even none, and still name a next one.
 
     Args:
         user_id: The caller, whose activities are read.

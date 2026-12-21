@@ -184,29 +184,29 @@ def store_photo(
     Returns:
         The storage key of the saved photo, always ``{user_id}.webp``.
     """
-    return _store_photo(user_id, extension, data, storage, db, audit=audit)[0]
+    return _store_photo(user_id, extension, lambda: data, storage, db, audit=audit)[0]
 
 
 def _store_photo(
     user_id: uuid.UUID,
     extension: str,
-    data: bytes,
+    read_data: Callable[[], bytes],
     storage: platform_providers.StorageProvider,
     db: Session,
     *,
     audit: bool = False,
 ) -> tuple[str, bool]:
-    """Store a user's already validated photo, record its key and commit.
+    """Store a user's photo, record its key and commit.
 
-    The read that checks the user ends before the blob is written, so no transaction stays open
-    across the storage call. The image is cropped to its centred square, reduced to at most
+    The read that checks the user ends before the upload is read and before the blob is written, so no
+    transaction stays open across either. The image is cropped to its centred square, reduced to at most
     ``USER_IMAGE_SIZE`` pixels a side and re-encoded as WebP without its metadata, so the key is always
     ``{user_id}.webp``. A blob the row named under another key before is removed after the commit.
 
     Args:
         user_id: ID of the user whose photo is being saved.
         extension: The uploaded image's extension including the dot; only an allowed photo extension is accepted.
-        data: The validated image bytes.
+        read_data: Returns the image bytes, called only once the user read has ended.
         storage: The platform storage provider.
         db: Database session.
         audit: Record ``users.user.update``; set by the administrator's route, since a user's own photo is a
@@ -219,6 +219,7 @@ def _store_photo(
         NotFoundError: If the user does not exist.
         UnsupportedMediaTypeError: If the extension is not an allowed image type.
         InvalidInputError: If the bytes are not a decodable image.
+        DomainError: Whatever ``read_data`` raises when the upload fails validation.
     """
     extension = extension.lower()
     if extension not in core_file_uploads.IMAGE_CONTENT_TYPES:
@@ -228,6 +229,7 @@ def _store_photo(
         raise core_exceptions.NotFoundError("User not found")
     db.commit()
 
+    data = read_data()
     data = core_file_uploads.encode_square_webp(data, max_side=users_constants.USER_IMAGE_SIZE)
     key = users_constants.photo_key(user_id)
     storage.save(
@@ -262,7 +264,7 @@ def upload_photo(
         user_id: ID of the user whose photo is being saved.
         filename: The uploaded file's name, whose extension must be an allowed image type.
         read_data: Reads and validates the uploaded image, so nothing is read from the request before the user and
-            the extension are accepted.
+            the extension are accepted and the user read has ended.
         storage: The platform storage provider.
         db: Database session.
         audit: Record ``users.user.update``; set by the administrator's route, since a user's own photo is a
@@ -289,7 +291,7 @@ def upload_photo(
     if file_extension not in core_file_uploads.IMAGE_CONTENT_TYPES:
         raise core_exceptions.UnsupportedMediaTypeError("Unsupported user image file type")
 
-    return _store_photo(user_id, file_extension, read_data(), storage, db, audit=audit)[1]
+    return _store_photo(user_id, file_extension, read_data, storage, db, audit=audit)[1]
 
 
 def read_photo(

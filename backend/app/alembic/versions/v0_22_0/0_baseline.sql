@@ -1,3 +1,5 @@
+CREATE COLLATION public.case_insensitive (provider = icu, deterministic = false, locale = 'und-u-ks-level2');
+
 CREATE TABLE public.account_security_generations (
     generation integer DEFAULT 0 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
@@ -58,7 +60,6 @@ CREATE TABLE public.activities (
     hide_gear boolean NOT NULL,
     private_notes character varying(2500),
     is_hidden boolean NOT NULL,
-    import_info json,
     tracker_manufacturer character varying(250),
     tracker_model character varying(250),
     map_thumbnail_path character varying(500),
@@ -70,7 +71,15 @@ CREATE TABLE public.activities (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     gear_id uuid,
     id uuid NOT NULL,
-    user_id uuid NOT NULL
+    user_id uuid NOT NULL,
+    parent_activity_id uuid,
+    analysis_version smallint DEFAULT '0'::smallint NOT NULL,
+    start_latitude double precision,
+    start_longitude double precision,
+    file_id uuid,
+    calories_method smallint,
+    hide_calories boolean NOT NULL,
+    CONSTRAINT ck_activities_parent_not_self CHECK ((parent_activity_id <> id))
 );
 
 COMMENT ON COLUMN public.activities.name IS 'Activity name (May include spaces)';
@@ -99,7 +108,7 @@ COMMENT ON COLUMN public.activities.elevation_loss IS 'Elevation loss in meters'
 
 COMMENT ON COLUMN public.activities.pace IS 'Pace seconds per meter (s/m)';
 
-COMMENT ON COLUMN public.activities.average_speed IS 'Average speed seconds per meter (s/m)';
+COMMENT ON COLUMN public.activities.average_speed IS 'Average speed in meters per second (m/s)';
 
 COMMENT ON COLUMN public.activities.average_power IS 'Average power (watts)';
 
@@ -115,7 +124,7 @@ COMMENT ON COLUMN public.activities.total_elapsed_time IS 'Activity total elapse
 
 COMMENT ON COLUMN public.activities.total_timer_time IS 'Activity total timer time (s)';
 
-COMMENT ON COLUMN public.activities.max_speed IS 'Max speed seconds per meter (s/m)';
+COMMENT ON COLUMN public.activities.max_speed IS 'Max speed in meters per second (m/s)';
 
 COMMENT ON COLUMN public.activities.max_power IS 'Max power (watts)';
 
@@ -125,9 +134,9 @@ COMMENT ON COLUMN public.activities.average_hr IS 'Average heart rate (bpm)';
 
 COMMENT ON COLUMN public.activities.max_hr IS 'Max heart rate (bpm)';
 
-COMMENT ON COLUMN public.activities.average_cad IS 'Average cadence (rpm)';
+COMMENT ON COLUMN public.activities.average_cad IS 'Average cadence (rpm; spm on foot)';
 
-COMMENT ON COLUMN public.activities.max_cad IS 'Max cadence (rpm)';
+COMMENT ON COLUMN public.activities.max_cad IS 'Max cadence (rpm; spm on foot)';
 
 COMMENT ON COLUMN public.activities.workout_feeling IS 'Workout feeling (0 to 100)';
 
@@ -165,7 +174,7 @@ COMMENT ON COLUMN public.activities.hide_gear IS 'Hide activity gear';
 
 COMMENT ON COLUMN public.activities.private_notes IS 'Activity private notes (May include spaces)';
 
-COMMENT ON COLUMN public.activities.is_hidden IS 'Indicates if the activity is hidden (e.g., duplicate activity waiting to be reviewed by the user)';
+COMMENT ON COLUMN public.activities.is_hidden IS 'Whether the owner hides the activity from everyone else';
 
 COMMENT ON COLUMN public.activities.tracker_manufacturer IS 'Tracker manufacturer (e.g., Garmin, Suunto, Polar)';
 
@@ -189,6 +198,20 @@ COMMENT ON COLUMN public.activities.gear_id IS 'Gear ID associated with this act
 
 COMMENT ON COLUMN public.activities.user_id IS 'User ID that the activity belongs';
 
+COMMENT ON COLUMN public.activities.parent_activity_id IS 'Multisport parent activity ID, set on a leg and null on every other activity';
+
+COMMENT ON COLUMN public.activities.analysis_version IS 'The version of the file analysis that computed the activity''s derived values; 0 for one computed before versions existed';
+
+COMMENT ON COLUMN public.activities.start_latitude IS 'Latitude of the activity''s start point, in degrees; NULL when the activity has no position';
+
+COMMENT ON COLUMN public.activities.start_longitude IS 'Longitude of the activity''s start point, in degrees; NULL when the activity has no position';
+
+COMMENT ON COLUMN public.activities.file_id IS 'Retained source file the activity was imported from; NULL for a leg or an activity with no file row';
+
+COMMENT ON COLUMN public.activities.calories_method IS 'Where calories came from: 1 - recorded, 2 - power, 3 - heart rate, 4 - MET; NULL without calories';
+
+COMMENT ON COLUMN public.activities.hide_calories IS 'Hide activity calories';
+
 CREATE TABLE public.activities_streams (
     stream_type integer NOT NULL,
     stream_waypoints json NOT NULL,
@@ -205,11 +228,31 @@ COMMENT ON COLUMN public.activities_streams.strava_activity_stream_id IS 'Strava
 
 COMMENT ON COLUMN public.activities_streams.activity_id IS 'Activity ID that the activity stream belongs';
 
+CREATE TABLE public.activity_comments (
+    id uuid NOT NULL,
+    activity_id uuid NOT NULL,
+    activity_owner_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    body character varying(1000) NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+COMMENT ON COLUMN public.activity_comments.activity_id IS 'Activity ID that the comment was left on';
+
+COMMENT ON COLUMN public.activity_comments.activity_owner_id IS 'User ID that owns the activity, copied from the activity when the comment was left';
+
+COMMENT ON COLUMN public.activity_comments.user_id IS 'User ID that wrote the comment';
+
+COMMENT ON COLUMN public.activity_comments.body IS 'Plain-text comment body, 1 to 1000 characters, stored as written';
+
+COMMENT ON COLUMN public.activity_comments.created_at IS 'When the comment was left';
+
 CREATE TABLE public.activity_deletions (
     record_id uuid NOT NULL,
     deleted_at timestamp with time zone DEFAULT now() NOT NULL,
     id uuid NOT NULL,
-    user_id uuid NOT NULL
+    user_id uuid NOT NULL,
+    file_id uuid
 );
 
 COMMENT ON COLUMN public.activity_deletions.record_id IS 'The id the deleted record had';
@@ -218,28 +261,69 @@ COMMENT ON COLUMN public.activity_deletions.deleted_at IS 'When the record was d
 
 COMMENT ON COLUMN public.activity_deletions.user_id IS 'Owner of the deleted record';
 
-CREATE TABLE public.activity_exercise_titles (
-    id integer NOT NULL,
-    exercise_category integer NOT NULL,
-    exercise_name integer NOT NULL,
-    wkt_step_name character varying(250) NOT NULL
+COMMENT ON COLUMN public.activity_deletions.file_id IS 'Retained source file row the deleted activity referenced; no foreign key';
+
+CREATE TABLE public.activity_files (
+    id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    sha256 character varying(64) NOT NULL,
+    storage_key character varying(255) NOT NULL,
+    extension character varying(8) NOT NULL,
+    size_bytes bigint NOT NULL,
+    state character varying(16) NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ck_activity_files_state CHECK (((state)::text = ANY ((ARRAY['pending'::character varying, 'attached'::character varying, 'deleting'::character varying])::text[])))
 );
 
-COMMENT ON COLUMN public.activity_exercise_titles.exercise_category IS 'Exercise category';
+COMMENT ON COLUMN public.activity_files.user_id IS 'User ID that owns the retained file';
 
-COMMENT ON COLUMN public.activity_exercise_titles.exercise_name IS 'Exercise name ID';
+COMMENT ON COLUMN public.activity_files.sha256 IS 'Hex SHA-256 of the file''s bytes';
 
-COMMENT ON COLUMN public.activity_exercise_titles.wkt_step_name IS 'WKT step name (may include spaces)';
+COMMENT ON COLUMN public.activity_files.storage_key IS 'Key of the file''s blob in the activity-files storage area';
 
-CREATE SEQUENCE public.activity_exercise_titles_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
+COMMENT ON COLUMN public.activity_files.extension IS 'File extension with its dot (.gpx, .fit or .tcx)';
 
-ALTER SEQUENCE public.activity_exercise_titles_id_seq OWNED BY public.activity_exercise_titles.id;
+COMMENT ON COLUMN public.activity_files.size_bytes IS 'Size of the file in bytes';
+
+COMMENT ON COLUMN public.activity_files.state IS 'pending (blob being written), attached (an activity references it) or deleting (blob being removed)';
+
+COMMENT ON COLUMN public.activity_files.created_at IS 'When the row was created';
+
+COMMENT ON COLUMN public.activity_files.updated_at IS 'When the row last changed state or was taken again by an upload';
+
+CREATE TABLE public.activity_heatmap_tracks (
+    id uuid NOT NULL,
+    activity_id uuid NOT NULL,
+    zoom integer NOT NULL,
+    cell_x integer[] NOT NULL,
+    cell_y integer[] NOT NULL,
+    min_x integer,
+    max_x integer,
+    min_y integer,
+    max_y integer,
+    CONSTRAINT ck_activity_heatmap_tracks_bbox_order CHECK (((min_x <= max_x) AND (min_y <= max_y))),
+    CONSTRAINT ck_activity_heatmap_tracks_bbox_with_cells CHECK ((((cardinality(cell_x) = 0) = (min_x IS NULL)) AND ((min_x IS NULL) = (max_x IS NULL)) AND ((min_x IS NULL) = (min_y IS NULL)) AND ((min_x IS NULL) = (max_y IS NULL)))),
+    CONSTRAINT ck_activity_heatmap_tracks_cells_len CHECK ((cardinality(cell_x) = cardinality(cell_y)))
+);
+ALTER TABLE ONLY public.activity_heatmap_tracks ALTER COLUMN cell_x SET COMPRESSION lz4;
+ALTER TABLE ONLY public.activity_heatmap_tracks ALTER COLUMN cell_y SET COMPRESSION lz4;
+
+COMMENT ON COLUMN public.activity_heatmap_tracks.activity_id IS 'Activity whose samples the track is derived from';
+
+COMMENT ON COLUMN public.activity_heatmap_tracks.zoom IS 'Web Mercator zoom of the grid the cells belong to';
+
+COMMENT ON COLUMN public.activity_heatmap_tracks.cell_x IS 'Column of each grid cell the route passes through';
+
+COMMENT ON COLUMN public.activity_heatmap_tracks.cell_y IS 'Row of each grid cell the route passes through';
+
+COMMENT ON COLUMN public.activity_heatmap_tracks.min_x IS 'Smallest column; NULL for a track with no cells';
+
+COMMENT ON COLUMN public.activity_heatmap_tracks.max_x IS 'Largest column; NULL for a track with no cells';
+
+COMMENT ON COLUMN public.activity_heatmap_tracks.min_y IS 'Smallest row; NULL for a track with no cells';
+
+COMMENT ON COLUMN public.activity_heatmap_tracks.max_y IS 'Largest row; NULL for a track with no cells';
 
 CREATE TABLE public.activity_ingestion_jobs (
     id uuid CONSTRAINT activity_upload_jobs_id_not_null NOT NULL,
@@ -263,7 +347,8 @@ CREATE TABLE public.activity_ingestion_jobs (
     files_failed integer,
     cursor character varying(500),
     retry_after timestamp with time zone,
-    user_id uuid NOT NULL
+    user_id uuid NOT NULL,
+    claim_token uuid
 );
 
 COMMENT ON COLUMN public.activity_ingestion_jobs.id IS 'Ingestion job identifier (UUIDv4)';
@@ -309,6 +394,8 @@ COMMENT ON COLUMN public.activity_ingestion_jobs.cursor IS 'Last archive member 
 COMMENT ON COLUMN public.activity_ingestion_jobs.retry_after IS 'When a deferred refresh runs again; a provider''s rate limit clears then';
 
 COMMENT ON COLUMN public.activity_ingestion_jobs.user_id IS 'User that owns the ingestion request';
+
+COMMENT ON COLUMN public.activity_ingestion_jobs.claim_token IS 'Token of the latest claim; a claimant''s writes must name it';
 
 CREATE TABLE public.activity_laps (
     start_time timestamp with time zone NOT NULL,
@@ -425,6 +512,23 @@ COMMENT ON COLUMN public.activity_laps.avg_step_length IS 'Lap average step leng
 
 COMMENT ON COLUMN public.activity_laps.activity_id IS 'Activity ID that the activity lap belongs';
 
+CREATE TABLE public.activity_likes (
+    id uuid NOT NULL,
+    activity_id uuid NOT NULL,
+    activity_owner_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ck_activity_likes_not_owner CHECK ((user_id <> activity_owner_id))
+);
+
+COMMENT ON COLUMN public.activity_likes.activity_id IS 'Activity ID that the like was added to';
+
+COMMENT ON COLUMN public.activity_likes.activity_owner_id IS 'User ID that owns the activity, copied from the activity when the like was added';
+
+COMMENT ON COLUMN public.activity_likes.user_id IS 'User ID that added the like';
+
+COMMENT ON COLUMN public.activity_likes.created_at IS 'When the like was added';
+
 CREATE TABLE public.activity_media (
     media_path character varying(250),
     media_type integer NOT NULL,
@@ -443,6 +547,62 @@ COMMENT ON COLUMN public.activity_media.content_hash IS 'SHA-256 of the media by
 COMMENT ON COLUMN public.activity_media.created_at IS 'When the media record was created';
 
 COMMENT ON COLUMN public.activity_media.activity_id IS 'Activity ID that the activity media belongs';
+
+CREATE TABLE public.activity_samples (
+    activity_id uuid NOT NULL,
+    offsets_ms integer[] NOT NULL,
+    latitude double precision[],
+    longitude double precision[],
+    elevation real[],
+    heart_rate real[],
+    power real[],
+    cadence real[],
+    speed real[],
+    temperature real[],
+    distance real[],
+    CONSTRAINT ck_activity_samples_cadence_len CHECK (((cadence IS NULL) OR (cardinality(cadence) = cardinality(offsets_ms)))),
+    CONSTRAINT ck_activity_samples_distance_len CHECK (((distance IS NULL) OR (cardinality(distance) = cardinality(offsets_ms)))),
+    CONSTRAINT ck_activity_samples_elevation_len CHECK (((elevation IS NULL) OR (cardinality(elevation) = cardinality(offsets_ms)))),
+    CONSTRAINT ck_activity_samples_heart_rate_len CHECK (((heart_rate IS NULL) OR (cardinality(heart_rate) = cardinality(offsets_ms)))),
+    CONSTRAINT ck_activity_samples_lat_lon_together CHECK (((latitude IS NULL) = (longitude IS NULL))),
+    CONSTRAINT ck_activity_samples_latitude_len CHECK (((latitude IS NULL) OR (cardinality(latitude) = cardinality(offsets_ms)))),
+    CONSTRAINT ck_activity_samples_longitude_len CHECK (((longitude IS NULL) OR (cardinality(longitude) = cardinality(offsets_ms)))),
+    CONSTRAINT ck_activity_samples_power_len CHECK (((power IS NULL) OR (cardinality(power) = cardinality(offsets_ms)))),
+    CONSTRAINT ck_activity_samples_speed_len CHECK (((speed IS NULL) OR (cardinality(speed) = cardinality(offsets_ms)))),
+    CONSTRAINT ck_activity_samples_temperature_len CHECK (((temperature IS NULL) OR (cardinality(temperature) = cardinality(offsets_ms))))
+);
+ALTER TABLE ONLY public.activity_samples ALTER COLUMN offsets_ms SET COMPRESSION lz4;
+ALTER TABLE ONLY public.activity_samples ALTER COLUMN latitude SET COMPRESSION lz4;
+ALTER TABLE ONLY public.activity_samples ALTER COLUMN longitude SET COMPRESSION lz4;
+ALTER TABLE ONLY public.activity_samples ALTER COLUMN elevation SET COMPRESSION lz4;
+ALTER TABLE ONLY public.activity_samples ALTER COLUMN heart_rate SET COMPRESSION lz4;
+ALTER TABLE ONLY public.activity_samples ALTER COLUMN power SET COMPRESSION lz4;
+ALTER TABLE ONLY public.activity_samples ALTER COLUMN cadence SET COMPRESSION lz4;
+ALTER TABLE ONLY public.activity_samples ALTER COLUMN speed SET COMPRESSION lz4;
+ALTER TABLE ONLY public.activity_samples ALTER COLUMN temperature SET COMPRESSION lz4;
+ALTER TABLE ONLY public.activity_samples ALTER COLUMN distance SET COMPRESSION lz4;
+
+COMMENT ON COLUMN public.activity_samples.activity_id IS 'Activity the samples belong to';
+
+COMMENT ON COLUMN public.activity_samples.offsets_ms IS 'Each sample''s time in milliseconds from the activity start time; may be negative';
+
+COMMENT ON COLUMN public.activity_samples.latitude IS 'Latitude per sample, in degrees; NULL when the activity has no GPS';
+
+COMMENT ON COLUMN public.activity_samples.longitude IS 'Longitude per sample, in degrees; NULL when the activity has no GPS';
+
+COMMENT ON COLUMN public.activity_samples.elevation IS 'Elevation per sample, in meters; NULL when the activity has none';
+
+COMMENT ON COLUMN public.activity_samples.heart_rate IS 'Heart rate per sample, in bpm; NULL when the activity has none';
+
+COMMENT ON COLUMN public.activity_samples.power IS 'Power per sample, in watts; NULL when the activity has none';
+
+COMMENT ON COLUMN public.activity_samples.cadence IS 'Cadence per sample, in rpm (spm on foot); NULL when the activity has none';
+
+COMMENT ON COLUMN public.activity_samples.speed IS 'Speed per sample, in m/s; NULL when the activity has none';
+
+COMMENT ON COLUMN public.activity_samples.temperature IS 'Temperature per sample, in degrees Celsius; NULL when the activity has none';
+
+COMMENT ON COLUMN public.activity_samples.distance IS 'Distance from the activity start per sample, in meters; NULL when the activity covers none';
 
 CREATE TABLE public.activity_sets (
     duration numeric(20,10) NOT NULL,
@@ -472,9 +632,47 @@ COMMENT ON COLUMN public.activity_sets.category_subtype IS 'Category sub type nu
 
 COMMENT ON COLUMN public.activity_sets.activity_id IS 'Activity ID that the activity lap belongs';
 
+CREATE TABLE public.activity_sources (
+    id uuid NOT NULL,
+    activity_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    kind character varying(16) NOT NULL,
+    external_id character varying(64),
+    file_sha256 character varying(64),
+    session_start timestamp with time zone,
+    precedence smallint NOT NULL,
+    channel character varying(16),
+    received_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ck_activity_sources_channel CHECK (((channel)::text = ANY ((ARRAY['upload'::character varying, 'bulk_import'::character varying, 'strava_sync'::character varying, 'garmin_sync'::character varying])::text[]))),
+    CONSTRAINT ck_activity_sources_kind CHECK (((kind)::text = ANY ((ARRAY['file'::character varying, 'garmin'::character varying, 'strava'::character varying, 'unknown'::character varying])::text[]))),
+    CONSTRAINT ck_activity_sources_one_identity CHECK ((num_nonnulls(external_id, file_sha256) =
+CASE
+    WHEN ((kind)::text = 'unknown'::text) THEN 0
+    ELSE 1
+END))
+);
+
+COMMENT ON COLUMN public.activity_sources.activity_id IS 'Activity the source belongs to';
+
+COMMENT ON COLUMN public.activity_sources.user_id IS 'User ID that owns the activity';
+
+COMMENT ON COLUMN public.activity_sources.kind IS 'file, garmin, strava or unknown';
+
+COMMENT ON COLUMN public.activity_sources.external_id IS 'Provider activity ID as text, for a garmin or strava source';
+
+COMMENT ON COLUMN public.activity_sources.file_sha256 IS 'Hex SHA-256 of the file, for a file source';
+
+COMMENT ON COLUMN public.activity_sources.session_start IS 'Start of the recording in whole seconds; null for a whole file, a Strava activity and an unknown source';
+
+COMMENT ON COLUMN public.activity_sources.precedence IS '2 device file or unknown, 1 generic file, 0 Strava API; the higher is the better record';
+
+COMMENT ON COLUMN public.activity_sources.channel IS 'How the source reached the activity: upload, bulk_import, strava_sync or garmin_sync; null when not known';
+
+COMMENT ON COLUMN public.activity_sources.received_at IS 'When the source reached the activity';
+
 CREATE TABLE public.activity_workout_steps (
     message_index integer NOT NULL,
-    duration_type character varying(250) NOT NULL,
+    duration_type character varying(250),
     duration_value numeric(20,10),
     target_type character varying(250),
     target_value integer,
@@ -486,7 +684,8 @@ CREATE TABLE public.activity_workout_steps (
     weight_display_unit character varying(250),
     secondary_target_value character varying(250),
     id uuid NOT NULL,
-    activity_id uuid NOT NULL
+    activity_id uuid NOT NULL,
+    name character varying(250)
 );
 
 COMMENT ON COLUMN public.activity_workout_steps.message_index IS 'Workout step message index';
@@ -514,6 +713,8 @@ COMMENT ON COLUMN public.activity_workout_steps.weight_display_unit IS 'Workout 
 COMMENT ON COLUMN public.activity_workout_steps.secondary_target_value IS 'Workout step secondary target value';
 
 COMMENT ON COLUMN public.activity_workout_steps.activity_id IS 'Activity ID that the activity workout steps belongs';
+
+COMMENT ON COLUMN public.activity_workout_steps.name IS 'Workout step name, plain text from the file';
 
 CREATE TABLE public.auth_known_devices (
     device_hash character varying(64) NOT NULL,
@@ -577,7 +778,7 @@ CREATE TABLE public.followers (
     follower_id uuid NOT NULL,
     followee_id uuid NOT NULL,
     CONSTRAINT ck_followers_not_self CHECK ((follower_id <> followee_id)),
-    CONSTRAINT ck_followers_status CHECK (status IN ('pending', 'accepted'))
+    CONSTRAINT ck_followers_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'accepted'::character varying])::text[])))
 );
 
 COMMENT ON COLUMN public.followers.status IS 'Follow request status: pending or accepted';
@@ -1137,7 +1338,7 @@ CREATE TABLE public.mail_settings (
     password character varying(512),
     from_address character varying(320),
     version integer DEFAULT 1 NOT NULL,
-    CONSTRAINT mail_settings_security_check CHECK (security IN ('starttls', 'ssl', 'none')),
+    CONSTRAINT mail_settings_security_check CHECK (((security)::text = ANY ((ARRAY['starttls'::character varying, 'ssl'::character varying, 'none'::character varying])::text[]))),
     CONSTRAINT mail_settings_single_row_check CHECK ((id = 1))
 );
 
@@ -1206,6 +1407,12 @@ COMMENT ON COLUMN public.mfa_factors.created_at IS 'When the factor was enrolled
 COMMENT ON COLUMN public.mfa_factors.last_used_at IS 'When the factor last verified a sign-in or step-up';
 
 COMMENT ON COLUMN public.mfa_factors.user_id IS 'FK to users';
+
+CREATE TABLE public.migration_lost_strava_copies (
+    activity_id uuid NOT NULL
+);
+
+COMMENT ON COLUMN public.migration_lost_strava_copies.activity_id IS 'Activity that lost its shared Strava id, to be made private';
 
 CREATE TABLE public.migrations (
     id integer NOT NULL,
@@ -1399,13 +1606,17 @@ CREATE TABLE public.server_settings (
     password_breach_check_enabled boolean DEFAULT false NOT NULL,
     signup_sso_enabled boolean DEFAULT false NOT NULL,
     require_mfa character varying(20) DEFAULT 'off'::character varying NOT NULL,
+    activity_file_retention character varying(10) DEFAULT 'forever'::character varying NOT NULL,
+    activity_file_retention_days integer DEFAULT 365 NOT NULL,
     CONSTRAINT access_token_expire_minutes_check CHECK (((access_token_expire_minutes >= 1) AND (access_token_expire_minutes <= 1440))),
+    CONSTRAINT activity_file_retention_check CHECK (((activity_file_retention)::text = ANY ((ARRAY['forever'::character varying, 'days'::character varying, 'none'::character varying])::text[]))),
+    CONSTRAINT activity_file_retention_days_check CHECK (((activity_file_retention_days >= 1) AND (activity_file_retention_days <= 3650))),
     CONSTRAINT api_key_max_lifetime_days_check CHECK (((api_key_max_lifetime_days >= 1) AND (api_key_max_lifetime_days <= 3650))),
     CONSTRAINT geocoding_rate_limit_check CHECK (((geocoding_rate_limit >= (0)::double precision) AND (geocoding_rate_limit <= (100)::double precision))),
-    CONSTRAINT geocoding_service_check CHECK (geocoding_service IN ('nominatim', 'photon', 'geocode')),
+    CONSTRAINT geocoding_service_check CHECK (((geocoding_service)::text = ANY ((ARRAY['nominatim'::character varying, 'photon'::character varying, 'geocode'::character varying])::text[]))),
     CONSTRAINT read_notification_retention_days_check CHECK (((read_notification_retention_days >= 0) AND (read_notification_retention_days <= 3650))),
     CONSTRAINT refresh_token_expire_days_check CHECK (((refresh_token_expire_days >= 1) AND (refresh_token_expire_days <= 365))),
-    CONSTRAINT require_mfa_check CHECK (require_mfa IN ('off', 'administrators', 'everyone')),
+    CONSTRAINT require_mfa_check CHECK (((require_mfa)::text = ANY ((ARRAY['off'::character varying, 'administrators'::character varying, 'everyone'::character varying])::text[]))),
     CONSTRAINT session_absolute_not_below_idle_check CHECK ((session_absolute_timeout_hours >= session_idle_timeout_hours)),
     CONSTRAINT session_absolute_timeout_hours_check CHECK (((session_absolute_timeout_hours >= 1) AND (session_absolute_timeout_hours <= 8760))),
     CONSTRAINT session_idle_timeout_hours_check CHECK (((session_idle_timeout_hours >= 1) AND (session_idle_timeout_hours <= 8760))),
@@ -1481,6 +1692,10 @@ COMMENT ON COLUMN public.server_settings.password_breach_check_enabled IS 'Refus
 COMMENT ON COLUMN public.server_settings.signup_sso_enabled IS 'Allow identity providers to create accounts at first sign-in (true - yes, false - no)';
 
 COMMENT ON COLUMN public.server_settings.require_mfa IS 'Require MFA of accounts without it (off, administrators, everyone)';
+
+COMMENT ON COLUMN public.server_settings.activity_file_retention IS 'How long original activity files are kept (forever, days, none)';
+
+COMMENT ON COLUMN public.server_settings.activity_file_retention_days IS 'Days after which an original activity file is removed when retention is days';
 
 CREATE SEQUENCE public.server_settings_id_seq
     AS integer
@@ -1558,7 +1773,7 @@ CREATE TABLE public.users (
     weight_units character varying(20),
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     id uuid NOT NULL,
-    CONSTRAINT ck_users_access_type CHECK (access_type IN ('regular', 'admin'))
+    CONSTRAINT ck_users_access_type CHECK (((access_type)::text = ANY ((ARRAY['regular'::character varying, 'admin'::character varying])::text[])))
 );
 
 COMMENT ON COLUMN public.users.name IS 'User real name (May include spaces)';
@@ -1824,7 +2039,8 @@ CREATE TABLE public.users_privacy_settings (
     version integer DEFAULT 1 NOT NULL,
     discoverable boolean DEFAULT true NOT NULL,
     id uuid NOT NULL,
-    user_id uuid NOT NULL
+    user_id uuid NOT NULL,
+    hide_activity_calories boolean NOT NULL
 );
 
 COMMENT ON COLUMN public.users_privacy_settings.hide_activity_start_time IS 'Hide activity start time';
@@ -1859,6 +2075,8 @@ COMMENT ON COLUMN public.users_privacy_settings.discoverable IS 'Appear in other
 
 COMMENT ON COLUMN public.users_privacy_settings.user_id IS 'User ID that the privacy settings belongs';
 
+COMMENT ON COLUMN public.users_privacy_settings.hide_activity_calories IS 'Hide activity calories';
+
 CREATE TABLE public.users_sessions (
     id uuid NOT NULL,
     refresh_token character varying(255),
@@ -1882,7 +2100,7 @@ CREATE TABLE public.users_sessions (
     app_redirect_uri character varying(500),
     device_hash character varying(64),
     user_id uuid NOT NULL,
-    CONSTRAINT ck_users_sessions_client_type CHECK (client_type IN ('web', 'mobile'))
+    CONSTRAINT ck_users_sessions_client_type CHECK (((client_type)::text = ANY ((ARRAY['web'::character varying, 'mobile'::character varying])::text[])))
 );
 
 COMMENT ON COLUMN public.users_sessions.refresh_token IS 'Session hashed refresh token';
@@ -1927,8 +2145,6 @@ COMMENT ON COLUMN public.users_sessions.device_hash IS 'SHA-256 hex digest of th
 
 COMMENT ON COLUMN public.users_sessions.user_id IS 'User ID that the session belongs';
 
-ALTER TABLE ONLY public.activity_exercise_titles ALTER COLUMN id SET DEFAULT nextval('public.activity_exercise_titles_id_seq'::regclass);
-
 ALTER TABLE ONLY public.mail_settings ALTER COLUMN id SET DEFAULT nextval('public.mail_settings_id_seq'::regclass);
 
 ALTER TABLE ONLY public.migrations ALTER COLUMN id SET DEFAULT nextval('public.migrations_id_seq'::regclass);
@@ -1944,11 +2160,20 @@ ALTER TABLE ONLY public.activities
 ALTER TABLE ONLY public.activities_streams
     ADD CONSTRAINT activities_streams_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.activity_comments
+    ADD CONSTRAINT activity_comments_pkey PRIMARY KEY (id);
+
 ALTER TABLE ONLY public.activity_deletions
     ADD CONSTRAINT activity_deletions_pkey PRIMARY KEY (id);
 
-ALTER TABLE ONLY public.activity_exercise_titles
-    ADD CONSTRAINT activity_exercise_titles_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.activity_files
+    ADD CONSTRAINT activity_files_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.activity_files
+    ADD CONSTRAINT activity_files_storage_key_key UNIQUE (storage_key);
+
+ALTER TABLE ONLY public.activity_heatmap_tracks
+    ADD CONSTRAINT activity_heatmap_tracks_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.activity_ingestion_jobs
     ADD CONSTRAINT activity_ingestion_jobs_pkey PRIMARY KEY (id);
@@ -1956,14 +2181,23 @@ ALTER TABLE ONLY public.activity_ingestion_jobs
 ALTER TABLE ONLY public.activity_laps
     ADD CONSTRAINT activity_laps_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.activity_likes
+    ADD CONSTRAINT activity_likes_pkey PRIMARY KEY (id);
+
 ALTER TABLE ONLY public.activity_media
     ADD CONSTRAINT activity_media_media_path_key UNIQUE (media_path);
 
 ALTER TABLE ONLY public.activity_media
     ADD CONSTRAINT activity_media_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.activity_samples
+    ADD CONSTRAINT activity_samples_pkey PRIMARY KEY (activity_id);
+
 ALTER TABLE ONLY public.activity_sets
     ADD CONSTRAINT activity_sets_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.activity_sources
+    ADD CONSTRAINT activity_sources_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.activity_workout_steps
     ADD CONSTRAINT activity_workout_steps_pkey PRIMARY KEY (id);
@@ -2037,6 +2271,9 @@ ALTER TABLE ONLY public.mfa_backup_codes
 ALTER TABLE ONLY public.mfa_factors
     ADD CONSTRAINT mfa_factors_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.migration_lost_strava_copies
+    ADD CONSTRAINT migration_lost_strava_copies_pkey PRIMARY KEY (activity_id);
+
 ALTER TABLE ONLY public.migrations
     ADD CONSTRAINT migrations_pkey PRIMARY KEY (id);
 
@@ -2061,11 +2298,14 @@ ALTER TABLE ONLY public.server_settings
 ALTER TABLE ONLY public.sign_up_tokens
     ADD CONSTRAINT sign_up_tokens_pkey PRIMARY KEY (id);
 
-ALTER TABLE ONLY public.activity_exercise_titles
-    ADD CONSTRAINT uq_activity_exercise_titles_category_name UNIQUE (exercise_category, exercise_name);
+ALTER TABLE ONLY public.activity_heatmap_tracks
+    ADD CONSTRAINT uq_activity_heatmap_tracks_activity_id_zoom UNIQUE (activity_id, zoom);
 
 ALTER TABLE ONLY public.activity_ingestion_jobs
     ADD CONSTRAINT uq_activity_ingestion_jobs_user_kind_idempotency UNIQUE (user_id, kind, idempotency_key);
+
+ALTER TABLE ONLY public.activity_likes
+    ADD CONSTRAINT uq_activity_likes_activity_user UNIQUE (activity_id, user_id);
 
 ALTER TABLE ONLY public.auth_known_devices
     ADD CONSTRAINT uq_auth_known_devices_user_id_device_hash UNIQUE (user_id, device_hash);
@@ -2143,25 +2383,57 @@ CREATE INDEX idx_activity_ingestion_jobs_user_created ON public.activity_ingesti
 
 CREATE INDEX idx_user_unused_codes ON public.mfa_backup_codes USING btree (user_id, used);
 
+CREATE INDEX ix_activities_analysis_version_id ON public.activities USING btree (analysis_version, id);
+
+CREATE INDEX ix_activities_file_id ON public.activities USING btree (file_id);
+
 CREATE INDEX ix_activities_gear_id ON public.activities USING btree (gear_id);
+
+CREATE INDEX ix_activities_parent_activity_id ON public.activities USING btree (parent_activity_id);
 
 CREATE INDEX ix_activities_streams_activity_id ON public.activities_streams USING btree (activity_id);
 
 CREATE INDEX ix_activities_user_id ON public.activities USING btree (user_id);
 
+CREATE INDEX ix_activities_user_id_parent_activity_id ON public.activities USING btree (user_id, parent_activity_id);
+
+CREATE INDEX ix_activities_user_id_start_time ON public.activities USING btree (user_id, start_time);
+
 CREATE INDEX ix_activities_user_id_strava_activity_id ON public.activities USING btree (user_id, strava_activity_id);
 
 CREATE INDEX ix_activities_user_id_updated_at_id ON public.activities USING btree (user_id, updated_at, id);
 
+CREATE INDEX ix_activity_comments_activity_created ON public.activity_comments USING btree (activity_id, created_at, id);
+
+CREATE INDEX ix_activity_comments_owner_user ON public.activity_comments USING btree (activity_owner_id, user_id);
+
+CREATE INDEX ix_activity_comments_user_id ON public.activity_comments USING btree (user_id);
+
 CREATE INDEX ix_activity_deletions_user_id_deleted_at_id ON public.activity_deletions USING btree (user_id, deleted_at, id);
+
+CREATE INDEX ix_activity_deletions_with_file_deleted_at_id ON public.activity_deletions USING btree (deleted_at, id) WHERE (file_id IS NOT NULL);
+
+CREATE INDEX ix_activity_files_attached_created_at ON public.activity_files USING btree (created_at, id) WHERE ((state)::text = 'attached'::text);
+
+CREATE INDEX ix_activity_files_state_updated_at ON public.activity_files USING btree (state, updated_at) WHERE ((state)::text <> 'attached'::text);
+
+CREATE INDEX ix_activity_files_user_id ON public.activity_files USING btree (user_id);
 
 CREATE INDEX ix_activity_ingestion_jobs_user_id ON public.activity_ingestion_jobs USING btree (user_id);
 
 CREATE INDEX ix_activity_laps_activity_id ON public.activity_laps USING btree (activity_id);
 
+CREATE INDEX ix_activity_likes_activity_created ON public.activity_likes USING btree (activity_id, created_at, id);
+
+CREATE INDEX ix_activity_likes_owner_user ON public.activity_likes USING btree (activity_owner_id, user_id);
+
+CREATE INDEX ix_activity_likes_user_id ON public.activity_likes USING btree (user_id);
+
 CREATE INDEX ix_activity_media_activity_id ON public.activity_media USING btree (activity_id);
 
 CREATE INDEX ix_activity_sets_activity_id ON public.activity_sets USING btree (activity_id);
+
+CREATE INDEX ix_activity_sources_activity_id_kind ON public.activity_sources USING btree (activity_id, kind);
 
 CREATE INDEX ix_activity_workout_steps_activity_id ON public.activity_workout_steps USING btree (activity_id);
 
@@ -2349,11 +2621,19 @@ CREATE UNIQUE INDEX ix_users_username ON public.users USING btree (username);
 
 CREATE UNIQUE INDEX uq_activities_user_dedup_key ON public.activities USING btree (user_id, dedup_key);
 
+CREATE UNIQUE INDEX uq_activity_files_user_sha256_live ON public.activity_files USING btree (user_id, sha256) WHERE ((state)::text <> 'deleting'::text);
+
 CREATE UNIQUE INDEX uq_activity_ingestion_jobs_user_active_bulk_import ON public.activity_ingestion_jobs USING btree (user_id) WHERE (((kind)::text = 'bulk_import'::text) AND (completed_at IS NULL));
 
 CREATE UNIQUE INDEX uq_activity_media_activity_content_hash ON public.activity_media USING btree (activity_id, content_hash);
 
-CREATE UNIQUE INDEX uq_gear_user_nickname ON public.gear USING btree (user_id, lower((nickname)::text));
+CREATE UNIQUE INDEX uq_activity_sources_external ON public.activity_sources USING btree (user_id, kind, external_id, session_start) NULLS NOT DISTINCT WHERE (external_id IS NOT NULL);
+
+CREATE UNIQUE INDEX uq_activity_sources_file ON public.activity_sources USING btree (user_id, file_sha256, session_start) NULLS NOT DISTINCT WHERE (file_sha256 IS NOT NULL);
+
+CREATE UNIQUE INDEX uq_activity_sources_unknown ON public.activity_sources USING btree (activity_id) WHERE ((kind)::text = 'unknown'::text);
+
+CREATE UNIQUE INDEX uq_gear_user_nickname ON public.gear USING btree (user_id, nickname COLLATE public.case_insensitive);
 
 CREATE UNIQUE INDEX uq_health_fasting_one_in_progress_per_user ON public.health_fasting USING btree (user_id) WHERE ((status)::text = 'in_progress'::text);
 
@@ -2365,7 +2645,13 @@ ALTER TABLE ONLY public.account_security_generations
     ADD CONSTRAINT account_security_generations_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.activities
+    ADD CONSTRAINT activities_file_id_fkey FOREIGN KEY (file_id) REFERENCES public.activity_files(id);
+
+ALTER TABLE ONLY public.activities
     ADD CONSTRAINT activities_gear_id_fkey FOREIGN KEY (gear_id) REFERENCES public.gear(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.activities
+    ADD CONSTRAINT activities_parent_activity_id_fkey FOREIGN KEY (parent_activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.activities_streams
     ADD CONSTRAINT activities_streams_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
@@ -2373,8 +2659,23 @@ ALTER TABLE ONLY public.activities_streams
 ALTER TABLE ONLY public.activities
     ADD CONSTRAINT activities_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
+ALTER TABLE ONLY public.activity_comments
+    ADD CONSTRAINT activity_comments_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.activity_comments
+    ADD CONSTRAINT activity_comments_activity_owner_id_fkey FOREIGN KEY (activity_owner_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.activity_comments
+    ADD CONSTRAINT activity_comments_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
 ALTER TABLE ONLY public.activity_deletions
     ADD CONSTRAINT activity_deletions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.activity_files
+    ADD CONSTRAINT activity_files_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.activity_heatmap_tracks
+    ADD CONSTRAINT activity_heatmap_tracks_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activity_samples(activity_id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.activity_ingestion_jobs
     ADD CONSTRAINT activity_ingestion_jobs_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
@@ -2382,11 +2683,29 @@ ALTER TABLE ONLY public.activity_ingestion_jobs
 ALTER TABLE ONLY public.activity_laps
     ADD CONSTRAINT activity_laps_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
 
+ALTER TABLE ONLY public.activity_likes
+    ADD CONSTRAINT activity_likes_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.activity_likes
+    ADD CONSTRAINT activity_likes_activity_owner_id_fkey FOREIGN KEY (activity_owner_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.activity_likes
+    ADD CONSTRAINT activity_likes_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
 ALTER TABLE ONLY public.activity_media
     ADD CONSTRAINT activity_media_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
 
+ALTER TABLE ONLY public.activity_samples
+    ADD CONSTRAINT activity_samples_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
+
 ALTER TABLE ONLY public.activity_sets
     ADD CONSTRAINT activity_sets_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.activity_sources
+    ADD CONSTRAINT activity_sources_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.activity_sources
+    ADD CONSTRAINT activity_sources_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.activity_workout_steps
     ADD CONSTRAINT activity_workout_steps_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
@@ -2462,6 +2781,9 @@ ALTER TABLE ONLY public.mfa_backup_codes
 
 ALTER TABLE ONLY public.mfa_factors
     ADD CONSTRAINT mfa_factors_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.migration_lost_strava_copies
+    ADD CONSTRAINT migration_lost_strava_copies_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.notifications
     ADD CONSTRAINT notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
@@ -2557,5 +2879,8 @@ ALTER TABLE ONLY public.users_sessions
     ADD CONSTRAINT users_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 INSERT INTO public.mail_settings (id, host, port, security, username, password, from_address, version) VALUES (1, NULL, 587, 'starttls', NULL, NULL, NULL, 1);
-INSERT INTO public.migrations (id, name, description, executed) VALUES (7, 'v0.19.0', 'Backfill pre-computed HR zone_percentages for existing streams', true);
-INSERT INTO public.server_settings (id, public_shareable_links, public_shareable_links_user_info, login_photo_set, num_records_per_page, signup_enabled, signup_require_admin_approval, signup_require_email_verification, sso_enabled, local_login_enabled, sso_auto_redirect, tileserver_url, tileserver_attribution, map_background_color, password_length_regular_users, password_length_admin_users, tileserver_api_key, units, currency, tileserver_regenerate_thumbnails_on_change, geocoding_service, geocoding_host, geocoding_use_https, geocoding_rate_limit, geocoding_api_key, session_idle_timeout_enabled, session_idle_timeout_hours, session_absolute_timeout_hours, access_token_expire_minutes, refresh_token_expire_days, read_notification_retention_days, version, api_key_max_lifetime_days, password_breach_check_enabled, signup_sso_enabled, require_mfa) VALUES (1, false, false, false, 25, false, false, false, false, true, false, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', '#dddddd', 15, 15, NULL, 'metric', 'euro', false, 'nominatim', NULL, true, 1, NULL, true, 72, 720, 15, 7, 90, 1, 365, false, false, 'off');
+INSERT INTO public.migrations (id, name, description, executed) VALUES (15, 'v0.22.0', 'Reprocess activities from their retained files with the v0.22 analysis', true);
+INSERT INTO public.migrations (id, name, description, executed) VALUES (16, 'v0.22.0', 'Merge the activities of one effort stored apart before v0.22', true);
+INSERT INTO public.migrations (id, name, description, executed) VALUES (17, 'v0.22.0', 'Make private the activities that lost a shared Strava id', false);
+INSERT INTO public.migrations (id, name, description, executed) VALUES (18, 'v0.22.0', 'Build the heatmap tracks of the activity samples stored without one', true);
+INSERT INTO public.server_settings (id, public_shareable_links, public_shareable_links_user_info, login_photo_set, num_records_per_page, signup_enabled, signup_require_admin_approval, signup_require_email_verification, sso_enabled, local_login_enabled, sso_auto_redirect, tileserver_url, tileserver_attribution, map_background_color, password_length_regular_users, password_length_admin_users, tileserver_api_key, units, currency, tileserver_regenerate_thumbnails_on_change, geocoding_service, geocoding_host, geocoding_use_https, geocoding_rate_limit, geocoding_api_key, session_idle_timeout_enabled, session_idle_timeout_hours, session_absolute_timeout_hours, access_token_expire_minutes, refresh_token_expire_days, read_notification_retention_days, version, api_key_max_lifetime_days, password_breach_check_enabled, signup_sso_enabled, require_mfa, activity_file_retention, activity_file_retention_days) VALUES (1, false, false, false, 25, false, false, false, false, true, false, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', '#dddddd', 15, 15, NULL, 'metric', 'euro', false, 'nominatim', NULL, true, 1, NULL, true, 72, 720, 15, 7, 90, 1, 365, false, false, 'off', 'forever', 365);

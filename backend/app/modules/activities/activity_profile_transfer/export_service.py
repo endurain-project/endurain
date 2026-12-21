@@ -74,8 +74,7 @@ def _report_zero_counts(counts: dict[str, int]) -> None:
     counts["activity_files"] = 0
     counts["media"] = 0
     for contributor in activities_contributor_registry.profile_activity_contributors():
-        if contributor.export is not None:
-            counts[contributor.count_key] = 0
+        counts[contributor.count_key] = 0
 
 
 def _iter_activity_batches(
@@ -143,8 +142,6 @@ def _write_activity_components(
         activity_ids: IDs of the exported activities.
     """
     for contributor in activities_contributor_registry.profile_activity_contributors():
-        if contributor.export is None:
-            continue
         if contributor.split:
             _write_component_split(
                 ctx, contributor.count_key, contributor.archive_path, contributor.export, activity_ids
@@ -263,7 +260,7 @@ def _write_activity_files(ctx: users_profile_contracts.ProfileExportContext, act
         ctx.db.rollback()
         for activity_id in batch:
             ref = refs.get(file_ids[activity_id]) if activity_id in file_ids else None
-            stored = activity_file_storage_integration.read_file(activity_id, ref, ctx.storage)
+            stored = activity_file_storage_integration.read_file(ref, ctx.storage) if ref is not None else None
             if stored is None:
                 continue
             extension, data = stored

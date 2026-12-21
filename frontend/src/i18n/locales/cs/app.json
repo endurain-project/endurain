@@ -24,8 +24,7 @@
     "title": "Probíhá aktualizace Endurain",
     "message": "Server aktualizuje vaše data pro tuto verzi. Do dokončení je Endurain nedostupný a tato stránka se poté sama znovu načte.",
     "steps": {
-      "activityReprocess": "Aktivity zbývající k přepočítání: {remaining}",
-      "activityMerge": "Uživatelé zbývající ke kontrole duplicitních aktivit: {remaining}"
+      "activityReprocess": "Aktivity zbývající k přepočítání: {remaining}"
     },
     "stepOther": "Zbývá v tomto kroku: {remaining}"
   },

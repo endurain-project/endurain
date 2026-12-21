@@ -24,8 +24,7 @@
     "title": "Endurain wordt bijgewerkt",
     "message": "De server werkt je gegevens bij voor deze versie. Endurain is niet beschikbaar tot dit klaar is; deze pagina laadt daarna vanzelf opnieuw.",
     "steps": {
-      "activityReprocess": "Nog te herberekenen activiteiten: {remaining}",
-      "activityMerge": "Nog op dubbele activiteiten te controleren gebruikers: {remaining}"
+      "activityReprocess": "Nog te herberekenen activiteiten: {remaining}"
     },
     "stepOther": "Nog te doen in deze stap: {remaining}"
   },

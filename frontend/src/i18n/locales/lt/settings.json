@@ -1336,7 +1336,8 @@
         "files_incomplete": "jūsų duomenys importuoti, bet kai kurių failų trūksta. Neimportuokite iš naujo, nes duomenys dubliuotųsi.",
         "processing_failed": "kažkas nepavyko. Nieko neimportuota, todėl galite bandyti dar kartą.",
         "wrong_account": "archyvas buvo eksportuotas iš kitos paskyros. Nieko neimportuota.",
-        "older_version": "archyvas buvo eksportuotas senesne Endurain versija. Nieko neimportuota."
+        "older_version": "archyvas buvo eksportuotas senesne Endurain versija. Nieko neimportuota.",
+        "newer_version": "archyvas buvo eksportuotas naujesne Endurain versija. Nieko neimportuota; pirmiausia atnaujinkite šį serverį."
       }
     },
     "blockedUsers": {

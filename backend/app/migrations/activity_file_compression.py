@@ -2,18 +2,18 @@
 
 The data migration the ``migrations`` table tracks as row 24, walked in bounded passes (:mod:`migrations.walk`). From
 v0.23 on a retained activity file is stored gzip-compressed under ``files/{file_id}{ext}.gz``; a file stored before is
-stored as it was uploaded, under ``files/{file_id}{ext}`` or, when the reprocess adopted it from the layout before file
-rows existed, under ``processed/``. This walk stores each such file compressed and points its row at the new key. It
-runs with the API open, so it is not in :data:`migrations.upgrade_service.WALKS_CLOSING_THE_API`: a reader tells a
-compressed blob from an uncompressed one by its key's suffix, so a file reads the same before and after it is visited.
+stored as it was uploaded, under ``files/{file_id}{ext}`` or, for a file stored before v0.22, under ``processed/``.
+This walk stores each such file compressed and points its row at the new key. It runs with the API open, so it is not
+in :data:`migrations.upgrade_service.WALKS_CLOSING_THE_API`: a reader tells a compressed blob from an uncompressed one
+by its key's suffix, so a file reads the same before and after it is visited.
 
-It runs once no activity is below the current analysis version: the reprocess may still adopt the files under
-``processed/``, which this walk moves, so it requests the walk when it ends. The walk visits the retained files that
-are not compressed in id order, one at a time, each in its own transaction, and keeps the last one it visited in the
-platform state, so the next pass resumes after it. A compressed file is no longer listed, so a walk whose position is
-lost does not compress it twice. A file whose blob is missing, or whose row changed while it was compressed (it was
-deleted, or its key moved), is left as it is and counted as skipped. The migration is marked executed when no file is
-left after the position and no replaced blob waits to be deleted.
+The walk visits the retained files that are not compressed in id order, one at a time, each in its own transaction,
+and keeps the last one it visited in the platform state, so the next pass resumes after it. A compressed file is no
+longer listed, so a walk whose position is lost does not compress it twice. A file whose blob is missing, or whose row
+changed while it was compressed (it was deleted, or its key moved), is left as it is and counted as skipped. Once no
+file is left after the position and no replaced blob waits to be deleted, the blobs left under ``processed/`` that no
+row names are deleted (:func:`~modules.activities.activity_file_storage.migration_service.delete_processed_leftovers`)
+and the migration is marked executed.
 
 A file's old blob is not deleted when the file is compressed: a reader (a download, a profile export reading a batch
 of files, the reprocess) that looked the row up before it moved still holds the old key, and must find the blob. The
@@ -49,7 +49,6 @@ import migrations.events as migrations_events
 import migrations.outages as migrations_outages
 import migrations.walk as migrations_walk
 import modules.activities.activity_file_storage.migration_service as activity_file_storage_migration
-import modules.activities.activity_ingestion.migration_service as activity_ingestion_migration
 
 logger = core_logger.get_logger(__name__)
 
@@ -140,7 +139,8 @@ def run_batch(
     Deletes the blobs replaced at least :func:`_grace` before the pass, then lists the next files and compresses each
     one until none are left or the time budget is spent. At least one file is visited per call, so every pass makes
     progress. When the files are exhausted but a replaced blob is not aged yet, the pass ends without completing the
-    migration and without asking for another: the hourly request deletes the blob and completes it.
+    migration and without asking for another: the hourly request deletes the blob and completes it. The pass that
+    completes it deletes the blobs left under ``processed/`` first.
 
     Args:
         storage: The blob-storage provider the files are stored in.
@@ -171,6 +171,9 @@ def run_batch(
     try:
         counts["removed"] += activity_file_storage_migration.delete_replaced_before(_now() - _grace(), storage)
         finished, position = _walk(storage, state, position, deadline, counts)
+        waiting = finished and activity_file_storage_migration.has_replaced_blobs()
+        if finished and not waiting:
+            counts["removed"] += activity_file_storage_migration.delete_processed_leftovers(storage)
     finally:
         # Counted however the pass ends, an outage included, so the summary covers every file the walk visited.
         totals = migrations_walk.add_to_totals(WALK, counts, state)
@@ -183,7 +186,7 @@ def run_batch(
             ),
         )
         return True
-    if activity_file_storage_migration.has_replaced_blobs():
+    if waiting:
         logger.info(
             "Activity file compression waits for the replaced files to age; the next hourly request removes them",
             extra=migrations_walk.counts_context(WALK, summary, console=True),
@@ -248,14 +251,13 @@ def _walk(
 
 
 def _is_due() -> bool:
-    """Return whether the walk has work: it is not executed, and no activity waits for the reprocess that adopts files.
+    """Return whether the walk has work: it is not executed.
 
     Returns:
         True when a pass is to be requested.
     """
     with core_database.SessionLocal() as db:
-        pending = any(migration.id == MIGRATION_ID for migration in migrations_crud.get_migrations_not_executed(db))
-    return pending and not activity_ingestion_migration.list_activities_to_reprocess(1)
+        return any(migration.id == MIGRATION_ID for migration in migrations_crud.get_migrations_not_executed(db))
 
 
 def request_activity_file_compression() -> None:

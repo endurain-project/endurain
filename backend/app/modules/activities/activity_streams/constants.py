@@ -37,9 +37,6 @@ STREAM_TYPE_CADENCE: int = ActivityStreamType.CADENCE.stored
 STREAM_TYPE_ELEVATION: int = ActivityStreamType.ELEVATION.stored
 STREAM_TYPE_SPEED: int = ActivityStreamType.SPEED.stored
 STREAM_TYPE_MAP: int = ActivityStreamType.MAP.stored
-STREAM_TYPE_TEMPERATURE: int = ActivityStreamType.TEMPERATURE.stored
-
-
 #: The channel columns of ``activity_samples``, each an array aligned with ``offsets_ms``, in column order.
 SAMPLE_CHANNELS = (
     "latitude",

@@ -24,8 +24,7 @@
     "title": "Endurain se actualizează",
     "message": "Serverul îți actualizează datele pentru această versiune. Endurain nu este disponibil până la finalizare, iar această pagină se va reîncărca singură atunci.",
     "steps": {
-      "activityReprocess": "Activități rămase de recalculat: {remaining}",
-      "activityMerge": "Utilizatori rămași de verificat pentru activități duplicate: {remaining}"
+      "activityReprocess": "Activități rămase de recalculat: {remaining}"
     },
     "stepOther": "Rămase în acest pas: {remaining}"
   },

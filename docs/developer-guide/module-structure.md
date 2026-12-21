@@ -142,7 +142,11 @@ at-least-once but never guaranteed — a bus consumer can drop a message, and so
 write paths publish no event at all. So each durable subscriber declares a
 `jasil.jobs.reconciliation.DurableSubscriberNet`: either the scheduled backfill
 that re-derives what the create path missed, or the reason none is needed.
-`tests/architecture/test_reconciliation_nets.py` holds every module to it.
+`tests/architecture/test_reconciliation_nets.py` holds every module to it. A module
+whose subscribers are bus-only — no durable counterpart to fall back on — states in
+that test's `_BUS_ONLY_EXEMPTIONS` register why each subscription needs no net; the
+test fails on an undeclared subscription and on an entry no subscription uses any
+more.
 
 The `DurableSubscriberNet` type lives in the platform (`jasil`), not in a module,
 so every module can declare nets without importing another bounded context for a
@@ -389,7 +393,7 @@ stating so every module is built to the same target:
 - **Still shared:** the metadata (`core.database.Base`) and the central Alembic
   history. A module will need its own migration branch before it can be
   distributed on its own. That history starts at one baseline revision,
-  `versions/v0_21_0/0_baseline.py` (id `e95a7c1d4b36`), which creates the v0.21 schema from the
+  `versions/v0_22_0/0_baseline.py` (id `a7d3e91c5b20`), which creates the v0.22 schema from the
   `0_baseline.sql` beside it; the startup pre-flight refuses a database at a revision the history
   does not contain, so a new revision chains onto the head and never onto the baseline's past.
 
@@ -519,7 +523,7 @@ module only through that module's `migration_service.py`.
   start for as long as it takes. Keep it to seconds.
 - **Background walk**, the default for anything longer: a `migrations.walk.Walk` that startup and an hourly job
   request while it is due, walked in bounded passes on a durable job or a pool of its own, resumable after a crash
-  (`activity_reprocess.py` and `activity_merge.py` are the examples). Its `remaining` says how much work it has left,
+  (`activity_reprocess.py` and `track_overviews.py` are the examples). Its `remaining` says how much work it has left,
   in its own unit. The API stays open while it runs.
 - **A walk that closes the API**: list it in `migrations/upgrade_service.py` (`WALKS_CLOSING_THE_API`, in the order
   the walks run) only when its half-done state would mislead a user, such as activities not yet recomputed beside
@@ -618,7 +622,7 @@ when it goes stale, not an exemption in the rule.
 8. A module that keeps per-user data registers a profile section in
    `module_registry.configure_user_contributors`, in import order: a `ProfileRecordsSection` for one
    `data/<key>.json` of plain rows (leave `restore` unset for an export-only section, whose rows point at other
-   users' data, so an import never reads its entry; set `legacy` when archives from an earlier release hold the rows in another entry, which an import then reads when `data/<key>.json` is missing), a `ProfileArchiveSection` when it writes its own entries or files.
+   users' data, so an import never reads its entry), a `ProfileArchiveSection` when it writes its own entries or files.
    `users_profile` is forbidden from importing the module (`users-profile-owns-no-sections`).
 9. Add a new top-level bounded context to `MODULES` in
    `backend/tests/_helpers/module_roles.py`; the architecture and logging tests
@@ -793,12 +797,7 @@ one pattern. Recorded here so a review does not reopen them.
   the blob with no session open, the ingestion transaction attaches the row (`mark_attached`) with the activity,
   and the `activity.deleted` subscriber removes a file no activity references any more. The package stays above the
   activity core: the core holds only the opaque `activities.file_id` (a foreign key declared by string, never read as
-  a file) and never imports the package, so the pipeline, which sits above both, stages and attaches. A file stored
-  before rows existed has no `file_id` and is still addressed by activity id (`processed/{activity id}`) until the
-  reprocess data migration adopts it into a row that keeps that key; the subscriber, the reader and the `processed/`
-  listing sweep keep that path until the release after the migration has run. The sweep keeps a `processed/` blob
-  that a row names or whose activity has no file row, whichever activity the key carries, because activities of the
-  same bytes share the row of the first one adopted.
+  a file) and never imports the package, so the pipeline, which sits above both, stages and attaches.
 - **The `activity` core owns `activity_sources`.** One row per source an activity came from (a Strava or Garmin
   activity id kept as text, a file's SHA-256, or `unknown` for an activity nothing identifies, and how it arrived), unique per user, in `activity/models.py` with `source_crud.py` beside the
   activity's own crud. The core owns it rather than a peer because the core's access rule (live Strava data is
@@ -836,15 +835,19 @@ code it describes changes.
 
 - **Storage lifecycle.** The daily thumbnail sweep lists the whole thumbnail area twice, to delete orphaned
   blobs and then to clear references to missing blobs: its keys are flat `{id}.webp`, so no prefix narrows the
-  walk.
-- **Broad exception handling.** The 85 `except Exception` and `BaseException` handlers outside the migrations
-  sit in `core` and `main.py` (25), `activities` (16, mostly ingestion), `users` (13, mostly the profile
-  import), `auth` (17, mostly the identity providers), the provider services of `strava` (10) and `garmin`
-  (2) and `gears` (2); `followers`, `health`, `jobs`, `notifications`, `server_settings`, `sync` and `websocket` have none. The
-  migrations hold 6 more. Many are deliberate boundaries (a job records a failure and re-raises, a
-  provider call degrades to a warning), but each should name the errors it expects. Narrowing them in bulk
-  risks hiding a real failure as an expected one, so they are narrowed as the code around them is touched.
-  The 13 that swallow the error (no `raise` in the handler) are counted per file in
+  walk. The same whole-area listing runs once per pass in the daily media sweep (`activity_media`, flat
+  `{activity_id}_{suffix}` keys), the daily user-photo sweep (`users`, flat `{user_id}.webp`) and the daily
+  identity-provider icon sweep (bounded by the provider count). Each pass deletes in batches of 500, but the
+  listing itself is O(the whole area).
+- **Broad exception handling.** The 86 `except Exception` and `BaseException` handlers outside the migrations
+  sit in `core` and `main.py` (25), `activities` (17, mostly ingestion), `auth` (17, mostly the identity
+  providers), `users` (12, mostly the profile import), the provider services of `strava` (10), `garmin` (2)
+  and `gears` (2), and `training` (1); `followers`, `health`, `jobs`, `notifications`, `server_settings`,
+  `sync` and `websocket` have none. The migrations hold 8 more. Many are deliberate boundaries (a job records
+  a failure and re-raises, a provider call degrades to a warning), but each should name the errors it expects.
+  Narrowing them in bulk risks hiding a real failure as an expected one, so they are narrowed as the code
+  around them is touched. The 24 that swallow the error (no unconditional `raise` at the handler's top level;
+  a `raise` nested in an `if` re-raises only some paths) are counted per file in
   `tests/architecture/test_broad_except.py`, each a boundary that must outlive any failure and commented as
   such; the test fails on a new one and on a count that is not lowered when a handler is narrowed. Ruff's
   `BLE001` is not used because it accepts a handler that logs with `exc_info`.
@@ -853,6 +856,18 @@ code it describes changes.
 
 These constraints remain visible until a coordinated design change resolves them:
 
+- **State-store read-then-write races.** `core/attempt_state.py`'s `SyncStateStore.close_pending` reads a
+  sync's state and then closes it, and `AttemptStateStore.restore` checks for a recorded state before taking
+  the claim, each across two storage calls. The platform `StateProvider` port offers no compare-and-set, so
+  the races cannot be closed in this repository: `close_pending` can report a close it did not perform (the
+  persisted state stays correct, since the write re-validates ownership), and `restore`'s narrow window can
+  overwrite a finished attempt's state, resurrecting a superseded job. Closing them needs a conditional-set
+  primitive in the jasil `StateProvider` port. The same shape exists in `gears/gear/deletion_state_store.py`'s
+  `close_pending`.
+- **Garmin Connect call timeouts are the library's default.** The `garminconnect` constructor exposes no
+  timeout parameter, so every call the wrapped client makes is bounded by the library's own default (15s in
+  its transport) rather than a setting here, unlike Strava's explicit `_TimeoutSession`. A library upgrade
+  that changed the default would silently change the bound.
 - **A crash between a create's commit and its stored answer can repeat the create.** `core/idempotency.py` stores
   the answer of a create sent with an `Idempotency-Key` in the platform `StateProvider` after the route has
   committed. If the process stops between the two, the key holds a claim and no answer; a retry after the claim

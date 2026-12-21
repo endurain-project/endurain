@@ -24,8 +24,7 @@
     "title": "Endurainia päivitetään",
     "message": "Palvelin päivittää tietojasi tätä versiota varten. Endurain ei ole käytettävissä ennen kuin päivitys valmistuu, ja tämä sivu latautuu sen jälkeen itsestään uudelleen.",
     "steps": {
-      "activityReprocess": "Uudelleen laskettavia aktiviteetteja jäljellä: {remaining}",
-      "activityMerge": "Päällekkäisten aktiviteettien osalta tarkistettavia käyttäjiä jäljellä: {remaining}"
+      "activityReprocess": "Uudelleen laskettavia aktiviteetteja jäljellä: {remaining}"
     },
     "stepOther": "Jäljellä tässä vaiheessa: {remaining}"
   },

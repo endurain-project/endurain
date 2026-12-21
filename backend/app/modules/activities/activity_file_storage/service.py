@@ -69,113 +69,6 @@ def stage_file(
     return activity_file_storage_contracts.StagedFile(ref=ref, created=created)
 
 
-def stage_adoption(
-    activity_id: uuid.UUID, user_id: uuid.UUID, sha256: str, extension: str, size_bytes: int, db: Session
-) -> activity_file_storage_contracts.StagedAdoption:
-    """Stage a row for the file an activity stored before rows existed, keyed by the blob it already has.
-
-    Writes no blob. Bytes the user already retained take the existing row, so the caller points the activity at it
-    and, once committed, settles the activity's own blob with :func:`settle_adopted_file`. The caller commits.
-
-    Args:
-        activity_id: The activity whose legacy blob is adopted.
-        user_id: The owner.
-        sha256: Hex SHA-256 of the file.
-        extension: The file's extension, e.g. ``".fit"``.
-        size_bytes: The file's size.
-        db: Database session.
-
-    Returns:
-        The file, and whether this call created its row.
-    """
-    own_key = activity_file_storage_files.legacy_file_key(activity_id, extension)
-    ref, _state, created = activity_file_storage_crud.take_live_file(
-        user_id, sha256, extension, size_bytes, db, storage_key=own_key
-    )
-    return activity_file_storage_contracts.StagedAdoption(ref=ref, created=created, own_key=own_key)
-
-
-def settle_adopted_file(
-    activity_id: uuid.UUID,
-    staged: activity_file_storage_contracts.StagedAdoption,
-    data: bytes,
-    storage: platform_providers.StorageProvider,
-) -> None:
-    """Resolve the activity's own legacy blob once its adoption committed, with no session open.
-
-    A row this adoption created names that blob, so there is nothing to do. A row shared with other bytes' owners
-    names another blob: it is written from ``data`` when it has none (an upload that crashed before writing it), and
-    the activity's own blob, which holds the same bytes, is deleted. A failure raises, and the activity, still
-    adopted, leaves its blob for the ``processed/`` sweep, which removes a top-level activity's.
-
-    Args:
-        activity_id: The adopted activity.
-        staged: What :func:`stage_adoption` returned.
-        data: The file's uncompressed bytes; the shared row's blob is written as its key says.
-        storage: The blob-storage provider.
-    """
-    own_key = staged.own_key
-    if staged.created or own_key == staged.ref.storage_key:
-        return
-    if storage.stat(_AREA, staged.ref.storage_key) is None:
-        logger.warning(
-            "The shared activity source file had no blob; it is written from the adopted one",
-            extra=core_logger.context(file_id=staged.ref.file_id),
-        )
-        storage.save(
-            _AREA, staged.ref.storage_key, activity_file_storage_files.encode_blob(staged.ref.storage_key, data)
-        )
-    storage.delete(_AREA, own_key)
-    logger.debug(
-        "Collapsed a legacy activity source file into the row of the same bytes",
-        extra=core_logger.context(activity_id=activity_id, file_id=staged.ref.file_id),
-    )
-
-
-def delete_legacy_files(activity_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
-    """Delete the file an activity without a row stored under its own id, unless a file row names that key.
-
-    A row an adoption created for another activity's bytes can name this activity's key (``stage_adoption``), and a
-    recompute that keeps no file leaves this activity without a row while that one still holds the blob. The rows
-    are read in a short session that ends before any blob is deleted.
-
-    Args:
-        activity_id: The activity.
-        storage: The blob-storage provider.
-    """
-    keys = [
-        activity_file_storage_files.legacy_file_key(activity_id, ext)
-        for ext in activity_file_storage_files.STORED_EXTENSIONS
-    ]
-    with core_database.SessionLocal() as db:
-        named = activity_file_storage_crud.get_named_keys(keys, db)
-    activity_file_storage_files.delete_legacy_files(activity_id, storage, named)
-
-
-def live_processed_keys(keys: Sequence[str], db: Session) -> set[str]:
-    """Return which ``processed/`` keys must be kept: a row names them, or their activity may still adopt them.
-
-    A top-level activity with no file row may, and so may any leg: only the reprocess tells a leg's own recording,
-    which it adopts, from a spare copy of its multisport activity's file, which it deletes after the parent's write
-    commits. A leg's key is therefore never deleted here, at a cost: a spare copy whose delete a crash interrupted
-    stays until the release that removes the ``processed/`` layout clears it.
-
-    A key that is not ``processed/{activity id}{extension}`` is kept, as it is not this sweep's to judge.
-
-    Args:
-        keys: Storage keys under ``processed/``.
-        db: Database session.
-
-    Returns:
-        The subset to keep.
-    """
-    named = activity_file_storage_crud.get_named_keys(keys, db)
-    owners = {key: activity_file_storage_files.activity_id_of_processed_key(key) for key in keys if key not in named}
-    owner_ids = [owner for owner in owners.values() if owner is not None]
-    unadopted = activity_integration.filter_unadopted_activity_ids(owner_ids, db)
-    return named | {key for key, owner in owners.items() if owner is None or owner in unadopted}
-
-
 def mark_attached(file_id: uuid.UUID, db: Session) -> None:
     """Stage a file row as referenced by the activity the caller is storing; the caller commits.
 
@@ -459,24 +352,17 @@ def resolve_refs(
 
 
 def read_file(
-    activity_id: uuid.UUID,
-    ref: activity_file_storage_contracts.ActivityFileRef | None,
-    storage: platform_providers.StorageProvider,
+    ref: activity_file_storage_contracts.ActivityFileRef, storage: platform_providers.StorageProvider
 ) -> tuple[str, bytes] | None:
-    """Read an activity's retained source file.
+    """Read a retained source file.
 
     Args:
-        activity_id: The activity.
-        ref: The file row the activity references, or ``None`` for an activity that has none, whose file is probed
-            under its own id.
+        ref: The file row.
         storage: The blob-storage provider.
 
     Returns:
-        The file's ``(extension, data)`` with the data uncompressed, or ``None`` when the activity has no retained
-        file.
+        The file's ``(extension, data)`` with the data uncompressed, or ``None`` when its blob is missing.
     """
-    if ref is None:
-        return activity_file_storage_files.read_legacy_file(activity_id, storage)
     data = storage.get(_AREA, ref.storage_key)
     if data is None:
         logger.warning("A retained activity file has no blob", extra=core_logger.context(file_id=ref.file_id))

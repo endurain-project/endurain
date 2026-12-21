@@ -7,7 +7,7 @@ the profile package itself.
 """
 
 import uuid
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -226,19 +226,6 @@ type RestoreFiles = Callable[[], None]
 
 
 @dataclass(frozen=True, kw_only=True)
-class ProfileLegacyRecords:
-    """Where an archive written before a section had its own entry holds the section's records.
-
-    Attributes:
-        entry: Path of the earlier entry inside the archive.
-        fields: Each field of the section's records, mapped to the field of the earlier entry's rows that holds it.
-    """
-
-    entry: str
-    fields: Mapping[str, str]
-
-
-@dataclass(frozen=True, kw_only=True)
 class ProfileRecordsSection:
     """A section that is one JSON entry, ``data/{key}.json``, counted under ``key``.
 
@@ -251,13 +238,11 @@ class ProfileRecordsSection:
         restore: Stages archived records, as ``(records, user_id, ids, db)``, and returns how many it staged.
             It may publish ``ids[key]``. ``None`` marks an export-only section: an import never reads its entry,
             for records that point at other users' data.
-        legacy: Where an archive without ``data/{key}.json`` holds the records, or ``None`` when it holds none.
     """
 
     key: str
     export: Callable[[uuid.UUID, Session], Sequence[BaseModel]]
     restore: Callable[[list[dict[str, Any]], uuid.UUID, ProfileIdMaps, Session], int] | None = None
-    legacy: ProfileLegacyRecords | None = None
 
 
 @dataclass(frozen=True, kw_only=True)

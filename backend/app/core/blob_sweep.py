@@ -191,5 +191,5 @@ def sweep_aged_blobs(storage: platform_providers.StorageProvider, area: str, old
         The number of blobs deleted.
     """
     cutoff = time() - older_than_seconds
-    stale = [key for key, modified in storage.iter_objects(area) if modified < cutoff]
-    return len(delete_blobs(storage, area, stale))
+    stale = (key for key, modified in storage.iter_objects(area) if modified < cutoff)
+    return sum(len(delete_blobs(storage, area, batch)) for batch in batched(stale, _BATCH_SIZE, strict=False))

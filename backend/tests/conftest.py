@@ -11,8 +11,6 @@ from pwdlib.hashers.argon2 import Argon2Hasher
 from sqlalchemy.orm import Session, sessionmaker
 
 import core.database as core_database
-import migrations.activity_file_compression as migrations_activity_file_compression
-import migrations.activity_merge as migrations_activity_merge
 import modules.auth.access_tokens.service as auth_token_manager
 import modules.auth.credentials.integration_service as auth_password_hasher
 import modules.auth.credentials.password_hasher as credentials_password_hasher
@@ -122,19 +120,6 @@ def _publish_local_platform(tmp_path, request):
     if real_database:
         users_contributor_registry.clear()
     jasil_testing.reset_all()
-
-
-@pytest.fixture
-def merge_requests(monkeypatch: pytest.MonkeyPatch) -> list[None]:
-    """Record the merge requests a reprocess walk makes when it ends, one entry each, instead of making them.
-
-    Without durable jobs a request runs a merge pass on the merge's own pool thread, outside the test's session, so a
-    test whose reprocess walk ends uses this. The file compression the walk requests too is not run either.
-    """
-    requests: list[None] = []
-    monkeypatch.setattr(migrations_activity_merge, "request_merge", lambda: requests.append(None))
-    monkeypatch.setattr(migrations_activity_file_compression, "request_activity_file_compression", lambda: None)
-    return requests
 
 
 @pytest.fixture(scope="session")
@@ -251,7 +236,7 @@ def app(committed_sessions, _publish_local_platform, tmp_path, monkeypatch) -> I
     monkeypatch.setattr(core_config.settings, "DATA_DIR", str(data_dir))
     monkeypatch.setattr(core_config.settings, "LOGS_DIR", str(tmp_path / "logs"))
     monkeypatch.setattr(core_config.settings, "FILES_DIR", str(data_dir / "activity_files"))
-    for name in ("SERVER_IMAGES_DIR", "FILES_PROCESSED_DIR", "FILES_BULK_IMPORT_DIR", "FILES_UPLOAD_INCOMING_DIR"):
+    for name in ("SERVER_IMAGES_DIR", "FILES_BULK_IMPORT_DIR", "FILES_UPLOAD_INCOMING_DIR"):
         monkeypatch.setattr(core_config, name, str(data_dir / name.lower()))
     # The pre-flight requires the variable; the settings already hold its value.
     monkeypatch.setenv("ENDURAIN_HOST", core_config.settings.ENDURAIN_HOST)

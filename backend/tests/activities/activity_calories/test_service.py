@@ -237,7 +237,7 @@ class TestTheSweep:
         assert stored(bad_run.id) == (None, None)
         assert stored(good_run.id) == (_RUN_AT_75_KG, _METHOD.MET)
         [record] = [r for r in caplog.records if getattr(r, "user_id", None) == bad]
-        assert record.levelname == "ERROR" and record.exc_info[1] is error
+        assert record.levelname == "WARNING" and record.exc_info[1] is error
 
     def test_a_database_out_of_reach_stops_the_sweep(self, committed_sessions, stored, monkeypatch):
         (bad, _), (_, good_run) = _two_owners_with_a_run(committed_sessions)

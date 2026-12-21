@@ -217,6 +217,22 @@ class TestUploadPhoto:
         assert users_photo_service.upload_photo(user.id, name, read, storage, db) is True
         assert _keys(storage) == [f"{user.id}.webp"]
 
+    def test_the_upload_is_read_with_no_transaction_open(self, committed_sessions, storage):
+        with committed_sessions() as db:
+            user = make_user(db)
+            db.commit()
+
+        open_during_read = []
+
+        def read_data():
+            open_during_read.append(db.in_transaction())
+            return _PNG
+
+        with committed_sessions() as db:
+            users_photo_service.upload_photo(user.id, "me.png", read_data, storage, db)
+
+        assert open_during_read == [False]
+
     @pytest.mark.parametrize(
         ("name", "data"),
         [("Me.PNG", _PNG), ("me.jpg", images.jpeg_with_exif()), ("me.webp", images.webp_with_exif())],

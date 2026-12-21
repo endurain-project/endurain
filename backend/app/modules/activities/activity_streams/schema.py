@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import date
-from typing import Any, Self
+from typing import Self
 
 from pydantic import (
     AwareDatetime,
@@ -20,38 +20,6 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.training.training_zones.constants as training_zones_constants
-
-
-class ActivityStreamsBase(BaseModel):
-    """Schema for a stream stored before the columnar samples.
-
-    Attributes:
-        id: Unique stream identifier.
-        activity_id: Parent activity identifier.
-        stream_type: Stream type code, as stored (1-8).
-        stream_waypoints: Waypoint data points, as stored: JSON objects with a ``time`` and the stream's value key(s).
-        strava_activity_stream_id: Strava stream ID.
-    """
-
-    model_config = ConfigDict(
-        from_attributes=True,
-        extra="forbid",
-    )
-
-    activity_id: uuid.UUID
-    stream_type: StrictInt
-    stream_waypoints: list[dict[str, Any]]
-    strava_activity_stream_id: StrictInt | None = None
-
-
-class ActivityStreamsRead(ActivityStreamsBase):
-    """A stored stream, as the services handle it.
-
-    Attributes:
-        id: Unique stream identifier.
-    """
-
-    id: uuid.UUID
 
 
 class ZoneTime(BaseModel):

@@ -24,6 +24,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
+import core.config as core_config
 import core.hashing as core_hashing
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
@@ -65,7 +66,6 @@ import modules.users.users.constants as users_constants
 import modules.users.users.crud as users_crud
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
-import modules.users.users_default_gear.integration_service as default_gear_integration
 import modules.users.users_default_gear.schema as default_gear_schema
 import modules.users.users_default_gear.service as default_gear_service
 import modules.users.users_goals.integration_service as goals_integration
@@ -79,14 +79,11 @@ import modules.users.users_profile.import_service as profile_import_service
 import modules.users.users_profile.service as profile_service
 from tests._factories import garmin as garmin_factories
 from tests._factories import strava as strava_factories
-from tests._factories.ingestion import default_gear_of, retain_file
+from tests._factories.ingestion import retain_file
 from tests._factories.users import make_user
 
-#: The checked-in archive of an export written by a UUID-era release, which the import accepts.
-_FIXTURE = Path(__file__).parent / "fixtures" / "profile_export_archive_v0_21.json"
-
-#: The checked-in archive of an export written while ids were integers, which the import refuses.
-_OLDER_FIXTURE = Path(__file__).parent / "fixtures" / "profile_export_archive.json"
+#: The checked-in archive of an export written by v0.21, before an archive named its release, which the import refuses.
+_PRE_V0_23_FIXTURE = Path(__file__).parent / "fixtures" / "profile_export_archive_v0_21.json"
 
 _USERNAME = "roundtrip"
 _EMAIL = "round.trip@example.com"
@@ -563,10 +560,10 @@ def test_an_export_imported_into_a_fresh_account_exports_the_same_archive(commit
     second_data, second_binaries = _normalised(second)
 
     assert first_data.keys() == second_data.keys()
+    assert first_data["data/archive.json"] == [{"release": core_config.API_RELEASE}]
+    assert first_data["counts.json"][0]["archive"] == 1
     assert any(name.startswith("data/activity_samples") for name in first_data), "the samples are exported"
-    assert not any("activity_streams" in name for name in first_data), "the old streams are not"
     assert "activity_samples" in first_data["counts.json"][0]
-    assert "activity_streams" not in first_data["counts.json"][0]
     assert any(re.fullmatch(r"data/activity_laps_\d{3}\.json \(size\)", name) for name in first_data), "no split files"
     assert first_binaries.keys() == second_binaries.keys()
     assert {name for name in first_binaries if name.startswith("activity_files/")}
@@ -583,24 +580,8 @@ def test_an_export_imported_into_a_fresh_account_exports_the_same_archive(commit
             assert second_data[name] == rows, name
 
 
-def _document_of(archive: bytes) -> dict[str, dict[str, Any]]:
-    """Describe an archive as a text document: JSON entries as JSON, the rest as base64."""
-    return {
-        name: {"json": json.loads(data)} if name.endswith(".json") else {"base64": base64.b64encode(data).decode()}
-        for name, data in sorted(_entries(archive).items())
-    }
-
-
-def _archive_of(document: dict[str, dict[str, Any]]) -> bytes:
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zipf:
-        for name, entry in document.items():
-            zipf.writestr(name, json.dumps(entry["json"]) if "json" in entry else base64.b64decode(entry["base64"]))
-    return buffer.getvalue()
-
-
-def test_an_archive_exported_with_integer_ids_is_refused_and_imports_nothing(committed_sessions, storage):
-    document = json.loads(_OLDER_FIXTURE.read_text(encoding="utf-8"))
+def test_an_archive_exported_before_v0_23_is_refused_and_imports_nothing(committed_sessions, storage):
+    document = json.loads(_PRE_V0_23_FIXTURE.read_text(encoding="utf-8"))
     user_id = _create_account(committed_sessions)
 
     with pytest.raises(profile_exceptions.ImportArchiveFromOlderVersionError):
@@ -614,67 +595,9 @@ def test_an_archive_exported_with_integer_ids_is_refused_and_imports_nothing(com
         )
 
 
-def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessions, storage):
-    document = json.loads(_FIXTURE.read_text(encoding="utf-8"))
-    user_id = _create_account(committed_sessions)
-
-    imported = _import(committed_sessions, storage, user_id, _archive_of(document))
-
-    exported = document["counts.json"]["json"][0]
-    # The archive predates the thresholds; the max heart rate its user entry carries becomes the one value.
-    assert imported.pop("training_thresholds") == 1
-    # The archive predates the samples, so it counts none of them; its one integrations row holds both providers.
-    legacy = {"strava_integration": exported["user_integrations"], "garmin_integration": exported["user_integrations"]}
-    assert imported == {key: legacy.get(key, exported.get(key, 0)) for key in imported}
-    assert imported["gears"] == 2
-    assert imported["gear_components"] == 2
-    assert imported["activities"] == 3
-    assert imported["activity_laps"] == imported["activity_sets"] == imported["activity_streams"] == 6
-    assert (imported["activity_workout_steps"], imported["activity_media"]) == (6, 3)
-    assert (imported["activity_files"], imported["media"], imported["user_images"]) == (2, 3, 1)
-    assert all(imported[key] == 3 for key in ("health_weight", "health_sleep", "health_steps", "health_water"))
-
-    with committed_sessions() as db:
-        gears = {gear.nickname: gear.id for gear in gear_integration.get_gear_user(user_id, db)}
-        default_gear = default_gear_integration.get_default_gear(user_id, db)
-        assert default_gear is not None
-        assert default_gear_of(default_gear) == {
-            "ride": [gears["Road Bike"]],
-            "run": [gears["Trail Shoes"]],
-        }
-        road = db.execute(
-            text("SELECT initial_distance, purchase_value FROM gear WHERE user_id = :u AND nickname = 'Road Bike'"),
-            {"u": user_id},
-        ).one()
-        assert float(road.initial_distance) == 12_500.0
-        component_price = db.execute(
-            text("SELECT purchase_value FROM gear_components WHERE user_id = :u AND type = 'chain'"), {"u": user_id}
-        ).scalar_one()
-        assert float(component_price) == 45.5
-        weights = db.execute(
-            text("SELECT weight_kg, body_fat_percent, source FROM health_weight WHERE user_id = :u ORDER BY date"),
-            {"u": user_id},
-        ).all()
-        assert [(float(w), float(f), src) for w, f, src in weights] == [
-            (71.0, 15.5, "garmin"),
-            (72.0, 15.5, "garmin"),
-            (73.0, 15.5, "garmin"),
-        ]
-        targets = db.execute(
-            text("SELECT weight_kg, sleep_seconds FROM health_targets WHERE user_id = :u"), {"u": user_id}
-        ).one()
-        assert (float(targets.weight_kg), targets.sleep_seconds) == (68.0, 28800)
-        assert users_integration.require_user(user_id, db).city == "Lisbon"
-        assert strava_crud.require_strava_integration(user_id, db).sync_gear is True
-        garmin = garmin_crud.get_garmin_link(user_id, db)
-        assert garmin is not None and garmin.sync_gear is True
-        # The streams of the old archive are stored as samples, and no old stream row is written.
-        owned = "FROM {table} t JOIN activities a ON a.id = t.activity_id WHERE a.user_id = :u"
-        assert (
-            db.execute(text("SELECT count(*) " + owned.format(table="activity_samples")), {"u": user_id}).scalar_one()
-            == 3
-        )
-        assert (
-            db.execute(text("SELECT count(*) " + owned.format(table="activities_streams")), {"u": user_id}).scalar_one()
-            == 0
-        )
+def _archive_of(document: dict[str, dict[str, Any]]) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zipf:
+        for name, entry in document.items():
+            zipf.writestr(name, json.dumps(entry["json"]) if "json" in entry else base64.b64decode(entry["base64"]))
+    return buffer.getvalue()

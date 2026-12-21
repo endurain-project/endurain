@@ -4,13 +4,16 @@ from datetime import timedelta
 from enum import StrEnum
 
 #: Domain-owned storage namespace for activity source files. Retained files live
-#: under ``files/`` (and, until the legacy files are adopted, ``processed/``) and
-#: staged uploads under ``upload_staging/``; all share the area, so it is stated once
-#: and the ingestion package imports it rather than repeating the string.
+#: under ``files/`` (and, until the file compression walk moves them, ``processed/``)
+#: and staged uploads under ``upload_staging/``; all share the area, so it is stated
+#: once and the ingestion package imports it rather than repeating the string.
 ACTIVITY_FILE_STORAGE_AREA = "activity_files"
 
-#: The key root of a file with a row. ``processed/`` holds the files stored before rows existed.
+#: The key root of a retained file.
 FILE_KEY_PREFIX = "files"
+
+#: The key root of the files stored before v0.22, which the file compression walk moves to ``files/`` and then clears.
+PROCESSED_KEY_PREFIX = "processed"
 
 #: A ``pending`` row older than this is a crashed upload, which the daily sweep resolves.
 SWEEP_MIN_AGE = timedelta(days=1)

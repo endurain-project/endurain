@@ -11,48 +11,8 @@ import modules.activities.activity_streams.constants as activity_streams_constan
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.models as activity_streams_models
 import modules.activities.activity_streams.peaks as activity_streams_peaks
-import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_streams.serializers as activity_streams_serializers
 import modules.activities.activity_streams.track_overview as activity_streams_track_overview
-
-
-def get_activity_streams(
-    activity_id: uuid.UUID,
-    db: Session,
-) -> list[activity_streams_schema.ActivityStreamsRead]:
-    """Get every stream belonging to an activity.
-
-    Performs no access check and no per-type masking: both are decided by
-    :mod:`modules.activities.activity_streams.service`.
-
-    Args:
-        activity_id: The activity identifier.
-        db: Database session.
-
-    Returns:
-        The activity's streams, empty when it has none.
-    """
-    stmt = select(activity_streams_models.ActivityStreams).where(
-        activity_streams_models.ActivityStreams.activity_id == activity_id,
-    )
-    activity_streams: list[activity_streams_models.ActivityStreams] = list(db.scalars(stmt).all())
-
-    return activity_streams_serializers.to_read_schemas(activity_streams)
-
-
-def delete_activity_streams(activity_id: uuid.UUID, db: Session) -> None:
-    """Stage the removal of every stream an activity stored before the columnar samples (flushed, not committed).
-
-    Args:
-        activity_id: The parent activity ID.
-        db: Database session.
-    """
-    db.execute(
-        delete(activity_streams_models.ActivityStreams).where(
-            activity_streams_models.ActivityStreams.activity_id == activity_id
-        )
-    )
-    db.flush()
 
 
 def create_activity_samples(
@@ -297,78 +257,6 @@ def create_heatmap_track(
     """
     db.add_all(activity_streams_models.ActivityHeatmapTrack(activity_id=activity_id, **asdict(grid)) for grid in track)
     db.flush()
-
-
-def lock_samples_missing_heatmap_track(activity_id: uuid.UUID, db: Session) -> bool:
-    """Lock an activity's samples row against deletion while its heatmap track is built, if it needs one.
-
-    The lock is the one a foreign key takes, so readers and writers of other columns go on; a deletion waits for the
-    caller's transaction and then deletes the track with the samples.
-
-    Args:
-        activity_id: The activity.
-        db: Database session; the lock is held until its transaction ends.
-
-    Returns:
-        Whether the samples are stored, have positions and have no track.
-    """
-    samples = activity_streams_models.ActivitySamples
-    stmt = (
-        select(samples.activity_id)
-        .where(samples.activity_id == activity_id, _missing_heatmap_track_condition())
-        .with_for_update(read=True, key_share=True)
-    )
-    return db.scalar(stmt) is not None
-
-
-def _missing_heatmap_track_condition() -> ColumnElement[bool]:
-    """Return the condition of a samples row with positions and no heatmap track.
-
-    Returns:
-        The SQL condition on ``activity_samples``.
-    """
-    samples = activity_streams_models.ActivitySamples
-    track = activity_streams_models.ActivityHeatmapTrack
-    # Every track has a row at the highest grid zoom, an empty one included.
-    return samples.latitude.is_not(None) & ~exists().where(
-        track.activity_id == samples.activity_id,
-        track.zoom == activity_streams_constants.HEATMAP_MAX_GRID_ZOOM,
-    )
-
-
-def count_samples_missing_heatmap_track(db: Session) -> int:
-    """Count the samples rows with positions that have no heatmap track.
-
-    Args:
-        db: Database session.
-
-    Returns:
-        The number of such rows.
-    """
-    stmt = (
-        select(func.count())
-        .select_from(activity_streams_models.ActivitySamples)
-        .where(_missing_heatmap_track_condition())
-    )
-    return db.scalar(stmt) or 0
-
-
-def list_activity_ids_missing_heatmap_track(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
-    """List the activities whose samples have positions and no heatmap track, in id order.
-
-    Args:
-        after: The last id of the previous page, or ``None`` for the first page.
-        limit: The most ids to return.
-        db: Database session.
-
-    Returns:
-        The activity ids.
-    """
-    samples = activity_streams_models.ActivitySamples
-    stmt = select(samples.activity_id).where(_missing_heatmap_track_condition())
-    if after is not None:
-        stmt = stmt.where(samples.activity_id > after)
-    return list(db.scalars(stmt.order_by(samples.activity_id).limit(limit)))
 
 
 def aggregate_heatmap_cells(

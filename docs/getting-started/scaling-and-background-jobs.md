@@ -174,7 +174,7 @@ A worker claims up to `JOBS_BATCH_SIZE` jobs at a time and runs them one after a
 | --- | --- | --- |
 | `default` | Everything a user waits on: an upload's import, a provider sync, an email, a notification | Short; it must never wait behind the others |
 | `background` | A bulk import, a profile export or import, a gear or account deletion | A user asked for it and waits for it to finish, but it can take minutes |
-| `enrichment` | Map thumbnails and reverse geocoding of stored activities, and the reprocess of every activity and the merge of the activities of one effort stored apart after the v0.22 upgrade | Nobody waits on it. Thumbnails and geocoding call outside servers at their pace: a lookup books its turn under the geocoding rate limit (one a second for the public Nominatim) and the job runs again then, so a burst of uploads leaves a geocoding backlog that drains at that rate without holding the worker. The reprocess and the merge each run one bounded pass at a time, each ending after about a third of `JOBS_LEASE_SECONDS` |
+| `enrichment` | Map thumbnails and reverse geocoding of stored activities, the reprocess of every activity below the current analysis version, and the background data migrations of an upgrade | Nobody waits on it. Thumbnails and geocoding call outside servers at their pace: a lookup books its turn under the geocoding rate limit (one a second for the public Nominatim) and the job runs again then, so a burst of uploads leaves a geocoding backlog that drains at that rate without holding the worker. The reprocess and each data migration run one bounded pass at a time, each ending after about a third of `JOBS_LEASE_SECONDS` |
 
 Give each queue workers of its own:
 
@@ -209,7 +209,7 @@ Give each queue workers of its own:
 
 A worker that serves several queues takes a batch from each in turn, so `JOBS_QUEUES: background,enrichment` on one worker still keeps an export or a deletion from waiting behind more than one batch of thumbnails and lookups. A geocoding lookup waits for no turn, so it never holds an enrichment worker back from thumbnails. More enrichment workers make thumbnails faster, but not geocoding, whose rate limit is shared by every process.
 
-A worker logs the queues it serves when it starts. Jobs on a queue no running worker serves stay pending. The v0.22 upgrade runs on `enrichment` and keeps the API closed until it ends, so while it is pending and no running worker serves that queue, the API logs an error every hour. The API's in-process worker serves every queue, so a single container has no such split, and Endurain refuses to start when `JOBS_QUEUES` is set without `JOBS_RUN_IN_PROCESS_WORKER=false`.
+A worker logs the queues it serves when it starts. Jobs on a queue no running worker serves stay pending. An upgrade whose data migration keeps the API closed until it ends runs it on `enrichment`, so while it is pending and no running worker serves that queue, the API logs an error every hour. The API's in-process worker serves every queue, so a single container has no such split, and Endurain refuses to start when `JOBS_QUEUES` is set without `JOBS_RUN_IN_PROCESS_WORKER=false`.
 
 ### Distributed
 
