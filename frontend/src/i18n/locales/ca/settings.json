@@ -1336,7 +1336,8 @@
         "files_incomplete": "les teves dades s'han importat però falten alguns fitxers. No ho tornis a importar; duplicaria les teves dades.",
         "processing_failed": "ha anat alguna cosa malament. No s'ha importat res, així que pots tornar-ho a provar.",
         "wrong_account": "l'arxiu s'ha exportat des d'un altre compte. No s'ha importat res.",
-        "older_version": "l'arxiu s'ha exportat des d'una versió anterior d'Endurain. No s'ha importat res."
+        "older_version": "l'arxiu s'ha exportat des d'una versió anterior d'Endurain. No s'ha importat res.",
+        "newer_version": "l'arxiu s'ha exportat des d'una versió més recent d'Endurain. No s'ha importat res; primer actualitzeu aquest servidor."
       }
     },
     "blockedUsers": {

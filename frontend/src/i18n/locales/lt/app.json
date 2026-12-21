@@ -24,8 +24,7 @@
     "title": "Endurain atnaujinamas",
     "message": "Serveris atnaujina jūsų duomenis šiai versijai. Kol tai nebaigta, Endurain nepasiekiamas, o vėliau šis puslapis įsikels iš naujo savaime.",
     "steps": {
-      "activityReprocess": "Liko perskaičiuoti veiklų: {remaining}",
-      "activityMerge": "Liko patikrinti naudotojų dėl pasikartojančių veiklų: {remaining}"
+      "activityReprocess": "Liko perskaičiuoti veiklų: {remaining}"
     },
     "stepOther": "Liko šiame etape: {remaining}"
   },

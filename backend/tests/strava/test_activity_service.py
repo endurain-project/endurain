@@ -82,16 +82,6 @@ def _stored(user_id):
         return sorted(rows, key=lambda row: row.strava_activity_id or 0)
 
 
-def _streams_of(activity_id):
-    with core_database.SessionLocal() as db:
-        rows = db.scalars(
-            select(activity_streams_models.ActivityStreams).where(
-                activity_streams_models.ActivityStreams.activity_id == activity_id
-            )
-        ).all()
-        return {row.stream_type: row.stream_waypoints for row in rows}
-
-
 def _laps_of(activity_id):
     with core_database.SessionLocal() as db:
         rows = db.scalars(
@@ -144,7 +134,6 @@ class TestASyncedWindow:
         (activity,) = _stored(user.id)
         assert [a.id for a in stored] == [activity.id]
         assert (activity.name, activity.distance, activity.strava_activity_id) == ("Lunch run", 10000, 1001)
-        assert activity.dedup_key is None, "the legacy key is no longer written"
         (source,) = activity.sources
         assert (source.kind, source.external_id, source.session_start, source.precedence, source.channel) == (
             "strava",
@@ -170,7 +159,6 @@ class TestASyncedWindow:
             "latitude",
             "longitude",
         }
-        assert _streams_of(activity.id) == {}, "nothing writes the old waypoint streams"
         (lap,) = _laps_of(activity.id)
         assert (lap.avg_heart_rate, lap.max_heart_rate) == (140, 150)
 
@@ -252,7 +240,6 @@ class TestAnActivityThatIsIncomplete:
 
         (activity,) = _stored(user.id)
         assert _samples_of(activity.id) is None
-        assert _streams_of(activity.id) == {}
 
     def test_an_activity_without_laps_is_stored_without_them(self, user, strava, rate_limits):
         _list(strava, 1001)
@@ -386,7 +373,7 @@ class TestStoredSamples:
         (activity,) = _stored(user.id)
         samples = _samples_of(activity.id)
         assert samples is not None
-        return activity, samples, _streams_of(activity.id)
+        return activity, samples
 
     @pytest.mark.parametrize(
         ("sport_type", "cadence"), [("Ride", [80, 82, 84, 86, 88]), ("Run", [160, 164, 168, 172, 176])]
@@ -394,7 +381,7 @@ class TestStoredSamples:
     def test_each_channel_holds_the_values_strava_sent_on_the_timeline_of_its_seconds(
         self, user, strava, rate_limits, sport_type, cadence
     ):
-        _, samples, streams = self._store(user, strava, rate_limits, sport_type, _SAMPLES_STREAMS)
+        _, samples = self._store(user, strava, rate_limits, sport_type, _SAMPLES_STREAMS)
 
         assert samples.offsets_ms == [0, 10_000, 20_000, 30_000, 40_000]
         assert samples.heart_rate == [120, None, 140, 150, 160]
@@ -406,16 +393,15 @@ class TestStoredSamples:
         assert list(zip(samples.latitude, samples.longitude, strict=True)) == [
             tuple(point) for point in _SAMPLES_STREAMS["latlng"]
         ]
-        assert streams == {}
 
     def test_a_dropout_is_a_none_element_and_the_running_cadence_is_doubled(self, user, strava, rate_limits):
-        _, samples, _ = self._store(user, strava, rate_limits, "Run", _SAMPLES_STREAMS)
+        _, samples = self._store(user, strava, rate_limits, "Run", _SAMPLES_STREAMS)
 
         assert samples.heart_rate == [120, None, 140, 150, 160]
         assert samples.cadence == [160, 164, 168, 172, 176]
 
     def test_a_channel_strava_did_not_send_is_none(self, user, strava, rate_limits):
-        _, samples, _ = self._store(user, strava, rate_limits, "Ride", {"time": [0, 1], "heartrate": [100, 110]})
+        _, samples = self._store(user, strava, rate_limits, "Ride", {"time": [0, 1], "heartrate": [100, 110]})
 
         assert samples.heart_rate == [100, 110]
         assert (
@@ -428,12 +414,12 @@ class TestStoredSamples:
         ) == (None, None, None, None, None, None)
 
     def test_the_start_point_is_the_first_position(self, user, strava, rate_limits):
-        activity, _, _ = self._store(user, strava, rate_limits, "Ride", _SAMPLES_STREAMS)
+        activity, _ = self._store(user, strava, rate_limits, "Ride", _SAMPLES_STREAMS)
 
         assert (activity.start_latitude, activity.start_longitude) == (38.7, -9.1)
 
     def test_an_activity_without_a_position_has_no_start_point(self, user, strava, rate_limits):
-        activity, _, _ = self._store(user, strava, rate_limits, "Ride", {"time": [0, 1], "heartrate": [100, 110]})
+        activity, _ = self._store(user, strava, rate_limits, "Ride", {"time": [0, 1], "heartrate": [100, 110]})
 
         assert (activity.start_latitude, activity.start_longitude) == (None, None)
 

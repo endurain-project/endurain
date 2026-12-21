@@ -9,7 +9,7 @@ such as a new install.
 The downgrade deletes the migration row, then drops the index and the table.
 
 Revision ID: 932afd5768c9
-Revises: d4b8a1e7c935
+Revises: 94c6d99533e0
 Create Date: 2026-12-16 00:00:00.000000
 
 """
@@ -22,7 +22,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "932afd5768c9"
-down_revision: str | None = "d4b8a1e7c935"
+down_revision: str | None = "94c6d99533e0"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

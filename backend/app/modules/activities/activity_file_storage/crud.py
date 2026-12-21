@@ -30,8 +30,6 @@ def take_live_file(
     extension: str,
     size_bytes: int,
     db: Session,
-    *,
-    storage_key: str | None = None,
 ) -> tuple[activity_file_storage_contracts.ActivityFileRef, str, bool]:
     """Stage a ``pending`` row for the user's bytes, or take the live row the same bytes already have.
 
@@ -44,8 +42,6 @@ def take_live_file(
         extension: The file's extension.
         size_bytes: The file's size.
         db: Database session.
-        storage_key: The key of a blob that already exists, for a file stored before rows; ``None`` for a blob
-            this row's upload is about to write under ``files/{id}``.
 
     Returns:
         The row's reference, its state before this call took it, and whether this call created it.
@@ -57,7 +53,7 @@ def take_live_file(
             id=file_id,
             user_id=user_id,
             sha256=sha256,
-            storage_key=storage_key or activity_file_storage_files.file_key(file_id, extension),
+            storage_key=activity_file_storage_files.file_key(file_id, extension),
             extension=activity_file_storage_files.normalize_extension(extension),
             size_bytes=size_bytes,
             state=_State.PENDING,

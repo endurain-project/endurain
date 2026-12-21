@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 
 
 class WindowStoppedError(Exception):
@@ -317,3 +318,20 @@ class RangeRefreshEnd:
     end_date: date
     succeeded: bool
     error_code: str | None
+
+
+@dataclass(frozen=True)
+class OpenResumableJob:
+    """One open job the startup resume can run again, with its keyset position.
+
+    Attributes:
+        id: The job identifier.
+        kind: What the job does.
+        staged_key: The blob the job works from, or None for a range refresh.
+        created_at: When the job was created; with ``id`` it is the ``(created_at, id)`` keyset position.
+    """
+
+    id: uuid.UUID
+    kind: activity_ingestion_constants.IngestionJobKind
+    staged_key: str | None
+    created_at: datetime

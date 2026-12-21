@@ -24,8 +24,7 @@
     "title": "Aktualizacja Endurain",
     "message": "Serwer aktualizuje Twoje dane do tej wersji. Do czasu zakończenia Endurain jest niedostępny, a ta strona sama się wtedy odświeży.",
     "steps": {
-      "activityReprocess": "Aktywności pozostałe do przeliczenia: {remaining}",
-      "activityMerge": "Użytkownicy pozostali do sprawdzenia pod kątem zduplikowanych aktywności: {remaining}"
+      "activityReprocess": "Aktywności pozostałe do przeliczenia: {remaining}"
     },
     "stepOther": "Pozostało w tym kroku: {remaining}"
   },

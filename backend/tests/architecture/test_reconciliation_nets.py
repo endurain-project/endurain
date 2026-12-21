@@ -12,6 +12,11 @@ module in ``_MODULE_NETS`` is held to it.
 Module-specific consequences of a net (what a profile bulk-restore must heal, for
 instance) stay in that module's own test; this file only asserts the invariant
 every module shares.
+
+A module whose subscribers are bus-only — no durable counterpart to fall back on —
+derives state with no guaranteed delivery at all, so each of its subscriptions must
+state in ``_BUS_ONLY_EXEMPTIONS`` why it needs no net. The test fails on a
+subscription that is not registered and on an entry no subscription uses any more.
 """
 
 from dataclasses import dataclass
@@ -23,6 +28,7 @@ from jasil.jobs.registry import JobHandlerRegistry
 
 import core.scheduler as core_scheduler
 import module_registry as runtime_module_registry
+import modules.auth.authentication.events as authentication_events
 
 
 @dataclass(frozen=True)
@@ -107,3 +113,54 @@ class TestReconciliationNetInvariant:
         scheduled = _scheduled_functions(module.recurring_jobs)
         for net in with_backfill:
             assert net.backfill in scheduled, f"{module.name}: {net.subscriber_id}"
+
+
+class _RecordingBus:
+    """An event bus that records the subscriptions a module registers, so the test can enumerate them."""
+
+    def __init__(self) -> None:
+        self.subscriptions: list[tuple[str, object]] = []
+
+    def subscribe(self, event_type: str, handler: object) -> None:
+        self.subscriptions.append((event_type, handler))
+
+
+_BUS_ONLY = tuple(
+    module
+    for module in runtime_module_registry.MODULES
+    if module.register_bus is not None and module.register_durable is None
+)
+
+
+#: The bus-only subscriptions and the written reason each needs no reconciliation net, as
+#: ``{module name: {event type: reason}}`` — the same register shape as the broad-except counts in
+#: ``test_broad_except.py``. A bus-only subscriber derives state with no durable delivery to fall back
+#: on, so the reason must be stated here; the test fails on a subscription that is not registered and
+#: on an entry no subscription uses any more.
+_BUS_ONLY_EXEMPTIONS: dict[str, dict[str, str]] = {
+    "authentication": {
+        authentication_events.API_KEY_USED: (
+            "last_used_at is advisory: a dropped event leaves it stale until the key's next use, which "
+            "records it again — the best-effort event for this write is the pattern "
+            "docs/developer-guide/auth-boundary.md sanctions. A durable counterpart would stage an outbox "
+            "row on every API-key request, which an advisory write must not do, and no backfill can "
+            "re-derive when a key was last used."
+        ),
+    },
+}
+
+
+@pytest.mark.parametrize("module", _BUS_ONLY, ids=[module.name for module in _BUS_ONLY])
+class TestBusOnlySubscriptions:
+    """A bus-only subscription has no durable fallback, so its exemption must be written down."""
+
+    def test_every_subscription_has_a_stated_reason(self, module) -> None:
+        """Registering a bus-only subscription without a registered reason fails here."""
+        bus = _RecordingBus()
+        module.register_bus(bus)
+        subscribed = {event_type for event_type, _handler in bus.subscriptions}
+
+        assert subscribed == set(_BUS_ONLY_EXEMPTIONS.get(module.name, {})), module.name
+
+    def test_the_stated_reasons_are_non_empty(self, module) -> None:
+        assert all(_BUS_ONLY_EXEMPTIONS.get(module.name, {}).values()), module.name

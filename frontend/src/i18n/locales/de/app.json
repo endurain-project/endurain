@@ -24,8 +24,7 @@
     "title": "Endurain wird aktualisiert",
     "message": "Der Server aktualisiert deine Daten für diese Version. Bis dahin ist Endurain nicht verfügbar; diese Seite lädt danach von selbst neu.",
     "steps": {
-      "activityReprocess": "Noch neu zu berechnende Aktivitäten: {remaining}",
-      "activityMerge": "Noch auf doppelte Aktivitäten zu prüfende Benutzer: {remaining}"
+      "activityReprocess": "Noch neu zu berechnende Aktivitäten: {remaining}"
     },
     "stepOther": "Noch offen in diesem Schritt: {remaining}"
   },

@@ -1,7 +1,6 @@
 """The pipeline stages a file row and blob, then attaches it in the transaction that stores the activity."""
 
 import pytest
-from sqlalchemy import text
 
 import core.config as core_config
 import modules.activities.activity.event_publishers as activity_event_publishers
@@ -92,25 +91,3 @@ def test_a_file_that_yields_no_activity_leaves_no_row(me, pool, committed_sessio
 
     assert file_rows(committed_sessions) == []
     assert list(storage.list_keys("activity_files", "files/")) == []
-
-
-def test_an_upload_of_a_legacy_activitys_file_neither_adopts_it_nor_leaves_a_row(me, pool, committed_sessions, storage):
-    content = fit_file()
-    _upload(me, "ride.fit", content)
-    pool.drain()
-    (activity,) = activities_of(committed_sessions, me.user.id)
-    (row,) = file_rows(committed_sessions)
-    with committed_sessions() as db:
-        db.execute(text("UPDATE activities SET file_id = NULL"))
-        db.execute(text("DELETE FROM activity_files"))
-        db.commit()
-    storage.delete("activity_files", row.storage_key)
-    storage.save("activity_files", f"processed/{activity.id}.fit", content)
-
-    _upload(me, "again.fit", content)
-    pool.drain()
-
-    assert file_rows(committed_sessions) == []
-    assert list(storage.list_keys("activity_files", "files/")) == []
-    assert activities_of(committed_sessions, me.user.id)[0].file_id is None
-    assert retained_file(activity.id, storage) == (".fit", content)

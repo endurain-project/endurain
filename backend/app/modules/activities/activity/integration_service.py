@@ -439,48 +439,6 @@ def attach_if_same_effort(
     return activity_ingestion_service.attach_if_same_effort(user_id, source, sport, start, end, db)
 
 
-def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.MergePlan]:
-    """Pair a user's top-level activities that are of one effort, each activity in one pair at most.
-
-    Args:
-        user_id: The owner.
-        db: Database session.
-
-    Returns:
-        The pairs, those whose owner-filled fields conflict included.
-    """
-    return activity_ingestion_service.plan_merges(user_id, db)
-
-
-def lock_merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session) -> bool:
-    """Lock the two activities of a merge, then the legs of both, until the transaction ends.
-
-    Args:
-        plan: The pair, as :func:`plan_merges` gave it.
-        user_id: The owner.
-        db: Database session.
-
-    Returns:
-        True when both activities still exist and are not legs.
-    """
-    return len(activity_crud.lock_merge_candidates(user_id, (plan.kept_id, plan.merged_id), db)) == 2
-
-
-def merge_activities(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *, source: str) -> bool:
-    """Stage the merge of two activities of one effort, with its events; the caller holds the matching lock and commits.
-
-    Args:
-        plan: The pair, as :func:`plan_merges` gave it.
-        user_id: The owner.
-        db: Database session.
-        source: The caller recorded on the published events.
-
-    Returns:
-        True when the activities were merged; False when the pair no longer merges as planned.
-    """
-    return activity_ingestion_service.merge(plan, user_id, db, source=source)
-
-
 def count_owners_after(after: uuid.UUID | None, db: Session) -> int:
     """Count the users who own activities after a position, in id order.
 
@@ -658,19 +616,6 @@ def set_start_point(activity_id: uuid.UUID, latitude: float, longitude: float, d
     return activity_crud.set_start_point(activity_id, latitude, longitude, db)
 
 
-def lock_activity(activity_id: uuid.UUID, db: Session) -> bool:
-    """Lock an activity row until the transaction ends, so a recompute or reprocess of it waits.
-
-    Args:
-        activity_id: The activity.
-        db: Database session.
-
-    Returns:
-        ``True`` when the activity exists.
-    """
-    return activity_crud.lock_file_id(activity_id, db)[0]
-
-
 def lock_against_regrouping(activity_id: uuid.UUID, db: Session) -> None:
     """Keep an activity from becoming a multisport leg until the transaction ends.
 
@@ -740,9 +685,6 @@ def _restore_sources_from_profile(
 def sources_profile_contributor() -> activities_contributors.ProfileActivityContributor:
     """Return the activity-sources profile contribution.
 
-    An archive written before sources existed has no such records; the importer derives the provider sources from the
-    restored provider ids and the file source from the restored file.
-
     Returns:
         The contributor.
     """
@@ -754,21 +696,6 @@ def sources_profile_contributor() -> activities_contributors.ProfileActivityCont
         export=_list_sources_for_profile,
         restore=_restore_sources_from_profile,
     )
-
-
-def add_restored_file_source(activity_id: uuid.UUID, extension: str, sha256: str, db: Session) -> bool:
-    """Stage the file source of an activity whose only source is unknown, in place of the unknown one.
-
-    Args:
-        activity_id: The restored activity.
-        extension: The restored file's extension.
-        sha256: The file's SHA-256.
-        db: Database session; the caller commits.
-
-    Returns:
-        ``True`` when the source was stored.
-    """
-    return activity_service.add_file_source_if_absent(activity_id, extension, sha256, db)
 
 
 def restore_activity(
@@ -1402,23 +1329,6 @@ def filter_existing_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session)
     return activity_crud.get_existing_activity_ids(activity_ids, db)
 
 
-def filter_unadopted_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
-    """Return which of the given activities may still keep a file of their own under their own id.
-
-    Used by the ``processed/`` sweep to keep the file of an activity the reprocess walk has not adopted: a top-level
-    activity's while it has no file row, and any leg's, as only the walk tells a leg's own recording from a copy of
-    its multisport activity's file.
-
-    Args:
-        activity_ids: The IDs to look up.
-        db: Database session.
-
-    Returns:
-        The subset of ``activity_ids`` that exist and are a leg or reference no file row.
-    """
-    return activity_crud.get_unadopted_activity_ids(activity_ids, db)
-
-
 def get_file_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UUID, uuid.UUID]:
     """Return the retained source file row each of the given activities references.
 
@@ -1445,9 +1355,7 @@ def filter_referenced_file_ids(file_ids: Sequence[uuid.UUID], db: Session) -> se
     return activity_crud.get_referenced_file_ids(file_ids, db)
 
 
-def set_file_id(
-    activity_id: uuid.UUID, file_id: uuid.UUID, db: Session, *, below_analysis_version: int | None = None
-) -> bool:
+def set_file_id(activity_id: uuid.UUID, file_id: uuid.UUID, db: Session) -> bool:
     """Stage the retained source file row an activity with no file row references.
 
     The caller commits.
@@ -1456,15 +1364,11 @@ def set_file_id(
         activity_id: ID of the activity.
         file_id: The retained file row.
         db: Database session.
-        below_analysis_version: When given, write only while the activity is below this analysis version: the
-            condition the reprocess's derived write holds to, which a better source that recomputed the activity
-            meanwhile no longer meets.
 
     Returns:
-        ``True`` when the activity exists with no file row (and below ``below_analysis_version`` when given) and was
-        updated, ``False`` otherwise.
+        ``True`` when the activity exists with no file row and was updated, ``False`` otherwise.
     """
-    return activity_crud.set_activity_file_id(activity_id, file_id, db, below_analysis_version=below_analysis_version)
+    return activity_crud.set_activity_file_id(activity_id, file_id, db)
 
 
 def detach_file(activity_ids: Collection[uuid.UUID], file_id: uuid.UUID, db: Session) -> None:

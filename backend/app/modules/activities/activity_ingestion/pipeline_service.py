@@ -580,22 +580,19 @@ def _release_replaced_file(
 ) -> None:
     """Remove the file a recompute replaced, now that the recompute is committed.
 
-    The file has a row, which the recompute marked ``deleting`` unless another activity references it, or none: a
-    file stored before rows existed is removed by the activity's id. An unreachable storage is logged, not raised.
+    The recompute marked the file's row ``deleting`` unless another activity references it. An unreachable storage is
+    logged, not raised.
 
     Args:
         result: The outcome of the ingestion.
         storage: The blob-storage provider.
     """
-    if result.outcome is not activity_contracts.IngestOutcome.BETTER_SOURCE:
+    if result.outcome is not activity_contracts.IngestOutcome.BETTER_SOURCE or result.replaced_file_id is None:
         return
     try:
-        if result.replaced_file_id is not None:
-            activity_file_storage_integration.delete_deleting_file(result.replaced_file_id, storage)
-        else:
-            activity_file_storage_integration.delete_legacy_activity_file(result.activity.id, storage)
+        activity_file_storage_integration.delete_deleting_file(result.replaced_file_id, storage)
     except platform_providers.StorageBackendUnavailableError as err:
-        # The recording is stored: a replaced row stays ``deleting`` for the sweep; a legacy file has no row.
+        # The recording is stored: the replaced row stays ``deleting`` for the sweep.
         logger.warning(
             "Could not delete the file a better source replaced",
             exc_info=err,

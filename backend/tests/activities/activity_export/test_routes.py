@@ -8,10 +8,11 @@ from sqlalchemy import select
 
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_file_storage.constants as file_storage_constants
 import modules.activities.activity_file_storage.integration_service as file_storage_integration
 from tests._factories.activities import DEFAULT_START, make_activity, make_laps, make_multisport, make_samples
-from tests._factories.ingestion import retain_file, store_legacy_file
+from tests._factories.ingestion import make_file_row, retain_file
 from tests._factories.users import make_user
 
 _URL = f"{core_config.ROOT_PATH}/activities"
@@ -81,8 +82,13 @@ class TestOriginalFile:
         assert response.headers["content-type"] == "application/gpx+xml"
         assert response.headers["content-disposition"] == f'attachment; filename="activity_{activity.id}.gpx"'
 
-    def test_a_file_stored_before_file_rows_existed_is_downloaded_too(self, me, activity, storage):
-        store_legacy_file(activity.id, b"tcx-bytes", storage, extension=".tcx")
+    def test_a_file_stored_uncompressed_before_v0_22_is_downloaded_too(self, committed_sessions, me, activity, storage):
+        key = f"processed/{activity.id}.tcx"
+        ref = make_file_row(activity.user_id, b"tcx-bytes", storage_key=key, extension=".tcx")
+        storage.save(file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, key, b"tcx-bytes")
+        with committed_sessions() as db:
+            assert activity_integration.set_file_id(activity.id, ref.file_id, db)
+            db.commit()
 
         response = me.client.get(f"{_URL}/{activity.id}/file")
 

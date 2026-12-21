@@ -40,6 +40,8 @@ logger = core_logger.get_logger(__name__)
 
 # Pure constants — neither env-driven nor derived from settings.
 API_VERSION = "v0.23.0-beta1"
+#: The release's major and minor version, ``0.23`` for ``v0.23.0-beta1``: what a profile archive's format follows.
+API_RELEASE = ".".join(API_VERSION.removeprefix("v").split(".")[:2])
 LICENSE_NAME = "GNU Affero General Public License v3.0 or later"
 LICENSE_IDENTIFIER = "AGPL-3.0-or-later"
 LICENSE_URL = "https://spdx.org/licenses/AGPL-3.0-or-later.html"
@@ -859,7 +861,6 @@ settings = Settings()
 # Derived module-level paths and runtime state.
 SERVER_IMAGES_DIR = f"{settings.DATA_DIR}/{SERVER_IMAGES_URL_PATH}"
 
-FILES_PROCESSED_DIR = f"{settings.FILES_DIR}/processed"
 FILES_BULK_IMPORT_DIR = f"{settings.FILES_DIR}/bulk_import"
 # Landing spot for an upload's stream, between the request receiving the bytes
 # and the platform StorageProvider taking ownership of them. This is the only
@@ -1334,7 +1335,6 @@ def check_required_dirs() -> None:
         settings.DATA_DIR,
         SERVER_IMAGES_DIR,
         settings.FILES_DIR,
-        FILES_PROCESSED_DIR,
         FILES_BULK_IMPORT_DIR,
         FILES_UPLOAD_INCOMING_DIR,
         settings.LOGS_DIR,

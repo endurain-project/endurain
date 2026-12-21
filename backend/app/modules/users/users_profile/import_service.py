@@ -25,6 +25,7 @@ import jasil.providers as platform_providers
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+import core.config as core_config
 import core.exceptions as core_exceptions
 import core.file_uploads as file_uploads
 import core.logger as core_logger
@@ -39,6 +40,7 @@ import modules.users.users_goals.schema as user_goals_schema
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
 import modules.users.users_profile.audit_actions as profile_audit_actions
+import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.contracts as users_profile_contracts
 import modules.users.users_profile.utils as profile_utils
 from modules.users.users_profile.exceptions import (
@@ -47,6 +49,7 @@ from modules.users.users_profile.exceptions import (
     FileSizeError,
     FileSystemError,
     ImportAccountMismatchError,
+    ImportArchiveFromNewerVersionError,
     ImportArchiveFromOlderVersionError,
     ImportTimeoutError,
 )
@@ -137,26 +140,41 @@ class ImportPerformanceConfig(profile_utils.BasePerformanceConfig):
         }
 
 
-def _section_records(
-    archive: profile_utils.ZipArchiveReader, section: users_profile_contracts.ProfileRecordsSection
-) -> list[dict[str, Any]]:
-    """Load a records section's rows from its entry, or from its legacy entry when only that one is in the archive.
+def _release_key(release: object) -> tuple[int, int] | None:
+    """Read a ``<major>.<minor>`` release as numbers, so releases compare in order.
 
     Args:
-        archive: The archive being imported.
-        section: The section whose rows are loaded.
+        release: The release an archive names.
 
     Returns:
-        The section's rows; a row of the legacy entry carries only the fields the section maps.
+        The major and minor version, or ``None`` when ``release`` is not a ``<major>.<minor>`` string.
     """
-    entry = f"data/{section.key}.json"
-    legacy = section.legacy
-    if legacy is None or entry in archive.names or legacy.entry not in archive.names:
-        return archive.load_json(entry)
-    return [
-        {field: row[legacy_field] for field, legacy_field in legacy.fields.items() if legacy_field in row}
-        for row in archive.load_json(legacy.entry)
-    ]
+    parts = release.split(".") if isinstance(release, str) else []
+    if len(parts) != 2 or not all(part.isascii() and part.isdigit() for part in parts):
+        return None
+    return int(parts[0]), int(parts[1])
+
+
+def _require_this_release(marker: list[dict[str, Any]]) -> None:
+    """Refuse an archive another release wrote, before anything is read from it.
+
+    An import reads only the entries its own release writes, so an archive of any other release, or one that names
+    none, as every archive written before v0.23 does, is refused whole.
+
+    Args:
+        marker: The archive's release entry.
+
+    Raises:
+        ImportArchiveFromOlderVersionError: When the archive names no release, or an earlier one.
+        ImportArchiveFromNewerVersionError: When the archive names a later release.
+    """
+    archived = _release_key(marker[0].get("release")) if marker else None
+    current = _release_key(core_config.API_RELEASE)
+    if archived == current:
+        return
+    if archived is not None and current is not None and archived > current:
+        raise ImportArchiveFromNewerVersionError("This archive was exported by a later Endurain release")
+    raise ImportArchiveFromOlderVersionError("This archive was exported by an earlier Endurain release")
 
 
 class ImportService:
@@ -226,7 +244,8 @@ class ImportService:
             FileFormatError: If ZIP format is invalid.
             FileSystemError: If file system error occurs.
             ImportAccountMismatchError: If the archive was exported from a different account.
-            ImportArchiveFromOlderVersionError: If the archive was exported by a version that used integer ids.
+            ImportArchiveFromOlderVersionError: If the archive was exported by an earlier release, or names none.
+            ImportArchiveFromNewerVersionError: If the archive was exported by a later release.
             ImportTimeoutError: If operation times out.
         """
         start_time = time.time()
@@ -263,6 +282,7 @@ class ImportService:
                     max_memory_mb=self.performance_config.max_memory_mb,
                     enable_memory_monitoring=self.performance_config.enable_memory_monitoring,
                 )
+                _require_this_release(archive.load_json(profile_constants.ARCHIVE_RELEASE_PATH))
                 self._require_same_account(archive.load_json("data/user.json"))
 
                 def check_import_timeout() -> None:
@@ -337,13 +357,9 @@ class ImportService:
             user_data: The archive's user records.
 
         Raises:
-            ImportArchiveFromOlderVersionError: When the archive's account row carries an integer id.
             ImportAccountMismatchError: When the archive names a username or email and neither is the account's.
         """
         archived = user_data[0] if user_data else {}
-        archived_id = archived.get("id")
-        if isinstance(archived_id, int) and not isinstance(archived_id, bool):
-            raise ImportArchiveFromOlderVersionError("This archive was exported by an older Endurain version")
         username, email = archived.get("username"), archived.get("email")
         if not username and not email:
             return
@@ -476,7 +492,7 @@ class ImportService:
             if isinstance(section, users_profile_contracts.ProfileRecordsSection):
                 if section.restore is None:
                     continue
-                records = _section_records(archive, section)
+                records = archive.load_json(f"data/{section.key}.json")
                 self.counts[section.key] = self.counts.get(section.key, 0) + section.restore(
                     records, self.user_id, ids, self.db
                 )

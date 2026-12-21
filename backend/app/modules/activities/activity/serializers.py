@@ -278,8 +278,6 @@ def to_orm(
         visibility=activity.visibility.stored if activity.visibility is not None else None,
         gear_ids=activity.gear_ids,
         strava_gear_id=activity.strava_gear_id,
-        legacy_strava_activity_id=activity.strava_activity_id,
-        legacy_garminconnect_activity_id=activity.garminconnect_activity_id,
         garminconnect_gear_ids=activity.garminconnect_gear_ids,
         is_hidden=activity.is_hidden if activity.is_hidden is not None else False,
         hide_start_time=activity.hide_start_time,

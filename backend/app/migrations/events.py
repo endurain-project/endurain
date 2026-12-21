@@ -21,39 +21,6 @@ class ActivityReprocessRequestedPayload(VersionedPayload):
     SCHEMA_VERSION: ClassVar[int] = 1
 
 
-# Published at every API start, every hour and when the reprocess walk ends, while the merge of the activities of one
-# effort stored before v0.22 is not executed and no activity is below the current analysis version, to queue one pass
-# of the merge for a worker.
-ACTIVITY_MERGE_REQUESTED = "migrations.activity_merge_requested"
-
-
-class ActivityMergeRequestedPayload(VersionedPayload):
-    """Validated payload for the ``migrations.activity_merge_requested`` event.
-
-    The request names no user: the pass walks the users from where the walk stands.
-    """
-
-    model_config = ConfigDict(extra="ignore")
-
-    SCHEMA_VERSION: ClassVar[int] = 1
-
-
-# Published at every API start and every hour while the heatmap track backfill is not executed, to queue one pass of it
-# for a worker.
-ACTIVITY_HEATMAP_TRACKS_REQUESTED = "migrations.activity_heatmap_tracks_requested"
-
-
-class ActivityHeatmapTracksRequestedPayload(VersionedPayload):
-    """Validated payload for the ``migrations.activity_heatmap_tracks_requested`` event.
-
-    The request names no activity: the pass walks the samples that have no track from where the walk stands.
-    """
-
-    model_config = ConfigDict(extra="ignore")
-
-    SCHEMA_VERSION: ClassVar[int] = 1
-
-
 # Published at every API start and every hour while samples stored before the track overview may lack theirs, to queue
 # one pass of the walk that computes them for a worker.
 TRACK_OVERVIEWS_REQUESTED = "migrations.track_overviews_requested"

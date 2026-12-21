@@ -8,7 +8,7 @@ import uuid
 from collections.abc import Collection, Sequence
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, delete, func, or_, select, tuple_, update
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, tuple_, update
 from sqlalchemy.orm import Session
 
 import core.database as core_database
@@ -1003,25 +1003,9 @@ def fail_open_default_refresh_jobs(error_code: activity_ingestion_constants.Inge
     return core_database.rowcount(db, stmt)
 
 
-def release_open_upload_bulk_and_range_refresh_jobs(
-    db: Session,
-) -> list[tuple[uuid.UUID, activity_ingestion_constants.IngestionJobKind, str | None]]:
-    """Stage returning every claimed upload, bulk import and date-range refresh to ``pending`` and list the open ones.
-
-    For a process that is the only owner of its jobs, so a ``processing`` row is one whose worker died with
-    the previous process. A deferred range refresh is not listed: it waits for its rate limit to clear and is
-    queued again then. A default-window refresh is not listed: the next scheduled refresh covers its window.
-    The changes are not committed.
-
-    Args:
-        db: Database session.
-
-    Returns:
-        ``(job id, kind, staged key)`` of every open upload, bulk import and range refresh, oldest first. A
-        range refresh has no staged key.
-    """
-    model = activity_ingestion_models.ActivityIngestionJob
-    resumable = or_(
+def _resumable(model: type[activity_ingestion_models.ActivityIngestionJob]) -> ColumnElement[bool]:
+    """The jobs a restart can run again: uploads, bulk imports and windowed range refreshes."""
+    return or_(
         model.kind.in_(
             (
                 activity_ingestion_constants.IngestionJobKind.UPLOAD.value,
@@ -1033,25 +1017,71 @@ def release_open_upload_bulk_and_range_refresh_jobs(
             model.window_start.is_not(None),
         ),
     )
+
+
+def release_processing_jobs(db: Session) -> None:
+    """Stage returning every claimed upload, bulk import and date-range refresh to ``pending``.
+
+    For a process that is the only owner of its jobs, so a ``processing`` row is one whose worker died with
+    the previous process. A deferred range refresh is not returned: it waits for its rate limit to clear and
+    is queued again then. A default-window refresh is not returned: the next scheduled refresh covers its
+    window. The change is not committed.
+
+    Args:
+        db: Database session.
+    """
+    model = activity_ingestion_models.ActivityIngestionJob
     db.execute(
         update(model)
         .where(
-            resumable,
+            _resumable(model),
             model.completed_at.is_(None),
             model.status == activity_ingestion_constants.IngestionJobStatus.PROCESSING.value,
         )
         .values(status=activity_ingestion_constants.IngestionJobStatus.PENDING.value, updated_at=func.now())
     )
-    rows = db.execute(
-        select(model.id, model.kind, model.staged_key)
+
+
+def list_open_resumable_jobs(
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+    db: Session,
+) -> list[activity_ingestion_contracts.OpenResumableJob]:
+    """List one page of the open upload, bulk-import and range-refresh jobs, oldest first by ``(created_at, id)``.
+
+    A deferred range refresh is not listed: it waits for its rate limit to clear and is queued again then. A
+    default-window refresh is not listed: the next scheduled refresh covers its window.
+
+    Args:
+        after: Only jobs strictly newer than this ``(created_at, id)`` position, or ``None`` from the oldest.
+        limit: The most jobs to return.
+        db: Database session.
+
+    Returns:
+        At most ``limit`` jobs with their keyset position. A range refresh has no staged key.
+    """
+    model = activity_ingestion_models.ActivityIngestionJob
+    stmt = (
+        select(model.id, model.kind, model.staged_key, model.created_at)
         .where(
-            resumable,
+            _resumable(model),
             model.completed_at.is_(None),
             model.status == activity_ingestion_constants.IngestionJobStatus.PENDING.value,
         )
         .order_by(model.created_at, model.id)
-    ).all()
-    return [(row.id, activity_ingestion_constants.IngestionJobKind(row.kind), row.staged_key) for row in rows]
+        .limit(limit)
+    )
+    if after is not None:
+        stmt = stmt.where(tuple_(model.created_at, model.id) > after)
+    return [
+        activity_ingestion_contracts.OpenResumableJob(
+            id=row.id,
+            kind=activity_ingestion_constants.IngestionJobKind(row.kind),
+            staged_key=row.staged_key,
+            created_at=row.created_at,
+        )
+        for row in db.execute(stmt)
+    ]
 
 
 def get_referenced_staged_keys(staged_keys: Sequence[str], db: Session) -> set[str]:

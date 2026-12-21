@@ -1336,7 +1336,8 @@
         "files_incomplete": "vaši su podaci uvezeni, ali neke datoteke nedostaju. Nemojte ponovno uvoziti; podaci bi se duplicirali.",
         "processing_failed": "nešto je pošlo po zlu. Ništa nije uvezeno pa možete pokušati ponovno.",
         "wrong_account": "arhiva je izvezena s drugog računa. Ništa nije uvezeno.",
-        "older_version": "arhiva je izvezena starijom verzijom Endurain-a. Ništa nije uvezeno."
+        "older_version": "arhiva je izvezena starijom verzijom Endurain-a. Ništa nije uvezeno.",
+        "newer_version": "arhiva je izvezena novijom verzijom Endurain-a. Ništa nije uvezeno; najprije ažurirajte ovaj poslužitelj."
       }
     },
     "blockedUsers": {

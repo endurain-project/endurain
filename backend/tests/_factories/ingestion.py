@@ -28,6 +28,7 @@ import core.sync_range as core_sync_range
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.constants as file_storage_constants
+import modules.activities.activity_file_storage.contracts as file_storage_contracts
 import modules.activities.activity_file_storage.crud as file_storage_crud
 import modules.activities.activity_file_storage.files as file_storage_files
 import modules.activities.activity_file_storage.integration_service as file_storage_integration
@@ -718,6 +719,46 @@ def retain_file(
     return staged.ref.file_id
 
 
+def make_file_row(
+    user_id: uuid.UUID,
+    data: bytes,
+    *,
+    storage_key: str | None = None,
+    extension: str = ".fit",
+    attached: bool = True,
+) -> file_storage_contracts.ActivityFileRef:
+    """Insert a retained file row, under an older key when one is given, as an earlier release stored it.
+
+    Writes no blob.
+
+    Args:
+        user_id: The owner.
+        data: The file's bytes, whose hash and size the row holds.
+        storage_key: The key the row names, such as an uncompressed ``files/{id}.fit`` or a ``processed/`` key; ``None``
+            for the key a file is stored under today.
+        extension: The file's extension.
+        attached: Whether the row is ``attached``; ``pending`` otherwise.
+
+    Returns:
+        The row's reference.
+    """
+    with core_database.SessionLocal() as db:
+        ref, _state, _created = file_storage_crud.take_live_file(
+            user_id, hashlib.sha256(data).hexdigest(), extension, len(data), db
+        )
+        if storage_key is not None:
+            db.execute(
+                update(file_storage_models.ActivityFile)
+                .where(file_storage_models.ActivityFile.id == ref.file_id)
+                .values(storage_key=storage_key)
+            )
+        if attached:
+            file_storage_crud.mark_attached(ref.file_id, db)
+        db.commit()
+        refs = file_storage_crud.get_refs([ref.file_id], db)
+    return refs[ref.file_id]
+
+
 def release_staged_row_once(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make the next attach find its staged file row being deleted, then let every later attach run as it is.
 
@@ -740,22 +781,8 @@ def release_staged_row_once(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(file_storage_crud, "mark_attached", mark_attached)
 
 
-def store_legacy_file(
-    activity_id: uuid.UUID, data: bytes, storage: platform_providers.StorageProvider, *, extension: str = ".fit"
-) -> None:
-    """Store a file the way it was stored before file rows existed: under ``processed/{activity_id}``.
-
-    Args:
-        activity_id: The activity the file belongs to.
-        data: The file's bytes.
-        storage: The blob-storage provider.
-        extension: The file's extension.
-    """
-    storage.save("activity_files", f"processed/{activity_id}{extension}", data)
-
-
 def retained_file(activity_id: uuid.UUID, storage: platform_providers.StorageProvider) -> tuple[str, bytes] | None:
-    """Read an activity's retained file as the application does: through its row, else under its own id.
+    """Read an activity's retained file as the application does: through its row.
 
     Args:
         activity_id: The activity.
@@ -765,9 +792,8 @@ def retained_file(activity_id: uuid.UUID, storage: platform_providers.StoragePro
         The file's ``(extension, data)``, or ``None`` when the activity has none.
     """
     with core_database.SessionLocal() as db:
-        file_id = activity_integration.get_file_ids([activity_id], db).get(activity_id)
-        ref = file_storage_integration.resolve_refs([file_id], db).get(file_id) if file_id else None
-    return file_storage_integration.read_file(activity_id, ref, storage)
+        ref = file_storage_integration.get_activity_file_ref(activity_id, db)
+    return file_storage_integration.read_file(ref, storage) if ref is not None else None
 
 
 def stored_bytes(storage: platform_providers.StorageProvider, key: str) -> bytes | None:

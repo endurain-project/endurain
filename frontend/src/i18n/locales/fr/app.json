@@ -24,8 +24,7 @@
     "title": "Mise à niveau d'Endurain",
     "message": "Le serveur met à jour vos données pour cette version. Endurain est indisponible jusqu'à la fin de l'opération, puis cette page se rechargera d'elle-même.",
     "steps": {
-      "activityReprocess": "Activités restant à recalculer : {remaining}",
-      "activityMerge": "Utilisateurs restant à vérifier pour les activités en double : {remaining}"
+      "activityReprocess": "Activités restant à recalculer : {remaining}"
     },
     "stepOther": "Restant à cette étape : {remaining}"
   },

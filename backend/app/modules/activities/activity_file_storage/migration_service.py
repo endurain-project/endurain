@@ -121,6 +121,29 @@ def delete_replaced_before(before: datetime, storage: platform_providers.Storage
             return total
 
 
+def delete_processed_leftovers(storage: platform_providers.StorageProvider) -> int:
+    """Delete the blobs under ``processed/`` that no file row names.
+
+    Every attached file under ``processed/`` has moved to ``files/`` by now, so what is left there is a blob from
+    before v0.22 that no activity references: a leg's spare copy of its multisport activity's file, or the copy of a
+    file whose bytes another row already held. A key a row still names, a file the walk could not compress, is kept.
+    Nothing writes under the prefix any more, so a blob of any age is deleted.
+
+    Args:
+        storage: The blob-storage provider.
+
+    Returns:
+        How many blobs were deleted.
+    """
+    return core_blob_sweep.sweep_unreferenced_blobs(
+        storage,
+        _AREA,
+        activity_file_storage_crud.get_named_keys,
+        prefix=f"{activity_file_storage_constants.PROCESSED_KEY_PREFIX}/",
+        min_age_seconds=0,
+    )
+
+
 def has_replaced_blobs() -> bool:
     """Return whether an old blob is recorded as replaced and not yet deleted.
 

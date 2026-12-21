@@ -324,8 +324,7 @@ class ImportSource:
     """Provenance of a parsed activity: what identifies it and how far its data is trusted.
 
     Attributes:
-        channel: How the activity arrived: one of the ``SOURCE_CHANNEL_*`` constants, which the stored source records,
-            or ``"reprocess"`` for a file read again, which records none. It is logged either way.
+        channel: How the activity arrived, one of the ``SOURCE_CHANNEL_*`` constants, which the stored source records.
         content_hash: SHA-256 of the parsed file's contents, set by the file ingestion path for sources that carry no
             provider id (upload, bulk import). The ingestion service turns it into the activity's file source, so
             importing the same file again is a no-op. ``None`` for provider syncs, which are identified by their id.
@@ -480,7 +479,7 @@ class EffortCandidate:
         start_time: When it starts.
         end_time: When it ends.
         activity_type: Its stored sport type.
-        is_hidden: Whether it is hidden: by its owner, or as a duplicate stored before v0.22 is until it is merged.
+        is_hidden: Whether it is hidden.
     """
 
     id: uuid.UUID
@@ -488,59 +487,6 @@ class EffortCandidate:
     end_time: datetime
     activity_type: int
     is_hidden: bool
-
-
-@dataclass(frozen=True)
-class MergeCandidate(EffortCandidate):
-    """A stored top-level activity that may be merged with another activity of its effort.
-
-    Attributes:
-        created_at: When it was stored.
-        precedence: The precedence of its best source.
-        description: Its description.
-        private_notes: Its private notes.
-        gear_ids: Its gear, in id order.
-        is_live_strava: Whether its data is live Strava API data, which only its owner may see: it has a Strava source
-            and no other.
-    """
-
-    created_at: datetime
-    precedence: int
-    description: str | None
-    private_notes: str | None
-    gear_ids: tuple[uuid.UUID, ...]
-    is_live_strava: bool
-
-
-@dataclass(frozen=True)
-class LegMerge:
-    """A leg that goes with the multisport activity a merge deletes, and what takes its texts and media.
-
-    Attributes:
-        leg_id: The leg.
-        into_id: The kept activity's leg it is a recording of, or the kept activity when none is.
-    """
-
-    leg_id: uuid.UUID
-    into_id: uuid.UUID
-
-
-@dataclass(frozen=True)
-class MergePlan:
-    """Two activities of one effort, and which of them a merge keeps.
-
-    Attributes:
-        kept_id: The activity that stays and takes the other's sources.
-        merged_id: The activity whose sources and media move to the kept one before it is deleted.
-        conflicts: The owner-filled fields that keep the pair from being merged: those both activities hold with
-            different values, and those too long once they hold the texts of the merged activity's legs.
-        legs: The merged activity's legs, in start order, each with what takes its texts and media.
-    """
-
-    kept_id: uuid.UUID
-    merged_id: uuid.UUID
-    conflicts: tuple[str, ...]
-    legs: tuple[LegMerge, ...] = ()
 
 
 #: A provider's activity id as text: a whole number of up to 19 digits, without leading zeros.

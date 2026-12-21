@@ -2,15 +2,15 @@
 
 The global map draws every track of a user at once, which the full-resolution samples are too large for.
 ``activity_samples.track_overview`` holds a simplified copy of the positions as an encoded polyline, empty when there is
-no line to draw. The column starts NULL: samples stored from now on fill it when they are stored, the v0.22 reprocess
-included, and a data migration (id 19) fills it for the rows stored before, so the upgrade does not wait on every
-stored track. The migration is registered pending when there are samples, as v0.22 stored, and executed on a
-database without any, such as a new install or one upgrading from v0.21, whose samples the reprocess stores later.
+no line to draw. The column starts NULL: samples stored from now on fill it when they are stored, and a data migration
+(id 19) fills it for the rows stored before, so the upgrade does not wait on every stored track. The migration is
+registered pending when there are samples, as v0.22 stored, and executed on a database without any, such as a new
+install.
 
 The downgrade deletes the migration row and drops the column.
 
 Revision ID: 3f6b2d8a9c41
-Revises: a7d3e91c5b20
+Revises: 89816b85d583
 Create Date: 2026-12-11 00:00:00.000000
 
 """
@@ -22,7 +22,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "3f6b2d8a9c41"
-down_revision: str | None = "a7d3e91c5b20"
+down_revision: str | None = "89816b85d583"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

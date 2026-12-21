@@ -85,7 +85,13 @@ class ImportAccountMismatchError(ProfileImportError):
 
 
 class ImportArchiveFromOlderVersionError(ProfileImportError):
-    """Raised when the archive was exported by an Endurain version that used integer ids."""
+    """Raised when the archive was exported by an earlier Endurain release, or names no release."""
+
+    pass
+
+
+class ImportArchiveFromNewerVersionError(ProfileImportError):
+    """Raised when the archive was exported by a later Endurain release."""
 
     pass
 

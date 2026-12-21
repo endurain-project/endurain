@@ -106,6 +106,20 @@ describe('DataTransferCard', () => {
     importStatus.value = null
   })
 
+  it('explains that an archive from a newer Endurain version was refused', () => {
+    importStatus.value = {
+      status: 'failed',
+      error_code: 'newer_version',
+      imported: null,
+    } as ProfileImportStatus
+    const wrapper = mountCard()
+
+    expect(wrapper.get('[role="status"]').text()).toBe(
+      "The import didn't complete: the archive was exported by a newer Endurain version. Nothing was imported; update this server first.",
+    )
+    importStatus.value = null
+  })
+
   it('asks for step-up before queueing an export and sends the credentials with it', async () => {
     const wrapper = mountCard({ mfaEnabled: true })
     const exportButton = wrapper.findAll('button').find((b) => b.text() === 'Export data')

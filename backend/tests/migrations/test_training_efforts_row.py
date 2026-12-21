@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 from tests._helpers import alembic_chain
 
-_PREVIOUS_HEAD = "ec063b789c97"
+_PREVIOUS_HEAD = "94c6d99533e0"
 _REVISION = "932afd5768c9"
 _TRAINING_EFFORTS_MIGRATION_ID = 25
 

@@ -14,14 +14,12 @@ from sqlalchemy.orm import Session
 
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.schema as activity_schema
-import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.crud as activity_streams_crud
-import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.activities.activity_streams.migration_service as activity_streams_migration
 import modules.activities.activity_streams.models as activity_streams_models
 import modules.activities.activity_streams.service as activity_streams_service
 import modules.activities.activity_streams.track_overview as activity_streams_track_overview
-from tests._factories.activities import make_activity_at, make_multisport, make_samples, make_stream
+from tests._factories.activities import make_activity_at, make_multisport, make_samples
 from tests._factories.users import make_user
 
 _TYPE = activity_constants.ActivityType
@@ -56,19 +54,6 @@ def _track(
 
 def _heart_rate_only(db: Session, activity: activity_schema.ActivityRead) -> None:
     make_samples(db, activity, [0, 1000], heart_rate=[140.0, 141.0])
-
-
-def _old_map_stream(db: Session, activity: activity_schema.ActivityRead) -> None:
-    """Stage the map stream an activity stored before v0.22 has, one sample a second from its start."""
-    make_stream(
-        db,
-        activity,
-        activity_streams_constants.STREAM_TYPE_MAP,
-        [
-            {"time": f"{activity.start_time:%Y-%m-%dT%H:%M}:0{second}", "lat": lat, "lon": lon}
-            for second, (lat, lon) in enumerate(zip(_LATITUDE, _LONGITUDE, strict=True))
-        ],
-    )
 
 
 def _overview(db: Session, activity_id: uuid.UUID) -> str | None:
@@ -113,14 +98,6 @@ class TestOverviewIsStoredWithTheSamples:
 
         assert _overview(db, activity.id) == ""
 
-    def test_old_streams_converted_to_samples_store_their_overview(self, db, owner):
-        activity = _activity(db, owner.id, "2026-07-01")
-        _old_map_stream(db, activity)
-
-        activity_streams_integration.convert_legacy_streams(activity.id, db)
-
-        assert _overview(db, activity.id) == _ENCODED_TRACK
-
 
 class TestListTrackOverviews:
     def test_lists_only_the_callers_drawable_tracks_with_type_and_local_dates(self, db, owner):
@@ -130,8 +107,6 @@ class TestListTrackOverviews:
         _heart_rate_only(db, _activity(db, owner.id, "2026-07-01"))
         _track(db, _activity(db, owner.id, "2026-07-02"), latitude=[45.0], longitude=[6.0])
         _track(db, _activity(db, owner.id, "2026-07-03", activity_type=_TYPE.VIRTUAL_RIDE.stored))
-        # Stored before v0.22: it has a track once the reprocess converts its streams.
-        _old_map_stream(db, _activity(db, owner.id, "2026-07-04"))
         _track(db, _activity(db, make_user(db).id, "2026-07-05"))
 
         page = activity_streams_service.list_track_overviews(owner.id, db, cursor=None, num_records=25)

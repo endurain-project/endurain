@@ -24,8 +24,7 @@
     "title": "Nadogradnja Enduraina",
     "message": "Poslužitelj ažurira vaše podatke za ovu verziju. Endurain nije dostupan dok to ne završi, a ova će se stranica zatim sama ponovno učitati.",
     "steps": {
-      "activityReprocess": "Aktivnosti preostale za ponovni izračun: {remaining}",
-      "activityMerge": "Korisnici preostali za provjeru dvostrukih aktivnosti: {remaining}"
+      "activityReprocess": "Aktivnosti preostale za ponovni izračun: {remaining}"
     },
     "stepOther": "Preostalo u ovom koraku: {remaining}"
   },

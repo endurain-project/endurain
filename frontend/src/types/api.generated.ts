@@ -11273,7 +11273,7 @@ export interface components {
          *     client gets a code it can translate.
          * @enum {string}
          */
-        ImportFailure: "invalid_file" | "too_large" | "too_many_activities" | "timed_out" | "wrong_account" | "older_version" | "files_incomplete" | "processing_failed";
+        ImportFailure: "invalid_file" | "too_large" | "too_many_activities" | "timed_out" | "wrong_account" | "older_version" | "newer_version" | "files_incomplete" | "processing_failed";
         /**
          * IngestionJobErrorCode
          * @description Stable, sanitized reasons an ingestion job can fail.
@@ -14856,9 +14856,9 @@ export interface components {
          *
          *     Attributes:
          *         in_progress: Whether the upgrade runs.
-         *         step: The data migration walk it is at, an open set (``activity_reprocess`` recomputes every activity, then
-         *             ``activity_merge`` merges the activities of one effort stored apart). ``None`` once it is done.
-         *         remaining: What the step has left, in the step's own unit (activities, users). ``None`` once it is done.
+         *         step: The data migration walk it is at, an open set (``activity_reprocess`` recomputes every activity).
+         *             ``None`` once it is done.
+         *         remaining: What the step has left, in the step's own unit. ``None`` once it is done.
          */
         UpgradeStatus: {
             /**

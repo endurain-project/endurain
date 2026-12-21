@@ -51,7 +51,7 @@ Read the parent first when you need to tell the cases apart.
 
 ### Upgrade in progress
 
-After a release that changes stored data starts for the first time, the server upgrades that data in the background, and until it is done every route but `GET /about`, `GET /health` and `GET /public/upgrade` answers `503` with `urn:endurain:error:upgrade-in-progress` and `Retry-After`. Nothing is read or stored, so send the request again later; `GET /public/upgrade` answers `{"in_progress", "step", "remaining"}` while you wait, and `in_progress` turns `false` once the rest of the API answers again. On v0.22 the upgrade recomputes every stored activity, then merges the activities of one effort stored apart; it can take from seconds to hours depending on how many activities the server holds.
+After a release that changes stored data starts for the first time, the server upgrades that data in the background, and until it is done every route but `GET /about`, `GET /health` and `GET /public/upgrade` answers `503` with `urn:endurain:error:upgrade-in-progress` and `Retry-After`. Nothing is read or stored, so send the request again later; `GET /public/upgrade` answers `{"in_progress", "step", "remaining"}` while you wait, and `in_progress` turns `false` once the rest of the API answers again. An upgrade that recomputes every stored activity can take from seconds to hours depending on how many activities the server holds.
 
 ### Authentication errors
 

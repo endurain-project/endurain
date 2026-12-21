@@ -1336,7 +1336,8 @@
         "files_incomplete": "jūsu dati tika importēti, bet daži faili trūkst. Neimportējiet tos vēlreiz, jo dati dublēsies.",
         "processing_failed": "radās kļūda. Nekas netika importēts, tāpēc varat mēģināt vēlreiz.",
         "wrong_account": "arhīvs tika eksportēts no cita konta. Nekas netika importēts.",
-        "older_version": "arhīvs tika eksportēts ar vecāku Endurain versiju. Nekas netika importēts."
+        "older_version": "arhīvs tika eksportēts ar vecāku Endurain versiju. Nekas netika importēts.",
+        "newer_version": "arhīvs tika eksportēts ar jaunāku Endurain versiju. Nekas netika importēts; vispirms atjauniniet šo serveri."
       }
     },
     "blockedUsers": {

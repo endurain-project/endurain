@@ -29,7 +29,6 @@ import modules.garmin.schema as garmin_schema
 import modules.garmin.service as garmin_service
 import modules.garmin.sync_service as garmin_sync_service
 import modules.garmin.sync_state_store as garmin_sync_state_store
-import modules.users.users_profile.constants as users_profile_constants
 import modules.users.users_profile.contracts as users_profile_contracts
 
 
@@ -160,15 +159,10 @@ def profile_section() -> users_profile_contracts.ProfileRecordsSection:
     """Return Garmin Connect's section of a profile export and import.
 
     Returns:
-        The section, which carries the gear sync setting and never the token, and reads the setting from the shared
-        integrations entry of an archive written before the section had its own.
+        The section, which carries the gear sync setting and never the token.
     """
     return users_profile_contracts.ProfileRecordsSection(
         key=garmin_constants.PROFILE_ARCHIVE_KEY,
         export=garmin_service.export_profile_records,
         restore=garmin_service.restore_profile_records,
-        legacy=users_profile_contracts.ProfileLegacyRecords(
-            entry=users_profile_constants.LEGACY_INTEGRATIONS_ARCHIVE_ENTRY,
-            fields={"sync_gear": garmin_constants.LEGACY_PROFILE_SYNC_GEAR_FIELD},
-        ),
     )

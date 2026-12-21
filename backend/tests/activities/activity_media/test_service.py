@@ -13,7 +13,6 @@ from jasil.backends.storage_local import LocalStorage
 import core.exceptions as core_exceptions
 import core.hashing as core_hashing
 import modules.activities.activity_media.constants as media_constants
-import modules.activities.activity_media.contracts as media_contracts
 import modules.activities.activity_media.crud as media_crud
 import modules.activities.activity_media.service as media_service
 import modules.activities.activity_media.signing as media_signing
@@ -114,6 +113,24 @@ class TestStoreUpload:
         assert media_crud.count_media_for_activity(activity.id, db) == 1
         assert len(list(storage.list_keys(_AREA, f"{activity.id}_"))) == 1
 
+    def test_the_upload_is_read_with_no_transaction_open(self, committed_sessions, storage):
+        data = images.jpeg_with_exif()
+        with committed_sessions() as db:
+            owner = make_user(db)
+            activity = make_activity(db, owner.id)
+            db.commit()
+
+        open_during_read = []
+
+        def read_data():
+            open_during_read.append(db.in_transaction())
+            return data
+
+        with committed_sessions() as db:
+            media_service.store_activity_media(activity.id, owner.id, "a.jpg", read_data, storage, db)
+
+        assert open_during_read == [False]
+
     def test_the_same_bytes_on_two_activities_are_two_photos(self, db, owner, activity, storage):
         other = make_activity(db, owner.id, start_time=activity.start_time + timedelta(days=1))
         data = images.png_with_text()
@@ -184,6 +201,20 @@ class TestStoreBytes:
         assert again.id == first.id
         assert media_crud.count_media_for_activity(activity.id, db) == 1
 
+    def test_a_duplicate_store_leaves_no_transaction_open(self, committed_sessions, storage):
+        data = images.png_with_text()
+        with committed_sessions() as db:
+            owner = make_user(db)
+            activity = make_activity(db, owner.id)
+            db.commit()
+
+        with committed_sessions() as db:
+            media_service.store_activity_media_bytes(activity.id, "a.png", data, storage, db)
+        with committed_sessions() as db:
+            media_service.store_activity_media_bytes(activity.id, "a.png", data, storage, db)
+
+            assert not db.in_transaction()
+
     def test_the_blob_is_removed_when_its_row_cannot_be_recorded(self, db, activity, storage, monkeypatch):
         def refuse(*args, **kwargs):
             raise core_exceptions.ConflictError("duplicate")
@@ -228,6 +259,8 @@ class TestStoreRaces:
 
         with committed_sessions() as db:
             answered = media_service.store_activity_media_bytes(committed_activity.id, "a.png", data, racing, db)
+
+            assert not db.in_transaction()
 
         assert answered.media_path == f"{committed_activity.id}_winner.png"
         assert list(racing.list_keys(_AREA, f"{committed_activity.id}_")) == []
@@ -492,14 +525,3 @@ class TestSweep:
 
         assert media_service.sweep_orphaned_media(plain_storage) == 1
         assert not plain_storage.exists(_AREA, "not-a-media-key.png")
-
-
-def test_blobs_missing_behind_their_keys_are_one_warning_with_their_count(storage, caplog):
-    moves = [media_contracts.MediaMove(uuid.uuid4(), f"gone/{n}.jpg", f"new/{n}.jpg", uuid.uuid4()) for n in range(3)]
-
-    with caplog.at_level("DEBUG", logger=media_service.logger.name):
-        media_service.copy_media_blobs(moves, storage)
-
-    warnings = [record for record in caplog.records if record.levelname == "WARNING"]
-    assert len(warnings) == 1
-    assert warnings[0].missing == 3

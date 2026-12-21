@@ -239,7 +239,7 @@ class TestRequestingTheWalk:
 
 def _set_detection_pending(db: Session) -> None:
     """Set the threshold detection pending and the other walks it waits for executed."""
-    waited_for = dict.fromkeys((15, 16, 22, 26), True)
+    waited_for = dict.fromkeys((15, 22, 26), True)
     for migration_id, executed in {**waited_for, detection_job.MIGRATION_ID: False}.items():
         db.get(migrations_models.Migration, migration_id).executed = executed
     db.commit()

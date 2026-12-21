@@ -24,8 +24,7 @@
     "title": "Az Endurain frissül",
     "message": "A szerver frissíti az adataidat ehhez a verzióhoz. Amíg ez tart, az Endurain nem érhető el, utána ez az oldal magától újratöltődik.",
     "steps": {
-      "activityReprocess": "Újraszámolásra váró tevékenységek: {remaining}",
-      "activityMerge": "Ismétlődő tevékenységek szempontjából még ellenőrizendő felhasználók: {remaining}"
+      "activityReprocess": "Újraszámolásra váró tevékenységek: {remaining}"
     },
     "stepOther": "Hátralévő ebben a lépésben: {remaining}"
   },

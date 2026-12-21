@@ -377,7 +377,7 @@ class TestSweep:
             assert len(_detected(db, bad)) == 0
             assert len(_detected(db, good)) == 2
         [record] = [r for r in caplog.records if getattr(r, "user_id", None) == bad]
-        assert record.levelname == "ERROR" and record.exc_info[1] is error
+        assert record.levelname == "WARNING" and record.exc_info[1] is error
 
     def test_a_database_out_of_reach_stops_the_sweep(self, committed_sessions, monkeypatch):
         bad, good = _committed_runners(committed_sessions)

@@ -7,11 +7,11 @@ user the walk has not settled yet has no detected value, or the values an event 
 peaks, efforts and heart-rate sources stored by then.
 
 It runs once no walk it reads is pending: the detection reads the peaks the peaks walk (row 22) computes, the
-activities the reprocess (row 15) and the merge (row 16) settle, the efforts the efforts walk (row 25) computes, from
-which it deduces the threshold pace, and the heart-rate sources the sources walk (row 26) reads from the files, by which
-it ranks the heart rates. A detection that ran earlier would read peaks, efforts or sources that are missing or
-activities that are about to change. The merge, the peaks walk, the efforts walk and the sources walk each request it
-when they end, as any of them may end last.
+activities the reprocess (row 15) settles, the efforts the efforts walk (row 25) computes, from which it deduces the
+threshold pace, and the heart-rate sources the sources walk (row 26) reads from the files, by which it ranks the heart
+rates. A detection that ran earlier would read peaks, efforts or sources that are missing or activities that are about
+to change. The peaks walk, the efforts walk and the sources walk each request it when they end, as any of them may end
+last, and the hourly request covers a reprocess that ends after them.
 
 The walk visits the users who own activities in id order, one at a time, each in its own transaction, and keeps the
 last one it finished in the platform state, so the next pass resumes after it. Settling a user is idempotent, so a user
@@ -20,8 +20,8 @@ marked executed when no user is left after the position. A dependency that is ou
 (:func:`migrations.outages.is_outage`) stops the pass with the user it hit not finished, so a later pass settles that
 user; any other failure is logged and the walk moves on. A busy dependency is counted per user
 (:func:`migrations.outages.is_retried`): a user it stops :data:`migrations.outages.MAX_RETRIED_FAILURES` times is
-counted as failed and the walk moves on, so one user whose settling always meets, say, a statement timeout does not
-hold back the users after them.
+counted as failed and the walk moves on, so one user whose settling always meets, say, a statement timeout does not hold
+back the users after them.
 """
 
 import time
@@ -51,9 +51,9 @@ MIGRATION_ID = 23
 LOCK_NAME = "threshold_detection"
 DETECTION_SUBSCRIBER_ID = "migrations.threshold_detection"
 
-#: The ``migrations`` rows the detection waits for: the activity reprocess, the activity merge, the activity peaks,
-#: the training efforts and the activity heart-rate sources.
-_WAITED_FOR = frozenset({15, 16, 22, 25, 26})
+#: The ``migrations`` rows the detection waits for: the activity reprocess, the activity peaks, the training efforts
+#: and the activity heart-rate sources.
+_WAITED_FOR = frozenset({15, 22, 25, 26})
 #: Users listed at a time.
 _BATCH_SIZE = 20
 
@@ -216,9 +216,9 @@ def _walk(
 def _is_due() -> bool:
     """Return whether the detection has work: it is not executed, and no walk it reads is pending.
 
-    The detection reads the peaks the peaks walk fills, the activities the reprocess and the merge settle, the
-    efforts the efforts walk fills and the heart-rate sources the sources walk fills, so it waits for rows 15, 16, 22,
-    25 and 26 to be executed.
+    The detection reads the peaks the peaks walk fills, the activities the reprocess settles, the efforts the efforts
+    walk fills and the heart-rate sources the sources walk fills, so it waits for rows 15, 22, 25 and 26 to be
+    executed.
 
     Returns:
         True when a pass is to be requested.

@@ -88,7 +88,7 @@ An activity whose file is gone:
 - **Has no original file in the profile export.** The export carries the original files that are still kept.
 - **Is still recognised when you upload the file again.** Endurain keeps the file's fingerprint with the activity, so the same file is the same activity and is not imported twice. The upload does not bring the file back. A different recording of the same effort that is a better source, for example a `.fit` of an activity you only had as a `.gpx`, recomputes the activity and keeps the new file.
 
-Files of activities that still wait to be recomputed after the upgrade to v0.22 are never deleted before that finishes, so choosing a short retention right after upgrading does not stop the recompute. They are deleted at the next daily run after it.
+Files of activities that still wait to be recomputed, such as activities imported from a profile archive, are never deleted before that finishes, so choosing a short retention does not stop the recompute. They are deleted at the next daily run after it.
 
 ### Public sharing
 

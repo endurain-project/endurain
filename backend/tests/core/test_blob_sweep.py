@@ -261,3 +261,27 @@ class TestSweepAgedBlobs:
 
         assert blob_sweep.sweep_aged_blobs(Flaky(), _AREA, 3600) == 1
         assert _keys(storage) == {"a"}
+
+    def test_deletes_each_batch_while_the_listing_continues(self, storage, clock, monkeypatch):
+        monkeypatch.setattr(blob_sweep, "_BATCH_SIZE", 2)
+        for key in ("a", "b", "c", "d", "e"):
+            storage.save(_AREA, key, b"x")
+        clock(7200)
+
+        listed = []
+        listed_at_first_delete = []
+
+        class Watching:
+            def iter_objects(self, area, prefix=""):
+                for item in storage.iter_objects(area, prefix):
+                    listed.append(item[0])
+                    yield item
+
+            def delete(self, area, key):
+                if not listed_at_first_delete:
+                    listed_at_first_delete.append(len(listed))
+                storage.delete(area, key)
+
+        assert blob_sweep.sweep_aged_blobs(Watching(), _AREA, 3600) == 5
+        assert listed_at_first_delete == [2]
+        assert _keys(storage) == set()

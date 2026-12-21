@@ -13,7 +13,6 @@ entered value against it. Every write takes the user's thresholds lock, which th
 
 import uuid
 from datetime import date, timedelta
-from typing import Any
 
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -326,20 +325,15 @@ def export_profile_section(ctx: users_profile_contracts.ProfileExportContext) ->
 def restore_profile_section(ctx: users_profile_contracts.ProfileImportContext) -> None:
     """Stage the threshold values of a profile archive.
 
-    An archive from before v0.23 has no thresholds entry; its user entry may carry the max heart rate the
-    profile held then, which becomes a value for all sports dated at the account's creation, as the v0.23
-    migration dated it. A record the API would refuse (invalid, dated after the user's local today, or a
-    duplicate of a value the account has) is skipped, and so is a detected one: detected values come from the
-    activities, which detect them again. A record without a source is an entered one. The account's detected
-    values that a restored one overrides, in its scope on or after its date, are deleted, as recording a value would.
+    A record the API would refuse (invalid, dated after the user's local today, or a duplicate of a value the account
+    has) is skipped, and so is a detected one: detected values come from the activities, which detect them again. A
+    record without a source is an entered one. The account's detected values that a restored one overrides, in its
+    scope on or after its date, are deleted, as recording a value would.
 
     Args:
         ctx: The import context.
     """
-    if training_thresholds_constants.PROFILE_ARCHIVE_PATH in ctx.archive.names:
-        records = ctx.archive.load_json(training_thresholds_constants.PROFILE_ARCHIVE_PATH)
-    else:
-        records = _legacy_max_hr_records(ctx)
+    records = ctx.archive.load_json(training_thresholds_constants.PROFILE_ARCHIVE_PATH)
     training_thresholds_crud.lock_user_thresholds(ctx.user_id, ctx.db)
     staged = 0
     editable = training_thresholds_schema.TrainingThresholdCreate.model_fields
@@ -368,27 +362,3 @@ def restore_profile_section(ctx: users_profile_contracts.ProfileImportContext) -
         staged += 1
     ctx.counts[training_thresholds_constants.PROFILE_SECTION_KEY] = staged
     logger.debug("Imported training thresholds", extra=core_logger.context(count=staged))
-
-
-def _legacy_max_hr_records(ctx: users_profile_contracts.ProfileImportContext) -> list[dict[str, Any]]:
-    """Turn the max heart rate an archive from before v0.23 kept on the user into a threshold record.
-
-    Args:
-        ctx: The import context.
-
-    Returns:
-        One max heart rate record for all sports, effective from the account's creation date, or none when the
-        archive has no max heart rate.
-    """
-    users = ctx.archive.load_json(training_thresholds_constants.LEGACY_PROFILE_USER_PATH)
-    max_heart_rate = users[0].get("max_heart_rate") if users else None
-    if not isinstance(max_heart_rate, int) or isinstance(max_heart_rate, bool):
-        return []
-    return [
-        {
-            "metric": training_thresholds_constants.ThresholdMetric.MAX_HR.value,
-            "sport": None,
-            "value": max_heart_rate,
-            "effective_from": users_integration.get_created_date(ctx.user_id, ctx.db).isoformat(),
-        }
-    ]

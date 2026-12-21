@@ -13,8 +13,7 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import jasil.runtime as platform_runtime
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -22,7 +21,6 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.models as activity_models
 import modules.activities.activity.service as activity_service
-import modules.activities.activity_ingestion.migration_service as activity_ingestion_migration
 from tests._factories.activities import make_activity_at, make_multisport
 from tests._factories.gears import make_gear
 from tests._helpers.concurrency import Worker, wait_until_a_session_waits_for_a_lock
@@ -149,32 +147,6 @@ class TestAWriterLocksTopLevelActivitiesBeforeLegs:
 
 
 class TestAWriterLocksLegsInIdOrder:
-    def test_a_merge_of_two_multisport_activities_locks_the_legs_of_both_in_id_order(
-        self, committed_sessions, arrange, owner
-    ):
-        first = arrange(lambda db: make_multisport(db, owner.id, start=_START))
-        second = arrange(lambda db: make_multisport(db, owner.id, start=_START))
-        # The kept activity is the one stored first: make it the one with the lowest leg, which the merge locks
-        # first, so a merge that locks the merged activity's legs before it is caught holding them.
-        (kept, kept_legs), (_, merged_legs) = sorted((first, second), key=lambda made: min(leg.id for leg in made[1]))
-        arrange(
-            lambda db: db.execute(
-                update(activity_models.Activity)
-                .where(activity_models.Activity.id == kept.id)
-                .values(created_at=_START - timedelta(days=1))
-            )
-        )
-        storage = platform_runtime.get_active_platform().storage
-
-        holding = _held_by_the_writer(
-            committed_sessions,
-            min(leg.id for leg in kept_legs),
-            lambda _db: activity_ingestion_migration.merge_same_efforts(owner.id, storage),
-            [leg.id for leg in merged_legs],
-        )
-
-        assert holding == set()
-
     def test_the_lock_for_a_recompute_takes_the_legs_in_id_order(self, committed_sessions, arrange, owner):
         parent, legs = _arranged_until(
             arrange,

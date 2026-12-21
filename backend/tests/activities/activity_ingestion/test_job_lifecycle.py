@@ -821,6 +821,32 @@ class TestJobsLostWithThePool:
         assert len(activities_of(committed_sessions, owner.id)) == 3
         assert staged_keys(storage) == []
 
+    def test_the_open_jobs_are_read_one_page_at_a_time(self, owner, pool, storage, committed_sessions, monkeypatch):
+        monkeypatch.setattr(ingestion_service, "_RESUME_PAGE_SIZE", 2)
+        names = ("one.gpx", "two.gpx", "three.gpx")
+        for name in names:
+            stage_blob(storage, name, activity_gpx(name=name))
+        with committed_sessions() as db:
+            for name in names:
+                stage_job(db, owner.id, staged_key=name)
+            db.commit()
+
+        fetches = []
+        original = ingestion_crud.list_open_resumable_jobs
+
+        def counting(after, limit, db):
+            fetches.append(after)
+            return original(after, limit, db)
+
+        monkeypatch.setattr(ingestion_crud, "list_open_resumable_jobs", counting)
+
+        count = _resume(storage)
+        pool.drain()
+
+        assert count == 3
+        assert len(fetches) == 2
+        assert fetches[0] is None
+
     def test_a_range_refresh_runs_again_from_its_cursor(self, owner, stub_provider, pool, committed_sessions, storage):
         stub_provider.link(owner.id)
         start = datetime(2026, 1, 1, tzinfo=UTC)

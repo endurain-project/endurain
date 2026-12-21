@@ -234,7 +234,7 @@ class TestRequesting:
         self, db, storage, isolation, state, durable_jobs
     ):
         _activities(db)
-        _set_executed(db, {15: True, 16: True, 25: True, 26: True, detection_job.MIGRATION_ID: False})
+        _set_executed(db, {15: True, 25: True, 26: True, detection_job.MIGRATION_ID: False})
         detection_job.request_threshold_detection()
         assert _detection_requests(db) == [], "the detection waits while the peaks are pending"
 
@@ -246,7 +246,7 @@ class TestRequesting:
         self, db, storage, isolation, state, durable_jobs
     ):
         _activities(db)
-        _set_executed(db, {15: True, 16: True, 25: True, 26: True, detection_job.MIGRATION_ID: False})
+        _set_executed(db, {15: True, 25: True, 26: True, detection_job.MIGRATION_ID: False})
 
         assert peaks_job.run_batch(storage, isolation, state, 0) is True
 

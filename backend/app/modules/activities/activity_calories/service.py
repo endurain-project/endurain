@@ -225,7 +225,7 @@ def sweep(db: Session) -> int:
                 db.rollback()
                 if jasil_orm.is_database_unavailable(err):
                     raise
-                logger.error(
+                logger.warning(
                     "Could not settle a user's calories; the sweep moves on",
                     exc_info=err,
                     extra=core_logger.context(user_id=user_id),

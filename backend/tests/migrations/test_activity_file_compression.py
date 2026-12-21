@@ -28,7 +28,6 @@ import modules.activities.activity_file_storage.crud as file_crud
 import modules.activities.activity_file_storage.files as file_storage_files
 import modules.activities.activity_file_storage.migration_service as file_migration
 import modules.activities.activity_file_storage.models as file_models
-from tests._factories.activities import make_activity
 from tests._factories.ingestion import stored_bytes
 from tests._factories.profile import FaultyStorage
 from tests._factories.users import make_user
@@ -82,8 +81,9 @@ def _file(db: Session, storage, user_id: uuid.UUID, *, prefix: str = "files", bl
     """Retain a file stored uncompressed, as before v0.23, and return its row's id; each file has bytes of its own."""
     data = _DATA + uuid.uuid4().bytes
     key = f"{prefix}/{uuid.uuid4()}.gpx"
-    ref, _state, _created = file_crud.take_live_file(
-        user_id, hashlib.sha256(data).hexdigest(), ".gpx", len(data), db, storage_key=key
+    ref, _state, _created = file_crud.take_live_file(user_id, hashlib.sha256(data).hexdigest(), ".gpx", len(data), db)
+    db.execute(
+        sa.update(file_models.ActivityFile).where(file_models.ActivityFile.id == ref.file_id).values(storage_key=key)
     )
     file_crud.mark_attached(ref.file_id, db)
     db.commit()
@@ -198,6 +198,20 @@ class TestRunningABatch:
 
         assert compression_job.run_batch(storage, isolation, state, None) is False
 
+        assert _executed(db)
+
+    def test_the_pass_that_completes_deletes_the_processed_blobs_no_row_names(
+        self, db, storage, isolation, state, user_id
+    ):
+        storage.save(_AREA, "processed/leftover.fit", b"x")
+        _files(db, user_id, 1)
+        compression_job.run_batch(storage, isolation, state, None)
+        assert storage.get(_AREA, "processed/leftover.fit") == b"x", "a pass that waits for the replaced blobs keeps it"
+        _age()
+
+        assert compression_job.run_batch(storage, isolation, state, None) is False
+
+        assert storage.get(_AREA, "processed/leftover.fit") is None
         assert _executed(db)
 
     def test_a_pass_that_spends_its_budget_compresses_one_file_and_the_next_resumes_after_it(
@@ -437,13 +451,7 @@ class TestRunningABatch:
 
 
 class TestWhenTheWalkIsDue:
-    def test_is_not_due_while_an_activity_is_below_the_analysis_version(self, db):
-        make_activity(db, make_user(db).id)
-        db.commit()
-
-        assert compression_job._is_due() is False
-
-    def test_is_due_when_pending_and_no_activity_is_below_the_analysis_version(self, db):
+    def test_is_due_while_pending(self, db):
         assert compression_job._is_due() is True
 
     def test_is_not_due_once_executed(self, db):
@@ -495,16 +503,6 @@ class TestRequestingTheWalk:
         compression_job.request_activity_file_compression()
 
         assert len(_requests(db)) == 2
-
-    def test_with_durable_jobs_nothing_is_requested_while_an_activity_is_below_the_analysis_version(
-        self, db, durable_jobs
-    ):
-        make_activity(db, make_user(db).id)
-        db.commit()
-
-        compression_job.request_activity_file_compression()
-
-        assert _requests(db) == []
 
     @pytest.mark.parametrize("durable", [True, False])
     def test_once_the_migration_is_executed_it_does_nothing(self, db, pool, monkeypatch, durable):

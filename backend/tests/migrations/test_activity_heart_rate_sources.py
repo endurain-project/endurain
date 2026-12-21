@@ -466,7 +466,7 @@ def durable_jobs(monkeypatch) -> None:
 
 def _set_detection_pending(db: Session) -> None:
     """Set the threshold detection pending and the other walks it waits for executed."""
-    for migration_id, executed in {15: True, 16: True, 22: True, 25: True, detection_job.MIGRATION_ID: False}.items():
+    for migration_id, executed in {15: True, 22: True, 25: True, detection_job.MIGRATION_ID: False}.items():
         db.get(migrations_models.Migration, migration_id).executed = executed
     db.commit()
 

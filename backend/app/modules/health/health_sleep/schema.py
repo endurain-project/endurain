@@ -69,8 +69,8 @@ class SleepStageType(StoredStrEnum):
     AWAKE = ("awake", 3)
 
 
-#: The stage type of a stored row, a provider sync or an archive written before the types were strings, which
-#: hand over the stored number. A client writes the plain enum, which refuses the number.
+#: The stage type of a stored row or a provider sync, which hand over the stored number. A client writes the plain
+#: enum, which refuses the number.
 StoredSleepStageType = Annotated[SleepStageType, BeforeValidator(SleepStageType.accept_stored)]
 
 

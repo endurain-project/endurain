@@ -55,9 +55,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "activity_thumbnail.sport_changed",
     "activity_geocoding.reverse_geocode",
     "migrations.activity_reprocess",
-    "migrations.activity_merge",
     "migrations.activity_file_compression",
-    "migrations.activity_heatmap_tracks",
     "migrations.activity_peaks",
     "migrations.threshold_detection",
     "migrations.track_overviews",
@@ -87,7 +85,6 @@ class TestRuntimeModuleRegistry:
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
             "sets",
-            "streams",
             "samples",
             "workout_steps",
             "media",
@@ -249,7 +246,6 @@ class TestConfigureApplication:
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
             "sets",
-            "streams",
             "samples",
             "workout_steps",
             "media",
@@ -446,8 +442,6 @@ class TestShutdownModulePools:
             "users",
             "users_profile",
             "migrations",
-            "migrations_activity_merge",
-            "migrations_activity_heatmap_tracks",
         } <= declared
 
 

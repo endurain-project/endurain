@@ -28,7 +28,6 @@ import modules.strava.schema as strava_schema
 import modules.strava.service as strava_service
 import modules.strava.sync_service as strava_sync_service
 import modules.strava.sync_state_store as strava_sync_state_store
-import modules.users.users_profile.constants as users_profile_constants
 import modules.users.users_profile.contracts as users_profile_contracts
 
 
@@ -140,15 +139,10 @@ def profile_section() -> users_profile_contracts.ProfileRecordsSection:
     """Return Strava's section of a profile export and import.
 
     Returns:
-        The section, which carries the gear sync setting and never a token or credential, and reads the setting from
-        the shared integrations entry of an archive written before the section had its own.
+        The section, which carries the gear sync setting and never a token or credential.
     """
     return users_profile_contracts.ProfileRecordsSection(
         key=strava_constants.PROFILE_ARCHIVE_KEY,
         export=strava_service.export_profile_records,
         restore=strava_service.restore_profile_records,
-        legacy=users_profile_contracts.ProfileLegacyRecords(
-            entry=users_profile_constants.LEGACY_INTEGRATIONS_ARCHIVE_ENTRY,
-            fields={"sync_gear": strava_constants.LEGACY_PROFILE_SYNC_GEAR_FIELD},
-        ),
     )

@@ -26,9 +26,8 @@ from tests._factories.activities import make_activity_at, make_samples
 from tests._factories.users import make_user
 
 _DETECTED = training_thresholds_constants.ThresholdSource.DETECTED
-#: The migration rows the detection waits for: the reprocess, the merge, the peaks, the efforts and the heart-rate
-#: sources.
-_WAITED_FOR = (15, 16, 22, 25, 26)
+#: The migration rows the detection waits for: the reprocess, the peaks, the efforts and the heart-rate sources.
+_WAITED_FOR = (15, 22, 25, 26)
 
 
 @pytest.fixture
@@ -208,7 +207,7 @@ class TestWhenItIsDue:
     def test_it_is_due_when_only_its_own_row_is_pending(self):
         assert detection_job._is_due() is True
 
-    @pytest.mark.parametrize("waited_for", _WAITED_FOR, ids=["reprocess", "merge", "peaks", "efforts", "sources"])
+    @pytest.mark.parametrize("waited_for", _WAITED_FOR, ids=["reprocess", "peaks", "efforts", "sources"])
     def test_it_waits_while_a_walk_it_reads_is_pending(self, db, waited_for):
         _set_executed(db, {waited_for: False})
 
@@ -264,7 +263,7 @@ class TestRequesting:
 
         assert len(_requests(db)) == 2
 
-    @pytest.mark.parametrize("waited_for", _WAITED_FOR, ids=["reprocess", "merge", "peaks", "efforts", "sources"])
+    @pytest.mark.parametrize("waited_for", _WAITED_FOR, ids=["reprocess", "peaks", "efforts", "sources"])
     def test_with_durable_jobs_nothing_is_requested_while_a_walk_it_reads_is_pending(
         self, db, durable_jobs, waited_for
     ):

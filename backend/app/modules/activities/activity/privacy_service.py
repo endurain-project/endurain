@@ -1,14 +1,14 @@
 """Who may see an activity: the audit row of a change and the privacy a group of activities shares.
 
-An edit, the reprocess walk that regroups legs stored on their own, an import that regroups them all and a merge of
-two activities of one effort change who can see an activity. The rules they share are here once: the strictest
+An edit, a file restore that regroups legs synced on their own, an import that regroups them all and a merge of two
+activities of one effort change who can see an activity. The rules they share are here once: the strictest
 privacy of several activities, and the audit row a change of visibility stages. Making activities legs is here too,
 with the likes and comments they carry moving to the multisport activity. A source that ends an activity being its
 owner's alone is attached here, with its audit row. Nothing here commits or publishes.
 """
 
 import uuid
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Sequence
 
 import jasil.audit as jasil_audit
 from sqlalchemy.orm import Session
@@ -150,42 +150,3 @@ def attach_source(
             ),
         )
     return activity
-
-
-def merge(
-    kept_id: uuid.UUID, merged_id: uuid.UUID, user_id: uuid.UUID, values: Mapping[str, object], db: Session
-) -> tuple[
-    activity_schema.ActivityRead,
-    activity_schema.ActivityRead,
-    list[activity_contracts.DeletedActivity],
-    list[tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]],
-]:
-    """Stage the merge of an activity into another of its effort, with the audit row of a change of who can see it.
-
-    The kept activity has the best source of the two, so it is never an activity whose only sources are Strava's
-    taking another kind of source: no merge ends an activity being its owner's alone. The merged activity's likes and
-    comments, and the notifications that name it, move to the kept one through the installed absorbed stagers before
-    it is deleted. The legs of a kept multisport activity take the privacy values it takes, each with its own audit
-    row of the change.
-
-    Args:
-        kept_id: The activity that stays, locked by the caller.
-        merged_id: The activity whose sources move to the kept one before it is deleted, locked by the caller.
-        user_id: The owner of both.
-        values: The column values the kept activity takes.
-        db: Database session; the caller commits.
-
-    Returns:
-        The kept activity before and after, the deleted activity followed by the legs deleted with it, and the
-        ``(before, after)`` of each leg of the kept activity whose privacy changed, in id order.
-    """
-    activities_contributor_registry.stage_absorbed([merged_id], kept_id, db)
-    before, after, deleted = activity_crud.merge_into(kept_id, merged_id, user_id, values, db)
-    stage_visibility_update(kept_id, user_id, before, after, sorted(activity_constants.PRIVACY_FIELDS), db)
-    privacy = {field: value for field, value in values.items() if field in activity_constants.PRIVACY_FIELDS}
-    legs = activity_crud.write_legs_privacy(user_id, kept_id, privacy, db)
-    for leg_before, leg_after in legs:
-        stage_visibility_update(
-            leg_after.id, user_id, leg_before, leg_after, sorted(activity_constants.PRIVACY_FIELDS), db
-        )
-    return before, after, deleted, legs

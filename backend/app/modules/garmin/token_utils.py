@@ -25,6 +25,8 @@ def login_garminconnect_using_tokens(token: dict[str, Any]) -> garminconnect.Gar
         # Tokens created before the China flag existed carry none; they are global accounts.
         is_cn = token.get("is_cn", False) if isinstance(token, dict) else False
 
+        # As at the link, the calls this client makes are bounded by the library's default timeout; its
+        # constructor exposes no timeout to set.
         garmin = garminconnect.Garmin(is_cn=is_cn)
 
         # Restore session from stored DI tokens

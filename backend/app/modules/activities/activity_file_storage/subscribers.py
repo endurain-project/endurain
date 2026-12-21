@@ -4,8 +4,7 @@ Mirrors the thumbnail cleanup subscriber: a durable ``*_for_event`` core that
 **raises** so the durable-job runner can retry, and an ``on_*`` bus subscriber
 that **swallows** so a cleanup failure never breaks activity deletion. The event
 names the file row the deleted activity referenced; the file is removed unless
-another activity references it. An activity with no file row (its file was
-stored before rows existed) has its file deleted by activity id.
+another activity references it.
 
 The reconciliation net is a database sweep (:mod:`scheduled_jobs`): it finds the
 rows a crash left ``pending`` or ``deleting``, and, through the deletion tombstones of
@@ -34,16 +33,15 @@ def cleanup_activity_file_for_event(event: Event) -> None:
     """Delete a deleted activity's retained source file; raises on failure.
 
     The durable-job handler for ``activity.deleted``: errors propagate so the
-    runner retries, and both removals are idempotent.
+    runner retries, and the removal is idempotent. An activity with no file row
+    has nothing to remove.
 
     Args:
         event: The ``activity.deleted`` event (payload ``{"activity_id": uuid}``).
     """
     payload = platform_event_versioning.parse_payload(activity_events.ActivityDeletedPayload, event)
     storage = platform_runtime.get_active_platform().storage
-    if payload.file_id is None:
-        activity_file_storage_service.delete_legacy_files(payload.activity_id, storage)
-    else:
+    if payload.file_id is not None:
         activity_file_storage_service.release_unreferenced(payload.file_id, storage)
     logger.debug(
         "Cleaned up the retained source file of a deleted activity",
