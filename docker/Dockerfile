@@ -14,8 +14,8 @@ RUN npm ci --prefer-offline --ignore-scripts
 # Copy the frontend directory
 COPY frontend ./
 
-# Build the app
-RUN npm run build
+# Build the app; type-checking runs in CI (`npm run check`), not in the image build
+RUN npm run build-only
 
 # Stage 2: Install requirements
 FROM python:3.15-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23 AS requirements-stage
