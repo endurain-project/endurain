@@ -309,25 +309,66 @@ class TestHealth:
 
         assert network.calls("GET")[0]["url"].endswith("/usersummary-service/stats/steps/daily/2026-09-29/2026-10-01")
 
-    def test_each_sleep_summary_is_wrapped(self, network, client):
+    def test_each_sleep_summary_is_wrapped_with_the_resting_heart_rate_and_hrv_status_of_its_day(self, network, client):
         network.exchanges = [_token()]
-        network.gets = [_json([{"calendarDate": "2026-09-29"}, {"calendarDate": "2026-09-30"}])]
+        network.gets = [
+            _json([{"calendarDate": "2026-09-29"}, {"calendarDate": "2026-09-30"}]),
+            _json(
+                {
+                    "data": [
+                        {"calendarDate": "2026-09-29", "heartRate": {"restingValue": 48, "minValue": 45}},
+                        {"calendarDate": "2026-09-30", "heartRate": {"restingValue": 50, "minValue": 46}},
+                    ]
+                }
+            ),
+            _json(
+                {
+                    "hrvSummaries": [
+                        {"calendarDate": "2026-09-29", "status": "BALANCED", "lastNightAvg": 60},
+                        {"calendarDate": "2026-09-30", "status": "LOW", "lastNightAvg": 41},
+                    ]
+                }
+            ),
+        ]
 
         answers = client.get_sleep(_START, _END)
 
         assert answers == [
-            {"dailySleepDTO": {"calendarDate": "2026-09-29"}},
-            {"dailySleepDTO": {"calendarDate": "2026-09-30"}},
+            {"dailySleepDTO": {"calendarDate": "2026-09-29"}, "restingHeartRate": 48, "hrvStatus": "BALANCED"},
+            {"dailySleepDTO": {"calendarDate": "2026-09-30"}, "restingHeartRate": 50, "hrvStatus": "LOW"},
         ]
-        get = network.calls("GET")[0]
-        assert get["url"].endswith("/sleep-service/sleep/dailySleepSummariesByDate")
-        assert get["params"] == {"startDate": "2026-09-29", "endDate": "2026-10-01"}
+        sleep, summaries, hrv = network.calls("GET")
+        assert sleep["url"].endswith("/sleep-service/sleep/dailySleepSummariesByDate")
+        assert sleep["params"] == {"startDate": "2026-09-29", "endDate": "2026-10-01"}
+        assert summaries["url"].endswith("/usersummary-service/v2/dailysummaries")
+        assert summaries["params"] == {"startDate": "2026-09-29", "endDate": "2026-10-01"}
+        assert hrv["url"].endswith("/hrv-service/hrv/daily/2026-09-29/2026-10-01")
+
+    @pytest.mark.parametrize(
+        ("summaries", "hrv"),
+        [
+            # Garmin Connect answers a window without HRV with 204
+            (_json({"data": [{"calendarDate": "2026-09-29", "heartRate": None}]}), httpx2.Response(204)),
+            (_json({"data": [{"calendarDate": "2026-09-30", "heartRate": {"restingValue": 50}}]}), _json({})),
+            (httpx2.Response(200), _json({"hrvSummaries": [{"calendarDate": "2026-09-30", "status": "LOW"}]})),
+        ],
+        ids=["no heart rate and no HRV", "another day and no HRV summaries", "no summaries and another night"],
+    )
+    def test_a_night_whose_day_has_no_resting_heart_rate_or_hrv_status_has_none(self, network, client, summaries, hrv):
+        network.exchanges = [_token()]
+        network.gets = [_json([{"calendarDate": "2026-09-29"}]), summaries, hrv]
+
+        assert client.get_sleep(_START, _END) == [
+            {"dailySleepDTO": {"calendarDate": "2026-09-29"}, "restingHeartRate": None, "hrvStatus": None}
+        ]
 
     def test_no_sleep_is_an_empty_list(self, network, client):
         network.exchanges = [_token()]
         network.gets = [httpx2.Response(200)]
 
         assert client.get_sleep(_START, _END) == []
+        # A window without a night needs no resting heart rate or HRV status
+        assert len(network.calls("GET")) == 1
 
 
 class TestSecrecy:

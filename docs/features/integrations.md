@@ -63,7 +63,7 @@ The link runs in the background like the other method, with the same limit of on
 
 - **Expiry.** A key stops working when it expires or when you delete it in Garmin Connect. Endurain notices at the next sync, unlinks the account, sends you a [notification](notifications.md) and you connect again with a new key. Garmin emails you about a week before a key expires. Your imported data is kept.
 - **No gear.** Garmin's Personal API has no gear, so an account linked with a key has no **Retrieve gear** and its gear sync setting stays off. To retrieve gear, connect with a username and password instead.
-- **Less sleep detail.** Garmin's Personal API sends a night's times, durations, heart rate, SpO2, respiration, stress and scores, but not its sleep stages, HRV status, resting heart rate or skin temperature, so those stay empty for nights synced with a key.
+- **Less sleep detail.** Garmin's Personal API sends a night's times, durations, heart rate, SpO2, respiration, stress, scores, resting heart rate and HRV status, but not its sleep stages or skin temperature, so those stay empty for nights synced with a key.
 - **Passwords still work.** Linking with a key is an alternative, not a replacement. You can disconnect and connect again with the other method at any time.
 
 ### What syncs and when

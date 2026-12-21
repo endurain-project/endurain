@@ -251,19 +251,37 @@ class PersonalApiClient:
     def get_sleep(self, start: date, end: date) -> list[dict[str, Any]]:
         """Fetch the sleep of each day of a window, which Garmin Connect limits to 31 days.
 
+        A sleep summary carries no resting heart rate or HRV status, so when the window has a night they are read
+        from the window's daily summaries and HRV summaries and set on the night of the same calendar date.
+
         Args:
             start: First day of the window.
             end: Last day of the window, inclusive.
 
         Returns:
-            One answer per sleep summary Garmin Connect sent, each wrapping it as ``{"dailySleepDTO": {...}}``.
+            One answer per sleep summary Garmin Connect sent, as
+            ``{"dailySleepDTO": {...}, "restingHeartRate": ..., "hrvStatus": ...}``; either value is ``None`` when
+            Garmin Connect sent none for the night's date.
 
         Raises:
             GarminAuthRejectedError: When Garmin Connect refuses the credentials.
             GarminRateLimitedError: When Garmin Connect rate limits the account.
         """
-        data = self._get_json(
-            "/sleep-service/sleep/dailySleepSummariesByDate",
-            {"startDate": start.isoformat(), "endDate": end.isoformat()},
-        )
-        return [{"dailySleepDTO": summary} for summary in data or []]
+        window = {"startDate": start.isoformat(), "endDate": end.isoformat()}
+        summaries = self._get_json("/sleep-service/sleep/dailySleepSummariesByDate", window) or []
+        if not summaries:
+            return []
+        days = (self._get_json("/usersummary-service/v2/dailysummaries", window) or {}).get("data") or []
+        resting_heart_rates = {
+            day.get("calendarDate"): (day.get("heartRate") or {}).get("restingValue") for day in days
+        }
+        hrv = self._get_json(f"/hrv-service/hrv/daily/{start.isoformat()}/{end.isoformat()}") or {}
+        hrv_statuses = {night.get("calendarDate"): night.get("status") for night in hrv.get("hrvSummaries") or []}
+        return [
+            {
+                "dailySleepDTO": summary,
+                "restingHeartRate": resting_heart_rates.get(summary.get("calendarDate")),
+                "hrvStatus": hrv_statuses.get(summary.get("calendarDate")),
+            }
+            for summary in summaries
+        ]
