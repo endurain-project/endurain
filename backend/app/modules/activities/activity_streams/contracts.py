@@ -196,6 +196,8 @@ class TrainingEffort:
         hr_min_bpm: The lowest heart rate of ``hr_seconds``, in bpm; ``None`` without heart-rate time.
         hr_seconds: The seconds held at each whole bpm from ``hr_min_bpm`` up; ``None`` without heart-rate time.
         graded_speed: The grade-adjusted moving speed in m/s; ``None`` without moving speed samples.
+        hr_rejected: Whether the samples hold heart-rate readings that the cleaning refused as too little usable time;
+            such an effort has no ``hr_seconds``, and its heart rate counts as absent.
         samples_stored_at: When the samples it was computed from were stored; ``None`` for samples converted from
             old streams, which have no stored row.
     """
@@ -203,4 +205,5 @@ class TrainingEffort:
     hr_min_bpm: int | None
     hr_seconds: tuple[float, ...] | None
     graded_speed: float | None
+    hr_rejected: bool = False
     samples_stored_at: datetime | None = None

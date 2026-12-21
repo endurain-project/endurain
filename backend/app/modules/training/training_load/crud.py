@@ -38,6 +38,7 @@ def get_efforts(
             hr_min_bpm=row.hr_min_bpm,
             hr_seconds=None if row.hr_seconds is None else tuple(row.hr_seconds),
             graded_speed=row.graded_speed,
+            hr_rejected=row.hr_rejected,
             samples_stored_at=row.samples_stored_at,
         )
         for row in rows
@@ -65,6 +66,7 @@ def upsert_effort(
         "hr_min_bpm": effort.hr_min_bpm,
         "hr_seconds": None if effort.hr_seconds is None else list(effort.hr_seconds),
         "graded_speed": effort.graded_speed,
+        "hr_rejected": effort.hr_rejected,
         "effort_version": training_load_constants.EFFORT_VERSION,
         "samples_stored_at": effort.samples_stored_at,
     }

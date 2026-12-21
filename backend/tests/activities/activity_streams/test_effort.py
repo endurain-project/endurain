@@ -1,5 +1,7 @@
 """Training-effort maths."""
 
+import math
+
 import pytest
 
 import modules.activities.activity_streams.contracts as activity_streams_contracts
@@ -9,6 +11,11 @@ import modules.activities.activity_streams.zones as activity_streams_zones
 
 def _samples(seconds: list[float], **channels) -> activity_streams_contracts.ParsedSamples:
     return activity_streams_contracts.ParsedSamples(offsets_ms=[round(s * 1000) for s in seconds], **channels)
+
+
+def _wave(count: int, middle: float, height: float, period: float) -> list[float]:
+    """Return a whole-number sine wave sampled every second."""
+    return [float(round(middle + height * math.sin(2 * math.pi * i / period))) for i in range(count)]
 
 
 def _run(count: int, speed: float, slope: float | None) -> activity_streams_contracts.ParsedSamples:
@@ -121,27 +128,95 @@ class TestEffortOf:
             list(range(60)), speed=[3.0] * 60, heart_rate=[150] * 60, distance=[3.0 * s for s in range(60)]
         )
 
-        result = effort.effort_of(samples)
+        result = effort.effort_of(samples, on_foot=True)
 
         assert result is not None
         assert result.hr_min_bpm == 150
         assert result.hr_seconds == (59.0,)
         assert result.graded_speed == pytest.approx(3.0)
+        assert not result.hr_rejected
 
     def test_heart_rate_alone_has_no_speed(self):
-        result = effort.effort_of(_samples([0, 1, 2], heart_rate=[100, 100, 100]))
+        result = effort.effort_of(_samples([0, 1, 2], heart_rate=[100, 100, 100]), on_foot=True)
 
         assert result is not None
         assert result.graded_speed is None
         assert result.hr_seconds == (2.0,)
 
     def test_speed_alone_has_no_histogram(self):
-        result = effort.effort_of(_samples([0, 1, 2], speed=[3.0, 3.0, 3.0]))
+        result = effort.effort_of(_samples([0, 1, 2], speed=[3.0, 3.0, 3.0]), on_foot=True)
 
         assert result is not None
         assert (result.hr_min_bpm, result.hr_seconds) == (None, None)
 
     def test_the_effort_is_empty_when_the_samples_hold_neither(self):
-        result = effort.effort_of(_samples([0, 1, 2], power=[100, 100, 100]))
+        result = effort.effort_of(_samples([0, 1, 2], power=[100, 100, 100]), on_foot=True)
 
         assert (result.hr_min_bpm, result.hr_seconds, result.graded_speed) == (None, None, None)
+
+    def test_a_faulty_reading_is_left_out_of_the_histogram(self):
+        heart_rate = [150.0] * 100
+        heart_rate[50:55] = [220.0] * 5
+
+        result = effort.effort_of(_samples(list(range(100)), heart_rate=heart_rate), on_foot=True)
+
+        assert (result.hr_min_bpm, result.hr_seconds) == (150, (99.0,))
+
+    @pytest.mark.parametrize(
+        ("on_foot", "expected"),
+        [
+            # The 150 s of the high start and the 5 s after them are left out.
+            (True, {"141 to 149 bpm": 1644.0, "above": 0.0}),
+            (False, {"141 to 149 bpm": 1649.0, "above": 150.0}),
+        ],
+    )
+    def test_a_high_start_at_an_unchanged_speed_is_left_out_on_foot_only(self, on_foot, expected):
+        heart_rate = _wave(150, 185, 3, 40) + _wave(1650, 145, 4, 200)
+        samples = _samples(list(range(1800)), speed=[3.0] * 1800, heart_rate=heart_rate)
+
+        result = effort.effort_of(samples, on_foot=on_foot)
+
+        assert (result.hr_min_bpm, result.hr_rejected) == (141, False)
+        seconds = result.hr_seconds
+        assert seconds is not None
+        assert {"141 to 149 bpm": sum(seconds[:9]), "above": sum(seconds[9:])} == expected
+
+    def test_a_heart_rate_that_follows_the_cadence_keeps_all_its_seconds(self):
+        # 800 s between 135 and 145 bpm, then 400 s one beat above the cadence, between 163 and 179.
+        cadence = _wave(1200, 170, 8, 120)
+        heart_rate = _wave(800, 140, 5, 200) + [steps + 1 for steps in cadence[800:]]
+        samples = _samples(list(range(1200)), speed=[3.0] * 1200, heart_rate=heart_rate, cadence=cadence)
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        assert (result.hr_min_bpm, result.hr_rejected) == (135, False)
+        seconds = result.hr_seconds
+        assert seconds is not None
+        assert {"135 to 145 bpm": sum(seconds[:11]), "above": sum(seconds[11:])} == {
+            "135 to 145 bpm": 800.0,
+            "above": 399.0,
+        }
+
+    def test_a_heart_rate_missing_for_most_of_the_recording_is_rejected(self):
+        samples = _samples(list(range(1000)), heart_rate=[150.0] * 300 + [None] * 700, speed=[3.0] * 1000)
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        assert (result.hr_min_bpm, result.hr_seconds, result.hr_rejected) == (None, None, True)
+        assert result.graded_speed == pytest.approx(3.0)
+
+    def test_a_single_reading_is_rejected(self):
+        samples = _samples(list(range(100)), heart_rate=[150.0] + [None] * 99, speed=[3.0] * 100)
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        assert (result.hr_min_bpm, result.hr_seconds, result.hr_rejected) == (None, None, True)
+
+    @pytest.mark.parametrize("heart_rate", [None, [0.0] * 100, [None] * 100])
+    def test_samples_without_a_reading_are_not_rejected(self, heart_rate):
+        samples = _samples(list(range(100)), heart_rate=heart_rate, speed=[3.0] * 100)
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        assert (result.hr_min_bpm, result.hr_seconds, result.hr_rejected) == (None, None, False)
+        assert result.graded_speed == pytest.approx(3.0)

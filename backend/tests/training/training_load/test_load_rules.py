@@ -62,9 +62,9 @@ def _inputs(
     )
 
 
-def _effort(*, hr_min_bpm=None, hr_seconds=None, graded_speed=None):
+def _effort(*, hr_min_bpm=None, hr_seconds=None, graded_speed=None, hr_rejected=False):
     return activity_streams_contracts.TrainingEffort(
-        hr_min_bpm=hr_min_bpm, hr_seconds=hr_seconds, graded_speed=graded_speed
+        hr_min_bpm=hr_min_bpm, hr_seconds=hr_seconds, graded_speed=graded_speed, hr_rejected=hr_rejected
     )
 
 
@@ -259,11 +259,20 @@ class TestPaceSpeed:
 
             assert result.intensity == pytest.approx(3.0 / self._AT_THRESHOLD)
 
-    def test_an_empty_effort_gives_the_same_load_as_none(self):
+    def test_an_effort_without_a_heart_rate_reading_gives_the_same_load_as_none(self):
         inputs = _inputs(distance=10800, average_hr=170)
         timeline = _timeline(*_HR_ROWS)
 
         assert service._load_of(inputs, _effort(), timeline, _K, ()) == service._load_of(inputs, None, timeline, _K, ())
+
+    def test_a_rejected_heart_rate_does_not_give_the_load_of_an_effort_without_one(self):
+        inputs = _inputs(distance=10800, average_hr=170)
+        timeline = _timeline(*_HR_ROWS)
+
+        rejected = service._load_of(inputs, _effort(hr_rejected=True), timeline, _K, ())
+
+        assert rejected != service._load_of(inputs, None, timeline, _K, ())
+        assert rejected.method is None
 
     def test_pace_needs_a_speed(self):
         result = service._load_of(_inputs(distance=0), None, self._TIMELINE, _K, ())
@@ -288,6 +297,11 @@ class TestHeartRate:
         result = service._load_of(_inputs(average_hr=170), None, _timeline(*_HR_ROWS), _K, ())
 
         assert result.load == pytest.approx(100.0)
+
+    def test_the_average_is_used_when_the_samples_hold_no_heart_rate_reading(self):
+        result = service._load_of(_inputs(average_hr=170), _effort(graded_speed=3.0), _timeline(*_HR_ROWS), _K, ())
+
+        assert (result.method, result.load) == (_METHOD.HEART_RATE, pytest.approx(100.0))
 
     def test_a_histogram_alone_is_enough(self):
         result = service._load_of(_inputs(seconds=None), _HOUR_AT_170, _timeline(*_HR_ROWS), _K, ())
@@ -324,6 +338,68 @@ class TestHeartRate:
         result = service._load_of(_inputs(average_hr=150), None, _timeline(*rows), _K, ())
 
         assert (result.load, result.missing) == (None, ())
+
+
+class TestRejectedHeartRate:
+    """A heart rate the cleaning refused counts as absent: its average is never used either."""
+
+    _REJECTED = _effort(hr_rejected=True)
+
+    def test_the_average_does_not_measure_it(self):
+        result = service._load_of(_inputs(average_hr=170), self._REJECTED, _timeline(*_HR_ROWS), _K, ())
+
+        assert (result.load, result.method, result.threshold_metric, result.missing) == (None, None, None, ())
+
+    def test_a_run_with_a_threshold_pace_is_measured_by_pace_even_when_set_to_heart_rate_first(self):
+        inputs = _inputs(distance=10000, average_hr=170)
+        timeline = _timeline(_row(_METRIC.THRESHOLD_PACE, 240, _SPORT.RUN), *_HR_ROWS)
+
+        default = service._load_of(inputs, self._REJECTED, timeline, _K, ())
+        chosen = service._load_of(inputs, self._REJECTED, timeline, _K, [_SPORT.RUN])
+
+        assert (default.method, chosen.method) == (_METHOD.PACE, _METHOD.PACE)
+        assert chosen == default
+
+    def test_a_ride_with_an_ftp_is_measured_by_power_even_when_set_to_heart_rate_first(self):
+        inputs = _inputs(_TYPE.RIDE, distance=30000, normalized_power=250, average_hr=170)
+        timeline = _timeline(_row(_METRIC.FTP, 250, _SPORT.BIKE), *_HR_ROWS)
+
+        default = service._load_of(inputs, self._REJECTED, timeline, _K, ())
+        chosen = service._load_of(inputs, self._REJECTED, timeline, _K, [_SPORT.BIKE])
+
+        assert (default.method, chosen.method) == (_METHOD.POWER, _METHOD.POWER)
+        assert chosen.load == pytest.approx(100.0)
+
+    def test_a_swim_set_to_heart_rate_first_is_measured_against_css(self):
+        inputs = _inputs(_TYPE.OPEN_WATER_SWIMMING, distance=3600, average_hr=170)
+        timeline = _timeline(_row(_METRIC.CSS, 100, _SPORT.SWIM), *_HR_ROWS)
+
+        result = service._load_of(inputs, self._REJECTED, timeline, _K, [_SPORT.SWIM])
+
+        assert result.method is _METHOD.SWIM
+
+    def test_with_nothing_else_measurable_the_load_is_estimated(self):
+        inputs = _inputs(average_hr=170)
+
+        result = service._with_estimate(
+            inputs, service._load_of(inputs, self._REJECTED, _timeline(*_HR_ROWS), _K, ()), service._History()
+        )
+
+        assert result.method is _METHOD.ASSUMED
+        assert result.load == pytest.approx(constants.ASSUMED_LOAD_PER_HOUR_ENDURANCE)
+
+    def test_the_heart_rate_thresholds_are_not_missing(self):
+        inputs = _inputs(distance=10000, average_hr=170)
+
+        default = service._load_of(inputs, self._REJECTED, _timeline(), _K, ())
+        chosen = service._load_of(inputs, self._REJECTED, _timeline(), _K, [_SPORT.RUN])
+
+        assert (default.missing, chosen.missing) == ((_METRIC.THRESHOLD_PACE,), (_METRIC.THRESHOLD_PACE,))
+
+    def test_it_lends_nothing_to_the_calibration(self):
+        inputs = _inputs(average_hr=170, workout_rpe=50)
+
+        assert service._rated(inputs, self._REJECTED, _timeline(*_HR_ROWS), _K) is None
 
 
 class TestMissingThresholds:

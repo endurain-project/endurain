@@ -13,7 +13,7 @@ import modules.users.users.integration_service as users_integration
 from tests._factories.activities import make_activity
 from tests._factories.api_keys import key_client, make_api_key
 from tests._factories.followers import make_follow
-from tests._factories.training import make_threshold
+from tests._factories.training import make_effort, make_threshold
 from tests._factories.users import make_user
 
 _URL = f"{core_config.ROOT_PATH}/training/load"
@@ -178,6 +178,18 @@ class TestActivity:
         assert body["threshold_value"] is None
         assert body["threshold_source"] is None
         assert "ftp" in body["missing_thresholds"]
+
+    def test_a_run_whose_heart_rate_was_rejected_is_not_measured_by_its_average(self, me, user, committed_sessions):
+        with committed_sessions() as db:
+            for metric, value in (("resting_hr", 50), ("max_hr", 190), ("threshold_hr", 170)):
+                make_threshold(db, user.id, metric=metric, value=value)
+            run = make_activity(db, user.id, average_hr=170)
+            make_effort(db, run, hr_min_bpm=None, hr_seconds=None, hr_rejected=True)
+            db.commit()
+
+        body = me.client.get(f"{_URL}/activities/{run.id}").json()
+
+        assert (body["method"], body["missing_thresholds"]) == ("assumed", ["threshold_pace"])
 
     def test_a_missing_activity_is_404(self, me):
         assert me.client.get(f"{_URL}/activities/{uuid.uuid4()}").status_code == 404

@@ -4,6 +4,9 @@ import dataclasses
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import pytest
+from sqlalchemy.exc import IntegrityError
+
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.training.training_load.constants as constants
@@ -54,6 +57,25 @@ class TestUpsertEffort:
         crud.upsert_effort(activity.id, user.id, speed_only, db)
 
         assert crud.get_efforts([activity.id], db) == {activity.id: speed_only}
+
+    def test_stores_a_rejected_heart_rate(self, db, user):
+        activity = make_activity(db, user.id)
+        rejected = activity_streams_contracts.TrainingEffort(
+            hr_min_bpm=None, hr_seconds=None, graded_speed=3.0, hr_rejected=True
+        )
+
+        crud.upsert_effort(activity.id, user.id, rejected, db)
+
+        row = db.get(models.TrainingActivityEffort, activity.id)
+        assert row is not None
+        assert row.hr_rejected is True
+        assert crud.get_efforts([activity.id], db) == {activity.id: rejected}
+
+    def test_a_rejected_heart_rate_with_a_histogram_is_refused(self, db, user):
+        activity = make_activity(db, user.id)
+
+        with pytest.raises(IntegrityError, match="ck_training_activity_efforts_hr_rejected_without_histogram"):
+            crud.upsert_effort(activity.id, user.id, dataclasses.replace(_EFFORT, hr_rejected=True), db)
 
 
 class TestGetEfforts:
