@@ -599,13 +599,14 @@ def _candidates(
                 lambda found: training_load_maths.swim_load(seconds, inputs.distance, found[_METRIC.CSS].value),
             )
         )
-    speed = _speed_of(inputs, effort)
-    if sport in thresholds_constants.ALLOWED_SPORTS[_METRIC.THRESHOLD_PACE] and speed is not None and seconds > 0:
+    paced = _pace_of(inputs, effort)
+    if sport in thresholds_constants.ALLOWED_SPORTS[_METRIC.THRESHOLD_PACE] and paced is not None:
+        speed, paced_seconds = paced
         candidates.append(
             _Candidate(
                 training_load_constants.TrainingLoadMethod.PACE,
                 (_METRIC.THRESHOLD_PACE,),
-                lambda found: training_load_maths.pace_load(seconds, speed, found[_METRIC.THRESHOLD_PACE].value),
+                lambda found: training_load_maths.pace_load(paced_seconds, speed, found[_METRIC.THRESHOLD_PACE].value),
             )
         )
     heart_rate = _heart_rate_method(inputs, effort, seconds, k)
@@ -614,15 +615,19 @@ def _candidates(
     return candidates
 
 
-def _speed_of(
+def _pace_of(
     inputs: activity_contracts.TrainingLoadInputs,
     effort: activity_streams_contracts.TrainingEffort | None,
-) -> float | None:
-    """Return the speed a pace load measures: the grade-adjusted one of the samples, else distance over active time."""
-    if effort is not None and effort.graded_speed is not None:
-        return effort.graded_speed
+) -> tuple[float, float] | None:
+    """Return the speed a pace load measures and the seconds it lasts.
+
+    That is the normalized grade-adjusted speed of the samples over the moving time it covers, else distance over
+    active time, as for an effort of a version that did not compute that speed.
+    """
+    if effort is not None and effort.normalized_graded_speed is not None and effort.moving_seconds is not None:
+        return effort.normalized_graded_speed, effort.moving_seconds
     seconds = inputs.active_seconds or 0.0
-    return inputs.distance / seconds if inputs.distance > 0 and seconds > 0 else None
+    return (inputs.distance / seconds, seconds) if inputs.distance > 0 and seconds > 0 else None
 
 
 #: The thresholds of the heart rate method, the one its load is measured against first.

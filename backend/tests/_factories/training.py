@@ -46,7 +46,8 @@ def make_effort(
     *,
     hr_min_bpm: int | None = 150,
     hr_seconds: tuple[float, ...] | None = (3600.0,),
-    graded_speed: float | None = 3.0,
+    normalized_graded_speed: float | None = 3.0,
+    moving_seconds: float | None = None,
     hr_graded_meters: tuple[float, ...] | None = None,
     hr_moving_seconds: tuple[float, ...] | None = None,
     recorded_seconds: float | None = None,
@@ -59,7 +60,8 @@ def make_effort(
         activity: The activity the effort belongs to.
         hr_min_bpm: The lowest bpm of the histogram; the default histogram is an hour at 150 bpm.
         hr_seconds: The seconds held at each bpm from ``hr_min_bpm`` up.
-        graded_speed: The grade-adjusted moving speed in m/s.
+        normalized_graded_speed: The normalized grade-adjusted moving speed in m/s.
+        moving_seconds: The moving time it covers; when not given, an hour with a speed, or ``None`` without one.
         hr_graded_meters: The grade-adjusted meters covered at each bpm of ``hr_seconds``.
         hr_moving_seconds: The seconds ``hr_graded_meters`` were covered in; both are given or neither.
         recorded_seconds: The time the samples hold; when not given, the sum of ``hr_seconds``, a recording whose every
@@ -72,11 +74,14 @@ def make_effort(
     """
     if recorded_seconds is None and hr_seconds is not None:
         recorded_seconds = sum(hr_seconds)
+    if moving_seconds is None and normalized_graded_speed is not None:
+        moving_seconds = 3600.0
     samples = activity_streams_models.ActivitySamples
     effort = activity_streams_contracts.TrainingEffort(
         hr_min_bpm=hr_min_bpm,
         hr_seconds=hr_seconds,
-        graded_speed=graded_speed,
+        normalized_graded_speed=normalized_graded_speed,
+        moving_seconds=moving_seconds,
         hr_graded_meters=hr_graded_meters,
         hr_moving_seconds=hr_moving_seconds,
         recorded_seconds=recorded_seconds,

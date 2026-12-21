@@ -69,14 +69,25 @@ def _inputs(
     )
 
 
-def _effort(*, hr_min_bpm=None, hr_seconds=None, recorded_seconds=None, graded_speed=None, hr_rejected=False):
-    """Return an effort, whose recorded time is the one of its histogram when not given."""
+def _effort(
+    *,
+    hr_min_bpm=None,
+    hr_seconds=None,
+    recorded_seconds=None,
+    normalized_graded_speed=None,
+    moving_seconds=None,
+    hr_rejected=False,
+):
+    """Return an effort, whose recorded time is the one of its histogram and moving time an hour when not given."""
     if recorded_seconds is None and hr_seconds is not None:
         recorded_seconds = sum(hr_seconds)
+    if moving_seconds is None and normalized_graded_speed is not None:
+        moving_seconds = 3600.0
     return activity_streams_contracts.TrainingEffort(
         hr_min_bpm=hr_min_bpm,
         hr_seconds=hr_seconds,
-        graded_speed=graded_speed,
+        normalized_graded_speed=normalized_graded_speed,
+        moving_seconds=moving_seconds,
         recorded_seconds=recorded_seconds,
         hr_rejected=hr_rejected,
     )
@@ -271,14 +282,26 @@ class TestPaceSpeed:
     _TIMELINE = _timeline(_row(_METRIC.THRESHOLD_PACE, 240, _SPORT.RUN))
     _AT_THRESHOLD = 1000 / 240
 
-    def test_graded_speed_is_used_for_a_run(self):
+    def test_the_normalized_graded_speed_is_used_for_a_run(self):
         result = service._load_of(
-            _inputs(_TYPE.RUN, distance=1000), _effort(graded_speed=self._AT_THRESHOLD), self._TIMELINE, _K, ()
+            _inputs(_TYPE.RUN, distance=1000),
+            _effort(normalized_graded_speed=self._AT_THRESHOLD),
+            self._TIMELINE,
+            _K,
+            (),
         )
 
         assert (result.method, result.load) == (_METHOD.PACE, pytest.approx(100.0))
 
-    def test_a_run_without_a_graded_speed_uses_distance_over_time(self):
+    @pytest.mark.parametrize(("moving", "load"), [(1800.0, 50.0), (5400.0, 150.0)])
+    def test_the_load_lasts_the_moving_time_of_the_speed_not_the_timer_time(self, moving, load):
+        effort = _effort(normalized_graded_speed=self._AT_THRESHOLD, moving_seconds=moving)
+
+        result = service._load_of(_inputs(_TYPE.RUN, distance=1000), effort, self._TIMELINE, _K, ())
+
+        assert (result.method, result.intensity, result.load) == (_METHOD.PACE, pytest.approx(1.0), pytest.approx(load))
+
+    def test_a_run_without_a_normalized_graded_speed_uses_distance_over_time(self):
         for effort in (None, _effort(hr_min_bpm=100, hr_seconds=(1.0,))):
             result = service._load_of(_inputs(distance=10800), effort, self._TIMELINE, _K, ())
 
@@ -304,8 +327,10 @@ class TestPaceSpeed:
 
         assert (result.load, result.method, result.missing) == (None, None, ())
 
-    def test_a_graded_speed_gives_a_speed_even_without_distance(self):
-        result = service._load_of(_inputs(distance=0), _effort(graded_speed=self._AT_THRESHOLD), self._TIMELINE, _K, ())
+    def test_a_normalized_graded_speed_gives_a_speed_even_without_distance(self):
+        result = service._load_of(
+            _inputs(distance=0), _effort(normalized_graded_speed=self._AT_THRESHOLD), self._TIMELINE, _K, ()
+        )
 
         assert result.method is _METHOD.PACE
 
@@ -346,7 +371,9 @@ class TestHeartRate:
         assert result.load == pytest.approx(100.0)
 
     def test_the_average_is_used_when_the_samples_hold_no_heart_rate_reading(self):
-        result = service._load_of(_inputs(average_hr=170), _effort(graded_speed=3.0), _timeline(*_HR_ROWS), _K, ())
+        result = service._load_of(
+            _inputs(average_hr=170), _effort(normalized_graded_speed=3.0), _timeline(*_HR_ROWS), _K, ()
+        )
 
         assert (result.method, result.load) == (_METHOD.HEART_RATE, pytest.approx(100.0))
 
@@ -716,7 +743,9 @@ class TestMissingThresholds:
 
     @pytest.mark.parametrize("activity_type", [_TYPE.RIDE, _TYPE.WALK, _TYPE.HIKE])
     def test_only_a_run_names_a_threshold_pace(self, activity_type):
-        result = service._load_of(_inputs(activity_type, distance=5000), _effort(graded_speed=3.0), _timeline(), _K, ())
+        result = service._load_of(
+            _inputs(activity_type, distance=5000), _effort(normalized_graded_speed=3.0), _timeline(), _K, ()
+        )
 
         assert result.missing == ()
 
@@ -835,7 +864,7 @@ class TestCalibrationPoint:
     def test_an_activity_measured_by_pace_calibrates_by_its_heart_rate_load(self):
         timeline = _timeline(_row(_METRIC.THRESHOLD_PACE, 270, _SPORT.RUN), *_HR_ROWS)
         inputs = _inputs(distance=10800, workout_rpe=50)
-        effort = _effort(hr_min_bpm=170, hr_seconds=(3600.0,), graded_speed=3.0)
+        effort = _effort(hr_min_bpm=170, hr_seconds=(3600.0,), normalized_graded_speed=3.0)
 
         measured = service._load_of(inputs, effort, timeline, _K, ())
         rated = service._rated(inputs, effort, timeline, _K)

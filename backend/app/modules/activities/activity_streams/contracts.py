@@ -195,7 +195,10 @@ class TrainingEffort:
     Attributes:
         hr_min_bpm: The lowest heart rate of ``hr_seconds``, in bpm; ``None`` without heart-rate time.
         hr_seconds: The seconds held at each whole bpm from ``hr_min_bpm`` up; ``None`` without heart-rate time.
-        graded_speed: The grade-adjusted moving speed in m/s; ``None`` without moving speed samples.
+        normalized_graded_speed: The normalized grade-adjusted moving speed in m/s, which weighs the hard stretches
+            as normalized power does; ``None`` with less moving time than its rolling window.
+        moving_seconds: The moving time ``normalized_graded_speed`` covers, each pause capped at its threshold;
+            ``None`` together with it.
         hr_graded_meters: The grade-adjusted meters covered at each bpm of ``hr_seconds``; ``None`` off foot or when no
             moving time has a heart rate.
         hr_moving_seconds: The seconds ``hr_graded_meters`` were covered in, ``None`` together with it. The speed at a
@@ -212,7 +215,8 @@ class TrainingEffort:
 
     hr_min_bpm: int | None
     hr_seconds: tuple[float, ...] | None
-    graded_speed: float | None
+    normalized_graded_speed: float | None
+    moving_seconds: float | None = None
     hr_graded_meters: tuple[float, ...] | None = None
     hr_moving_seconds: tuple[float, ...] | None = None
     recorded_seconds: float | None = None

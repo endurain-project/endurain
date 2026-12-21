@@ -97,7 +97,7 @@ class TestSettleEffort:
     def test_it_replaces_an_effort_that_no_longer_matches_the_samples(self, db, user):
         activity = make_activity(db, user.id)
         make_samples(db, activity, [0, 1000, 2000], heart_rate=[150.0] * 3)
-        make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), graded_speed=None)
+        make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), normalized_graded_speed=None)
 
         assert service.settle_effort(activity.id, db) is True
 
@@ -128,7 +128,7 @@ class TestSettleEffort:
         assert service.settle_effort(activity.id, db) is True
 
         effort = crud.get_efforts([activity.id], db)[activity.id]
-        assert (effort.hr_min_bpm, effort.hr_seconds, effort.graded_speed) == (None, None, None)
+        assert (effort.hr_min_bpm, effort.hr_seconds, effort.normalized_graded_speed) == (None, None, None)
 
     def test_a_multisport_activity_has_no_effort_of_its_own(self, db, user):
         parent, _legs = make_multisport(db, user.id)
@@ -156,7 +156,7 @@ class TestActivityLoad:
         for metric, value in (("resting_hr", 50), ("max_hr", 190), ("threshold_hr", 170)):
             make_threshold(db, user.id, metric=metric, value=value)
         activity = make_activity(db, user.id, average_hr=100)
-        make_effort(db, activity, hr_min_bpm=170, hr_seconds=(3600.0,), graded_speed=None)
+        make_effort(db, activity, hr_min_bpm=170, hr_seconds=(3600.0,), normalized_graded_speed=None)
 
         result = service.activity_load(user.id, activity.id, db)
 
@@ -177,7 +177,7 @@ class TestActivityLoad:
                 effective_from=measured_on,
             )
         activity = _activity(db, user.id, _TYPE.RUN, _DAY)
-        make_effort(db, activity, hr_min_bpm=160, hr_seconds=(3600.0,), graded_speed=None)
+        make_effort(db, activity, hr_min_bpm=160, hr_seconds=(3600.0,), normalized_graded_speed=None)
 
         result = service.activity_load(user.id, activity.id, db)
 
@@ -188,7 +188,9 @@ class TestActivityLoad:
     def test_the_route_and_the_series_count_the_heart_rate_over_the_recorded_time(self, db, user):
         _heart_rates(db, user.id)
         activity = _activity(db, user.id, _TYPE.RUN, distance=0)
-        make_effort(db, activity, hr_min_bpm=170, hr_seconds=(2400.0,), recorded_seconds=3600.0, graded_speed=None)
+        make_effort(
+            db, activity, hr_min_bpm=170, hr_seconds=(2400.0,), recorded_seconds=3600.0, normalized_graded_speed=None
+        )
 
         result = service.activity_load(user.id, activity.id, db)
 
@@ -206,7 +208,9 @@ class TestActivityLoad:
             ),
         )
         for leg, held, recorded in zip(legs, (2400.0, 1500.0), (3600.0, 1800.0), strict=True):
-            make_effort(db, leg, hr_min_bpm=170, hr_seconds=(held,), recorded_seconds=recorded, graded_speed=None)
+            make_effort(
+                db, leg, hr_min_bpm=170, hr_seconds=(held,), recorded_seconds=recorded, normalized_graded_speed=None
+            )
 
         loads = [service.activity_load(user.id, leg.id, db).load for leg in legs]
 
@@ -225,7 +229,7 @@ class TestActivityLoad:
     def test_the_seconds_above_an_entered_max_and_its_margin_count_at_the_rate_of_the_rest(self, db, user):
         _heart_rates(db, user.id)
         activity = make_activity(db, user.id, distance=0)
-        make_effort(db, activity, hr_min_bpm=170, hr_seconds=(3000.0, *[0.0] * 28, 600.0), graded_speed=None)
+        make_effort(db, activity, hr_min_bpm=170, hr_seconds=(3000.0, *[0.0] * 28, 600.0), normalized_graded_speed=None)
 
         result = service.activity_load(user.id, activity.id, db)
 
@@ -252,7 +256,7 @@ class TestActivityLoad:
             effective_from=date(2016, 3, 10),
             activity_id=activity.id,
         )
-        make_effort(db, activity, hr_min_bpm=bpm, graded_speed=None)
+        make_effort(db, activity, hr_min_bpm=bpm, normalized_graded_speed=None)
 
         result = service.activity_load(user.id, activity.id, db)
 
@@ -265,7 +269,7 @@ class TestActivityLoad:
             make_threshold(db, athlete.id, metric=metric, value=value)
         activity = _activity(db, athlete.id, _TYPE.RUN, distance=0, average_hr=None if samples else 210)
         if samples:
-            make_effort(db, activity, hr_min_bpm=210, graded_speed=None)
+            make_effort(db, activity, hr_min_bpm=210, normalized_graded_speed=None)
 
         result = service.activity_load(athlete.id, activity.id, db)
 
@@ -277,7 +281,7 @@ class TestActivityLoad:
         settings = schema.TrainingLoadSettingsUpdate(heart_rate_first_sports=[thresholds_constants.TrainingSport.RUN])
         crud.update_settings(user.id, settings, db, if_match="*")
         activity = _activity(db, user.id, _TYPE.RUN, average_hr=150)
-        make_effort(db, activity, hr_min_bpm=198, hr_seconds=(1800.0, 1800.0), graded_speed=3.0)
+        make_effort(db, activity, hr_min_bpm=198, hr_seconds=(1800.0, 1800.0), normalized_graded_speed=3.0)
 
         result = service.activity_load(user.id, activity.id, db)
 
@@ -365,7 +369,7 @@ class TestBorrowedThresholdHeartRate:
     def test_the_route_and_the_series_measure_it_by_heart_rate(self, db, user, activity_type):
         _heart_rates(db, user.id, threshold_sport="run")
         activity = _activity(db, user.id, activity_type, distance=0)
-        make_effort(db, activity, hr_min_bpm=170, graded_speed=None)
+        make_effort(db, activity, hr_min_bpm=170, normalized_graded_speed=None)
 
         result = service.activity_load(user.id, activity.id, db)
 
@@ -578,7 +582,9 @@ class TestEstimatedLoad:
         _heart_rates(db, user.id)
         # The summary's average of 150 bpm is under the bound and would give a load of 63.
         activity = _activity(db, user.id, _TYPE.RUN, distance=0, average_hr=150)
-        make_effort(db, activity, hr_min_bpm=198, hr_seconds=hr_seconds, recorded_seconds=3600.0, graded_speed=None)
+        make_effort(
+            db, activity, hr_min_bpm=198, hr_seconds=hr_seconds, recorded_seconds=3600.0, normalized_graded_speed=None
+        )
 
         result = service.activity_load(user.id, activity.id, db)
 
@@ -609,7 +615,9 @@ class TestEstimatedLoad:
         # 56 % with 14 % above the bound.
         for n, hr_seconds in enumerate(((3600.0, 0.0), (2160.0, 1440.0), (2159.0, 1441.0), (2016.0, 504.0))):
             run = _activity(db, user.id, _TYPE.RUN, _DAY + timedelta(days=n), distance=0, average_hr=150)
-            make_effort(db, run, hr_min_bpm=198, hr_seconds=hr_seconds, recorded_seconds=3600.0, graded_speed=None)
+            make_effort(
+                db, run, hr_min_bpm=198, hr_seconds=hr_seconds, recorded_seconds=3600.0, normalized_graded_speed=None
+            )
             runs.append(run)
 
         alone = [service.activity_load(user.id, run.id, db).load for run in runs]
@@ -629,7 +637,7 @@ class TestEstimatedLoad:
         _heart_rates(db, user.id)
         for n, held in ((1, 170), (2, 170), (3, bpm)):
             run = _activity(db, user.id, _TYPE.RUN, _DAY - timedelta(days=n), distance=0)
-            make_effort(db, run, hr_min_bpm=held, graded_speed=None)
+            make_effort(db, run, hr_min_bpm=held, normalized_graded_speed=None)
         activity = _activity(db, user.id, _TYPE.RUN, distance=0)
 
         result = service.activity_load(user.id, activity.id, db)
@@ -753,7 +761,7 @@ class TestRpeEstimate:
             day = last - timedelta(days=n)
             if samples:
                 run = _activity(db, user_id, _TYPE.RUN, day, distance=0, workout_rpe=rpe)
-                make_effort(db, run, hr_min_bpm=170, hr_seconds=(seconds_at_threshold,), graded_speed=None)
+                make_effort(db, run, hr_min_bpm=170, hr_seconds=(seconds_at_threshold,), normalized_graded_speed=None)
             else:
                 average_hr = 170 if seconds_at_threshold == 3600.0 else 150
                 _activity(db, user_id, _TYPE.RUN, day, distance=0, workout_rpe=rpe, average_hr=average_hr)
@@ -805,7 +813,7 @@ class TestRpeEstimate:
         runs = []
         for n, (rpe, seconds_at_threshold) in enumerate(self._LINE):
             run = _activity(db, user.id, _TYPE.RUN, _DAY - timedelta(days=n + 1), distance=10000, workout_rpe=rpe)
-            make_effort(db, run, hr_min_bpm=170, hr_seconds=(seconds_at_threshold,), graded_speed=3.0)
+            make_effort(db, run, hr_min_bpm=170, hr_seconds=(seconds_at_threshold,), normalized_graded_speed=3.0)
             runs.append(run)
         activity = _activity(db, user.id, _TYPE.RUN, hours=1.5, distance=0, workout_rpe=80)
 
@@ -830,7 +838,9 @@ class TestRpeEstimate:
         self._rated(db, user.id, self._LINE[:-1])
         # The tenth rated run is measured by its pace, so only the calibration reads its heart rate.
         tenth = _activity(db, user.id, _TYPE.RUN, _DAY - timedelta(days=10), workout_rpe=80)
-        make_effort(db, tenth, hr_min_bpm=198, hr_seconds=hr_seconds, recorded_seconds=3600.0, graded_speed=3.0)
+        make_effort(
+            db, tenth, hr_min_bpm=198, hr_seconds=hr_seconds, recorded_seconds=3600.0, normalized_graded_speed=3.0
+        )
         activity = _activity(db, user.id, _TYPE.RUN, distance=0, workout_rpe=80)
 
         assert service.activity_load(user.id, tenth.id, db).method == "pace"

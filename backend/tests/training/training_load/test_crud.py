@@ -15,7 +15,9 @@ import modules.training.training_load.models as models
 from tests._factories.activities import make_activity, make_samples
 from tests._factories.training import make_effort
 
-_EFFORT = activity_streams_contracts.TrainingEffort(hr_min_bpm=120, hr_seconds=(10.0, 20.5), graded_speed=2.5)
+_EFFORT = activity_streams_contracts.TrainingEffort(
+    hr_min_bpm=120, hr_seconds=(10.0, 20.5), normalized_graded_speed=2.5, moving_seconds=28.0
+)
 
 
 def _stamp(db, activity) -> datetime:
@@ -30,13 +32,14 @@ class TestUpsertEffort:
 
         row = db.get(models.TrainingActivityEffort, activity.id)
         assert row is not None
-        assert (row.user_id, row.hr_min_bpm, row.hr_seconds, row.graded_speed, row.effort_version) == (
-            user.id,
-            120,
-            [10.0, 20.5],
-            2.5,
-            constants.EFFORT_VERSION,
-        )
+        assert (
+            row.user_id,
+            row.hr_min_bpm,
+            row.hr_seconds,
+            row.normalized_graded_speed,
+            row.moving_seconds,
+            row.effort_version,
+        ) == (user.id, 120, [10.0, 20.5], 2.5, 28.0, constants.EFFORT_VERSION)
 
     def test_stores_the_stamp_of_the_samples_it_was_computed_from(self, db, user):
         activity = make_activity(db, user.id)
@@ -52,7 +55,9 @@ class TestUpsertEffort:
     def test_replaces_the_effort_it_already_has(self, db, user):
         activity = make_activity(db, user.id)
         make_effort(db, activity)
-        speed_only = activity_streams_contracts.TrainingEffort(hr_min_bpm=None, hr_seconds=None, graded_speed=4.0)
+        speed_only = activity_streams_contracts.TrainingEffort(
+            hr_min_bpm=None, hr_seconds=None, normalized_graded_speed=4.0, moving_seconds=600.0
+        )
 
         crud.upsert_effort(activity.id, user.id, speed_only, db)
 
@@ -88,6 +93,16 @@ class TestUpsertEffort:
         assert row.recorded_seconds == 45.5
         assert crud.get_efforts([activity.id], db) == {activity.id: recorded}
 
+    @pytest.mark.parametrize(
+        ("speed", "seconds"), [pytest.param(3.0, None, id="speed alone"), pytest.param(None, 600.0, id="time alone")]
+    )
+    def test_a_speed_and_its_moving_time_are_stored_together_or_not_at_all(self, db, user, speed, seconds):
+        activity = make_activity(db, user.id)
+        half = dataclasses.replace(_EFFORT, normalized_graded_speed=speed, moving_seconds=seconds)
+
+        with pytest.raises(IntegrityError, match="ck_training_activity_efforts_speed_with_moving_seconds"):
+            crud.upsert_effort(activity.id, user.id, half, db)
+
     def test_a_recorded_time_without_a_histogram_is_refused(self, db, user):
         activity = make_activity(db, user.id)
         recorded_only = dataclasses.replace(_EFFORT, hr_min_bpm=None, hr_seconds=None, recorded_seconds=45.5)
@@ -98,7 +113,7 @@ class TestUpsertEffort:
     def test_stores_a_rejected_heart_rate(self, db, user):
         activity = make_activity(db, user.id)
         rejected = activity_streams_contracts.TrainingEffort(
-            hr_min_bpm=None, hr_seconds=None, graded_speed=3.0, hr_rejected=True
+            hr_min_bpm=None, hr_seconds=None, normalized_graded_speed=3.0, moving_seconds=600.0, hr_rejected=True
         )
 
         crud.upsert_effort(activity.id, user.id, rejected, db)

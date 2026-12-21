@@ -110,7 +110,7 @@ class TestRunningABatch:
         activity_ids = _stored_without_efforts(db)
         kept = make_activity(db, make_user(db).id)
         make_samples(db, kept, [0, 1000], heart_rate=[120.0, 120.0])
-        make_effort(db, kept, hr_min_bpm=90, hr_seconds=(1.0,), graded_speed=None)
+        make_effort(db, kept, hr_min_bpm=90, hr_seconds=(1.0,), normalized_graded_speed=None)
         db.commit()
 
         with caplog.at_level("INFO"):
@@ -124,7 +124,7 @@ class TestRunningABatch:
         activity_ids = _stored_without_efforts(db)
         stale = make_activity(db, make_user(db).id)
         make_samples(db, stale, [0, 1000], heart_rate=[120.0, 120.0])
-        make_effort(db, stale, hr_min_bpm=90, hr_seconds=(1.0,), graded_speed=None)
+        make_effort(db, stale, hr_min_bpm=90, hr_seconds=(1.0,), normalized_graded_speed=None)
         db.execute(
             sa.update(training_load_models.TrainingActivityEffort)
             .where(training_load_models.TrainingActivityEffort.activity_id == stale.id)

@@ -34,7 +34,7 @@ def test_the_sweep_fills_the_activities_without_an_effort(db, user):
 
 def test_the_sweep_recomputes_an_effort_of_an_older_version(db, user, monkeypatch):
     activity = _with_samples(db, user)
-    make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), graded_speed=None)
+    make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), normalized_graded_speed=None)
     monkeypatch.setattr(constants, "EFFORT_VERSION", constants.EFFORT_VERSION + 1)
 
     jobs.run_effort_sweep()
@@ -44,7 +44,7 @@ def test_the_sweep_recomputes_an_effort_of_an_older_version(db, user, monkeypatc
 
 def test_the_sweep_leaves_a_current_effort_alone(db, user):
     activity = _with_samples(db, user)
-    kept = make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), graded_speed=None)
+    kept = make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), normalized_graded_speed=None)
 
     jobs.run_effort_sweep()
 
@@ -53,7 +53,7 @@ def test_the_sweep_leaves_a_current_effort_alone(db, user):
 
 def test_the_sweep_settles_again_an_effort_computed_from_samples_replaced_since(db, user):
     activity = _with_samples(db, user)
-    make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), graded_speed=None)
+    make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), normalized_graded_speed=None)
     streams_integration.samples_ingestion_contributor().clear(activity.id, db)
     make_samples(db, activity, [0, 1000, 2000, 3000, 4000], heart_rate=[170.0] * 5)
     db.commit()
@@ -65,7 +65,7 @@ def test_the_sweep_settles_again_an_effort_computed_from_samples_replaced_since(
 
 def test_the_sweep_settles_an_effort_without_a_stamp(db, user):
     activity = _with_samples(db, user)
-    make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), graded_speed=None)
+    make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), normalized_graded_speed=None)
     row = db.get(models.TrainingActivityEffort, activity.id)
     row.samples_stored_at = None
     db.commit()

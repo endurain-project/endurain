@@ -8,7 +8,7 @@ import modules.training.training_thresholds.constants as training_thresholds_con
 #: Version of the algorithm that derives a training effort from an activity's samples. An effort below it is not
 #: current, so a settle recomputes it; the scheduled net only tops up a bounded number per pass, so raising it needs a
 #: data migration that walks the efforts again, as migration 25 does.
-EFFORT_VERSION: Final[int] = 4
+EFFORT_VERSION: Final[int] = 5
 
 #: Most activities one pass of the scheduled effort net attempts, failed ones included.
 SWEEP_MAX_SETTLES: Final[int] = 200

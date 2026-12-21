@@ -34,13 +34,14 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v0_23_effort_recorded_seconds_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["a2d7c4e9b516"]
+def test_the_head_is_the_v0_23_effort_normalized_graded_speed_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["c6f1b8e3a924"]
 
 
-def test_the_history_is_the_v0_22_baseline_and_the_twenty_four_v0_23_revisions() -> None:
+def test_the_history_is_the_v0_22_baseline_and_the_twenty_five_v0_23_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "c6f1b8e3a924",
         "a2d7c4e9b516",
         "f3c8a5d2e947",
         "e6b3d9f1a572",
@@ -177,12 +178,18 @@ def test_the_effort_recorded_seconds_revision_follows_the_effort_paced_heart_rat
     assert script.get_revision("a2d7c4e9b516").down_revision == "f3c8a5d2e947"
 
 
+def test_the_effort_normalized_graded_speed_revision_follows_the_effort_recorded_seconds_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("c6f1b8e3a924").down_revision == "a2d7c4e9b516"
+
+
 def test_every_revision_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {revision.revision: Path(revision.path).parent.name for revision in script.walk_revisions()}
     assert directories.pop(alembic_chain.V0_22_HEAD) == "v0_22_0"
     assert set(directories.values()) == {"v0_23_0"}
     assert [revision for revision, directory in directories.items() if directory == "v0_23_0"] == [
+        "c6f1b8e3a924",
         "a2d7c4e9b516",
         "f3c8a5d2e947",
         "e6b3d9f1a572",

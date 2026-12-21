@@ -1,8 +1,8 @@
 """Training-effort maths for activity streams.
 
 Pure computation over parsed samples: no session, no ORM, no other module. It reduces the samples of an activity to
-what a training load needs of them, whatever the athlete's thresholds are: the time held at each heart rate, the moving
-speed adjusted for the grade and, on foot, the adjusted meters covered at each heart rate.
+what a training load needs of them, whatever the athlete's thresholds are: the time held at each heart rate, the
+normalized moving speed adjusted for the grade and, on foot, the adjusted meters covered at each heart rate.
 """
 
 import datetime
@@ -23,6 +23,8 @@ _GRADE_MIN_SPAN_METERS = 10
 _GRADE_LIMIT = 0.45
 #: Coefficients of the metabolic cost of running per kilogram and meter, J/(kg*m), highest power first.
 _MINETTI_COEFFICIENTS = (155.4, -30.4, -43.3, 46.3, 19.5, 3.6)
+#: The rolling window, in seconds, of the normalized speed: the one of normalized power.
+_NORMALIZED_WINDOW_SECONDS = 30
 
 
 def _minetti_cost(grade: np.ndarray | float) -> np.ndarray | float:
@@ -149,35 +151,42 @@ def _graded_speeds(samples: activity_streams_contracts.ParsedSamples) -> np.ndar
     return _channel(samples.speed) * minetti_ratio(_grades(samples))
 
 
-def graded_speed(samples: activity_streams_contracts.ParsedSamples) -> float | None:
-    """Return an activity's moving speed adjusted for the grade, in m/s.
+def normalized_graded_speed(samples: activity_streams_contracts.ParsedSamples) -> tuple[float, float] | None:
+    """Return an activity's normalized grade-adjusted moving speed, in m/s, and the moving time it covers.
 
     Only samples at or above the moving speed minimum count, each for the time it holds, so a pause adds no more than
     the pause threshold. Each speed is multiplied by how much more a meter costs at the grade than on the flat
-    (Minetti et al. 2002), so a climb counts as the faster flat speed it costs the same as.
+    (Minetti et al. 2002), so a climb counts as the faster flat speed it costs the same as. The speed is then
+    normalized as power is: put on a clock of one value per second of moving time, averaged over a rolling
+    ``_NORMALIZED_WINDOW_SECONDS``, and those averages are raised to the 4th power, averaged and taken to the 4th root,
+    so the hard stretches of an uneven run count for more than an average would give them.
 
     Args:
         samples: The activity's samples.
 
     Returns:
-        The time-weighted grade-adjusted speed; ``None`` without a speed channel or without a moving sample.
+        The speed and the moving seconds; ``None`` without a speed channel or with less moving time than the window.
     """
     graded = _graded_speeds(samples)
     if samples.speed is None or graded is None:
         return None
-    speed = _channel(samples.speed)
-    kept = np.flatnonzero(speed >= activities_computation.MOVING_SPEED_MINIMUM)
+    kept = np.flatnonzero(_channel(samples.speed) >= activities_computation.MOVING_SPEED_MINIMUM)
     if not kept.size:
         return None
     offsets_ms = np.asarray(samples.offsets_ms)[kept]
     threshold = activities_computation.pause_threshold_seconds(
         [activities_computation.OFFSET_EPOCH + datetime.timedelta(milliseconds=int(offset)) for offset in offsets_ms]
     )
-    weights = activities_computation.held_seconds((offsets_ms / 1000).tolist(), threshold)
-    total = float(weights.sum())
-    if total == 0.0:
+    held = activities_computation.held_seconds((offsets_ms / 1000).tolist(), threshold)
+    moving_seconds = float(held.sum())
+    seconds = int(np.ceil(np.round(moving_seconds, 3)))
+    if seconds < _NORMALIZED_WINDOW_SECONDS:
         return None
-    return float((graded[kept] * weights).sum() / total)
+    starts = np.round(np.cumsum(held) - held, 3)
+    clock = graded[kept][np.searchsorted(starts, np.arange(seconds), side="right") - 1]
+    totals = np.concatenate(([0.0], np.cumsum(clock)))
+    rolling = (totals[_NORMALIZED_WINDOW_SECONDS:] - totals[:-_NORMALIZED_WINDOW_SECONDS]) / _NORMALIZED_WINDOW_SECONDS
+    return float(np.mean(rolling**4) ** 0.25), moving_seconds
 
 
 def paced_heart_rates(samples: activity_streams_contracts.ParsedSamples) -> tuple[list[float], list[float]] | None:
@@ -246,18 +255,21 @@ def effort_of(
 
     Returns:
         The effort; its fields are ``None`` for what the samples do not hold, all of them when they hold neither
-        enough usable heart rate nor a moving speed. A heart rate the cleaning refused leaves no histogram and marks
-        the effort ``hr_rejected``; one without any reading does not. The recorded time goes with the histogram. The
+        enough usable heart rate nor a moving speed over the normalized speed's window. A heart rate the cleaning
+        refused leaves no histogram and marks the effort ``hr_rejected``; one without any reading does not. The
+        recorded time goes with the histogram, and the moving time with the normalized speed. The
         meters and moving seconds at each heart rate are counted on foot only, where a speed adjusted for the grade
         tells the effort.
     """
     cleaned = _usable_heart_rate(samples, on_foot)
     histogram = None if cleaned is None else heart_rate_histogram(cleaned)
     paced = paced_heart_rates(cleaned) if on_foot and cleaned is not None else None
+    normalized = normalized_graded_speed(samples)
     return activity_streams_contracts.TrainingEffort(
         hr_min_bpm=None if histogram is None else histogram[0],
         hr_seconds=None if histogram is None else tuple(histogram[1]),
-        graded_speed=graded_speed(samples),
+        normalized_graded_speed=None if normalized is None else normalized[0],
+        moving_seconds=None if normalized is None else normalized[1],
         hr_graded_meters=None if paced is None else tuple(paced[0]),
         hr_moving_seconds=None if paced is None else tuple(paced[1]),
         recorded_seconds=(

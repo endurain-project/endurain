@@ -81,46 +81,80 @@ class TestHeartRateHistogram:
         assert histogram == (150, [3.0 + 15.0])
 
 
-class TestGradedSpeed:
-    def test_flat_speed_is_the_plain_moving_speed(self):
-        assert effort.graded_speed(_run(60, 3.0, 0.0)) == pytest.approx(3.0)
+def _normalized(speeds: list[float]) -> float:
+    """Return the normalized speed of one-second speeds: the 30-second rolling mean's 4th-power mean, 4th root."""
+    rolling = [sum(speeds[i - 29 : i + 1]) / 30 for i in range(29, len(speeds))]
+    return (sum(value**4 for value in rolling) / len(rolling)) ** 0.25
+
+
+class TestNormalizedGradedSpeed:
+    def test_a_steady_flat_run_is_its_plain_moving_speed_over_its_moving_time(self):
+        assert effort.normalized_graded_speed(_run(60, 3.0, 0.0)) == (pytest.approx(3.0), pytest.approx(59.0))
 
     def test_without_elevation_the_grade_is_zero(self):
-        assert effort.graded_speed(_run(60, 3.0, None)) == pytest.approx(3.0)
+        assert effort.normalized_graded_speed(_run(60, 3.0, None)) == (pytest.approx(3.0), pytest.approx(59.0))
 
     def test_a_constant_ten_percent_climb_scales_the_speed_by_the_climbing_cost(self):
-        assert effort.graded_speed(_run(120, 3.0, 0.1)) == pytest.approx(3.0 * 1.6578, rel=1e-3)
+        speed, _ = effort.normalized_graded_speed(_run(120, 3.0, 0.1))
+
+        assert speed == pytest.approx(3.0 * 1.6578, rel=1e-3)
 
     def test_a_constant_descent_counts_for_less(self):
-        assert effort.graded_speed(_run(120, 3.0, -0.1)) == pytest.approx(3.0 * 0.5977, rel=1e-3)
+        speed, _ = effort.normalized_graded_speed(_run(120, 3.0, -0.1))
 
-    def test_samples_below_the_moving_speed_are_ignored(self):
-        speeds = [4.0] * 30 + [0.1] * 30
-        samples = _samples(list(range(60)), speed=speeds)
+        assert speed == pytest.approx(3.0 * 0.5977, rel=1e-3)
 
-        assert effort.graded_speed(samples) == pytest.approx(4.0)
+    def test_repeats_count_for_more_than_their_average_speed(self):
+        speeds = ([5.0] * 60 + [2.0] * 60) * 5
+        samples = _samples(list(range(600)), speed=speeds)
 
-    def test_there_is_none_when_nothing_moves(self):
-        assert effort.graded_speed(_samples([0, 1, 2], speed=[0.0, 0.2, None])) is None
+        speed, seconds = effort.normalized_graded_speed(samples)
 
-    def test_there_is_none_without_a_speed_channel(self):
-        assert effort.graded_speed(_samples([0, 1, 2], heart_rate=[100, 100, 100])) is None
+        # The last sample holds no time, so the last one-second speed is not counted.
+        assert speed == pytest.approx(_normalized(speeds[:-1]))
+        assert speed > 3.5
+        assert seconds == pytest.approx(599.0)
+
+    def test_stopped_samples_count_neither_their_speed_nor_their_time(self):
+        speeds = [4.0] * 120 + [0.1] * 60
+        samples = _samples(list(range(180)), speed=speeds)
+
+        assert effort.normalized_graded_speed(samples) == (pytest.approx(4.0), pytest.approx(119.0))
 
     def test_a_pause_adds_no_more_than_the_threshold(self):
-        seconds = [*range(10), 1000, 1001]
-        samples = _samples(seconds, speed=[2.0] * 10 + [6.0, 6.0])
+        seconds = [*range(60), *range(1000, 1060)]
+        samples = _samples(seconds, speed=[2.0] * 60 + [6.0] * 60)
 
-        # The 991 s gap after the ninth sample holds 15 s of 2 m/s, the 2 m/s samples before it 1 s each, and the
-        # sample after the pause holds 1 s.
-        expected = (2.0 * (9 + 15) + 6.0 * 1) / (9 + 15 + 1)
-        assert effort.graded_speed(samples) == pytest.approx(expected)
+        speed, held = effort.normalized_graded_speed(samples)
+
+        # The 941 s gap after the 60th sample holds 15 s of 2 m/s, and the last sample holds nothing.
+        assert held == pytest.approx(59 + 15 + 59)
+        assert speed == pytest.approx(_normalized([2.0] * 74 + [6.0] * 59))
+
+    def test_a_sample_every_five_seconds_counts_for_the_five_seconds_it_holds(self):
+        speeds = [4.0] * 300 + [2.0] * 300
+        every_second = effort.normalized_graded_speed(_samples(list(range(600)), speed=speeds))
+        every_five = effort.normalized_graded_speed(_samples(list(range(0, 600, 5)), speed=speeds[::5]))
+
+        assert every_five[0] == pytest.approx(_normalized([4.0] * 300 + [2.0] * 295))
+        assert every_five[0] == pytest.approx(every_second[0], rel=1e-2)
+        assert every_five[1] == pytest.approx(595.0)
+
+    def test_there_is_none_with_less_moving_time_than_the_rolling_window(self):
+        assert effort.normalized_graded_speed(_run(30, 3.0, 0.0)) is None
+
+    def test_there_is_none_when_nothing_moves(self):
+        assert effort.normalized_graded_speed(_samples([0, 1, 2], speed=[0.0, 0.2, None])) is None
+
+    def test_there_is_none_without_a_speed_channel(self):
+        assert effort.normalized_graded_speed(_samples([0, 1, 2], heart_rate=[100, 100, 100])) is None
 
     def test_samples_without_a_distance_are_flat(self):
         seconds = list(range(60))
         distance: list[float | None] = [None] * 60
         samples = _samples(seconds, speed=[3.0] * 60, distance=distance, elevation=[float(s) for s in seconds])
 
-        assert effort.graded_speed(samples) == pytest.approx(3.0)
+        assert effort.normalized_graded_speed(samples) == (pytest.approx(3.0), pytest.approx(59.0))
 
 
 class TestEffortOf:
@@ -134,14 +168,14 @@ class TestEffortOf:
         assert result is not None
         assert result.hr_min_bpm == 150
         assert result.hr_seconds == (59.0,)
-        assert result.graded_speed == pytest.approx(3.0)
+        assert (result.normalized_graded_speed, result.moving_seconds) == (pytest.approx(3.0), pytest.approx(59.0))
         assert not result.hr_rejected
 
     def test_heart_rate_alone_has_no_speed(self):
         result = effort.effort_of(_samples([0, 1, 2], heart_rate=[100, 100, 100]), on_foot=True)
 
         assert result is not None
-        assert result.graded_speed is None
+        assert (result.normalized_graded_speed, result.moving_seconds) == (None, None)
         assert result.hr_seconds == (2.0,)
 
     def test_speed_alone_has_no_histogram(self):
@@ -153,7 +187,7 @@ class TestEffortOf:
     def test_the_effort_is_empty_when_the_samples_hold_neither(self):
         result = effort.effort_of(_samples([0, 1, 2], power=[100, 100, 100]), on_foot=True)
 
-        assert (result.hr_min_bpm, result.hr_seconds, result.graded_speed) == (None, None, None)
+        assert (result.hr_min_bpm, result.hr_seconds, result.normalized_graded_speed) == (None, None, None)
 
     def test_a_faulty_reading_is_left_out_of_the_histogram(self):
         heart_rate = [150.0] * 100
@@ -204,7 +238,7 @@ class TestEffortOf:
         result = effort.effort_of(samples, on_foot=True)
 
         assert (result.hr_min_bpm, result.hr_seconds, result.hr_rejected) == (None, None, True)
-        assert result.graded_speed == pytest.approx(3.0)
+        assert result.normalized_graded_speed == pytest.approx(3.0)
 
     def test_a_single_reading_is_rejected(self):
         samples = _samples(list(range(100)), heart_rate=[150.0] + [None] * 99, speed=[3.0] * 100)
@@ -220,7 +254,7 @@ class TestEffortOf:
         result = effort.effort_of(samples, on_foot=True)
 
         assert (result.hr_min_bpm, result.hr_seconds, result.hr_rejected) == (None, None, False)
-        assert result.graded_speed == pytest.approx(3.0)
+        assert result.normalized_graded_speed == pytest.approx(3.0)
 
     def test_the_recorded_time_is_the_one_of_the_histogram_when_every_sample_has_a_heart_rate(self):
         result = effort.effort_of(_samples(list(range(100)), heart_rate=[150.0] * 100), on_foot=True)

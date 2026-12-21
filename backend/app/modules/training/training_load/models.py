@@ -21,7 +21,9 @@ class TrainingActivityEffort(Base):
         user_id: Foreign key to the users table.
         hr_min_bpm: The lowest bpm of ``hr_seconds``; ``None`` without heart-rate time.
         hr_seconds: The seconds held at each whole bpm from ``hr_min_bpm`` up; ``None`` without heart-rate time.
-        graded_speed: The grade-adjusted moving speed in m/s; ``None`` without moving speed samples.
+        normalized_graded_speed: The normalized grade-adjusted moving speed in m/s; ``None`` with less moving time than
+            its rolling window, and in a row of a version that did not compute it.
+        moving_seconds: The moving time ``normalized_graded_speed`` covers; ``None`` together with it.
         hr_graded_meters: The grade-adjusted meters covered at each bpm of ``hr_seconds``; ``None`` off foot or when no
             moving time has a heart rate.
         hr_moving_seconds: The seconds ``hr_graded_meters`` were covered in, the samples below the moving speed minimum
@@ -51,6 +53,10 @@ class TrainingActivityEffort(Base):
             "hr_graded_meters IS NULL OR hr_seconds IS NOT NULL",
             name="ck_training_activity_efforts_hr_paced_with_histogram",
         ),
+        CheckConstraint(
+            "(normalized_graded_speed IS NULL) = (moving_seconds IS NULL)",
+            name="ck_training_activity_efforts_speed_with_moving_seconds",
+        ),
         # One way only: a row of a version that did not keep the recorded time has a histogram without it.
         CheckConstraint(
             "recorded_seconds IS NULL OR hr_seconds IS NOT NULL",
@@ -78,10 +84,15 @@ class TrainingActivityEffort(Base):
         nullable=True,
         comment=("Seconds held at each whole bpm from hr_min_bpm up; NULL when the activity has no heart-rate time"),
     )
-    graded_speed: Mapped[float | None] = mapped_column(
+    normalized_graded_speed: Mapped[float | None] = mapped_column(
         Double,
         nullable=True,
-        comment="Grade-adjusted moving speed in m/s; NULL when the activity has no moving speed samples",
+        comment="Normalized grade-adjusted moving speed in m/s; NULL with less moving time than its rolling window",
+    )
+    moving_seconds: Mapped[float | None] = mapped_column(
+        Double,
+        nullable=True,
+        comment="Moving seconds the normalized grade-adjusted speed covers, pauses capped; NULL with it",
     )
     hr_graded_meters: Mapped[list[float] | None] = mapped_column(
         ARRAY(REAL),

@@ -74,7 +74,7 @@ def _effort(
     return activity_streams_contracts.TrainingEffort(
         hr_min_bpm=rates.start,
         hr_seconds=moving,
-        graded_speed=3.0,
+        normalized_graded_speed=3.0,
         hr_graded_meters=tuple(speeds.get(bpm, 0.0) * times.get(bpm, 0.0) for bpm in rates),
         hr_moving_seconds=moving,
     )
@@ -542,7 +542,9 @@ class TestWithoutEnoughDataThePaceIsTheBest45Minutes:
 
     def test_a_run_without_an_effort_or_without_paced_heart_rates(self):
         refs = [_ref(1, _JAN_1), _ref(2, date(2026, 1, 2))]
-        unpaced = activity_streams_contracts.TrainingEffort(hr_min_bpm=160, hr_seconds=(7200.0,), graded_speed=4.0)
+        unpaced = activity_streams_contracts.TrainingEffort(
+            hr_min_bpm=160, hr_seconds=(7200.0,), normalized_graded_speed=4.0
+        )
 
         assert _paces(refs, {2: unpaced}, {1: 4.0, 2: 5.0}) == [(250, _JAN_1, 1), (200, date(2026, 1, 2), 2)]
 

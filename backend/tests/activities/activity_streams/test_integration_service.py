@@ -226,13 +226,14 @@ class TestHeatmapTrackIsStoredWithTheSamples:
 
 class TestTrainingEffort:
     def test_it_reads_the_effort_of_the_activitys_samples(self, db, activity):
-        make_samples(db, activity, [0, 1000, 2000], heart_rate=[150.0, 150.0, 150.0], speed=[3.0, 3.0, 3.0])
+        offsets = [second * 1000 for second in range(61)]
+        make_samples(db, activity, offsets, heart_rate=[150.0] * 61, speed=[3.0] * 61)
 
         effort = streams_integration.training_effort_of(activity, db)
 
         assert effort is not None
-        assert (effort.hr_min_bpm, effort.hr_seconds) == (150, (2.0,))
-        assert effort.graded_speed == pytest.approx(3.0)
+        assert (effort.hr_min_bpm, effort.hr_seconds) == (150, (60.0,))
+        assert (effort.normalized_graded_speed, effort.moving_seconds) == (pytest.approx(3.0), pytest.approx(60.0))
 
     @pytest.mark.parametrize(("activity_type", "counted"), [(_TYPE.RUN, True), (_TYPE.RIDE, False)])
     def test_the_moving_seconds_at_each_heart_rate_count_on_foot_only(self, db, activity_type, counted):
@@ -264,7 +265,7 @@ class TestTrainingEffort:
         effort = streams_integration.training_effort_of(activity, db)
 
         assert effort is not None
-        assert (effort.hr_min_bpm, effort.hr_seconds, effort.graded_speed) == (None, None, None)
+        assert (effort.hr_min_bpm, effort.hr_seconds, effort.normalized_graded_speed) == (None, None, None)
 
 
 class TestActivitiesWithSamples:
