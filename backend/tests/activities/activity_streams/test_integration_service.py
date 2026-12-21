@@ -366,6 +366,16 @@ class TestTrainingEffort:
         assert (effort.hr_min_bpm, effort.hr_seconds) == (150, (2.0,))
         assert effort.graded_speed == pytest.approx(3.0)
 
+    @pytest.mark.parametrize(("activity_type", "counted"), [(_TYPE.RUN, True), (_TYPE.RIDE, False)])
+    def test_the_moving_seconds_at_each_heart_rate_count_on_foot_only(self, db, activity_type, counted):
+        activity = make_activity(db, make_user(db).id, activity_type=activity_type.stored)
+        make_samples(db, activity, [0, 1000, 2000], heart_rate=[150.0, 150.0, 150.0], speed=[3.0, 3.0, 3.0])
+
+        effort = streams_integration.training_effort_of(activity, db)
+
+        assert effort is not None
+        assert (effort.hr_moving_seconds is not None) is counted
+
     @pytest.mark.parametrize(("activity_type", "highest"), [(_TYPE.RUN, 145), (_TYPE.RIDE, 185)])
     def test_a_high_start_at_an_unchanged_speed_is_left_out_on_foot_only(self, db, activity_type, highest):
         activity = make_activity(db, make_user(db).id, activity_type=activity_type.stored)

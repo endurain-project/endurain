@@ -22,6 +22,10 @@ class TrainingActivityEffort(Base):
         hr_min_bpm: The lowest bpm of ``hr_seconds``; ``None`` without heart-rate time.
         hr_seconds: The seconds held at each whole bpm from ``hr_min_bpm`` up; ``None`` without heart-rate time.
         graded_speed: The grade-adjusted moving speed in m/s; ``None`` without moving speed samples.
+        hr_graded_meters: The grade-adjusted meters covered at each bpm of ``hr_seconds``; ``None`` off foot or when no
+            moving time has a heart rate.
+        hr_moving_seconds: The seconds ``hr_graded_meters`` were covered in, the samples below the moving speed minimum
+            or without a speed left out; ``None`` together with it.
         hr_rejected: Whether the samples' heart-rate readings were refused as too little usable time.
         effort_version: The ``EFFORT_VERSION`` that computed the row.
         samples_stored_at: When the samples the row was computed from were stored; ``None`` when they had no stored row.
@@ -36,6 +40,14 @@ class TrainingActivityEffort(Base):
         CheckConstraint(
             "NOT hr_rejected OR hr_seconds IS NULL",
             name="ck_training_activity_efforts_hr_rejected_without_histogram",
+        ),
+        CheckConstraint(
+            "(hr_graded_meters IS NULL) = (hr_moving_seconds IS NULL)",
+            name="ck_training_activity_efforts_hr_paced_together",
+        ),
+        CheckConstraint(
+            "hr_graded_meters IS NULL OR hr_seconds IS NOT NULL",
+            name="ck_training_activity_efforts_hr_paced_with_histogram",
         ),
     )
 
@@ -63,6 +75,16 @@ class TrainingActivityEffort(Base):
         Double,
         nullable=True,
         comment="Grade-adjusted moving speed in m/s; NULL when the activity has no moving speed samples",
+    )
+    hr_graded_meters: Mapped[list[float] | None] = mapped_column(
+        ARRAY(REAL),
+        nullable=True,
+        comment="Grade-adjusted meters at each bpm of hr_seconds; NULL off foot or without moving heart-rate time",
+    )
+    hr_moving_seconds: Mapped[list[float] | None] = mapped_column(
+        ARRAY(REAL),
+        nullable=True,
+        comment="Seconds of hr_graded_meters; samples below the moving speed or without one left out; NULL with it",
     )
     hr_rejected: Mapped[bool] = mapped_column(
         nullable=False,

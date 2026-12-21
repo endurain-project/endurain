@@ -5,6 +5,7 @@ import uuid
 
 import jasil.jobs.registry as jobs_registry
 import jasil.runtime as platform_runtime
+import jasil.settings as jasil_settings
 import pytest
 import sqlalchemy as sa
 from jasil.events import new_event
@@ -15,6 +16,7 @@ import core.job_queues as core_job_queues
 import core.local_pool as core_local_pool
 import migrations.events as migrations_events
 import migrations.models as migrations_models
+import migrations.threshold_detection as detection_job
 import migrations.training_efforts as efforts_job
 import migrations.walk as migrations_walk
 import module_registry
@@ -233,6 +235,68 @@ class TestRequestingTheWalk:
             efforts_job.request_training_efforts,
             None,
         )
+
+
+def _set_detection_pending(db: Session) -> None:
+    """Set the threshold detection pending and the other walks it waits for executed."""
+    waited_for = dict.fromkeys((15, 16, 22, 26), True)
+    for migration_id, executed in {**waited_for, detection_job.MIGRATION_ID: False}.items():
+        db.get(migrations_models.Migration, migration_id).executed = executed
+    db.commit()
+
+
+def _detection_requests(db: Session) -> list[str]:
+    return list(
+        db.scalars(
+            sa.text("SELECT event_id FROM jasil_event_outbox WHERE event_type = :t ORDER BY created_at"),
+            {"t": migrations_events.THRESHOLD_DETECTION_REQUESTED},
+        )
+    )
+
+
+@pytest.fixture
+def durable_jobs(monkeypatch) -> None:
+    """Run the test on the durable profile: the request is staged in the outbox for a worker."""
+    monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", True)
+    settings = jasil_settings.get_settings()
+    jasil_settings.configure(dataclasses.replace(settings, jobs=dataclasses.replace(settings.jobs, enabled=True)))
+    detection_job.register_durable_handlers(jobs_registry.registry)
+
+
+class TestRequestingTheThresholdDetection:
+    def test_with_durable_jobs_the_end_of_the_walk_requests_it(self, db, storage, isolation, state, durable_jobs):
+        _stored_without_efforts(db)
+        _set_detection_pending(db)
+        detection_job.request_threshold_detection()
+        assert _detection_requests(db) == [], "the detection waits while the efforts are pending"
+
+        assert efforts_job.run_batch(storage, isolation, state, None) is False
+
+        assert len(_detection_requests(db)) == 1
+
+    def test_a_pass_that_leaves_activities_does_not_request_it(self, db, storage, isolation, state, durable_jobs):
+        _stored_without_efforts(db)
+        _set_detection_pending(db)
+
+        assert efforts_job.run_batch(storage, isolation, state, 0) is True
+
+        assert _detection_requests(db) == []
+
+    def test_without_durable_jobs_the_end_of_the_walk_hands_a_pass_to_the_detection_pool(
+        self, db, storage, isolation, state, monkeypatch
+    ):
+        monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", False)
+        submitted: list[object] = []
+        monkeypatch.setattr(
+            detection_job.WALK.pool, "submit", lambda _run, walk, *_args, **_kwargs: submitted.append(walk)
+        )
+        _stored_without_efforts(db)
+        _set_detection_pending(db)
+
+        assert efforts_job.run_batch(storage, isolation, state, None) is False
+
+        assert submitted == [detection_job.WALK]
+        assert _detection_requests(db) == []
 
 
 def _event():

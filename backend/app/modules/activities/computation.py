@@ -275,10 +275,10 @@ def held_seconds(times: Sequence[float], max_gap: float) -> np.ndarray:
     return per_instant[group] / np.bincount(group)[group]
 
 
-def held_values(
+def held_samples(
     offsets_ms: Sequence[int], values: Sequence[float | None], *, zero_counts: bool
-) -> tuple[np.ndarray, np.ndarray]:
-    """Return the values of one channel's samples that hold time, with the seconds each holds.
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return which samples of one channel hold time, with their values and the seconds each holds.
 
     Each sample holds its value until the next sample, capped at the pause threshold of the channel's own samples,
     so a smart recording that stores a value for ten seconds counts ten seconds, and a pause adds no more than the
@@ -292,19 +292,47 @@ def held_values(
         zero_counts: Whether a value of 0 is a measurement (power: coasting) and not a dropout (heart rate, speed).
 
     Returns:
-        The values and the seconds each holds, in recording order; both empty when no sample holds a kept value.
+        The index of each such sample in ``offsets_ms``, its value and the seconds it holds, in recording order; all
+        empty when no sample holds a kept value.
     """
-    measured = [(offset, value) for offset, value in zip(offsets_ms, values, strict=True) if value is not None]
+    measured = [
+        (index, offset, value)
+        for index, (offset, value) in enumerate(zip(offsets_ms, values, strict=True))
+        if value is not None
+    ]
     # The channel's own sampling sets the threshold, not the samples of the other channels in between.
-    threshold = pause_threshold_seconds([OFFSET_EPOCH + timedelta(milliseconds=offset) for offset, _ in measured])
+    threshold = pause_threshold_seconds([OFFSET_EPOCH + timedelta(milliseconds=offset) for _, offset, _ in measured])
     # Held over every sample of the channel, dropouts included, so a dropout keeps its own time and is then left out.
-    held_all = held_seconds([offset / 1000 for offset, _ in measured], threshold)
+    held_all = held_seconds([offset / 1000 for _, offset, _ in measured], threshold)
     kept = [
-        (value, seconds)
-        for (_, value), seconds in zip(measured, held_all, strict=True)
+        (index, value, seconds)
+        for (index, _, value), seconds in zip(measured, held_all, strict=True)
         if value > 0 or (zero_counts and value == 0)
     ]
-    return np.array([value for value, _ in kept], dtype=float), np.array([seconds for _, seconds in kept], dtype=float)
+    return (
+        np.array([index for index, _, _ in kept], dtype=int),
+        np.array([value for _, value, _ in kept], dtype=float),
+        np.array([seconds for _, _, seconds in kept], dtype=float),
+    )
+
+
+def held_values(
+    offsets_ms: Sequence[int], values: Sequence[float | None], *, zero_counts: bool
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the values of one channel's samples that hold time, with the seconds each holds.
+
+    The time is held as :func:`held_samples` says.
+
+    Args:
+        offsets_ms: Each sample's time, in milliseconds from the activity start.
+        values: Each sample's value in the channel's unit, ``None`` where it has none; aligned with ``offsets_ms``.
+        zero_counts: Whether a value of 0 is a measurement (power: coasting) and not a dropout (heart rate, speed).
+
+    Returns:
+        The values and the seconds each holds, in recording order; both empty when no sample holds a kept value.
+    """
+    _, kept_values, seconds = held_samples(offsets_ms, values, zero_counts=zero_counts)
+    return kept_values, seconds
 
 
 def time_weighted_mean(times: Sequence[float], values: Sequence[float | None], max_gap: float) -> float | None:

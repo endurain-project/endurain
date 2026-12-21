@@ -18,6 +18,19 @@ import modules.training.training_load.schema as training_load_schema
 _Model = training_load_models.TrainingActivityEffort
 
 
+def _to_effort(row: training_load_models.TrainingActivityEffort) -> activity_streams_contracts.TrainingEffort:
+    """Return the effort a row stores."""
+    return activity_streams_contracts.TrainingEffort(
+        hr_min_bpm=row.hr_min_bpm,
+        hr_seconds=None if row.hr_seconds is None else tuple(row.hr_seconds),
+        graded_speed=row.graded_speed,
+        hr_graded_meters=None if row.hr_graded_meters is None else tuple(row.hr_graded_meters),
+        hr_moving_seconds=None if row.hr_moving_seconds is None else tuple(row.hr_moving_seconds),
+        hr_rejected=row.hr_rejected,
+        samples_stored_at=row.samples_stored_at,
+    )
+
+
 def get_efforts(
     activity_ids: Collection[uuid.UUID], db: Session
 ) -> dict[uuid.UUID, activity_streams_contracts.TrainingEffort]:
@@ -33,16 +46,28 @@ def get_efforts(
     if not activity_ids:
         return {}
     rows = db.execute(select(_Model).where(_Model.activity_id.in_(activity_ids))).scalars().all()
-    return {
-        row.activity_id: activity_streams_contracts.TrainingEffort(
-            hr_min_bpm=row.hr_min_bpm,
-            hr_seconds=None if row.hr_seconds is None else tuple(row.hr_seconds),
-            graded_speed=row.graded_speed,
-            hr_rejected=row.hr_rejected,
-            samples_stored_at=row.samples_stored_at,
-        )
-        for row in rows
-    }
+    return {row.activity_id: _to_effort(row) for row in rows}
+
+
+def get_current_efforts(
+    activity_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, activity_streams_contracts.TrainingEffort]:
+    """Return the stored efforts of several activities that the current ``EFFORT_VERSION`` or later computed.
+
+    Args:
+        activity_ids: The activities to read.
+        db: Database session.
+
+    Returns:
+        The effort of each activity that has one; an activity without a row, or with one of an older version, is
+        absent.
+    """
+    if not activity_ids:
+        return {}
+    stmt = select(_Model).where(
+        _Model.activity_id.in_(activity_ids), _Model.effort_version >= training_load_constants.EFFORT_VERSION
+    )
+    return {row.activity_id: _to_effort(row) for row in db.execute(stmt).scalars()}
 
 
 def upsert_effort(
@@ -66,6 +91,8 @@ def upsert_effort(
         "hr_min_bpm": effort.hr_min_bpm,
         "hr_seconds": None if effort.hr_seconds is None else list(effort.hr_seconds),
         "graded_speed": effort.graded_speed,
+        "hr_graded_meters": None if effort.hr_graded_meters is None else list(effort.hr_graded_meters),
+        "hr_moving_seconds": None if effort.hr_moving_seconds is None else list(effort.hr_moving_seconds),
         "hr_rejected": effort.hr_rejected,
         "effort_version": training_load_constants.EFFORT_VERSION,
         "samples_stored_at": effort.samples_stored_at,

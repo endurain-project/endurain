@@ -865,3 +865,33 @@ class TestHeldValues:
 
         assert values.tolist() == [200.0, 150.0]
         assert seconds.tolist() == [1.0, 0.0]
+
+
+class TestHeldSamples:
+    def test_the_samples_that_hold_time_are_known_by_their_place(self):
+        places, heart_rates, seconds = activities_computation.held_samples(
+            [0, 1000, 2000, 3000, 4000], [100, 0, None, 110, 110], zero_counts=False
+        )
+
+        assert places.tolist() == [0, 3, 4]
+        assert heart_rates.tolist() == [100.0, 110.0, 110.0]
+        assert seconds.tolist() == [1.0, 1.0, 0.0]
+
+    @pytest.mark.parametrize(
+        ("zero_counts", "expected_places", "expected_seconds"),
+        [
+            (False, [0, 1, 5, 6, 7], [0.5, 0.5, 1.0, 15.0, 0.0]),
+            (True, [0, 1, 2, 5, 6, 7], [0.5, 0.5, 2.0, 1.0, 15.0, 0.0]),
+        ],
+    )
+    def test_they_hold_the_same_seconds_as_the_values_read_alone(self, zero_counts, expected_places, expected_seconds):
+        # Two samples on one instant, a 0, a sample of another channel, a value below 0, then a pause.
+        offsets_ms = [0, 0, 1000, 2000, 3000, 4000, 5000, 500_000]
+        series = [100, 110, 0, None, -1, 120, 130, 140]
+
+        places, values, seconds = activities_computation.held_samples(offsets_ms, series, zero_counts=zero_counts)
+        values_alone, seconds_alone = activities_computation.held_values(offsets_ms, series, zero_counts=zero_counts)
+
+        assert places.tolist() == expected_places
+        assert seconds.tolist() == seconds_alone.tolist() == expected_seconds
+        assert values.tolist() == values_alone.tolist() == [series[place] for place in expected_places]

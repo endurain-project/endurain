@@ -1,5 +1,6 @@
 """Training-effort maths."""
 
+import dataclasses
 import math
 
 import pytest
@@ -181,7 +182,8 @@ class TestEffortOf:
         assert seconds is not None
         assert {"141 to 149 bpm": sum(seconds[:9]), "above": sum(seconds[9:])} == expected
 
-    def test_a_heart_rate_that_follows_the_cadence_keeps_all_its_seconds(self):
+    @pytest.mark.parametrize("field", ["hr_seconds", "hr_moving_seconds"])
+    def test_a_heart_rate_that_follows_the_cadence_keeps_all_its_seconds(self, field):
         # 800 s between 135 and 145 bpm, then 400 s one beat above the cadence, between 163 and 179.
         cadence = _wave(1200, 170, 8, 120)
         heart_rate = _wave(800, 140, 5, 200) + [steps + 1 for steps in cadence[800:]]
@@ -190,8 +192,7 @@ class TestEffortOf:
         result = effort.effort_of(samples, on_foot=True)
 
         assert (result.hr_min_bpm, result.hr_rejected) == (135, False)
-        seconds = result.hr_seconds
-        assert seconds is not None
+        seconds = getattr(result, field)
         assert {"135 to 145 bpm": sum(seconds[:11]), "above": sum(seconds[11:])} == {
             "135 to 145 bpm": 800.0,
             "above": 399.0,
@@ -220,3 +221,120 @@ class TestEffortOf:
 
         assert (result.hr_min_bpm, result.hr_seconds, result.hr_rejected) == (None, None, False)
         assert result.graded_speed == pytest.approx(3.0)
+
+
+class TestEffortOfPacedHeartRate:
+    """The grade-adjusted meters covered at each heart rate, and the seconds they were covered in."""
+
+    def test_a_constant_speed_at_a_constant_heart_rate(self):
+        result = effort.effort_of(_samples(list(range(60)), speed=[3.0] * 60, heart_rate=[150.0] * 60), on_foot=True)
+
+        assert result.hr_graded_meters == pytest.approx((177.0,))
+        assert result.hr_moving_seconds == (59.0,)
+
+    def test_each_heart_rate_has_its_own_meters_and_seconds(self):
+        samples = _samples(list(range(200)), speed=[2.5] * 100 + [3.5] * 100, heart_rate=[140.0] * 100 + [150.0] * 100)
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        assert result.hr_min_bpm == 140
+        assert result.hr_graded_meters == pytest.approx((250.0, *[0.0] * 9, 346.5))
+        assert result.hr_moving_seconds == (100.0, *[0.0] * 9, 99.0)
+
+    def test_a_climb_counts_for_more_meters_than_it_covers(self):
+        samples = dataclasses.replace(_run(120, 3.0, 0.1), heart_rate=[150.0] * 120)
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        # 357 m covered, each costing 1.6578 times a flat one.
+        assert result.hr_graded_meters == pytest.approx((591.83,), rel=1e-3)
+        assert result.hr_moving_seconds == (119.0,)
+
+    def test_a_heart_rate_dropout_has_neither_meters_nor_seconds(self):
+        # Longer than the gaps the cleaning fills, and run faster than the rest.
+        samples = _samples(
+            list(range(200)),
+            speed=[3.0] * 60 + [5.0] * 40 + [3.0] * 100,
+            heart_rate=[150.0] * 60 + [0.0] * 40 + [150.0] * 100,
+        )
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        assert result.hr_seconds == (159.0,)
+        assert result.hr_graded_meters == pytest.approx((477.0,))
+        assert result.hr_moving_seconds == (159.0,)
+
+    def test_a_steep_descent_walked_slowly_is_moving(self):
+        # 0.8 m/s is above the moving speed minimum; adjusted for the 20 % descent it is 0.4 m/s, below it.
+        samples = dataclasses.replace(_run(120, 0.8, -0.2), heart_rate=[110.0] * 120)
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        assert result.hr_graded_meters == pytest.approx((47.6,), rel=1e-3)
+        assert result.hr_moving_seconds == (119.0,)
+
+    def test_a_sample_every_five_seconds_counts_for_the_five_seconds_it_holds(self):
+        samples = _samples(
+            [5 * i for i in range(20)], speed=[2.0] * 10 + [3.0] * 10, heart_rate=[140.0] * 10 + [141.0] * 10
+        )
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        assert (result.hr_min_bpm, result.hr_seconds) == (140, (50.0, 45.0))
+        assert result.hr_graded_meters == pytest.approx((100.0, 135.0))
+        assert result.hr_moving_seconds == (50.0, 45.0)
+
+    def test_a_faulty_reading_has_no_place_of_its_own(self):
+        heart_rate = [150.0] * 100
+        heart_rate[50:55] = [220.0] * 5
+        samples = _samples(list(range(100)), speed=[3.0] * 100, heart_rate=heart_rate)
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        assert (result.hr_min_bpm, result.hr_seconds) == (150, (99.0,))
+        assert result.hr_graded_meters == pytest.approx((297.0,))
+        assert result.hr_moving_seconds == (99.0,)
+
+    def test_time_stopped_or_without_a_speed_counts_in_the_histogram_only(self):
+        # At 140 bpm: 15 s of slow drift below the moving speed, 15 s without a speed, then 10 s at 2 m/s.
+        samples = _samples(
+            list(range(200)),
+            speed=[3.0] * 100 + [0.1] * 15 + [None] * 15 + [2.0] * 10 + [3.0] * 60,
+            heart_rate=[150.0] * 100 + [140.0] * 40 + [150.0] * 60,
+        )
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        assert result.hr_seconds == (40.0, *[0.0] * 9, 159.0)
+        assert result.hr_graded_meters == pytest.approx((20.0, *[0.0] * 9, 477.0))
+        assert result.hr_moving_seconds == (10.0, *[0.0] * 9, 159.0)
+
+    def test_a_heart_rate_never_held_moving_still_has_its_place(self):
+        samples = _samples(
+            list(range(100)), speed=[0.0] * 40 + [3.0] * 60, heart_rate=[140.0] * 40 + [142.0] * 40 + [141.0] * 20
+        )
+
+        result = effort.effort_of(samples, on_foot=True)
+
+        assert (result.hr_min_bpm, result.hr_seconds) == (140, (40.0, 19.0, 40.0))
+        assert result.hr_graded_meters == pytest.approx((0.0, 57.0, 120.0))
+        assert result.hr_moving_seconds == (0.0, 19.0, 40.0)
+
+    @pytest.mark.parametrize("speed", [None, [None] * 60, [0.0] * 60])
+    def test_there_are_none_without_a_moving_speed(self, speed):
+        result = effort.effort_of(_samples(list(range(60)), speed=speed, heart_rate=[150.0] * 60), on_foot=True)
+
+        assert result.hr_seconds == (59.0,)
+        assert (result.hr_graded_meters, result.hr_moving_seconds) == (None, None)
+
+    @pytest.mark.parametrize("heart_rate", [None, [None] * 100, [150.0] * 30 + [None] * 70])
+    def test_there_are_none_without_a_usable_heart_rate(self, heart_rate):
+        result = effort.effort_of(_samples(list(range(100)), speed=[3.0] * 100, heart_rate=heart_rate), on_foot=True)
+
+        assert (result.hr_seconds, result.hr_graded_meters, result.hr_moving_seconds) == (None, None, None)
+
+    def test_there_are_none_off_foot(self):
+        result = effort.effort_of(_samples(list(range(60)), speed=[8.0] * 60, heart_rate=[150.0] * 60), on_foot=False)
+
+        assert result.hr_seconds == (59.0,)
+        assert (result.hr_graded_meters, result.hr_moving_seconds) == (None, None)
