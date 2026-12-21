@@ -256,6 +256,9 @@ def link_garminconnect(
         Raises:
             GarminConnectAuthenticationError: When Garmin Connect refuses the login or returns no token.
         """
+        # The library's constructor exposes no timeout, so every call this client makes is bounded by the
+        # library's own default (15s in its transport) rather than a setting here — unlike Strava's explicit
+        # _TimeoutSession. A library upgrade that changed the default would silently change the bound.
         garmin = garminconnect.Garmin(email=email, password=password, is_cn=is_cn, prompt_mfa=prompt_mfa)
         garmin.login()
         if not garmin.client.di_token:

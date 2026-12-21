@@ -142,7 +142,11 @@ at-least-once but never guaranteed — a bus consumer can drop a message, and so
 write paths publish no event at all. So each durable subscriber declares a
 `jasil.jobs.reconciliation.DurableSubscriberNet`: either the scheduled backfill
 that re-derives what the create path missed, or the reason none is needed.
-`tests/architecture/test_reconciliation_nets.py` holds every module to it.
+`tests/architecture/test_reconciliation_nets.py` holds every module to it. A module
+whose subscribers are bus-only — no durable counterpart to fall back on — states in
+that test's `_BUS_ONLY_EXEMPTIONS` register why each subscription needs no net; the
+test fails on an undeclared subscription and on an entry no subscription uses any
+more.
 
 The `DurableSubscriberNet` type lives in the platform (`jasil`), not in a module,
 so every module can declare nets without importing another bounded context for a
@@ -831,7 +835,10 @@ code it describes changes.
 
 - **Storage lifecycle.** The daily thumbnail sweep lists the whole thumbnail area twice, to delete orphaned
   blobs and then to clear references to missing blobs: its keys are flat `{id}.webp`, so no prefix narrows the
-  walk.
+  walk. The same whole-area listing runs once per pass in the daily media sweep (`activity_media`, flat
+  `{activity_id}_{suffix}` keys), the daily user-photo sweep (`users`, flat `{user_id}.webp`) and the daily
+  identity-provider icon sweep (bounded by the provider count). Each pass deletes in batches of 500, but the
+  listing itself is O(the whole area).
 - **Broad exception handling.** The 86 `except Exception` and `BaseException` handlers outside the migrations
   sit in `core` and `main.py` (25), `activities` (17, mostly ingestion), `auth` (17, mostly the identity
   providers), `users` (12, mostly the profile import), the provider services of `strava` (10), `garmin` (2)
@@ -849,6 +856,18 @@ code it describes changes.
 
 These constraints remain visible until a coordinated design change resolves them:
 
+- **State-store read-then-write races.** `core/attempt_state.py`'s `SyncStateStore.close_pending` reads a
+  sync's state and then closes it, and `AttemptStateStore.restore` checks for a recorded state before taking
+  the claim, each across two storage calls. The platform `StateProvider` port offers no compare-and-set, so
+  the races cannot be closed in this repository: `close_pending` can report a close it did not perform (the
+  persisted state stays correct, since the write re-validates ownership), and `restore`'s narrow window can
+  overwrite a finished attempt's state, resurrecting a superseded job. Closing them needs a conditional-set
+  primitive in the jasil `StateProvider` port. The same shape exists in `gears/gear/deletion_state_store.py`'s
+  `close_pending`.
+- **Garmin Connect call timeouts are the library's default.** The `garminconnect` constructor exposes no
+  timeout parameter, so every call the wrapped client makes is bounded by the library's own default (15s in
+  its transport) rather than a setting here, unlike Strava's explicit `_TimeoutSession`. A library upgrade
+  that changed the default would silently change the bound.
 - **A crash between a create's commit and its stored answer can repeat the create.** `core/idempotency.py` stores
   the answer of a create sent with an `Idempotency-Key` in the platform `StateProvider` after the route has
   committed. If the process stops between the two, the key holds a claim and no answer; a retry after the claim
