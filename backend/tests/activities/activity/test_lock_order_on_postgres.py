@@ -191,3 +191,22 @@ class TestAWriterLocksLegsInIdOrder:
         )
 
         assert holding == set()
+
+    def test_filling_the_heart_rate_source_locks_the_legs_in_id_order(self, committed_sessions, arrange, owner):
+        parent, legs = _arranged_until(
+            arrange,
+            lambda db: make_multisport(db, owner.id, start=_START),
+            lambda made: min(made[1], key=lambda leg: leg.id) != made[1][0],
+        )
+        lowest = min(legs, key=lambda leg: leg.id)
+
+        holding = _held_by_the_writer(
+            committed_sessions,
+            lowest.id,
+            lambda db: activity_crud.fill_heart_rate_source(
+                parent.id, uuid.uuid4(), activity_constants.HeartRateSource.WRIST, db
+            ),
+            [leg.id for leg in legs if leg.id != lowest.id],
+        )
+
+        assert holding == set()

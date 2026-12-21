@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "d7a2f9c4b813"
+_HEAD_REVISION = "e6b3d9f1a572"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -37,7 +37,8 @@ _LEGACY_DEFAULT_GEAR_COLUMNS = (
 #: Strava id, the heatmap track backfill and the track overview backfill executed, with no samples to walk, the
 #: thumbnail recolouring executed, with no thumbnail to draw again, the login photo conversion executed, with no
 #: login photo set, the activity peaks backfill and the threshold detection executed, with no samples to read, the
-#: file compression executed, with no activity, and the training efforts backfill executed, with no samples to read.
+#: file compression executed, with no activity, the training efforts backfill executed, with no samples to read, and the
+#: heart-rate source backfill executed, with no retained file to read.
 _HEAD_DATA_MIGRATIONS = {
     15: True,
     16: True,
@@ -50,6 +51,7 @@ _HEAD_DATA_MIGRATIONS = {
     23: True,
     24: True,
     25: True,
+    26: True,
 }
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
@@ -245,8 +247,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_training_load_settings_user_id"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
-    # retention setting for them, no workout step name, no ingestion job claim token or deferral count and no list of
-    # Garmin gear ids.
+    # retention setting for them, no workout step name, no ingestion job claim token or deferral count, no list of
+    # Garmin gear ids and no heart-rate source.
     assert added == {
         ("add_column", "activities", "parent_activity_id"),
         ("add_column", "activities", "analysis_version"),
@@ -263,6 +265,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "server_settings", "activity_file_retention"),
         ("add_column", "server_settings", "activity_file_retention_days"),
         ("add_column", "activities", "garminconnect_gear_ids"),
+        ("add_column", "activities", "heart_rate_source"),
     }
     # The baseline still holds the import record that v0.22 drops, and the gear columns and the max heart rate that
     # v0.23 drops.

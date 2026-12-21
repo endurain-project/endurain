@@ -63,6 +63,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "migrations.track_overviews",
     "migrations.thumbnail_colors",
     "migrations.training_efforts",
+    "migrations.activity_heart_rate_sources",
 }
 
 

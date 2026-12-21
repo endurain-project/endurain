@@ -9,6 +9,7 @@ import fitdecode
 import pytest
 
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_file_import.fit_decoder as fit_decoder
 import modules.activities.activity_file_import.recording as recording
 import modules.activities.computation as activities_computation
@@ -16,6 +17,7 @@ from tests.activities.activity_file_import import fit_files, synthetic_files
 
 _FIXTURES = Path(__file__).parent / "fixtures"
 
+_ENUM = 0x00
 _UINT8 = 0x02
 _UINT32 = 0x86
 _RECORD = 20
@@ -388,6 +390,105 @@ class TestManufacturerAndProduct:
 
         assert result.manufacturer is None
         assert result.product is None
+
+
+_DEVICE_INFO = 23
+_HEART_RATE_SOURCE = activity_constants.HeartRateSource
+
+#: A ``device_info`` message's raw (source_type, device_type), None being the invalid value.
+_ANT_HEART_RATE = (1, 120)
+_ANT_POWER = (1, 11)
+_BLE_HEART_RATE = (3, 1)
+_BLE_UNREADABLE = (3, None)
+_BLE_UNKNOWN = (3, 99)
+_WATCH_OPTICAL = (5, 10)
+_WATCH_GPS = (5, 0)
+
+
+def _device_infos(*batches: list[tuple[int | None, int | None]]) -> list[bytes]:
+    """Encode batches of ``device_info`` messages, each batch on its own timestamp, a second after the last."""
+    return [
+        fit_files.raw_message(
+            _DEVICE_INFO,
+            [
+                (253, _UINT32, _fit_second(_T0) + second),
+                (0, _UINT8, index),
+                (1, _UINT8, device_type),
+                (25, _ENUM, source_type),
+            ],
+        )
+        for second, batch in enumerate(batches)
+        for index, (source_type, device_type) in enumerate(batch)
+    ]
+
+
+class TestHeartRateSource:
+    """The heart-rate sensors a file's ``device_info`` batches name."""
+
+    @staticmethod
+    def _source(tmp_path, *messages):
+        return _decode(tmp_path, fit_files.fit_file(*messages, _session_message())).heart_rate_source
+
+    @pytest.mark.parametrize(
+        ("batches", "expected"),
+        [
+            pytest.param([[_ANT_HEART_RATE]] * 2, _HEART_RATE_SOURCE.EXTERNAL, id="external alone"),
+            pytest.param([[_BLE_HEART_RATE]] * 2, _HEART_RATE_SOURCE.EXTERNAL, id="bluetooth"),
+            pytest.param([[_WATCH_OPTICAL]] * 2, _HEART_RATE_SOURCE.WRIST, id="wrist alone"),
+            pytest.param(
+                [[_ANT_HEART_RATE, _WATCH_OPTICAL]] * 2, _HEART_RATE_SOURCE.EXTERNAL, id="both, external first"
+            ),
+            pytest.param([[_WATCH_OPTICAL, _ANT_HEART_RATE]] * 2, _HEART_RATE_SOURCE.EXTERNAL, id="both, wrist first"),
+            pytest.param(
+                [[_ANT_HEART_RATE, _WATCH_OPTICAL], [_WATCH_OPTICAL]],
+                _HEART_RATE_SOURCE.MIXED,
+                id="external then wrist",
+            ),
+            pytest.param(
+                [[_WATCH_OPTICAL], [_WATCH_OPTICAL, _ANT_HEART_RATE]],
+                _HEART_RATE_SOURCE.MIXED,
+                id="wrist then external",
+            ),
+            pytest.param(
+                [[_ANT_HEART_RATE], [_WATCH_GPS, _ANT_POWER], [_ANT_HEART_RATE]],
+                _HEART_RATE_SOURCE.EXTERNAL,
+                id="a batch without a heart-rate sensor between external ones",
+            ),
+            pytest.param(
+                [[_WATCH_OPTICAL], [_WATCH_GPS, _ANT_POWER], [_WATCH_OPTICAL]],
+                _HEART_RATE_SOURCE.WRIST,
+                id="a batch without a heart-rate sensor between wrist ones",
+            ),
+            pytest.param([[_BLE_UNREADABLE]], None, id="bluetooth of an unreadable type"),
+            pytest.param([[_BLE_UNKNOWN]], None, id="bluetooth of a type the profile does not name"),
+            pytest.param(
+                [[_BLE_UNREADABLE, _WATCH_OPTICAL]], _HEART_RATE_SOURCE.WRIST, id="an unreadable type beside the wrist"
+            ),
+            pytest.param([[(None, 120)]], None, id="a type without its source"),
+            pytest.param([[_WATCH_GPS, _ANT_POWER]], None, id="no heart-rate sensor"),
+            pytest.param([], None, id="no device_info"),
+        ],
+    )
+    def test_the_batches_give_the_source(self, tmp_path, batches, expected):
+        assert self._source(tmp_path, *_device_infos(*batches)) is expected
+
+    def test_a_message_without_a_timestamp_belongs_to_the_batch_before_it(self, tmp_path):
+        untimed = fit_files.raw_message(_DEVICE_INFO, [(1, _UINT8, 10), (25, _ENUM, 5)])
+
+        assert self._source(tmp_path, *_device_infos([_ANT_HEART_RATE]), untimed) is _HEART_RATE_SOURCE.EXTERNAL
+
+    def test_messages_without_any_timestamp_still_name_the_sensor(self, tmp_path):
+        untimed = fit_files.raw_message(_DEVICE_INFO, [(1, _UINT8, 10), (25, _ENUM, 5)])
+
+        assert self._source(tmp_path, untimed) is _HEART_RATE_SOURCE.WRIST
+
+    def test_types_written_as_arrays_name_nothing(self, tmp_path):
+        arrays = fit_files.raw_message(_DEVICE_INFO, [(1, _UINT8, (120, 120)), (25, _ENUM, (1, 1))])
+
+        assert self._source(tmp_path, arrays) is None
+
+    def test_a_message_without_any_known_field_names_nothing(self, tmp_path):
+        assert self._source(tmp_path, fit_files.raw_message(_DEVICE_INFO, [(0, _UINT8, 0)])) is None
 
 
 class TestSportResolution:

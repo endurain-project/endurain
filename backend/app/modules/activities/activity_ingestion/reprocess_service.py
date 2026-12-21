@@ -54,6 +54,9 @@ import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
 
+#: The only retained format whose parser reads the sensors a file names.
+_SENSOR_FILE_EXTENSION = ".fit"
+
 
 def _apply_reprocess(item: activity_ingestion_recompute_service.Work, db: Session) -> bool:
     """Write the derived values a fresh analysis of an activity's file computed, while it still has that file.
@@ -210,6 +213,62 @@ def _parse(
         return activity_ingestion_pipeline_service.parse_file(
             target.user_id, extension, path, isolation, None, target.timezone, target.units
         )
+
+
+def fill_heart_rate_source(
+    activity_id: uuid.UUID,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> bool:
+    """Read the heart-rate source an activity's retained file names and store it where the file serves an activity.
+
+    The source is the whole file's, so the sessions of the file are not matched to the stored activities: the activity
+    takes it with its legs that have no file of their own, in one transaction, each only while it has an average heart
+    rate and no source. No session is open while the file is read and parsed, and nothing is written when the activity
+    references another file by then.
+
+    Args:
+        activity_id: The activity that references the file.
+        storage: The blob-storage provider the file is retained in.
+        isolation: The isolation provider the file is parsed on.
+
+    Returns:
+        ``True`` when an activity took the source; ``False`` when the activity is gone or references no file, its file
+        is of a format that names no sensor or names none, or nothing was left to write.
+
+    Raises:
+        OriginalFileMissingError: When the file's bytes are gone from storage.
+        ServiceUnavailableError: When the parse could not run, which says nothing of the file.
+        DomainError: When the file cannot be parsed.
+    """
+    target = _read_target(activity_id)
+    if target is None or target.file is None or target.file.extension.lower() != _SENSOR_FILE_EXTENSION:
+        return False
+    stored_file = activity_file_storage_integration.read_file(activity_id, target.file, storage)
+    if stored_file is None:
+        raise core_exceptions.OriginalFileMissingError("The retained file of the activity is gone from storage")
+    parsed_file = _parse(target, *stored_file, isolation)
+    if parsed_file is None:
+        return False
+    recordings = parsed_file.activities if parsed_file.parent is None else [parsed_file.parent, *parsed_file.activities]
+    source = next(
+        (
+            recording.activity.heart_rate_source
+            for recording in recordings
+            if recording.activity.heart_rate_source is not None
+        ),
+        None,
+    )
+    if source is None:
+        return False
+    with core_database.SessionLocal() as db:
+        filled = activity_integration.fill_heart_rate_source(activity_id, target.file.file_id, source, db)
+        db.commit()
+    logger.debug(
+        "Read the heart-rate source of an activity from its file",
+        extra=core_logger.context(activity_id=activity_id, count=filled),
+    )
+    return filled > 0
 
 
 def _match(

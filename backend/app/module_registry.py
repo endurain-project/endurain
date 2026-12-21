@@ -20,6 +20,7 @@ import core.logger as core_logger
 import core.mail as core_mail
 import core.scheduler as core_scheduler
 import migrations.activity_file_compression as migrations_activity_file_compression
+import migrations.activity_heart_rate_sources as migrations_activity_heart_rate_sources
 import migrations.activity_heatmap_tracks as migrations_activity_heatmap_tracks
 import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_peaks as migrations_activity_peaks
@@ -722,6 +723,20 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         shutdown=migrations_training_efforts.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_activity_heart_rate_sources",
+        register_durable=migrations_activity_heart_rate_sources.register_durable_handlers,
+        nets=migrations_activity_heart_rate_sources.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_heart_rate_sources.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_heart_rate_sources",
+                "Requesting the heart-rate sources of the activities stored before them",
+                migrations_activity_heart_rate_sources.request_activity_heart_rate_sources,
+            ),
+        ),
+        shutdown=migrations_activity_heart_rate_sources.shutdown_pool,
     ),
     RuntimeModule(name="migrations_upgrade", recurring_jobs=migrations_upgrade_service.recurring_jobs),
     RuntimeModule(
