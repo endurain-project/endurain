@@ -58,6 +58,7 @@
     "enteredSince": "Din {date}",
     "measuredOn": "La {date}",
     "detectedSince": "Detectată la {date}",
+    "agedToday": "Folosită azi: {value}. Odată cu vârsta, Endurain reduce puțin pulsul detectat.",
     "maxHrHint": "Adaugă data nașterii în profil pentru a obține o estimare.",
     "restingHrHint": "Înregistrările de somn cu puls în repaus în 3 din ultimele 14 nopți oferă o valoare măsurată.",
     "recorded": "Valori înregistrate",

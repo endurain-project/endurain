@@ -41,25 +41,31 @@ Critical swim speed (CSS) has no fallback: it stays manual only. A value you ent
 
 ### Detected from your activities
 
-Endurain reads your activities and records the best value they show for these thresholds. You do not have to do anything.
+Endurain reads your activities and records the values they show for these thresholds. You do not have to do anything. Each value starts on the day of its activity.
 
 | Threshold | Sports | Detected as |
 | --------- | ------ | ----------- |
-| Maximum heart rate | All sports | The best mean heart rate over 5 seconds, from every activity except a multisport transition, once it is above the 220 minus age estimate on that day (when your birthdate is set) |
-| Threshold heart rate | Running and cycling | The higher of the best 60-minute mean heart rate and 95 % of the best 20-minute one |
+| Maximum heart rate | All sports | The best mean heart rate over 5 seconds, from every activity except a multisport transition. Before the first value for all sports, entered or detected, takes effect, it must be above the 220 minus age estimate on that day (when your birthdate is set) |
+| Threshold heart rate | Running and cycling | The higher of the best 60-minute mean heart rate and 95 % of the best 20-minute one, from every running or cycling activity except those of type trail run |
 | FTP | Cycling and running | The higher of the best 60-minute normalized power and 95 % of the best 20-minute mean power |
 | Threshold pace | Running | The best 45-minute mean pace |
 
-- **A value only goes up by itself.** An activity records a value only when it beats the value in use on its day. For threshold pace that means a faster pace. Each increase starts on the day of the activity. If several activities on one day improve the value, the best one is kept.
+- **FTP and threshold pace only get better by themselves.** An activity records one only when it beats the value in use on its day: a higher power, or a faster pace. If several activities on one day do, the best one is kept.
+- **A heart rate needs a second activity.** A maximum or threshold heart rate counts only when another activity, on an earlier day, gave one within 3 bpm of it, for a threshold heart rate in the same sport. The other activity must come from a source that ranks at least as high: an external heart-rate sensor ranks above everything else, which is a wrist sensor, a mix of the two or an unknown source. A first activity alone therefore records no heart rate. Of each day, only the highest heart rate from an external sensor and the highest from any other source count, both to be recorded and to confirm a later one; for a threshold heart rate, that is the highest of the day in each sport.
+- **A detected heart rate comes down with age.** The value in use is lowered a little for the time since it was measured: 0.7 bpm a year for a heart rate of 190 bpm, and in proportion for others. Your zones and the load of each activity use it lowered to the day of the activity. A value you enter does not come down.
+- **A heart rate replaces another from its day on.** Between sources of the same rank, a new one replaces the one in use when it is above what that one has come down to, so a detected heart rate can be lower than the one before it. A value from an external heart-rate sensor replaces one from another source even when it is lower, down to 90 % of what that one has come down to. Another source never replaces a value from an external sensor. On a day with both, the one from the external sensor is tried first.
+- **The type you give an activity decides.** An activity of type trail run gives no threshold heart rate, whatever ground it was on, but it gives a maximum heart rate like any other. When you change the type of an activity, the detected values follow shortly after.
 - **Pauses and dropouts are left out.** A window never runs across a pause, and a heart rate of 0 counts as a lost reading, not as a value. A value outside the accepted range (see the bounds in [Training thresholds](../integrate/training.md#what-a-threshold-is)) is ignored.
-- **Your own value resets the baseline.** A value you enter is in use from its date, higher or lower than the detected one, and later activities raise it again only when they beat it. Enter a lower value after a break, and your progression from there is detected. A value for a sport is the baseline of that sport; a value for all sports is the baseline of a sport that has no value of its own. On the day you enter a value, yours counts and that day's activities do not. Recording or moving a value you enter deletes the detected values on or after its date, and detection runs again in the background when you record, change or delete one of your values.
+- **Your own value resets the baseline.** A value you enter is in use from its date, higher or lower than the detected one, and the next value detected in its place must beat it. Every heart rate detected after that must be above it too, whatever sensor it comes from, until you enter another. Enter a lower value after a break, and your progression from there is detected. A value for a sport is the baseline of that sport; a value for all sports is the baseline of a sport only when that sport has no value of its own, entered or detected. While a value you entered for all sports is in force, the values detected for one sport are recorded but not used (see [What you can record](#what-you-can-record)). On the day you enter a value, yours counts and that day's activities do not. Recording or moving a value you enter deletes the detected values on or after its date, and detection runs again in the background when you record, change or delete one of your values.
 - **You cannot edit or delete a detected value.** Record your own value instead, with the date from which it should apply.
-- **The history shows what set each increase.** Each detected value in the history on the Training page links to the activity that set it.
+- **The history shows what was measured.** Each detected value in the history on the Training page is the one measured on its day, and links to the activity that set it. Under the latest detected heart rate, while it is still the one in use, the page also shows the value in use today when it rounds to another number.
 
 #### Limits
 
-- A false high stays. If a sensor gave a wrong reading, for example an optical sensor that locked on your cadence, the detected value stays high and later activities cannot lower it. Record your own value from that date to correct it.
-- Detection runs in the background. It starts shortly after an activity is imported or you change your birthdate, and a daily pass catches what that missed, so a new value can take a little while to appear.
+- A false high can stay. One wrong reading is enough for FTP and threshold pace: the detected value stays, and later activities cannot lower it. For a heart rate, a single wrong reading does not count, but two close to each other on different days confirm each other. A wrong reading can also hide a lower heart rate from another activity of the same day, when both come from an external sensor or neither does. Neither detection nor the load leaves out a heart rate that followed your cadence. Record your own value from that date to correct it.
+- Another source never replaces a heart rate that came from an external heart-rate sensor. If you stop wearing the sensor, you keep that value, which comes down with age, until you enter your own.
+- The 3 bpm, the 90 % and the 0.7 bpm a year are values chosen for Endurain, not measured on you.
+- Detection runs in the background. It starts shortly after an activity is imported or changes type, or you change your birthdate, and a daily pass catches what that missed, so a new value can take a little while to appear.
 - After you upgrade to v0.23, Endurain analyses your existing activities in the background, so detected values for your past activities appear gradually.
 
 Your thresholds and zones are part of your [data export](export-import.md). For the API, see [Training thresholds and zones](../integrate/training.md).
@@ -68,7 +74,7 @@ Your thresholds and zones are part of your [data export](export-import.md). For 
 
 Zones split an effort into bands, from the easiest (zone 1) to the hardest. Endurain has three kinds: **heart rate**, **power** and **pace**. Each activity shows the time you spent in each zone; see [Activities](activities.md#zones). Zones have their own page, **Training → Zones** in the menu, with one card per kind. Each card shows the zones in force today for the sport you pick, in your units and with the zone colours. A **Default** badge marks zones you have not set yourself. When the method's threshold is unknown, the card names the threshold it needs in place of the zones.
 
-You choose a **method** and the **edges** between the zones. The edges are whole percentages of a threshold from [above](#what-you-can-record), so the zones follow your thresholds: each activity uses the thresholds in force on its own day and for its own sport. Recording a new FTP changes the power zones of the activities from its start date on, and leaves older ones as they were.
+You choose a **method** and the **edges** between the zones. The edges are whole percentages of a threshold from [above](#what-you-can-record), so the zones follow your thresholds: each activity uses the thresholds in force on its own day and for its own sport, a [detected](#detected-from-your-activities) heart rate lowered to that day. Recording a new FTP changes the power zones of the activities from its start date on, and leaves older ones as they were.
 
 | Kind | Method | Edges are a percentage of | Sports |
 | ---- | ------ | ------------------------- | ------ |
@@ -193,7 +199,7 @@ Endurain needs these thresholds for each method. A method is tried in this order
 
 Most of these need not be entered. Resting heart rate can be measured from your sleep and maximum heart rate estimated from your age (see [When you enter nothing](#when-you-enter-nothing)), and maximum heart rate, threshold heart rate, FTP and threshold pace are detected from your activities (see [Detected from your activities](#detected-from-your-activities)). CSS is the only one you always enter yourself.
 
-Thresholds are dated, so the load of each activity uses the values in force on its day. A load estimated from perceived exertion or from the usual load comes from the activities of the 180 days before, so from the thresholds in force on their days. The load curve is calculated when you open it, not stored: when you record, change or delete a threshold, or one is detected, the loads, fitness, fatigue and form change at once. Back-dating a threshold changes the loads of the activities from that date on.
+Thresholds are dated, so the load of each activity uses the values in force on its day, a detected heart rate lowered to that day. A load estimated from perceived exertion or from the usual load comes from the activities of the 180 days before, so from the thresholds in force on their days. The load curve is calculated when you open it, not stored: when you record, change or delete a threshold, or one is detected, the loads, fitness, fatigue and form change at once. Back-dating a threshold changes the loads of the activities from that date on.
 
 ## Activities stored before v0.23
 

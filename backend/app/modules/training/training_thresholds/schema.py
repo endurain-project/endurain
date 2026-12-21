@@ -145,13 +145,19 @@ class EffectiveThresholdRead(BaseModel):
     """A threshold value in force, and where it came from.
 
     Attributes:
-        value: The value, in the metric's unit.
+        value: The value, in the metric's unit; a detected max or threshold heart rate is aged to the date asked for.
         source: Whether it was entered, detected, measured or estimated.
         as_of: When it was entered or detected to take effect, the latest night it was measured from, or the date
             it was estimated for.
     """
 
-    value: StrictFloat = Field(..., description=_VALUE_DESCRIPTION + "; a measured value can have a fraction")
+    value: StrictFloat = Field(
+        ...,
+        description=(
+            _VALUE_DESCRIPTION + "; a detected max_hr or threshold_hr is lowered for the time since the day it took "
+            "effect, so it can have a fraction, as a measured value can"
+        ),
+    )
     source: training_thresholds_constants.ThresholdSource = Field(
         ...,
         description=(

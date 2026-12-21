@@ -58,6 +58,7 @@
     "enteredSince": "Od {date}",
     "measuredOn": "Dne {date}",
     "detectedSince": "Zaznano dne {date}",
+    "agedToday": "Danes v uporabi: {value}. Endurain zaznani srčni utrip s starostjo nekoliko zniža.",
     "maxHrHint": "V profil dodaj datum rojstva, da dobiš oceno.",
     "restingHrHint": "Zapisi spanja s srčnim utripom v mirovanju v 3 od zadnjih 14 noči dajo izmerjeno vrednost.",
     "recorded": "Zabeležene vrednosti",

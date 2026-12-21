@@ -115,7 +115,7 @@ class TestDetected:
         found = _timeline(_detected()).resolve(_METRIC.THRESHOLD_HR, "run", date(2025, 7, 1))
 
         assert found == contracts.ResolvedThreshold(
-            value=170.0, source=constants.ThresholdSource.DETECTED, as_of=date(2025, 3, 1)
+            value=pytest.approx(169.79, abs=0.01), source=constants.ThresholdSource.DETECTED, as_of=date(2025, 3, 1)
         )
 
     def test_an_entered_all_sports_row_in_force_wins_over_an_older_detected_row_for_the_sport(self):
@@ -128,7 +128,7 @@ class TestDetected:
     def test_the_detected_row_for_the_sport_still_applies_before_the_entered_all_sports_row(self):
         timeline = _timeline(_detected(170), _row(165, date(2025, 6, 1), metric="threshold_hr"))
 
-        assert _value_on(timeline, date(2025, 4, 1), "run", "threshold_hr") == 170
+        assert _value_on(timeline, date(2025, 4, 1), "run", "threshold_hr") == pytest.approx(169.95, abs=0.01)
 
     def test_an_entered_row_for_the_sport_still_wins_over_an_entered_all_sports_row_in_force(self):
         timeline = _timeline(
@@ -141,14 +141,15 @@ class TestDetected:
     def test_an_entered_all_sports_row_of_another_metric_does_not_hide_a_detected_row(self):
         timeline = _timeline(_detected(170), _row(190, date(2025, 6, 1)))
 
-        assert _value_on(timeline, date(2025, 7, 1), "run", "threshold_hr") == 170
+        assert _value_on(timeline, date(2025, 7, 1), "run", "threshold_hr") == pytest.approx(169.79, abs=0.01)
 
     def test_a_detected_all_sports_row_is_not_hidden_by_an_entered_all_sports_row_dated_before_it(self):
         timeline = _timeline(_row(185, date(2025, 1, 1)), _detected(190, sport=None, metric="max_hr"))
 
         found = timeline.resolve(_METRIC.MAX_HR, "run", date(2025, 7, 1))
 
-        assert found is not None and (found.value, found.source) == (190.0, constants.ThresholdSource.DETECTED)
+        assert found is not None
+        assert (found.value, found.source) == (pytest.approx(189.77, abs=0.01), constants.ThresholdSource.DETECTED)
 
     def test_a_detected_value_wins_over_the_estimate(self):
         timeline = _timeline(_detected(195, sport=None, metric="max_hr"), birthdate=date(1990, 6, 15))
@@ -160,6 +161,47 @@ class TestDetected:
 
 def _nights(first, *rates):
     return [(first + timedelta(days=offset), float(rate)) for offset, rate in enumerate(rates)]
+
+
+class TestADetectedHeartRateAges:
+    _DAY = date(2015, 3, 1)
+
+    @pytest.mark.parametrize(
+        ("metric", "value", "on_date", "expected"),
+        [
+            pytest.param("max_hr", 190, date(2015, 3, 1), 190.0, id="max, the day it was measured"),
+            pytest.param("max_hr", 190, date(2016, 2, 29), 189.3, id="max, a year later"),
+            pytest.param("max_hr", 190, date(2025, 3, 1), 183.0, id="max, ten years later"),
+            pytest.param("max_hr", 190, date(2014, 3, 1), 190.0, id="max, before every value"),
+            pytest.param("threshold_hr", 170, date(2015, 3, 1), 170.0, id="threshold, the day it was measured"),
+            pytest.param("threshold_hr", 170, date(2016, 2, 29), 169.37, id="threshold, a year later"),
+            pytest.param("threshold_hr", 170, date(2025, 3, 1), 163.74, id="threshold, ten years later"),
+            pytest.param("threshold_hr", 170, date(2014, 3, 1), 170.0, id="threshold, before every value"),
+        ],
+    )
+    def test_it_is_worth_less_each_year_after_its_day(self, metric, value, on_date, expected):
+        found = _timeline(_row(value, self._DAY, metric=metric, source="detected")).resolve(
+            _METRIC(metric), None, on_date
+        )
+
+        assert found == contracts.ResolvedThreshold(
+            value=pytest.approx(expected, abs=0.01), source=constants.ThresholdSource.DETECTED, as_of=self._DAY
+        )
+
+    @pytest.mark.parametrize("metric", ["max_hr", "threshold_hr"])
+    def test_an_entered_one_does_not_age(self, metric):
+        assert _value_on(_timeline(_row(180, self._DAY, metric=metric)), date(2025, 3, 1), metric=metric) == 180.0
+
+    @pytest.mark.parametrize(
+        ("metric", "sport"), [("ftp", "bike"), ("threshold_pace", "run"), ("css", "swim"), ("resting_hr", None)]
+    )
+    def test_another_detected_metric_does_not_age(self, metric, sport):
+        timeline = _timeline(_row(140, self._DAY, metric=metric, sport=sport, source="detected"))
+
+        assert _value_on(timeline, date(2025, 3, 1), sport, metric=metric) == 140.0
+
+    def test_the_age_estimate_does_not_age_further(self):
+        assert _value_on(_timeline(birthdate=date(1990, 1, 1)), date(2025, 3, 1)) == 185.0
 
 
 class TestMeasuredRestingHeartRate:

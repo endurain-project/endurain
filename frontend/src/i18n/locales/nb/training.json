@@ -58,6 +58,7 @@
     "enteredSince": "Fra {date}",
     "measuredOn": "Den {date}",
     "detectedSince": "Oppdaget den {date}",
+    "agedToday": "I bruk i dag: {value}. Endurain senker en oppdaget puls litt med alderen.",
     "maxHrHint": "Legg til fødselsdatoen din i profilen for å få et anslag.",
     "restingHrHint": "Søvnregistreringer med hvilepuls på 3 av de siste 14 nettene gir en målt verdi.",
     "recorded": "Registrerte verdier",

@@ -63,8 +63,8 @@ def threshold_timeline(
 def estimate_max_hr(birthdate: date, on_date: date) -> int:
     """Return the ``220 - age`` max heart rate estimate on a date.
 
-    The threshold detection records a max heart rate only above it, so a first easy activity does not set one lower
-    than the estimate it would replace.
+    With no value in force, the threshold detection records a max heart rate only above it, so a first easy activity
+    does not set one lower than the estimate it would replace.
 
     Args:
         birthdate: The athlete's date of birth.
@@ -74,6 +74,22 @@ def estimate_max_hr(birthdate: date, on_date: date) -> int:
         The estimated max heart rate, in bpm.
     """
     return training_thresholds_estimates.estimate_max_hr(birthdate, on_date)
+
+
+def aged_heart_rate(value: int, measured_on: date, on_date: date) -> float:
+    """Return what a heart rate measured on a day is worth on another, as it declines with age.
+
+    The threshold detection compares a new measure with the aged value.
+
+    Args:
+        value: The heart rate measured, in bpm.
+        measured_on: The day it was measured.
+        on_date: The day to age it to; a day before the measurement leaves it unchanged.
+
+    Returns:
+        The unrounded heart rate, in bpm.
+    """
+    return training_thresholds_estimates.aged_heart_rate(value, measured_on, on_date)
 
 
 def lock_user_thresholds(user_id: uuid.UUID, db: Session) -> None:

@@ -113,6 +113,16 @@ describe('threshold service requests', () => {
     expect(apiFetch).toHaveBeenCalledWith('/training/thresholds/effective', { signal: undefined })
   })
 
+  it('reads the effective values of a sport', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ date: '2026-03-10', sport: 'run' })
+
+    await fetchEffectiveThresholds(undefined, 'run')
+
+    expect(apiFetch).toHaveBeenCalledWith('/training/thresholds/effective?sport=run', {
+      signal: undefined,
+    })
+  })
+
   it('patches a threshold guarded by If-Match with only the value and date', async () => {
     vi.mocked(apiFetch).mockResolvedValue(thresholdDto)
 
@@ -206,6 +216,13 @@ describe('formatThresholdValue', () => {
       value: '4:00',
       unit: 'minPerKm',
     })
+  })
+})
+
+describe('formatThresholdValue of a heart rate', () => {
+  it.each(['max_hr', 'threshold_hr'] as const)('shows %s to the whole beat', (metric) => {
+    expect(formatThresholdValue(metric, 186.4, 'metric').value).toBe('186')
+    expect(formatThresholdValue(metric, 186.6, 'metric').value).toBe('187')
   })
 })
 

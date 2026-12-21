@@ -16,7 +16,8 @@ class ResolvedThreshold:
     """A threshold value in force on a date, and where it came from.
 
     Attributes:
-        value: The value, in the metric's unit (see ``ThresholdMetric``).
+        value: The value, in the metric's unit (see ``ThresholdMetric``); a detected max or threshold heart rate is
+            aged to the date, unrounded.
         source: Whether it was entered, detected, measured or estimated.
         as_of: For an entered or detected value, the date it took effect; for a measured one, the latest night it
             was measured from; for an estimate, the date it was estimated for.
@@ -54,7 +55,7 @@ class ThresholdTimeline:
 
         A recorded value, entered or detected, wins. Without one, the resting heart rate is the median of the nights
         in the window ending on the date, and the max heart rate is ``220 - age`` on the date; no other threshold
-        has a fallback.
+        has a fallback. A detected max or threshold heart rate is aged from the day it was measured to the date.
 
         Args:
             metric: The threshold.
@@ -107,7 +108,8 @@ class ThresholdTimeline:
             on_date: The local date.
 
         Returns:
-            The value in force, or ``None`` when the athlete recorded none in scope.
+            The value in force, aged to the date for a detected heart rate, or ``None`` when the athlete recorded none
+            in scope.
         """
         rows = [row for row in self.recorded if row.metric == metric]
         overridden = sport is not None and any(
@@ -135,9 +137,16 @@ class ThresholdTimeline:
             return (not in_force, row.sport is None, -day if in_force else 0, day)
 
         winner = min(candidates, key=rank)
+        source = training_thresholds_constants.ThresholdSource(winner.source)
+        value = float(winner.value)
+        if (
+            source is training_thresholds_constants.ThresholdSource.DETECTED
+            and metric in training_thresholds_constants.AGED_METRICS
+        ):
+            value = training_thresholds_estimates.aged_heart_rate(winner.value, winner.effective_from, on_date)
         return ResolvedThreshold(
-            value=float(winner.value),
-            source=training_thresholds_constants.ThresholdSource(winner.source),
+            value=value,
+            source=source,
             as_of=winner.effective_from,
         )
 

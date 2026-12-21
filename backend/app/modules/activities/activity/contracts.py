@@ -143,11 +143,13 @@ class ActivityDayRef:
         id: The activity's ID.
         activity_type: Its type.
         local_date: The day it started on, in its own timezone.
+        heart_rate_source: The heart-rate sensors its file names, ``None`` when unknown.
     """
 
     id: uuid.UUID
     activity_type: activity_constants.ActivityType
     local_date: date
+    heart_rate_source: activity_constants.HeartRateSource | None
 
 
 @dataclass(frozen=True)

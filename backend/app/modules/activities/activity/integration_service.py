@@ -1668,7 +1668,7 @@ def list_day_refs(
         limit: Maximum number of rows to return.
 
     Returns:
-        Each activity's id, type and local start date.
+        Each activity's id, type, local start date and heart-rate source.
     """
     return activity_crud.list_day_refs(user_id, db, after_id=after_id, limit=limit)
 

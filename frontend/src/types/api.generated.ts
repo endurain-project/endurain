@@ -6880,7 +6880,8 @@ export interface components {
          *         intensity_factor: Intensity factor of the method, or ``None`` for heart rate, an estimated load or no load.
          *         method: The method that gave the load.
          *         threshold_metric: The threshold the load was measured against, or ``None`` for an estimated load.
-         *         threshold_value: The value of that threshold.
+         *         threshold_value: The value of that threshold; a detected threshold heart rate is aged to the
+         *             activity's day, unrounded.
          *         threshold_source: Where that threshold came from.
          *         missing_thresholds: Thresholds that would give the activity a measured load, in method order.
          */
@@ -6914,7 +6915,7 @@ export interface components {
             threshold_source?: components["schemas"]["ThresholdSource"] | null;
             /**
              * Threshold Value
-             * @description Value of that threshold in the metric's unit: bpm, watts, s/km or s/100 m
+             * @description Value of that threshold in the metric's unit: bpm, watts, s/km or s/100 m; a detected threshold_hr is lowered for the time between the day it took effect and the activity's day, so it can have a fraction
              */
             threshold_value?: number | null;
         };
@@ -7278,7 +7279,7 @@ export interface components {
          * @description A threshold value in force, and where it came from.
          *
          *     Attributes:
-         *         value: The value, in the metric's unit.
+         *         value: The value, in the metric's unit; a detected max or threshold heart rate is aged to the date asked for.
          *         source: Whether it was entered, detected, measured or estimated.
          *         as_of: When it was entered or detected to take effect, the latest night it was measured from, or the date
          *             it was estimated for.
@@ -7294,7 +7295,7 @@ export interface components {
             source: components["schemas"]["ThresholdSource"];
             /**
              * Value
-             * @description Value in the metric's unit: bpm for max_hr, resting_hr and threshold_hr, watts for ftp, seconds per kilometer for threshold_pace, seconds per 100 meters for css; a measured value can have a fraction
+             * @description Value in the metric's unit: bpm for max_hr, resting_hr and threshold_hr, watts for ftp, seconds per kilometer for threshold_pace, seconds per 100 meters for css; a detected max_hr or threshold_hr is lowered for the time since the day it took effect, so it can have a fraction, as a measured value can
              */
             value: number;
         };

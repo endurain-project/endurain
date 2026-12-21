@@ -68,6 +68,16 @@ describe('ActivityTrainingLoadCard', () => {
     expect(mountCard(load, 'imperial').text()).toContain('min/mi')
   })
 
+  it('shows a threshold heart rate to the whole beat', () => {
+    const text = mountCard({
+      load: 60,
+      method: 'heart_rate',
+      threshold: { metric: 'threshold_hr', value: 165.3, source: 'detected' },
+    }).text()
+
+    expect(text).toContain('From threshold heart rate 165 bpm, detected from your activities')
+  })
+
   it('says when the threshold was detected from the activities', () => {
     const text = mountCard({
       load: 80,

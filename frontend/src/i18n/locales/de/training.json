@@ -58,6 +58,7 @@
     "enteredSince": "Seit {date}",
     "measuredOn": "Am {date}",
     "detectedSince": "Erkannt am {date}",
+    "agedToday": "Heute in Verwendung: {value}. Endurain senkt eine erkannte Herzfrequenz mit dem Alter etwas ab.",
     "maxHrHint": "Füge dein Geburtsdatum in deinem Profil hinzu, um eine Schätzung zu erhalten.",
     "restingHrHint": "Schlafaufzeichnungen mit Ruheherzfrequenz in 3 der letzten 14 Nächte ergeben einen gemessenen Wert.",
     "recorded": "Erfasste Werte",

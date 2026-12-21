@@ -3257,13 +3257,14 @@ def list_day_refs(
         limit: Maximum number of rows to return.
 
     Returns:
-        Each activity's id, type and local start date.
+        Each activity's id, type, local start date and heart-rate source.
     """
     activity = activity_models.Activity
     stmt = select(
         activity.id,
         activity.activity_type,
         func.date(activity_query.local_start_time_expression()),
+        activity.heart_rate_source,
     ).where(
         activity.user_id == user_id,
         activity_query.is_leaf(),
@@ -3275,6 +3276,7 @@ def list_day_refs(
             id=row[0],
             activity_type=activity_constants.ActivityType.from_stored(row[1]),
             local_date=row[2],
+            heart_rate_source=None if row[3] is None else activity_constants.HeartRateSource.from_stored(row[3]),
         )
         for row in db.execute(stmt.order_by(activity.id).limit(limit))
     ]

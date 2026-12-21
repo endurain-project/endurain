@@ -41,9 +41,13 @@ export function useThresholdsQuery() {
  * The threshold values in force today, with their source. Gated on authentication.
  *
  * @param sport - The sport the values are for, reactive; all sports when absent or `null`.
+ * @param enabled - Whether the values are needed, reactive; they are by default.
  * @returns The TanStack Query result for the effective values.
  */
-export function useEffectiveThresholdsQuery(sport?: MaybeRefOrGetter<TrainingSport | null>) {
+export function useEffectiveThresholdsQuery(
+  sport?: MaybeRefOrGetter<TrainingSport | null>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
   const { isAuthenticated } = storeToRefs(useAuthStore())
 
   return useQuery({
@@ -51,7 +55,7 @@ export function useEffectiveThresholdsQuery(sport?: MaybeRefOrGetter<TrainingSpo
     // The sport comes from the key: a retry must not fetch a sport another caller has moved to.
     queryFn: ({ queryKey, signal }) =>
       fetchEffectiveThresholds(signal, trainingSportOf(queryKey[2])),
-    enabled: isAuthenticated,
+    enabled: computed(() => isAuthenticated.value && toValue(enabled)),
   })
 }
 

@@ -1,7 +1,7 @@
 """What settling does to a user's detected thresholds, on PostgreSQL."""
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from unittest import mock
 
 import pytest
@@ -26,24 +26,44 @@ _DETECTED = training_thresholds_constants.ThresholdSource.DETECTED
 #: One sample a minute for an hour: a gap well under the pause threshold, and a window as long as the longest peak.
 _HOUR_OF_SAMPLES = list(range(0, 3_600_001, 60_000))
 
-#: A run a month or so apart over two years, each with a constant heart rate: the max heart rate and the threshold
-#: heart rate for running both rise at the first, second, fourth and fifth, and the third is lower than the second.
+#: A run every few months over two years, each with a constant heart rate at most 3 bpm from an earlier one: the max
+#: heart rate and the threshold heart rate for running both start at the second, which the first confirms, and rise at
+#: the fourth and fifth; the third is lower than the second.
 _RUNS = [
     (date(2024, 1, 10), 150.0),
-    (date(2024, 6, 10), 160.0),
-    (date(2024, 9, 10), 155.0),
-    (date(2025, 3, 10), 165.0),
-    (date(2025, 11, 10), 170.0),
+    (date(2024, 6, 10), 152.0),
+    (date(2024, 9, 10), 149.0),
+    (date(2025, 3, 10), 153.0),
+    (date(2025, 11, 10), 156.0),
 ]
 
 
-def _run(db, user_id: uuid.UUID, day: date, heart_rate: float, *, activity_type=activity_constants.ActivityType.RUN):
-    """Stage an hour-long activity on a day with a constant heart rate."""
+def _run(
+    db,
+    user_id: uuid.UUID,
+    day: date,
+    heart_rate: float,
+    *,
+    activity_type=activity_constants.ActivityType.RUN,
+    source: activity_constants.HeartRateSource | None = None,
+):
+    """Stage an hour-long activity on a day with a constant heart rate, read by a sensor when one is given."""
     activity = make_activity_at(
-        db, user_id, datetime(day.year, day.month, day.day, 8, tzinfo=UTC), activity_type=activity_type.stored
+        db,
+        user_id,
+        datetime(day.year, day.month, day.day, 8, tzinfo=UTC),
+        activity_type=activity_type.stored,
+        average_hr=round(heart_rate),
+        heart_rate_source=source,
     )
     make_samples(db, activity, _HOUR_OF_SAMPLES, heart_rate=[heart_rate] * len(_HOUR_OF_SAMPLES))
     return activity
+
+
+def _confirmed_run(db, user_id: uuid.UUID, day: date, heart_rate: float) -> None:
+    """Stage a run on a day and one of the same heart rate the week before, which confirms it."""
+    _run(db, user_id, day - timedelta(days=7), heart_rate)
+    _run(db, user_id, day, heart_rate)
 
 
 def _detected(db, user_id: uuid.UUID) -> set[tuple[_METRIC, _SPORT | None, int, date]]:
@@ -62,12 +82,12 @@ _FULL_HISTORY = {
     *_history(
         _METRIC.MAX_HR,
         None,
-        [(150, date(2024, 1, 10)), (160, date(2024, 6, 10)), (165, date(2025, 3, 10)), (170, date(2025, 11, 10))],
+        [(152, date(2024, 6, 10)), (153, date(2025, 3, 10)), (156, date(2025, 11, 10))],
     ),
     *_history(
         _METRIC.THRESHOLD_HR,
         _SPORT.RUN,
-        [(150, date(2024, 1, 10)), (160, date(2024, 6, 10)), (165, date(2025, 3, 10)), (170, date(2025, 11, 10))],
+        [(152, date(2024, 6, 10)), (153, date(2025, 3, 10)), (156, date(2025, 11, 10))],
     ),
 }
 
@@ -78,6 +98,7 @@ class TestMaxHrWithABirthdate:
         user = make_user(db, timezone="UTC", birthdate=date(1990, 6, 15))
         for day, heart_rate in _RUNS:
             _run(db, user.id, day, heart_rate)
+        _run(db, user.id, date(2025, 11, 20), 190.0)
         _run(db, user.id, date(2025, 12, 1), 190.0)
 
         detection_service.settle_user(user.id, db)
@@ -109,9 +130,31 @@ class TestSettleUser:
             for row in training_thresholds_crud.list_thresholds(user.id, db)
             if row.metric == _METRIC.MAX_HR
         }
-        assert by_day == {
-            day: activities[day].id
-            for day in (date(2024, 1, 10), date(2024, 6, 10), date(2025, 3, 10), date(2025, 11, 10))
+        assert by_day == {day: activities[day].id for day in (date(2024, 6, 10), date(2025, 3, 10), date(2025, 11, 10))}
+
+    @pytest.mark.parametrize(
+        ("first", "then", "expected"),
+        [
+            pytest.param(None, None, [(160, date(2025, 2, 1))], id="unknown"),
+            pytest.param(
+                activity_constants.HeartRateSource.WRIST,
+                activity_constants.HeartRateSource.EXTERNAL,
+                [(160, date(2025, 2, 1)), (150, date(2025, 4, 1))],
+                id="the wrist then an external sensor",
+            ),
+        ],
+    )
+    def test_the_stored_heart_rate_source_decides_whether_a_lower_value_replaces_a_higher_one(
+        self, db, user, first, then, expected
+    ):
+        for month, heart_rate, source in ((1, 160.0, first), (2, 160.0, first), (3, 150.0, then), (4, 150.0, then)):
+            _run(db, user.id, date(2025, month, 1), heart_rate, source=source)
+
+        detection_service.settle_user(user.id, db)
+
+        assert _detected(db, user.id) == {
+            *_history(_METRIC.MAX_HR, None, expected),
+            *_history(_METRIC.THRESHOLD_HR, _SPORT.RUN, expected),
         }
 
     def test_a_second_settle_writes_nothing(self, db, user):
@@ -141,22 +184,12 @@ class TestSettleUser:
             *_history(
                 _METRIC.MAX_HR,
                 None,
-                [
-                    (150, date(2024, 1, 10)),
-                    (155, date(2024, 9, 10)),
-                    (165, date(2025, 3, 10)),
-                    (170, date(2025, 11, 10)),
-                ],
+                [(149, date(2024, 9, 10)), (153, date(2025, 3, 10)), (156, date(2025, 11, 10))],
             ),
             *_history(
                 _METRIC.THRESHOLD_HR,
                 _SPORT.RUN,
-                [
-                    (150, date(2024, 1, 10)),
-                    (155, date(2024, 9, 10)),
-                    (165, date(2025, 3, 10)),
-                    (170, date(2025, 11, 10)),
-                ],
+                [(149, date(2024, 9, 10)), (153, date(2025, 3, 10)), (156, date(2025, 11, 10))],
             ),
         }
 
@@ -168,7 +201,7 @@ class TestSettleUser:
         detection_service.settle_user(user.id, db)
 
         assert _detected(db, user.id) == {
-            *_history(_METRIC.MAX_HR, None, [(150, date(2024, 1, 10)), (160, date(2024, 6, 10))]),
+            *_history(_METRIC.MAX_HR, None, [(152, date(2024, 6, 10))]),
             *{row for row in _FULL_HISTORY if row[0] == _METRIC.THRESHOLD_HR},
         }
 
@@ -182,7 +215,7 @@ class TestSettleUser:
 
         assert changed == 2
         assert _detected(db, user.id) == {
-            *_history(_METRIC.MAX_HR, None, [(150, date(2024, 1, 10)), (160, date(2024, 6, 10))]),
+            *_history(_METRIC.MAX_HR, None, [(152, date(2024, 6, 10))]),
             *{row for row in _FULL_HISTORY if row[0] == _METRIC.THRESHOLD_HR},
         }
 
@@ -196,6 +229,7 @@ class TestSettleUser:
     def test_another_users_activities_do_not_count(self, db, user):
         other = make_user(db, timezone="UTC")
         _run(db, other.id, date(2024, 1, 10), 190.0)
+        _run(db, user.id, date(2024, 2, 10), 190.0)
 
         detection_service.settle_user(user.id, db)
 
@@ -240,8 +274,8 @@ class TestSweep:
     def test_settles_every_owner_of_activities(self, db, user):
         other = make_user(db, timezone="UTC")
         make_user(db, timezone="UTC")
-        _run(db, user.id, date(2024, 1, 10), 150.0)
-        _run(db, other.id, date(2024, 2, 10), 170.0)
+        _confirmed_run(db, user.id, date(2024, 1, 10), 150.0)
+        _confirmed_run(db, other.id, date(2024, 2, 10), 170.0)
 
         changed = detection_service.sweep(db)
 
@@ -256,7 +290,7 @@ class TestSweep:
         }
 
     def test_a_second_sweep_changes_nothing(self, db, user):
-        _run(db, user.id, date(2024, 1, 10), 150.0)
+        _confirmed_run(db, user.id, date(2024, 1, 10), 150.0)
         detection_service.sweep(db)
 
         assert detection_service.sweep(db) == 0
@@ -289,11 +323,11 @@ class TestSweep:
 
 
 def _committed_runners(committed_sessions) -> tuple[uuid.UUID, uuid.UUID]:
-    """Commit two users with one run each; return their ids, the first in the order the sweep visits them."""
+    """Commit two users with a confirmed run each; return their ids, the first in the order the sweep visits them."""
     with committed_sessions() as db:
         users = [make_user(db, timezone="UTC").id for _ in range(2)]
         for user_id in users:
-            _run(db, user_id, date(2024, 1, 10), 150.0)
+            _confirmed_run(db, user_id, date(2024, 1, 10), 150.0)
         db.commit()
     first, second = sorted(users)
     return first, second

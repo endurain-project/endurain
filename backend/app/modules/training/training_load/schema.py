@@ -68,7 +68,8 @@ class ActivityTrainingLoadRead(BaseModel):
         intensity_factor: Intensity factor of the method, or ``None`` for heart rate, an estimated load or no load.
         method: The method that gave the load.
         threshold_metric: The threshold the load was measured against, or ``None`` for an estimated load.
-        threshold_value: The value of that threshold.
+        threshold_value: The value of that threshold; a detected threshold heart rate is aged to the
+            activity's day, unrounded.
         threshold_source: Where that threshold came from.
         missing_thresholds: Thresholds that would give the activity a measured load, in method order.
     """
@@ -96,7 +97,11 @@ class ActivityTrainingLoadRead(BaseModel):
         default=None, description="Threshold the load was measured against; null when it is estimated or has none"
     )
     threshold_value: float | None = Field(
-        default=None, description="Value of that threshold in the metric's unit: bpm, watts, s/km or s/100 m"
+        default=None,
+        description=(
+            "Value of that threshold in the metric's unit: bpm, watts, s/km or s/100 m; a detected threshold_hr is "
+            "lowered for the time between the day it took effect and the activity's day, so it can have a fraction"
+        ),
     )
     threshold_source: training_thresholds_constants.ThresholdSource | None = Field(
         default=None, description="Where that threshold came from"

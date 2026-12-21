@@ -466,6 +466,14 @@ class TestEdit:
             None,
         )
 
+    def test_a_type_change_within_a_sport_publishes_sport_changed(self, db, owner, published):
+        activity = make_activity(db, owner.id, activity_type=_Type.RUN.stored)
+
+        self._edit(db, owner, activity, activity_type=_Type.TRAIL_RUN)
+
+        [event] = published[activity_events.ACTIVITY_SPORT_CHANGED]
+        assert (event.payload["activity_id"], event.payload["user_id"]) == (str(activity.id), str(owner.id))
+
     def test_a_type_change_of_a_leg_publishes_sport_changed_with_its_multisport_activity(self, db, owner, published):
         parent, legs = make_multisport(db, owner.id)
 

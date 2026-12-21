@@ -58,6 +58,7 @@
     "enteredSince": "No {date}",
     "measuredOn": "{date}",
     "detectedSince": "Noteikts {date}",
+    "agedToday": "Šodien izmanto: {value}. Ar vecumu Endurain nedaudz samazina noteikto sirdsdarbību.",
     "maxHrHint": "Pievienojiet savu dzimšanas datumu profilā, lai iegūtu aprēķinu.",
     "restingHrHint": "Miega ieraksti ar miera sirdsdarbību 3 no pēdējām 14 naktīm dod izmērītu vērtību.",
     "recorded": "Ierakstītās vērtības",

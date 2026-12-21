@@ -68,7 +68,7 @@ export interface ThresholdEdit {
 /**
  * One effective value.
  *
- * @property value - In the metric's stored unit; a measured value can have a fraction.
+ * @property value - In the metric's stored unit; a measured value or a detected heart rate can have a fraction.
  * @property source - Where the value came from.
  * @property asOf - ISO local date the value is as of.
  */

@@ -58,6 +58,7 @@
     "enteredSince": "Nuo {date}",
     "measuredOn": "{date}",
     "detectedSince": "Aptikta {date}",
+    "agedToday": "Šiandien naudojama: {value}. Metams bėgant Endurain šiek tiek sumažina aptiktą pulsą.",
     "maxHrHint": "Pridėkite gimimo datą savo profilyje, kad gautumėte įvertį.",
     "restingHrHint": "Miego įrašai su ramybės pulsu per 3 iš paskutinių 14 naktų suteikia išmatuotą reikšmę.",
     "recorded": "Įrašytos reikšmės",

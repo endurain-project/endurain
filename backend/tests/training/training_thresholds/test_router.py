@@ -218,12 +218,18 @@ class TestDetectedValues:
         assert response.status_code == 201
         assert _stored(committed_sessions, user.id, detected.id) is None
 
-    def test_the_effective_value_reports_a_detected_source(self, me, make_detected):
-        make_detected(value=170, effective_from=date(2024, 1, 1))
+    def test_the_effective_value_is_aged_to_the_date_and_the_list_keeps_the_measured_one(self, me, make_detected):
+        make_detected(value=170, effective_from=date(2015, 3, 1))
 
-        body = me.client.get(f"{_URL}/effective", params={"sport": "run", "date": "2024-06-01"}).json()
+        effective = me.client.get(f"{_URL}/effective", params={"sport": "run", "date": "2025-03-01"}).json()
+        [listed] = me.client.get(_URL).json()["items"]
 
-        assert body["threshold_hr"] == {"value": 170.0, "source": "detected", "as_of": "2024-01-01"}
+        assert effective["threshold_hr"] == {
+            "value": pytest.approx(163.74, abs=0.01),
+            "source": "detected",
+            "as_of": "2015-03-01",
+        }
+        assert (listed["value"], listed["effective_from"]) == (170, "2015-03-01")
 
 
 class TestEdit:

@@ -58,6 +58,7 @@
     "enteredSince": "{date} tarihinden beri",
     "measuredOn": "{date} tarihinde",
     "detectedSince": "{date} tarihinde tespit edildi",
+    "agedToday": "Bugün kullanımda: {value}. Endurain, tespit edilen kalp atış hızını yaşınız ilerledikçe biraz düşürür.",
     "maxHrHint": "Tahmin almak için profilinize doğum tarihinizi ekleyin.",
     "restingHrHint": "Son 14 gecenin 3'ünde dinlenme kalp atış hızı içeren uyku kayıtları ölçülen bir değer verir.",
     "recorded": "Kayıtlı değerler",

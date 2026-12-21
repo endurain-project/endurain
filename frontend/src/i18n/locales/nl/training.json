@@ -58,6 +58,7 @@
     "enteredSince": "Sinds {date}",
     "measuredOn": "Op {date}",
     "detectedSince": "Gedetecteerd op {date}",
+    "agedToday": "Vandaag in gebruik: {value}. Endurain verlaagt een gedetecteerde hartslag een beetje naarmate je ouder wordt.",
     "maxHrHint": "Voeg je geboortedatum toe aan je profiel om een schatting te krijgen.",
     "restingHrHint": "Slaaprecords met een rusthartslag op 3 van de laatste 14 nachten geven een gemeten waarde.",
     "recorded": "Vastgelegde waarden",

@@ -43,8 +43,13 @@ function loadDay(date: string, load: number, fitness: number, fatigue: number, f
   return { date, load, fitness, fatigue, form }
 }
 
-/** Serves the list, effective and load routes the page reads. */
-function serve(items: unknown[], effective: Record<string, unknown>, days: unknown[] = []) {
+/** Serves the list, effective and load routes the page reads; `bySport` answers the effective route of a sport. */
+function serve(
+  items: unknown[],
+  effective: Record<string, unknown>,
+  days: unknown[] = [],
+  bySport: Record<string, () => Promise<unknown>> = {},
+) {
   vi.mocked(apiFetch).mockImplementation((path: string) => {
     if (path === '/training/load/settings') {
       return Promise.resolve({ heart_rate_first_sports: [], version: 1 })
@@ -52,12 +57,25 @@ function serve(items: unknown[], effective: Record<string, unknown>, days: unkno
     if (path.startsWith('/training/load?')) {
       return Promise.resolve({ start_date: '2026-03-01', end_date: '2026-03-10', days })
     }
+    if (path.startsWith('/training/thresholds/effective?')) {
+      const sport = new URLSearchParams(path.split('?')[1]).get('sport') ?? ''
+      return bySport[sport]?.() ?? Promise.reject(new Error(`unexpected read of ${path}`))
+    }
     return Promise.resolve(
-      path.startsWith('/training/thresholds/effective')
+      path === '/training/thresholds/effective'
         ? { date: '2026-03-10', ...effective }
         : { items, next: null },
     )
   })
+}
+
+/** The sports the page asked the effective values of. */
+function effectiveSports(): string[] {
+  return vi
+    .mocked(apiFetch)
+    .mock.calls.map((call) => call[0] as string)
+    .filter((path) => path.startsWith('/training/thresholds/effective?'))
+    .map((path) => new URLSearchParams(path.split('?')[1]).get('sport') ?? '')
 }
 
 /** The paths the page asked the load series route for. */
@@ -68,16 +86,12 @@ function loadPaths(): string[] {
     .filter((path) => path.startsWith('/training/load?'))
 }
 
-async function mountView() {
+async function mountView(
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const wrapper = mount(TrainingView, {
     global: {
-      plugins: [
-        i18n,
-        [
-          VueQueryPlugin,
-          { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
-        ],
-      ],
+      plugins: [i18n, [VueQueryPlugin, { queryClient }]],
     },
   })
   await flushPromises()
@@ -233,6 +247,150 @@ describe('TrainingView', () => {
 
     expect(text).not.toContain(i18n.global.t('training.zones.title'))
     expect(vi.mocked(apiFetch).mock.calls.some(([path]) => path.includes('zone-sets'))).toBe(false)
+  })
+
+  describe('the value a detected heart rate is worth today', () => {
+    const day = '2024-03-05'
+    const activity = { source: 'detected', activity_id: '00000000-0000-4000-8000-000000000009' }
+    const measured = (sport: string | null, value: number, metric = 'threshold_hr') => ({
+      ...base,
+      ...activity,
+      id: `${metric}-${sport}`,
+      metric,
+      sport,
+      value,
+      effective_from: day,
+    })
+    const inForce =
+      (value: number, source = 'detected', asOf = day) =>
+      () =>
+        Promise.resolve({
+          date: '2026-03-10',
+          threshold_hr: { value, source, as_of: asOf },
+        })
+    const agedToday = (value: string) => i18n.global.t('training.card.agedToday', { value })
+    const lead = agedToday('').split('.')[1]!
+
+    it('shows under each sport the value of that sport', async () => {
+      serve([measured('run', 167), measured('bike', 160)], {}, [], {
+        run: inForce(165.8),
+        bike: inForce(158.8),
+      })
+
+      const wrapper = await mountView()
+      const scopes = wrapper.findAll('section[aria-label="Threshold heart rate"] li')
+
+      expect(scopes[0]!.text()).toContain('167 bpm')
+      expect(scopes[0]!.text()).toContain(agedToday('166 bpm'))
+      expect(scopes[1]!.text()).toContain('160 bpm')
+      expect(scopes[1]!.text()).toContain(agedToday('159 bpm'))
+      expect(effectiveSports().sort()).toEqual(['bike', 'run'])
+    })
+
+    it('shows it under a max heart rate for all sports, with no read of a sport', async () => {
+      serve([measured(null, 188, 'max_hr')], {
+        max_hr: { value: 186.6, source: 'detected', as_of: day },
+      })
+
+      const card = (await mountView()).find('section[aria-label="Max heart rate"]').text()
+
+      expect(card).toContain('188 bpm')
+      expect(card).toContain(agedToday('187 bpm'))
+      expect(effectiveSports()).toEqual([])
+    })
+
+    it('says nothing while the value still reads the same', async () => {
+      serve([measured('run', 167)], {}, [], { run: inForce(166.7) })
+
+      const text = (await mountView()).text()
+
+      expect(effectiveSports()).toEqual(['run'])
+      expect(text).not.toContain(lead)
+    })
+
+    it('does not pass a value entered for all sports on the same day for the measure', async () => {
+      serve(
+        [
+          measured('run', 167),
+          { ...base, id: 'e', metric: 'threshold_hr', value: 160, effective_from: day },
+        ],
+        { threshold_hr: { value: 160, source: 'entered', as_of: day } },
+        [],
+        { run: inForce(160, 'entered') },
+      )
+
+      const text = (await mountView()).text()
+
+      expect(effectiveSports()).toEqual(['run'])
+      expect(text).not.toContain(lead)
+    })
+
+    it('does not pass a measure of another day for the one shown', async () => {
+      serve([measured('run', 167)], {}, [], { run: inForce(170, 'detected', '2024-04-05') })
+
+      expect((await mountView()).text()).not.toContain(lead)
+    })
+
+    it('shows it for a measure newer than a value entered for the sport', async () => {
+      const entered = { ...base, id: 'e', metric: 'threshold_hr', sport: 'run', value: 160 }
+      serve([measured('run', 167), { ...entered, effective_from: '2020-01-01' }], {}, [], {
+        run: inForce(165.8),
+      })
+
+      expect((await mountView()).text()).toContain(agedToday('166 bpm'))
+    })
+
+    it('does not lower a value entered on the day of the measure it replaced', async () => {
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      serve([measured('run', 167)], {}, [], { run: inForce(165.8) })
+      const wrapper = await mountView(queryClient)
+      expect(wrapper.text()).toContain(agedToday('166 bpm'))
+
+      const entered = { ...base, id: 'e', metric: 'threshold_hr', sport: 'run', value: 160 }
+      serve([{ ...entered, effective_from: day }], {}, [], {
+        run: () => Promise.reject(new Error('boom')),
+      })
+      await queryClient.invalidateQueries({ queryKey: ['training'] })
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('160 bpm')
+      expect(wrapper.text()).not.toContain(lead)
+    })
+
+    it('reads no sport whose value in force is entered', async () => {
+      serve(
+        [
+          measured('run', 167),
+          {
+            ...base,
+            id: 'e',
+            metric: 'threshold_hr',
+            sport: 'run',
+            value: 160,
+            effective_from: '2024-04-05',
+          },
+        ],
+        {},
+      )
+
+      await mountView()
+
+      expect(effectiveSports()).toEqual([])
+    })
+
+    it.each([
+      ['fails', () => Promise.reject(new Error('boom'))],
+      ['is loading', () => new Promise(() => {})],
+    ])('shows the page without it when the read of a sport %s', async (_state, run) => {
+      serve([measured('run', 167)], {}, [], { run })
+
+      const wrapper = await mountView()
+
+      expect(effectiveSports()).toEqual(['run'])
+      expect(wrapper.text()).toContain('167 bpm')
+      expect(wrapper.text()).not.toContain(lead)
+      expect(wrapper.text()).not.toContain(i18n.global.t('training.error.title'))
+    })
   })
 
   it('shows the setting for the sports measured by heart rate first', async () => {

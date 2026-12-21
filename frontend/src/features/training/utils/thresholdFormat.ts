@@ -104,7 +104,8 @@ export function parsePaceClock(text: string): number | null {
 }
 
 /**
- * Formats a threshold value in the viewer's units.
+ * Formats a threshold value in the viewer's units. Only a resting heart rate keeps a decimal, as a median can end
+ * in a half; the fraction of a heart rate lowered with age says nothing to the athlete.
  *
  * @param metric - The threshold metric.
  * @param value - The value in the metric's stored unit.
@@ -124,7 +125,10 @@ export function formatThresholdValue(
     }
   }
   return {
-    value: formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 1 }),
+    value: formatNumber(value, {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: metric === 'resting_hr' ? 1 : 0,
+    }),
     unit: metric === 'ftp' ? 'w' : 'bpm',
   }
 }

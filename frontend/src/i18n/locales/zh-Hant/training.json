@@ -58,6 +58,7 @@
     "enteredSince": "自 {date} 起",
     "measuredOn": "於 {date}",
     "detectedSince": "於 {date} 偵測到",
+    "agedToday": "今天使用：{value}。Endurain 會隨著年齡增長略微下調偵測到的心率。",
     "maxHrHint": "在個人檔案中新增出生日期即可取得估算值。",
     "restingHrHint": "最近 14 晚中有 3 晚的睡眠記錄包含靜止心率時，即可得到測量值。",
     "recorded": "已記錄的數值",

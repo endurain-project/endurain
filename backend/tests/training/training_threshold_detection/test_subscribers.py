@@ -1,7 +1,7 @@
 """Thresholds are detected when an activity is created or changes sport, when the entered values change, and when the
 athlete's birthdate changes."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import jasil.runtime as platform_runtime
 import pydantic
@@ -28,11 +28,12 @@ def events():
 
 @pytest.fixture
 def activity(db):
-    """A run of an hour at a constant 150 bpm, of a user whose day is read in UTC."""
+    """A run of an hour at a constant 150 bpm, confirmed by one a week before, of a user whose day is read in UTC."""
     user = make_user(db, timezone="UTC")
-    run = make_activity_at(db, user.id, datetime(_DAY.year, _DAY.month, _DAY.day, 8, tzinfo=UTC))
     offsets = list(range(0, 3_600_001, 60_000))
-    make_samples(db, run, offsets, heart_rate=[150.0] * len(offsets))
+    for day in (_DAY - timedelta(days=7), _DAY):
+        run = make_activity_at(db, user.id, datetime(day.year, day.month, day.day, 8, tzinfo=UTC))
+        make_samples(db, run, offsets, heart_rate=[150.0] * len(offsets))
     return run
 
 
