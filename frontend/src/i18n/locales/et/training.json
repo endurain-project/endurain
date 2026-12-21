@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "{metric} {value}, {source}",
     "missing": "Sellel tegevusel pole treeningkoormust. Arvutamiseks lisa väärtus: {thresholds}.",
-    "missingLink": "Mine treeningkünniste juurde"
+    "missingLink": "Mine treeningkünniste juurde",
+    "settings": {
+      "title": "Kõigepealt pulss",
+      "description": "Endurain mõõdab iga tegevust esimese meetodiga, mille jaoks on olemas andmed ja künnised. Lülita spordiala sisse, et seda mõõdetaks kõigepealt pulsi järgi, ka varasemate tegevuste puhul. Teisi spordialasid mõõdetakse ainult pulsi järgi.",
+      "loadError": "Seda seadet ei õnnestunud laadida",
+      "saveError": "Seda seadet ei õnnestunud salvestada. Palun proovi uuesti."
+    }
   }
 }

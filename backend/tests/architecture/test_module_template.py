@@ -94,11 +94,6 @@ _NO_CROSS_MODULE_SURFACE: dict[str, str] = {
         "app/module_registry.py. "
         "Nothing outside the package calls it."
     ),
-    "training_load": (
-        "Purely reactive plus its own HTTP routes: it settles activities' efforts on the activity.created and "
-        "activity.updated events (subscribers), reconciles on a schedule (scheduled_jobs) and backfills with a "
-        "migration walk, all wired by app/module_registry.py and app/api.py. Nothing outside the package calls it."
-    ),
     "activity_geocoding": (
         "Purely reactive: it geocodes on the activity.created event (subscribers) and "
         "reconciles on a schedule (scheduled_jobs), both wired by app/module_registry.py. "

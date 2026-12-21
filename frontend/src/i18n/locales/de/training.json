@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Von {metric} {value}, {source}",
     "missing": "Für diese Aktivität gibt es keine Trainingsbelastung. Füge einen Wert für {thresholds} hinzu, um eine zu erhalten.",
-    "missingLink": "Zu den Trainingsschwellen"
+    "missingLink": "Zu den Trainingsschwellen",
+    "settings": {
+      "title": "Herzfrequenz zuerst",
+      "description": "Endurain misst jede Aktivität mit der ersten Methode, für die Daten und Schwellen vorhanden sind. Schalte eine Sportart ein, um sie zuerst nach Herzfrequenz zu messen, auch für vergangene Aktivitäten. Andere Sportarten werden nur nach Herzfrequenz gemessen.",
+      "loadError": "Diese Einstellung konnte nicht geladen werden",
+      "saveError": "Diese Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
+    }
   }
 }

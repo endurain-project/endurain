@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Desde {metric} {value}, {source}",
     "missing": "Não há carga de treino para esta atividade. Adiciona um valor para {thresholds} para a obter.",
-    "missingLink": "Ir para os limiares de treino"
+    "missingLink": "Ir para os limiares de treino",
+    "settings": {
+      "title": "Primeiro a frequência cardíaca",
+      "description": "O Endurain mede cada atividade pelo primeiro método para o qual tem os dados e os limiares. Ativa um desporto para o medir primeiro pela frequência cardíaca, incluindo as atividades passadas. Os outros desportos são medidos apenas pela frequência cardíaca.",
+      "loadError": "Não foi possível carregar esta definição",
+      "saveError": "Não foi possível guardar esta definição. Tenta novamente."
+    }
   }
 }

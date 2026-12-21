@@ -9,10 +9,13 @@ import uuid
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Any
 
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import core.date_range as core_date_range
+import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
@@ -25,15 +28,20 @@ import modules.training.training_load.constants as training_load_constants
 import modules.training.training_load.contracts as training_load_contracts
 import modules.training.training_load.crud as training_load_crud
 import modules.training.training_load.maths as training_load_maths
+import modules.training.training_load.schema as training_load_schema
 import modules.training.training_thresholds.constants as thresholds_constants
 import modules.training.training_thresholds.contracts as thresholds_contracts
 import modules.training.training_thresholds.integration_service as thresholds_integration
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
+import modules.users.users_profile.contracts as users_profile_contracts
 
 logger = core_logger.get_logger(__name__)
 
 _METRIC = thresholds_constants.ThresholdMetric
+
+#: The sports whose load is measured by heart rate before any other method.
+type _HeartRateFirst = Collection[thresholds_constants.TrainingSport]
 
 #: A method's result: the load and the intensity factor, ``None`` when its inputs cannot give a load.
 type _Result = tuple[float, float | None] | None
@@ -119,6 +127,83 @@ def activity_load(user_id: uuid.UUID, activity_id: uuid.UUID, db: Session) -> tr
     )
 
 
+def get_settings(user_id: uuid.UUID, db: Session) -> training_load_schema.TrainingLoadSettingsRead:
+    """Return how a user's training load is measured.
+
+    Args:
+        user_id: The user.
+        db: Database session.
+
+    Returns:
+        The settings.
+
+    Raises:
+        NotFoundError: If the user has no settings.
+    """
+    return training_load_crud.get_settings(user_id, db)
+
+
+def update_settings(
+    user_id: uuid.UUID, data: training_load_schema.TrainingLoadSettingsUpdate, db: Session, *, if_match: str
+) -> training_load_schema.TrainingLoadSettingsRead:
+    """Replace how a user's training load is measured, and commit.
+
+    Loads are computed when read, so the change applies to every activity at once.
+
+    Args:
+        user_id: The user.
+        data: The new settings.
+        db: Database session.
+        if_match: The ``If-Match`` precondition.
+
+    Returns:
+        The updated settings.
+
+    Raises:
+        NotFoundError: If the user has no settings.
+        PreconditionFailedError: If the settings changed since the client read them.
+    """
+    with core_etag.refuse_stale_write(
+        db,
+        "training load settings",
+        lambda: training_load_crud.settings_exist(user_id, db),
+        "Training load settings not found",
+    ):
+        updated = training_load_crud.update_settings(user_id, data, db, if_match=if_match)
+        db.commit()
+    logger.info("Updated the training load settings", extra=core_logger.context(user_id=user_id))
+    return updated
+
+
+def restore_profile_records(
+    records: list[dict[str, Any]], user_id: uuid.UUID, ids: users_profile_contracts.ProfileIdMaps, db: Session
+) -> int:
+    """Stage the training load settings of a profile archive over the ones the account has.
+
+    Args:
+        records: The archived rows.
+        user_id: The importing user.
+        ids: The ids restored by earlier sections; the settings read none.
+        db: Database session.
+
+    Returns:
+        The number of settings staged.
+    """
+    staged = 0
+    for archived in records:
+        try:
+            data = training_load_schema.TrainingLoadSettingsUpdate.model_validate(
+                {"heart_rate_first_sports": archived.get("heart_rate_first_sports")}
+            )
+        except ValidationError:
+            logger.warning("Skipped invalid training load settings")
+            continue
+        # A system writer (the profile importer), so it names no version.
+        training_load_crud.update_settings(user_id, data, db, if_match="*")
+        staged += 1
+    return staged
+
+
 def load_series(
     user_id: uuid.UUID, date_range: core_date_range.DateRange, db: Session
 ) -> list[training_load_contracts.DayValues]:
@@ -151,6 +236,7 @@ def load_series(
         )
     timeline = thresholds_integration.threshold_timeline(user_id, None, end, db)
     k = _hrss_exponent(user_id, db)
+    heart_rate_first = training_load_crud.get_settings(user_id, db).heart_rate_first_sports
     daily: dict[date, float] = {}
     for page in core_pagination.iter_keyset_pages(
         lambda after_id: activity_integration.list_training_load_inputs(user_id, db, after_id=after_id, end_date=end),
@@ -159,7 +245,7 @@ def load_series(
     ):
         efforts = training_load_crud.get_efforts([inputs.id for inputs in page], db)
         for inputs in page:
-            load = _load_of(inputs, efforts.get(inputs.id), timeline, k).load
+            load = _load_of(inputs, efforts.get(inputs.id), timeline, k, heart_rate_first).load
             if load is not None:
                 daily[inputs.local_date] = daily.get(inputs.local_date, 0.0) + load
     first_day = min((day for day, load in daily.items() if load > 0), default=start)
@@ -198,7 +284,8 @@ def _loads_of(
     days = [found.local_date for found in inputs]
     timeline = thresholds_integration.threshold_timeline(user_id, min(days), max(days), db)
     k = _hrss_exponent(user_id, db)
-    return [_load_of(found, efforts.get(found.id), timeline, k) for found in inputs]
+    heart_rate_first = training_load_crud.get_settings(user_id, db).heart_rate_first_sports
+    return [_load_of(found, efforts.get(found.id), timeline, k, heart_rate_first) for found in inputs]
 
 
 def _sport_of(activity_type: activity_constants.ActivityType) -> thresholds_constants.TrainingSport | None:
@@ -212,14 +299,18 @@ def _candidates(
     effort: activity_streams_contracts.TrainingEffort | None,
     sport: thresholds_constants.TrainingSport | None,
     k: float,
+    heart_rate_first: _HeartRateFirst,
 ) -> list[_Candidate]:
     """Return the methods whose data an activity has, in priority order.
+
+    The order is power, swim, pace, heart rate, or heart rate before the others for a sport in ``heart_rate_first``.
 
     Args:
         inputs: What the activity's summary says.
         effort: What its samples say, ``None`` when they say nothing.
         sport: Its sport.
         k: The heart rate stress exponent of its owner.
+        heart_rate_first: The sports its owner measures by heart rate first.
 
     Returns:
         The candidates; each is a method the activity could be measured by, if the thresholds exist.
@@ -255,7 +346,7 @@ def _candidates(
         )
     heart_rate = _heart_rate_method(inputs, effort, seconds, k)
     if heart_rate is not None:
-        candidates.append(heart_rate)
+        candidates.insert(0 if sport in heart_rate_first else len(candidates), heart_rate)
     return candidates
 
 
@@ -315,10 +406,11 @@ def _load_of(
     effort: activity_streams_contracts.TrainingEffort | None,
     timeline: thresholds_contracts.ThresholdTimeline,
     k: float,
+    heart_rate_first: _HeartRateFirst = (),
 ) -> training_load_contracts.ActivityLoad:
     """Compute the load of a stand-alone activity or a leg by the first method whose data and thresholds exist.
 
-    The methods run in the order power, swim, pace, heart rate. When none applies, the load is ``None`` and
+    The methods run in the order of :func:`_candidates`. When none applies, the load is ``None`` and
     ``missing`` names the thresholds that the methods with data lacked, in method order; a threshold that resolves
     but cannot be used (a threshold heart rate not above the resting one) is not missing.
 
@@ -327,13 +419,14 @@ def _load_of(
         effort: What its samples say, ``None`` when they say nothing.
         timeline: The athlete's thresholds.
         k: The heart rate stress exponent of the athlete.
+        heart_rate_first: The sports the athlete measures by heart rate first.
 
     Returns:
         The load.
     """
     sport = _sport_of(inputs.activity_type)
     missing: list[_METRIC] = []
-    for candidate in _candidates(inputs, effort, sport, k):
+    for candidate in _candidates(inputs, effort, sport, k, heart_rate_first):
         resolved = {
             metric: found
             for metric in candidate.metrics

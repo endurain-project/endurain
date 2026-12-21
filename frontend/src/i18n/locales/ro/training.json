@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Din {metric} {value}, {source}",
     "missing": "Nicio încărcare de antrenament pentru această activitate. Adaugă o valoare pentru {thresholds} ca să obții una.",
-    "missingLink": "Mergi la pragurile de antrenament"
+    "missingLink": "Mergi la pragurile de antrenament",
+    "settings": {
+      "title": "Întâi pulsul",
+      "description": "Endurain măsoară fiecare activitate după prima metodă pentru care are datele și pragurile. Activează un sport pentru a-l măsura întâi după puls, inclusiv activitățile trecute. Celelalte sporturi sunt măsurate doar după puls.",
+      "loadError": "Nu am putut încărca această setare",
+      "saveError": "Nu am putut salva această setare. Încearcă din nou."
+    }
   }
 }

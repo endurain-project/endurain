@@ -358,6 +358,9 @@ _TIERED_ENDPOINTS = [
         training_zones_router.replace_training_zone_set, core_rate_limit.WRITE, id="training-zone-set-replace"
     ),
     pytest.param(training_zones_router.delete_training_zone_set, core_rate_limit.WRITE, id="training-zone-set-delete"),
+    pytest.param(
+        training_load_router.update_training_load_settings, core_rate_limit.WRITE, id="training-load-settings-update"
+    ),
     pytest.param(health_water_router.create_health_water, core_rate_limit.WRITE, id="health-water-create"),
     pytest.param(health_water_router.edit_health_water, core_rate_limit.WRITE, id="health-water-edit"),
     pytest.param(health_water_router.delete_health_water, core_rate_limit.WRITE, id="health-water-delete"),

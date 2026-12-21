@@ -46,7 +46,10 @@ function loadDay(date: string, load: number, fitness: number, fatigue: number, f
 /** Serves the list, effective and load routes the page reads. */
 function serve(items: unknown[], effective: Record<string, unknown>, days: unknown[] = []) {
   vi.mocked(apiFetch).mockImplementation((path: string) => {
-    if (path.startsWith('/training/load')) {
+    if (path === '/training/load/settings') {
+      return Promise.resolve({ heart_rate_first_sports: [], version: 1 })
+    }
+    if (path.startsWith('/training/load?')) {
       return Promise.resolve({ start_date: '2026-03-01', end_date: '2026-03-10', days })
     }
     return Promise.resolve(
@@ -57,12 +60,12 @@ function serve(items: unknown[], effective: Record<string, unknown>, days: unkno
   })
 }
 
-/** The paths the page asked the load route for. */
+/** The paths the page asked the load series route for. */
 function loadPaths(): string[] {
   return vi
     .mocked(apiFetch)
     .mock.calls.map((call) => call[0] as string)
-    .filter((path) => path.startsWith('/training/load'))
+    .filter((path) => path.startsWith('/training/load?'))
 }
 
 async function mountView() {
@@ -230,6 +233,25 @@ describe('TrainingView', () => {
 
     expect(text).not.toContain(i18n.global.t('training.zones.title'))
     expect(vi.mocked(apiFetch).mock.calls.some(([path]) => path.includes('zone-sets'))).toBe(false)
+  })
+
+  it('shows the setting for the sports measured by heart rate first', async () => {
+    serve([], {})
+
+    const wrapper = await mountView()
+
+    expect(wrapper.find('[data-testid="training-load-settings"]').exists()).toBe(true)
+  })
+
+  it('reads the load series again once a sport is set to heart rate first', async () => {
+    serve([], {})
+    const wrapper = await mountView()
+    const before = loadPaths().length
+
+    await wrapper.get('[data-testid="training-load-settings"] input').setValue(true)
+    await flushPromises()
+
+    expect(loadPaths()).toHaveLength(before + 1)
   })
 
   it('shows the error state when a read fails', async () => {

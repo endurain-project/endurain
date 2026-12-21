@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "No {metric} {value}, {source}",
     "missing": "Šai aktivitātei nav treniņa slodzes. Pievienojiet vērtību {thresholds}, lai to saņemtu.",
-    "missingLink": "Doties uz treniņu sliekšņiem"
+    "missingLink": "Doties uz treniņu sliekšņiem",
+    "settings": {
+      "title": "Vispirms sirdsdarbība",
+      "description": "Endurain mēra katru aktivitāti ar pirmo metodi, kurai ir dati un sliekšņi. Ieslēdziet sporta veidu, lai to vispirms mērītu pēc sirdsdarbības, arī iepriekšējām aktivitātēm. Pārējos sporta veidus mēra tikai pēc sirdsdarbības.",
+      "loadError": "Neizdevās ielādēt šo iestatījumu",
+      "saveError": "Neizdevās saglabāt šo iestatījumu. Lūdzu, mēģiniet vēlreiz."
+    }
   }
 }

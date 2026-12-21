@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Da {metric} {value}, {source}",
     "missing": "Nessun carico di allenamento per questa attività. Aggiungi un valore per {thresholds} per ottenerlo.",
-    "missingLink": "Vai alle soglie di allenamento"
+    "missingLink": "Vai alle soglie di allenamento",
+    "settings": {
+      "title": "Prima la frequenza cardiaca",
+      "description": "Endurain misura ogni attività con il primo metodo per cui dispone dei dati e delle soglie. Attiva uno sport per misurarlo prima in base alla frequenza cardiaca, incluse le attività passate. Gli altri sport vengono misurati solo in base alla frequenza cardiaca.",
+      "loadError": "Impossibile caricare questa impostazione",
+      "saveError": "Impossibile salvare questa impostazione. Riprova."
+    }
   }
 }

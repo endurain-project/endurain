@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Z {metric} {value}, {source}",
     "missing": "Pro tuto aktivitu není tréninková zátěž. Pro její výpočet přidejte hodnotu pro {thresholds}.",
-    "missingLink": "Přejít na tréninkové prahy"
+    "missingLink": "Přejít na tréninkové prahy",
+    "settings": {
+      "title": "Nejdřív tepová frekvence",
+      "description": "Endurain měří každou aktivitu první metodou, pro kterou má data a prahy. Zapněte sport, aby se nejdřív měřil podle tepové frekvence, i u minulých aktivit. Ostatní sporty se měří pouze podle tepové frekvence.",
+      "loadError": "Toto nastavení se nepodařilo načíst",
+      "saveError": "Toto nastavení se nepodařilo uložit. Zkuste to prosím znovu."
+    }
   }
 }

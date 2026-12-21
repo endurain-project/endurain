@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Fra {metric} {value}, {source}",
     "missing": "Ingen treningsbelastning for denne aktiviteten. Legg til en verdi for {thresholds} for å få den.",
-    "missingLink": "Gå til treningsterskler"
+    "missingLink": "Gå til treningsterskler",
+    "settings": {
+      "title": "Puls først",
+      "description": "Endurain måler hver aktivitet med den første metoden det finnes data og terskler for. Slå på en sport for å måle den etter puls først, også for tidligere aktiviteter. Andre sporter måles bare etter puls.",
+      "loadError": "Kunne ikke laste denne innstillingen",
+      "saveError": "Kunne ikke lagre denne innstillingen. Vennligst prøv igjen."
+    }
   }
 }

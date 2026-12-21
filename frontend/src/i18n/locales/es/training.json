@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "De {metric} {value}, {source}",
     "missing": "No hay carga de entrenamiento para esta actividad. Añade un valor para {thresholds} para obtenerla.",
-    "missingLink": "Ir a los umbrales de entrenamiento"
+    "missingLink": "Ir a los umbrales de entrenamiento",
+    "settings": {
+      "title": "Primero la frecuencia cardíaca",
+      "description": "Endurain mide cada actividad con el primer método para el que tiene los datos y los umbrales. Activa un deporte para medirlo primero por frecuencia cardíaca, incluidas las actividades pasadas. Los demás deportes solo se miden por frecuencia cardíaca.",
+      "loadError": "No se pudo cargar este ajuste",
+      "saveError": "No se pudo guardar este ajuste. Inténtalo de nuevo."
+    }
   }
 }

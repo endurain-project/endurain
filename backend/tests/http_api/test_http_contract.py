@@ -231,6 +231,13 @@ _VERSIONED = [
         deletable=True,
     ),
     Versioned("targets", "/health/targets", lambda c: "/health/targets", "PATCH", lambda c: {"steps": 9000}),
+    Versioned(
+        "training load settings",
+        "/training/load/settings",
+        lambda c: "/training/load/settings",
+        "PUT",
+        lambda c: {"heart_rate_first_sports": ["run"]},
+    ),
     Versioned("profile", "/profile", lambda c: "/profile", "PATCH", lambda c: {"name": "Renamed"}),
     Versioned(
         "privacy settings",

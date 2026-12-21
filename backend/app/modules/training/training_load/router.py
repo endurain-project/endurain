@@ -1,9 +1,10 @@
 """Training load API endpoints."""
 
-from fastapi import APIRouter, Request, Security
+from fastapi import APIRouter, Request, Response, Security
 
 import core.date_range as core_date_range
 import core.dependencies as core_dependencies
+import core.etag as core_etag
 import core.rate_limit as core_rate_limit
 import modules.auth.dependencies as auth_dependencies
 import modules.training.training_load.schema as training_load_schema
@@ -64,3 +65,46 @@ def get_activity_training_load(
         threshold_source=load.threshold_source,
         missing_thresholds=list(load.missing),
     )
+
+
+@router.get(
+    "/settings",
+    response_model=training_load_schema.TrainingLoadSettingsRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["training:read"])],
+)
+def get_training_load_settings(
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    response: Response,
+) -> training_load_schema.TrainingLoadSettingsRead:
+    """Retrieve how the authenticated user's training load is measured.
+
+    The settings name the sports measured by heart rate first, among the sports that have another method.
+    """
+    settings = training_load_service.get_settings(token_user_id, db)
+    core_etag.set_etag(response, settings.version)
+    return settings
+
+
+@router.put(
+    "/settings",
+    response_model=training_load_schema.TrainingLoadSettingsRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["training:write"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.WRITE)
+def update_training_load_settings(
+    request: Request,
+    settings: training_load_schema.TrainingLoadSettingsUpdate,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    response: Response,
+    if_match: core_dependencies.IfMatch,
+) -> training_load_schema.TrainingLoadSettingsRead:
+    """Replace how the authenticated user's training load is measured.
+
+    Only a sport that has another method than heart rate is accepted. Loads are computed when read, so the change
+    applies to every activity at once.
+    """
+    updated = training_load_service.update_settings(token_user_id, settings, db, if_match=if_match)
+    core_etag.set_etag(response, updated.version)
+    return updated

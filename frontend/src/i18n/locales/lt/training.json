@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Nuo {metric} {value}, {source}",
     "missing": "Šiai veiklai treniruočių apkrovos nėra. Pridėkite reikšmę {thresholds}, kad ją gautumėte.",
-    "missingLink": "Eiti į treniruočių ribas"
+    "missingLink": "Eiti į treniruočių ribas",
+    "settings": {
+      "title": "Pirmiausia pulsas",
+      "description": "Endurain kiekvieną veiklą matuoja pirmuoju metodu, kuriam turi duomenis ir ribas. Įjunkite sporto šaką, kad ji pirmiausia būtų matuojama pagal pulsą, taip pat ir ankstesnėms veikloms. Kitos sporto šakos matuojamos tik pagal pulsą.",
+      "loadError": "Nepavyko įkelti šio nustatymo",
+      "saveError": "Nepavyko išsaugoti šio nustatymo. Bandykite dar kartą."
+    }
   }
 }

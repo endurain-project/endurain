@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "From {metric} {value}, {source}",
     "missing": "No training load for this activity. Add a value for {thresholds} to get one.",
-    "missingLink": "Go to training thresholds"
+    "missingLink": "Go to training thresholds",
+    "settings": {
+      "title": "Heart rate first",
+      "description": "Endurain measures each activity by the first method it has the data and thresholds for. Turn a sport on to measure it by heart rate first, past activities included. Other sports are only measured by heart rate.",
+      "loadError": "Couldn't load this setting",
+      "saveError": "Couldn't save this setting. Please try again."
+    }
   }
 }

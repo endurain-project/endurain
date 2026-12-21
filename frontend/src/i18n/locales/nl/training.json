@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Vanaf {metric} {value}, {source}",
     "missing": "Geen trainingsbelasting voor deze activiteit. Voeg een waarde toe voor {thresholds} om die te krijgen.",
-    "missingLink": "Ga naar trainingsdrempels"
+    "missingLink": "Ga naar trainingsdrempels",
+    "settings": {
+      "title": "Hartslag eerst",
+      "description": "Endurain meet elke activiteit met de eerste methode waarvoor de gegevens en drempels er zijn. Zet een sport aan om die eerst op hartslag te meten, ook voor eerdere activiteiten. Andere sporten worden alleen op hartslag gemeten.",
+      "loadError": "Deze instelling kon niet worden geladen",
+      "saveError": "Deze instelling kon niet worden opgeslagen. Probeer het opnieuw."
+    }
   }
 }

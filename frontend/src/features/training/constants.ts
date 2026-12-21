@@ -45,6 +45,11 @@ export const ALLOWED_SPORTS: Record<ThresholdMetric, readonly (TrainingSport | n
   css: ['swim'],
 }
 
+/** The sports with another load method than heart rate. Mirrors the backend `HEART_RATE_FIRST_SPORTS`. */
+export const HEART_RATE_FIRST_SPORTS: readonly TrainingSport[] = TRAINING_SPORTS.filter((sport) =>
+  [...ALLOWED_SPORTS.ftp, ...ALLOWED_SPORTS.css, ...ALLOWED_SPORTS.threshold_pace].includes(sport),
+)
+
 /** Lowest and highest value per metric, in the stored unit. Mirrors the backend `VALUE_BOUNDS`. */
 export const VALUE_BOUNDS: Record<ThresholdMetric, readonly [number, number]> = {
   max_hr: [30, 250],

@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "{metric} {value}, {source}",
     "missing": "Bu etkinlik için antrenman yükü yok. Bir tane almak için {thresholds} için bir değer ekleyin.",
-    "missingLink": "Antrenman eşiklerine git"
+    "missingLink": "Antrenman eşiklerine git",
+    "settings": {
+      "title": "Önce kalp atış hızı",
+      "description": "Endurain her etkinliği, verilerine ve eşiklerine sahip olduğu ilk yöntemle ölçer. Geçmiş etkinlikler dahil önce kalp atış hızıyla ölçülmesi için bir sporu açın. Diğer sporlar yalnızca kalp atış hızıyla ölçülür.",
+      "loadError": "Bu ayar yüklenemedi",
+      "saveError": "Bu ayar kaydedilemedi. Lütfen tekrar deneyin."
+    }
   }
 }

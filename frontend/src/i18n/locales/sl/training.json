@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Iz {metric} {value}, {source}",
     "missing": "Za to aktivnost ni trenažne obremenitve. Za izračun dodaj vrednost za {thresholds}.",
-    "missingLink": "Pojdi na trenažne pragove"
+    "missingLink": "Pojdi na trenažne pragove",
+    "settings": {
+      "title": "Najprej srčni utrip",
+      "description": "Endurain meri vsako aktivnost s prvo metodo, za katero ima podatke in pragove. Vklopi šport, da se najprej meri po srčnem utripu, tudi za pretekle aktivnosti. Drugi športi se merijo samo po srčnem utripu.",
+      "loadError": "Te nastavitve ni bilo mogoče naložiti",
+      "saveError": "Te nastavitve ni bilo mogoče shraniti. Poskusi znova."
+    }
   }
 }

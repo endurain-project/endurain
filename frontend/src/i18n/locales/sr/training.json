@@ -286,6 +286,12 @@
     "listSeparator": ", ",
     "thresholdLine": "Od {metric} {value}, {source}",
     "missing": "Za ovu aktivnost nema opterećenja treninga. Dodajte vrednost za {thresholds} da biste ga dobili.",
-    "missingLink": "Idi na pragove treninga"
+    "missingLink": "Idi na pragove treninga",
+    "settings": {
+      "title": "Prvo puls",
+      "description": "Endurain meri svaku aktivnost prvom metodom za koju ima podatke i pragove. Uključite sport da se prvo meri prema pulsu, i za prošle aktivnosti. Ostali sportovi se mere samo prema pulsu.",
+      "loadError": "Nije moguće učitati ovo podešavanje",
+      "saveError": "Nije moguće sačuvati ovo podešavanje. Pokušajte ponovo."
+    }
   }
 }
