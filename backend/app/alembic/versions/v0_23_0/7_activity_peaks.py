@@ -8,8 +8,8 @@ deletes the peaks with their samples.
 
 Peaks are written with their samples from now on, including by a reprocess. The upgrade registers the data migration
 that computes the peaks of the samples already stored (id 22): pending when a samples row exists, executed otherwise,
-such as on a new install or an upgrade from v0.21, whose samples the reprocess stores later with their peaks. The
-downgrade drops the table and deletes the row; the peaks are derived data and are computed again.
+such as on a new install. The downgrade drops the table and deletes the row; the peaks are derived data and are
+computed again.
 
 Revision ID: f7ee54cd9e8e
 Revises: b7d41e9a3c62
