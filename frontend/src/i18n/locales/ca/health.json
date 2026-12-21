@@ -9,7 +9,6 @@
   "chartError": "No s'ha pogut carregar el gràfic d'aquest interval de temps.",
   "nav": {
     "label": "Seccions de salut",
-    "soon": "Aviat",
     "dashboard": "Tauler",
     "sleep": "Son",
     "rhr": "FC en repòs",

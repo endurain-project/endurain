@@ -9,7 +9,6 @@
   "chartError": "Kaaviota ei voitu ladata tälle aikavälille.",
   "nav": {
     "label": "Terveysosiot",
-    "soon": "Pian",
     "dashboard": "Kojelauta",
     "sleep": "Uni",
     "rhr": "Leposyke",

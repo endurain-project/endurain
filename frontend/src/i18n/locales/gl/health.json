@@ -9,7 +9,6 @@
   "chartError": "Non se puido cargar o gráfico para este intervalo de tempo.",
   "nav": {
     "label": "Seccións de saúde",
-    "soon": "Proximamente",
     "dashboard": "Panel",
     "sleep": "Sono",
     "rhr": "FC en repouso",

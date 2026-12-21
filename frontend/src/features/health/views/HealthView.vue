@@ -2,7 +2,8 @@
 import { useI18n } from 'vue-i18n'
 import { RouterView } from 'vue-router'
 
-import HealthNav from '@/features/health/components/HealthNav.vue'
+import SectionNav from '@/components/SectionNav.vue'
+import { HEALTH_ZONES } from '@/features/health/healthNav'
 
 /**
  * Health shell. Renders the page heading and a two-column layout — the zone
@@ -21,7 +22,7 @@ const { t } = useI18n()
           <p class="text-body">{{ t('health.subtitle') }}</p>
         </header>
 
-        <HealthNav />
+        <SectionNav :zones="HEALTH_ZONES" :label="t('health.nav.label')" />
       </aside>
 
       <RouterView />

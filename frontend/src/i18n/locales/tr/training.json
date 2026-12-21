@@ -1,8 +1,20 @@
 {
   "title": "Antrenman",
-  "subtitle": "Antrenman yükünüz ve Endurain’in bunun ve kalp atış hızı bölgeleri için kullandığı eşikler.",
+  "subtitle": "Tüm antrenman verilerinizi tek bir yerde görün",
   "buttonAdd": "Değer ekle",
   "allSports": "Tüm sporlar",
+  "nav": {
+    "label": "Antrenman bölümleri",
+    "dashboard": "Pano",
+    "load": "Antrenman yükü",
+    "thresholds": "Eşikler",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Bugünkü formunuz, son üç aydaki yükünüz ve kullanılan eşikler.",
+    "loadLink": "Antrenman yükünü görüntüle",
+    "thresholdsLink": "Eşikleri yönet"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimum kalp atış hızı",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Eşikler",
+  "thresholdsSubtitle": "Endurain’in antrenman yükünüzü ve bölgelerinizi ölçtüğü değerler. Algıladığı veya tahmin ettiği değerlerin yerine geçmesi için kendi değerlerinizi ekleyin.",
   "load": {
     "title": "Antrenman yükü",
+    "subtitle": "Etkinliklerinizin zaman içinde kondisyonunuzu ve yorgunluğunuzu nasıl oluşturduğu.",
     "rangeLabel": "Zaman aralığı",
     "range": {
       "weeks6": "6 hafta",
@@ -254,7 +268,7 @@
     "dailyTitle": "Günlük yük",
     "empty": {
       "title": "Henüz antrenman yükü yok",
-      "description": "Etkinlik kaydedin, antrenman yükleri burada görünür. Ölçülmesi için eşiklerinizi aşağıya ekleyin."
+      "description": "Etkinlik kaydedin, antrenman yükleri burada görünür. Ölçülmesi için eşiklerinizi ekleyin."
     },
     "error": {
       "title": "Antrenman yükünüz yüklenemedi",

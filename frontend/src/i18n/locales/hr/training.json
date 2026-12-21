@@ -1,8 +1,20 @@
 {
   "title": "Trening",
-  "subtitle": "Tvoje trenažno opterećenje i pragovi koje Endurain koristi za njega i za zone otkucaja srca.",
+  "subtitle": "Pogledajte sve svoje podatke o treningu na jednom mjestu",
   "buttonAdd": "Dodaj vrijednost",
   "allSports": "Svi sportovi",
+  "nav": {
+    "label": "Odjeljci treninga",
+    "dashboard": "Nadzorna ploča",
+    "load": "Trenažno opterećenje",
+    "thresholds": "Pragovi",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Tvoja današnja forma, opterećenje u posljednja tri mjeseca i pragovi koji se koriste.",
+    "loadLink": "Prikaži trenažno opterećenje",
+    "thresholdsLink": "Upravljaj pragovima"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimalni broj otkucaja",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Pragovi",
+  "thresholdsSubtitle": "Vrijednosti prema kojima Endurain mjeri tvoje trenažno opterećenje i zone. Dodaj svoje kako bi zamijenio one koje otkrije ili procijeni.",
   "load": {
     "title": "Trenažno opterećenje",
+    "subtitle": "Kako tvoje aktivnosti s vremenom grade kondiciju i umor.",
     "rangeLabel": "Vremensko razdoblje",
     "range": {
       "weeks6": "6 tjedana",
@@ -254,7 +268,7 @@
     "dailyTitle": "Dnevno opterećenje",
     "empty": {
       "title": "Još nema trenažnog opterećenja",
-      "description": "Zabilježi aktivnosti i njihovo trenažno opterećenje pojavit će se ovdje. Dodaj svoje pragove ispod da bi se izmjerilo."
+      "description": "Zabilježi aktivnosti i njihovo trenažno opterećenje pojavit će se ovdje. Dodaj svoje pragove da bi se izmjerilo."
     },
     "error": {
       "title": "Trenažno opterećenje nije moguće učitati",

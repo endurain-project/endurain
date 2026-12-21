@@ -9,7 +9,6 @@
   "chartError": "Kunne ikke laste diagrammet for dette tidsrommet.",
   "nav": {
     "label": "Helseseksjoner",
-    "soon": "Snart",
     "dashboard": "Oversikt",
     "sleep": "Søvn",
     "rhr": "Hvilepuls",

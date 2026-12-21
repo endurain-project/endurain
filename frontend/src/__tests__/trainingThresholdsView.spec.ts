@@ -6,8 +6,8 @@ import { ref } from 'vue'
 
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
-import { formatMediumDate, shiftDays, todayIsoDate } from '@/utils/datetime'
-import TrainingView from '@/features/training/views/TrainingView.vue'
+import { formatMediumDate } from '@/utils/datetime'
+import TrainingThresholdsView from '@/features/training/views/TrainingThresholdsView.vue'
 
 vi.mock('@/services/http', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/http')>()),
@@ -38,25 +38,13 @@ const base = {
   sport: null,
 }
 
-/** One local day of the load series. */
-function loadDay(date: string, load: number, fitness: number, fatigue: number, form: number) {
-  return { date, load, fitness, fatigue, form }
-}
-
-/** Serves the list, effective and load routes the page reads; `bySport` answers the effective route of a sport. */
+/** Serves the list and effective routes the page reads; `bySport` answers the effective route of a sport. */
 function serve(
   items: unknown[],
   effective: Record<string, unknown>,
-  days: unknown[] = [],
   bySport: Record<string, () => Promise<unknown>> = {},
 ) {
   vi.mocked(apiFetch).mockImplementation((path: string) => {
-    if (path === '/training/load/settings') {
-      return Promise.resolve({ heart_rate_first_sports: [], version: 1 })
-    }
-    if (path.startsWith('/training/load?')) {
-      return Promise.resolve({ start_date: '2026-03-01', end_date: '2026-03-10', days })
-    }
     if (path.startsWith('/training/thresholds/effective?')) {
       const sport = new URLSearchParams(path.split('?')[1]).get('sport') ?? ''
       return bySport[sport]?.() ?? Promise.reject(new Error(`unexpected read of ${path}`))
@@ -78,18 +66,10 @@ function effectiveSports(): string[] {
     .map((path) => new URLSearchParams(path.split('?')[1]).get('sport') ?? '')
 }
 
-/** The paths the page asked the load series route for. */
-function loadPaths(): string[] {
-  return vi
-    .mocked(apiFetch)
-    .mock.calls.map((call) => call[0] as string)
-    .filter((path) => path.startsWith('/training/load?'))
-}
-
 async function mountView(
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 ) {
-  const wrapper = mount(TrainingView, {
+  const wrapper = mount(TrainingThresholdsView, {
     global: {
       plugins: [i18n, [VueQueryPlugin, { queryClient }]],
     },
@@ -98,7 +78,7 @@ async function mountView(
   return wrapper
 }
 
-describe('TrainingView', () => {
+describe('TrainingThresholdsView', () => {
   beforeEach(() => {
     vi.mocked(apiFetch).mockReset()
   })
@@ -240,13 +220,20 @@ describe('TrainingView', () => {
     ).toBe(true)
   })
 
-  it('shows only the thresholds, the zones have their own page', async () => {
+  it('shows only the thresholds, the load and the zones have their own pages', async () => {
     serve([], {})
 
     const text = (await mountView()).text()
 
     expect(text).not.toContain(i18n.global.t('training.zones.title'))
-    expect(vi.mocked(apiFetch).mock.calls.some(([path]) => path.includes('zone-sets'))).toBe(false)
+    expect(text).not.toContain(i18n.global.t('training.load.curveTitle'))
+    expect(
+      vi
+        .mocked(apiFetch)
+        .mock.calls.some(
+          ([path]) => path.includes('zone-sets') || path.startsWith('/training/load'),
+        ),
+    ).toBe(false)
   })
 
   describe('the value a detected heart rate is worth today', () => {
@@ -272,10 +259,14 @@ describe('TrainingView', () => {
     const lead = agedToday('').split('.')[1]!
 
     it('shows under each sport the value of that sport', async () => {
-      serve([measured('run', 167), measured('bike', 160)], {}, [], {
-        run: inForce(165.8),
-        bike: inForce(158.8),
-      })
+      serve(
+        [measured('run', 167), measured('bike', 160)],
+        {},
+        {
+          run: inForce(165.8),
+          bike: inForce(158.8),
+        },
+      )
 
       const wrapper = await mountView()
       const scopes = wrapper.findAll('section[aria-label="Threshold heart rate"] li')
@@ -300,7 +291,7 @@ describe('TrainingView', () => {
     })
 
     it('says nothing while the value still reads the same', async () => {
-      serve([measured('run', 167)], {}, [], { run: inForce(166.7) })
+      serve([measured('run', 167)], {}, { run: inForce(166.7) })
 
       const text = (await mountView()).text()
 
@@ -315,7 +306,6 @@ describe('TrainingView', () => {
           { ...base, id: 'e', metric: 'threshold_hr', value: 160, effective_from: day },
         ],
         { threshold_hr: { value: 160, source: 'entered', as_of: day } },
-        [],
         { run: inForce(160, 'entered') },
       )
 
@@ -326,30 +316,38 @@ describe('TrainingView', () => {
     })
 
     it('does not pass a measure of another day for the one shown', async () => {
-      serve([measured('run', 167)], {}, [], { run: inForce(170, 'detected', '2024-04-05') })
+      serve([measured('run', 167)], {}, { run: inForce(170, 'detected', '2024-04-05') })
 
       expect((await mountView()).text()).not.toContain(lead)
     })
 
     it('shows it for a measure newer than a value entered for the sport', async () => {
       const entered = { ...base, id: 'e', metric: 'threshold_hr', sport: 'run', value: 160 }
-      serve([measured('run', 167), { ...entered, effective_from: '2020-01-01' }], {}, [], {
-        run: inForce(165.8),
-      })
+      serve(
+        [measured('run', 167), { ...entered, effective_from: '2020-01-01' }],
+        {},
+        {
+          run: inForce(165.8),
+        },
+      )
 
       expect((await mountView()).text()).toContain(agedToday('166 bpm'))
     })
 
     it('does not lower a value entered on the day of the measure it replaced', async () => {
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      serve([measured('run', 167)], {}, [], { run: inForce(165.8) })
+      serve([measured('run', 167)], {}, { run: inForce(165.8) })
       const wrapper = await mountView(queryClient)
       expect(wrapper.text()).toContain(agedToday('166 bpm'))
 
       const entered = { ...base, id: 'e', metric: 'threshold_hr', sport: 'run', value: 160 }
-      serve([{ ...entered, effective_from: day }], {}, [], {
-        run: () => Promise.reject(new Error('boom')),
-      })
+      serve(
+        [{ ...entered, effective_from: day }],
+        {},
+        {
+          run: () => Promise.reject(new Error('boom')),
+        },
+      )
       await queryClient.invalidateQueries({ queryKey: ['training'] })
       await flushPromises()
 
@@ -382,7 +380,7 @@ describe('TrainingView', () => {
       ['fails', () => Promise.reject(new Error('boom'))],
       ['is loading', () => new Promise(() => {})],
     ])('shows the page without it when the read of a sport %s', async (_state, run) => {
-      serve([measured('run', 167)], {}, [], { run })
+      serve([measured('run', 167)], {}, { run })
 
       const wrapper = await mountView()
 
@@ -393,82 +391,11 @@ describe('TrainingView', () => {
     })
   })
 
-  it('shows the setting for the sports measured by heart rate first', async () => {
-    serve([], {})
-
-    const wrapper = await mountView()
-
-    expect(wrapper.find('[data-testid="training-load-settings"]').exists()).toBe(true)
-  })
-
-  it('reads the load series again once a sport is set to heart rate first', async () => {
-    serve([], {})
-    const wrapper = await mountView()
-    const before = loadPaths().length
-
-    await wrapper.get('[data-testid="training-load-settings"] input').setValue(true)
-    await flushPromises()
-
-    expect(loadPaths()).toHaveLength(before + 1)
-  })
-
   it('shows the error state when a read fails', async () => {
     vi.mocked(apiFetch).mockRejectedValue(new Error('boom'))
 
     const wrapper = await mountView()
 
     expect(wrapper.text()).toContain(i18n.global.t('training.error.title'))
-  })
-
-  it('shows the load summary and both charts above the thresholds', async () => {
-    serve([], {}, [
-      loadDay('2026-03-09', 80, 20.5, 40.2, -3),
-      loadDay('2026-03-10', 0, 19.9, 35.1, 5.5),
-    ])
-
-    const wrapper = await mountView()
-
-    const summary = wrapper.find('[data-testid="training-load-summary"]').text()
-    expect(summary).toContain('19.9')
-    expect(summary).toContain('35.1')
-    expect(summary).toContain('+5.5')
-    expect(wrapper.text()).toContain(i18n.global.t('training.load.curveTitle'))
-    expect(wrapper.text()).toContain(i18n.global.t('training.load.dailyTitle'))
-    expect(wrapper.find('[data-testid="training-load-empty"]').exists()).toBe(false)
-  })
-
-  it('reads three months ending today, and another window when the range changes', async () => {
-    serve([], {}, [loadDay('2026-03-10', 80, 1, 5, 0)])
-    const wrapper = await mountView()
-
-    const first = loadPaths()
-    expect(first).toHaveLength(1)
-    const query = new URLSearchParams(first[0]!.split('?')[1])
-    expect(query.has('end_date')).toBe(false)
-    expect(query.get('start_date')).toBe(shiftDays(todayIsoDate(), -89))
-
-    const triggers = wrapper.findAll('[data-testid="load-range"] [role="tab"]')
-    expect(triggers).toHaveLength(3)
-    await triggers[2]!.trigger('mousedown')
-    await triggers[2]!.trigger('click')
-    await flushPromises()
-
-    const next = loadPaths()
-    expect(next).toHaveLength(2)
-    expect(new URLSearchParams(next[1]!.split('?')[1]).get('start_date')).toBe(
-      shiftDays(todayIsoDate(), -364),
-    )
-  })
-
-  it('points at the thresholds when every day is zero', async () => {
-    serve([], {}, [loadDay('2026-03-09', 0, 0, 0, 0), loadDay('2026-03-10', 0, 0, 0, 0)])
-
-    const wrapper = await mountView()
-
-    expect(wrapper.find('[data-testid="training-load-empty"]').text()).toContain(
-      i18n.global.t('training.load.empty.title'),
-    )
-    expect(wrapper.find('[data-testid="training-load-summary"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain(i18n.global.t('training.thresholdsTitle'))
   })
 })

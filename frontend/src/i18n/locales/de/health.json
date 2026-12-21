@@ -9,7 +9,6 @@
   "chartError": "Das Diagramm für diesen Zeitraum konnte nicht geladen werden.",
   "nav": {
     "label": "Gesundheitsbereiche",
-    "soon": "Bald",
     "dashboard": "Dashboard",
     "sleep": "Schlaf",
     "rhr": "Ruheherzfrequenz",

@@ -9,7 +9,6 @@
   "chartError": "Nie udało się wczytać wykresu dla tego zakresu czasu.",
   "nav": {
     "label": "Sekcje zdrowia",
-    "soon": "Wkrótce",
     "dashboard": "Pulpit",
     "sleep": "Sen",
     "rhr": "Tętno spoczynkowe",

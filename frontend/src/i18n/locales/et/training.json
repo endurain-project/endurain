@@ -1,8 +1,20 @@
 {
   "title": "Treening",
-  "subtitle": "Sinu treeningkoormus ning künnised, mida Endurain selle ja pulsitsoonide jaoks kasutab.",
+  "subtitle": "Vaata kõiki oma treeninguandmeid ühes kohas",
   "buttonAdd": "Lisa väärtus",
   "allSports": "Kõik spordialad",
+  "nav": {
+    "label": "Treeningu jaotised",
+    "dashboard": "Töölaud",
+    "load": "Treeningkoormus",
+    "thresholds": "Läved",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Sinu tänane vorm, koormus viimase kolme kuu jooksul ja kasutusel olevad künnised.",
+    "loadLink": "Vaata treeningkoormust",
+    "thresholdsLink": "Halda künniseid"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimaalne pulss",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Künnised",
+  "thresholdsSubtitle": "Väärtused, mille järgi Endurain sinu treeningkoormust ja tsoone mõõdab. Lisa oma väärtused, et asendada tuvastatud või hinnatud väärtused.",
   "load": {
     "title": "Treeningkoormus",
+    "subtitle": "Kuidas sinu tegevused aja jooksul vormi ja väsimust kujundavad.",
     "rangeLabel": "Ajavahemik",
     "range": {
       "weeks6": "6 nädalat",
@@ -254,7 +268,7 @@
     "dailyTitle": "Päevane koormus",
     "empty": {
       "title": "Treeningkoormust pole veel",
-      "description": "Salvesta tegevusi ja nende treeningkoormus ilmub siia. Mõõtmiseks lisa allpool oma künnised."
+      "description": "Salvesta tegevusi ja nende treeningkoormus ilmub siia. Mõõtmiseks lisa oma künnised."
     },
     "error": {
       "title": "Treeningkoormust ei õnnestunud laadida",

@@ -1,8 +1,20 @@
 {
   "title": "Träning",
-  "subtitle": "Din träningsbelastning och de tröskelvärden Endurain använder för den och för pulszoner.",
+  "subtitle": "Se all din träningsdata på ett ställe",
   "buttonAdd": "Lägg till värde",
   "allSports": "Alla sporter",
+  "nav": {
+    "label": "Träningssektioner",
+    "dashboard": "Instrumentpanel",
+    "load": "Träningsbelastning",
+    "thresholds": "Trösklar",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Din form i dag, din belastning de senaste tre månaderna och tröskelvärdena som används.",
+    "loadLink": "Visa träningsbelastning",
+    "thresholdsLink": "Hantera tröskelvärden"
+  },
   "metric": {
     "max_hr": {
       "name": "Högsta puls",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Tröskelvärden",
+  "thresholdsSubtitle": "Värdena som Endurain mäter din träningsbelastning och dina zoner mot. Lägg till egna för att ersätta dem den upptäcker eller uppskattar.",
   "load": {
     "title": "Träningsbelastning",
+    "subtitle": "Hur dina aktiviteter bygger upp kondition och trötthet över tid.",
     "rangeLabel": "Tidsperiod",
     "range": {
       "weeks6": "6 veckor",
@@ -254,7 +268,7 @@
     "dailyTitle": "Daglig belastning",
     "empty": {
       "title": "Ingen träningsbelastning ännu",
-      "description": "Registrera aktiviteter så visas deras träningsbelastning här. Lägg till dina tröskelvärden nedan för att få den uppmätt."
+      "description": "Registrera aktiviteter så visas deras träningsbelastning här. Lägg till dina tröskelvärden för att få den uppmätt."
     },
     "error": {
       "title": "Kunde inte läsa in din träningsbelastning",

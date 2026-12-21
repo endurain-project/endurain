@@ -1,8 +1,20 @@
 {
   "title": "Entrenamiento",
-  "subtitle": "Tu carga de entrenamiento y los umbrales que Endurain usa para ella y para las zonas de frecuencia cardíaca.",
+  "subtitle": "Ve todos tus datos de entrenamiento en un solo lugar",
   "buttonAdd": "Añadir valor",
   "allSports": "Todos los deportes",
+  "nav": {
+    "label": "Secciones de entrenamiento",
+    "dashboard": "Panel",
+    "load": "Carga de entrenamiento",
+    "thresholds": "Umbrales",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Tu forma de hoy, tu carga de los últimos tres meses y los umbrales en uso.",
+    "loadLink": "Ver la carga de entrenamiento",
+    "thresholdsLink": "Gestionar umbrales"
+  },
   "metric": {
     "max_hr": {
       "name": "Frecuencia cardíaca máxima",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Umbrales",
+  "thresholdsSubtitle": "Los valores con los que Endurain mide tu carga de entrenamiento y tus zonas. Añade los tuyos para sustituir los que detecta o estima.",
   "load": {
     "title": "Carga de entrenamiento",
+    "subtitle": "Cómo tus actividades construyen tu forma física y tu fatiga con el tiempo.",
     "rangeLabel": "Periodo",
     "range": {
       "weeks6": "6 semanas",
@@ -254,7 +268,7 @@
     "dailyTitle": "Carga diaria",
     "empty": {
       "title": "Aún no hay carga de entrenamiento",
-      "description": "Registra actividades y su carga de entrenamiento aparecerá aquí. Añade tus umbrales abajo para que se mida."
+      "description": "Registra actividades y su carga de entrenamiento aparecerá aquí. Añade tus umbrales para que se mida."
     },
     "error": {
       "title": "No se pudo cargar tu carga de entrenamiento",

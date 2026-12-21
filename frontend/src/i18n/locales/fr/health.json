@@ -9,7 +9,6 @@
   "chartError": "Impossible de charger le graphique pour cette période.",
   "nav": {
     "label": "Sections santé",
-    "soon": "Bientôt",
     "dashboard": "Tableau de bord",
     "sleep": "Sommeil",
     "rhr": "Fréquence cardiaque au repos",

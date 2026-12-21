@@ -1,8 +1,20 @@
 {
   "title": "Trening",
-  "subtitle": "Obciążenie treningowe oraz progi, których Endurain używa do jego obliczania i do stref tętna.",
+  "subtitle": "Zobacz wszystkie swoje dane treningowe w jednym miejscu",
   "buttonAdd": "Dodaj wartość",
   "allSports": "Wszystkie sporty",
+  "nav": {
+    "label": "Sekcje treningu",
+    "dashboard": "Pulpit",
+    "load": "Obciążenie treningowe",
+    "thresholds": "Progi",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Dzisiejsza forma, obciążenie z ostatnich trzech miesięcy i używane progi.",
+    "loadLink": "Zobacz obciążenie treningowe",
+    "thresholdsLink": "Zarządzaj progami"
+  },
   "metric": {
     "max_hr": {
       "name": "Tętno maksymalne",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Progi",
+  "thresholdsSubtitle": "Wartości, według których Endurain mierzy obciążenie treningowe i strefy. Dodaj własne, aby zastąpić wykryte lub oszacowane.",
   "load": {
     "title": "Obciążenie treningowe",
+    "subtitle": "Jak aktywności z czasem budują formę i zmęczenie.",
     "rangeLabel": "Zakres czasu",
     "range": {
       "weeks6": "6 tygodni",
@@ -254,7 +268,7 @@
     "dailyTitle": "Dzienne obciążenie",
     "empty": {
       "title": "Brak jeszcze obciążenia treningowego",
-      "description": "Zapisuj aktywności, a ich obciążenie treningowe pojawi się tutaj. Dodaj progi poniżej, aby zostało zmierzone."
+      "description": "Zapisuj aktywności, a ich obciążenie treningowe pojawi się tutaj. Dodaj progi, aby zostało zmierzone."
     },
     "error": {
       "title": "Nie udało się wczytać obciążenia treningowego",

@@ -1,8 +1,20 @@
 {
   "title": "Training",
-  "subtitle": "Your training load, and the thresholds Endurain uses for it and for heart-rate zones.",
+  "subtitle": "See all your training data in one place",
   "buttonAdd": "Add value",
   "allSports": "All sports",
+  "nav": {
+    "label": "Training sections",
+    "dashboard": "Dashboard",
+    "load": "Training load",
+    "thresholds": "Thresholds",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Your form today, your load over the last three months and the thresholds in use.",
+    "loadLink": "View training load",
+    "thresholdsLink": "Manage thresholds"
+  },
   "metric": {
     "max_hr": {
       "name": "Max heart rate",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Thresholds",
+  "thresholdsSubtitle": "The values Endurain measures your training load and zones against. Add your own to replace what it detects or estimates.",
   "load": {
     "title": "Training load",
+    "subtitle": "How your activities build your fitness and fatigue over time.",
     "rangeLabel": "Time range",
     "range": {
       "weeks6": "6 weeks",
@@ -254,7 +268,7 @@
     "dailyTitle": "Daily load",
     "empty": {
       "title": "No training load yet",
-      "description": "Record activities and their training load appears here. Add your thresholds below to have it measured."
+      "description": "Record activities and their training load appears here. Add your thresholds to have it measured."
     },
     "error": {
       "title": "Couldn't load your training load",

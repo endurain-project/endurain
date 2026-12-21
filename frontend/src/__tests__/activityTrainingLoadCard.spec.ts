@@ -9,7 +9,13 @@ import ActivityTrainingLoadCard from '@/features/training/components/ActivityTra
 
 const router = createRouter({
   history: createMemoryHistory(),
-  routes: [{ path: '/training', name: 'training', component: { template: '<div />' } }],
+  routes: [
+    {
+      path: '/training/thresholds',
+      name: 'training-thresholds',
+      component: { template: '<div />' },
+    },
+  ],
 })
 
 const base: ActivityTrainingLoad = {
@@ -88,13 +94,13 @@ describe('ActivityTrainingLoadCard', () => {
     expect(text).toContain('From threshold heart rate 172 bpm, detected from your activities')
   })
 
-  it('names the missing thresholds and links to the training page when there is no load', () => {
+  it('names the missing thresholds and links to the thresholds page when there is no load', () => {
     const wrapper = mountCard({ missingThresholds: ['threshold_pace', 'threshold_hr'] })
 
     expect(wrapper.find('[data-testid="training-load-missing"]').text()).toContain(
       'threshold pace, threshold heart rate',
     )
-    expect(wrapper.find('a').attributes('href')).toBe('/training')
+    expect(wrapper.find('a').attributes('href')).toBe('/training/thresholds')
   })
 
   it('shows an estimated load with its method and the thresholds that would measure it', () => {
@@ -105,7 +111,7 @@ describe('ActivityTrainingLoadCard', () => {
     expect(wrapper.find('[data-testid="training-load-missing"]').text()).toContain(
       'This load is an estimate. Add a value for FTP',
     )
-    expect(wrapper.find('a').attributes('href')).toBe('/training')
+    expect(wrapper.find('a').attributes('href')).toBe('/training/thresholds')
     expect(wrapper.find('[data-testid="training-load-threshold"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="training-load-estimate"]').exists()).toBe(false)
   })

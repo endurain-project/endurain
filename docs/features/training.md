@@ -1,10 +1,10 @@
 # Training
 
-The **Training** page, in the main menu, holds your training thresholds and zones and shows your training load, fitness, fatigue and form.
+The **Training** section, in the main menu, has a sidebar with four pages. **Dashboard** shows today's fitness, fatigue and form, their curve over the last three months and the thresholds in use today. **Training load** shows your load, fitness, fatigue and form over a range you choose. **Thresholds** and **Zones** hold your training thresholds and zones.
 
 ## Training thresholds
 
-A threshold is a value that marks a limit of your effort, such as the heart rate you can hold for an hour or the power you can sustain. Endurain stores them on the Training page. The values give your activities their heart-rate, power and pace [zones](#zones) and their [training load](#training-load).
+A threshold is a value that marks a limit of your effort, such as the heart rate you can hold for an hour or the power you can sustain. Endurain stores them on the Thresholds page. The values give your activities their heart-rate, power and pace [zones](#zones) and their [training load](#training-load).
 
 ### What you can record
 
@@ -31,7 +31,7 @@ If no value was in force on the day of an activity, the value with the earliest 
 
 ### When you enter nothing
 
-Endurain fills in what it can, and the Training page shows where each value came from: entered, detected, measured or estimated.
+Endurain fills in what it can, and the Thresholds page shows where each value came from: entered, detected, measured or estimated.
 
 - **Detected** values come from your activities (see [Detected from your activities](#detected-from-your-activities)).
 - **Resting heart rate** is the median of the resting heart rate from your [sleep](health.md) over the last 14 days. It needs at least 3 nights with one.
@@ -61,7 +61,7 @@ Endurain reads your activities and records the values they show for these thresh
 - **Pauses and dropouts are left out.** A window never runs across a pause, and a heart rate of 0 counts as a lost reading, not as a value. A value outside the accepted range (see the bounds in [Training thresholds](../integrate/training.md#what-a-threshold-is)) is ignored.
 - **Your own value resets the baseline.** A value you enter is in use from its date, higher or lower than the detected one, and the next value detected in its place must beat it. Every heart rate detected after that must be above it too, whatever sensor it comes from, until you enter another. The same goes for threshold pace: only a pace faster than the one you entered is recorded until you enter another. Enter a lower value after a break, and your progression from there is detected. A value for a sport is the baseline of that sport; a value for all sports is the baseline of a sport only when that sport has no value of its own, entered or detected. While a value you entered for all sports is in force, the values detected for one sport are recorded but not used (see [What you can record](#what-you-can-record)). On the day you enter a value, yours counts and that day's activities do not. Recording or moving a value you enter deletes the detected values on or after its date, and detection runs again in the background when you record, change or delete one of your values.
 - **You cannot edit or delete a detected value.** Record your own value instead, with the date from which it should apply.
-- **The history shows what was found on the day.** Each detected value in the history on the Training page is the one found on its day, not lowered with age, and links to the activity that set it. Under the latest detected heart rate, while it is still the one in use, the page also shows the value in use today when it rounds to another number.
+- **The history shows what was found on the day.** Each detected value in the history on the Thresholds page is the one found on its day, not lowered with age, and links to the activity that set it. Under the latest detected heart rate, while it is still the one in use, the page also shows the value in use today when it rounds to another number.
 
 #### Limits
 
@@ -77,7 +77,7 @@ Your thresholds and zones are part of your [data export](export-import.md). For 
 
 ## Zones
 
-Zones split an effort into bands, from the easiest (zone 1) to the hardest. Endurain has three kinds: **heart rate**, **power** and **pace**. Each activity shows the time you spent in each zone; see [Activities](activities.md#zones). Zones have their own page, **Training → Zones** in the menu, with one card per kind. Each card shows the zones in force today for the sport you pick, in your units and with the zone colours. A **Default** badge marks zones you have not set yourself. When the method's threshold is unknown, the card names the threshold it needs in place of the zones.
+Zones split an effort into bands, from the easiest (zone 1) to the hardest. Endurain has three kinds: **heart rate**, **power** and **pace**. Each activity shows the time you spent in each zone; see [Activities](activities.md#zones). Zones have their own page, **Zones** in the Training sidebar, with one card per kind. Each card shows the zones in force today for the sport you pick, in your units and with the zone colours. A **Default** badge marks zones you have not set yourself. When the method's threshold is unknown, the card names the threshold it needs in place of the zones.
 
 You choose a **method** and the **edges** between the zones. The edges are whole percentages of a threshold from [above](#what-you-can-record), so the zones follow your thresholds: each activity uses the thresholds in force on its own day and for its own sport, a [detected](#detected-from-your-activities) heart rate lowered to that day. Recording a new FTP changes the power zones of the activities from its start date on, and leaves older ones as they were.
 
@@ -176,7 +176,7 @@ The page of each of your activities shows its load, the method and the threshold
 
 ### Measure a sport by heart rate first
 
-On the Training page you can choose to measure running, cycling or swimming by heart rate first. For a sport you choose, Endurain tries heart rate, then power, swimming and pace in the order above. An activity without a usable heart rate, or without the heart-rate thresholds, still gets its load from the next method. The other sports are not in the list, because heart rate is their only method.
+On the Training load page you can choose to measure running, cycling or swimming by heart rate first. For a sport you choose, Endurain tries heart rate, then power, swimming and pace in the order above. An activity without a usable heart rate, or without the heart-rate thresholds, still gets its load from the next method. The other sports are not in the list, because heart rate is their only method.
 
 No sport is chosen at the start. The choice applies to all your activities of the sport, past ones included, so your fitness, fatigue and form change at once.
 

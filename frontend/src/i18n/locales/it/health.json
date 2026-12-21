@@ -9,7 +9,6 @@
   "chartError": "Impossibile caricare il grafico per questo intervallo di tempo.",
   "nav": {
     "label": "Sezioni salute",
-    "soon": "Presto",
     "dashboard": "Dashboard",
     "sleep": "Sonno",
     "rhr": "Frequenza cardiaca a riposo",

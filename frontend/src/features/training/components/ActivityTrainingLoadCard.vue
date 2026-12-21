@@ -83,7 +83,10 @@ const missingList = computed(() =>
           thresholds: missingList,
         })
       }}
-      <RouterLink :to="{ name: 'training' }" class="font-medium text-foreground underline">
+      <RouterLink
+        :to="{ name: 'training-thresholds' }"
+        class="font-medium text-foreground underline"
+      >
         {{ t('training.load.missingLink') }}
       </RouterLink>
     </p>

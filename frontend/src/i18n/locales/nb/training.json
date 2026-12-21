@@ -1,8 +1,20 @@
 {
   "title": "Trening",
-  "subtitle": "Treningsbelastningen din, og tersklene Endurain bruker til den og til pulssonene.",
+  "subtitle": "Se alle treningsdataene dine på ett sted",
   "buttonAdd": "Legg til verdi",
   "allSports": "Alle idretter",
+  "nav": {
+    "label": "Treningsseksjoner",
+    "dashboard": "Oversikt",
+    "load": "Treningsbelastning",
+    "thresholds": "Terskler",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Formen din i dag, belastningen din de siste tre månedene og tersklene som brukes.",
+    "loadLink": "Se treningsbelastning",
+    "thresholdsLink": "Administrer terskler"
+  },
   "metric": {
     "max_hr": {
       "name": "Makspuls",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Terskler",
+  "thresholdsSubtitle": "Verdiene Endurain måler treningsbelastningen og sonene dine mot. Legg til dine egne for å erstatte dem den oppdager eller anslår.",
   "load": {
     "title": "Treningsbelastning",
+    "subtitle": "Hvordan aktivitetene dine bygger opp form og tretthet over tid.",
     "rangeLabel": "Tidsperiode",
     "range": {
       "weeks6": "6 uker",
@@ -254,7 +268,7 @@
     "dailyTitle": "Daglig belastning",
     "empty": {
       "title": "Ingen treningsbelastning ennå",
-      "description": "Registrer aktiviteter, så vises treningsbelastningen deres her. Legg til tersklene dine nedenfor for å få den målt."
+      "description": "Registrer aktiviteter, så vises treningsbelastningen deres her. Legg til tersklene dine for å få den målt."
     },
     "error": {
       "title": "Kunne ikke laste treningsbelastningen",

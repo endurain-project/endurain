@@ -1,8 +1,20 @@
 {
   "title": "Entraînement",
-  "subtitle": "Votre charge d'entraînement, ainsi que les seuils qu'Endurain utilise pour celle-ci et pour les zones de fréquence cardiaque.",
+  "subtitle": "Toutes vos données d'entraînement en un seul endroit",
   "buttonAdd": "Ajouter une valeur",
   "allSports": "Tous les sports",
+  "nav": {
+    "label": "Sections d'entraînement",
+    "dashboard": "Tableau de bord",
+    "load": "Charge d'entraînement",
+    "thresholds": "Seuils",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Votre forme du jour, votre charge des trois derniers mois et les seuils utilisés.",
+    "loadLink": "Voir la charge d'entraînement",
+    "thresholdsLink": "Gérer les seuils"
+  },
   "metric": {
     "max_hr": {
       "name": "FC max.",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Seuils",
+  "thresholdsSubtitle": "Les valeurs auxquelles Endurain mesure votre charge d'entraînement et vos zones. Ajoutez les vôtres pour remplacer celles qu'il détecte ou estime.",
   "load": {
     "title": "Charge d'entraînement",
+    "subtitle": "Comment vos activités construisent votre forme et votre fatigue au fil du temps.",
     "rangeLabel": "Période",
     "range": {
       "weeks6": "6 semaines",
@@ -254,7 +268,7 @@
     "dailyTitle": "Charge quotidienne",
     "empty": {
       "title": "Pas encore de charge d'entraînement",
-      "description": "Enregistrez des activités et leur charge d'entraînement apparaîtra ici. Ajoutez vos seuils ci-dessous pour qu'elle soit mesurée."
+      "description": "Enregistrez des activités et leur charge d'entraînement apparaîtra ici. Ajoutez vos seuils pour qu'elle soit mesurée."
     },
     "error": {
       "title": "Impossible de charger votre charge d'entraînement",

@@ -1,8 +1,20 @@
 {
   "title": "Antrenament",
-  "subtitle": "Încărcarea ta de antrenament și pragurile pe care Endurain le folosește pentru ea și pentru zonele de puls.",
+  "subtitle": "Vezi toate datele tale de antrenament într-un singur loc",
   "buttonAdd": "Adaugă valoare",
   "allSports": "Toate sporturile",
+  "nav": {
+    "label": "Secțiuni de antrenament",
+    "dashboard": "Tablou de bord",
+    "load": "Încărcare de antrenament",
+    "thresholds": "Praguri",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Forma ta de azi, încărcarea ta din ultimele trei luni și pragurile folosite.",
+    "loadLink": "Vezi încărcarea de antrenament",
+    "thresholdsLink": "Gestionează pragurile"
+  },
   "metric": {
     "max_hr": {
       "name": "Puls maxim",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Praguri",
+  "thresholdsSubtitle": "Valorile după care Endurain îți măsoară încărcarea de antrenament și zonele. Adaugă-le pe ale tale ca să le înlocuiești pe cele detectate sau estimate.",
   "load": {
     "title": "Încărcare de antrenament",
+    "subtitle": "Cum îți construiesc activitățile forma și oboseala în timp.",
     "rangeLabel": "Interval de timp",
     "range": {
       "weeks6": "6 săptămâni",
@@ -254,7 +268,7 @@
     "dailyTitle": "Încărcare zilnică",
     "empty": {
       "title": "Nicio încărcare de antrenament încă",
-      "description": "Înregistrează activități, iar încărcarea lor de antrenament apare aici. Adaugă pragurile de mai jos ca să fie măsurată."
+      "description": "Înregistrează activități, iar încărcarea lor de antrenament apare aici. Adaugă-ți pragurile ca să fie măsurată."
     },
     "error": {
       "title": "Nu am putut încărca încărcarea de antrenament",

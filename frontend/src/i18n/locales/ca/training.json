@@ -1,8 +1,20 @@
 {
   "title": "Entrenament",
-  "subtitle": "La teva càrrega d'entrenament i els llindars que Endurain fa servir per a aquesta i per a les zones de freqüència cardíaca.",
+  "subtitle": "Veu totes les teves dades d'entrenament en un sol lloc",
   "buttonAdd": "Afegeix un valor",
   "allSports": "Tots els esports",
+  "nav": {
+    "label": "Seccions d'entrenament",
+    "dashboard": "Tauler",
+    "load": "Càrrega d'entrenament",
+    "thresholds": "Llindars",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "La teva forma d'avui, la teva càrrega dels últims tres mesos i els llindars en ús.",
+    "loadLink": "Veure la càrrega d'entrenament",
+    "thresholdsLink": "Gestiona els llindars"
+  },
   "metric": {
     "max_hr": {
       "name": "Freqüència cardíaca màxima",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Llindars",
+  "thresholdsSubtitle": "Els valors amb què Endurain mesura la teva càrrega d'entrenament i les zones. Afegeix-ne de teus per substituir els que detecta o estima.",
   "load": {
     "title": "Càrrega d'entrenament",
+    "subtitle": "Com les teves activitats construeixen la teva condició física i la fatiga amb el temps.",
     "rangeLabel": "Interval de temps",
     "range": {
       "weeks6": "6 setmanes",
@@ -254,7 +268,7 @@
     "dailyTitle": "Càrrega diària",
     "empty": {
       "title": "Encara no hi ha càrrega d'entrenament",
-      "description": "Enregistra activitats i la seva càrrega d'entrenament apareixerà aquí. Afegeix els teus llindars a sota perquè es mesuri."
+      "description": "Enregistra activitats i la seva càrrega d'entrenament apareixerà aquí. Afegeix els teus llindars perquè es mesuri."
     },
     "error": {
       "title": "No s'ha pogut carregar la teva càrrega d'entrenament",

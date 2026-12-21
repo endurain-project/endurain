@@ -9,7 +9,6 @@
   "chartError": "Nu am putut încărca graficul pentru acest interval de timp.",
   "nav": {
     "label": "Secțiuni de sănătate",
-    "soon": "În curând",
     "dashboard": "Tablou de bord",
     "sleep": "Somn",
     "rhr": "Puls în repaus",

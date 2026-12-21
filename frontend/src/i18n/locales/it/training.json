@@ -1,8 +1,20 @@
 {
   "title": "Allenamento",
-  "subtitle": "Il tuo carico di allenamento e le soglie che Endurain usa per calcolarlo e per le zone di frequenza cardiaca.",
+  "subtitle": "Visualizza tutti i tuoi dati di allenamento in un unico posto",
   "buttonAdd": "Aggiungi valore",
   "allSports": "Tutti gli sport",
+  "nav": {
+    "label": "Sezioni allenamento",
+    "dashboard": "Dashboard",
+    "load": "Carico di allenamento",
+    "thresholds": "Soglie",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "La tua forma di oggi, il tuo carico degli ultimi tre mesi e le soglie in uso.",
+    "loadLink": "Vedi il carico di allenamento",
+    "thresholdsLink": "Gestisci le soglie"
+  },
   "metric": {
     "max_hr": {
       "name": "FC massima",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Soglie",
+  "thresholdsSubtitle": "I valori rispetto ai quali Endurain misura il tuo carico di allenamento e le tue zone. Aggiungi i tuoi per sostituire quelli che rileva o stima.",
   "load": {
     "title": "Carico di allenamento",
+    "subtitle": "Come le tue attività costruiscono forma fisica e fatica nel tempo.",
     "rangeLabel": "Intervallo di tempo",
     "range": {
       "weeks6": "6 settimane",
@@ -254,7 +268,7 @@
     "dailyTitle": "Carico giornaliero",
     "empty": {
       "title": "Nessun carico di allenamento ancora",
-      "description": "Registra delle attività e il loro carico di allenamento apparirà qui. Aggiungi le tue soglie qui sotto per misurarlo."
+      "description": "Registra delle attività e il loro carico di allenamento apparirà qui. Aggiungi le tue soglie per misurarlo."
     },
     "error": {
       "title": "Impossibile caricare il tuo carico di allenamento",

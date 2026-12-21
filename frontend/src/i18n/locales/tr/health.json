@@ -9,7 +9,6 @@
   "chartError": "Bu zaman aralığı için grafik yüklenemedi.",
   "nav": {
     "label": "Sağlık bölümleri",
-    "soon": "Yakında",
     "dashboard": "Pano",
     "sleep": "Uyku",
     "rhr": "Dinlenme kalp atış hızı",

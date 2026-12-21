@@ -1,8 +1,20 @@
 {
   "title": "Harjoittelu",
-  "subtitle": "Harjoituskuormasi sekä kynnysarvot, joita Endurain käyttää sen ja sykealueiden laskemiseen.",
+  "subtitle": "Näe kaikki harjoitustietosi yhdessä paikassa",
   "buttonAdd": "Lisää arvo",
   "allSports": "Kaikki lajit",
+  "nav": {
+    "label": "Harjoitteluosiot",
+    "dashboard": "Kojelauta",
+    "load": "Harjoituskuorma",
+    "thresholds": "Kynnysarvot",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Tämänpäiväinen kuntosi, kuormasi kolmen viime kuukauden ajalta ja käytössä olevat kynnysarvot.",
+    "loadLink": "Näytä harjoituskuorma",
+    "thresholdsLink": "Hallitse kynnysarvoja"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimisyke",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Kynnysarvot",
+  "thresholdsSubtitle": "Arvot, joihin Endurain vertaa harjoituskuormaasi ja alueitasi. Lisää omasi korvataksesi havaitut tai arvioidut arvot.",
   "load": {
     "title": "Harjoituskuorma",
+    "subtitle": "Miten aktiviteettisi kasvattavat kuntoasi ja väsymystäsi ajan myötä.",
     "rangeLabel": "Aikaväli",
     "range": {
       "weeks6": "6 viikkoa",
@@ -254,7 +268,7 @@
     "dailyTitle": "Päivittäinen kuormitus",
     "empty": {
       "title": "Harjoituskuormaa ei ole vielä",
-      "description": "Tallenna aktiviteetteja, niin niiden harjoituskuorma näkyy tässä. Lisää kynnysarvot alle, niin se mitataan."
+      "description": "Tallenna aktiviteetteja, niin niiden harjoituskuorma näkyy tässä. Lisää kynnysarvosi, niin se mitataan."
     },
     "error": {
       "title": "Harjoituskuormaa ei voitu ladata",

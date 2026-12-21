@@ -23,12 +23,10 @@ function primaryLinks() {
 }
 
 describe('useNavigation', () => {
-  it('lists Thresholds and Zones under Training', () => {
+  it('links Training straight to its section, whose sidebar lists the zones', () => {
     const training = primaryLinks().find((link) => link.name === 'training')
 
-    expect(training?.children?.map((child) => [child.name, child.label])).toEqual([
-      ['training-thresholds', 'Thresholds'],
-      ['training-zones', 'Zones'],
-    ])
+    expect(training?.label).toBe('Training')
+    expect(training?.children).toBeUndefined()
   })
 })

@@ -9,7 +9,6 @@
   "chartError": "Nem sikerült betölteni a diagramot ehhez az időtartományhoz.",
   "nav": {
     "label": "Egészségügyi szakaszok",
-    "soon": "Hamarosan",
     "dashboard": "Irányítópult",
     "sleep": "Alvás",
     "rhr": "Nyugalmi pulzusszám",

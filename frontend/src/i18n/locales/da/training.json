@@ -1,8 +1,20 @@
 {
   "title": "Træning",
-  "subtitle": "Din træningsbelastning og de tærskler, Endurain bruger til den og til pulszoner.",
+  "subtitle": "Se alle dine træningsdata ét sted",
   "buttonAdd": "Tilføj værdi",
   "allSports": "Alle sportsgrene",
+  "nav": {
+    "label": "Træningssektioner",
+    "dashboard": "Oversigt",
+    "load": "Træningsbelastning",
+    "thresholds": "Tærskler",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Din form i dag, din belastning over de sidste tre måneder og de tærskler, der bruges.",
+    "loadLink": "Se træningsbelastning",
+    "thresholdsLink": "Administrer tærskler"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimal puls",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Tærskler",
+  "thresholdsSubtitle": "De værdier, Endurain måler din træningsbelastning og dine zoner op imod. Tilføj dine egne for at erstatte dem, den registrerer eller anslår.",
   "load": {
     "title": "Træningsbelastning",
+    "subtitle": "Hvordan dine aktiviteter opbygger din kondition og træthed over tid.",
     "rangeLabel": "Tidsperiode",
     "range": {
       "weeks6": "6 uger",
@@ -254,7 +268,7 @@
     "dailyTitle": "Daglig belastning",
     "empty": {
       "title": "Ingen træningsbelastning endnu",
-      "description": "Registrér aktiviteter, så vises deres træningsbelastning her. Tilføj dine tærskler nedenfor for at få den målt."
+      "description": "Registrér aktiviteter, så vises deres træningsbelastning her. Tilføj dine tærskler for at få den målt."
     },
     "error": {
       "title": "Træningsbelastningen kunne ikke indlæses",

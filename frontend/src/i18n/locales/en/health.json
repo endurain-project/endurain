@@ -9,7 +9,6 @@
   "chartError": "Couldn't load the chart for this time range.",
   "nav": {
     "label": "Health sections",
-    "soon": "Soon",
     "dashboard": "Dashboard",
     "sleep": "Sleep",
     "rhr": "Resting heart rate",

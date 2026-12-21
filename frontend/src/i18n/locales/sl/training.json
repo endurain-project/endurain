@@ -1,8 +1,20 @@
 {
   "title": "Trening",
-  "subtitle": "Tvoja trenažna obremenitev ter pragi, ki jih Endurain uporablja zanjo in za cone srčnega utripa.",
+  "subtitle": "Vsi tvoji podatki o treningu na enem mestu",
   "buttonAdd": "Dodaj vrednost",
   "allSports": "Vsi športi",
+  "nav": {
+    "label": "Razdelki treninga",
+    "dashboard": "Nadzorna plošča",
+    "load": "Trenažna obremenitev",
+    "thresholds": "Pragovi",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Tvoja današnja forma, obremenitev v zadnjih treh mesecih in pragi v uporabi.",
+    "loadLink": "Prikaži trenažno obremenitev",
+    "thresholdsLink": "Upravljaj prage"
+  },
   "metric": {
     "max_hr": {
       "name": "Najvišji srčni utrip",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Pragi",
+  "thresholdsSubtitle": "Vrednosti, po katerih Endurain meri tvojo trenažno obremenitev in cone. Dodaj svoje, da zamenjaš zaznane ali ocenjene.",
   "load": {
     "title": "Trenažna obremenitev",
+    "subtitle": "Kako tvoje aktivnosti sčasoma gradijo pripravljenost in utrujenost.",
     "rangeLabel": "Časovno obdobje",
     "range": {
       "weeks6": "6 tednov",
@@ -254,7 +268,7 @@
     "dailyTitle": "Dnevna obremenitev",
     "empty": {
       "title": "Še ni trenažne obremenitve",
-      "description": "Beleži aktivnosti in njihova trenažna obremenitev se bo prikazala tukaj. Spodaj dodaj svoje pragove, da bo izmerjena."
+      "description": "Beleži aktivnosti in njihova trenažna obremenitev se bo prikazala tukaj. Dodaj svoje prage, da bo izmerjena."
     },
     "error": {
       "title": "Trenažne obremenitve ni bilo mogoče naložiti",

@@ -1,8 +1,20 @@
 {
   "title": "Edzés",
-  "subtitle": "Az edzésterhelésed, valamint az Endurain ehhez és a pulzuszónákhoz használt küszöbértékek.",
+  "subtitle": "Lásd az összes edzésadatodat egy helyen",
   "buttonAdd": "Érték hozzáadása",
   "allSports": "Minden sport",
+  "nav": {
+    "label": "Edzés szakaszai",
+    "dashboard": "Irányítópult",
+    "load": "Edzésterhelés",
+    "thresholds": "Küszöbök",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "A mai formád, az elmúlt három hónap terhelése és a használt küszöbértékek.",
+    "loadLink": "Edzésterhelés megtekintése",
+    "thresholdsLink": "Küszöbértékek kezelése"
+  },
   "metric": {
     "max_hr": {
       "name": "Max. pulzus",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Küszöbök",
+  "thresholdsSubtitle": "Az értékek, amelyekhez az Endurain az edzésterhelésedet és a zónáidat méri. Adj meg sajátot, hogy felülírd az észlelt vagy becsült értékeket.",
   "load": {
     "title": "Edzésterhelés",
+    "subtitle": "Hogyan építik a tevékenységeid idővel az erőnlétedet és a fáradtságodat.",
     "rangeLabel": "Időtartam",
     "range": {
       "weeks6": "6 hét",
@@ -254,7 +268,7 @@
     "dailyTitle": "Napi terhelés",
     "empty": {
       "title": "Még nincs edzésterhelés",
-      "description": "Rögzíts tevékenységeket, és az edzésterhelésük itt jelenik meg. Add meg lent a küszöbértékeidet, hogy mérhető legyen."
+      "description": "Rögzíts tevékenységeket, és az edzésterhelésük itt jelenik meg. Add meg a küszöbértékeidet, hogy mérhető legyen."
     },
     "error": {
       "title": "Nem sikerült betölteni az edzésterhelést",

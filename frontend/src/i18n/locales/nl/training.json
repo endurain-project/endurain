@@ -1,8 +1,20 @@
 {
   "title": "Training",
-  "subtitle": "Je trainingsbelasting en de drempels die Endurain gebruikt voor de belasting en voor hartslagzones.",
+  "subtitle": "Bekijk al je trainingsgegevens op één plek",
   "buttonAdd": "Waarde toevoegen",
   "allSports": "Alle sporten",
+  "nav": {
+    "label": "Trainingsonderdelen",
+    "dashboard": "Dashboard",
+    "load": "Trainingsbelasting",
+    "thresholds": "Drempels",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Je vorm van vandaag, je belasting van de afgelopen drie maanden en de drempels die worden gebruikt.",
+    "loadLink": "Trainingsbelasting bekijken",
+    "thresholdsLink": "Drempels beheren"
+  },
   "metric": {
     "max_hr": {
       "name": "Maximale hartslag",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Drempels",
+  "thresholdsSubtitle": "De waarden waartegen Endurain je trainingsbelasting en zones meet. Voeg je eigen waarden toe om de gedetecteerde of geschatte te vervangen.",
   "load": {
     "title": "Trainingsbelasting",
+    "subtitle": "Hoe je activiteiten in de loop van de tijd je fitheid en vermoeidheid opbouwen.",
     "rangeLabel": "Tijdsbereik",
     "range": {
       "weeks6": "6 weken",
@@ -254,7 +268,7 @@
     "dailyTitle": "Dagelijkse belasting",
     "empty": {
       "title": "Nog geen trainingsbelasting",
-      "description": "Leg activiteiten vast en hun trainingsbelasting verschijnt hier. Voeg hieronder je drempels toe om ze te laten meten."
+      "description": "Leg activiteiten vast en hun trainingsbelasting verschijnt hier. Voeg je drempels toe om ze te laten meten."
     },
     "error": {
       "title": "Je trainingsbelasting kon niet worden geladen",

@@ -1,8 +1,20 @@
 {
   "title": "Tréning",
-  "subtitle": "Vaša tréningová záťaž a prahy, ktoré Endurain používa na jej výpočet a na zóny tepovej frekvencie.",
+  "subtitle": "Pozrite si všetky svoje tréningové údaje na jednom mieste",
   "buttonAdd": "Pridať hodnotu",
   "allSports": "Všetky športy",
+  "nav": {
+    "label": "Sekcie tréningu",
+    "dashboard": "Prehľad",
+    "load": "Tréningová záťaž",
+    "thresholds": "Prahy",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Vaša dnešná forma, záťaž za posledné tri mesiace a používané prahy.",
+    "loadLink": "Zobraziť tréningovú záťaž",
+    "thresholdsLink": "Spravovať prahy"
+  },
   "metric": {
     "max_hr": {
       "name": "Maximálna tepová frekvencia",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Prahy",
+  "thresholdsSubtitle": "Hodnoty, podľa ktorých Endurain meria vašu tréningovú záťaž a zóny. Pridajte vlastné a nahraďte tie, ktoré zistí alebo odhadne.",
   "load": {
     "title": "Tréningová záťaž",
+    "subtitle": "Ako vaše aktivity v čase budujú kondíciu a únavu.",
     "rangeLabel": "Časové obdobie",
     "range": {
       "weeks6": "6 týždňov",
@@ -254,7 +268,7 @@
     "dailyTitle": "Denná záťaž",
     "empty": {
       "title": "Zatiaľ žiadna tréningová záťaž",
-      "description": "Zaznamenajte aktivity a ich tréningová záťaž sa zobrazí tu. Pridajte nižšie svoje prahy, aby sa zmerala."
+      "description": "Zaznamenajte aktivity a ich tréningová záťaž sa zobrazí tu. Pridajte svoje prahy, aby sa zmerala."
     },
     "error": {
       "title": "Tréningovú záťaž sa nepodarilo načítať",

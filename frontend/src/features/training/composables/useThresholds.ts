@@ -1,8 +1,9 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useQuery } from '@tanstack/vue-query'
+import { useQueries, useQuery } from '@tanstack/vue-query'
 
 import type {
+  EffectiveThresholds,
   Threshold,
   ThresholdEdit,
   ThresholdInput,
@@ -20,6 +21,23 @@ import {
   updateThreshold,
 } from '@/features/training/services/thresholds'
 import { trainingSportOf } from '@/features/training/utils/trainingSport'
+
+/**
+ * Reads the effective values of the sport a query's key names. The sport comes from the key: a retry must not fetch
+ * a sport another caller has moved to.
+ *
+ * @param context - The query context: its key and abort signal.
+ * @returns The effective values.
+ */
+function fetchEffectiveOfKey({
+  queryKey,
+  signal,
+}: {
+  queryKey: readonly unknown[]
+  signal: AbortSignal
+}): Promise<EffectiveThresholds> {
+  return fetchEffectiveThresholds(signal, trainingSportOf(queryKey[2]))
+}
 
 /**
  * The authenticated user's recorded threshold values. Gated on authentication so it never fires on
@@ -52,10 +70,31 @@ export function useEffectiveThresholdsQuery(
 
   return useQuery({
     queryKey: computed(() => queryKeys.training.effective(toValue(sport))),
-    // The sport comes from the key: a retry must not fetch a sport another caller has moved to.
-    queryFn: ({ queryKey, signal }) =>
-      fetchEffectiveThresholds(signal, trainingSportOf(queryKey[2])),
+    queryFn: fetchEffectiveOfKey,
     enabled: computed(() => isAuthenticated.value && toValue(enabled)),
+  })
+}
+
+/**
+ * The threshold values in force today for each of several sports, through the same query (and key) as
+ * {@link useEffectiveThresholdsQuery}, so either finds them cached. Gated on authentication.
+ *
+ * @param sports - The sports to read, reactive.
+ * @returns A reactive list of each sport's values, index-aligned with `sports`; each `null` until loaded.
+ */
+export function useEffectiveThresholdsBySportQueries(sports: MaybeRefOrGetter<TrainingSport[]>) {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQueries({
+    queries: computed(() =>
+      toValue(sports).map((sport) => ({
+        queryKey: queryKeys.training.effective(sport),
+        queryFn: fetchEffectiveOfKey,
+        enabled: isAuthenticated.value,
+      })),
+    ),
+    combine: (results): (EffectiveThresholds | null)[] =>
+      results.map((result) => result.data ?? null),
   })
 }
 

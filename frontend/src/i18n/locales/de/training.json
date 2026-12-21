@@ -1,8 +1,20 @@
 {
   "title": "Training",
-  "subtitle": "Deine Trainingsbelastung sowie die Schwellen, die Endurain dafür und für Herzfrequenzzonen verwendet.",
+  "subtitle": "Sieh alle deine Trainingsdaten auf einen Blick",
   "buttonAdd": "Wert hinzufügen",
   "allSports": "Alle Sportarten",
+  "nav": {
+    "label": "Trainingsbereiche",
+    "dashboard": "Dashboard",
+    "load": "Trainingsbelastung",
+    "thresholds": "Schwellenwerte",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Deine heutige Form, deine Belastung der letzten drei Monate und die verwendeten Schwellen.",
+    "loadLink": "Trainingsbelastung ansehen",
+    "thresholdsLink": "Schwellen verwalten"
+  },
   "metric": {
     "max_hr": {
       "name": "Maximale Herzfrequenz",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Schwellen",
+  "thresholdsSubtitle": "Die Werte, an denen Endurain deine Trainingsbelastung und deine Zonen misst. Füge eigene hinzu, um erkannte oder geschätzte Werte zu ersetzen.",
   "load": {
     "title": "Trainingsbelastung",
+    "subtitle": "Wie deine Aktivitäten im Lauf der Zeit Fitness und Ermüdung aufbauen.",
     "rangeLabel": "Zeitraum",
     "range": {
       "weeks6": "6 Wochen",
@@ -254,7 +268,7 @@
     "dailyTitle": "Tägliche Belastung",
     "empty": {
       "title": "Noch keine Trainingsbelastung",
-      "description": "Zeichne Aktivitäten auf, dann erscheint hier ihre Trainingsbelastung. Füge unten deine Schwellen hinzu, damit sie gemessen wird."
+      "description": "Zeichne Aktivitäten auf, dann erscheint hier ihre Trainingsbelastung. Füge deine Schwellen hinzu, damit sie gemessen wird."
     },
     "error": {
       "title": "Deine Trainingsbelastung konnte nicht geladen werden",

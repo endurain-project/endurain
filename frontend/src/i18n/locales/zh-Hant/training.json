@@ -1,8 +1,20 @@
 {
   "title": "訓練",
-  "subtitle": "您的訓練負荷，以及 Endurain 用於計算訓練負荷與心率區間的閾值。",
+  "subtitle": "在一處查看您的所有訓練數據",
   "buttonAdd": "新增數值",
   "allSports": "所有運動",
+  "nav": {
+    "label": "訓練區段",
+    "dashboard": "總覽",
+    "load": "訓練負荷",
+    "thresholds": "閾值",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "您今天的狀態、過去三個月的負荷，以及正在使用的閾值。",
+    "loadLink": "檢視訓練負荷",
+    "thresholdsLink": "管理閾值"
+  },
   "metric": {
     "max_hr": {
       "name": "最高心率",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "閾值",
+  "thresholdsSubtitle": "Endurain 衡量您的訓練負荷與區間所依據的數值。新增您自己的數值，即可取代其偵測或估算的數值。",
   "load": {
     "title": "訓練負荷",
+    "subtitle": "您的活動如何隨時間累積體能與疲勞。",
     "rangeLabel": "時間範圍",
     "range": {
       "weeks6": "6 週",
@@ -254,7 +268,7 @@
     "dailyTitle": "每日負荷",
     "empty": {
       "title": "尚無訓練負荷",
-      "description": "記錄活動後，其訓練負荷將顯示於此。在下方新增閾值即可對其進行測量。"
+      "description": "記錄活動後，其訓練負荷將顯示於此。新增閾值即可對其進行測量。"
     },
     "error": {
       "title": "無法載入訓練負荷",

@@ -9,7 +9,6 @@
   "chartError": "No se pudo cargar el gráfico para este intervalo de tiempo.",
   "nav": {
     "label": "Secciones de salud",
-    "soon": "Próximamente",
     "dashboard": "Panel",
     "sleep": "Sueño",
     "rhr": "Frecuencia cardíaca en reposo",

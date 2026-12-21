@@ -9,7 +9,6 @@
   "chartError": "无法加载此时间范围的图表。",
   "nav": {
     "label": "健康版块",
-    "soon": "即将推出",
     "dashboard": "概览",
     "sleep": "睡眠",
     "rhr": "静息心率",

@@ -1,8 +1,20 @@
 {
   "title": "Adestramento",
-  "subtitle": "A túa carga de adestramento e os límites que Endurain usa para ela e para as zonas de frecuencia cardíaca.",
+  "subtitle": "Ve todos os teus datos de adestramento nun só lugar",
   "buttonAdd": "Engadir valor",
   "allSports": "Todos os deportes",
+  "nav": {
+    "label": "Seccións de adestramento",
+    "dashboard": "Panel",
+    "load": "Carga de adestramento",
+    "thresholds": "Límites",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "A túa forma de hoxe, a túa carga dos últimos tres meses e os límites en uso.",
+    "loadLink": "Ver a carga de adestramento",
+    "thresholdsLink": "Xestionar límites"
+  },
   "metric": {
     "max_hr": {
       "name": "FC máxima",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Límites",
+  "thresholdsSubtitle": "Os valores cos que Endurain mide a túa carga de adestramento e as túas zonas. Engade os teus para substituír os que detecta ou estima.",
   "load": {
     "title": "Carga de adestramento",
+    "subtitle": "Como as túas actividades constrúen a túa forma física e a túa fatiga co tempo.",
     "rangeLabel": "Intervalo de tempo",
     "range": {
       "weeks6": "6 semanas",
@@ -254,7 +268,7 @@
     "dailyTitle": "Carga diaria",
     "empty": {
       "title": "Aínda non hai carga de adestramento",
-      "description": "Rexistra actividades e a súa carga de adestramento aparecerá aquí. Engade os teus límites máis abaixo para que se mida."
+      "description": "Rexistra actividades e a súa carga de adestramento aparecerá aquí. Engade os teus límites para que se mida."
     },
     "error": {
       "title": "Non se puido cargar a túa carga de adestramento",

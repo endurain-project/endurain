@@ -1,8 +1,20 @@
 {
   "title": "Treniņi",
-  "subtitle": "Jūsu treniņa slodze un sliekšņi, ko Endurain izmanto tās aprēķināšanai un sirdsdarbības zonām.",
+  "subtitle": "Skatiet visus savus treniņu datus vienuviet",
   "buttonAdd": "Pievienot vērtību",
   "allSports": "Visi sporta veidi",
+  "nav": {
+    "label": "Treniņu sadaļas",
+    "dashboard": "Informācijas panelis",
+    "load": "Treniņa slodze",
+    "thresholds": "Sliekšņi",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Jūsu šodienas forma, slodze pēdējos trīs mēnešos un izmantotie sliekšņi.",
+    "loadLink": "Skatīt treniņa slodzi",
+    "thresholdsLink": "Pārvaldīt sliekšņus"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimālā sirdsdarbība",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Sliekšņi",
+  "thresholdsSubtitle": "Vērtības, pēc kurām Endurain mēra jūsu treniņa slodzi un zonas. Pievienojiet savas, lai aizstātu noteiktās vai aplēstās.",
   "load": {
     "title": "Treniņa slodze",
+    "subtitle": "Kā jūsu aktivitātes laika gaitā veido fizisko formu un nogurumu.",
     "rangeLabel": "Laika posms",
     "range": {
       "weeks6": "6 nedēļas",
@@ -254,7 +268,7 @@
     "dailyTitle": "Dienas slodze",
     "empty": {
       "title": "Treniņa slodzes vēl nav",
-      "description": "Ierakstiet aktivitātes, un to treniņa slodze parādīsies šeit. Pievienojiet zemāk savus sliekšņus, lai to izmērītu."
+      "description": "Ierakstiet aktivitātes, un to treniņa slodze parādīsies šeit. Pievienojiet savus sliekšņus, lai to izmērītu."
     },
     "error": {
       "title": "Neizdevās ielādēt treniņa slodzi",

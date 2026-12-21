@@ -9,7 +9,6 @@
   "chartError": "Kunde inte ladda diagrammet för det här tidsintervallet.",
   "nav": {
     "label": "Hälsosektioner",
-    "soon": "Snart",
     "dashboard": "Instrumentpanel",
     "sleep": "Sömn",
     "rhr": "Vilopuls",

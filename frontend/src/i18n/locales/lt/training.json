@@ -1,8 +1,20 @@
 {
   "title": "Treniruotė",
-  "subtitle": "Jūsų treniruočių apkrova ir ribos, kurias Endurain naudoja ją skaičiuodamas bei pulso zonoms.",
+  "subtitle": "Matykite visus savo treniruočių duomenis vienoje vietoje",
   "buttonAdd": "Pridėti reikšmę",
   "allSports": "Visos sporto šakos",
+  "nav": {
+    "label": "Treniruočių skiltys",
+    "dashboard": "Skydelis",
+    "load": "Treniruočių apkrova",
+    "thresholds": "Slenksčiai",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Jūsų šiandienė forma, apkrova per paskutinius tris mėnesius ir naudojamos ribos.",
+    "loadLink": "Peržiūrėti treniruočių apkrovą",
+    "thresholdsLink": "Tvarkyti ribas"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimalus pulsas",
@@ -235,8 +247,10 @@
     }
   },
   "thresholdsTitle": "Ribos",
+  "thresholdsSubtitle": "Vertės, pagal kurias Endurain matuoja jūsų treniruočių apkrovą ir zonas. Pridėkite savo, kad pakeistumėte aptiktas ar įvertintas.",
   "load": {
     "title": "Treniruočių apkrova",
+    "subtitle": "Kaip jūsų veiklos laikui bėgant formuoja fizinę formą ir nuovargį.",
     "rangeLabel": "Laikotarpis",
     "range": {
       "weeks6": "6 savaitės",
@@ -254,7 +268,7 @@
     "dailyTitle": "Dienos apkrova",
     "empty": {
       "title": "Treniruočių apkrovos dar nėra",
-      "description": "Įrašykite veiklas ir jų treniruočių apkrova atsiras čia. Žemiau pridėkite savo ribas, kad ji būtų išmatuota."
+      "description": "Įrašykite veiklas ir jų treniruočių apkrova atsiras čia. Pridėkite savo ribas, kad ji būtų išmatuota."
     },
     "error": {
       "title": "Nepavyko įkelti treniruočių apkrovos",
