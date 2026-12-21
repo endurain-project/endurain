@@ -28,6 +28,7 @@ import core.pagination as core_pagination
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.training.training_load.constants as training_load_constants
@@ -65,12 +66,12 @@ class _Candidate:
     Attributes:
         method: The method.
         metrics: The thresholds it needs, the one the load is measured against first.
-        compute: Gives the result from the values of ``metrics``.
+        compute: Gives the result from the resolved ``metrics``.
     """
 
     method: training_load_constants.TrainingLoadMethod
     metrics: tuple[_METRIC, ...]
-    compute: Callable[[Mapping[_METRIC, float]], _Result]
+    compute: Callable[[Mapping[_METRIC, thresholds_contracts.ResolvedThreshold]], _Result]
 
 
 @dataclass(frozen=True)
@@ -587,7 +588,7 @@ def _candidates(
             _Candidate(
                 training_load_constants.TrainingLoadMethod.POWER,
                 (_METRIC.FTP,),
-                lambda values: training_load_maths.power_load(seconds, power, values[_METRIC.FTP]),
+                lambda found: training_load_maths.power_load(seconds, power, found[_METRIC.FTP].value),
             )
         )
     if sport in thresholds_constants.ALLOWED_SPORTS[_METRIC.CSS] and inputs.distance > 0:
@@ -595,7 +596,7 @@ def _candidates(
             _Candidate(
                 training_load_constants.TrainingLoadMethod.SWIM,
                 (_METRIC.CSS,),
-                lambda values: training_load_maths.swim_load(seconds, inputs.distance, values[_METRIC.CSS]),
+                lambda found: training_load_maths.swim_load(seconds, inputs.distance, found[_METRIC.CSS].value),
             )
         )
     speed = _speed_of(inputs, effort)
@@ -604,7 +605,7 @@ def _candidates(
             _Candidate(
                 training_load_constants.TrainingLoadMethod.PACE,
                 (_METRIC.THRESHOLD_PACE,),
-                lambda values: training_load_maths.pace_load(seconds, speed, values[_METRIC.THRESHOLD_PACE]),
+                lambda found: training_load_maths.pace_load(seconds, speed, found[_METRIC.THRESHOLD_PACE].value),
             )
         )
     heart_rate = _heart_rate_method(inputs, effort, seconds, k)
@@ -627,6 +628,16 @@ def _speed_of(
 #: The thresholds of the heart rate method, the one its load is measured against first.
 _HEART_RATES = (_METRIC.THRESHOLD_HR, _METRIC.RESTING_HR, _METRIC.MAX_HR)
 
+#: The sources of a max heart rate that bounds the readings; the athlete's own max can be well above an estimated one.
+_BOUNDING_SOURCES = frozenset(
+    {thresholds_constants.ThresholdSource.ENTERED, thresholds_constants.ThresholdSource.DETECTED}
+)
+
+
+def _highest_counted_hr(max_hr: thresholds_contracts.ResolvedThreshold) -> float | None:
+    """Return the highest heart rate that counts against a max heart rate, ``None`` when the max sets no bound."""
+    return max_hr.value + training_load_constants.MAX_HR_MARGIN_BPM if max_hr.source in _BOUNDING_SOURCES else None
+
 
 def _histogram_method(effort: activity_streams_contracts.TrainingEffort | None, k: float) -> _Candidate | None:
     """Return the heart rate method from the samples' heart-rate histogram, ``None`` when the effort has none."""
@@ -636,13 +647,15 @@ def _histogram_method(effort: activity_streams_contracts.TrainingEffort | None, 
     return _Candidate(
         training_load_constants.TrainingLoadMethod.HEART_RATE,
         _HEART_RATES,
-        lambda values: training_load_maths.hrss_from_histogram(
+        lambda found: training_load_maths.hrss_from_histogram(
             hr_min_bpm,
             hr_seconds,
-            values[_METRIC.RESTING_HR],
-            values[_METRIC.MAX_HR],
-            values[_METRIC.THRESHOLD_HR],
+            found[_METRIC.RESTING_HR].value,
+            found[_METRIC.MAX_HR].value,
+            found[_METRIC.THRESHOLD_HR].value,
             k,
+            _highest_counted_hr(found[_METRIC.MAX_HR]),
+            activity_streams_constants.MIN_HEART_RATE_COVERAGE,
         ),
     )
 
@@ -668,13 +681,14 @@ def _heart_rate_method(
         return _Candidate(
             training_load_constants.TrainingLoadMethod.HEART_RATE,
             _HEART_RATES,
-            lambda values: training_load_maths.hrss_from_average(
+            lambda found: training_load_maths.hrss_from_average(
                 seconds,
                 average_hr,
-                values[_METRIC.RESTING_HR],
-                values[_METRIC.MAX_HR],
-                values[_METRIC.THRESHOLD_HR],
+                found[_METRIC.RESTING_HR].value,
+                found[_METRIC.MAX_HR].value,
+                found[_METRIC.THRESHOLD_HR].value,
                 k,
+                _highest_counted_hr(found[_METRIC.MAX_HR]),
             ),
         )
     return None
@@ -761,8 +775,8 @@ def _apply(
         timeline: The athlete's thresholds.
 
     Returns:
-        The load and no threshold; or no load and the thresholds that do not resolve, none when they resolve but cannot
-        be used.
+        The load and no threshold; or no load and the thresholds that do not resolve, none when they resolve but give
+        no load.
     """
     resolved = {
         metric: found
@@ -772,7 +786,7 @@ def _apply(
     lacking = [metric for metric in candidate.metrics if metric not in resolved]
     if lacking:
         return None, lacking
-    result = candidate.compute({metric: found.value for metric, found in resolved.items()})
+    result = candidate.compute(resolved)
     if result is None:
         return None, []
     threshold = resolved[candidate.metrics[0]]

@@ -56,58 +56,99 @@ class TestPaceLoad:
 
 
 class TestHrss:
+    #: The load of an hour at a max of 190 bpm, with a rest of 50, a threshold of 170 and the men's exponent.
+    _HOUR_AT_MAX = 153.485574
+
     @pytest.mark.parametrize("k", [constants.HRSS_K_MALE, constants.HRSS_K_FEMALE])
     def test_histogram_hour_at_lthr_is_100(self, k: float) -> None:
-        result = maths.hrss_from_histogram(170, [3600.0], 50, 190, 170, k)
+        result = maths.hrss_from_histogram(170, [3600.0], 50, 190, 170, k, None, 0.6)
         assert result == pytest.approx((100.0, None))
 
     @pytest.mark.parametrize("k", [constants.HRSS_K_MALE, constants.HRSS_K_FEMALE])
     def test_average_hour_at_lthr_is_100(self, k: float) -> None:
-        assert maths.hrss_from_average(3600, 170, 50, 190, 170, k) == pytest.approx((100.0, None))
+        assert maths.hrss_from_average(3600, 170, 50, 190, 170, k, None) == pytest.approx((100.0, None))
 
     def test_histogram_sums_each_bpm(self) -> None:
         k = constants.HRSS_K_MALE
-        half = maths.hrss_from_histogram(168, [1800.0, 0.0, 1800.0], 50, 190, 170, k)
+        half = maths.hrss_from_histogram(168, [1800.0, 0.0, 1800.0], 50, 190, 170, k, None, 0.6)
         assert half is not None
-        first = maths.hrss_from_average(1800, 168, 50, 190, 170, k)
-        second = maths.hrss_from_average(1800, 170, 50, 190, 170, k)
+        first = maths.hrss_from_average(1800, 168, 50, 190, 170, k, None)
+        second = maths.hrss_from_average(1800, 170, 50, 190, 170, k, None)
         assert first is not None
         assert second is not None
         assert half[0] == pytest.approx(first[0] + second[0])
 
     def test_below_rest_clamps_to_zero_load(self) -> None:
-        assert maths.hrss_from_average(3600, 40, 50, 190, 170, 1.92) == pytest.approx((0.0, None))
+        assert maths.hrss_from_average(3600, 40, 50, 190, 170, 1.92, None) == pytest.approx((0.0, None))
 
     def test_above_max_clamps_to_one(self) -> None:
         k = 1.92
-        above = maths.hrss_from_average(3600, 220, 50, 190, 170, k)
-        at_max = maths.hrss_from_average(3600, 190, 50, 190, 170, k)
+        above = maths.hrss_from_average(3600, 220, 50, 190, 170, k, None)
+        at_max = maths.hrss_from_average(3600, 190, 50, 190, 170, k, None)
         assert above is not None
         assert above == pytest.approx(at_max)
         expected = 100 * math.exp(k) / (((170 - 50) / 140) * math.exp(k * (170 - 50) / 140))
         assert above[0] == pytest.approx(expected)
 
     def test_histogram_clamps_each_bin(self) -> None:
-        result = maths.hrss_from_histogram(30, [3600.0], 50, 190, 170, 1.92)
+        result = maths.hrss_from_histogram(30, [3600.0], 50, 190, 170, 1.92, None, 0.6)
         assert result == pytest.approx((0.0, None))
 
     def test_female_k_differs(self) -> None:
-        male = maths.hrss_from_average(3600, 150, 50, 190, 170, constants.HRSS_K_MALE)
-        female = maths.hrss_from_average(3600, 150, 50, 190, 170, constants.HRSS_K_FEMALE)
+        male = maths.hrss_from_average(3600, 150, 50, 190, 170, constants.HRSS_K_MALE, None)
+        female = maths.hrss_from_average(3600, 150, 50, 190, 170, constants.HRSS_K_FEMALE, None)
         assert male is not None
         assert female is not None
         assert male[0] != pytest.approx(female[0])
 
     @pytest.mark.parametrize(("rest", "max_hr", "lthr"), [(60, 60, 55), (60, 50, 55), (50, 190, 50), (50, 190, 40)])
     def test_none_when_thresholds_are_inconsistent(self, rest: float, max_hr: float, lthr: float) -> None:
-        assert maths.hrss_from_average(3600, 150, rest, max_hr, lthr, 1.92) is None
-        assert maths.hrss_from_histogram(150, [3600.0], rest, max_hr, lthr, 1.92) is None
+        assert maths.hrss_from_average(3600, 150, rest, max_hr, lthr, 1.92, None) is None
+        assert maths.hrss_from_histogram(150, [3600.0], rest, max_hr, lthr, 1.92, None, 0.6) is None
 
     def test_average_none_without_time(self) -> None:
-        assert maths.hrss_from_average(0, 150, 50, 190, 170, 1.92) is None
+        assert maths.hrss_from_average(0, 150, 50, 190, 170, 1.92, None) is None
 
     def test_histogram_none_when_empty(self) -> None:
-        assert maths.hrss_from_histogram(150, [], 50, 190, 170, 1.92) is None
+        assert maths.hrss_from_histogram(150, [], 50, 190, 170, 1.92, None, 0.6) is None
+
+    @pytest.mark.parametrize(
+        ("highest_hr", "counted"),
+        [
+            pytest.param(198.0, 3600.0, id="the last bin is on the bound"),
+            pytest.param(197.0, 2700.0, id="the last bin is one bpm above the bound"),
+            pytest.param(197.5, 2700.0, id="the last bin is half a bpm above the bound"),
+            pytest.param(None, 3600.0, id="no bound"),
+        ],
+    )
+    def test_the_seconds_above_the_bound_do_not_count(self, highest_hr: float | None, counted: float) -> None:
+        result = maths.hrss_from_histogram(197, [2700.0, 900.0], 50, 190, 170, 1.92, highest_hr, 0.6)
+        assert result == pytest.approx((counted / 3600 * self._HOUR_AT_MAX, None))
+
+    def test_a_bin_between_the_max_and_the_bound_counts_at_the_max(self) -> None:
+        result = maths.hrss_from_histogram(194, [3600.0], 50, 190, 170, 1.92, 198.0, 0.6)
+        assert result == pytest.approx((self._HOUR_AT_MAX, None))
+
+    def test_the_bound_takes_nothing_from_the_bins_below_it(self) -> None:
+        seconds = [3000.0] + [0.0] * 29 + [600.0]
+        result = maths.hrss_from_histogram(170, seconds, 50, 190, 170, 1.92, 198.0, 0.6)
+        assert result == pytest.approx((3000 / 36, None))
+
+    def test_exactly_the_smallest_share_counted_gives_a_load(self) -> None:
+        result = maths.hrss_from_histogram(198, [2160.0, 1440.0], 50, 190, 170, 1.92, 198.0, 0.6)
+        assert result == pytest.approx((0.6 * self._HOUR_AT_MAX, None))
+
+    @pytest.mark.parametrize("seconds", [[2159.0, 1441.0], [0.0, 3600.0]])
+    def test_none_when_less_than_the_smallest_share_counts(self, seconds: list[float]) -> None:
+        assert maths.hrss_from_histogram(198, seconds, 50, 190, 170, 1.92, 198.0, 0.6) is None
+
+    @pytest.mark.parametrize(("average_hr", "highest_hr"), [(199, 198.0), (198, 197.5)])
+    def test_none_when_the_average_is_above_the_bound(self, average_hr: float, highest_hr: float) -> None:
+        assert maths.hrss_from_average(3600, average_hr, 50, 190, 170, 1.92, highest_hr) is None
+
+    def test_an_average_on_the_bound_counts_at_the_max(self) -> None:
+        result = maths.hrss_from_average(3600, 198, 50, 190, 170, 1.92, 198.0)
+        assert result == pytest.approx((self._HOUR_AT_MAX, None))
 
 
 class TestUsualRate:
