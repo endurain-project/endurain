@@ -82,7 +82,6 @@ class TestRuntimeModuleRegistry:
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
             "sets",
-            "streams",
             "samples",
             "workout_steps",
             "media",
@@ -243,7 +242,6 @@ class TestConfigureApplication:
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
             "sets",
-            "streams",
             "samples",
             "workout_steps",
             "media",

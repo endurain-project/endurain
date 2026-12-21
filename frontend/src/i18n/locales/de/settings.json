@@ -1336,7 +1336,8 @@
         "files_incomplete": "deine Daten wurden importiert, aber einige Dateien fehlen. Importiere sie nicht erneut, sonst würden deine Daten doppelt vorhanden sein.",
         "processing_failed": "etwas ist schiefgelaufen. Es wurde nichts importiert, daher kannst du es erneut versuchen.",
         "wrong_account": "das Archiv wurde von einem anderen Konto exportiert. Es wurde nichts importiert.",
-        "older_version": "das Archiv wurde mit einer älteren Endurain-Version exportiert. Es wurde nichts importiert."
+        "older_version": "das Archiv wurde mit einer älteren Endurain-Version exportiert. Es wurde nichts importiert.",
+        "newer_version": "das Archiv wurde mit einer neueren Endurain-Version exportiert. Es wurde nichts importiert; aktualisiere zuerst diesen Server."
       }
     },
     "blockedUsers": {

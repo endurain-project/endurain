@@ -1336,7 +1336,8 @@
         "files_incomplete": "your data was imported but some files are missing. Don't import it again; it would duplicate your data.",
         "processing_failed": "something went wrong. Nothing was imported, so you can try again.",
         "wrong_account": "the archive was exported from a different account. Nothing was imported.",
-        "older_version": "the archive was exported by an older Endurain version. Nothing was imported."
+        "older_version": "the archive was exported by an older Endurain version. Nothing was imported.",
+        "newer_version": "the archive was exported by a newer Endurain version. Nothing was imported; update this server first."
       }
     },
     "blockedUsers": {

@@ -682,9 +682,6 @@ def _restore_sources_from_profile(
 def sources_profile_contributor() -> activities_contributors.ProfileActivityContributor:
     """Return the activity-sources profile contribution.
 
-    An archive written before sources existed has no such records; the importer derives the provider sources from the
-    restored provider ids and the file source from the restored file.
-
     Returns:
         The contributor.
     """
@@ -696,21 +693,6 @@ def sources_profile_contributor() -> activities_contributors.ProfileActivityCont
         export=_list_sources_for_profile,
         restore=_restore_sources_from_profile,
     )
-
-
-def add_restored_file_source(activity_id: uuid.UUID, extension: str, sha256: str, db: Session) -> bool:
-    """Stage the file source of an activity whose only source is unknown, in place of the unknown one.
-
-    Args:
-        activity_id: The restored activity.
-        extension: The restored file's extension.
-        sha256: The file's SHA-256.
-        db: Database session; the caller commits.
-
-    Returns:
-        ``True`` when the source was stored.
-    """
-    return activity_service.add_file_source_if_absent(activity_id, extension, sha256, db)
 
 
 def restore_activity(

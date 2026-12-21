@@ -11133,7 +11133,7 @@ export interface components {
          *     client gets a code it can translate.
          * @enum {string}
          */
-        ImportFailure: "invalid_file" | "too_large" | "too_many_activities" | "timed_out" | "wrong_account" | "older_version" | "files_incomplete" | "processing_failed";
+        ImportFailure: "invalid_file" | "too_large" | "too_many_activities" | "timed_out" | "wrong_account" | "older_version" | "newer_version" | "files_incomplete" | "processing_failed";
         /**
          * IngestionJobErrorCode
          * @description Stable, sanitized reasons an ingestion job can fail.

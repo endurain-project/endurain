@@ -111,8 +111,7 @@ def profile_section() -> users_profile_contracts.ProfileArchiveSection:
     """Return the training thresholds' section of a profile export and import.
 
     Returns:
-        The section, which archives every threshold value and restores them, or the max heart rate of an
-        archive from before v0.23.
+        The section, which archives every threshold value and restores them.
     """
     return users_profile_contracts.ProfileArchiveSection(
         key=training_thresholds_constants.PROFILE_SECTION_KEY,

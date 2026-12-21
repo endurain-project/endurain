@@ -5,13 +5,30 @@ import uuid
 
 import sqlalchemy as sa
 
-from modules.users.users_default_gear.constants import LEGACY_ARCHIVE_GEAR_FIELDS
 from tests._helpers import alembic_chain
 
 _PREVIOUS_HEAD = alembic_chain.V0_22_HEAD
 _REVISION = "5e8b2c7d1f40"
 _USER = uuid.UUID("00000000-0000-0000-0000-000000000001")
 _RUN, _WALK, _INDOOR_WALK, _RIDE = 1, 11, 31, 4
+#: The activity types each default gear column sets once the upgrade turns it into rows.
+_COLUMN_ACTIVITY_TYPES: dict[str, tuple[int, ...]] = {
+    "run_gear_id": (1,),
+    "trail_run_gear_id": (2,),
+    "virtual_run_gear_id": (3,),
+    "ride_gear_id": (4,),
+    "gravel_ride_gear_id": (5,),
+    "mtb_ride_gear_id": (6,),
+    "virtual_ride_gear_id": (7,),
+    "ows_gear_id": (9,),
+    "walk_gear_id": (11, 31),
+    "hike_gear_id": (12,),
+    "alpine_ski_gear_id": (15,),
+    "nordic_ski_gear_id": (16,),
+    "snowboard_gear_id": (17,),
+    "tennis_gear_id": (21,),
+    "windsurf_gear_id": (30,),
+}
 
 
 def _insert_user(engine) -> None:
@@ -198,10 +215,10 @@ def test_the_downgrade_puts_the_gear_with_the_lowest_id_back(upgrade_db):
     assert not {"activity_gears", "users_default_gear_assignments"} & set(sa.inspect(upgrade_db).get_table_names())
 
 
-def test_the_upgrade_maps_every_default_gear_column_as_a_legacy_archive_restore_does(upgrade_db):
+def test_the_upgrade_maps_every_default_gear_column_to_its_activity_types(upgrade_db):
     alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
     _insert_user(upgrade_db)
-    gear_by_column = {column: _insert_gear(upgrade_db, column, 2) for column in LEGACY_ARCHIVE_GEAR_FIELDS}
+    gear_by_column = {column: _insert_gear(upgrade_db, column, 2) for column in _COLUMN_ACTIVITY_TYPES}
     default_gear_id = uuid.uuid4()
     with upgrade_db.begin() as connection:
         default_gear = sa.table(
@@ -220,7 +237,7 @@ def test_the_upgrade_maps_every_default_gear_column_as_a_legacy_archive_restore_
 
     assert _rows(upgrade_db, "SELECT default_gear_id, activity_type, gear_id FROM users_default_gear_assignments") == {
         (default_gear_id, activity_type, gear_by_column[column])
-        for column, activity_types in LEGACY_ARCHIVE_GEAR_FIELDS.items()
+        for column, activity_types in _COLUMN_ACTIVITY_TYPES.items()
         for activity_type in activity_types
     }
 
@@ -264,9 +281,3 @@ def test_the_downgrade_prefers_the_walk_default_over_the_indoor_walk_one(upgrade
     alembic_chain.downgrade(upgrade_db, _PREVIOUS_HEAD)
 
     assert _rows(upgrade_db, "SELECT walk_gear_id FROM users_default_gear") == {(walking_shoes,)}
-
-
-def test_the_migration_maps_the_old_columns_as_a_legacy_archive_restore_does():
-    migration = alembic_chain.script_directory().get_revision(_REVISION).module
-
-    assert migration._DEFAULT_GEAR_COLUMNS == LEGACY_ARCHIVE_GEAR_FIELDS

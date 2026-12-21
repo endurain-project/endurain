@@ -98,7 +98,7 @@ def _read_naive_as_utc(value: datetime) -> datetime:
     """Attach UTC to a datetime without an offset.
 
     Args:
-        value: A datetime a provider or an old archive wrote.
+        value: A datetime a provider or a profile archive wrote.
 
     Returns:
         The datetime with an offset; one that already had an offset is unchanged.

@@ -18,13 +18,14 @@ import modules.users.users_default_gear.integration_service as default_gear_inte
 import modules.users.users_goals.crud as goals_crud
 import modules.users.users_privacy_settings.integration_service as privacy_integration
 import modules.users.users_profile.audit_actions as profile_audit_actions
+import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.import_service as import_service
 from tests._factories import garmin as garmin_factories
 from tests._factories import strava as strava_factories
 from tests._factories.gears import make_gear
 from tests._factories.goals import make_goal
-from tests._factories.profile import archive_of, png, profile_archive
+from tests._factories.profile import RELEASE_ENTRY, archive_of, png, profile_archive
 from tests._factories.users import make_user
 
 #: The pytest process holds what earlier tests allocated, which the memory limit is not about.
@@ -83,7 +84,7 @@ class TestWhatTheArchiveWrites:
             "weight_units": "imperial",
         }
 
-        counts = _import(committed_sessions, storage, owner.id, archive_of({"data/user.json": [row]}))
+        counts = _import(committed_sessions, storage, owner.id, archive_of({**RELEASE_ENTRY, "data/user.json": [row]}))
 
         with committed_sessions() as db:
             stored = users_integration.require_user(owner.id, db)
@@ -95,7 +96,7 @@ class TestWhatTheArchiveWrites:
     def test_profile_fields_the_archive_changes_are_audited_by_name_only(self, committed_sessions, storage, owner):
         row = {"username": owner.username, "city": "Lisbon", "height": 170}
 
-        _import(committed_sessions, storage, owner.id, archive_of({"data/user.json": [row]}))
+        _import(committed_sessions, storage, owner.id, archive_of({**RELEASE_ENTRY, "data/user.json": [row]}))
 
         assert _audited(committed_sessions, profile_audit_actions.PROFILE_UPDATE) == [
             (str(owner.id), {"changed_fields": ["city"]})
@@ -112,7 +113,7 @@ class TestWhatTheArchiveWrites:
             "id": "00000000-0000-4000-8000-000000000001",
         }
 
-        _import(committed_sessions, storage, owner.id, archive_of({"data/user.json": [row]}))
+        _import(committed_sessions, storage, owner.id, archive_of({**RELEASE_ENTRY, "data/user.json": [row]}))
 
         with committed_sessions() as db:
             stored = users_integration.require_user(owner.id, db)
@@ -123,6 +124,7 @@ class TestWhatTheArchiveWrites:
     def test_the_settings_import_even_without_a_profile_row(self, committed_sessions, storage, linked_owner):
         archive = archive_of(
             {
+                **RELEASE_ENTRY,
                 "data/user_privacy_settings.json": [{"hide_activity_map": True}],
                 "data/strava_integration.json": [{"sync_gear": True}],
             }
@@ -275,48 +277,6 @@ class TestWhatTheArchiveWrites:
         assert (counts["strava_integration"], counts["garmin_integration"]) == (0, 0)
         assert (strava.sync_gear, garmin.sync_gear) == (False, False)
 
-    def test_an_archive_from_before_the_provider_entries_imports_the_gear_sync_settings_alone(
-        self, committed_sessions, storage, linked_owner
-    ):
-        owner = linked_owner
-        before = self._stored_gear_sync(committed_sessions, owner.id)
-        integrations = [
-            {
-                "strava_sync_gear": True,
-                "garminconnect_sync_gear": True,
-                "strava_token": "planted",
-                "strava_refresh_token": "planted",
-                "strava_client_id": "planted",
-                "garminconnect_token": {"di_token": "planted"},
-            }
-        ]
-
-        counts = _import(committed_sessions, storage, owner.id, profile_archive(owner, user_integrations=integrations))
-
-        strava, garmin = self._stored_gear_sync(committed_sessions, owner.id)
-        assert (counts["strava_integration"], counts["garmin_integration"]) == (1, 1)
-        assert (strava.sync_gear, garmin.sync_gear) == (True, True)
-        assert (strava.access_token, strava.refresh_token, strava.client_id, garmin.token) == (
-            before[0].access_token,
-            before[0].refresh_token,
-            before[0].client_id,
-            before[1].token,
-        )
-
-    def test_a_provider_entry_wins_over_the_legacy_entry(self, committed_sessions, storage, linked_owner):
-        owner = linked_owner
-        archive = profile_archive(
-            owner,
-            strava_integration=[{"sync_gear": False}],
-            garmin_integration=[{"sync_gear": False}],
-            user_integrations=[{"strava_sync_gear": True, "garminconnect_sync_gear": True}],
-        )
-
-        _import(committed_sessions, storage, owner.id, archive)
-
-        strava, garmin = self._stored_gear_sync(committed_sessions, owner.id)
-        assert (strava.sync_gear, garmin.sync_gear) == (False, False)
-
     def test_an_archive_without_either_entry_reports_each_provider_entry_missing(
         self, committed_sessions, storage, owner, caplog
     ):
@@ -330,23 +290,15 @@ class TestWhatTheArchiveWrites:
         }
         assert (counts["strava_integration"], counts["garmin_integration"]) == (0, 0)
         assert {"data/strava_integration.json", "data/garmin_integration.json"} <= missing
-        assert "data/user_integrations.json" not in missing
 
-    @pytest.mark.parametrize(
-        "sections",
-        [
-            {"strava_integration": [{"access_token": "planted"}], "garmin_integration": [{"token": "planted"}]},
-            {"user_integrations": [{"strava_token": "planted", "garminconnect_token": {"di_token": "planted"}}]},
-        ],
-        ids=["provider_entries", "legacy_entry"],
-    )
-    def test_credentials_alone_import_nothing(self, committed_sessions, storage, owner, sections):
+    def test_credentials_alone_import_nothing(self, committed_sessions, storage, owner):
         archive = profile_archive(
             owner,
             user_goals=[
                 {"interval": "daily", "activity_type": "run", "goal_type": "activities", "goal_activities_number": 1}
             ],
-            **sections,
+            strava_integration=[{"access_token": "planted"}],
+            garmin_integration=[{"token": "planted"}],
         )
 
         counts = _import(committed_sessions, storage, owner.id, archive)
@@ -357,6 +309,7 @@ class TestWhatTheArchiveWrites:
     def test_a_crafted_archive_cannot_recreate_identity_provider_links(self, committed_sessions, storage, owner):
         archive = archive_of(
             {
+                **RELEASE_ENTRY,
                 "data/user.json": [{"username": owner.username}],
                 "data/user_identity_providers.json": [{"idp_id": "x", "idp_subject": "attacker"}],
                 "data/identity_provider_links.json": [{"idp_id": "x", "idp_subject": "attacker"}],
@@ -382,7 +335,15 @@ class TestWhatTheArchiveWrites:
             db.commit()
         archive = profile_archive(
             owner,
-            user_default_gear=[{"id": "x", "run_gear_id": str(gear.id), "ride_gear_id": "not-a-gear"}],
+            user_default_gear=[
+                {
+                    "id": "x",
+                    "assignments": [
+                        {"activity_type": "run", "gear_ids": [str(gear.id)]},
+                        {"activity_type": "ride", "gear_ids": ["not-a-gear"]},
+                    ],
+                }
+            ],
         )
 
         counts = _import(committed_sessions, storage, owner.id, archive)
@@ -431,10 +392,14 @@ class TestRefusals:
     ):
         goals = [{"interval": "daily", "activity_type": "run", "goal_type": "activities", "goal_activities_number": 1}]
         by_email = archive_of(
-            {"data/user.json": [{"username": "old-name", "email": owner.email.upper()}], "data/user_goals.json": goals}
+            {
+                **RELEASE_ENTRY,
+                "data/user.json": [{"username": "old-name", "email": owner.email.upper()}],
+                "data/user_goals.json": goals,
+            }
         )
         by_username = archive_of(
-            {"data/user.json": [{"username": owner.username.upper(), "email": "gone@example.com"}]}
+            {**RELEASE_ENTRY, "data/user.json": [{"username": owner.username.upper(), "email": "gone@example.com"}]}
             | {"data/user_goals.json": [{**goals[0], "interval": "weekly"}]}
         )
 
@@ -444,29 +409,55 @@ class TestRefusals:
     def test_an_archive_without_a_username_or_email_is_accepted(self, committed_sessions, storage, owner):
         archive = archive_of(
             {
+                **RELEASE_ENTRY,
                 "data/user.json": [{"city": "Faro"}],
             }
         )
 
         assert _import(committed_sessions, storage, owner.id, archive)["user"] == 1
 
-    @pytest.mark.parametrize("archived_id", [7, 0])
-    def test_an_integer_account_id_marks_an_older_archive_whatever_else_it_says(
-        self, committed_sessions, storage, owner, archived_id
+    @pytest.mark.parametrize(
+        "marker",
+        [None, [], [{}], [{"release": "0.22"}], [{"release": "0.3"}], [{"release": "v0.23"}], [{"release": 0.23}]],
+        ids=["no-entry", "empty", "no-release", "earlier", "earlier-minor-of-one-digit", "not-major-minor", "number"],
+    )
+    def test_an_archive_naming_no_release_or_an_earlier_one_is_refused_as_older(
+        self, committed_sessions, storage, owner, marker
     ):
-        archive = archive_of({"data/user.json": [{"id": archived_id, "username": owner.username}]})
+        entries: dict[str, object] = {"data/user.json": [{"username": owner.username, "city": "Faro"}]}
+        if marker is not None:
+            entries[profile_constants.ARCHIVE_RELEASE_PATH] = marker
+
+        with pytest.raises(profile_exceptions.ImportArchiveFromOlderVersionError):
+            _import(committed_sessions, storage, owner.id, archive_of(entries))
+
+        with committed_sessions() as db:
+            assert users_integration.require_user(owner.id, db).city != "Faro"
+
+    @pytest.mark.parametrize("release", ["0.24", "0.100", "1.0"])
+    def test_an_archive_of_a_later_release_is_refused_as_newer(self, committed_sessions, storage, owner, release):
+        archive = archive_of(
+            {
+                profile_constants.ARCHIVE_RELEASE_PATH: [{"release": release}],
+                "data/user.json": [{"username": owner.username, "city": "Faro"}],
+            }
+        )
+
+        with pytest.raises(profile_exceptions.ImportArchiveFromNewerVersionError):
+            _import(committed_sessions, storage, owner.id, archive)
+
+        with committed_sessions() as db:
+            assert users_integration.require_user(owner.id, db).city != "Faro"
+
+    def test_the_release_is_checked_before_the_account(self, committed_sessions, storage, owner):
+        archive = archive_of({"data/user.json": [{"username": "someone-else", "email": "someone@else.example"}]})
 
         with pytest.raises(profile_exceptions.ImportArchiveFromOlderVersionError):
             _import(committed_sessions, storage, owner.id, archive)
 
-    def test_a_true_id_is_not_an_integer_id(self, committed_sessions, storage, owner):
-        archive = archive_of({"data/user.json": [{"id": True, "username": owner.username, "city": "Faro"}]})
-
-        assert _import(committed_sessions, storage, owner.id, archive)["user"] == 1
-
     def test_an_archive_with_nothing_to_import_is_refused(self, committed_sessions, storage, owner):
         with pytest.raises(profile_exceptions.FileFormatError):
-            _import(committed_sessions, storage, owner.id, archive_of({"data/readme.json": []}))
+            _import(committed_sessions, storage, owner.id, archive_of({**RELEASE_ENTRY, "data/readme.json": []}))
 
     def test_a_file_that_is_not_a_zip_is_refused(self, committed_sessions, storage, owner):
         with pytest.raises(profile_exceptions.FileFormatError):
@@ -485,19 +476,23 @@ class TestRefusals:
             _import(committed_sessions, storage, owner.id, archive, max_entries=2)
 
     def test_a_data_file_over_its_size_cap_is_refused(self, committed_sessions, storage, owner):
-        archive = archive_of({"data/user.json": [{"username": owner.username, "about": "x" * 3_000_000}]})
+        archive = archive_of(
+            {**RELEASE_ENTRY, "data/user.json": [{"username": owner.username, "about": "x" * 3_000_000}]}
+        )
 
         with pytest.raises(profile_exceptions.FileSizeError):
             _import(committed_sessions, storage, owner.id, archive, max_json_mb=1)
 
     def test_an_archive_that_decompresses_past_the_archive_cap_is_refused(self, committed_sessions, storage, owner):
-        archive = archive_of({"data/user.json": [{"username": owner.username, "about": "x" * 3_000_000}]})
+        archive = archive_of(
+            {**RELEASE_ENTRY, "data/user.json": [{"username": owner.username, "about": "x" * 3_000_000}]}
+        )
 
         with pytest.raises(profile_exceptions.FileSizeError):
             _import(committed_sessions, storage, owner.id, archive, max_uncompressed_mb=1)
 
     def test_a_data_file_that_is_not_json_is_refused(self, committed_sessions, storage, owner):
-        archive = archive_of({"data/user.json": b"{ not json"})
+        archive = archive_of({**RELEASE_ENTRY, "data/user.json": b"{ not json"})
 
         with pytest.raises(profile_exceptions.JSONParseError):
             _import(committed_sessions, storage, owner.id, archive)
@@ -507,6 +502,7 @@ class TestRefusals:
     ):
         archive = archive_of(
             {
+                **RELEASE_ENTRY,
                 "data/user.json": [{"username": owner.username}],
                 "data/user_goals.json": {"not": "a list"},
                 "data/user_privacy_settings.json": ["text", {"hide_activity_map": True}],
@@ -538,6 +534,7 @@ class TestRefusals:
     def test_a_refused_archive_leaves_no_rows_even_when_part_of_it_was_staged(self, committed_sessions, storage, owner):
         archive = archive_of(
             {
+                **RELEASE_ENTRY,
                 "data/user.json": [{"username": owner.username, "city": "Faro"}],
                 "data/user_goals.json": [
                     {
@@ -568,6 +565,7 @@ class TestFilesAndCommit:
         calls = []
         archive = archive_of(
             {
+                **RELEASE_ENTRY,
                 "data/user.json": [{"username": owner.username, "city": "Faro"}],
                 f"user_images/{owner.id}.png": png(90, 8),
             }
@@ -593,6 +591,7 @@ class TestFilesAndCommit:
     def test_an_invalid_image_is_dropped_and_other_files_are_ignored(self, committed_sessions, storage, owner):
         archive = archive_of(
             {
+                **RELEASE_ENTRY,
                 "data/user.json": [{"username": owner.username, "city": "Faro"}],
                 "user_images/bad.png": b"not an image",
                 "user_images/notes.txt": b"ignored",
@@ -609,7 +608,11 @@ class TestFilesAndCommit:
         buffer = io.BytesIO()
         Image.new("RGB", (8, 8), (10, 20, 30)).save(buffer, format="WEBP")
         archive = archive_of(
-            {"data/user.json": [{"username": owner.username}], f"user_images/{owner.id}.webp": buffer.getvalue()}
+            {
+                **RELEASE_ENTRY,
+                "data/user.json": [{"username": owner.username}],
+                f"user_images/{owner.id}.webp": buffer.getvalue(),
+            }
         )
 
         counts = _import(committed_sessions, storage, owner.id, archive)
@@ -629,6 +632,7 @@ class TestFilesAndCommit:
 
         archive = archive_of(
             {
+                **RELEASE_ENTRY,
                 "data/user.json": [{"username": owner.username, "city": "Faro"}],
                 f"user_images/{owner.id}.png": png(90, 8),
             }

@@ -99,21 +99,14 @@ class TestRestoreProfileDefaultGear:
         assert restored is True
         assert _stored(db, user) == {"run": [shoes.id], "treadmill_run": sorted([shoes.id, treadmill.id])}
 
-    def test_an_archive_from_before_v0_23_gives_each_type_of_a_field_its_gear(self, db, user):
-        archived_shoes, archived_bike = uuid.uuid4(), uuid.uuid4()
-        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
-        bike = make_gear(db, user.id, nickname="Bike")
-        record = {"version": 4, "walk_gear_id": str(archived_shoes), "ride_gear_id": str(archived_bike)}
-
-        restored = service.restore_profile_default_gear(
-            record, {"gears": {archived_shoes: shoes.id, archived_bike: bike.id}}, user.id, db
-        )
-
-        assert restored is True
-        assert _stored(db, user) == {"ride": [bike.id], "walk": [shoes.id], "indoor_walk": [shoes.id]}
-
     def test_a_gear_that_was_not_restored_is_dropped(self, db, user):
-        record = {"run_gear_id": str(uuid.uuid4()), "ride_gear_id": "not-a-uuid", "walk_gear_id": 5}
+        record = {
+            "assignments": [
+                {"activity_type": "run", "gear_ids": [str(uuid.uuid4())]},
+                {"activity_type": "ride", "gear_ids": ["not-a-uuid"]},
+                {"activity_type": "walk", "gear_ids": [5]},
+            ]
+        }
 
         assert service.restore_profile_default_gear(record, {}, user.id, db) is True
 
@@ -137,16 +130,11 @@ class TestRestoreProfileDefaultGear:
         assert restored is True
         assert _stored(db, user) == {"hike": [shoes.id]}
 
-    @pytest.mark.parametrize(
-        "record",
-        [{"run_gear_id": None, "ride_gear_id": None}, {"assignments": []}],
-        ids=["before-v0.23", "v0.23"],
-    )
-    def test_the_archives_default_gear_replaces_the_users_own(self, db, user, record):
+    def test_the_archives_default_gear_replaces_the_users_own(self, db, user):
         shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
         service.edit_default_gear(_update(run=[shoes.id]), user.id, db, if_match="*")
 
-        assert service.restore_profile_default_gear(record, {}, user.id, db) is True
+        assert service.restore_profile_default_gear({"assignments": []}, {}, user.id, db) is True
 
         assert _stored(db, user) == {}
 

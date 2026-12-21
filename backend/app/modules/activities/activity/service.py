@@ -1144,44 +1144,6 @@ def stage_restored_sources(
     return stored
 
 
-def add_file_source_if_absent(activity_id: uuid.UUID, extension: str, sha256: str, db: Session) -> bool:
-    """Stage the file source of an activity whose only source is unknown, in place of the unknown one.
-
-    An archive written before sources existed carries the activity's file but no sources, and an activity stored
-    before sources existed may have its file and no key; the file is then what identifies it. An activity with a
-    provider or file source is identified by that, as when it was imported. The source stands for the whole file for a
-    multisport activity, and for the activity's start otherwise. The unknown source goes only when the file source is
-    stored, so the activity is never left without one.
-
-    Args:
-        activity_id: The restored activity.
-        extension: The restored file's extension.
-        sha256: The file's SHA-256.
-        db: Database session; the caller commits.
-
-    Returns:
-        ``True`` when the source was stored.
-    """
-    activity = activity_crud.get_activity_by_id(activity_id, db)
-    start = core_timezone.to_utc_aware(activity.start_time) if activity is not None else None
-    if activity is None or activity.user_id is None or start is None:
-        return False
-    if activity_source_crud.has_known_source(activity_id, db):
-        return False
-    whole_file = activity.activity_type is activity_constants.ActivityType.MULTISPORT
-    source = activity_contracts.NewSource(
-        activity_constants.SOURCE_KIND_FILE,
-        None,
-        sha256,
-        None if whole_file else activity_source_crud.floor_to_second(start),
-        activity_constants.file_source_precedence(extension),
-    )
-    if not activity_source_crud.add_source_if_absent(activity_id, activity.user_id, source, db):
-        return False
-    activity_source_crud.delete_unknown_source(activity_id, db)
-    return True
-
-
 def fitting_gear_ids(
     activity_type: activity_constants.ActivityType | None,
     gear_ids: Sequence[uuid.UUID],

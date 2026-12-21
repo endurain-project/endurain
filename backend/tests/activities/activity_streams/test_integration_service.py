@@ -17,8 +17,6 @@ import modules.activities.activity_streams.models as streams_models
 from tests._factories.activities import TRIATHLON_LEGS, make_activity, make_multisport, make_samples
 from tests._factories.users import make_user
 
-_HR = stream_constants.STREAM_TYPE_HR
-_MAP = stream_constants.STREAM_TYPE_MAP
 _TYPE = activity_constants.ActivityType
 
 
@@ -43,7 +41,7 @@ class TestProfileArchive:
             (activity.id, [0, 1000], [100.0, 110.0], None)
         ]
 
-    def test_an_activity_with_neither_samples_nor_streams_is_not_exported(self, db, activity):
+    def test_an_activity_without_samples_is_not_exported(self, db, activity):
         assert streams_integration.profile_contributor().export([activity.id], db) == []
 
     def test_restore_re_keys_the_archived_samples_and_skips_other_activities(self, db, activity):
@@ -73,27 +71,6 @@ class TestProfileArchive:
         with pytest.raises(pydantic.ValidationError):
             streams_integration.profile_contributor().restore([record], archived_id, activity, db)
 
-    def test_an_old_archive_of_streams_restores_as_samples_and_stored_zones_are_dropped(self, db, activity):
-        archived_id = uuid.uuid4()
-        records = [
-            {
-                "id": str(uuid.uuid4()),
-                "activity_id": str(archived_id),
-                "stream_type": _HR,
-                "stream_waypoints": [{"time": "2025-03-10T08:00:00", "hr": 1}],
-                "strava_activity_stream_id": 9,
-                "zone_percentages": {"hr": {}},
-            },
-            {"activity_id": str(uuid.uuid4()), "stream_type": _HR, "stream_waypoints": []},
-        ]
-
-        restored = streams_integration.legacy_profile_contributor().restore(records, archived_id, activity, db)
-
-        stored = streams_crud.get_activity_samples(activity.id, db)
-        assert restored == 1
-        assert stored is not None
-        assert (stored.offsets_ms, stored.heart_rate) == ([0], [1.0])
-
     def test_restored_samples_give_the_activity_its_start_point_and_make_it_a_thumbnail_candidate(self, db, activity):
         archived_id = uuid.uuid4()
         records = [
@@ -118,32 +95,6 @@ class TestProfileArchive:
         streams_integration.profile_contributor().restore(records, archived_id, activity, db)
 
         assert activity_integration.get_activity_start_point(activity.id, db) is None
-
-    def test_restored_old_streams_give_the_activity_its_start_point(self, db, activity):
-        archived_id = uuid.uuid4()
-        records = [
-            {
-                "activity_id": str(archived_id),
-                "stream_type": _MAP,
-                "stream_waypoints": [
-                    {"time": "2025-03-10T08:00:00", "lat": 38.7, "lon": -9.1},
-                    {"time": "2025-03-10T08:00:01", "lat": 38.8, "lon": -9.2},
-                ],
-            }
-        ]
-
-        streams_integration.legacy_profile_contributor().restore(records, archived_id, activity, db)
-
-        assert activity_integration.get_activity_start_point(activity.id, db) == (38.7, -9.1)
-        candidates = activity_integration.list_activities_without_thumbnail(db, due_at=datetime.now(UTC))
-        assert activity.id in {candidate.id for candidate in candidates}
-
-    def test_an_old_archived_stream_with_an_unknown_field_is_refused(self, db, activity):
-        archived_id = uuid.uuid4()
-        record = {"activity_id": str(archived_id), "stream_type": _HR, "stream_waypoints": [], "bogus": 1}
-
-        with pytest.raises(pydantic.ValidationError):
-            streams_integration.legacy_profile_contributor().restore([record], archived_id, activity, db)
 
 
 class TestRoutesFromSamples:
@@ -259,23 +210,6 @@ class TestHeatmapTrackIsStoredWithTheSamples:
         ]
 
         streams_integration.profile_contributor().restore(records, archived_id, activity, db)
-
-        assert _track(db, activity.id) is not None
-
-    def test_restored_old_streams_store_their_track(self, db, activity):
-        archived_id = uuid.uuid4()
-        records = [
-            {
-                "activity_id": str(archived_id),
-                "stream_type": _MAP,
-                "stream_waypoints": [
-                    {"time": f"2025-03-10T08:00:{i:02d}", "lat": lat, "lon": lon}
-                    for i, (lat, lon) in enumerate(zip(_ROUTE_LATITUDES, _ROUTE_LONGITUDES, strict=True))
-                ],
-            }
-        ]
-
-        streams_integration.legacy_profile_contributor().restore(records, archived_id, activity, db)
 
         assert _track(db, activity.id) is not None
 

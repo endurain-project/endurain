@@ -147,47 +147,6 @@ def _restore_samples_records(
     return 0
 
 
-def _restore_legacy_stream_records(
-    records: list[dict[str, Any]],
-    original_activity_id: uuid.UUID,
-    new_activity: activity_schema.ActivityRead,
-    db: Session,
-) -> int:
-    """Validate the old waypoint stream records of one activity and restore them as samples.
-
-    An archive written before v0.22 carries the streams of an activity as one record per type.
-
-    Args:
-        records: Profile records to restore.
-        original_activity_id: The activity id the records were exported under.
-        new_activity: The activity the records are restored onto.
-        db: Database session.
-
-    Returns:
-        The number of stream records read.
-
-    Raises:
-        ValidationError: When a record is not a valid stream.
-    """
-    streams: list[activity_streams_schema.ActivityStreamsBase] = []
-    for record in records:
-        if users_profile_contracts.archived_id(record.get("activity_id")) != original_activity_id:
-            continue
-        data = dict(record)
-        data.pop("id", None)
-        # Archives written while zones were stored carry them; they are computed when the streams are served.
-        data.pop("zone_percentages", None)
-        data["activity_id"] = new_activity.id
-        streams.append(activity_streams_schema.ActivityStreamsBase.model_validate(data))
-
-    if new_activity.start_time is not None:
-        samples = activity_streams_samples.samples_from_streams(streams, new_activity.start_time)
-        if samples is not None:
-            _store_samples(new_activity.id, samples, db)
-            _set_start_point_from(new_activity.id, samples, db)
-    return len(streams)
-
-
 def profile_contributor() -> activities_contributors.ProfileActivityContributor:
     """Return the activity-samples profile contribution.
 
@@ -201,24 +160,6 @@ def profile_contributor() -> activities_contributors.ProfileActivityContributor:
         split=True,
         export=_list_samples_for_activities,
         restore=_restore_samples_records,
-    )
-
-
-def legacy_profile_contributor() -> activities_contributors.ProfileActivityContributor:
-    """Return the contribution that reads the streams of an archive written before v0.22.
-
-    It only restores: the export writes samples.
-
-    Returns:
-        The contributor.
-    """
-    return activities_contributors.ProfileActivityContributor(
-        key="streams",
-        archive_path="data/activity_streams.json",
-        count_key="activity_streams",
-        split=True,
-        export=None,
-        restore=_restore_legacy_stream_records,
     )
 
 

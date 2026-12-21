@@ -108,6 +108,7 @@ class ImportFailure(StrEnum):
     TIMED_OUT = "timed_out"
     WRONG_ACCOUNT = "wrong_account"
     OLDER_VERSION = "older_version"
+    NEWER_VERSION = "newer_version"
     FILES_INCOMPLETE = "files_incomplete"
     PROCESSING_FAILED = "processing_failed"
 
@@ -127,8 +128,9 @@ class ExportFailure(StrEnum):
     PROCESSING_FAILED = "processing_failed"
 
 
-#: The entry that held every provider integration's settings, before each provider had a section of its own.
-LEGACY_INTEGRATIONS_ARCHIVE_ENTRY = "data/user_integrations.json"
+#: The archive entry naming the release that wrote the archive, as ``[{"release": "<major>.<minor>"}]``. An import
+#: reads only an archive of its own release.
+ARCHIVE_RELEASE_PATH = "data/archive.json"
 
 #: Transfers run at once on the in-process pool: one, because an archive is held in memory.
 TRANSFER_POOL_WORKERS = 1

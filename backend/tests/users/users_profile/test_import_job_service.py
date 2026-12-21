@@ -22,7 +22,7 @@ import modules.users.users_profile.import_job_service as job_service
 import modules.users.users_profile.import_service as import_service
 import modules.users.users_profile.import_state_store as import_state_store
 import modules.users.users_profile.transfer_pool as transfer_pool
-from tests._factories.profile import FaultyStorage, archive_of, png, profile_archive
+from tests._factories.profile import RELEASE_ENTRY, FaultyStorage, archive_of, png, profile_archive
 from tests._factories.users import make_user
 
 _Status = profile_constants.ImportStatus
@@ -241,16 +241,39 @@ class TestRunImport:
         ("build", "failure"),
         [
             (lambda owner, stranger: b"not an archive", _Failure.INVALID_FILE),
-            (lambda owner, stranger: archive_of({"data/user.json": b"{ not json"}), _Failure.INVALID_FILE),
             (
-                lambda owner, stranger: archive_of({"data/user.json": [{"weight_units": "stones"}]}),
+                lambda owner, stranger: archive_of({**RELEASE_ENTRY, "data/user.json": b"{ not json"}),
+                _Failure.INVALID_FILE,
+            ),
+            (
+                lambda owner, stranger: archive_of({**RELEASE_ENTRY, "data/user.json": [{"weight_units": "stones"}]}),
                 _Failure.INVALID_FILE,
             ),
             (lambda owner, stranger: profile_archive(stranger, user_goals=[_GOAL]), _Failure.WRONG_ACCOUNT),
-            (lambda owner, stranger: archive_of({"data/user.json": [{"id": 3}]}), _Failure.OLDER_VERSION),
-            (lambda owner, stranger: archive_of({"data/readme.json": []}), _Failure.INVALID_FILE),
+            (
+                lambda owner, stranger: archive_of({"data/user.json": [{"username": owner.username}]}),
+                _Failure.OLDER_VERSION,
+            ),
+            (
+                lambda owner, stranger: archive_of(
+                    {
+                        profile_constants.ARCHIVE_RELEASE_PATH: [{"release": "99.0"}],
+                        "data/user.json": [{"username": owner.username}],
+                    }
+                ),
+                _Failure.NEWER_VERSION,
+            ),
+            (lambda owner, stranger: archive_of({**RELEASE_ENTRY, "data/readme.json": []}), _Failure.INVALID_FILE),
         ],
-        ids=["not-a-zip", "bad-json", "bad-profile", "wrong-account", "older-version", "nothing-to-import"],
+        ids=[
+            "not-a-zip",
+            "bad-json",
+            "bad-profile",
+            "wrong-account",
+            "older-version",
+            "newer-version",
+            "nothing-to-import",
+        ],
     )
     def test_a_rejected_archive_is_final_with_the_code_that_names_the_fault(
         self, committed_sessions, owner, states, storage, build, failure
@@ -333,6 +356,7 @@ class TestRunImport:
         job = _queued(states, owner.id)
         archive = archive_of(
             {
+                **RELEASE_ENTRY,
                 "data/user.json": [{"username": owner.username, "city": "Faro"}],
                 f"user_images/{owner.id}.png": png(90, 8),
             }

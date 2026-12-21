@@ -1336,7 +1336,8 @@
         "files_incomplete": "i tuoi dati sono stati importati ma mancano alcuni file. Non importarli di nuovo: duplicheresti i tuoi dati.",
         "processing_failed": "qualcosa è andato storto. Non è stato importato nulla, quindi puoi riprovare.",
         "wrong_account": "l'archivio è stato esportato da un altro account. Non è stato importato nulla.",
-        "older_version": "l'archivio è stato esportato da una versione precedente di Endurain. Non è stato importato nulla."
+        "older_version": "l'archivio è stato esportato da una versione precedente di Endurain. Non è stato importato nulla.",
+        "newer_version": "l'archivio è stato esportato da una versione più recente di Endurain. Non è stato importato nulla; aggiorna prima questo server."
       }
     },
     "blockedUsers": {

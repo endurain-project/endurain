@@ -1,6 +1,5 @@
 """The activity sources in a profile archive: written on export, restored on import, derived for an older archive."""
 
-import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -239,83 +238,7 @@ class TestAManualActivity:
         assert edited.distance == 6000
 
 
-class TestAnOlderArchive:
-    def test_the_provider_ids_of_an_activity_become_its_sources(self, db: Session, storage) -> None:
-        target = make_user(db)
-        entries = {
-            "data/activities.json": [_row(name="old", strava_activity_id=7, garminconnect_activity_id=8)],
-        }
-
-        restored = support.import_activities(db, target.id, storage, entries)
-
-        assert _sources_of(db, target.id) == [
-            ("old", "garmin", "8", None, None, activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE),
-            ("old", "strava", "7", None, None, activity_constants.SOURCE_PRECEDENCE_API),
-        ]
-        assert restored.counts["activity_sources"] == 2
-
-    def test_a_leg_takes_its_provider_id_with_its_own_start_and_its_parent_the_bare_id(
-        self, db: Session, storage
-    ) -> None:
-        target = make_user(db)
-        entries = {
-            "data/activities.json": [
-                _row(
-                    name="parent",
-                    garminconnect_activity_id=8,
-                    activity_type=activity_constants.ActivityType.MULTISPORT.stored,
-                ),
-                _row(
-                    _ARCHIVED_LEG,
-                    name="leg",
-                    garminconnect_activity_id=8,
-                    parent_activity_id=str(_ARCHIVED),
-                    start_time="2024-01-01T08:00:07.5",
-                ),
-            ],
-        }
-
-        support.import_activities(db, target.id, storage, entries)
-
-        assert _sources_of(db, target.id) == [
-            ("leg", "garmin", "8", None, datetime(2024, 1, 1, 8, 0, 7, tzinfo=UTC), 2),
-            ("parent", "garmin", "8", None, None, 2),
-        ]
-
-    def test_an_activity_with_a_file_and_no_provider_id_takes_the_files_source(self, db: Session, storage) -> None:
-        target = make_user(db)
-        entries = {
-            "data/activities.json": [_row(name="file")],
-            f"activity_files/{_ARCHIVED}.gpx": support.GPX,
-        }
-
-        restored = support.import_activities(db, target.id, storage, entries)
-
-        assert _sources_of(db, target.id) == [
-            (
-                "file",
-                "file",
-                None,
-                hashlib.sha256(support.GPX).hexdigest(),
-                datetime(2024, 1, 1, 8, 0, tzinfo=UTC),
-                activity_constants.SOURCE_PRECEDENCE_GENERIC_FILE,
-            )
-        ]
-        assert restored.counts["activity_files"] == 1
-
-    def test_an_activity_with_a_provider_source_and_a_file_keeps_only_the_provider_source(
-        self, db: Session, storage
-    ) -> None:
-        target = make_user(db)
-        entries = {
-            "data/activities.json": [_row(name="garmin", garminconnect_activity_id=8)],
-            f"activity_files/{_ARCHIVED}.gpx": support.GPX,
-        }
-
-        support.import_activities(db, target.id, storage, entries)
-
-        assert [(row[1], row[2]) for row in _sources_of(db, target.id)] == [("garmin", "8")]
-
+class TestTheArchivedChannel:
     def test_a_restored_source_keeps_the_channel_the_archive_records(self, db: Session, storage) -> None:
         target = make_user(db)
         entries = {
@@ -345,120 +268,6 @@ class TestAnOlderArchive:
         support.import_activities(db, target.id, storage, entries)
 
         assert _channels_of(db, target.id) == ["upload"]
-
-    @pytest.mark.parametrize("strava_activity_id", [4242, "4242"], ids=["number", "text"])
-    def test_the_strava_id_an_export_import_recorded_in_import_info_becomes_a_bulk_import_source(
-        self, db: Session, storage, strava_activity_id
-    ) -> None:
-        target = make_user(db)
-        entries = {
-            "data/activities.json": [
-                _row(
-                    name="exported",
-                    import_info={
-                        "imported": True,
-                        "import_source": "Strava bulk import",
-                        "import_ISO_time": "2024-02-01T00:00:00",
-                        "strava_activity_id": strava_activity_id,
-                    },
-                )
-            ],
-            f"activity_files/{_ARCHIVED}.gpx": support.GPX,
-        }
-
-        restored = support.import_activities(db, target.id, storage, entries)
-
-        assert [(row[1], row[2], row[4], row[5]) for row in _sources_of(db, target.id)] == [
-            ("strava", "4242", None, activity_constants.SOURCE_PRECEDENCE_API)
-        ]
-        assert _channels_of(db, target.id) == [activity_constants.SOURCE_CHANNEL_BULK_IMPORT]
-        assert restored.counts["activity_sources"] == 1
-        [activity] = activity_integration.list_user_activities_page(target.id, db, page_number=1, num_records=10)
-        assert activity.strava_activity_id == 4242
-        assert activity_integration.is_live_strava_activity(activity.id, db) is False
-
-    def test_the_import_info_id_adds_no_second_source_for_an_id_the_activity_already_has(
-        self, db: Session, storage
-    ) -> None:
-        target = make_user(db)
-        entries = {
-            "data/activities.json": [
-                _row(name="a", strava_activity_id=7, import_info={"imported": True, "strava_activity_id": 7})
-            ]
-        }
-
-        support.import_activities(db, target.id, storage, entries)
-
-        assert _sources_of(db, target.id) == [("a", "strava", "7", None, None, 0)]
-
-    @pytest.mark.parametrize(
-        "import_info",
-        [
-            None,
-            {},
-            {"imported": True},
-            {"strava_activity_id": "forty-two"},
-            {"strava_activity_id": -4},
-            {"strava_activity_id": 4.5},
-            {"strava_activity_id": True},
-            {"strava_activity_id": None},
-            "not a dictionary",
-        ],
-    )
-    def test_an_import_info_without_a_whole_number_id_derives_no_source_and_is_dropped(
-        self, db: Session, storage, import_info
-    ) -> None:
-        target = make_user(db)
-        entries = {"data/activities.json": [_row(name="a", import_info=import_info)]}
-
-        restored = support.import_activities(db, target.id, storage, entries)
-
-        assert [row[1] for row in _sources_of(db, target.id)] == ["unknown"]
-        assert restored.counts["activities"] == 1
-
-    def test_a_source_derived_from_the_ids_of_an_old_archive_has_its_providers_sync_channel(
-        self, db: Session, storage
-    ) -> None:
-        target = make_user(db)
-
-        support.import_activities(
-            db, target.id, storage, {"data/activities.json": [_row(name="old", strava_activity_id=7)]}
-        )
-
-        assert _channels_of(db, target.id) == ["strava_sync"]
-
-    def test_an_archive_with_sources_derives_nothing_for_an_activity_it_lists_them_for(
-        self, db: Session, storage
-    ) -> None:
-        target = make_user(db)
-        entries = {
-            "data/activities.json": [_row(name="a", strava_activity_id=7)],
-            _PATH: [
-                {
-                    "activity_id": str(_ARCHIVED),
-                    "kind": "strava",
-                    "external_id": "7",
-                    "session_start": None,
-                    "precedence": 0,
-                }
-            ],
-        }
-
-        restored = support.import_activities(db, target.id, storage, entries)
-
-        assert _sources_of(db, target.id) == [("a", "strava", "7", None, None, 0)]
-        assert restored.counts["activity_sources"] == 1
-
-    def test_an_archive_written_before_the_unique_identity_restores_twice_without_failing(
-        self, db: Session, storage
-    ) -> None:
-        target = make_user(db)
-        entries = {"data/activities.json": [_row(name="old", strava_activity_id=7)]}
-
-        support.import_activities(db, target.id, storage, entries)
-        support.import_activities(db, target.id, storage, entries)
-
-        assert len(_sources_of(db, target.id)) == 1
 
 
 def _count(db: Session) -> int:
@@ -521,15 +330,18 @@ class TestAnActivityOfUnknownOrigin:
         target = make_user(db)
         entries = {
             "data/activities.json": [
-                _row(name="first", strava_activity_id=7),
+                _row(name="first"),
                 _row(
                     _ARCHIVED_LEG,
                     name="second",
-                    strava_activity_id=7,
                     start_time="2024-01-02T08:00:00",
                     end_time="2024-01-02T09:00:00",
                 ),
-            ]
+            ],
+            _PATH: [
+                {"activity_id": str(archived), "kind": "strava", "external_id": "7", "precedence": 0}
+                for archived in (_ARCHIVED, _ARCHIVED_LEG)
+            ],
         }
 
         support.import_activities(db, target.id, storage, entries)
@@ -569,6 +381,7 @@ class TestAnAccountThatAlreadyHasWhatTheArchiveHolds:
         )
         entries = {
             "data/activities.json": [_row(name="archived", strava_activity_id=7)],
+            _PATH: [{"activity_id": str(_ARCHIVED), "kind": "strava", "external_id": "7", "precedence": 0}],
             "data/activity_laps.json": [
                 {"activity_id": str(_ARCHIVED), "start_time": "2024-01-01T08:00:00", "total_distance": 1000.0}
             ],

@@ -40,6 +40,8 @@ logger = core_logger.get_logger(__name__)
 
 # Pure constants — neither env-driven nor derived from settings.
 API_VERSION = "v0.23.0-beta1"
+#: The release's major and minor version, ``0.23`` for ``v0.23.0-beta1``: what a profile archive's format follows.
+API_RELEASE = ".".join(API_VERSION.removeprefix("v").split(".")[:2])
 LICENSE_NAME = "GNU Affero General Public License v3.0 or later"
 LICENSE_IDENTIFIER = "AGPL-3.0-or-later"
 LICENSE_URL = "https://spdx.org/licenses/AGPL-3.0-or-later.html"

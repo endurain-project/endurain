@@ -14,19 +14,15 @@ from sqlalchemy.orm import Session
 import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.logger as core_logger
-import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activities_integration
 import modules.gears.gear.constants as gears_constants
-import modules.users.users_default_gear.constants as users_default_gear_constants
 import modules.users.users_default_gear.crud as users_default_gear_crud
 import modules.users.users_default_gear.schema as users_default_gear_schema
 
 logger = core_logger.get_logger(__name__)
 
-#: The fields an archived default gear record may hold: those of v0.23 on and the gear fields of earlier releases.
-_ARCHIVED_FIELDS = frozenset(
-    {"id", "user_id", "version", "assignments", *users_default_gear_constants.LEGACY_ARCHIVE_GEAR_FIELDS}
-)
+#: The fields an archived default gear record may hold.
+_ARCHIVED_FIELDS = frozenset({"id", "user_id", "version", "assignments"})
 
 
 def get_default_gear(user_id: uuid.UUID, db: Session) -> users_default_gear_schema.UserDefaultGearRead | None:
@@ -75,14 +71,14 @@ def _restored_gear_ids(archived: object, gears_id_mapping: dict[uuid.UUID, uuid.
     """Return the stored gear archived gear ids were restored as, leaving out those that were not restored.
 
     Args:
-        archived: The archived gear id, or a list of them.
+        archived: The archived gear ids.
         gears_id_mapping: The archived-to-stored gear ids.
 
     Returns:
         The restored gear ids.
     """
     restored = []
-    for value in archived if isinstance(archived, list) else [archived]:
+    for value in archived if isinstance(archived, list) else []:
         try:
             gear_id = gears_id_mapping.get(uuid.UUID(value)) if isinstance(value, str) else None
         except ValueError:
@@ -95,8 +91,6 @@ def _restored_gear_ids(archived: object, gears_id_mapping: dict[uuid.UUID, uuid.
 def _archived_assignments(record: dict[str, Any]) -> list[tuple[object, object]]:
     """Return the ``(activity type, gear ids)`` pairs of an archived default gear record.
 
-    A record archived before v0.23 has a gear field per activity type instead of a list of assignments.
-
     Args:
         record: The archived default gear settings.
 
@@ -104,17 +98,10 @@ def _archived_assignments(record: dict[str, Any]) -> list[tuple[object, object]]
         The archived activity type and gear of each assignment, as the archive holds them.
     """
     assignments = record.get("assignments")
-    if isinstance(assignments, list):
-        return [
-            (assignment.get("activity_type"), assignment.get("gear_ids"))
-            for assignment in assignments
-            if isinstance(assignment, dict)
-        ]
     return [
-        (activity_constants.ActivityType.from_stored(activity_type).value, record.get(field))
-        for field, activity_types in users_default_gear_constants.LEGACY_ARCHIVE_GEAR_FIELDS.items()
-        for activity_type in activity_types
-        if record.get(field) is not None
+        (assignment.get("activity_type"), assignment.get("gear_ids"))
+        for assignment in (assignments if isinstance(assignments, list) else [])
+        if isinstance(assignment, dict)
     ]
 
 

@@ -107,6 +107,3 @@ PROFILE_SECTION_KEY: Final[str] = "training_thresholds"
 
 #: The archive entry holding the thresholds.
 PROFILE_ARCHIVE_PATH: Final[str] = "data/training_thresholds.json"
-
-#: The archive entry in which an archive from before v0.23 carries the user's max heart rate.
-LEGACY_PROFILE_USER_PATH: Final[str] = "data/user.json"

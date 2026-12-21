@@ -124,29 +124,6 @@ def provider_source_exists(user_id: uuid.UUID, kind: str, external_id: str, db: 
     )
 
 
-def has_known_source(activity_id: uuid.UUID, db: Session) -> bool:
-    """Return whether an activity has a source other than an unknown one.
-
-    Args:
-        activity_id: The activity.
-        db: Database session.
-
-    Returns:
-        ``True`` when a provider or file source belongs to it.
-    """
-    return (
-        db.scalars(
-            select(activity_models.ActivitySource.id)
-            .where(
-                activity_models.ActivitySource.activity_id == activity_id,
-                activity_models.ActivitySource.kind != activity_constants.SOURCE_KIND_UNKNOWN,
-            )
-            .limit(1)
-        ).first()
-        is not None
-    )
-
-
 def delete_unknown_source(activity_id: uuid.UUID, db: Session) -> None:
     """Stage the deletion of an activity's unknown source, once another source says where its recording came from.
 

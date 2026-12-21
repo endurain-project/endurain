@@ -61,8 +61,8 @@ class BristolType(StoredStrEnum):
 #: number the database stores.
 _BristolTypeMember = Annotated[BristolType, AfterValidator(BristolType.from_value)]
 
-#: The Bristol type of a stored row or an archive written before the types were strings, which hand over the
-#: scale number. A client writes the plain enum, which refuses the number.
+#: The Bristol type of a stored row, which hands over the scale number. A client writes the plain enum, which refuses
+#: the number.
 StoredBristolType = Annotated[_BristolTypeMember, BeforeValidator(BristolType.accept_stored)]
 
 

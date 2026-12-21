@@ -407,11 +407,6 @@ class TestAManualSource:
         with pytest.raises(sa_exc.IntegrityError):
             make_source(db, mine, kind="manual", precedence=-1, channel="manual", **identity)
 
-    def test_it_is_a_known_source_so_a_restored_file_is_not_adopted_onto_the_activity(self, db, owner):
-        mine = make_activity_at(db, owner.id, DEFAULT_START, source=activity_contracts.MANUAL_SOURCE)
-
-        assert activity_source_crud.has_known_source(mine.id, db) is True
-
 
 class TestRegroupingLegs:
     def _legacy_legs(self, db, owner):

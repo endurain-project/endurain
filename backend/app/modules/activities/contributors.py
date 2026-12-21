@@ -209,17 +209,13 @@ class ActivityIngestionContributor:
 
 @dataclass(frozen=True, slots=True)
 class ProfileActivityContributor:
-    """Package contribution for activity-scoped profile JSON records.
-
-    ``export`` is ``None`` for records an older archive carries and the export no longer writes: the import reads
-    them, the export skips them.
-    """
+    """Package contribution for activity-scoped profile JSON records."""
 
     key: str
     archive_path: str
     count_key: str
     split: bool
-    export: ExportActivityRecords | None
+    export: ExportActivityRecords
     restore: RestoreActivityRecords
 
 

@@ -693,7 +693,6 @@ def configure_activity_contributors() -> None:
         activity_laps_integration.profile_contributor(),
         activity_sets_integration.profile_contributor(),
         activity_streams_integration.profile_contributor(),
-        activity_streams_integration.legacy_profile_contributor(),
         activity_workout_steps_integration.profile_contributor(),
         activity_media_integration.profile_contributor(),
         activity_integration.sources_profile_contributor(),
