@@ -253,7 +253,7 @@
     "dailyTitle": "Daily load",
     "empty": {
       "title": "No training load yet",
-      "description": "Add your thresholds below, and your activities get a training load from them."
+      "description": "Record activities and their training load appears here. Add your thresholds below to have it measured."
     },
     "error": {
       "title": "Couldn't load your training load",
@@ -267,7 +267,10 @@
       "power": "Power",
       "swim": "Swim pace",
       "pace": "Pace",
-      "heart_rate": "Heart rate"
+      "heart_rate": "Heart rate",
+      "rpe": "Perceived exertion",
+      "usual": "Usual for the sport",
+      "assumed": "Approximate value"
     },
     "metricShort": {
       "max_hr": "max heart rate",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "From {metric} {value}, {source}",
     "missing": "No training load for this activity. Add a value for {thresholds} to get one.",
+    "estimate": "This load is an estimate.",
+    "estimated": "This load is an estimate. Add a value for {thresholds} to have it measured.",
     "missingLink": "Go to training thresholds",
     "settings": {
       "title": "Heart rate first",

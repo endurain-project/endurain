@@ -137,11 +137,12 @@ export interface ActivityLoadThreshold {
  * The training load of one activity and how it was computed.
  *
  * @property activityId - The activity.
- * @property load - The load, `null` when no method applies.
- * @property intensityFactor - Intensity as a fraction of the threshold, `null` for heart rate or no load.
- * @property method - The method that gave the load; `null` when there is none, and for a multisport sum.
+ * @property load - The load, measured or estimated; `null` only when no method measures it and the activity has no
+ *   active time to estimate it over, or for a multisport sum none of whose legs has a load.
+ * @property intensityFactor - Intensity as a fraction of the threshold, `null` for heart rate, an estimate, a multisport sum or no load.
+ * @property method - The method that measured or estimated the load; `null` with no load, and for a multisport sum.
  * @property threshold - The threshold used, `null` when there is none.
- * @property missingThresholds - Thresholds that would give the activity a load.
+ * @property missingThresholds - Thresholds that would give the activity a measured load, in place of an estimate or none.
  */
 export interface ActivityTrainingLoad {
   activityId: string

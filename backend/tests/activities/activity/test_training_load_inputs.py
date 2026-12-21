@@ -34,6 +34,7 @@ class TestListTrainingLoadInputs:
             total_timer_time=3000.0,
             normalized_power=210,
             average_hr=150,
+            workout_rpe=70,
         )
 
         assert activity_crud.list_training_load_inputs(owner.id, db) == [
@@ -45,6 +46,7 @@ class TestListTrainingLoadInputs:
                 distance=30000,
                 normalized_power=210,
                 average_hr=150,
+                workout_rpe=70,
             )
         ]
 
@@ -91,6 +93,15 @@ class TestListTrainingLoadInputs:
         assert after.id not in {row.id for row in listed}
         assert tokyo_next_day.id not in {row.id for row in listed}
 
+    def test_the_start_date_is_inclusive_in_local_time(self, db, owner):
+        _at(db, owner.id, datetime(2025, 3, 9, 23, 59, tzinfo=UTC))
+        first_minute = _at(db, owner.id, datetime(2025, 3, 10, 0, 0, tzinfo=UTC))
+        tokyo_same_day = _at(db, owner.id, datetime(2025, 3, 9, 16, 0, tzinfo=UTC), timezone="Asia/Tokyo")
+
+        listed = activity_crud.list_training_load_inputs(owner.id, db, start_date=date(2025, 3, 10))
+
+        assert {row.id for row in listed} == {first_minute.id, tokyo_same_day.id}
+
     def test_it_filters_to_the_given_ids(self, db, owner):
         first = _at(db, owner.id, _START)
         _at(db, owner.id, _START + timedelta(days=1))
@@ -112,7 +123,13 @@ class TestListTrainingLoadInputs:
         ids = sorted(_at(db, owner.id, _START + timedelta(days=day)).id for day in range(4))
 
         listed = activity_integration.list_training_load_inputs(
-            owner.id, db, after_id=ids[0], limit=2, activity_ids=ids, end_date=date(2025, 3, 20)
+            owner.id,
+            db,
+            after_id=ids[0],
+            limit=2,
+            activity_ids=ids,
+            start_date=date(2025, 3, 1),
+            end_date=date(2025, 3, 20),
         )
 
         assert [row.id for row in listed] == ids[1:3]

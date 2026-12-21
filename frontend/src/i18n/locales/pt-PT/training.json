@@ -253,7 +253,7 @@
     "dailyTitle": "Carga diária",
     "empty": {
       "title": "Ainda não há carga de treino",
-      "description": "Adiciona os teus limiares abaixo e as tuas atividades passam a ter carga de treino com base neles."
+      "description": "Regista atividades e a sua carga de treino aparece aqui. Adiciona os teus limiares abaixo para que seja medida."
     },
     "error": {
       "title": "Não foi possível carregar a tua carga de treino",
@@ -267,7 +267,10 @@
       "power": "Potência",
       "swim": "Ritmo de natação",
       "pace": "Ritmo",
-      "heart_rate": "Frequência cardíaca"
+      "heart_rate": "Frequência cardíaca",
+      "rpe": "Esforço percebido",
+      "usual": "Habitual do desporto",
+      "assumed": "Valor aproximado"
     },
     "metricShort": {
       "max_hr": "FC máxima",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Desde {metric} {value}, {source}",
     "missing": "Não há carga de treino para esta atividade. Adiciona um valor para {thresholds} para a obter.",
+    "estimate": "Esta carga é uma estimativa.",
+    "estimated": "Esta carga é uma estimativa. Adiciona um valor para {thresholds} para que seja medida.",
     "missingLink": "Ir para os limiares de treino",
     "settings": {
       "title": "Primeiro a frequência cardíaca",

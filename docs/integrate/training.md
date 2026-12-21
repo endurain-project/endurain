@@ -411,15 +411,17 @@ All four are numbers rounded to one decimal. Fitness and fatigue start at 0 the 
 
 | Field | Meaning |
 | ----- | ------- |
-| `load` | The load, rounded to one decimal; `null` when no method applies. |
-| `intensity_factor` | Intensity as a fraction of the threshold, rounded to two decimals; `null` for the heart-rate method and when there is no load. |
-| `method` | `power`, `swim`, `pace` or `heart_rate`; `null` when there is no load. |
-| `threshold_metric` | The threshold the load was measured against: `ftp`, `css`, `threshold_pace` or `threshold_hr`; `null` when there is no load. |
+| `load` | The load, rounded to one decimal; `null` when no method measures it and the activity has no timer time to estimate it from. |
+| `intensity_factor` | Intensity as a fraction of the threshold, rounded to two decimals; `null` for the heart-rate method, for an estimated load and when there is no load. |
+| `method` | `power`, `swim`, `pace` or `heart_rate` for a measured load, `rpe`, `usual` or `assumed` for an estimated one; `null` when there is no load, and for a multisport activity. |
+| `threshold_metric` | The threshold the load was measured against: `ftp`, `css`, `threshold_pace` or `threshold_hr`; `null`, like the two members below, when the load is estimated or there is none. |
 | `threshold_value` | That threshold's value on the activity's day, in the unit of its metric (watts, seconds per 100 meters, seconds per kilometer or bpm). |
 | `threshold_source` | `entered`, `detected`, `measured` or `estimated`, as in the [effective values](#effective-values). |
-| `missing_thresholds` | When `load` is `null`, the thresholds that would give it one, in method order, for the methods the activity has data for. Empty otherwise. |
+| `missing_thresholds` | When the load is estimated or `null`, the thresholds that would measure it, in method order, for the methods the activity has data for. Empty otherwise. |
 
 The method is the first of power, swim, pace and heart rate (heart rate first for the sports of the [settings](#load-settings)) whose data the activity has and whose thresholds resolve. Power needs `normalized_power` and a cycling or running activity; swim needs a swimming activity with a distance; pace needs a running activity and a speed; heart rate needs a heart-rate histogram or an average heart rate. A threshold that resolves but cannot be used, such as a threshold heart rate not above the resting one, is not listed as missing, and the next method is tried. Every method except heart rate from samples needs the activity's timer time.
+
+When none of the four applies, the load is estimated from the timer time, by the first of `rpe`, `usual` and `assumed` that gives one. `rpe` needs the activity's perceived exertion (`workout_rpe`, 10 to 100) and reads the athlete's line of heart-rate load per hour against perceived exertion: a least-squares line over the activities of the 180 days before the activity's day, all sports together, that have a perceived exertion and a heart-rate load computed from their samples (not from their average heart rate), whatever method measured them. It needs at least 10 such activities, more than one level of perceived exertion, a rising line and a positive load per hour at the activity's perceived exertion. The line is read at that perceived exertion even outside the range of the activities that draw it. `usual` is the median load per hour of the athlete's measured activities of the same sport (of the same activity type, for a type without a sport) in the 180 days before the activity's day, times its hours; it needs at least 3 such activities. An estimated load never counts towards `rpe` or `usual`. `assumed` is 50 per hour for running, cycling, swimming and rowing and 20 per hour for anything else. Estimated loads count in the daily series. A client that shows a load should show `method` with it, as an estimate says much less than a measure.
 
 A multisport activity answers the sum of the loads of its legs as `load`, with every other member `null` and `missing_thresholds` empty. A leg answers as any activity.
 

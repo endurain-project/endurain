@@ -3111,6 +3111,7 @@ def list_training_load_inputs(
     after_id: uuid.UUID | None = None,
     limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
     activity_ids: Collection[uuid.UUID] | None = None,
+    start_date: date | None = None,
     end_date: date | None = None,
 ) -> list[activity_contracts.TrainingLoadInputs]:
     """Return one id-ordered page of a user's activities with what their training load reads, multisport ones excepted.
@@ -3121,6 +3122,7 @@ def list_training_load_inputs(
         after_id: Return only activities with an id greater than this.
         limit: Maximum number of rows to return.
         activity_ids: Return only these activities.
+        start_date: Return only activities that started on or after this local date.
         end_date: Return only activities that started on or before this local date.
 
     Returns:
@@ -3135,10 +3137,11 @@ def list_training_load_inputs(
         activity.distance,
         activity.normalized_power,
         activity.average_hr,
+        activity.workout_rpe,
     ).where(
         activity.user_id == user_id,
         activity_query.is_leaf(),
-        *activity_query.local_date_range_conditions(None, end_date, end_exclusive=False),
+        *activity_query.local_date_range_conditions(start_date, end_date, end_exclusive=False),
     )
     if after_id is not None:
         stmt = stmt.where(activity.id > after_id)
@@ -3153,6 +3156,7 @@ def list_training_load_inputs(
             distance=row[4],
             normalized_power=row[5],
             average_hr=row[6],
+            workout_rpe=row[7],
         )
         for row in db.execute(stmt.order_by(activity.id).limit(limit))
     ]

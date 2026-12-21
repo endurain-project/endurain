@@ -253,7 +253,7 @@
     "dailyTitle": "Päevane koormus",
     "empty": {
       "title": "Treeningkoormust pole veel",
-      "description": "Lisa allpool oma künnised ja sinu tegevused saavad nende põhjal treeningkoormuse."
+      "description": "Salvesta tegevusi ja nende treeningkoormus ilmub siia. Mõõtmiseks lisa allpool oma künnised."
     },
     "error": {
       "title": "Treeningkoormust ei õnnestunud laadida",
@@ -267,7 +267,10 @@
       "power": "Võimsus",
       "swim": "Ujumistempo",
       "pace": "Tempo",
-      "heart_rate": "Pulss"
+      "heart_rate": "Pulss",
+      "rpe": "Tajutud pingutus",
+      "usual": "Spordiala tavapärane",
+      "assumed": "Ligikaudne väärtus"
     },
     "metricShort": {
       "max_hr": "maksimaalne pulss",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "{metric} {value}, {source}",
     "missing": "Sellel tegevusel pole treeningkoormust. Arvutamiseks lisa väärtus: {thresholds}.",
+    "estimate": "See koormus on hinnanguline.",
+    "estimated": "See koormus on hinnanguline. Mõõtmiseks lisa väärtus: {thresholds}.",
     "missingLink": "Mine treeningkünniste juurde",
     "settings": {
       "title": "Kõigepealt pulss",

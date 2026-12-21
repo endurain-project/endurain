@@ -253,7 +253,7 @@
     "dailyTitle": "Dnevno opterećenje",
     "empty": {
       "title": "Još nema opterećenja treninga",
-      "description": "Dodajte pragove ispod, pa vaše aktivnosti dobijaju opterećenje treninga na osnovu njih."
+      "description": "Beležite aktivnosti i njihovo opterećenje treninga pojaviće se ovde. Dodajte pragove ispod da bi se izmerilo."
     },
     "error": {
       "title": "Nije moguće učitati opterećenje treninga",
@@ -267,7 +267,10 @@
       "power": "Snaga",
       "swim": "Tempo plivanja",
       "pace": "Tempo",
-      "heart_rate": "Puls"
+      "heart_rate": "Puls",
+      "rpe": "Doživljeni napor",
+      "usual": "Uobičajeno za sport",
+      "assumed": "Približna vrednost"
     },
     "metricShort": {
       "max_hr": "maksimalni puls",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Od {metric} {value}, {source}",
     "missing": "Za ovu aktivnost nema opterećenja treninga. Dodajte vrednost za {thresholds} da biste ga dobili.",
+    "estimate": "Ovo opterećenje je procena.",
+    "estimated": "Ovo opterećenje je procena. Dodajte vrednost za {thresholds} da bi se izmerilo.",
     "missingLink": "Idi na pragove treninga",
     "settings": {
       "title": "Prvo puls",

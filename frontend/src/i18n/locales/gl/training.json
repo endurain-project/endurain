@@ -253,7 +253,7 @@
     "dailyTitle": "Carga diaria",
     "empty": {
       "title": "Aínda non hai carga de adestramento",
-      "description": "Engade os teus límites máis abaixo e as túas actividades recibirán unha carga de adestramento a partir deles."
+      "description": "Rexistra actividades e a súa carga de adestramento aparecerá aquí. Engade os teus límites máis abaixo para que se mida."
     },
     "error": {
       "title": "Non se puido cargar a túa carga de adestramento",
@@ -267,7 +267,10 @@
       "power": "Potencia",
       "swim": "Ritmo de natación",
       "pace": "Ritmo",
-      "heart_rate": "Frecuencia cardíaca"
+      "heart_rate": "Frecuencia cardíaca",
+      "rpe": "Esforzo percibido",
+      "usual": "Habitual do deporte",
+      "assumed": "Valor aproximado"
     },
     "metricShort": {
       "max_hr": "FC máxima",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Desde {metric} {value}, {source}",
     "missing": "Non hai carga de adestramento para esta actividade. Engade un valor para {thresholds} para obtela.",
+    "estimate": "Esta carga é unha estimación.",
+    "estimated": "Esta carga é unha estimación. Engade un valor para {thresholds} para que se mida.",
     "missingLink": "Ir aos límites de adestramento",
     "settings": {
       "title": "Primeiro a frecuencia cardíaca",

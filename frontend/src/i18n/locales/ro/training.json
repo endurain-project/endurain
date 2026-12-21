@@ -253,7 +253,7 @@
     "dailyTitle": "Încărcare zilnică",
     "empty": {
       "title": "Nicio încărcare de antrenament încă",
-      "description": "Adaugă pragurile de mai jos, iar activitățile tale primesc o încărcare de antrenament pe baza lor."
+      "description": "Înregistrează activități, iar încărcarea lor de antrenament apare aici. Adaugă pragurile de mai jos ca să fie măsurată."
     },
     "error": {
       "title": "Nu am putut încărca încărcarea de antrenament",
@@ -267,7 +267,10 @@
       "power": "Putere",
       "swim": "Ritm de înot",
       "pace": "Ritm",
-      "heart_rate": "Puls"
+      "heart_rate": "Puls",
+      "rpe": "Efort perceput",
+      "usual": "Obișnuit pentru sport",
+      "assumed": "Valoare aproximativă"
     },
     "metricShort": {
       "max_hr": "puls maxim",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Din {metric} {value}, {source}",
     "missing": "Nicio încărcare de antrenament pentru această activitate. Adaugă o valoare pentru {thresholds} ca să obții una.",
+    "estimate": "Această încărcare este o estimare.",
+    "estimated": "Această încărcare este o estimare. Adaugă o valoare pentru {thresholds} ca să fie măsurată.",
     "missingLink": "Mergi la pragurile de antrenament",
     "settings": {
       "title": "Întâi pulsul",

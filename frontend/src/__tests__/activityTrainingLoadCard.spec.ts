@@ -21,6 +21,14 @@ const base: ActivityTrainingLoad = {
   missingThresholds: [],
 }
 
+const measured = ['power', 'swim', 'pace', 'heart_rate'] as const
+
+const estimates = [
+  ['rpe', 'Perceived exertion'],
+  ['usual', 'Usual for the sport'],
+  ['assumed', 'Approximate value'],
+] as const
+
 function mountCard(load: Partial<ActivityTrainingLoad>, units: 'metric' | 'imperial' = 'metric') {
   return mount(ActivityTrainingLoadCard, {
     props: { load: { ...base, ...load }, units },
@@ -41,6 +49,12 @@ describe('ActivityTrainingLoadCard', () => {
     expect(text).toContain('0.85')
     expect(text).toContain('Power')
     expect(text).toContain('From FTP 250 W, entered')
+  })
+
+  it.each(measured)('does not call a %s load an estimate', (method) => {
+    const wrapper = mountCard({ load: 60, method })
+
+    expect(wrapper.find('[data-testid="training-load-estimate"]').exists()).toBe(false)
   })
 
   it('formats a pace threshold in the viewer units', () => {
@@ -73,6 +87,30 @@ describe('ActivityTrainingLoadCard', () => {
     expect(wrapper.find('a').attributes('href')).toBe('/training')
   })
 
+  it('shows an estimated load with its method and the thresholds that would measure it', () => {
+    const wrapper = mountCard({ load: 48, method: 'usual', missingThresholds: ['ftp'] })
+
+    expect(wrapper.text()).toContain('48')
+    expect(wrapper.text()).toContain('Usual for the sport')
+    expect(wrapper.find('[data-testid="training-load-missing"]').text()).toContain(
+      'This load is an estimate. Add a value for FTP',
+    )
+    expect(wrapper.find('a').attributes('href')).toBe('/training')
+    expect(wrapper.find('[data-testid="training-load-threshold"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="training-load-estimate"]').exists()).toBe(false)
+  })
+
+  it.each(estimates)('says a %s load is an estimate, with no link', (method, label) => {
+    const wrapper = mountCard({ load: 20, method })
+
+    expect(wrapper.text()).toContain(label)
+    expect(wrapper.find('[data-testid="training-load-estimate"]').text()).toBe(
+      'This load is an estimate.',
+    )
+    expect(wrapper.find('[data-testid="training-load-missing"]').exists()).toBe(false)
+    expect(wrapper.find('a').exists()).toBe(false)
+  })
+
   it('renders nothing without a load or missing thresholds', () => {
     expect(mountCard({}).find('[data-testid="activity-training-load"]').exists()).toBe(false)
   })
@@ -84,5 +122,6 @@ describe('ActivityTrainingLoadCard', () => {
     expect(wrapper.text()).not.toContain('Based on')
     expect(wrapper.text()).not.toContain('Intensity factor')
     expect(wrapper.find('[data-testid="training-load-threshold"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="training-load-estimate"]').exists()).toBe(false)
   })
 })

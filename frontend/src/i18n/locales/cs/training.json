@@ -253,7 +253,7 @@
     "dailyTitle": "Denní zátěž",
     "empty": {
       "title": "Zatím žádná tréninková zátěž",
-      "description": "Přidejte níže své prahy a vaše aktivity z nich získají tréninkovou zátěž."
+      "description": "Zaznamenejte aktivity a jejich tréninková zátěž se zobrazí zde. Aby se změřila, přidejte níže své prahy."
     },
     "error": {
       "title": "Tréninkovou zátěž se nepodařilo načíst",
@@ -267,7 +267,10 @@
       "power": "Výkon",
       "swim": "Tempo plavání",
       "pace": "Tempo",
-      "heart_rate": "Tepová frekvence"
+      "heart_rate": "Tepová frekvence",
+      "rpe": "Vnímaná námaha",
+      "usual": "Obvyklá u tohoto sportu",
+      "assumed": "Přibližná hodnota"
     },
     "metricShort": {
       "max_hr": "maximální tepová frekvence",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Z {metric} {value}, {source}",
     "missing": "Pro tuto aktivitu není tréninková zátěž. Pro její výpočet přidejte hodnotu pro {thresholds}.",
+    "estimate": "Tato zátěž je odhad.",
+    "estimated": "Tato zátěž je odhad. Aby se změřila, přidejte hodnotu pro {thresholds}.",
     "missingLink": "Přejít na tréninkové prahy",
     "settings": {
       "title": "Nejdřív tepová frekvence",

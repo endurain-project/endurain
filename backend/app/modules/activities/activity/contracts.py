@@ -122,6 +122,7 @@ class TrainingLoadInputs:
         distance: Its distance in meters.
         normalized_power: Its normalized power in watts, ``None`` when it recorded none.
         average_hr: Its average heart rate in bpm, ``None`` when it recorded none.
+        workout_rpe: The athlete's perceived exertion, ``None`` when it has none.
     """
 
     id: uuid.UUID
@@ -131,6 +132,7 @@ class TrainingLoadInputs:
     distance: int
     normalized_power: int | None
     average_hr: int | None
+    workout_rpe: int | None
 
 
 @dataclass(frozen=True)

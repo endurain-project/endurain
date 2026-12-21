@@ -147,9 +147,15 @@ Endurain measures an activity by the first method that has both the data and you
 3. **Pace.** Running speed against your threshold pace, in the same way as power: hours times the square of (speed over threshold speed), times 100. The speed is adjusted for the slope, so a climb counts for more than the same pace on the flat. It needs a running activity, the sport a threshold pace is recorded for.
 4. **Heart rate.** A heart-rate stress score in the style of HRSS. Each second counts more the closer your heart rate is to your maximum, using your resting and maximum heart rate, and the total is scaled so that an hour at your threshold heart rate is 100. The weighting differs slightly for women, using the gender in your profile, and is the same for everyone else.
 
+When none of them can measure an activity, Endurain estimates its load from its active time, so that a session without data still counts:
+
+- **Perceived exertion.** When your watch recorded how hard the session felt, the heart-rate load per hour that goes with that feeling for you, times the hours. Endurain draws the line from your activities of the 180 days before, all sports together, that have both a perceived exertion and a heart-rate load from their samples, and needs at least 10 of them, at more than one level of exertion, the load rising with the exertion. The line is read at the session's exertion even outside the range of the activities it is drawn from, as long as it gives a load above zero there; otherwise the next estimate below applies.
+- **Usual for the sport.** Your usual load per hour in that sport, times the hours. The usual load is the median of your measured activities of the sport in the 180 days before the activity, and needs at least 3 of them. An activity type that belongs to no sport, such as yoga or tennis, is compared with the same type only. An estimated load never counts towards the usual one, nor towards the perceived exertion line.
+- **Approximate value.** Without that history, 50 per hour for running, cycling, swimming and rowing, and 20 per hour for everything else.
+
 A multisport activity has the sum of the loads of its legs.
 
-The page of each of your activities shows its load, the method and the threshold it used, and what is missing when it has no load. An activity has no load when none of the methods that its data allows has the thresholds it needs. Enter the missing thresholds and the load appears.
+The page of each of your activities shows its load, the method and the threshold it used. When the load is an estimate, the page says so and, when the activity's data allow it, names the thresholds that would measure it. Enter them and the measured load replaces the estimate. A multisport activity shows the sum of its legs, without a method. Only an activity without active time that no method can measure has no load, and a multisport activity none of whose legs has one.
 
 ### Measure a sport by heart rate first
 
@@ -179,10 +185,13 @@ Endurain needs these thresholds for each method. A method is tried in this order
 | Swimming | CSS |
 | Pace | Threshold pace for running |
 | Heart rate | Threshold heart rate, resting heart rate and maximum heart rate |
+| Perceived exertion | None for the activity itself; the line comes from activities with a heart-rate load from their second-by-second samples, so from your heart-rate thresholds |
+| Usual for the sport | None for the activity itself; the usual load comes from measured activities of the sport, so from the thresholds of their methods |
+| Approximate value | None |
 
 Most of these need not be entered. Resting heart rate can be measured from your sleep and maximum heart rate estimated from your age (see [When you enter nothing](#when-you-enter-nothing)), and maximum heart rate, threshold heart rate, FTP and threshold pace are detected from your activities (see [Detected from your activities](#detected-from-your-activities)). CSS is the only one you always enter yourself.
 
-Thresholds are dated, so the load of each activity uses the values in force on its day. The load curve is calculated when you open it, not stored: when you record, change or delete a threshold, or one is detected, the loads, fitness, fatigue and form change at once. Back-dating a threshold changes the loads of the activities from that date on.
+Thresholds are dated, so the load of each activity uses the values in force on its day. A load estimated from perceived exertion or from the usual load comes from the activities of the 180 days before, so from the thresholds in force on their days. The load curve is calculated when you open it, not stored: when you record, change or delete a threshold, or one is detected, the loads, fitness, fatigue and form change at once. Back-dating a threshold changes the loads of the activities from that date on.
 
 ## Activities stored before v0.23
 

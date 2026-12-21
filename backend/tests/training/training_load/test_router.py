@@ -157,7 +157,7 @@ class TestActivity:
         }
         assert "ETag" not in response.headers
 
-    def test_an_activity_without_a_threshold_lists_what_is_missing(self, me, user, committed_sessions):
+    def test_an_estimated_load_names_its_method_and_what_is_missing(self, me, user, committed_sessions):
         with committed_sessions() as db:
             ride = make_activity(
                 db,
@@ -171,9 +171,12 @@ class TestActivity:
 
         body = me.client.get(f"{_URL}/activities/{ride.id}").json()
 
-        assert body["load"] is None
-        assert body["method"] is None
+        assert body["load"] == 50
+        assert body["method"] == "assumed"
         assert body["intensity_factor"] is None
+        assert body["threshold_metric"] is None
+        assert body["threshold_value"] is None
+        assert body["threshold_source"] is None
         assert "ftp" in body["missing_thresholds"]
 
     def test_a_missing_activity_is_404(self, me):

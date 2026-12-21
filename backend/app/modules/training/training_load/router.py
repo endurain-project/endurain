@@ -52,7 +52,8 @@ def get_activity_training_load(
 ) -> training_load_schema.ActivityTrainingLoadRead:
     """Retrieve the training load of one of the authenticated user's activities and how it was computed.
 
-    The thresholds that are missing are listed when the activity has no load.
+    When no method measures the activity, the thresholds that would measure it are listed, whether its load is then
+    estimated or there is none.
     """
     load = training_load_service.activity_load(token_user_id, activity_id, db)
     return training_load_schema.ActivityTrainingLoadRead(

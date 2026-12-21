@@ -110,6 +110,47 @@ class TestHrss:
         assert maths.hrss_from_histogram(150, [], 50, 190, 170, 1.92) is None
 
 
+class TestUsualRate:
+    def test_the_median(self) -> None:
+        assert maths.usual_rate([90.0, 40.0, 60.0, 50.0]) == 55.0
+
+    def test_none_with_too_few_rates(self) -> None:
+        assert maths.usual_rate([50.0] * (constants.USUAL_MIN_ACTIVITIES - 1)) is None
+
+
+class TestRpeRate:
+    #: Ten points on the line ``hourly load = 2 * rpe - 20``.
+    _RPES = tuple(range(10, 101, 10))
+    _LOADS = tuple(2.0 * rpe - 20 for rpe in _RPES)
+
+    def test_the_line_is_read_at_the_perceived_exertion(self) -> None:
+        assert maths.rpe_rate(self._RPES, self._LOADS, 55) == pytest.approx(90.0)
+
+    def test_the_least_squares_line_of_scattered_points(self) -> None:
+        # Two levels: the line goes through the mean of each, 50 at 40 and 100 at 80.
+        rpes = [40] * 5 + [80] * 5
+        loads = [40.0, 45.0, 50.0, 55.0, 60.0, 90.0, 95.0, 100.0, 105.0, 110.0]
+
+        assert maths.rpe_rate(rpes, loads, 60) == pytest.approx(75.0)
+
+    def test_none_with_too_few_activities(self) -> None:
+        assert maths.rpe_rate(self._RPES[:-1], self._LOADS[:-1], 55) is None
+        assert len(self._RPES) == constants.RPE_MIN_ACTIVITIES
+
+    def test_none_with_a_single_level_of_perceived_exertion(self) -> None:
+        assert maths.rpe_rate([60] * 10, self._LOADS, 60) is None
+
+    @pytest.mark.parametrize("slope", [0.0, -1.0])
+    def test_none_when_the_line_does_not_rise(self, slope: float) -> None:
+        loads = [200.0 + slope * rpe for rpe in self._RPES]
+
+        assert maths.rpe_rate(self._RPES, loads, 50) is None
+
+    @pytest.mark.parametrize(("rpe", "positive"), [(9, False), (10, False), (11, True)])
+    def test_none_unless_the_load_is_above_zero_at_the_perceived_exertion(self, rpe: int, positive: bool) -> None:
+        assert (maths.rpe_rate(self._RPES, self._LOADS, rpe) is not None) is positive
+
+
 class TestDailySeries:
     def test_constant_load_converges(self) -> None:
         loads = {_day(n): 100.0 for n in range(100)}

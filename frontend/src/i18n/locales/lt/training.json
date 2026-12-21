@@ -253,7 +253,7 @@
     "dailyTitle": "Dienos apkrova",
     "empty": {
       "title": "Treniruočių apkrovos dar nėra",
-      "description": "Žemiau pridėkite savo ribas, ir jūsų veikla gaus treniruočių apkrovą pagal jas."
+      "description": "Įrašykite veiklas ir jų treniruočių apkrova atsiras čia. Žemiau pridėkite savo ribas, kad ji būtų išmatuota."
     },
     "error": {
       "title": "Nepavyko įkelti treniruočių apkrovos",
@@ -267,7 +267,10 @@
       "power": "Galia",
       "swim": "Plaukimo tempas",
       "pace": "Tempas",
-      "heart_rate": "Pulsas"
+      "heart_rate": "Pulsas",
+      "rpe": "Juntamos pastangos",
+      "usual": "Įprasta šiai sporto šakai",
+      "assumed": "Apytikslė vertė"
     },
     "metricShort": {
       "max_hr": "maksimalus pulsas",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Nuo {metric} {value}, {source}",
     "missing": "Šiai veiklai treniruočių apkrovos nėra. Pridėkite reikšmę {thresholds}, kad ją gautumėte.",
+    "estimate": "Ši apkrova yra įvertis.",
+    "estimated": "Ši apkrova yra įvertis. Pridėkite reikšmę {thresholds}, kad ji būtų išmatuota.",
     "missingLink": "Eiti į treniruočių ribas",
     "settings": {
       "title": "Pirmiausia pulsas",

@@ -12,13 +12,13 @@ class ActivityLoad:
     """The training load of one activity.
 
     Attributes:
-        load: Load, 100 for one hour at threshold; None when no method applies.
-        intensity: Intensity factor of the method; None for heart rate or when there is no load.
+        load: Load, 100 for one hour at threshold; None without active time when no method applies.
+        intensity: Intensity factor of the method; None for heart rate, an estimated load or no load.
         method: Method that gave the load.
-        threshold_metric: Threshold the load was measured against.
+        threshold_metric: Threshold the load was measured against; None for an estimated load.
         threshold_value: Value of that threshold, in its unit.
         threshold_source: Where that threshold came from.
-        missing: Thresholds that would let a method with data apply, in method order.
+        missing: Thresholds that would let a method with data measure the load, in method order; empty when one did.
     """
 
     load: float | None

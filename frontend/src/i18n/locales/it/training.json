@@ -253,7 +253,7 @@
     "dailyTitle": "Carico giornaliero",
     "empty": {
       "title": "Nessun carico di allenamento ancora",
-      "description": "Aggiungi le tue soglie qui sotto e le tue attività riceveranno un carico di allenamento da esse."
+      "description": "Registra delle attività e il loro carico di allenamento apparirà qui. Aggiungi le tue soglie qui sotto per misurarlo."
     },
     "error": {
       "title": "Impossibile caricare il tuo carico di allenamento",
@@ -267,7 +267,10 @@
       "power": "Potenza",
       "swim": "Ritmo di nuoto",
       "pace": "Ritmo",
-      "heart_rate": "Frequenza cardiaca"
+      "heart_rate": "Frequenza cardiaca",
+      "rpe": "Sforzo percepito",
+      "usual": "Abituale dello sport",
+      "assumed": "Valore approssimativo"
     },
     "metricShort": {
       "max_hr": "FC massima",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Da {metric} {value}, {source}",
     "missing": "Nessun carico di allenamento per questa attività. Aggiungi un valore per {thresholds} per ottenerlo.",
+    "estimate": "Questo carico è una stima.",
+    "estimated": "Questo carico è una stima. Aggiungi un valore per {thresholds} per misurarlo.",
     "missingLink": "Vai alle soglie di allenamento",
     "settings": {
       "title": "Prima la frequenza cardiaca",

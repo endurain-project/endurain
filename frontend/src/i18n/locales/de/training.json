@@ -253,7 +253,7 @@
     "dailyTitle": "Tägliche Belastung",
     "empty": {
       "title": "Noch keine Trainingsbelastung",
-      "description": "Füge unten deine Schwellen hinzu, dann erhalten deine Aktivitäten daraus eine Trainingsbelastung."
+      "description": "Zeichne Aktivitäten auf, dann erscheint hier ihre Trainingsbelastung. Füge unten deine Schwellen hinzu, damit sie gemessen wird."
     },
     "error": {
       "title": "Deine Trainingsbelastung konnte nicht geladen werden",
@@ -267,7 +267,10 @@
       "power": "Leistung",
       "swim": "Schwimmtempo",
       "pace": "Tempo",
-      "heart_rate": "Herzfrequenz"
+      "heart_rate": "Herzfrequenz",
+      "rpe": "Gefühlte Anstrengung",
+      "usual": "Üblich für die Sportart",
+      "assumed": "Ungefährer Wert"
     },
     "metricShort": {
       "max_hr": "maximale Herzfrequenz",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Von {metric} {value}, {source}",
     "missing": "Für diese Aktivität gibt es keine Trainingsbelastung. Füge einen Wert für {thresholds} hinzu, um eine zu erhalten.",
+    "estimate": "Diese Belastung ist geschätzt.",
+    "estimated": "Diese Belastung ist geschätzt. Füge einen Wert für {thresholds} hinzu, damit sie gemessen wird.",
     "missingLink": "Zu den Trainingsschwellen",
     "settings": {
       "title": "Herzfrequenz zuerst",

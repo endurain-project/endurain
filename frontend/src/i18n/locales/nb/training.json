@@ -253,7 +253,7 @@
     "dailyTitle": "Daglig belastning",
     "empty": {
       "title": "Ingen treningsbelastning ennå",
-      "description": "Legg til tersklene dine nedenfor, så får aktivitetene dine en treningsbelastning basert på dem."
+      "description": "Registrer aktiviteter, så vises treningsbelastningen deres her. Legg til tersklene dine nedenfor for å få den målt."
     },
     "error": {
       "title": "Kunne ikke laste treningsbelastningen",
@@ -267,7 +267,10 @@
       "power": "Effekt",
       "swim": "Svømmetempo",
       "pace": "Tempo",
-      "heart_rate": "Puls"
+      "heart_rate": "Puls",
+      "rpe": "Opplevd anstrengelse",
+      "usual": "Vanlig for sporten",
+      "assumed": "Omtrentlig verdi"
     },
     "metricShort": {
       "max_hr": "makspuls",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Fra {metric} {value}, {source}",
     "missing": "Ingen treningsbelastning for denne aktiviteten. Legg til en verdi for {thresholds} for å få den.",
+    "estimate": "Denne belastningen er et anslag.",
+    "estimated": "Denne belastningen er et anslag. Legg til en verdi for {thresholds} for å få den målt.",
     "missingLink": "Gå til treningsterskler",
     "settings": {
       "title": "Puls først",

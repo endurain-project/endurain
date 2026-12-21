@@ -253,7 +253,7 @@
     "dailyTitle": "Carga diaria",
     "empty": {
       "title": "Aún no hay carga de entrenamiento",
-      "description": "Añade tus umbrales abajo y tus actividades recibirán una carga de entrenamiento a partir de ellos."
+      "description": "Registra actividades y su carga de entrenamiento aparecerá aquí. Añade tus umbrales abajo para que se mida."
     },
     "error": {
       "title": "No se pudo cargar tu carga de entrenamiento",
@@ -267,7 +267,10 @@
       "power": "Potencia",
       "swim": "Ritmo de natación",
       "pace": "Ritmo",
-      "heart_rate": "Frecuencia cardíaca"
+      "heart_rate": "Frecuencia cardíaca",
+      "rpe": "Esfuerzo percibido",
+      "usual": "Habitual del deporte",
+      "assumed": "Valor aproximado"
     },
     "metricShort": {
       "max_hr": "frecuencia cardíaca máxima",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "De {metric} {value}, {source}",
     "missing": "No hay carga de entrenamiento para esta actividad. Añade un valor para {thresholds} para obtenerla.",
+    "estimate": "Esta carga es una estimación.",
+    "estimated": "Esta carga es una estimación. Añade un valor para {thresholds} para que se mida.",
     "missingLink": "Ir a los umbrales de entrenamiento",
     "settings": {
       "title": "Primero la frecuencia cardíaca",

@@ -253,7 +253,7 @@
     "dailyTitle": "Günlük yük",
     "empty": {
       "title": "Henüz antrenman yükü yok",
-      "description": "Eşiklerinizi aşağıya ekleyin; etkinlikleriniz bunlara göre bir antrenman yükü alır."
+      "description": "Etkinlik kaydedin, antrenman yükleri burada görünür. Ölçülmesi için eşiklerinizi aşağıya ekleyin."
     },
     "error": {
       "title": "Antrenman yükünüz yüklenemedi",
@@ -267,7 +267,10 @@
       "power": "Güç",
       "swim": "Yüzme temposu",
       "pace": "Tempo",
-      "heart_rate": "Kalp atış hızı"
+      "heart_rate": "Kalp atış hızı",
+      "rpe": "Algılanan efor",
+      "usual": "Spor için olağan",
+      "assumed": "Yaklaşık değer"
     },
     "metricShort": {
       "max_hr": "maksimum kalp atış hızı",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "{metric} {value}, {source}",
     "missing": "Bu etkinlik için antrenman yükü yok. Bir tane almak için {thresholds} için bir değer ekleyin.",
+    "estimate": "Bu yük bir tahmindir.",
+    "estimated": "Bu yük bir tahmindir. Ölçülmesi için {thresholds} için bir değer ekleyin.",
     "missingLink": "Antrenman eşiklerine git",
     "settings": {
       "title": "Önce kalp atış hızı",

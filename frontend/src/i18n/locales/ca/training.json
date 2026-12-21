@@ -253,7 +253,7 @@
     "dailyTitle": "Càrrega diària",
     "empty": {
       "title": "Encara no hi ha càrrega d'entrenament",
-      "description": "Afegeix els teus llindars a sota i les teves activitats rebran una càrrega d'entrenament a partir d'ells."
+      "description": "Enregistra activitats i la seva càrrega d'entrenament apareixerà aquí. Afegeix els teus llindars a sota perquè es mesuri."
     },
     "error": {
       "title": "No s'ha pogut carregar la teva càrrega d'entrenament",
@@ -267,7 +267,10 @@
       "power": "Potència",
       "swim": "Ritme de natació",
       "pace": "Ritme",
-      "heart_rate": "Freqüència cardíaca"
+      "heart_rate": "Freqüència cardíaca",
+      "rpe": "Esforç percebut",
+      "usual": "Habitual de l'esport",
+      "assumed": "Valor aproximat"
     },
     "metricShort": {
       "max_hr": "freqüència cardíaca màxima",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Des de {metric} {value}, {source}",
     "missing": "Aquesta activitat no té càrrega d'entrenament. Afegeix un valor per a {thresholds} per obtenir-ne una.",
+    "estimate": "Aquesta càrrega és una estimació.",
+    "estimated": "Aquesta càrrega és una estimació. Afegeix un valor per a {thresholds} perquè es mesuri.",
     "missingLink": "Ves als llindars d'entrenament",
     "settings": {
       "title": "Primer la freqüència cardíaca",

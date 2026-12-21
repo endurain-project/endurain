@@ -253,7 +253,7 @@
     "dailyTitle": "Charge quotidienne",
     "empty": {
       "title": "Pas encore de charge d'entraînement",
-      "description": "Ajoutez vos seuils ci-dessous, et vos activités recevront une charge d'entraînement à partir de ceux-ci."
+      "description": "Enregistrez des activités et leur charge d'entraînement apparaîtra ici. Ajoutez vos seuils ci-dessous pour qu'elle soit mesurée."
     },
     "error": {
       "title": "Impossible de charger votre charge d'entraînement",
@@ -267,7 +267,10 @@
       "power": "Puissance",
       "swim": "Allure de nage",
       "pace": "Allure",
-      "heart_rate": "Fréquence cardiaque"
+      "heart_rate": "Fréquence cardiaque",
+      "rpe": "Effort ressenti",
+      "usual": "Habituel du sport",
+      "assumed": "Valeur approximative"
     },
     "metricShort": {
       "max_hr": "FC max.",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "{metric} {value}, {source}",
     "missing": "Aucune charge d'entraînement pour cette activité. Ajoutez une valeur pour {thresholds} pour en obtenir une.",
+    "estimate": "Cette charge est une estimation.",
+    "estimated": "Cette charge est une estimation. Ajoutez une valeur pour {thresholds} pour qu'elle soit mesurée.",
     "missingLink": "Aller aux seuils d'entraînement",
     "settings": {
       "title": "Fréquence cardiaque d'abord",

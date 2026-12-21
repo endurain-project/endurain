@@ -253,7 +253,7 @@
     "dailyTitle": "Dienas slodze",
     "empty": {
       "title": "Treniņa slodzes vēl nav",
-      "description": "Pievienojiet zemāk savus sliekšņus, un jūsu aktivitātes saņems treniņa slodzi, pamatojoties uz tiem."
+      "description": "Ierakstiet aktivitātes, un to treniņa slodze parādīsies šeit. Pievienojiet zemāk savus sliekšņus, lai to izmērītu."
     },
     "error": {
       "title": "Neizdevās ielādēt treniņa slodzi",
@@ -267,7 +267,10 @@
       "power": "Jauda",
       "swim": "Peldēšanas temps",
       "pace": "Temps",
-      "heart_rate": "Sirdsdarbība"
+      "heart_rate": "Sirdsdarbība",
+      "rpe": "Sajustā piepūle",
+      "usual": "Ierasts šim sporta veidam",
+      "assumed": "Aptuvena vērtība"
     },
     "metricShort": {
       "max_hr": "maksimālā sirdsdarbība",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "No {metric} {value}, {source}",
     "missing": "Šai aktivitātei nav treniņa slodzes. Pievienojiet vērtību {thresholds}, lai to saņemtu.",
+    "estimate": "Šī slodze ir aplēse.",
+    "estimated": "Šī slodze ir aplēse. Pievienojiet vērtību {thresholds}, lai to izmērītu.",
     "missingLink": "Doties uz treniņu sliekšņiem",
     "settings": {
       "title": "Vispirms sirdsdarbība",
