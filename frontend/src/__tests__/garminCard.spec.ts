@@ -55,17 +55,19 @@ describe('GarminCard', () => {
     expect(wrapper.get('[data-testid="garmin-link-method"]').text()).toBe(
       'Linked with username and password',
     )
-    expect(wrapper.text()).not.toContain('Gear is not available')
+    expect(wrapper.text()).not.toContain('not available with a personal API key')
     expect(menuLabels(wrapper)).toContain('Retrieve gear')
   })
 
-  it('shows a personal API key link, says gear is unavailable and hides the gear action', () => {
+  it('shows a personal API key link, says what it cannot sync and hides the gear action', () => {
     const wrapper = mountCard({ linked: true, linkMethod: 'personal_api_key' })
 
     expect(wrapper.get('[data-testid="garmin-link-method"]').text()).toBe(
       'Linked with a personal API key',
     )
-    expect(wrapper.text()).toContain('Gear is not available with a personal API key.')
+    expect(wrapper.text()).toContain(
+      'Gear, sleep stages and skin temperature are not available with a personal API key.',
+    )
     const labels = menuLabels(wrapper)
     expect(labels).toContain('Retrieve activities')
     expect(labels).not.toContain('Retrieve gear')
