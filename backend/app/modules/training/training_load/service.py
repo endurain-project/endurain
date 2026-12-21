@@ -5,9 +5,9 @@ activity's summary and the thresholds in force on the activity's day, so back-da
 covers. An activity that no method measures gets an estimated load from its active time.
 
 The perceived exertion is calibrated against heart rate loads computed from the samples only, which the stored effort
-holds. Until an activity's effort is computed, as after a bulk import, its heart rate load comes from its average heart
-rate, so it calibrates nothing; an estimate of a later activity may then move to another method once the effort is
-written.
+holds. Until an activity's effort is computed, as after a bulk import, or computed again when a version that did not
+keep the recorded time stored it, its heart rate load can only come from its average heart rate, so it calibrates
+nothing; an estimate of a later activity may then move to another method once the effort is written.
 """
 
 import bisect
@@ -537,7 +537,7 @@ def _rated(
 
     Returns:
         The calibration point, or ``None`` without a perceived exertion on the scale, active time, a heart-rate
-        histogram, or a positive heart rate load from it.
+        histogram with its recorded time, or a positive heart rate load from them.
     """
     rpe = _usable_rpe(inputs)
     seconds = inputs.active_seconds or 0.0
@@ -640,16 +640,21 @@ def _highest_counted_hr(max_hr: thresholds_contracts.ResolvedThreshold) -> float
 
 
 def _histogram_method(effort: activity_streams_contracts.TrainingEffort | None, k: float) -> _Candidate | None:
-    """Return the heart rate method from the samples' heart-rate histogram, ``None`` when the effort has none."""
-    if effort is None or effort.hr_min_bpm is None or effort.hr_seconds is None:
+    """Return the heart rate method from the samples' heart-rate histogram over the recorded time.
+
+    There is none without both: an effort of a version that did not keep the recorded time has a histogram alone, so
+    it does not give this method until it is computed again.
+    """
+    if effort is None or effort.hr_min_bpm is None or effort.hr_seconds is None or effort.recorded_seconds is None:
         return None
-    hr_min_bpm, hr_seconds = effort.hr_min_bpm, effort.hr_seconds
+    hr_min_bpm, hr_seconds, recorded_seconds = effort.hr_min_bpm, effort.hr_seconds, effort.recorded_seconds
     return _Candidate(
         training_load_constants.TrainingLoadMethod.HEART_RATE,
         _HEART_RATES,
         lambda found: training_load_maths.hrss_from_histogram(
             hr_min_bpm,
             hr_seconds,
+            recorded_seconds,
             found[_METRIC.RESTING_HR].value,
             found[_METRIC.MAX_HR].value,
             found[_METRIC.THRESHOLD_HR].value,
@@ -668,8 +673,9 @@ def _heart_rate_method(
 ) -> _Candidate | None:
     """Return the heart rate method from a heart-rate histogram, or from the average with active time.
 
-    The average falls back only for a heart rate that is absent from the samples or not read from them yet. A heart
-    rate the cleaning refused gives no method: the summary's average comes from the same faulty readings.
+    The average falls back only for a heart rate that is absent from the samples or whose current effort is not
+    computed yet. A heart rate the cleaning refused gives no method: the summary's average comes from the same faulty
+    readings.
     """
     if effort is not None and effort.hr_rejected:
         return None

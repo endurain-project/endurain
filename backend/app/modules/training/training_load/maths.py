@@ -83,6 +83,7 @@ def _hr_thresholds_valid(rest: float, max_hr: float, threshold_hr: float) -> boo
 def hrss_from_histogram(
     hr_min_bpm: int,
     hr_seconds: Sequence[float],
+    recorded_seconds: float,
     resting_hr: float,
     max_hr: float,
     threshold_hr: float,
@@ -90,30 +91,39 @@ def hrss_from_histogram(
     highest_hr: float | None,
     min_share: float,
 ) -> tuple[float, None] | None:
-    """Compute the heart rate stress score from the seconds held at each bpm.
+    """Compute the heart rate stress score of a recording from the seconds held at each bpm.
+
+    The recorded time without a reading that counts is loaded at the mean rate of the seconds that do. A pause can be
+    capped longer in the histogram than in the recorded time, so the seconds that count can exceed it: they are then
+    loaded as they are, never scaled down.
 
     Args:
         hr_min_bpm: The bpm of the first histogram bin.
         hr_seconds: Seconds held at ``hr_min_bpm`` and each bpm above it.
+        recorded_seconds: The time the recording holds, with a heart rate or not.
         resting_hr: Resting heart rate, in bpm.
         max_hr: Maximum heart rate, in bpm.
         threshold_hr: Lactate threshold heart rate, in bpm.
         k: Exponent of the weight, from ``HRSS_K_MALE`` or ``HRSS_K_FEMALE``.
         highest_hr: The highest heart rate that counts, in bpm, or None to count every bin.
-        min_share: The smallest share of the seconds of the histogram that has to count.
+        min_share: The smallest share of ``recorded_seconds`` that the seconds that count have to cover.
 
     Returns:
-        ``(load, None)``, or None when ``max_hr <= resting_hr``, ``threshold_hr <= resting_hr``, the histogram is
-        empty or less than ``min_share`` of its seconds count.
+        ``(load, None)``, or None when ``max_hr <= resting_hr``, ``threshold_hr <= resting_hr``, no second
+        counts, or those that do cover less than ``min_share`` of ``recorded_seconds``.
     """
-    if not hr_seconds or not _hr_thresholds_valid(resting_hr, max_hr, threshold_hr):
+    if not _hr_thresholds_valid(resting_hr, max_hr, threshold_hr):
         return None
-    held = [(hr_min_bpm + offset, seconds) for offset, seconds in enumerate(hr_seconds) if seconds > 0]
-    counted = [(hr, seconds) for hr, seconds in held if highest_hr is None or hr <= highest_hr]
-    if sum(seconds for _, seconds in counted) < min_share * sum(seconds for _, seconds in held):
+    counted = [
+        (hr, seconds)
+        for hr, seconds in enumerate(hr_seconds, start=hr_min_bpm)
+        if seconds > 0 and (highest_hr is None or hr <= highest_hr)
+    ]
+    counted_seconds = sum(seconds for _, seconds in counted)
+    if counted_seconds <= 0 or counted_seconds < min_share * recorded_seconds:
         return None
     trimp = sum(seconds * _hr_weight(hr, resting_hr, max_hr, k) for hr, seconds in counted)
-    return _hrss(trimp, resting_hr, max_hr, threshold_hr, k)
+    return _hrss(trimp * max(recorded_seconds / counted_seconds, 1.0), resting_hr, max_hr, threshold_hr, k)
 
 
 def hrss_from_average(

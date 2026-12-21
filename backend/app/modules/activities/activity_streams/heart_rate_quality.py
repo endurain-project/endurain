@@ -163,8 +163,15 @@ def _fill_short_gaps(offsets_ms: np.ndarray, heart_rate: np.ndarray, usable: np.
     return inside
 
 
-def _recorded_seconds(offsets_ms: Sequence[int]) -> float:
-    """Return the time a recording's samples hold, whatever their channels, each pause capped at its threshold."""
+def recorded_seconds(offsets_ms: Sequence[int]) -> float:
+    """Return the time a recording's samples hold, whatever their channels, each pause capped at its threshold.
+
+    Args:
+        offsets_ms: Each sample's time, in milliseconds from the activity start.
+
+    Returns:
+        The time in seconds.
+    """
     threshold = activities_computation.pause_threshold_seconds(
         [activities_computation.OFFSET_EPOCH + datetime.timedelta(milliseconds=offset) for offset in offsets_ms]
     )
@@ -211,5 +218,5 @@ def usable_heart_rate(
     for index in np.flatnonzero(_fill_short_gaps(offsets, values, usable)).tolist():
         cleaned[index] = float(values[index])
     _, kept = activities_computation.held_values(offsets_ms, cleaned, zero_counts=False)
-    least = activity_streams_constants.MIN_HEART_RATE_COVERAGE * _recorded_seconds(offsets_ms)
+    least = activity_streams_constants.MIN_HEART_RATE_COVERAGE * recorded_seconds(offsets_ms)
     return cleaned if kept.sum() >= least else None

@@ -87,8 +87,8 @@ HEATMAP_MAX_ZOOM = 19
 #: The latitude limit of Web Mercator, in degrees: the map is square between these.
 HEATMAP_MAX_LATITUDE = 85.05112878
 
-#: The smallest share of the time, recorded or with a heart rate, that the readings that count have to cover for a
-#: heart rate to measure an effort.
+#: The smallest share of the recorded time that the readings that count have to cover for a heart rate to measure an
+#: effort.
 MIN_HEART_RATE_COVERAGE = 0.6
 
 #: Length of the heart-rate window of the peak heart rate, in seconds. A mean rather than the highest sample, so a

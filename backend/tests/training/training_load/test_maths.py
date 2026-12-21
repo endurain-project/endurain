@@ -61,7 +61,7 @@ class TestHrss:
 
     @pytest.mark.parametrize("k", [constants.HRSS_K_MALE, constants.HRSS_K_FEMALE])
     def test_histogram_hour_at_lthr_is_100(self, k: float) -> None:
-        result = maths.hrss_from_histogram(170, [3600.0], 50, 190, 170, k, None, 0.6)
+        result = maths.hrss_from_histogram(170, [3600.0], 3600, 50, 190, 170, k, None, 0.6)
         assert result == pytest.approx((100.0, None))
 
     @pytest.mark.parametrize("k", [constants.HRSS_K_MALE, constants.HRSS_K_FEMALE])
@@ -70,7 +70,7 @@ class TestHrss:
 
     def test_histogram_sums_each_bpm(self) -> None:
         k = constants.HRSS_K_MALE
-        half = maths.hrss_from_histogram(168, [1800.0, 0.0, 1800.0], 50, 190, 170, k, None, 0.6)
+        half = maths.hrss_from_histogram(168, [1800.0, 0.0, 1800.0], 3600, 50, 190, 170, k, None, 0.6)
         assert half is not None
         first = maths.hrss_from_average(1800, 168, 50, 190, 170, k, None)
         second = maths.hrss_from_average(1800, 170, 50, 190, 170, k, None)
@@ -91,7 +91,7 @@ class TestHrss:
         assert above[0] == pytest.approx(expected)
 
     def test_histogram_clamps_each_bin(self) -> None:
-        result = maths.hrss_from_histogram(30, [3600.0], 50, 190, 170, 1.92, None, 0.6)
+        result = maths.hrss_from_histogram(30, [3600.0], 3600, 50, 190, 170, 1.92, None, 0.6)
         assert result == pytest.approx((0.0, None))
 
     def test_female_k_differs(self) -> None:
@@ -104,43 +104,82 @@ class TestHrss:
     @pytest.mark.parametrize(("rest", "max_hr", "lthr"), [(60, 60, 55), (60, 50, 55), (50, 190, 50), (50, 190, 40)])
     def test_none_when_thresholds_are_inconsistent(self, rest: float, max_hr: float, lthr: float) -> None:
         assert maths.hrss_from_average(3600, 150, rest, max_hr, lthr, 1.92, None) is None
-        assert maths.hrss_from_histogram(150, [3600.0], rest, max_hr, lthr, 1.92, None, 0.6) is None
+        assert maths.hrss_from_histogram(150, [3600.0], 3600, rest, max_hr, lthr, 1.92, None, 0.6) is None
 
     def test_average_none_without_time(self) -> None:
         assert maths.hrss_from_average(0, 150, 50, 190, 170, 1.92, None) is None
 
     def test_histogram_none_when_empty(self) -> None:
-        assert maths.hrss_from_histogram(150, [], 50, 190, 170, 1.92, None, 0.6) is None
+        assert maths.hrss_from_histogram(150, [], 3600, 50, 190, 170, 1.92, None, 0.6) is None
 
     @pytest.mark.parametrize(
-        ("highest_hr", "counted"),
-        [
-            pytest.param(198.0, 3600.0, id="the last bin is on the bound"),
-            pytest.param(197.0, 2700.0, id="the last bin is one bpm above the bound"),
-            pytest.param(197.5, 2700.0, id="the last bin is half a bpm above the bound"),
-            pytest.param(None, 3600.0, id="no bound"),
-        ],
+        ("seconds", "recorded"), [([0.0, 0.0], 0.0), ([0.0, 0.0], 3600.0), ([0.0, 3600.0], 3600.0)]
     )
-    def test_the_seconds_above_the_bound_do_not_count(self, highest_hr: float | None, counted: float) -> None:
-        result = maths.hrss_from_histogram(197, [2700.0, 900.0], 50, 190, 170, 1.92, highest_hr, 0.6)
-        assert result == pytest.approx((counted / 3600 * self._HOUR_AT_MAX, None))
+    def test_histogram_none_when_no_second_counts(self, seconds: list[float], recorded: float) -> None:
+        assert maths.hrss_from_histogram(198, seconds, recorded, 50, 190, 170, 1.92, 198.0, 0.0) is None
 
-    def test_a_bin_between_the_max_and_the_bound_counts_at_the_max(self) -> None:
-        result = maths.hrss_from_histogram(194, [3600.0], 50, 190, 170, 1.92, 198.0, 0.6)
-        assert result == pytest.approx((self._HOUR_AT_MAX, None))
+    def test_recorded_time_without_a_heart_rate_counts_at_the_rate_of_the_rest(self) -> None:
+        result = maths.hrss_from_histogram(170, [2400.0], 3600, 50, 190, 170, 1.92, None, 0.6)
+        assert result == pytest.approx((100.0, None))
 
-    def test_the_bound_takes_nothing_from_the_bins_below_it(self) -> None:
+    def test_a_recorded_time_shorter_than_the_histogram_lowers_nothing(self) -> None:
+        result = maths.hrss_from_histogram(170, [3600.0], 3000, 50, 190, 170, 1.92, None, 0.6)
+        assert result == pytest.approx((100.0, None))
+
+    def test_a_recorded_time_shorter_than_the_seconds_under_the_bound_lowers_nothing(self) -> None:
         seconds = [3000.0] + [0.0] * 29 + [600.0]
-        result = maths.hrss_from_histogram(170, seconds, 50, 190, 170, 1.92, 198.0, 0.6)
+        result = maths.hrss_from_histogram(170, seconds, 2900, 50, 190, 170, 1.92, 198.0, 0.6)
         assert result == pytest.approx((3000 / 36, None))
 
-    def test_exactly_the_smallest_share_counted_gives_a_load(self) -> None:
-        result = maths.hrss_from_histogram(198, [2160.0, 1440.0], 50, 190, 170, 1.92, 198.0, 0.6)
-        assert result == pytest.approx((0.6 * self._HOUR_AT_MAX, None))
+    @pytest.mark.parametrize(
+        ("highest_hr", "share_of_the_last_bin"),
+        [
+            pytest.param(170.0, 0.25, id="the last bin is on the bound"),
+            pytest.param(169.0, 0.0, id="the last bin is one bpm above the bound"),
+            pytest.param(169.5, 0.0, id="the last bin is half a bpm above the bound"),
+            pytest.param(None, 0.25, id="no bound"),
+        ],
+    )
+    def test_the_seconds_above_the_bound_count_at_the_rate_of_the_rest(
+        self, highest_hr: float | None, share_of_the_last_bin: float
+    ) -> None:
+        hour_at_169 = maths.hrss_from_average(3600, 169, 50, 190, 170, 1.92, None)
+        assert hour_at_169 is not None
+        result = maths.hrss_from_histogram(169, [2700.0, 900.0], 3600, 50, 190, 170, 1.92, highest_hr, 0.6)
+        expected = (1 - share_of_the_last_bin) * hour_at_169[0] + share_of_the_last_bin * 100
+        assert result == pytest.approx((expected, None))
 
-    @pytest.mark.parametrize("seconds", [[2159.0, 1441.0], [0.0, 3600.0]])
+    def test_a_bin_between_the_max_and_the_bound_counts_at_the_max(self) -> None:
+        result = maths.hrss_from_histogram(194, [3600.0], 3600, 50, 190, 170, 1.92, 198.0, 0.6)
+        assert result == pytest.approx((self._HOUR_AT_MAX, None))
+
+    def test_seconds_far_above_the_bound_do_not_raise_the_rate_of_the_rest(self) -> None:
+        seconds = [3000.0] + [0.0] * 29 + [600.0]
+        result = maths.hrss_from_histogram(170, seconds, 3600, 50, 190, 170, 1.92, 198.0, 0.6)
+        assert result == pytest.approx((100.0, None))
+
+    @pytest.mark.parametrize("seconds", [[2160.0, 1440.0], [2160.0]])
+    def test_exactly_the_smallest_share_of_the_recorded_time_gives_the_load_of_all_of_it(
+        self, seconds: list[float]
+    ) -> None:
+        result = maths.hrss_from_histogram(198, seconds, 3600, 50, 190, 170, 1.92, 198.0, 0.6)
+        assert result == pytest.approx((self._HOUR_AT_MAX, None))
+
+    @pytest.mark.parametrize("seconds", [[2159.0, 1441.0], [2159.0], [0.0, 3600.0]])
     def test_none_when_less_than_the_smallest_share_counts(self, seconds: list[float]) -> None:
-        assert maths.hrss_from_histogram(198, seconds, 50, 190, 170, 1.92, 198.0, 0.6) is None
+        assert maths.hrss_from_histogram(198, seconds, 3600, 50, 190, 170, 1.92, 198.0, 0.6) is None
+
+    def test_the_share_is_of_the_recorded_time_and_not_of_the_histogram(self) -> None:
+        # A heart rate over 70 % of the hour, a fifth of it above the bound: 56 % of the hour counts.
+        seconds = [2016.0, 504.0]
+        assert maths.hrss_from_histogram(198, seconds, 3600, 50, 190, 170, 1.92, 198.0, 0.6) is None
+        assert maths.hrss_from_histogram(198, seconds, 3600, 50, 190, 170, 1.92, 199.0, 0.6) is not None
+
+    def test_the_share_is_of_a_recorded_time_shorter_than_the_histogram(self) -> None:
+        # 1900 s count: 63 % of the recorded time, 53 % of the histogram.
+        seconds = [1900.0] + [0.0] * 29 + [1700.0]
+        result = maths.hrss_from_histogram(170, seconds, 3000, 50, 190, 170, 1.92, 198.0, 0.6)
+        assert result == pytest.approx((3000 / 36, None))
 
     @pytest.mark.parametrize(("average_hr", "highest_hr"), [(199, 198.0), (198, 197.5)])
     def test_none_when_the_average_is_above_the_bound(self, average_hr: float, highest_hr: float) -> None:

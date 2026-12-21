@@ -26,6 +26,7 @@ def _to_effort(row: training_load_models.TrainingActivityEffort) -> activity_str
         graded_speed=row.graded_speed,
         hr_graded_meters=None if row.hr_graded_meters is None else tuple(row.hr_graded_meters),
         hr_moving_seconds=None if row.hr_moving_seconds is None else tuple(row.hr_moving_seconds),
+        recorded_seconds=row.recorded_seconds,
         hr_rejected=row.hr_rejected,
         samples_stored_at=row.samples_stored_at,
     )
@@ -93,6 +94,7 @@ def upsert_effort(
         "graded_speed": effort.graded_speed,
         "hr_graded_meters": None if effort.hr_graded_meters is None else list(effort.hr_graded_meters),
         "hr_moving_seconds": None if effort.hr_moving_seconds is None else list(effort.hr_moving_seconds),
+        "recorded_seconds": effort.recorded_seconds,
         "hr_rejected": effort.hr_rejected,
         "effort_version": training_load_constants.EFFORT_VERSION,
         "samples_stored_at": effort.samples_stored_at,

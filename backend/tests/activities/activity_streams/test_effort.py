@@ -222,6 +222,53 @@ class TestEffortOf:
         assert (result.hr_min_bpm, result.hr_seconds, result.hr_rejected) == (None, None, False)
         assert result.graded_speed == pytest.approx(3.0)
 
+    def test_the_recorded_time_is_the_one_of_the_histogram_when_every_sample_has_a_heart_rate(self):
+        result = effort.effort_of(_samples(list(range(100)), heart_rate=[150.0] * 100), on_foot=True)
+
+        assert result.hr_seconds == (99.0,)
+        assert result.recorded_seconds == 99.0
+
+    # The reading before samples without a heart rate holds for 15 s through them, the one before a dropout does not.
+    @pytest.mark.parametrize(("missing", "held"), [(0.0, 159.0), (None, 173.0)])
+    def test_a_gap_in_the_heart_rate_shortens_the_histogram_and_not_the_recorded_time(self, missing, held):
+        heart_rate = [150.0] * 60 + [missing] * 40 + [150.0] * 100
+
+        result = effort.effort_of(_samples(list(range(200)), heart_rate=heart_rate), on_foot=True)
+
+        assert result.hr_seconds == (held,)
+        assert result.recorded_seconds == 199.0
+
+    @pytest.mark.parametrize(("step", "pause", "counted"), [(1, 10, 10), (1, 900, 15), (10, 25, 25), (10, 900, 30)])
+    def test_a_pause_adds_no_more_than_the_threshold_to_the_recorded_time(self, step, pause, counted):
+        before = [step * i for i in range(100)]
+        after = [before[-1] + pause + step * i for i in range(100)]
+
+        result = effort.effort_of(_samples(before + after, heart_rate=[150.0] * 200), on_foot=True)
+
+        assert result.recorded_seconds == 2 * 99 * step + counted
+
+    @pytest.mark.parametrize("heart_rate", [None, [0.0] * 100, [None] * 100, [150.0] * 30 + [None] * 70])
+    def test_there_is_no_recorded_time_without_a_histogram(self, heart_rate):
+        result = effort.effort_of(_samples(list(range(100)), heart_rate=heart_rate, speed=[3.0] * 100), on_foot=True)
+
+        assert (result.hr_seconds, result.recorded_seconds) == (None, None)
+
+    # At a sample every 20 s the pause threshold is 60 s, above its 15 s minimum.
+    @pytest.mark.parametrize("step", [1, 20])
+    @pytest.mark.parametrize(("share", "rejected"), [(0.61, False), (0.59, True)])
+    def test_a_heart_rate_is_kept_or_rejected_by_its_share_of_the_recorded_time(self, share, rejected, step):
+        # A pause, so the recorded time is not the span of the samples; the readings end before it, one step each.
+        before = [step * i for i in range(700)]
+        seconds = before + [before[-1] + 1000 + step * i for i in range(300)]
+        recorded = effort.effort_of(_samples(seconds, heart_rate=[150.0] * 1000), on_foot=True).recorded_seconds
+        assert recorded is not None
+        read = round(share * recorded / step)
+
+        result = effort.effort_of(_samples(seconds, heart_rate=[150.0] * read + [0.0] * (1000 - read)), on_foot=True)
+
+        assert result.hr_rejected is rejected
+        assert result.recorded_seconds == (None if rejected else recorded)
+
 
 class TestEffortOfPacedHeartRate:
     """The grade-adjusted meters covered at each heart rate, and the seconds they were covered in."""

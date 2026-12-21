@@ -1,5 +1,6 @@
 """The rules that pick an activity's training load method, from in-memory inputs, efforts and thresholds."""
 
+import dataclasses
 import uuid
 from datetime import date, timedelta
 
@@ -68,15 +69,28 @@ def _inputs(
     )
 
 
-def _effort(*, hr_min_bpm=None, hr_seconds=None, graded_speed=None, hr_rejected=False):
+def _effort(*, hr_min_bpm=None, hr_seconds=None, recorded_seconds=None, graded_speed=None, hr_rejected=False):
+    """Return an effort, whose recorded time is the one of its histogram when not given."""
+    if recorded_seconds is None and hr_seconds is not None:
+        recorded_seconds = sum(hr_seconds)
     return activity_streams_contracts.TrainingEffort(
-        hr_min_bpm=hr_min_bpm, hr_seconds=hr_seconds, graded_speed=graded_speed, hr_rejected=hr_rejected
+        hr_min_bpm=hr_min_bpm,
+        hr_seconds=hr_seconds,
+        graded_speed=graded_speed,
+        recorded_seconds=recorded_seconds,
+        hr_rejected=hr_rejected,
     )
 
 
 #: Rest 50, max 190 and threshold 170 bpm: an hour at 170 bpm is a load of 100.
 _HR_ROWS = (_row(_METRIC.RESTING_HR, 50), _row(_METRIC.MAX_HR, 190), _row(_METRIC.THRESHOLD_HR, 170))
 _HOUR_AT_170 = _effort(hr_min_bpm=170, hr_seconds=(3600.0,))
+#: An hour recorded, 40 minutes of it with a heart rate, all at 170 bpm.
+_HOUR_WITH_A_GAP = _effort(hr_min_bpm=170, hr_seconds=(2400.0,), recorded_seconds=3600.0)
+#: An hour and a half recorded, 4000 s of it with a heart rate, all at 170 bpm.
+_NINETY_MINUTES_WITH_A_GAP = _effort(hr_min_bpm=170, hr_seconds=(4000.0,), recorded_seconds=5400.0)
+#: An effort of a version that did not keep the recorded time.
+_WITHOUT_RECORDED_TIME = dataclasses.replace(_HOUR_AT_170, recorded_seconds=None)
 
 
 class TestPriority:
@@ -159,6 +173,11 @@ class TestHeartRateFirst:
         result = service._load_of(inputs, None, _timeline(*self._ROWS), _K, [_SPORT.RUN])
 
         assert result.method is _METHOD.HEART_RATE
+
+    def test_a_sport_set_to_heart_rate_first_is_measured_over_the_recorded_time(self):
+        result = service._load_of(self._INPUTS, _HOUR_WITH_A_GAP, _timeline(*self._ROWS), _K, [_SPORT.RUN])
+
+        assert (result.method, result.load) == (_METHOD.HEART_RATE, pytest.approx(100.0))
 
     def test_another_sport_keeps_the_default_order(self):
         result = service._load_of(self._INPUTS, _HOUR_AT_170, _timeline(*self._ROWS), _K, [_SPORT.BIKE])
@@ -298,6 +317,28 @@ class TestHeartRate:
         result = service._load_of(low_average, _HOUR_AT_170, _timeline(*_HR_ROWS), _K, ())
 
         assert result.load == pytest.approx(100.0)
+
+    def test_the_histogram_is_counted_over_the_recorded_time_of_the_effort(self):
+        result = service._load_of(_inputs(average_hr=100), _HOUR_WITH_A_GAP, _timeline(*_HR_ROWS), _K, ())
+
+        assert (result.method, result.load) == (_METHOD.HEART_RATE, pytest.approx(100.0))
+
+    def test_a_recorded_time_longer_than_the_active_time_counts_in_full(self):
+        inputs = _inputs(seconds=3600.0)
+
+        result = service._load_of(inputs, _NINETY_MINUTES_WITH_A_GAP, _timeline(*_HR_ROWS), _K, ())
+
+        assert (result.method, result.load) == (_METHOD.HEART_RATE, pytest.approx(150.0))
+
+    def test_the_average_is_used_when_the_histogram_has_no_recorded_time(self):
+        inputs = _inputs(average_hr=150)
+        timeline = _timeline(*_HR_ROWS)
+
+        result = service._load_of(inputs, _WITHOUT_RECORDED_TIME, timeline, _K, ())
+
+        assert result.method is _METHOD.HEART_RATE
+        assert result.load is not None and result.load < 100.0
+        assert result == service._load_of(inputs, None, timeline, _K, ())
 
     def test_the_average_is_used_without_a_histogram(self):
         result = service._load_of(_inputs(average_hr=170), None, _timeline(*_HR_ROWS), _K, ())
@@ -752,6 +793,23 @@ class TestCalibrationPoint:
         rated = service._rated(_inputs(workout_rpe=50), _HOUR_AT_170, _timeline(*_HR_ROWS), _K)
 
         assert rated == service._Rated(_DAY, 50, pytest.approx(100.0))
+
+    def test_it_lends_the_heart_rate_load_over_the_recorded_time(self):
+        rated = service._rated(_inputs(workout_rpe=50), _HOUR_WITH_A_GAP, _timeline(*_HR_ROWS), _K)
+
+        assert rated == service._Rated(_DAY, 50, pytest.approx(100.0))
+
+    def test_it_lends_the_load_of_a_recorded_time_longer_than_the_active_time_in_full(self):
+        inputs = _inputs(seconds=3600.0, workout_rpe=50)
+
+        rated = service._rated(inputs, _NINETY_MINUTES_WITH_A_GAP, _timeline(*_HR_ROWS), _K)
+
+        assert rated == service._Rated(_DAY, 50, pytest.approx(150.0))
+
+    def test_a_histogram_without_a_recorded_time_does_not_calibrate(self):
+        inputs = _inputs(average_hr=170, workout_rpe=50)
+
+        assert service._rated(inputs, _WITHOUT_RECORDED_TIME, _timeline(*_HR_ROWS), _K) is None
 
     def test_a_heart_rate_load_from_the_average_does_not_calibrate(self):
         inputs = _inputs(average_hr=170, workout_rpe=50)

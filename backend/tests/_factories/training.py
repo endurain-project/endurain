@@ -49,6 +49,7 @@ def make_effort(
     graded_speed: float | None = 3.0,
     hr_graded_meters: tuple[float, ...] | None = None,
     hr_moving_seconds: tuple[float, ...] | None = None,
+    recorded_seconds: float | None = None,
     hr_rejected: bool = False,
 ) -> activity_streams_contracts.TrainingEffort:
     """Stage the training effort of an activity through the module's upsert function (flushed, not committed).
@@ -61,12 +62,16 @@ def make_effort(
         graded_speed: The grade-adjusted moving speed in m/s.
         hr_graded_meters: The grade-adjusted meters covered at each bpm of ``hr_seconds``.
         hr_moving_seconds: The seconds ``hr_graded_meters`` were covered in; both are given or neither.
+        recorded_seconds: The time the samples hold; when not given, the sum of ``hr_seconds``, a recording whose every
+            second has a heart rate, or ``None`` without a histogram.
         hr_rejected: Whether the cleaning refused the samples' heart rate.
 
     Returns:
         The staged effort, stamped with the stamp of the activity's samples as they are stored now, so it is current;
         it has no stamp when the activity has no samples.
     """
+    if recorded_seconds is None and hr_seconds is not None:
+        recorded_seconds = sum(hr_seconds)
     samples = activity_streams_models.ActivitySamples
     effort = activity_streams_contracts.TrainingEffort(
         hr_min_bpm=hr_min_bpm,
@@ -74,6 +79,7 @@ def make_effort(
         graded_speed=graded_speed,
         hr_graded_meters=hr_graded_meters,
         hr_moving_seconds=hr_moving_seconds,
+        recorded_seconds=recorded_seconds,
         hr_rejected=hr_rejected,
         samples_stored_at=db.scalar(select(samples.stored_at).where(samples.activity_id == activity.id)),
     )

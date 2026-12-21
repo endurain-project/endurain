@@ -26,6 +26,8 @@ class TrainingActivityEffort(Base):
             moving time has a heart rate.
         hr_moving_seconds: The seconds ``hr_graded_meters`` were covered in, the samples below the moving speed minimum
             or without a speed left out; ``None`` together with it.
+        recorded_seconds: The seconds the samples hold whatever their channels, each pause capped at its threshold;
+            ``None`` without ``hr_seconds``, and in a row of a version that did not keep it.
         hr_rejected: Whether the samples' heart-rate readings were refused as too little usable time.
         effort_version: The ``EFFORT_VERSION`` that computed the row.
         samples_stored_at: When the samples the row was computed from were stored; ``None`` when they had no stored row.
@@ -48,6 +50,11 @@ class TrainingActivityEffort(Base):
         CheckConstraint(
             "hr_graded_meters IS NULL OR hr_seconds IS NOT NULL",
             name="ck_training_activity_efforts_hr_paced_with_histogram",
+        ),
+        # One way only: a row of a version that did not keep the recorded time has a histogram without it.
+        CheckConstraint(
+            "recorded_seconds IS NULL OR hr_seconds IS NOT NULL",
+            name="ck_training_activity_efforts_recorded_with_histogram",
         ),
     )
 
@@ -85,6 +92,11 @@ class TrainingActivityEffort(Base):
         ARRAY(REAL),
         nullable=True,
         comment="Seconds of hr_graded_meters; samples below the moving speed or without one left out; NULL with it",
+    )
+    recorded_seconds: Mapped[float | None] = mapped_column(
+        Double,
+        nullable=True,
+        comment="Seconds held by the samples, whatever their channels, pauses capped; NULL without hr_seconds",
     )
     hr_rejected: Mapped[bool] = mapped_column(
         nullable=False,
