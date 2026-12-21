@@ -39,6 +39,7 @@ import core.sync_range as core_sync_range
 import core.sync_runner as core_sync_runner
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
+import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.crud as activity_ingestion_crud
 import modules.activities.activity_ingestion.dispatch_service as activity_ingestion_dispatch_service
 import modules.activities.activity_ingestion.event_publishers as activity_ingestion_event_publishers
@@ -1470,6 +1471,10 @@ def fail_orphaned_local_refreshes() -> int:
     return failed
 
 
+# The open jobs are read one page at a time, so a restart with many of them never loads them all at once.
+_RESUME_PAGE_SIZE = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
+
+
 def resume_orphaned_local_jobs(
     storage: platform_providers.StorageProvider,
     isolation: platform_providers.IsolationProvider,
@@ -1487,7 +1492,8 @@ def resume_orphaned_local_jobs(
     still being packed when the process stopped; its files were not consumed), so it is failed; a range
     refresh stages no blob. A deferred range refresh is left to :func:`redispatch_deferred_refreshes`. A job
     the full pool turns away is failed by :func:`run_in_background_or_fail`. Does nothing when a durable
-    worker or a sibling web worker may still own the rows.
+    worker or a sibling web worker may still own the rows. The open jobs are read one page at a time, so a
+    restart never loads them all into memory at once.
 
     Args:
         storage: The blob-storage provider the uploads were staged in.
@@ -1501,30 +1507,39 @@ def resume_orphaned_local_jobs(
         logger.debug("Orphaned job resume: the in-process pool does not own the jobs")
         return 0
     with core_database.SessionLocal() as db:
-        open_jobs = activity_ingestion_crud.release_open_upload_bulk_and_range_refresh_jobs(db)
+        activity_ingestion_crud.release_processing_jobs(db)
         db.commit()
+
+    def fetch_page(after: tuple[datetime, uuid.UUID] | None) -> list[activity_ingestion_contracts.OpenResumableJob]:
+        with core_database.SessionLocal() as db:
+            return activity_ingestion_crud.list_open_resumable_jobs(after, _RESUME_PAGE_SIZE, db)
 
     submitted = 0
     unresumable = 0
     turned_away = 0
-    for job_id, kind, staged_key in open_jobs:
-        is_refresh = kind is activity_ingestion_constants.IngestionJobKind.REFRESH
-        if staged_key is None and not is_refresh:
-            fail_ingestion_job(job_id, activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, storage)
-            unresumable += 1
-            continue
-        try:
-            if is_refresh:
-                run_in_background_or_fail(_run_refresh_on_pool, job_id, storage)
-            elif kind is activity_ingestion_constants.IngestionJobKind.UPLOAD:
-                run_in_background_or_fail(run_upload_job, job_id, storage, isolation)
-            else:
-                run_in_background_or_fail(run_bulk_import, job_id, storage, isolation)
-        except core_local_pool.PoolFullError:
-            turned_away += 1
-            continue
-        submitted += 1
-    if open_jobs:
+    for page in core_pagination.iter_keyset_pages(
+        fetch_page, lambda job: (job.created_at, job.id), page_size=_RESUME_PAGE_SIZE
+    ):
+        for job in page:
+            is_refresh = job.kind is activity_ingestion_constants.IngestionJobKind.REFRESH
+            if job.staged_key is None and not is_refresh:
+                fail_ingestion_job(
+                    job.id, activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, storage
+                )
+                unresumable += 1
+                continue
+            try:
+                if is_refresh:
+                    run_in_background_or_fail(_run_refresh_on_pool, job.id, storage)
+                elif job.kind is activity_ingestion_constants.IngestionJobKind.UPLOAD:
+                    run_in_background_or_fail(run_upload_job, job.id, storage, isolation)
+                else:
+                    run_in_background_or_fail(run_bulk_import, job.id, storage, isolation)
+            except core_local_pool.PoolFullError:
+                turned_away += 1
+                continue
+            submitted += 1
+    if submitted or unresumable or turned_away:
         logger.warning(
             "Resumed uploads, bulk imports and date-range refreshes lost with the in-process pool",
             extra=core_logger.context(
