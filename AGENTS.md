@@ -44,7 +44,8 @@ Backend (from `backend/`, Python 3.15, `uv`):
 ```bash
 uv sync
 PYTHONPATH=app uv run lint-imports
-uv run pytest tests/<area> -q
+uv run pytest tests/<area> -q -n auto   # always parallel: the suite is ~17k tests, a serial full pass takes ~1h
+uv run hatch run test --no-cov          # whole suite, parallel; drop --no-cov for the coverage gate CI runs
 uv run ruff format --check . && uv run ruff check .
 uv run mypy && uv run ty check
 ```
