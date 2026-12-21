@@ -52,7 +52,7 @@ def _segments_of(offsets_ms: Sequence[int], channel: Sequence[float | None] | No
         return []
     measured = [(offset, value) for offset, value in zip(offsets_ms, channel, strict=True) if value is not None]
     threshold = activities_computation.pause_threshold_seconds(
-        [activity_streams_constants.SAMPLE_EPOCH + datetime.timedelta(milliseconds=offset) for offset, _ in measured]
+        [activities_computation.OFFSET_EPOCH + datetime.timedelta(milliseconds=offset) for offset, _ in measured]
     )
     times = [offset / 1000 for offset, _ in measured]
     segments: list[_Segment] = []

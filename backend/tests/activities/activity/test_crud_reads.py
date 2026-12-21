@@ -491,6 +491,14 @@ class TestDayRefs:
 
         assert (ref.id, ref.activity_type) == (ride.id, _Type.RIDE)
 
+    @pytest.mark.parametrize("source", [*activity_constants.HeartRateSource, None])
+    def test_a_ref_carries_the_heart_rate_source(self, db, owner, source):
+        make_activity(db, owner.id, average_hr=150, heart_rate_source=source)
+
+        (ref,) = activity_crud.list_day_refs(owner.id, db)
+
+        assert ref.heart_rate_source is source
+
     def test_only_the_given_users_activities_are_listed(self, db, owner, viewer):
         mine = make_activity(db, owner.id)
         make_activity(db, viewer.id)

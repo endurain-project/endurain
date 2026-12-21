@@ -43,11 +43,28 @@ def effective_threshold(
     )
 
 
+def threshold_timeline(
+    user_id: uuid.UUID, first_day: date | None, last_day: date, db: Session
+) -> training_thresholds_contracts.ThresholdTimeline:
+    """Load the athlete's thresholds once, to resolve them on many dates and sports without further queries.
+
+    Args:
+        user_id: The athlete.
+        first_day: The first date that will be resolved, or ``None`` for every date up to ``last_day``.
+        last_day: The last date that will be resolved.
+        db: Database session.
+
+    Returns:
+        The timeline; its ``resolve`` answers as ``effective_threshold`` does for any date in the range.
+    """
+    return training_thresholds_service.load_timeline(user_id, first_day, last_day, db)
+
+
 def estimate_max_hr(birthdate: date, on_date: date) -> int:
     """Return the ``220 - age`` max heart rate estimate on a date.
 
-    The threshold detection records a max heart rate only above it, so a first easy activity does not set one lower
-    than the estimate it would replace.
+    With no value in force, the threshold detection records a max heart rate only above it, so a first easy activity
+    does not set one lower than the estimate it would replace.
 
     Args:
         birthdate: The athlete's date of birth.
@@ -57,6 +74,22 @@ def estimate_max_hr(birthdate: date, on_date: date) -> int:
         The estimated max heart rate, in bpm.
     """
     return training_thresholds_estimates.estimate_max_hr(birthdate, on_date)
+
+
+def aged_heart_rate(value: int, measured_on: date, on_date: date) -> float:
+    """Return what a heart rate measured on a day is worth on another, as it declines with age.
+
+    The threshold detection compares a new measure with the aged value.
+
+    Args:
+        value: The heart rate measured, in bpm.
+        measured_on: The day it was measured.
+        on_date: The day to age it to; a day before the measurement leaves it unchanged.
+
+    Returns:
+        The unrounded heart rate, in bpm.
+    """
+    return training_thresholds_estimates.aged_heart_rate(value, measured_on, on_date)
 
 
 def lock_user_thresholds(user_id: uuid.UUID, db: Session) -> None:
@@ -90,7 +123,7 @@ def replace_detected_thresholds(
 ) -> int:
     """Stage the athlete's detected threshold values so they are exactly the given ones.
 
-    The caller commits.
+    Stages ``training_thresholds.detected_changed`` when a value changed. The caller commits.
 
     Args:
         user_id: The athlete.
@@ -104,7 +137,7 @@ def replace_detected_thresholds(
         ConflictError: If a detected value is on a date for which the athlete entered a value for the same
             threshold and sport.
     """
-    return training_thresholds_crud.replace_detected(user_id, detected, db)
+    return training_thresholds_service.replace_detected_thresholds(user_id, detected, db)
 
 
 def profile_section() -> users_profile_contracts.ProfileArchiveSection:

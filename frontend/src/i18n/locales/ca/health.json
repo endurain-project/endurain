@@ -9,7 +9,6 @@
   "chartError": "No s'ha pogut carregar el gràfic d'aquest interval de temps.",
   "nav": {
     "label": "Seccions de salut",
-    "soon": "Aviat",
     "dashboard": "Tauler",
     "sleep": "Son",
     "rhr": "FC en repòs",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Tauler",
     "subtitle": "El teu benestar diari d'un cop d'ull",
+    "groups": {
+      "recovery": "Recuperació",
+      "body": "Cos",
+      "daily": "Hàbits diaris"
+    },
     "sleep": "Son",
     "restingHeartRate": "FC en repòs",
     "avgSkinTemperatureDeviation": "Desv. temp. pell",
@@ -52,6 +56,7 @@
     "hrvLow": "Baix",
     "hrvPoor": "Deficient",
     "labelNoData": "Sense dades",
+    "measured": "Mesurat {when}",
     "errorTitle": "No s'han pogut carregar les teves dades de salut",
     "errorDescription": "S'ha produït un error en carregar les teves estadístiques de salut diàries. Torna-ho a intentar.",
     "retry": "Torna-ho a intentar"

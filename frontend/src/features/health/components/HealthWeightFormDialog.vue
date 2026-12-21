@@ -215,7 +215,7 @@ function populate(): void {
     values.date = todayIsoDate()
     return
   }
-  values.date = entry.date ?? todayIsoDate()
+  values.date = entry.date
   values.weight = displayMassFromKg(entry.weightKg)
   values.bodyFat = entry.bodyFatPct !== null ? String(entry.bodyFatPct) : ''
   values.bodyWater = entry.bodyWaterPct !== null ? String(entry.bodyWaterPct) : ''

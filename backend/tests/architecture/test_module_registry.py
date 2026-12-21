@@ -30,11 +30,13 @@ _EXPECTED_CREATED_SUBSCRIBERS = {
     "activity_thumbnail.generate",
     "activity.notify_created",
     "activity_geocoding.reverse_geocode",
+    "training_load.settle_effort_created",
 }
 _EXPECTED_DELETED_SUBSCRIBERS = {
     "activity_thumbnail.cleanup",
     "activity_file_storage.cleanup",
     "activity_media.cleanup",
+    "training_load.recompute_activity_deleted",
 }
 
 #: Long work a user asked for and waits to finish, which a dedicated background worker may take.
@@ -59,6 +61,8 @@ _ENRICHMENT_SUBSCRIBERS = {
     "migrations.threshold_detection",
     "migrations.track_overviews",
     "migrations.thumbnail_colors",
+    "migrations.training_efforts",
+    "migrations.activity_heart_rate_sources",
 }
 
 
@@ -165,8 +169,8 @@ class TestRuntimeModuleRegistry:
         events = MagicMock()
         runtime_module_registry.register_bus_subscribers(events)
         event_types = [call.args[0] for call in events.subscribe.call_args_list]
-        assert event_types.count(activity_events.ACTIVITY_CREATED) == 5
-        assert event_types.count(activity_events.ACTIVITY_DELETED) == 3
+        assert event_types.count(activity_events.ACTIVITY_CREATED) == 6
+        assert event_types.count(activity_events.ACTIVITY_DELETED) == 4
 
     def test_registers_every_activity_durable_handler(self):
         registry = _register_durable_handlers()
@@ -199,6 +203,7 @@ class TestRuntimeModuleRegistry:
             "training_threshold_detection.settle_created",
             "activity_thumbnail.generate",
             "activity_geocoding.reverse_geocode",
+            "training_load.settle_effort_created",
         }
         assert exempt == {"activity.notify_created"}
 
@@ -273,6 +278,7 @@ class TestConfigureApplication:
             "garmin_integration",
             "training_thresholds",
             "training_zone_sets",
+            "training_load_settings",
         ]
         assert {provider.name for provider in activity_ingestion_provider_registry.registered()} == {
             strava_constants.PROVIDER_NAME,
@@ -308,6 +314,8 @@ class TestConfigureUserContributors:
             runtime_module_registry.health_targets_integration.create_health_targets,
             runtime_module_registry.strava_integration.create_strava_rows,
             runtime_module_registry.garmin_integration.create_garmin_link,
+            runtime_module_registry.training_load_integration.create_settings,
+            runtime_module_registry.training_load_integration.create_computation,
         )
         assert hooks.stage_height_change is runtime_module_registry.health_weight_integration.recalculate_bmi_for_user
         readers = users_contributor_registry.profile_readers()
@@ -339,6 +347,7 @@ class TestConfigureUserContributors:
             "garmin_integration",
             "training_thresholds",
             "training_zone_sets",
+            "training_load_settings",
         ]
         assert len({section.key for section in sections}) == len(sections)
 

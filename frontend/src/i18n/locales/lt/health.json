@@ -9,7 +9,6 @@
   "chartError": "Nepavyko įkelti šio laikotarpio diagramos.",
   "nav": {
     "label": "Sveikatos skiltys",
-    "soon": "Netrukus",
     "dashboard": "Skydelis",
     "sleep": "Miegas",
     "rhr": "Ramybės pulsas",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Skydelis",
     "subtitle": "Jūsų kasdienė savijauta vienu žvilgsniu",
+    "groups": {
+      "recovery": "Atsigavimas",
+      "body": "Kūnas",
+      "daily": "Kasdieniai įpročiai"
+    },
     "sleep": "Miegas",
     "restingHeartRate": "Ramybės pulsas",
     "avgSkinTemperatureDeviation": "Odos temp. nuokr.",
@@ -52,6 +56,7 @@
     "hrvLow": "Žemas",
     "hrvPoor": "Prastas",
     "labelNoData": "Nėra duomenų",
+    "measured": "Išmatuota {when}",
     "errorTitle": "Nepavyko įkelti jūsų sveikatos duomenų",
     "errorDescription": "Įkeliant jūsų kasdienę sveikatos statistiką kažkas nepavyko. Bandykite dar kartą.",
     "retry": "Bandyti dar kartą"

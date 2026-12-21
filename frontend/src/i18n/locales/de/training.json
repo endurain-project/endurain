@@ -1,8 +1,20 @@
 {
-  "title": "Trainingsschwellen",
-  "subtitle": "Die Werte, die Endurain für Herzfrequenzzonen und später für die Trainingsbelastung verwendet.",
+  "title": "Training",
+  "subtitle": "Sieh alle deine Trainingsdaten auf einen Blick",
   "buttonAdd": "Wert hinzufügen",
   "allSports": "Alle Sportarten",
+  "nav": {
+    "label": "Trainingsbereiche",
+    "dashboard": "Dashboard",
+    "load": "Trainingsbelastung",
+    "thresholds": "Schwellenwerte",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Deine heutige Form, deine Belastung der letzten drei Monate und die verwendeten Schwellen.",
+    "loadLink": "Trainingsbelastung ansehen",
+    "thresholdsLink": "Schwellen verwalten"
+  },
   "metric": {
     "max_hr": {
       "name": "Maximale Herzfrequenz",
@@ -58,6 +70,7 @@
     "enteredSince": "Seit {date}",
     "measuredOn": "Am {date}",
     "detectedSince": "Erkannt am {date}",
+    "agedToday": "Heute in Verwendung: {value}. Endurain senkt eine erkannte Herzfrequenz mit dem Alter etwas ab.",
     "maxHrHint": "Füge dein Geburtsdatum in deinem Profil hinzu, um eine Schätzung zu erhalten.",
     "restingHrHint": "Schlafaufzeichnungen mit Ruheherzfrequenz in 3 der letzten 14 Nächte ergeben einen gemessenen Wert.",
     "recorded": "Erfasste Werte",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Schwellen",
+  "thresholdsSubtitle": "Die Werte, an denen Endurain deine Trainingsbelastung und deine Zonen misst. Füge eigene hinzu, um erkannte oder geschätzte Werte zu ersetzen.",
+  "load": {
+    "title": "Trainingsbelastung",
+    "subtitle": "Wie deine Aktivitäten im Lauf der Zeit Fitness und Ermüdung aufbauen.",
+    "rangeLabel": "Zeitraum",
+    "range": {
+      "weeks6": "6 Wochen",
+      "months3": "3 Monate",
+      "year1": "1 Jahr"
+    },
+    "fitness": "Fitness",
+    "fatigue": "Ermüdung",
+    "form": "Form",
+    "fitnessHint": "Deine Belastung in den letzten 6 Wochen",
+    "fatigueHint": "Deine Belastung in der letzten Woche",
+    "formHint": "Fitness minus Ermüdung bis heute",
+    "dailyLoad": "Belastung",
+    "curveTitle": "Fitness, Ermüdung und Form",
+    "dailyTitle": "Tägliche Belastung",
+    "empty": {
+      "title": "Noch keine Trainingsbelastung",
+      "description": "Zeichne Aktivitäten auf, dann erscheint hier ihre Trainingsbelastung. Füge deine Schwellen hinzu, damit sie gemessen wird."
+    },
+    "error": {
+      "title": "Deine Trainingsbelastung konnte nicht geladen werden",
+      "description": "Beim Laden deiner Trainingsbelastung ist ein Fehler aufgetreten. Du kannst es erneut versuchen."
+    },
+    "updating": "Wird mit deinen letzten Änderungen aktualisiert…",
+    "activityTitle": "Trainingsbelastung",
+    "load": "Belastung",
+    "intensityFactor": "Intensitätsfaktor",
+    "methodLabel": "Basierend auf",
+    "method": {
+      "power": "Leistung",
+      "swim": "Schwimmtempo",
+      "pace": "Tempo",
+      "heart_rate": "Herzfrequenz",
+      "rpe": "Gefühlte Anstrengung",
+      "usual": "Üblich für die Sportart",
+      "assumed": "Ungefährer Wert"
+    },
+    "metricShort": {
+      "max_hr": "maximale Herzfrequenz",
+      "resting_hr": "Ruheherzfrequenz",
+      "threshold_hr": "Schwellenherzfrequenz",
+      "ftp": "FTP",
+      "threshold_pace": "Schwellentempo",
+      "css": "kritische Schwimmgeschwindigkeit"
+    },
+    "thresholdSource": {
+      "entered": "eingegeben",
+      "detected": "aus deinen Aktivitäten erkannt",
+      "measured": "aus dem Schlaf gemessen",
+      "estimated": "aus deinem Alter geschätzt"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Von {metric} {value}, {source}",
+    "missing": "Für diese Aktivität gibt es keine Trainingsbelastung. Füge einen Wert für {thresholds} hinzu, um eine zu erhalten.",
+    "estimate": "Diese Belastung ist geschätzt.",
+    "estimated": "Diese Belastung ist geschätzt. Füge einen Wert für {thresholds} hinzu, damit sie gemessen wird.",
+    "missingLink": "Zu den Trainingsschwellen",
+    "settings": {
+      "title": "Herzfrequenz zuerst",
+      "description": "Endurain misst jede Aktivität mit der ersten Methode, für die Daten und Schwellen vorhanden sind. Schalte eine Sportart ein, um sie zuerst nach Herzfrequenz zu messen, auch für vergangene Aktivitäten. Andere Sportarten werden nur nach Herzfrequenz gemessen.",
+      "loadError": "Diese Einstellung konnte nicht geladen werden",
+      "saveError": "Diese Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
     }
   }
 }

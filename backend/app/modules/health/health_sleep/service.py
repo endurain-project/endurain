@@ -1,8 +1,8 @@
 """Application logic for health sleep records.
 
 Owns sleep scoring, the ownership check, the interval-to-date resolution and the
-transaction boundary. What other modules may consume lives in
-:mod:`modules.health.health_sleep.integration_service`.
+transaction boundary. Every write of a record stages ``health_sleep.changed``. What other
+modules may consume lives in :mod:`modules.health.health_sleep.integration_service`.
 """
 
 import uuid
@@ -18,6 +18,7 @@ import core.timezone as core_timezone
 import modules.health.constants as health_constants
 import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.crud as health_sleep_crud
+import modules.health.health_sleep.event_publishers as health_sleep_event_publishers
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_sleep.sleep_scoring as health_sleep_sleep_scoring
 import modules.health.record_service as health_record_service
@@ -126,7 +127,7 @@ def stage_edit_health_sleep(
     *,
     if_match: str,
 ) -> health_sleep_schema.HealthSleepRead:
-    """Stage an update to a sleep record.
+    """Stage an update to a sleep record, and that the user's sleep changed.
 
     Args:
         user_id: The record's owner.
@@ -142,7 +143,32 @@ def stage_edit_health_sleep(
         NotFoundError: If the user has no such record.
         PreconditionFailedError: If the record changed since the client read it.
     """
-    return health_sleep_crud.edit_health_sleep(user_id, health_sleep_id, health_sleep, db, if_match=if_match)
+    updated = health_sleep_crud.edit_health_sleep(user_id, health_sleep_id, health_sleep, db, if_match=if_match)
+    health_sleep_event_publishers.publish_sleep_changed(user_id, db)
+    return updated
+
+
+def _stage_create_health_sleep(
+    user_id: uuid.UUID,
+    health_sleep: health_sleep_contracts.HealthSleepNew,
+    db: Session,
+) -> health_sleep_schema.HealthSleepRead:
+    """Stage a new sleep record, and that the user's sleep changed.
+
+    Args:
+        user_id: The record's owner.
+        health_sleep: The record to create.
+        db: Database session.
+
+    Returns:
+        The staged record.
+
+    Raises:
+        ConflictError: If the user already has a record for that date.
+    """
+    created = health_sleep_crud.create_health_sleep(user_id, health_sleep, db)
+    health_sleep_event_publishers.publish_sleep_changed(user_id, db)
+    return created
 
 
 def stage_upsert_health_sleep(
@@ -171,7 +197,7 @@ def stage_upsert_health_sleep(
         health_sleep,
         health_sleep_contracts.HealthSleepImportUpdate,
         lambda day: health_sleep_crud.get_health_sleep_by_date_and_user_id(user_id, day, db),
-        lambda record: health_sleep_crud.create_health_sleep(user_id, record, db),
+        lambda record: _stage_create_health_sleep(user_id, record, db),
         lambda record_id, update: stage_edit_health_sleep(user_id, record_id, update, db, if_match="*"),
         db,
     )
@@ -200,7 +226,7 @@ def create_health_sleep(
         health_record_service.require_not_future(user_id, health_sleep.date, db, what="A sleep record")
     _require_consistent(health_sleep)
     health_sleep_sleep_scoring.calculate_and_set_sleep_scores(health_sleep)
-    created = health_sleep_crud.create_health_sleep(user_id, health_sleep, db)
+    created = _stage_create_health_sleep(user_id, health_sleep, db)
     db.commit()
     logger.info("Stored a sleep record", extra=core_logger.context(user_id=user_id))
     return created
@@ -311,13 +337,13 @@ def delete_health_sleep(user_id: uuid.UUID, health_sleep_id: uuid.UUID, db: Sess
         NotFoundError: If the user has no such record.
         PreconditionFailedError: If the record changed since the client read it.
     """
+
+    def stage() -> None:
+        health_sleep_crud.delete_health_sleep(user_id, health_sleep_id, db, if_match=if_match)
+        health_sleep_event_publishers.publish_sleep_changed(user_id, db)
+
     health_record_service.commit_write(
-        health_sleep_crud.SPEC,
-        health_sleep_id,
-        user_id,
-        lambda: health_sleep_crud.delete_health_sleep(user_id, health_sleep_id, db, if_match=if_match),
-        db,
-        log_message="Deleted a sleep record",
+        health_sleep_crud.SPEC, health_sleep_id, user_id, stage, db, log_message="Deleted a sleep record"
     )
 
 

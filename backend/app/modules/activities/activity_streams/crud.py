@@ -2,11 +2,13 @@
 
 import uuid
 from dataclasses import asdict
+from datetime import datetime
 
 from sqlalchemy import ColumnElement, Integer, column, delete, exists, func, select, text, true, update
 from sqlalchemy.orm import Session
 
 import core.database as core_database
+import core.pagination as core_pagination
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.models as activity_streams_models
@@ -40,6 +42,8 @@ def create_activity_samples(
     row = activity_streams_models.ActivitySamples(
         activity_id=activity_id,
         track_overview=activity_streams_track_overview.overview_of(samples.latitude, samples.longitude),
+        # The statement's own time, not the transaction's: samples replaced within one transaction get a later stamp.
+        stored_at=func.clock_timestamp(),
         **values,
     )
     db.add(row)
@@ -257,6 +261,57 @@ def create_heatmap_track(
     """
     db.add_all(activity_streams_models.ActivityHeatmapTrack(activity_id=activity_id, **asdict(grid)) for grid in track)
     db.flush()
+
+
+def list_samples_stamps(
+    db: Session, *, after_id: uuid.UUID | None = None, limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
+) -> list[tuple[uuid.UUID, datetime]]:
+    """Return one id-ordered page of the activities that have a samples row, with when each was stored.
+
+    Args:
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of pairs to return.
+
+    Returns:
+        ``(activity_id, stored_at)`` pairs.
+    """
+    samples = activity_streams_models.ActivitySamples
+    stmt = select(samples.activity_id, samples.stored_at)
+    if after_id is not None:
+        stmt = stmt.where(samples.activity_id > after_id)
+    return [(row.activity_id, row.stored_at) for row in db.execute(stmt.order_by(samples.activity_id).limit(limit))]
+
+
+def get_samples_stored_at(activity_id: uuid.UUID, db: Session) -> datetime | None:
+    """Return when an activity's samples were stored.
+
+    Args:
+        activity_id: The activity identifier.
+        db: Database session.
+
+    Returns:
+        The stamp, or ``None`` when the activity has no samples row.
+    """
+    samples = activity_streams_models.ActivitySamples
+    return db.scalar(select(samples.stored_at).where(samples.activity_id == activity_id))
+
+
+def count_activities_with_samples(db: Session, *, after_id: uuid.UUID | None = None) -> int:
+    """Count the activities that have a samples row.
+
+    Args:
+        db: Database session.
+        after_id: Count only activities with an id greater than this.
+
+    Returns:
+        How many there are.
+    """
+    samples = activity_streams_models.ActivitySamples
+    stmt = select(func.count()).select_from(samples)
+    if after_id is not None:
+        stmt = stmt.where(samples.activity_id > after_id)
+    return db.scalar(stmt) or 0
 
 
 def aggregate_heatmap_cells(

@@ -1,8 +1,20 @@
 {
-  "title": "Pragovi treninga",
-  "subtitle": "Vrednosti koje Endurain koristi za zone pulsa i, kasnije, za opterećenje treninga.",
+  "title": "Trening",
+  "subtitle": "Pogledajte sve svoje podatke o treningu na jednom mestu",
   "buttonAdd": "Dodaj vrednost",
   "allSports": "Svi sportovi",
+  "nav": {
+    "label": "Odeljci treninga",
+    "dashboard": "Kontrolna tabla",
+    "load": "Opterećenje treninga",
+    "thresholds": "Pragovi",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Vaša današnja forma, opterećenje u poslednja tri meseca i pragovi koji se koriste.",
+    "loadLink": "Prikaži opterećenje treninga",
+    "thresholdsLink": "Upravljaj pragovima"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimalni puls",
@@ -58,6 +70,7 @@
     "enteredSince": "Od {date}",
     "measuredOn": "Dana {date}",
     "detectedSince": "Otkriveno dana {date}",
+    "agedToday": "Danas u upotrebi: {value}. Endurain sa godinama malo snižava otkriveni puls.",
     "maxHrHint": "Dodajte datum rođenja u profil da biste dobili procenu.",
     "restingHrHint": "Zapisi sna sa pulsom u mirovanju u 3 od poslednjih 14 noći daju izmerenu vrednost.",
     "recorded": "Zabeležene vrednosti",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Pragovi",
+  "thresholdsSubtitle": "Vrednosti prema kojima Endurain meri vaše opterećenje treninga i zone. Dodajte svoje da zamenite one koje otkrije ili proceni.",
+  "load": {
+    "title": "Opterećenje treninga",
+    "subtitle": "Kako vaše aktivnosti s vremenom grade kondiciju i umor.",
+    "rangeLabel": "Vremenski period",
+    "range": {
+      "weeks6": "6 nedelja",
+      "months3": "3 meseca",
+      "year1": "1 godina"
+    },
+    "fitness": "Kondicija",
+    "fatigue": "Umor",
+    "form": "Forma",
+    "fitnessHint": "Vaše opterećenje u poslednjih 6 nedelja",
+    "fatigueHint": "Vaše opterećenje u poslednjoj nedelji",
+    "formHint": "Kondicija minus umor za danas",
+    "dailyLoad": "Opterećenje",
+    "curveTitle": "Kondicija, umor i forma",
+    "dailyTitle": "Dnevno opterećenje",
+    "empty": {
+      "title": "Još nema opterećenja treninga",
+      "description": "Beležite aktivnosti i njihovo opterećenje treninga pojaviće se ovde. Dodajte pragove da bi se izmerilo."
+    },
+    "error": {
+      "title": "Nije moguće učitati opterećenje treninga",
+      "description": "Došlo je do greške pri učitavanju opterećenja treninga. Možete pokušati ponovo."
+    },
+    "updating": "Ažurira se prema vašim najnovijim promenama…",
+    "activityTitle": "Opterećenje treninga",
+    "load": "Opterećenje",
+    "intensityFactor": "Faktor intenziteta",
+    "methodLabel": "Zasnovano na",
+    "method": {
+      "power": "Snaga",
+      "swim": "Tempo plivanja",
+      "pace": "Tempo",
+      "heart_rate": "Puls",
+      "rpe": "Doživljeni napor",
+      "usual": "Uobičajeno za sport",
+      "assumed": "Približna vrednost"
+    },
+    "metricShort": {
+      "max_hr": "maksimalni puls",
+      "resting_hr": "puls u mirovanju",
+      "threshold_hr": "puls na pragu",
+      "ftp": "FTP",
+      "threshold_pace": "tempo na pragu",
+      "css": "kritična brzina plivanja"
+    },
+    "thresholdSource": {
+      "entered": "uneto",
+      "detected": "otkriveno iz tvojih aktivnosti",
+      "measured": "izmereno iz sna",
+      "estimated": "procenjeno na osnovu godina"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Od {metric} {value}, {source}",
+    "missing": "Za ovu aktivnost nema opterećenja treninga. Dodajte vrednost za {thresholds} da biste ga dobili.",
+    "estimate": "Ovo opterećenje je procena.",
+    "estimated": "Ovo opterećenje je procena. Dodajte vrednost za {thresholds} da bi se izmerilo.",
+    "missingLink": "Idi na pragove treninga",
+    "settings": {
+      "title": "Prvo puls",
+      "description": "Endurain meri svaku aktivnost prvom metodom za koju ima podatke i pragove. Uključite sport da se prvo meri prema pulsu, i za prošle aktivnosti. Ostali sportovi se mere samo prema pulsu.",
+      "loadError": "Nije moguće učitati ovo podešavanje",
+      "saveError": "Nije moguće sačuvati ovo podešavanje. Pokušajte ponovo."
     }
   }
 }

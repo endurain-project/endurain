@@ -313,6 +313,7 @@ CASES: list[Case] = [
         body={"interval": "weekly", "activity_type": "run", "goal_type": "distance", "goal_distance": 1},
     ),
     Case("DELETE /profile/goals/{goal_id}"),
+    Case("GET /training/load/activities/{activity_id}"),
     Case("GET /training/thresholds/{threshold_id}"),
     Case("PATCH /training/thresholds/{threshold_id}", body={"value": 1}),
     Case("DELETE /training/thresholds/{threshold_id}"),

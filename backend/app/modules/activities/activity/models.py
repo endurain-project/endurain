@@ -83,6 +83,7 @@ class Activity(UpdatedAtMixin, Base):
         hide_gear: Hide gear from others.
         tracker_manufacturer: Device manufacturer.
         tracker_model: Device model.
+        heart_rate_source: The heart-rate sensors the file names, a stored ``HeartRateSource``; NULL when unknown.
         map_thumbnail_path: Path to the static map thumbnail.
         sources: The activity's sources, the best first.
         location_next_lookup_at: Earliest time the location backfill may look this activity up again.
@@ -388,6 +389,11 @@ class Activity(UpdatedAtMixin, Base):
         String(250),
         nullable=True,
         comment=("Tracker model (e.g., Forerunner 245, Ambit3 Peak, Vantage V2)"),
+    )
+    heart_rate_source: Mapped[int | None] = mapped_column(
+        SmallInteger,
+        nullable=True,
+        comment="Heart-rate sensors the file names: 1 - external, 2 - wrist, 3 - mixed; NULL when unknown",
     )
     map_thumbnail_path: Mapped[str | None] = mapped_column(
         String(500),

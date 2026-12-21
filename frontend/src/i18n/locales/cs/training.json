@@ -1,8 +1,20 @@
 {
-  "title": "Tréninkové prahy",
-  "subtitle": "Hodnoty, které Endurain používá pro zóny tepové frekvence a později i pro tréninkovou zátěž.",
+  "title": "Trénink",
+  "subtitle": "Mějte všechna svá tréninková data na jednom místě",
   "buttonAdd": "Přidat hodnotu",
   "allSports": "Všechny sporty",
+  "nav": {
+    "label": "Sekce tréninku",
+    "dashboard": "Přehled",
+    "load": "Tréninková zátěž",
+    "thresholds": "Prahy",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Vaše dnešní forma, zátěž za poslední tři měsíce a prahy, které se používají.",
+    "loadLink": "Zobrazit tréninkovou zátěž",
+    "thresholdsLink": "Spravovat prahy"
+  },
   "metric": {
     "max_hr": {
       "name": "Maximální tepová frekvence",
@@ -58,6 +70,7 @@
     "enteredSince": "Od {date}",
     "measuredOn": "Dne {date}",
     "detectedSince": "Zjištěno dne {date}",
+    "agedToday": "Dnes se používá: {value}. Endurain zjištěnou tepovou frekvenci s věkem mírně snižuje.",
     "maxHrHint": "Pro získání odhadu přidejte do profilu datum narození.",
     "restingHrHint": "Záznamy spánku s klidovou tepovou frekvencí ve 3 z posledních 14 nocí poskytnou naměřenou hodnotu.",
     "recorded": "Zaznamenané hodnoty",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Prahy",
+  "thresholdsSubtitle": "Hodnoty, podle kterých Endurain měří vaši tréninkovou zátěž a zóny. Přidejte vlastní a nahraďte ty, které zjistí nebo odhadne.",
+  "load": {
+    "title": "Tréninková zátěž",
+    "subtitle": "Jak vaše aktivity v čase budují kondici a únavu.",
+    "rangeLabel": "Časové období",
+    "range": {
+      "weeks6": "6 týdnů",
+      "months3": "3 měsíce",
+      "year1": "1 rok"
+    },
+    "fitness": "Kondice",
+    "fatigue": "Únava",
+    "form": "Forma",
+    "fitnessHint": "Vaše zátěž za posledních 6 týdnů",
+    "fatigueHint": "Vaše zátěž za poslední týden",
+    "formHint": "Kondice minus únava k dnešnímu dni",
+    "dailyLoad": "Zátěž",
+    "curveTitle": "Kondice, únava a forma",
+    "dailyTitle": "Denní zátěž",
+    "empty": {
+      "title": "Zatím žádná tréninková zátěž",
+      "description": "Zaznamenejte aktivity a jejich tréninková zátěž se zobrazí zde. Aby se změřila, přidejte své prahy."
+    },
+    "error": {
+      "title": "Tréninkovou zátěž se nepodařilo načíst",
+      "description": "Při načítání tréninkové zátěže nastala chyba. Můžete to zkusit znovu."
+    },
+    "updating": "Aktualizuje se podle vašich posledních změn…",
+    "activityTitle": "Tréninková zátěž",
+    "load": "Zátěž",
+    "intensityFactor": "Faktor intenzity",
+    "methodLabel": "Založeno na",
+    "method": {
+      "power": "Výkon",
+      "swim": "Tempo plavání",
+      "pace": "Tempo",
+      "heart_rate": "Tepová frekvence",
+      "rpe": "Vnímaná námaha",
+      "usual": "Obvyklá u tohoto sportu",
+      "assumed": "Přibližná hodnota"
+    },
+    "metricShort": {
+      "max_hr": "maximální tepová frekvence",
+      "resting_hr": "klidová tepová frekvence",
+      "threshold_hr": "prahová tepová frekvence",
+      "ftp": "FTP",
+      "threshold_pace": "prahové tempo",
+      "css": "kritická rychlost plavání"
+    },
+    "thresholdSource": {
+      "entered": "zadáno",
+      "detected": "zjištěno z vašich aktivit",
+      "measured": "naměřeno ze spánku",
+      "estimated": "odhadnuto z vašeho věku"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Z {metric} {value}, {source}",
+    "missing": "Pro tuto aktivitu není tréninková zátěž. Pro její výpočet přidejte hodnotu pro {thresholds}.",
+    "estimate": "Tato zátěž je odhad.",
+    "estimated": "Tato zátěž je odhad. Aby se změřila, přidejte hodnotu pro {thresholds}.",
+    "missingLink": "Přejít na tréninkové prahy",
+    "settings": {
+      "title": "Nejdřív tepová frekvence",
+      "description": "Endurain měří každou aktivitu první metodou, pro kterou má data a prahy. Zapněte sport, aby se nejdřív měřil podle tepové frekvence, i u minulých aktivit. Ostatní sporty se měří pouze podle tepové frekvence.",
+      "loadError": "Toto nastavení se nepodařilo načíst",
+      "saveError": "Toto nastavení se nepodařilo uložit. Zkuste to prosím znovu."
     }
   }
 }

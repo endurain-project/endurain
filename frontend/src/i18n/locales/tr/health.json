@@ -9,7 +9,6 @@
   "chartError": "Bu zaman aralığı için grafik yüklenemedi.",
   "nav": {
     "label": "Sağlık bölümleri",
-    "soon": "Yakında",
     "dashboard": "Pano",
     "sleep": "Uyku",
     "rhr": "Dinlenme kalp atış hızı",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Pano",
     "subtitle": "Günlük sağlığınız bir bakışta",
+    "groups": {
+      "recovery": "Toparlanma",
+      "body": "Vücut",
+      "daily": "Günlük alışkanlıklar"
+    },
     "sleep": "Uyku",
     "restingHeartRate": "Dinlenme KAH",
     "avgSkinTemperatureDeviation": "Cilt sıc. sapması",
@@ -52,6 +56,7 @@
     "hrvLow": "Düşük",
     "hrvPoor": "Zayıf",
     "labelNoData": "Veri yok",
+    "measured": "Ölçüm: {when}",
     "errorTitle": "Sağlık verileriniz yüklenemedi",
     "errorDescription": "Günlük sağlık istatistikleriniz yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
     "retry": "Tekrar dene"

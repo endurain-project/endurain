@@ -87,6 +87,8 @@ class ActivityDeletedPayload(VersionedPayload):
         activity_id: The removed activity's ID.
         file_id: The retained source file row the activity referenced; ``None`` for a leg, an activity with no file
             row and an event published before the row existed.
+        user_id: The owning user's ID, so a subscriber can recompute what it derived from the owner's activities;
+            ``None`` for an activity without an owner and an event published before the field existed.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -95,6 +97,7 @@ class ActivityDeletedPayload(VersionedPayload):
 
     activity_id: uuid.UUID
     file_id: uuid.UUID | None = None
+    user_id: uuid.UUID | None = None
 
 
 class ActivityUpdatedPayload(VersionedPayload):

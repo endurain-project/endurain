@@ -3,7 +3,8 @@
 Settling is idempotent and reads only stored values, so every trigger runs the same work: a created activity, an
 activity that changed sport, a change to the athlete's entered values, and the daily sweep. The sweep is the
 reconciliation net that also catches a reprocess, a better source, a profile restore, a merge and a delete, which
-publish nothing the detection listens to.
+publish nothing the detection listens to. It also catches an effort stored after its activity was settled, until when
+the threshold pace is deduced without it.
 """
 
 import functools
@@ -18,6 +19,8 @@ import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.integration_service as activity_streams_integration
+import modules.training.training_load.integration_service as training_load_integration
+import modules.training.training_threshold_detection.constants as detection_constants
 import modules.training.training_threshold_detection.detection as detection
 import modules.training.training_thresholds.integration_service as training_thresholds_integration
 import modules.users.users.integration_service as users_integration
@@ -45,6 +48,7 @@ def settle_user(user_id: uuid.UUID, db: Session) -> int:
     training_thresholds_integration.lock_user_thresholds(user_id, db)
     day_refs: list[activity_contracts.ActivityDayRef] = []
     peaks: dict[uuid.UUID, activity_streams_contracts.ActivityPeaks] = {}
+    efforts: dict[uuid.UUID, activity_streams_contracts.TrainingEffort] = {}
     for page in core_pagination.iter_keyset_pages(
         lambda after_id: activity_integration.list_day_refs(
             user_id, db, after_id=after_id, limit=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
@@ -54,10 +58,13 @@ def settle_user(user_id: uuid.UUID, db: Session) -> int:
     ):
         day_refs.extend(page)
         peaks.update(activity_streams_integration.get_peaks([ref.id for ref in page], db))
+        runs = [ref.id for ref in page if ref.activity_type in detection_constants.PACE_DEDUCTION_TYPES]
+        efforts.update(training_load_integration.get_current_efforts(runs, db))
     birthdate = user.birthdate
     detected = detection.detect(
         day_refs,
         peaks,
+        efforts,
         training_thresholds_integration.list_entered_thresholds(user_id, db),
         users_integration.local_today(user_id, db),
         max_hr_estimate=None

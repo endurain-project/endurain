@@ -4,9 +4,9 @@ import uuid
 from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import Select, case, delete, exists, func, or_, select
+from sqlalchemy import Select, delete, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import Session
 
 import core.database as core_database
 import core.etag as core_etag
@@ -155,7 +155,7 @@ def count_thresholds(
 
 
 def list_thresholds(user_id: uuid.UUID, db: Session) -> list[training_thresholds_schema.TrainingThresholdRead]:
-    """Retrieve every threshold value of a user, for the profile export.
+    """Retrieve every threshold value of a user, entered and detected.
 
     Args:
         user_id: The ID of the user.
@@ -399,66 +399,3 @@ def replace_detected(
     if changed:
         _flush_threshold(db)
     return changed
-
-
-def resolve_recorded(
-    user_id: uuid.UUID,
-    metric: training_thresholds_constants.ThresholdMetric,
-    sport: training_thresholds_constants.TrainingSport | None,
-    on_date: date,
-    db: Session,
-) -> training_thresholds_schema.TrainingThresholdRead | None:
-    """Return the recorded value of a threshold in force on a date, entered or detected.
-
-    The first of these that has a value wins:
-
-    1. the latest value for the sport that took effect on or before the date;
-    2. the latest value for all sports that took effect on or before the date;
-    3. the earliest value for the sport;
-    4. the earliest value for all sports.
-
-    A value for a sport therefore never changes the value in force on dates before it. A date earlier than every
-    value takes the earliest one, so a value recorded today still covers older activities. For ``None`` only the
-    values for all sports count.
-
-    A detected value counts like an entered one, with one exception: for a sport, a detected value for that sport
-    does not count once the athlete has entered a value for all sports that took effect on or before the date, so
-    what the athlete entered wins from its date on, while the detected history before that date still applies.
-
-    Args:
-        user_id: The athlete.
-        metric: The threshold.
-        sport: The sport, or ``None`` for the value for all sports.
-        on_date: The local date.
-        db: Database session.
-
-    Returns:
-        The value in force, or ``None`` when the athlete has none in scope.
-    """
-    in_force = _Model.effective_from <= on_date
-    scope = _Model.sport.is_(None) if sport is None else or_(_Model.sport.is_(None), _Model.sport == sport)
-    stmt = select(_Model).where(_Model.user_id == user_id, _Model.metric == metric, scope)
-    if sport is not None:
-        entered_for_all = aliased(_Model)
-        overridden = exists().where(
-            entered_for_all.user_id == user_id,
-            entered_for_all.metric == metric,
-            entered_for_all.sport.is_(None),
-            entered_for_all.source == training_thresholds_constants.ThresholdSource.ENTERED,
-            entered_for_all.effective_from <= on_date,
-        )
-        stmt = stmt.where(
-            or_(
-                _Model.source != training_thresholds_constants.ThresholdSource.DETECTED,
-                _Model.sport.is_(None),
-                ~overridden,
-            )
-        )
-    stmt = stmt.order_by(
-        case((in_force, 0), else_=1),
-        case((_Model.sport.is_(None), 1), else_=0),
-        case((in_force, _Model.effective_from)).desc().nulls_last(),
-        _Model.effective_from,
-    ).limit(1)
-    row = db.execute(stmt).scalar_one_or_none()
-    return training_thresholds_serializers.to_read_schema(row) if row else None

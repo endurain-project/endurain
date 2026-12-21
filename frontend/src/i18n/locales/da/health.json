@@ -9,7 +9,6 @@
   "chartError": "Kunne ikke indlæse diagrammet for dette tidsrum.",
   "nav": {
     "label": "Helbredssektioner",
-    "soon": "Snart",
     "dashboard": "Oversigt",
     "sleep": "Søvn",
     "rhr": "Hvilepuls",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Oversigt",
     "subtitle": "Dit daglige velbefindende i et overblik",
+    "groups": {
+      "recovery": "Restitution",
+      "body": "Krop",
+      "daily": "Daglige vaner"
+    },
     "sleep": "Søvn",
     "restingHeartRate": "Hvilepuls",
     "avgSkinTemperatureDeviation": "Hudtemp.-afv.",
@@ -52,6 +56,7 @@
     "hrvLow": "Lav",
     "hrvPoor": "Dårlig",
     "labelNoData": "Ingen data",
+    "measured": "Målt {when}",
     "errorTitle": "Kunne ikke indlæse dine helbredsdata",
     "errorDescription": "Noget gik galt under indlæsningen af din daglige helbredsstatistik. Prøv venligst igen.",
     "retry": "Prøv igen"

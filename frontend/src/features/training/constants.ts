@@ -1,5 +1,6 @@
 import type {
   ThresholdMetric,
+  TrainingLoadMethod,
   TrainingSport,
   ZoneKind,
   ZoneMethod,
@@ -44,6 +45,11 @@ export const ALLOWED_SPORTS: Record<ThresholdMetric, readonly (TrainingSport | n
   threshold_pace: TRAINING_SPORTS.filter((sport) => sport === 'run'),
   css: ['swim'],
 }
+
+/** The sports with another load method than heart rate. Mirrors the backend `HEART_RATE_FIRST_SPORTS`. */
+export const HEART_RATE_FIRST_SPORTS: readonly TrainingSport[] = TRAINING_SPORTS.filter((sport) =>
+  [...ALLOWED_SPORTS.ftp, ...ALLOWED_SPORTS.css, ...ALLOWED_SPORTS.threshold_pace].includes(sport),
+)
 
 /** Lowest and highest value per metric, in the stored unit. Mirrors the backend `VALUE_BOUNDS`. */
 export const VALUE_BOUNDS: Record<ThresholdMetric, readonly [number, number]> = {
@@ -192,3 +198,9 @@ export const ZONE_PRESETS: readonly ZonePreset[] = [
     zoneLabels: FRIEL_ZONE_LABELS,
   },
 ]
+
+/** The methods that estimate a load: the last three of the backend `TrainingLoadMethod`. */
+export const ESTIMATED_LOAD_METHODS: readonly TrainingLoadMethod[] = ['rpe', 'usual', 'assumed']
+
+/** How often the load series is read again while the backend says its days are being recomputed. */
+export const LOAD_UPDATING_POLL_MS = 5_000

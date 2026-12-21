@@ -297,7 +297,7 @@ function onSubmitMfa(): void {
         <ul class="flex list-disc flex-col gap-1 pl-5 text-hint">
           <li>{{ t('settings.integrations.garmin.apiKeyNoteStored') }}</li>
           <li>{{ t('settings.integrations.garmin.apiKeyNoteExpiry') }}</li>
-          <li>{{ t('settings.integrations.garmin.apiKeyNoteGear') }}</li>
+          <li>{{ t('settings.integrations.garmin.apiKeyNoteUnavailable') }}</li>
         </ul>
       </TabsContent>
 

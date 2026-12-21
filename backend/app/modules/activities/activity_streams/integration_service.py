@@ -1,16 +1,20 @@
 """Public persistence and derivation operations for activity streams."""
 
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, replace
+from datetime import datetime
 from typing import Any
 
 from pydantic import InstanceOf, TypeAdapter
 from sqlalchemy.orm import Session
 
+import core.pagination as core_pagination
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
+import modules.activities.activity_streams.effort as activity_streams_effort
 import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
@@ -211,6 +215,59 @@ def get_samples(activity: activity_schema.ActivityRead, db: Session) -> activity
         The samples, or ``None`` when the activity has none.
     """
     return activity_streams_crud.get_activity_samples(activity.id, db)
+
+
+def training_effort_of(
+    activity: activity_schema.ActivityRead, db: Session
+) -> activity_streams_contracts.TrainingEffort | None:
+    """Return what an activity's samples say about how hard it was, whatever the athlete's thresholds.
+
+    Args:
+        activity: The activity.
+        db: Database session.
+
+    Returns:
+        The effort, carrying when the samples it was computed from were stored; empty when the samples hold no
+        heart-rate time or moving speed; ``None`` when the activity has no samples.
+    """
+    # The stamp is read first: samples replaced in between leave a stamp older than them, so the effort reads as stale
+    # and is settled again, never the reverse.
+    stored_at = activity_streams_crud.get_samples_stored_at(activity.id, db)
+    samples = activity_streams_crud.get_activity_samples(activity.id, db)
+    if samples is None:
+        return None
+    on_foot = activity_constants.is_step_cadence_type(activity.activity_type.stored)
+    return replace(activity_streams_effort.effort_of(samples, on_foot=on_foot), samples_stored_at=stored_at)
+
+
+def list_samples_stamps(
+    db: Session, *, after_id: uuid.UUID | None = None, limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
+) -> list[tuple[uuid.UUID, datetime]]:
+    """Return one id-ordered page of the activities that have a samples row, with when each was stored.
+
+    Args:
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of pairs to return.
+
+    Returns:
+        ``(activity_id, stored_at)`` pairs; an effort computed from the samples has the same ``stored_at`` until they
+        are replaced.
+    """
+    return activity_streams_crud.list_samples_stamps(db, after_id=after_id, limit=limit)
+
+
+def count_activities_with_samples(db: Session, *, after_id: uuid.UUID | None = None) -> int:
+    """Count the activities that have a samples row.
+
+    Args:
+        db: Database session.
+        after_id: Count only activities with an id greater than this.
+
+    Returns:
+        How many there are.
+    """
+    return activity_streams_crud.count_activities_with_samples(db, after_id=after_id)
 
 
 def get_peaks(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, activity_streams_contracts.ActivityPeaks]:

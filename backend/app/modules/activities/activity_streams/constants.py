@@ -1,7 +1,5 @@
 """Constants for activity streams."""
 
-import datetime
-
 from core.stored_enum import StoredStrEnum
 
 
@@ -86,8 +84,9 @@ HEATMAP_MAX_ZOOM = 19
 #: The latitude limit of Web Mercator, in degrees: the map is square between these.
 HEATMAP_MAX_LATITUDE = 85.05112878
 
-#: The instant the sample offsets are counted from when read as datetimes; only the gaps between samples matter.
-SAMPLE_EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.UTC)
+#: The smallest share of the recorded time that the readings that count have to cover for a heart rate to measure an
+#: effort.
+MIN_HEART_RATE_COVERAGE = 0.6
 
 #: Length of the heart-rate window of the peak heart rate, in seconds. A mean rather than the highest sample, so a
 #: one-sample optical spike does not become a peak heart rate; 5 s is also the window of the max speed.

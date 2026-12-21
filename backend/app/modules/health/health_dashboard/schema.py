@@ -1,6 +1,7 @@
 """Response shapes of the consolidated daily health dashboard."""
 
 import uuid
+from datetime import date as datetime_date
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
@@ -46,10 +47,15 @@ class HealthWeightDashboard(BaseModel):
     """Latest weight metrics for dashboard display.
 
     Attributes:
+        date: The day the weight was measured, the user's today or earlier.
         weight_kg: Weight in kilograms.
         bmi: Body Mass Index.
     """
 
+    date: datetime_date = Field(
+        ...,
+        description="The day the weight was measured; the latest weight on or before the user's today",
+    )
     weight_kg: StrictFloat | None = Field(
         default=None,
         description="Weight in kilograms",

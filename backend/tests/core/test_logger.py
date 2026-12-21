@@ -11,6 +11,9 @@ import pytest
 import core.logger as core_logger
 import core.middleware_request_id as core_middleware_request_id
 
+# Several tests run the application's logging setup, which would leave its level and handlers to the tests after.
+pytestmark = pytest.mark.usefixtures("preserved_loggers")
+
 
 class TestRequestIdFilter:
     """Tests for RequestIdFilter class."""

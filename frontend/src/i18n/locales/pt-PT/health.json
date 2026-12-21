@@ -9,7 +9,6 @@
   "chartError": "Não foi possível carregar o gráfico para este intervalo de tempo.",
   "nav": {
     "label": "Secções de saúde",
-    "soon": "Em breve",
     "dashboard": "Painel",
     "sleep": "Sono",
     "rhr": "FC em repouso",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Painel",
     "subtitle": "O teu bem-estar diário num relance",
+    "groups": {
+      "recovery": "Recuperação",
+      "body": "Corpo",
+      "daily": "Hábitos diários"
+    },
     "sleep": "Sono",
     "restingHeartRate": "FC em repouso",
     "avgSkinTemperatureDeviation": "Desvio temp. da pele",
@@ -52,6 +56,7 @@
     "hrvLow": "Baixo",
     "hrvPoor": "Fraco",
     "labelNoData": "Sem dados",
+    "measured": "Medido {when}",
     "errorTitle": "Não foi possível carregar os teus dados de saúde",
     "errorDescription": "Ocorreu um erro ao carregar as tuas estatísticas de saúde diárias. Tenta novamente.",
     "retry": "Tentar novamente"

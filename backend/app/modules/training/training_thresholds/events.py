@@ -23,3 +23,22 @@ class EnteredThresholdsChangedPayload(VersionedPayload):
     SCHEMA_VERSION: ClassVar[int] = 1
 
     user_id: uuid.UUID
+
+
+# Published when the values detected from a user's activities changed (one was inserted, updated or deleted), so the
+# loads measured against them follow.
+TRAINING_THRESHOLDS_DETECTED_CHANGED = "training_thresholds.detected_changed"
+
+
+class DetectedThresholdsChangedPayload(VersionedPayload):
+    """Validated payload for the ``training_thresholds.detected_changed`` event.
+
+    Attributes:
+        user_id: The owner of the detected values.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    user_id: uuid.UUID

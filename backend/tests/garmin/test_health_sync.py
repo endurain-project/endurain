@@ -29,6 +29,20 @@ _START = datetime(2026, 9, 29, tzinfo=UTC)
 
 # Two nights as the Personal API's dailySleepSummariesByDate answers them, from a real answer with its values replaced
 _PERSONAL_API_SLEEP = json.loads((Path(__file__).parent / "fixtures" / "personal_api_sleep.json").read_text())
+# The two nights' days as the Personal API's v2/dailysummaries answers them, shaped by its OpenAPI document
+_PERSONAL_API_DAILY_SUMMARIES = {
+    "data": [
+        {"calendarDate": "2026-09-29", "heartRate": {"minValue": 45, "maxValue": 150, "restingValue": 48}},
+        {"calendarDate": "2026-09-30", "heartRate": {"minValue": 46, "maxValue": 140, "restingValue": 50}},
+    ]
+}
+# The two nights' HRV as the Personal API's hrv/daily answers it, shaped by its OpenAPI document
+_PERSONAL_API_HRV = {
+    "hrvSummaries": [
+        {"calendarDate": "2026-09-29", "lastNightAvg": 60, "status": "BALANCED"},
+        {"calendarDate": "2026-09-30", "lastNightAvg": 0, "status": "NONE"},
+    ]
+}
 # A weigh-in, and one before the window, as the Personal API's weight/range?includeAll=true answers them
 _PERSONAL_API_WEIGHT = json.loads((Path(__file__).parent / "fixtures" / "personal_api_weight.json").read_text())
 # A window without a weigh-in, as the Personal API's weight/range?includeAll=true answers it
@@ -314,6 +328,11 @@ class TestKeyLinked:
             httpx2.Response(200, json=[]),
             httpx2.Response(200, json=sleep),
         ]
+        if sleep:
+            personal_api.gets += [
+                httpx2.Response(200, json=_PERSONAL_API_DAILY_SUMMARIES),
+                httpx2.Response(200, json=_PERSONAL_API_HRV),
+            ]
 
     def test_the_nights_are_stored_with_their_millisecond_times(
         self, personal_api, key_linked, rate_limits, committed_sessions
@@ -339,14 +358,13 @@ class TestKeyLinked:
             "FAIR",
             "EXCELLENT",
         )
-        # The Personal API sends no stages, HRV status, resting heart rate or skin temperature with a night
-        assert (first.sleep_stages, first.hrv_status, first.resting_heart_rate, first.avg_skin_temp_deviation) == (
-            None,
-            None,
-            None,
-            None,
-        )
+        # The resting heart rate and HRV status come from the day's summary and HRV summary
+        assert (first.resting_heart_rate, first.hrv_status) == (48, "BALANCED")
+        # The Personal API sends no stages or skin temperature with a night
+        assert (first.sleep_stages, first.avg_skin_temp_deviation) == (None, None)
         assert (second.date, second.total_sleep_seconds) == (_DAY + timedelta(days=1), 25200)
+        # An HRV status Endurain does not know is dropped
+        assert (second.resting_heart_rate, second.hrv_status) == (50, None)
         assert _rows(committed_sessions, weight_models.HealthWeight, key_linked) == []
 
     def test_a_night_the_answer_leaves_out_does_not_stop_the_others(

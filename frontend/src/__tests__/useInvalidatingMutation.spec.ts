@@ -4,7 +4,12 @@ import { mount } from '@vue/test-utils'
 import { onlineManager, QueryClient, QueryObserver, VueQueryPlugin } from '@tanstack/vue-query'
 import { defineComponent, h } from 'vue'
 
-import { invalidateExcept, useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
+import {
+  invalidateActivityData,
+  invalidateExcept,
+  useInvalidatingMutation,
+} from '@/composables/useInvalidatingMutation'
+import { queryKeys } from '@/services/queryKeys'
 
 /** A client with two cached queries under `['domain']`, each watched as if on screen. */
 function watchedClient() {
@@ -119,5 +124,22 @@ describe('invalidateExcept', () => {
     expect(client.getQueryState(['domain', 'shown'])?.isInvalidated).toBe(true)
     expect(reads.shown).not.toHaveBeenCalled()
     expect(client.getQueryState(['domain', 'kept'])?.isInvalidated).toBe(false)
+  })
+})
+
+describe('invalidateActivityData', () => {
+  it('marks the goal results, the activities and the training load stale', async () => {
+    const client = new QueryClient()
+    const series = queryKeys.training.loadSeries('2026-01-01')
+    const thresholds = queryKeys.training.thresholds()
+    client.setQueryData(series, {})
+    client.setQueryData(queryKeys.training.activityLoad('a'), {})
+    client.setQueryData(thresholds, [])
+
+    await invalidateActivityData(client)
+
+    expect(client.getQueryState(series)?.isInvalidated).toBe(true)
+    expect(client.getQueryState(queryKeys.training.activityLoad('a'))?.isInvalidated).toBe(true)
+    expect(client.getQueryState(thresholds)?.isInvalidated).toBe(false)
   })
 })

@@ -10,10 +10,11 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_streams.constants as stream_constants
 import modules.activities.activity_streams.schema as streams_schema
 import modules.activities.activity_streams.service as streams_service
+import modules.training.training_thresholds.constants as training_thresholds_constants
 from tests._factories.activities import make_activity, make_samples
 from tests._factories.followers import make_follow
 from tests._factories.server_settings import edit_server_settings
-from tests._factories.training import make_threshold, make_zone_set
+from tests._factories.training import make_detected_threshold, make_threshold, make_zone_set
 from tests._factories.users import make_user
 
 _VISIBILITY = activity_constants.ActivityVisibility
@@ -271,6 +272,25 @@ class TestHeartRateZones:
         assert newer_zones is not None
         assert older_zones.zones[-1].low == 180.0
         assert newer_zones.zones[-1].low == 162.0
+
+    def test_a_detected_max_heart_rate_is_aged_to_the_activitys_day_and_keeps_its_fraction(self, db):
+        user = make_user(db)
+        make_detected_threshold(
+            db,
+            user.id,
+            metric=training_thresholds_constants.ThresholdMetric.MAX_HR,
+            sport=None,
+            value=204,
+            effective_from=date(2015, 3, 10),
+        )
+        activity = _shared(db, user, _VISIBILITY.PRIVATE, start_time=datetime(2025, 3, 10, 8, tzinfo=UTC))
+
+        zones = streams_service.get_activity_streams(activity.id, user.id, db).heart_rate_zones
+
+        # 204 bpm is worth 196.5 ten years on: 80% is 157.2, and would be 156.8 of 196.
+        assert zones is not None
+        assert zones.zones[3].low == pytest.approx(157.2, abs=0.05)
+        assert zones.zones[3].high == pytest.approx(176.8, abs=0.05)
 
     def test_the_estimated_max_heart_rate_uses_the_age_on_the_activitys_day(self, db):
         user = make_user(db, birthdate=date(1990, 1, 1))

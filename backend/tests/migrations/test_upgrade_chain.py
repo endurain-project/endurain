@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "94c6d99533e0"
+_HEAD_REVISION = "d4a9e2c7f135"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -36,8 +36,9 @@ _LEGACY_DEFAULT_GEAR_COLUMNS = (
 #: The data migrations an upgrade of a database without activities ends with: the reprocess executed, with nothing to
 #: walk, the track overview backfill executed, with no samples to walk, the thumbnail recolouring executed, with no
 #: thumbnail to draw again, the login photo conversion executed, with no login photo set, the activity peaks backfill
-#: and the threshold detection executed, with no samples to read, and the file compression executed, with no activity.
-#: The v0.22 rows 16 to 18 are retired.
+#: and the threshold detection executed, with no samples to read, the file compression executed, with no activity, the
+#: training efforts backfill executed, with no samples to read, and the heart-rate source backfill executed, with no
+#: retained file to read. The v0.22 rows 16 to 18 are retired.
 _HEAD_DATA_MIGRATIONS = {
     15: True,
     19: True,
@@ -46,6 +47,8 @@ _HEAD_DATA_MIGRATIONS = {
     22: True,
     23: True,
     24: True,
+    25: True,
+    26: True,
 }
 #: The data migrations the baseline registers, as the v0.22 revisions left them on a database without activities.
 _BASELINE_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
@@ -177,6 +180,11 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         # v0.23 retires the lost Strava copies and drops the waypoint streams.
         ("remove_table", "migration_lost_strava_copies"),
         ("remove_table", "activities_streams"),
+        # v0.23 adds the training efforts of activities, and the training load settings and daily loads of users.
+        ("add_table", "training_activity_efforts"),
+        ("add_table", "training_load_settings"),
+        ("add_table", "training_load_days"),
+        ("add_table", "training_load_computations"),
     }
     assert indexes == {
         ("remove_index", "ix_users_integrations_user_id"),
@@ -203,17 +211,23 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("remove_index", "ix_activities_streams_activity_id"),
         ("remove_index", "uq_activities_user_dedup_key"),
         ("remove_index", "ix_activities_user_id_strava_activity_id"),
+        # v0.23 adds the training efforts of activities and the training load settings.
+        ("add_index", "ix_training_activity_efforts_user_id"),
+        ("add_index", "ix_training_load_settings_user_id"),
     }
     # The gear columns that v0.23 replaces with tables reference ``gear``.
     assert foreign_keys == {
         ("remove_fk", "activities_gear_id_fkey"),
         *(("remove_fk", f"users_default_gear_{column}_fkey") for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
     }
-    # v0.23 adds the list of Garmin gear ids, the deferral count of an ingestion job and the track overview.
+    # v0.23 adds the list of Garmin gear ids, the deferral count of an ingestion job, the track overview, when the
+    # samples were stored and the heart-rate source.
     assert added == {
         ("add_column", "activities", "garminconnect_gear_ids"),
         ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
         ("add_column", "activity_samples", "track_overview"),
+        ("add_column", "activity_samples", "stored_at"),
+        ("add_column", "activities", "heart_rate_source"),
     }
     # v0.23 drops the gear columns, the max heart rate, the legacy idempotency key and the legacy provider id columns.
     assert removed == {

@@ -1,8 +1,20 @@
 {
-  "title": "Límites de adestramento",
-  "subtitle": "Os valores que Endurain usa para as zonas de frecuencia cardíaca e, máis adiante, a carga de adestramento.",
+  "title": "Adestramento",
+  "subtitle": "Ve todos os teus datos de adestramento nun só lugar",
   "buttonAdd": "Engadir valor",
   "allSports": "Todos os deportes",
+  "nav": {
+    "label": "Seccións de adestramento",
+    "dashboard": "Panel",
+    "load": "Carga de adestramento",
+    "thresholds": "Límites",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "A túa forma de hoxe, a túa carga dos últimos tres meses e os límites en uso.",
+    "loadLink": "Ver a carga de adestramento",
+    "thresholdsLink": "Xestionar límites"
+  },
   "metric": {
     "max_hr": {
       "name": "FC máxima",
@@ -58,6 +70,7 @@
     "enteredSince": "Desde o {date}",
     "measuredOn": "O {date}",
     "detectedSince": "Detectado o {date}",
+    "agedToday": "En uso hoxe: {value}. Coa idade, Endurain reduce un pouco a frecuencia cardíaca detectada.",
     "maxHrHint": "Engade a túa data de nacemento no perfil para obter unha estimación.",
     "restingHrHint": "Os rexistros de sono cunha FC en repouso en 3 das últimas 14 noites dan un valor medido.",
     "recorded": "Valores rexistrados",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Límites",
+  "thresholdsSubtitle": "Os valores cos que Endurain mide a túa carga de adestramento e as túas zonas. Engade os teus para substituír os que detecta ou estima.",
+  "load": {
+    "title": "Carga de adestramento",
+    "subtitle": "Como as túas actividades constrúen a túa forma física e a túa fatiga co tempo.",
+    "rangeLabel": "Intervalo de tempo",
+    "range": {
+      "weeks6": "6 semanas",
+      "months3": "3 meses",
+      "year1": "1 ano"
+    },
+    "fitness": "Condición",
+    "fatigue": "Fatiga",
+    "form": "Forma",
+    "fitnessHint": "A túa carga durante as últimas 6 semanas",
+    "fatigueHint": "A túa carga durante a última semana",
+    "formHint": "Condición menos fatiga ao comezo de hoxe",
+    "dailyLoad": "Carga",
+    "curveTitle": "Condición, fatiga e forma",
+    "dailyTitle": "Carga diaria",
+    "empty": {
+      "title": "Aínda non hai carga de adestramento",
+      "description": "Rexistra actividades e a súa carga de adestramento aparecerá aquí. Engade os teus límites para que se mida."
+    },
+    "error": {
+      "title": "Non se puido cargar a túa carga de adestramento",
+      "description": "Algo fallou ao cargar a túa carga de adestramento. Podes tentalo de novo."
+    },
+    "updating": "Actualizando cos teus últimos cambios…",
+    "activityTitle": "Carga de adestramento",
+    "load": "Carga",
+    "intensityFactor": "Factor de intensidade",
+    "methodLabel": "Baseado en",
+    "method": {
+      "power": "Potencia",
+      "swim": "Ritmo de natación",
+      "pace": "Ritmo",
+      "heart_rate": "Frecuencia cardíaca",
+      "rpe": "Esforzo percibido",
+      "usual": "Habitual do deporte",
+      "assumed": "Valor aproximado"
+    },
+    "metricShort": {
+      "max_hr": "FC máxima",
+      "resting_hr": "FC en repouso",
+      "threshold_hr": "FC limiar",
+      "ftp": "FTP",
+      "threshold_pace": "ritmo limiar",
+      "css": "velocidade crítica de natación"
+    },
+    "thresholdSource": {
+      "entered": "introducido",
+      "detected": "detectado a partir das túas actividades",
+      "measured": "medido a partir do sono",
+      "estimated": "estimado pola túa idade"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Desde {metric} {value}, {source}",
+    "missing": "Non hai carga de adestramento para esta actividade. Engade un valor para {thresholds} para obtela.",
+    "estimate": "Esta carga é unha estimación.",
+    "estimated": "Esta carga é unha estimación. Engade un valor para {thresholds} para que se mida.",
+    "missingLink": "Ir aos límites de adestramento",
+    "settings": {
+      "title": "Primeiro a frecuencia cardíaca",
+      "description": "Endurain mide cada actividade co primeiro método para o que ten os datos e os límites. Activa un deporte para medilo primeiro por frecuencia cardíaca, incluídas as actividades pasadas. Os demais deportes só se miden por frecuencia cardíaca.",
+      "loadError": "Non se puido cargar este axuste",
+      "saveError": "Non se puido gardar este axuste. Por favor, téntao de novo."
     }
   }
 }

@@ -9,7 +9,6 @@
   "chartError": "Nem sikerült betölteni a diagramot ehhez az időtartományhoz.",
   "nav": {
     "label": "Egészségügyi szakaszok",
-    "soon": "Hamarosan",
     "dashboard": "Irányítópult",
     "sleep": "Alvás",
     "rhr": "Nyugalmi pulzusszám",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Irányítópult",
     "subtitle": "A napi közérzeted egy pillantásra",
+    "groups": {
+      "recovery": "Regeneráció",
+      "body": "Test",
+      "daily": "Napi szokások"
+    },
     "sleep": "Alvás",
     "restingHeartRate": "Nyugalmi pulzus",
     "avgSkinTemperatureDeviation": "Bőrhőm.-eltérés",
@@ -52,6 +56,7 @@
     "hrvLow": "Alacsony",
     "hrvPoor": "Gyenge",
     "labelNoData": "Nincs adat",
+    "measured": "Mérve: {when}",
     "errorTitle": "Nem sikerült betölteni az egészségügyi adataidat",
     "errorDescription": "Valami hiba történt a napi egészségügyi statisztikáid betöltése közben. Kérjük, próbáld újra.",
     "retry": "Próbáld újra"

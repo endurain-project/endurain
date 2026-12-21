@@ -20,11 +20,13 @@ import core.logger as core_logger
 import core.mail as core_mail
 import core.scheduler as core_scheduler
 import migrations.activity_file_compression as migrations_activity_file_compression
+import migrations.activity_heart_rate_sources as migrations_activity_heart_rate_sources
 import migrations.activity_peaks as migrations_activity_peaks
 import migrations.activity_reprocess as migrations_activity_reprocess
 import migrations.threshold_detection as migrations_threshold_detection
 import migrations.thumbnail_colors as migrations_thumbnail_colors
 import migrations.track_overviews as migrations_track_overviews
+import migrations.training_efforts as migrations_training_efforts
 import migrations.upgrade_service as migrations_upgrade_service
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
@@ -126,6 +128,9 @@ import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.integration_service as strava_integration
 import modules.strava.scheduled_jobs as strava_scheduled_jobs
 import modules.strava.subscriber_registry as strava_subscriber_registry
+import modules.training.training_load.integration_service as training_load_integration
+import modules.training.training_load.scheduled_jobs as training_load_scheduled_jobs
+import modules.training.training_load.subscriber_registry as training_load_subscriber_registry
 import modules.training.training_threshold_detection.scheduled_jobs as threshold_detection_scheduled_jobs
 import modules.training.training_threshold_detection.subscriber_registry as threshold_detection_subscriber_registry
 import modules.training.training_thresholds.integration_service as training_thresholds_integration
@@ -331,6 +336,13 @@ MODULES: tuple[RuntimeModule, ...] = (
                 activity_calories_scheduled_jobs.schedule_calorie_sweep,
             ),
         ),
+    ),
+    RuntimeModule(
+        name="training_load",
+        register_bus=training_load_subscriber_registry.register_bus_subscribers,
+        register_durable=training_load_subscriber_registry.register_durable_handlers,
+        nets=training_load_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=training_load_scheduled_jobs.recurring_jobs,
     ),
     RuntimeModule(
         name="training_threshold_detection",
@@ -668,6 +680,34 @@ MODULES: tuple[RuntimeModule, ...] = (
         ),
         shutdown=migrations_thumbnail_colors.shutdown_pool,
     ),
+    RuntimeModule(
+        name="migrations_training_efforts",
+        register_durable=migrations_training_efforts.register_durable_handlers,
+        nets=migrations_training_efforts.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_training_efforts.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_training_efforts",
+                "Requesting the computation of the training efforts of the stored activities",
+                migrations_training_efforts.request_training_efforts,
+            ),
+        ),
+        shutdown=migrations_training_efforts.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_activity_heart_rate_sources",
+        register_durable=migrations_activity_heart_rate_sources.register_durable_handlers,
+        nets=migrations_activity_heart_rate_sources.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_heart_rate_sources.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_heart_rate_sources",
+                "Requesting the heart-rate sources of the activities stored before them",
+                migrations_activity_heart_rate_sources.request_activity_heart_rate_sources,
+            ),
+        ),
+        shutdown=migrations_activity_heart_rate_sources.shutdown_pool,
+    ),
     RuntimeModule(name="migrations_upgrade", recurring_jobs=migrations_upgrade_service.recurring_jobs),
     RuntimeModule(
         name="websocket",
@@ -787,6 +827,8 @@ def configure_user_contributors() -> None:
                 health_targets_integration.create_health_targets,
                 strava_integration.create_strava_rows,
                 garmin_integration.create_garmin_link,
+                training_load_integration.create_settings,
+                training_load_integration.create_computation,
             ),
             stage_height_change=health_weight_integration.recalculate_bmi_for_user,
         )
@@ -827,6 +869,7 @@ def configure_user_contributors() -> None:
     users_contributor_registry.register_profile_section(garmin_integration.profile_section())
     users_contributor_registry.register_profile_section(training_thresholds_integration.profile_section())
     users_contributor_registry.register_profile_section(training_zones_integration.profile_section())
+    users_contributor_registry.register_profile_section(training_load_integration.profile_section())
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:

@@ -6,6 +6,7 @@ never reach a client. They carry parser output into generic activity ingestion.
 
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 
 import numpy as np
 
@@ -183,3 +184,41 @@ class RouteLine:
 
     activity_type: activity_constants.ActivityType
     points: tuple[tuple[float, float], ...]
+
+
+@dataclass(frozen=True)
+class TrainingEffort:
+    """What an activity's samples say about how hard it was, independent of any threshold.
+
+    An effort whose fields are all ``None`` is an activity whose samples hold no heart-rate time or moving speed.
+
+    Attributes:
+        hr_min_bpm: The lowest heart rate of ``hr_seconds``, in bpm; ``None`` without heart-rate time.
+        hr_seconds: The seconds held at each whole bpm from ``hr_min_bpm`` up; ``None`` without heart-rate time.
+        normalized_graded_speed: The normalized grade-adjusted moving speed in m/s, which weighs the hard stretches
+            as normalized power does; ``None`` with less moving time than its rolling window.
+        moving_seconds: The moving time ``normalized_graded_speed`` covers, each pause capped at its threshold;
+            ``None`` together with it.
+        hr_graded_meters: The grade-adjusted meters covered at each bpm of ``hr_seconds``; ``None`` off foot or when no
+            moving time has a heart rate.
+        hr_moving_seconds: The seconds ``hr_graded_meters`` were covered in, ``None`` together with it. The speed at a
+            bpm is its meters over these, never over ``hr_seconds``, which also counts the samples left out here: those
+            below the moving speed minimum or without a speed.
+        recorded_seconds: The time the samples hold whatever their channels, each pause capped at its threshold: the
+            time the cleaning measures the share of usable heart rate over. ``None`` without ``hr_seconds``, and for an
+            effort stored by a version that did not keep it.
+        hr_rejected: Whether the samples hold heart-rate readings that the cleaning refused as too little usable time;
+            such an effort has no ``hr_seconds``, and its heart rate counts as absent.
+        samples_stored_at: When the samples it was computed from were stored; ``None`` for samples converted from
+            old streams, which have no stored row.
+    """
+
+    hr_min_bpm: int | None
+    hr_seconds: tuple[float, ...] | None
+    normalized_graded_speed: float | None
+    moving_seconds: float | None = None
+    hr_graded_meters: tuple[float, ...] | None = None
+    hr_moving_seconds: tuple[float, ...] | None = None
+    recorded_seconds: float | None = None
+    hr_rejected: bool = False
+    samples_stored_at: datetime | None = None

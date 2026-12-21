@@ -9,10 +9,11 @@ a pass checks its time budget after each. Each render replaces the stored image 
 thumbnail. A drawn thumbnail is still listed, so the walk keeps the last activity it visited in the platform state and
 the next pass resumes after it; a walk whose position is lost starts over and draws the thumbnails again. The migration
 is marked executed when no activity with a thumbnail is left after the position. A render that is skipped (the route is
-gone) leaves the old thumbnail. A dependency that is out of reach or busy (:func:`migrations.outages.is_outage`) stops
-the pass with the activity it hit not visited, so a later pass draws it; any other failure is logged, the old thumbnail
-stays and the walk moves on. A busy dependency is counted per activity (:func:`migrations.outages.is_retried`): an
-activity it stops :data:`migrations.outages.MAX_RETRIED_FAILURES` times is counted as failed and the walk moves on.
+gone) leaves the old thumbnail. A dependency that is out of reach or busy (:func:`migrations.outages.is_outage`), the
+map tile server among them, stops the pass with the activity it hit not visited, so a later pass draws it; any other
+failure is logged, the old thumbnail stays and the walk moves on. A busy dependency is counted per activity
+(:func:`migrations.outages.is_retried`): an activity it stops :data:`migrations.outages.MAX_RETRIED_FAILURES` times is
+counted as failed and the walk moves on.
 """
 
 import time

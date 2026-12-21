@@ -1,8 +1,20 @@
 {
-  "title": "Trainingsdrempels",
-  "subtitle": "De waarden die Endurain gebruikt voor hartslagzones en, later, trainingsbelasting.",
+  "title": "Training",
+  "subtitle": "Bekijk al je trainingsgegevens op één plek",
   "buttonAdd": "Waarde toevoegen",
   "allSports": "Alle sporten",
+  "nav": {
+    "label": "Trainingsonderdelen",
+    "dashboard": "Dashboard",
+    "load": "Trainingsbelasting",
+    "thresholds": "Drempels",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Je vorm van vandaag, je belasting van de afgelopen drie maanden en de drempels die worden gebruikt.",
+    "loadLink": "Trainingsbelasting bekijken",
+    "thresholdsLink": "Drempels beheren"
+  },
   "metric": {
     "max_hr": {
       "name": "Maximale hartslag",
@@ -58,6 +70,7 @@
     "enteredSince": "Sinds {date}",
     "measuredOn": "Op {date}",
     "detectedSince": "Gedetecteerd op {date}",
+    "agedToday": "Vandaag in gebruik: {value}. Endurain verlaagt een gedetecteerde hartslag een beetje naarmate je ouder wordt.",
     "maxHrHint": "Voeg je geboortedatum toe aan je profiel om een schatting te krijgen.",
     "restingHrHint": "Slaaprecords met een rusthartslag op 3 van de laatste 14 nachten geven een gemeten waarde.",
     "recorded": "Vastgelegde waarden",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Drempels",
+  "thresholdsSubtitle": "De waarden waartegen Endurain je trainingsbelasting en zones meet. Voeg je eigen waarden toe om de gedetecteerde of geschatte te vervangen.",
+  "load": {
+    "title": "Trainingsbelasting",
+    "subtitle": "Hoe je activiteiten in de loop van de tijd je fitheid en vermoeidheid opbouwen.",
+    "rangeLabel": "Tijdsbereik",
+    "range": {
+      "weeks6": "6 weken",
+      "months3": "3 maanden",
+      "year1": "1 jaar"
+    },
+    "fitness": "Conditie",
+    "fatigue": "Vermoeidheid",
+    "form": "Vorm",
+    "fitnessHint": "Je belasting van de afgelopen 6 weken",
+    "fatigueHint": "Je belasting van de afgelopen week",
+    "formHint": "Conditie min vermoeidheid, aan het begin van vandaag",
+    "dailyLoad": "Belasting",
+    "curveTitle": "Conditie, vermoeidheid en vorm",
+    "dailyTitle": "Dagelijkse belasting",
+    "empty": {
+      "title": "Nog geen trainingsbelasting",
+      "description": "Leg activiteiten vast en hun trainingsbelasting verschijnt hier. Voeg je drempels toe om ze te laten meten."
+    },
+    "error": {
+      "title": "Je trainingsbelasting kon niet worden geladen",
+      "description": "Er ging iets mis bij het laden van je trainingsbelasting. Je kunt het opnieuw proberen."
+    },
+    "updating": "Bijwerken met je laatste wijzigingen…",
+    "activityTitle": "Trainingsbelasting",
+    "load": "Belasting",
+    "intensityFactor": "Intensiteitsfactor",
+    "methodLabel": "Gebaseerd op",
+    "method": {
+      "power": "Vermogen",
+      "swim": "Zwemtempo",
+      "pace": "Tempo",
+      "heart_rate": "Hartslag",
+      "rpe": "Ervaren inspanning",
+      "usual": "Gebruikelijk voor de sport",
+      "assumed": "Geschatte waarde"
+    },
+    "metricShort": {
+      "max_hr": "maximale hartslag",
+      "resting_hr": "rusthartslag",
+      "threshold_hr": "drempelhartslag",
+      "ftp": "FTP",
+      "threshold_pace": "drempeltempo",
+      "css": "kritieke zwemsnelheid"
+    },
+    "thresholdSource": {
+      "entered": "ingevoerd",
+      "detected": "gedetecteerd uit je activiteiten",
+      "measured": "gemeten uit slaap",
+      "estimated": "geschat op basis van je leeftijd"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Vanaf {metric} {value}, {source}",
+    "missing": "Geen trainingsbelasting voor deze activiteit. Voeg een waarde toe voor {thresholds} om die te krijgen.",
+    "estimate": "Deze belasting is een schatting.",
+    "estimated": "Deze belasting is een schatting. Voeg een waarde toe voor {thresholds} om ze te laten meten.",
+    "missingLink": "Ga naar trainingsdrempels",
+    "settings": {
+      "title": "Hartslag eerst",
+      "description": "Endurain meet elke activiteit met de eerste methode waarvoor de gegevens en drempels er zijn. Zet een sport aan om die eerst op hartslag te meten, ook voor eerdere activiteiten. Andere sporten worden alleen op hartslag gemeten.",
+      "loadError": "Deze instelling kon niet worden geladen",
+      "saveError": "Deze instelling kon niet worden opgeslagen. Probeer het opnieuw."
     }
   }
 }

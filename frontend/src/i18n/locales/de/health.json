@@ -9,7 +9,6 @@
   "chartError": "Das Diagramm für diesen Zeitraum konnte nicht geladen werden.",
   "nav": {
     "label": "Gesundheitsbereiche",
-    "soon": "Bald",
     "dashboard": "Dashboard",
     "sleep": "Schlaf",
     "rhr": "Ruheherzfrequenz",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Dein tägliches Wohlbefinden auf einen Blick",
+    "groups": {
+      "recovery": "Erholung",
+      "body": "Körper",
+      "daily": "Tägliche Gewohnheiten"
+    },
     "sleep": "Schlaf",
     "restingHeartRate": "Ruhe-HF",
     "avgSkinTemperatureDeviation": "Hauttemp.-Abw.",
@@ -52,6 +56,7 @@
     "hrvLow": "Niedrig",
     "hrvPoor": "Schlecht",
     "labelNoData": "Keine Daten",
+    "measured": "Gemessen {when}",
     "errorTitle": "Deine Gesundheitsdaten konnten nicht geladen werden",
     "errorDescription": "Beim Laden deiner täglichen Gesundheitsstatistiken ist etwas schiefgelaufen. Bitte versuche es erneut.",
     "retry": "Erneut versuchen"

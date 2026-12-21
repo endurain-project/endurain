@@ -177,6 +177,9 @@ function serve(overrides: Record<string, unknown> = {}) {
     if (url.endsWith('/streams')) {
       return Promise.resolve(samples(TRACKS[id] ?? []))
     }
+    if (url.startsWith('/training/load/activities/')) {
+      return Promise.resolve({ activity_id: id, load: null, missing_thresholds: [] })
+    }
     return Promise.resolve([])
   }) as never
 }
@@ -741,7 +744,9 @@ describe('ActivityDetailView on a leg', () => {
               legs: page([]),
               owner: null,
             }
-          : page([]),
+          : String(path).startsWith('/training/load')
+            ? { activity_id: PARENT_ID, load: null, missing_thresholds: [] }
+            : page([]),
       ),
     ) as never
 
@@ -764,7 +769,9 @@ describe('ActivityDetailView on a leg', () => {
               legs: page([]),
               owner: null,
             }
-          : page([]),
+          : String(path).startsWith('/training/load')
+            ? { activity_id: PARENT_ID, load: null, missing_thresholds: [] }
+            : page([]),
       ),
     ) as never
 

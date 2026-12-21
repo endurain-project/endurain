@@ -1,8 +1,10 @@
-# Training thresholds
+# Training
 
-How to read and write an athlete's training thresholds and zones, and how Endurain picks the value in force on a day. All paths are under `/api/v1`. The exact schemas are in the [API reference](api-reference.md).
+How to read and write an athlete's training thresholds and zones, how Endurain picks the value in force on a day, and how to read the athlete's training load. [Training load](#training-load) is further down. All paths are under `/api/v1`. The exact schemas are in the [API reference](api-reference.md).
 
-## What a threshold is
+## Training thresholds
+
+### What a threshold is
 
 A threshold is a physiological value that marks a limit of the athlete's effort, recorded per sport and dated. Endurain keeps six. The athlete enters them, and Endurain also detects four of them from the athlete's activities (see [Detected values](#detected-values)).
 
@@ -30,7 +32,7 @@ A threshold is a physiological value that marks a limit of the athlete's effort,
 | `threshold_pace` | 60 (1:00 per km) | 1800 (30:00 per km) |
 | `css` | 30 (0:30 per 100 m) | 600 (10:00 per 100 m) |
 
-## Routes
+### Routes
 
 All routes act on the signed-in athlete's own values. They need `training:read` to read and `training:write` to change; see [Scopes](#scopes).
 
@@ -45,7 +47,7 @@ All routes act on the signed-in athlete's own values. They need `training:read` 
 
 A detected value is listed and read like an entered one, but it cannot be changed or deleted; see [Detected values](#detected-values). Another athlete's value is `404`. A body field the server owns (`id`, `user_id`, `version`) is `422`.
 
-### List
+#### List
 
 `GET /training/thresholds?metric=ftp` answers a page, as other collections do (see [Data conventions](data-conventions.md)). The values are ordered by metric, then by sport with all sports first, then newest `effective_from` first. An unknown `metric` is `422`.
 
@@ -55,6 +57,8 @@ Each value carries two members that say where it came from.
 | ------ | ------- |
 | `source` | `entered` for a value the athlete recorded, `detected` for a value Endurain detected from an activity. |
 | `activity_id` | The activity a detected value came from, or `null` for an entered value. |
+
+`value` is the value as it was entered or detected on `effective_from`. For a detected `max_hr` or `threshold_hr`, the value in force later is lower: read it from [`/effective`](#effective-values).
 
 ```json
 {
@@ -78,7 +82,7 @@ Each value carries two members that say where it came from.
 }
 ```
 
-### Create
+#### Create
 
 ```http
 POST /api/v1/training/thresholds
@@ -101,7 +105,7 @@ The answer is `201` with the value as in the list, a `Location` header and an `E
 - **A value already recorded** for the same `metric`, `sport` and `effective_from` is `409`. Change that one with `PATCH`.
 - **The body does not accept `source` or `activity_id`.** A value created through the API is always `entered`; either member in a request is `422`.
 
-### Change
+#### Change
 
 `PATCH` changes `value`, `effective_from` or both. The metric and the sport cannot change, because that is a different threshold: delete the value and record a new one. Send the `ETag` you read as `If-Match`.
 
@@ -125,7 +129,7 @@ The answer is `200` with the value, its new `version` and the new `ETag`.
 
 `DELETE` also needs `If-Match`: missing is `428` and stale is `412`. A detected value is `409`.
 
-### Effective values
+#### Effective values
 
 `GET /training/thresholds/effective` answers the value in force for every metric on a date and sport. It takes two optional query parameters.
 
@@ -140,26 +144,26 @@ The answer is `200` with the value, its new `version` and the new `ETag`.
   "sport": "bike",
   "max_hr": { "value": 188.0, "source": "entered", "as_of": "2026-01-10" },
   "resting_hr": { "value": 51.5, "source": "measured", "as_of": "2026-04-11" },
-  "threshold_hr": { "value": 171.0, "source": "detected", "as_of": "2026-04-02" },
+  "threshold_hr": { "value": 170.98275154004105, "source": "detected", "as_of": "2026-04-02" },
   "ftp": { "value": 250.0, "source": "entered", "as_of": "2026-03-01" },
   "threshold_pace": null,
   "css": null
 }
 ```
 
-A metric with no known value is `null`. `value` is a number that can have a fraction, because a measured resting heart rate can end in `.5`. This route has a rate limit of its own; see [Errors, concurrency and rate limits](errors-and-limits.md).
+A metric with no known value is `null`. `value` is a number that can have a fraction, because a measured resting heart rate can end in `.5` and a detected `max_hr` or `threshold_hr` is lowered for the time since it was measured (above, 171 bpm ten days earlier). It is not rounded: round it for display. This route has a rate limit of its own; see [Errors, concurrency and rate limits](errors-and-limits.md).
 
-## How the value in force is chosen
+### How the value in force is chosen
 
 Endurain tries three steps in order and returns the first value it finds.
 
-1. **Recorded.** The value the athlete entered or Endurain detected. `source` is `entered` or `detected` and `as_of` is its `effective_from`.
+1. **Recorded.** The value the athlete entered or Endurain detected. `source` is `entered` or `detected` and `as_of` is its `effective_from`. A detected `max_hr` or `threshold_hr` is lowered for the days from `as_of` to the date asked, by 0.7 bpm a year for 190 bpm and in proportion for other values; a date before `as_of` gets it unchanged. An entered value is returned as it is.
 2. **Measured.** Only for `resting_hr`. The median resting heart rate of the athlete's sleep records from the 14 days up to and including the date, counting only the nights that have one. It needs at least 3 such nights. `source` is `measured` and `as_of` is the latest night counted. The median is not rounded: 50 and 53 give 51.5.
 3. **Estimated.** Only for `max_hr`. 220 minus the athlete's age in completed years on the date asked, not today. It needs a birthdate. `source` is `estimated` and `as_of` is the date asked.
 
 `threshold_hr`, `ftp`, `threshold_pace` and `css` stop after step 1. A recorded value always wins. The measured or estimated value applies only while the athlete has no recorded value, entered or detected, in scope.
 
-### Which recorded value applies
+#### Which recorded value applies
 
 For a metric, sport and date, the first of these that has a value applies. Entered and detected values count alike, with one exception below. When no sport is given, only the values for all sports count, so only steps 2 and 4 apply.
 
@@ -172,21 +176,28 @@ A value for a sport never changes the value that was in force on dates before it
 
 **Entered wins.** A detected value for a sport does not count on a date once the athlete has an entered value for all sports in force on that date (an `effective_from` on or before it). Take a detected `threshold_hr` for `run` from March and an entered `threshold_hr` for all sports from June: a run in June uses the entered value, and a run in April still uses the detected one.
 
-## Detected values
+### Detected values
 
 Endurain detects a value from the athlete's activities in the background and records it with `source` `detected` and the `activity_id` of the activity that set it. This is what it detects.
 
 | `metric` | `sport` | Rule |
 | -------- | ------- | ---- |
-| `max_hr` | `null` | The best mean heart rate over 5 seconds, from every activity except a multisport transition, recorded only above the `220 - age` estimate on its day when the athlete has a birthdate |
-| `threshold_hr` | `run`, `bike` | The higher of the best 60-minute mean heart rate and 95 % of the best 20-minute one |
+| `max_hr` | `null` | The best mean heart rate over 5 seconds, from every activity except a multisport transition. Before the first value for all sports, entered or detected, takes effect, recorded only above the `220 - age` estimate on its day when the athlete has a birthdate |
+| `threshold_hr` | `run`, `bike` | The higher of the best 60-minute mean heart rate and 95 % of the best 20-minute one, except from an activity whose `activity_type` is `trail_run` |
 | `ftp` | `bike`, `run` | The higher of the best 60-minute normalized power and 95 % of the best 20-minute mean power |
-| `threshold_pace` | `run` | The best 45-minute mean pace |
+| `threshold_pace` | `run` | The pace at the `threshold_hr` in force for `run`, deduced from the `run` and `track_run` activities of the last 90 days, or the best 45-minute mean pace of a `run` or `track_run` that day when it is faster. Without enough data, the best 45-minute mean pace, except from an activity whose `activity_type` is `trail_run` |
 
-- **A value only goes up by itself.** A new detected value is recorded only when it beats the value in force on its day, entered or detected; for `threshold_pace`, when it is faster. There is one detected value per metric, sport and day. A window never spans a pause, a heart rate of 0 is a dropout, and a value outside the bounds above is ignored. `resting_hr` and `css` are never detected.
+- **`ftp` only gets better by itself.** A new detected value is recorded only when it beats the value in force on its day, entered or detected.
+- **`threshold_pace` is deduced from the heart rate and can get slower.** On a day with a `run` or `track_run` activity whose samples give a speed at each heart rate, Endurain adds up the time and the grade-adjusted distance at each bpm over those activities of the 90 days ending that day. Once one of them has the `heart_rate_source` `external`, only those that do count. It fits a line of speed against heart rate, weighted by time, on the bpm from 30 below to 5 above the threshold heart rate in force for `run` on that day (entered or detected, resolved as in [effective values](#effective-values)), and reads the pace at that threshold heart rate. The pace of the day is recorded when it is at least 2 seconds per kilometer from the detected one in force, faster or slower, with the `activity_id` of an activity of that day. A deduced pace outside the bounds above counts as missing data.
+- **A faster 45 minutes takes the place of the deduced `threshold_pace`.** On a day when a pace can be deduced, the best 45-minute mean pace of a `run` or `track_run` of that day, with or without a heart rate, is the pace of the day when it is faster than the deduced one, and `activity_id` is that activity. It is not grade-adjusted. It is recorded under the same conditions: at least 2 seconds per kilometer from the detected value in force, and faster than the entered one. A day whose only activities have no speed at each heart rate records nothing unless its 45 minutes are faster than the deduced pace. The next day with a run that has one goes back to the deduced pace, so the value can get slower again, unless the athlete entered a pace that the deduced one does not beat: the last value then stays until they enter another. `treadmill_run`, `virtual_run` and `trail_run` do not count here.
+- **Without enough data, `threshold_pace` is the best 45 minutes alone.** A line needs a threshold heart rate for `run`, at least 8 bpm held 120 seconds or more each, at least 60 minutes on those bpm, at least 20 minutes from 10 bpm below the threshold heart rate to 5 above it, and a speed that rises with the heart rate. While one is missing, or when the deduced pace is outside the bounds above, the best 45-minute mean pace of the day is recorded instead, `treadmill_run` and `virtual_run` included, and only when it is faster than the value in force. An athlete who stops running for long therefore keeps the last pace until a faster one.
+- **A heart rate is confirmed by another activity.** A `max_hr` or `threshold_hr` counts only when another activity, of an earlier day, gave a value within 3 bpm of it for the same metric and sport, from a source at least as high. An activity whose [`heart_rate_source`](data-conventions.md#heart-rate-source) is `external` ranks above every other, and `wrist`, `mixed` and `null` rank the same. Of each day, only the highest value of each of these two ranks counts for a metric and sport, both to be recorded and to confirm one of a later day, whether or not it is itself confirmed.
+- **A confirmed heart rate replaces the detected one in force by rank.** At the same rank, when it is above the value in force lowered to its day, so a detected heart rate can be lower than the one before it. From an `external` source over another, when it is at least 90 % of that lowered value. From another source over an `external` one, never.
+- **The 3 bpm, the 90 % and the 0.7 bpm a year are chosen values,** and so are the numbers of the `threshold_pace` rule. They can change. Read the value in force from `/effective` instead of computing it.
+- **What every detected value shares.** There is at most one per metric, sport and day. A window never spans a pause, a heart rate of 0 is a dropout, and a value outside the bounds above is ignored. `resting_hr` and `css` are never detected.
 - **A client cannot change a detected value.** `PATCH` and `DELETE` answer `409` with `urn:endurain:error:conflict`. Record an entered value instead.
-- **An entered value resets the baseline.** The value in force on a day is resolved as for `/effective`: the sport's latest value, entered or detected, else the latest entered value for all sports. An activity after an entered value gives a detected value only when it beats it, so an athlete who enters a lower value sees their progression from it detected. No detected value is recorded on the date of an entered value of the same metric and sport. Recording an entered value, or moving its `effective_from`, deletes the detected values on or after its date (for an entered value for all sports, those of every sport), and detection runs again in the background whenever the athlete records, changes or deletes an entered value, which can record detected values after it again. A list read before the change can therefore hold rows that no longer exist.
-- **Detection is asynchronous.** It runs shortly after an activity is created or changes sport, and a daily pass catches what that missed. A new detected value is not in the answer of the request that imported the activity.
+- **An entered value resets the baseline.** The baseline of a sport is its latest value, entered or detected, or the latest entered value for all sports only when the sport has none of its own. The first value detected after an entered baseline must beat it. Every later heart rate must be above it too, and every later `threshold_pace` faster than it, until the athlete enters another for the same metric and sport. An entered value does not decline. Detection does not apply the exception [Entered wins](#which-recorded-value-applies): while an entered value for all sports is in force, a detected value for a sport can be in the list without being in force. An athlete who enters a lower value sees their progression from it detected. No detected value is recorded on the date of an entered value of the same metric and sport. Recording an entered value, or moving its `effective_from`, deletes the detected values on or after its date (for an entered value for all sports, those of every sport), and detection runs again in the background whenever the athlete records, changes or deletes an entered value, which can record detected values after it again. A list read before the change can therefore hold rows that no longer exist.
+- **Detection is asynchronous.** It runs shortly after an activity is created or a `PATCH` changes its `activity_type`, and a daily pass catches what that missed. A new detected value is not in the answer of the request that imported the activity. A new run can count towards `threshold_pace` only from the daily pass, as the detail of its samples is stored separately.
 
 A detected value can be replaced or deleted as the activities change, so keep its `id` only for as long as it is in a list.
 
@@ -338,11 +349,121 @@ The answer is `200` with the set, its new `version` and the new `ETag`.
 
 | Scope | Allows |
 | ----- | ------ |
-| `training:read` | Read the thresholds, the effective values, the zone sets and the effective zones |
-| `training:write` | Create, change and delete thresholds and zone sets |
+| `training:read` | Read the thresholds, the effective values, the zone sets, the effective zones, the training load and its settings |
+| `training:write` | Create, change and delete thresholds and zone sets, and change the training load settings |
 
 Every user holds both. An [API key](api-keys.md) holds them only when it was created with them.
 
 ## Where thresholds are used
 
-The thresholds in force on an activity's day and sport set the boundaries of its zones, through the athlete's [zones](#zones): the maximum heart rate for the default heart-rate zones, the FTP for the power zones and the threshold pace for the pace zones. See [Health data and activity streams](health-and-streams.md#zones). A [profile export](../features/export-import.md) carries the thresholds, detected ones too, and the zone sets. An import detects the thresholds again from the activities.
+The thresholds in force on an activity's day and sport set the boundaries of its zones, through the athlete's [zones](#zones): the maximum heart rate for the default heart-rate zones, the FTP for the power zones and the threshold pace for the pace zones, a detected heart rate lowered to that day. See [Health data and activity streams](health-and-streams.md#zones). The thresholds in force on an activity's day set its training load; see [Training load](#training-load). A [profile export](../features/export-import.md) carries the thresholds, detected ones too, and the zone sets. An import detects the thresholds again from the activities.
+
+## Training load
+
+Training load measures how hard an activity was against the athlete's thresholds, with 100 for one hour at threshold, and builds the daily load, fitness, fatigue and form from it. The two load routes act on the signed-in athlete only, need `training:read`, are limited like other expensive reads (see [Errors, concurrency and rate limits](errors-and-limits.md)) and set no `ETag`. The load of one activity is computed from the stored activity and the thresholds when asked; the daily series is read from daily loads the server stores and recomputes in the background after a change, so back-dating a threshold changes both answers.
+
+| Method and path | Purpose | Success |
+| --------------- | ------- | ------- |
+| `GET /training/load` | The daily load, fitness, fatigue and form of a window. | `200` |
+| `GET /training/load/activities/{activity_id}` | The load of one activity and how it was computed. | `200` |
+| `GET /training/load/settings` | The sports measured by heart rate first. | `200` |
+| `PUT /training/load/settings` | Replace them. Needs `If-Match`. | `200` |
+
+### Daily series
+
+`GET /training/load?start_date=2026-03-01&end_date=2026-03-03` answers one entry per local day of the window, oldest first, including days with no activity.
+
+| Parameter | Meaning |
+| --------- | ------- |
+| `end_date` | Last day, `YYYY-MM-DD`. Without it, the athlete's today. |
+| `start_date` | First day. Without it, 89 days before the end, which is a window of 90 days. |
+
+- **The window is refused with `400`** when `end_date` is after the athlete's own today, when it spans more than 1096 days, or when `start_date` alone is after the athlete's today. Given both dates, a `start_date` after the `end_date` is `422`, as on other date ranges (see [Data conventions](data-conventions.md)).
+
+```json
+{
+  "start_date": "2026-03-01",
+  "end_date": "2026-03-03",
+  "days": [
+    { "date": "2026-03-01", "load": 0.0, "fitness": 41.2, "fatigue": 35.0, "form": 6.5 },
+    { "date": "2026-03-02", "load": 84.3, "fitness": 42.1, "fatigue": 41.9, "form": 6.2 },
+    { "date": "2026-03-03", "load": 55.0, "fitness": 42.4, "fatigue": 43.6, "form": 0.2 }
+  ],
+  "updating": false
+}
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `load` | The sum of the loads of the day's activities, by local date. 0 when there are none. |
+| `fitness` | At the end of the day, an exponentially weighted average of the daily load with a 42-day time constant. |
+| `fatigue` | At the end of the day, the same with a 7-day time constant. |
+| `form` | The previous day's fitness minus its fatigue. |
+
+All four are numbers rounded to one decimal. Fitness and fatigue start at 0 the day before the athlete's first activity with a load and run over the whole history, not from the start of the window, so a window carries the values of the full series.
+
+`updating` is `true` while the server recomputes the athlete's daily loads after a change of what they read: an activity created, edited in a field a load reads or deleted, a threshold entered or detected, a night's resting heart rate, the birthdate or gender, or the [load settings](#load-settings). The days are then the ones from before the change. The recompute runs in the background, usually within seconds; read the series again until `updating` is `false`. A change that publishes no event, such as a profile import, reaches the series within a day.
+
+### One activity
+
+`GET /training/load/activities/{activity_id}` answers how the load of one activity was computed.
+
+```json
+{
+  "activity_id": "2f6c1c0e-5a0b-4f56-a3c4-6d3c0a1f7d10",
+  "load": 84.3,
+  "intensity_factor": 0.92,
+  "method": "power",
+  "threshold_metric": "ftp",
+  "threshold_value": 250.0,
+  "threshold_source": "entered",
+  "missing_thresholds": []
+}
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `load` | The load, rounded to one decimal; `null` when no method measures it and the activity has no timer time to estimate it from. |
+| `intensity_factor` | Intensity as a fraction of the threshold, rounded to two decimals; `null` for the heart-rate method, for an estimated load and when there is no load. |
+| `method` | `power`, `swim`, `pace` or `heart_rate` for a measured load, `rpe`, `usual` or `assumed` for an estimated one; `null` when there is no load, and for a multisport activity. |
+| `threshold_metric` | The threshold the load was measured against: `ftp`, `css`, `threshold_pace` or `threshold_hr`; `null`, like the two members below, when the load is estimated or there is none. |
+| `threshold_value` | That threshold's value on the activity's day, in the unit of its metric (watts, seconds per 100 meters, seconds per kilometer or bpm). A detected `threshold_hr` is lowered to that day as in the [effective values](#effective-values) and not rounded, so it can have a fraction. |
+| `threshold_source` | `entered`, `detected`, `measured` or `estimated`, as in the [effective values](#effective-values). |
+| `missing_thresholds` | When the load is estimated or `null`, the thresholds that would measure it, in method order, for the methods the activity has data for. Empty otherwise. |
+
+The method is the first of power, swim, pace and heart rate (heart rate first for the sports of the [settings](#load-settings)) whose data the activity has and whose thresholds resolve. Power needs `normalized_power` and a cycling or running activity; swim needs a swimming activity with a distance; pace needs a running activity and a speed; heart rate needs a heart-rate histogram or an average heart rate, and the average does not count when the samples' heart rate was refused, as less than 60 % of the recorded time had a usable reading. When the `max_hr` in force on the activity's day is `entered` or `detected`, the seconds held more than 8 bpm above it are not usable, and heart rate gives no load when less than 60 % of the recorded time is left with a usable reading or when the average heart rate used is above that limit; an `estimated` `max_hr` sets no limit. The limit is applied when the load is read, so a change of `max_hr` can change the `method` of an activity as well as its load. A threshold that resolves but cannot be used, such as a threshold heart rate not above the resting one, is not listed as missing, and the next method is tried. Pace from samples uses the normalized grade-adjusted speed: each moving speed is adjusted for the grade (Minetti et al. 2002), put on a clock of one value per second of moving time, averaged over a rolling 30 seconds, and the 4th root of the mean of the 4th powers of those averages is taken, as for normalized power. Its load lasts the moving time that speed covers, each pause counted up to the pause threshold, not the timer time; a run with less than 30 seconds of moving time, or without samples, uses its distance over its timer time. Every other method except heart rate from samples needs the activity's timer time. Heart rate from samples covers the recorded time instead: the time the samples hold, stops the device records included, each pause counted up to the pause threshold. Recorded time without a usable reading counts at the average load per hour of the rest.
+
+For an activity whose sport has no `threshold_hr` of its own, such as a `walk` when the athlete has one for `run` only, or whose type has no sport, such as `yoga` or `strength_training`, the heart-rate method uses the `threshold_hr` for all sports. When the athlete has none, it uses the highest `threshold_hr` of the sports. Each sport counts with the value that applies to it on the activity's day (see [Which recorded value applies](#which-recorded-value-applies)), so with its earliest one before any is in force, and a detected value is lowered to that day before the values are compared. When several are equally high, the first sport in the list of [`sport` values](#what-a-threshold-is) gives its value. No other threshold is taken from a sport, and a sport with a value of its own never uses the value of another one. `GET /training/thresholds/effective` does not return this value: it answers the values of the sport asked and for all sports only, so its `threshold_hr` is `null` here. Read `threshold_value` for the value the load was measured against.
+
+When none of the four applies, the load is estimated from the timer time, by the first of `rpe`, `usual` and `assumed` that gives one. `rpe` needs the activity's perceived exertion (`workout_rpe`, 10 to 100) and reads the athlete's line of heart-rate load per hour against perceived exertion: a least-squares line over the activities of the 180 days before the activity's day, all sports together, that have a perceived exertion and a heart-rate load computed from their samples (not from their average heart rate), whatever method measured them. It needs at least 10 such activities, more than one level of perceived exertion, a rising line and a positive load per hour at the activity's perceived exertion. The line is read at that perceived exertion even outside the range of the activities that draw it. `usual` is the median load per hour of the athlete's measured activities of the same sport (of the same activity type, for a type without a sport) in the 180 days before the activity's day, times its hours; it needs at least 3 such activities. An estimated load never counts towards `rpe` or `usual`. `assumed` is 50 per hour for running, cycling, swimming and rowing and 20 per hour for anything else. Estimated loads count in the daily series. A client that shows a load should show `method` with it, as an estimate says much less than a measure.
+
+A multisport activity answers the sum of the loads of its legs as `load`, with every other member `null` and `missing_thresholds` empty. A leg answers as any activity.
+
+- **Another athlete's activity is `404`**, even if it is public or the caller follows its owner, and so is an activity that does not exist.
+
+The load of an activity stored before v0.23 is computed from its summary until a background step stores the detail of its samples: its heart-rate load then uses the average heart rate and its pace load uses distance over timer time, without the slope adjustment or the normalization. See [Training](../features/training.md#activities-stored-before-v023).
+
+### Load settings
+
+`GET /training/load/settings` answers the sports the athlete measures by heart rate first, with an `ETag`. Every athlete has settings; the list is empty until they choose a sport.
+
+```json
+{ "heart_rate_first_sports": ["run", "bike"], "version": 2 }
+```
+
+`PUT /training/load/settings` replaces the list and needs `training:write`. Send the `ETag` you read as `If-Match`.
+
+```http
+PUT /api/v1/training/load/settings
+If-Match: "2"
+Content-Type: application/json
+```
+
+```json
+{ "heart_rate_first_sports": ["run"] }
+```
+
+The answer is `200` with the settings and the new `ETag`. Repeated sports are kept once. The load of an activity is computed when asked, so the change applies to it at once; the daily series answers `updating: true` until its days are recomputed with the new settings.
+
+- **Only `run`, `bike` and `swim` are accepted**, the sports with another method than heart rate. Any other sport, a list of more than 15 entries, a missing list or another field is `422`.
+- **A missing `If-Match` is `428`.** A stale one is `412`. See [Errors, concurrency and rate limits](errors-and-limits.md).

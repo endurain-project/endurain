@@ -130,6 +130,7 @@ A list of tags is accepted (`If-Match: "3", "4"`). A weak tag (`W/"3"`) never ma
 | Gears and gear components | `PATCH` and `DELETE /gears/{id}`, `PATCH` and `DELETE /gear-components/{id}` |
 | Health records | `PATCH` and `DELETE /health/{weight,water,steps,sleep,poop,fasting}/{id}`, and `POST /health/fasting/{id}/complete`, which changes the session it ends |
 | Health targets | `PATCH /health/targets` |
+| Training load settings | `PUT /training/load/settings` |
 | Your profile | `PATCH /profile`, using the profile's `ETag` or `version` |
 | Your privacy settings | `PATCH /profile/privacy`, using the `ETag` of `GET /profile/privacy` (the privacy settings have their own version, also sent as `privacy_settings_version` by `GET /profile`) |
 | Your default gear | `PATCH /profile/default-gear` |

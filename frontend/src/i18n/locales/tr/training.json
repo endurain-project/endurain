@@ -1,8 +1,20 @@
 {
-  "title": "Antrenman eşikleri",
-  "subtitle": "Endurain'in kalp atış hızı bölgeleri ve daha sonra antrenman yükü için kullandığı değerler.",
+  "title": "Antrenman",
+  "subtitle": "Tüm antrenman verilerinizi tek bir yerde görün",
   "buttonAdd": "Değer ekle",
   "allSports": "Tüm sporlar",
+  "nav": {
+    "label": "Antrenman bölümleri",
+    "dashboard": "Pano",
+    "load": "Antrenman yükü",
+    "thresholds": "Eşikler",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Bugünkü formunuz, son üç aydaki yükünüz ve kullanılan eşikler.",
+    "loadLink": "Antrenman yükünü görüntüle",
+    "thresholdsLink": "Eşikleri yönet"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimum kalp atış hızı",
@@ -58,6 +70,7 @@
     "enteredSince": "{date} tarihinden beri",
     "measuredOn": "{date} tarihinde",
     "detectedSince": "{date} tarihinde tespit edildi",
+    "agedToday": "Bugün kullanımda: {value}. Endurain, tespit edilen kalp atış hızını yaşınız ilerledikçe biraz düşürür.",
     "maxHrHint": "Tahmin almak için profilinize doğum tarihinizi ekleyin.",
     "restingHrHint": "Son 14 gecenin 3'ünde dinlenme kalp atış hızı içeren uyku kayıtları ölçülen bir değer verir.",
     "recorded": "Kayıtlı değerler",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Eşikler",
+  "thresholdsSubtitle": "Endurain’in antrenman yükünüzü ve bölgelerinizi ölçtüğü değerler. Algıladığı veya tahmin ettiği değerlerin yerine geçmesi için kendi değerlerinizi ekleyin.",
+  "load": {
+    "title": "Antrenman yükü",
+    "subtitle": "Etkinliklerinizin zaman içinde kondisyonunuzu ve yorgunluğunuzu nasıl oluşturduğu.",
+    "rangeLabel": "Zaman aralığı",
+    "range": {
+      "weeks6": "6 hafta",
+      "months3": "3 ay",
+      "year1": "1 yıl"
+    },
+    "fitness": "Kondisyon",
+    "fatigue": "Yorgunluk",
+    "form": "Form",
+    "fitnessHint": "Son 6 haftadaki yükünüz",
+    "fatigueHint": "Son bir haftadaki yükünüz",
+    "formHint": "Bugüne kadarki kondisyon eksi yorgunluk",
+    "dailyLoad": "Yük",
+    "curveTitle": "Kondisyon, yorgunluk ve form",
+    "dailyTitle": "Günlük yük",
+    "empty": {
+      "title": "Henüz antrenman yükü yok",
+      "description": "Etkinlik kaydedin, antrenman yükleri burada görünür. Ölçülmesi için eşiklerinizi ekleyin."
+    },
+    "error": {
+      "title": "Antrenman yükünüz yüklenemedi",
+      "description": "Antrenman yükünüz yüklenirken bir sorun oluştu. Tekrar deneyebilirsiniz."
+    },
+    "updating": "Son değişiklikleriniz ile güncelleniyor…",
+    "activityTitle": "Antrenman yükü",
+    "load": "Yük",
+    "intensityFactor": "Yoğunluk faktörü",
+    "methodLabel": "Dayanak",
+    "method": {
+      "power": "Güç",
+      "swim": "Yüzme temposu",
+      "pace": "Tempo",
+      "heart_rate": "Kalp atış hızı",
+      "rpe": "Algılanan efor",
+      "usual": "Spor için olağan",
+      "assumed": "Yaklaşık değer"
+    },
+    "metricShort": {
+      "max_hr": "maksimum kalp atış hızı",
+      "resting_hr": "dinlenme kalp atış hızı",
+      "threshold_hr": "eşik kalp atış hızı",
+      "ftp": "FTP",
+      "threshold_pace": "eşik temposu",
+      "css": "kritik yüzme hızı"
+    },
+    "thresholdSource": {
+      "entered": "girilen",
+      "detected": "etkinliklerinizden tespit edilen",
+      "measured": "uykudan ölçülen",
+      "estimated": "yaşa göre tahmin edilen"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "{metric} {value}, {source}",
+    "missing": "Bu etkinlik için antrenman yükü yok. Bir tane almak için {thresholds} için bir değer ekleyin.",
+    "estimate": "Bu yük bir tahmindir.",
+    "estimated": "Bu yük bir tahmindir. Ölçülmesi için {thresholds} için bir değer ekleyin.",
+    "missingLink": "Antrenman eşiklerine git",
+    "settings": {
+      "title": "Önce kalp atış hızı",
+      "description": "Endurain her etkinliği, verilerine ve eşiklerine sahip olduğu ilk yöntemle ölçer. Geçmiş etkinlikler dahil önce kalp atış hızıyla ölçülmesi için bir sporu açın. Diğer sporlar yalnızca kalp atış hızıyla ölçülür.",
+      "loadError": "Bu ayar yüklenemedi",
+      "saveError": "Bu ayar kaydedilemedi. Lütfen tekrar deneyin."
     }
   }
 }

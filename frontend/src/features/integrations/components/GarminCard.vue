@@ -165,7 +165,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
             }}
           </p>
           <p v-if="props.linkMethod === 'personal_api_key'" class="text-hint">
-            {{ t('settings.integrations.garmin.gearUnavailableWithKey') }}
+            {{ t('settings.integrations.garmin.unavailableWithKey') }}
           </p>
         </template>
       </div>

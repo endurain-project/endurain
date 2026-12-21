@@ -1,0 +1,84 @@
+"""Contracts of the training load module."""
+
+from dataclasses import dataclass
+from datetime import date, datetime
+
+from modules.training.training_load.constants import TrainingLoadMethod
+from modules.training.training_thresholds.constants import ThresholdMetric, ThresholdSource
+
+
+@dataclass(frozen=True)
+class ActivityLoad:
+    """The training load of one activity.
+
+    Attributes:
+        load: Load, 100 for one hour at threshold; None without active time when no method applies.
+        intensity: Intensity factor of the method; None for heart rate, an estimated load or no load.
+        method: Method that gave the load.
+        threshold_metric: Threshold the load was measured against; None for an estimated load.
+        threshold_value: Value of that threshold, in its unit.
+        threshold_source: Where that threshold came from.
+        missing: Thresholds that would let a method with data measure the load, in method order; empty when one did.
+    """
+
+    load: float | None
+    intensity: float | None
+    method: TrainingLoadMethod | None
+    threshold_metric: ThresholdMetric | None
+    threshold_value: float | None
+    threshold_source: ThresholdSource | None
+    missing: tuple[ThresholdMetric, ...]
+
+
+@dataclass(frozen=True)
+class LoadComputation:
+    """Whether a user's stored daily loads are current.
+
+    Attributes:
+        requested_version: Counts the changes of what the loads read; each change adds one.
+        computed_version: The ``requested_version`` the stored days were computed at; ``None`` before the first
+            recompute.
+        computed_at: When the stored days were last computed; ``None`` before the first recompute.
+    """
+
+    requested_version: int
+    computed_version: int | None
+    computed_at: datetime | None
+
+    @property
+    def pending(self) -> bool:
+        """Whether a change came after the stored days were computed, or they never were."""
+        return self.computed_version is None or self.computed_version < self.requested_version
+
+
+@dataclass(frozen=True)
+class DayValues:
+    """The training load numbers of one day.
+
+    Attributes:
+        date: Local date.
+        load: Sum of the loads of the activities of the day.
+        fitness: Long-term load average at the end of the day.
+        fatigue: Short-term load average at the end of the day.
+        form: Fitness minus fatigue at the end of the previous day.
+    """
+
+    date: date
+    load: float
+    fitness: float
+    fatigue: float
+    form: float
+
+
+@dataclass(frozen=True)
+class LoadSeries:
+    """The training load numbers of a window, and whether they are about to change.
+
+    Attributes:
+        days: One entry per day of the window, oldest first.
+        updating: Whether the stored daily loads are being recomputed after a change, so the days are those from before
+            it.
+    """
+
+    days: list[DayValues]
+    updating: bool

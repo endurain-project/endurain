@@ -9,7 +9,6 @@
   "chartError": "无法加载此时间范围的图表。",
   "nav": {
     "label": "健康版块",
-    "soon": "即将推出",
     "dashboard": "概览",
     "sleep": "睡眠",
     "rhr": "静息心率",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "概览",
     "subtitle": "每日健康状况一览",
+    "groups": {
+      "recovery": "恢复",
+      "body": "身体",
+      "daily": "日常习惯"
+    },
     "sleep": "睡眠",
     "restingHeartRate": "静息心率",
     "avgSkinTemperatureDeviation": "皮肤温度偏差",
@@ -52,6 +56,7 @@
     "hrvLow": "偏低",
     "hrvPoor": "较差",
     "labelNoData": "无数据",
+    "measured": "测量于{when}",
     "errorTitle": "无法加载健康数据",
     "errorDescription": "加载每日健康统计时出现错误，请重试。",
     "retry": "重试"

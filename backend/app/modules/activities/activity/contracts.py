@@ -111,6 +111,31 @@ class CaloriesInputs:
 
 
 @dataclass(frozen=True)
+class TrainingLoadInputs:
+    """What the training load of a stand-alone activity or a leg reads of it.
+
+    Attributes:
+        id: The activity's ID.
+        activity_type: Its type.
+        local_date: The day it started on, in its own timezone.
+        active_seconds: Its active (timer) time, ``None`` when it has none.
+        distance: Its distance in meters.
+        normalized_power: Its normalized power in watts, ``None`` when it recorded none.
+        average_hr: Its average heart rate in bpm, ``None`` when it recorded none.
+        workout_rpe: The athlete's perceived exertion, ``None`` when it has none.
+    """
+
+    id: uuid.UUID
+    activity_type: activity_constants.ActivityType
+    local_date: date
+    active_seconds: float | None
+    distance: int
+    normalized_power: int | None
+    average_hr: int | None
+    workout_rpe: int | None
+
+
+@dataclass(frozen=True)
 class ActivityDayRef:
     """Which day a stand-alone activity or a leg took place on, and what kind it was.
 
@@ -118,11 +143,13 @@ class ActivityDayRef:
         id: The activity's ID.
         activity_type: Its type.
         local_date: The day it started on, in its own timezone.
+        heart_rate_source: The heart-rate sensors its file names, ``None`` when unknown.
     """
 
     id: uuid.UUID
     activity_type: activity_constants.ActivityType
     local_date: date
+    heart_rate_source: activity_constants.HeartRateSource | None
 
 
 @dataclass(frozen=True)

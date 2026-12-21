@@ -1,8 +1,20 @@
 {
-  "title": "Progi treningowe",
-  "subtitle": "Wartości, których Endurain używa do stref tętna, a w przyszłości do obciążenia treningowego.",
+  "title": "Trening",
+  "subtitle": "Zobacz wszystkie swoje dane treningowe w jednym miejscu",
   "buttonAdd": "Dodaj wartość",
   "allSports": "Wszystkie sporty",
+  "nav": {
+    "label": "Sekcje treningu",
+    "dashboard": "Pulpit",
+    "load": "Obciążenie treningowe",
+    "thresholds": "Progi",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Dzisiejsza forma, obciążenie z ostatnich trzech miesięcy i używane progi.",
+    "loadLink": "Zobacz obciążenie treningowe",
+    "thresholdsLink": "Zarządzaj progami"
+  },
   "metric": {
     "max_hr": {
       "name": "Tętno maksymalne",
@@ -58,6 +70,7 @@
     "enteredSince": "Od {date}",
     "measuredOn": "Dnia {date}",
     "detectedSince": "Wykryto dnia {date}",
+    "agedToday": "Używane dzisiaj: {value}. Wraz z wiekiem Endurain nieco obniża wykryte tętno.",
     "maxHrHint": "Dodaj datę urodzenia w profilu, aby uzyskać oszacowanie.",
     "restingHrHint": "Zapisy snu z tętnem spoczynkowym z 3 z ostatnich 14 nocy dają zmierzoną wartość.",
     "recorded": "Zapisane wartości",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Progi",
+  "thresholdsSubtitle": "Wartości, według których Endurain mierzy obciążenie treningowe i strefy. Dodaj własne, aby zastąpić wykryte lub oszacowane.",
+  "load": {
+    "title": "Obciążenie treningowe",
+    "subtitle": "Jak aktywności z czasem budują formę i zmęczenie.",
+    "rangeLabel": "Zakres czasu",
+    "range": {
+      "weeks6": "6 tygodni",
+      "months3": "3 miesiące",
+      "year1": "1 rok"
+    },
+    "fitness": "Wydolność",
+    "fatigue": "Zmęczenie",
+    "form": "Forma",
+    "fitnessHint": "Twoje obciążenie z ostatnich 6 tygodni",
+    "fatigueHint": "Twoje obciążenie z ostatniego tygodnia",
+    "formHint": "Wydolność minus zmęczenie na początku dzisiejszego dnia",
+    "dailyLoad": "Obciążenie",
+    "curveTitle": "Wydolność, zmęczenie i forma",
+    "dailyTitle": "Dzienne obciążenie",
+    "empty": {
+      "title": "Brak jeszcze obciążenia treningowego",
+      "description": "Zapisuj aktywności, a ich obciążenie treningowe pojawi się tutaj. Dodaj progi, aby zostało zmierzone."
+    },
+    "error": {
+      "title": "Nie udało się wczytać obciążenia treningowego",
+      "description": "Podczas wczytywania obciążenia treningowego wystąpił błąd. Spróbuj ponownie."
+    },
+    "updating": "Aktualizowanie po ostatnich zmianach…",
+    "activityTitle": "Obciążenie treningowe",
+    "load": "Obciążenie",
+    "intensityFactor": "Współczynnik intensywności",
+    "methodLabel": "Oparte na",
+    "method": {
+      "power": "Moc",
+      "swim": "Tempo pływania",
+      "pace": "Tempo",
+      "heart_rate": "Tętno",
+      "rpe": "Odczuwany wysiłek",
+      "usual": "Typowe dla sportu",
+      "assumed": "Wartość przybliżona"
+    },
+    "metricShort": {
+      "max_hr": "tętno maksymalne",
+      "resting_hr": "tętno spoczynkowe",
+      "threshold_hr": "tętno progowe",
+      "ftp": "FTP",
+      "threshold_pace": "tempo progowe",
+      "css": "krytyczna prędkość pływania"
+    },
+    "thresholdSource": {
+      "entered": "wprowadzono",
+      "detected": "wykryto na podstawie Twoich aktywności",
+      "measured": "zmierzono na podstawie snu",
+      "estimated": "oszacowano na podstawie wieku"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Z {metric} {value}, {source}",
+    "missing": "Brak obciążenia treningowego dla tej aktywności. Dodaj wartość dla {thresholds}, aby je otrzymać.",
+    "estimate": "To obciążenie jest szacunkowe.",
+    "estimated": "To obciążenie jest szacunkowe. Dodaj wartość dla {thresholds}, aby zostało zmierzone.",
+    "missingLink": "Przejdź do progów treningowych",
+    "settings": {
+      "title": "Najpierw tętno",
+      "description": "Endurain mierzy każdą aktywność pierwszą metodą, dla której ma dane i progi. Włącz sport, aby mierzyć go najpierw według tętna, także dla wcześniejszych aktywności. Pozostałe sporty są mierzone tylko według tętna.",
+      "loadError": "Nie udało się wczytać tego ustawienia",
+      "saveError": "Nie udało się zapisać tego ustawienia. Spróbuj ponownie."
     }
   }
 }

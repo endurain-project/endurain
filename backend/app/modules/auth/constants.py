@@ -140,7 +140,7 @@ SCOPE_DICT: Final[dict[str, str]] = {
     "health:write": "Write privileges over health data",
     "health-targets:read": "Read privileges over health targets data",
     "health-targets:write": "Write privileges over health targets data",
-    "training:read": "Read privileges over training thresholds and zones",
+    "training:read": "Read privileges over training thresholds, zones and training load",
     "training:write": "Write privileges over training thresholds and zones",
     "notifications:read": "Read privileges over notifications",
     "notifications:write": "Write privileges over notifications",

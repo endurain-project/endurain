@@ -533,6 +533,14 @@ export const queryKeys = {
      */
     zonesEffective: (sport: string | null) =>
       ['training', 'zones-effective', sport ?? 'all'] as const,
+    /** Broad prefix of the training load queries; an activity change invalidates it. */
+    loads: () => ['training', 'load'] as const,
+    /** The daily fitness, fatigue and form of the window from `start` to the user's today. */
+    loadSeries: (start: string) => ['training', 'load', 'series', start] as const,
+    /** The training load of one activity. */
+    activityLoad: (id: string) => ['training', 'load', 'activity', id] as const,
+    /** How the training load is measured. */
+    loadSettings: () => ['training', 'load', 'settings'] as const,
   },
 
   /**

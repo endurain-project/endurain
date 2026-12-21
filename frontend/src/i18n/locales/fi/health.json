@@ -9,7 +9,6 @@
   "chartError": "Kaaviota ei voitu ladata tälle aikavälille.",
   "nav": {
     "label": "Terveysosiot",
-    "soon": "Pian",
     "dashboard": "Kojelauta",
     "sleep": "Uni",
     "rhr": "Leposyke",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Kojelauta",
     "subtitle": "Päivittäinen hyvinvointisi yhdellä silmäyksellä",
+    "groups": {
+      "recovery": "Palautuminen",
+      "body": "Keho",
+      "daily": "Päivittäiset tavat"
+    },
     "sleep": "Uni",
     "restingHeartRate": "Leposyke",
     "avgSkinTemperatureDeviation": "Ihon lämpöpoikk.",
@@ -52,6 +56,7 @@
     "hrvLow": "Matala",
     "hrvPoor": "Heikko",
     "labelNoData": "Ei tietoja",
+    "measured": "Mitattu {when}",
     "errorTitle": "Terveystietojasi ei voitu ladata",
     "errorDescription": "Päivittäisten terveystilastojesi lataamisessa tapahtui virhe. Yritä uudelleen.",
     "retry": "Yritä uudelleen"

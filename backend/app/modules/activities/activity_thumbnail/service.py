@@ -265,7 +265,8 @@ def render_thumbnail(
         The storage key, or ``None`` when the activity has fewer than two GPS waypoints or the render was skipped.
 
     Raises:
-        ProcessingError: When the render was attempted and failed.
+        ServiceUnavailableError: When the tile server did not serve every tile.
+        ProcessingError: When the render was attempted and failed otherwise.
     """
     lines = activity_streams_integration.get_routes_for_activities([activity_id], db).get(activity_id, [])
     waypoint_count = _waypoint_count(lines)
@@ -558,11 +559,12 @@ def _run_missing_thumbnail_generation(
                 )
             except (
                 core_exceptions.ProcessingError,
+                core_exceptions.ServiceUnavailableError,
                 platform_providers.StorageBackendUnavailableError,
                 SQLAlchemyError,
             ) as err:
-                # A render, storage or database failure on one activity must not stop the rest of the pass;
-                # any other error is a bug and propagates.
+                # A render, tile server, storage or database failure on one activity must not stop the rest of the
+                # pass; any other error is a bug and propagates.
                 db.rollback()
                 logger.warning(
                     "Thumbnail scheduler: could not generate a thumbnail",

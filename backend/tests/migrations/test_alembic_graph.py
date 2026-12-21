@@ -34,13 +34,22 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_legacy_activity_storage_drop() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["94c6d99533e0"]
+def test_the_head_is_the_v0_23_training_load_days_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["d4a9e2c7f135"]
 
 
-def test_the_history_is_the_v0_22_baseline_and_the_seventeen_v0_23_revisions() -> None:
+def test_the_history_is_the_v0_22_baseline_and_the_twenty_six_v0_23_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "d4a9e2c7f135",
+        "c6f1b8e3a924",
+        "a2d7c4e9b516",
+        "f3c8a5d2e947",
+        "e6b3d9f1a572",
+        "d7a2f9c4b813",
+        "c4e8a1f6b370",
+        "b1f7c3a9d5e2",
+        "932afd5768c9",
         "94c6d99533e0",
         "b068c7658534",
         "d4b8a1e7c935",
@@ -135,12 +144,66 @@ def test_the_legacy_activity_storage_drop_follows_the_v0_22_data_migrations_reti
     assert script.get_revision("94c6d99533e0").down_revision == "b068c7658534"
 
 
+def test_the_training_activity_efforts_revision_follows_the_legacy_activity_storage_drop() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("932afd5768c9").down_revision == "94c6d99533e0"
+
+
+def test_the_effort_samples_stamp_revision_follows_the_training_activity_efforts_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("b1f7c3a9d5e2").down_revision == "932afd5768c9"
+
+
+def test_the_training_load_settings_revision_follows_the_effort_samples_stamp_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("c4e8a1f6b370").down_revision == "b1f7c3a9d5e2"
+
+
+def test_the_effort_heart_rate_rejected_revision_follows_the_training_load_settings_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("d7a2f9c4b813").down_revision == "c4e8a1f6b370"
+
+
+def test_the_activity_heart_rate_source_revision_follows_the_effort_heart_rate_rejected_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("e6b3d9f1a572").down_revision == "d7a2f9c4b813"
+
+
+def test_the_effort_paced_heart_rate_revision_follows_the_activity_heart_rate_source_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("f3c8a5d2e947").down_revision == "e6b3d9f1a572"
+
+
+def test_the_effort_recorded_seconds_revision_follows_the_effort_paced_heart_rate_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("a2d7c4e9b516").down_revision == "f3c8a5d2e947"
+
+
+def test_the_effort_normalized_graded_speed_revision_follows_the_effort_recorded_seconds_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("c6f1b8e3a924").down_revision == "a2d7c4e9b516"
+
+
+def test_the_training_load_days_revision_follows_the_effort_normalized_graded_speed_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("d4a9e2c7f135").down_revision == "c6f1b8e3a924"
+
+
 def test_every_revision_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {revision.revision: Path(revision.path).parent.name for revision in script.walk_revisions()}
     assert directories.pop(alembic_chain.V0_22_HEAD) == "v0_22_0"
     assert set(directories.values()) == {"v0_23_0"}
     assert [revision for revision, directory in directories.items() if directory == "v0_23_0"] == [
+        "d4a9e2c7f135",
+        "c6f1b8e3a924",
+        "a2d7c4e9b516",
+        "f3c8a5d2e947",
+        "e6b3d9f1a572",
+        "d7a2f9c4b813",
+        "c4e8a1f6b370",
+        "b1f7c3a9d5e2",
+        "932afd5768c9",
         "94c6d99533e0",
         "b068c7658534",
         "d4b8a1e7c935",

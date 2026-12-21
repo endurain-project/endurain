@@ -112,6 +112,22 @@ class CaloriesMethod(StoredStrEnum):
     MET = ("met", 4)
 
 
+class HeartRateSource(StoredStrEnum):
+    """The heart-rate sensors an activity file says were in use; ``stored`` is the integer the database keeps.
+
+    It tells which sensors were connected, not which one each heartbeat was read from.
+
+    Attributes:
+        EXTERNAL: A sensor paired with the recording device.
+        WRIST: The recording device's own optical sensor alone.
+        MIXED: An external sensor for part of the file and the device's own sensor alone for another part.
+    """
+
+    EXTERNAL = ("external", 1)
+    WRIST = ("wrist", 2)
+    MIXED = ("mixed", 3)
+
+
 #: The name an activity is stored under when its file or provider gives it none.
 #: The sync type of an activity, as ``GET /sync`` names it.
 SYNC_TYPE = "activity"
@@ -446,6 +462,7 @@ DERIVED_FIELDS = (
     "calories",
     "tracker_manufacturer",
     "tracker_model",
+    "heart_rate_source",
     "total_cycles",
     "start_latitude",
     "start_longitude",

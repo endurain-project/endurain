@@ -80,10 +80,10 @@ class TestRender:
 
         assert {path.partition("?")[2] for path, _ in tls_tile_server.requests} == {"style=day&api_key=secret-key"}
 
-    def test_a_tile_server_that_fails_is_a_processing_error_that_leaves_no_key_behind(self, tile_server):
+    def test_a_tile_server_that_fails_is_unavailable_and_the_error_leaves_no_key_behind(self, tile_server):
         tile_server.status = 500
 
-        with pytest.raises(core_exceptions.ProcessingError) as raised:
+        with pytest.raises(core_exceptions.ServiceUnavailableError) as raised:
             _render(tile_server.url("tiles.stadiamaps.com"), api_key="secret-key")
 
         assert raised.value.__cause__ is None and raised.value.__suppress_context__ is True

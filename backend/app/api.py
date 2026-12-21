@@ -63,6 +63,7 @@ import modules.server_settings.public_router as server_settings_public_router
 import modules.server_settings.router as server_settings_router
 import modules.strava.router as strava_router
 import modules.sync.router as sync_router
+import modules.training.training_load.router as training_load_router
 import modules.training.training_thresholds.router as training_thresholds_router
 import modules.training.training_zones.router as training_zones_router
 import modules.users.users.photo_router as users_photo_router
@@ -140,6 +141,7 @@ OPENAPI_TAGS = [
     {"name": "sign_up_tokens", "description": "Sign-up by email verification."},
     {"name": "strava", "description": "Link a Strava account and import its gear."},
     {"name": "sync", "description": "What changed in your records since a cursor, for a local copy."},
+    {"name": "training_load", "description": "Training load, fitness, fatigue and form of the signed-in user."},
     {"name": "training_thresholds", "description": "Training thresholds of the signed-in user."},
     {"name": "training_zones", "description": "Training zones of the signed-in user."},
     {"name": "users", "description": "Users: list, read, edit, create, delete and their photos."},
@@ -474,6 +476,12 @@ router.include_router(
     prefix=core_config.ROOT_PATH + "/profile/api-keys",
     tags=["api-keys"],
     dependencies=_PROFILE_SECURITY_DEPENDENCIES,
+)
+router.include_router(
+    training_load_router.router,
+    prefix=core_config.ROOT_PATH + "/training/load",
+    tags=["training_load"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(
     training_thresholds_router.router,

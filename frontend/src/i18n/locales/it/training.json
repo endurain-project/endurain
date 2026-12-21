@@ -1,8 +1,20 @@
 {
-  "title": "Soglie di allenamento",
-  "subtitle": "I valori che Endurain usa per le zone di frequenza cardiaca e, in seguito, per il carico di allenamento.",
+  "title": "Allenamento",
+  "subtitle": "Visualizza tutti i tuoi dati di allenamento in un unico posto",
   "buttonAdd": "Aggiungi valore",
   "allSports": "Tutti gli sport",
+  "nav": {
+    "label": "Sezioni allenamento",
+    "dashboard": "Dashboard",
+    "load": "Carico di allenamento",
+    "thresholds": "Soglie",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "La tua forma di oggi, il tuo carico degli ultimi tre mesi e le soglie in uso.",
+    "loadLink": "Vedi il carico di allenamento",
+    "thresholdsLink": "Gestisci le soglie"
+  },
   "metric": {
     "max_hr": {
       "name": "FC massima",
@@ -58,6 +70,7 @@
     "enteredSince": "Dal {date}",
     "measuredOn": "Il {date}",
     "detectedSince": "Rilevato il {date}",
+    "agedToday": "In uso oggi: {value}. Con l'età, Endurain riduce leggermente la frequenza cardiaca rilevata.",
     "maxHrHint": "Aggiungi la tua data di nascita nel profilo per ottenere una stima.",
     "restingHrHint": "I record del sonno con una FC a riposo in 3 delle ultime 14 notti forniscono un valore misurato.",
     "recorded": "Valori registrati",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Soglie",
+  "thresholdsSubtitle": "I valori rispetto ai quali Endurain misura il tuo carico di allenamento e le tue zone. Aggiungi i tuoi per sostituire quelli che rileva o stima.",
+  "load": {
+    "title": "Carico di allenamento",
+    "subtitle": "Come le tue attività costruiscono forma fisica e fatica nel tempo.",
+    "rangeLabel": "Intervallo di tempo",
+    "range": {
+      "weeks6": "6 settimane",
+      "months3": "3 mesi",
+      "year1": "1 anno"
+    },
+    "fitness": "Condizione",
+    "fatigue": "Fatica",
+    "form": "Forma",
+    "fitnessHint": "Il tuo carico delle ultime 6 settimane",
+    "fatigueHint": "Il tuo carico dell'ultima settimana",
+    "formHint": "Condizione meno fatica, in vista di oggi",
+    "dailyLoad": "Carico",
+    "curveTitle": "Condizione, fatica e forma",
+    "dailyTitle": "Carico giornaliero",
+    "empty": {
+      "title": "Nessun carico di allenamento ancora",
+      "description": "Registra delle attività e il loro carico di allenamento apparirà qui. Aggiungi le tue soglie per misurarlo."
+    },
+    "error": {
+      "title": "Impossibile caricare il tuo carico di allenamento",
+      "description": "Si è verificato un errore durante il caricamento del carico di allenamento. Puoi riprovare."
+    },
+    "updating": "Aggiornamento con le tue ultime modifiche…",
+    "activityTitle": "Carico di allenamento",
+    "load": "Carico",
+    "intensityFactor": "Fattore di intensità",
+    "methodLabel": "Basato su",
+    "method": {
+      "power": "Potenza",
+      "swim": "Ritmo di nuoto",
+      "pace": "Ritmo",
+      "heart_rate": "Frequenza cardiaca",
+      "rpe": "Sforzo percepito",
+      "usual": "Abituale dello sport",
+      "assumed": "Valore approssimativo"
+    },
+    "metricShort": {
+      "max_hr": "FC massima",
+      "resting_hr": "FC a riposo",
+      "threshold_hr": "FC di soglia",
+      "ftp": "FTP",
+      "threshold_pace": "ritmo di soglia",
+      "css": "velocità critica di nuoto"
+    },
+    "thresholdSource": {
+      "entered": "inserito",
+      "detected": "rilevato dalle tue attività",
+      "measured": "misurato dal sonno",
+      "estimated": "stimato in base all'età"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Da {metric} {value}, {source}",
+    "missing": "Nessun carico di allenamento per questa attività. Aggiungi un valore per {thresholds} per ottenerlo.",
+    "estimate": "Questo carico è una stima.",
+    "estimated": "Questo carico è una stima. Aggiungi un valore per {thresholds} per misurarlo.",
+    "missingLink": "Vai alle soglie di allenamento",
+    "settings": {
+      "title": "Prima la frequenza cardiaca",
+      "description": "Endurain misura ogni attività con il primo metodo per cui dispone dei dati e delle soglie. Attiva uno sport per misurarlo prima in base alla frequenza cardiaca, incluse le attività passate. Gli altri sport vengono misurati solo in base alla frequenza cardiaca.",
+      "loadError": "Impossibile caricare questa impostazione",
+      "saveError": "Impossibile salvare questa impostazione. Riprova."
     }
   }
 }

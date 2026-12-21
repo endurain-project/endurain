@@ -1,8 +1,20 @@
 {
-  "title": "Llindars d'entrenament",
-  "subtitle": "Els valors que Endurain fa servir per a les zones de freqüència cardíaca i, més endavant, per a la càrrega d'entrenament.",
+  "title": "Entrenament",
+  "subtitle": "Veu totes les teves dades d'entrenament en un sol lloc",
   "buttonAdd": "Afegeix un valor",
   "allSports": "Tots els esports",
+  "nav": {
+    "label": "Seccions d'entrenament",
+    "dashboard": "Tauler",
+    "load": "Càrrega d'entrenament",
+    "thresholds": "Llindars",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "La teva forma d'avui, la teva càrrega dels últims tres mesos i els llindars en ús.",
+    "loadLink": "Veure la càrrega d'entrenament",
+    "thresholdsLink": "Gestiona els llindars"
+  },
   "metric": {
     "max_hr": {
       "name": "Freqüència cardíaca màxima",
@@ -58,6 +70,7 @@
     "enteredSince": "Des del {date}",
     "measuredOn": "El {date}",
     "detectedSince": "Detectat el {date}",
+    "agedToday": "En ús avui: {value}. Amb l'edat, Endurain redueix una mica la freqüència cardíaca detectada.",
     "maxHrHint": "Afegeix la teva data de naixement al perfil per obtenir una estimació.",
     "restingHrHint": "Els registres de son amb freqüència cardíaca en repòs en 3 de les últimes 14 nits donen un valor mesurat.",
     "recorded": "Valors registrats",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Llindars",
+  "thresholdsSubtitle": "Els valors amb què Endurain mesura la teva càrrega d'entrenament i les zones. Afegeix-ne de teus per substituir els que detecta o estima.",
+  "load": {
+    "title": "Càrrega d'entrenament",
+    "subtitle": "Com les teves activitats construeixen la teva condició física i la fatiga amb el temps.",
+    "rangeLabel": "Interval de temps",
+    "range": {
+      "weeks6": "6 setmanes",
+      "months3": "3 mesos",
+      "year1": "1 any"
+    },
+    "fitness": "Fitness",
+    "fatigue": "Fatiga",
+    "form": "Forma",
+    "fitnessHint": "La teva càrrega de les últimes 6 setmanes",
+    "fatigueHint": "La teva càrrega de l'última setmana",
+    "formHint": "Fitness menys fatiga fins avui",
+    "dailyLoad": "Càrrega",
+    "curveTitle": "Fitness, fatiga i forma",
+    "dailyTitle": "Càrrega diària",
+    "empty": {
+      "title": "Encara no hi ha càrrega d'entrenament",
+      "description": "Enregistra activitats i la seva càrrega d'entrenament apareixerà aquí. Afegeix els teus llindars perquè es mesuri."
+    },
+    "error": {
+      "title": "No s'ha pogut carregar la teva càrrega d'entrenament",
+      "description": "Hi ha hagut un error en carregar la teva càrrega d'entrenament. Pots tornar-ho a provar."
+    },
+    "updating": "S'està actualitzant amb els teus darrers canvis…",
+    "activityTitle": "Càrrega d'entrenament",
+    "load": "Càrrega",
+    "intensityFactor": "Factor d'intensitat",
+    "methodLabel": "Basat en",
+    "method": {
+      "power": "Potència",
+      "swim": "Ritme de natació",
+      "pace": "Ritme",
+      "heart_rate": "Freqüència cardíaca",
+      "rpe": "Esforç percebut",
+      "usual": "Habitual de l'esport",
+      "assumed": "Valor aproximat"
+    },
+    "metricShort": {
+      "max_hr": "freqüència cardíaca màxima",
+      "resting_hr": "freqüència cardíaca en repòs",
+      "threshold_hr": "freqüència cardíaca llindar",
+      "ftp": "FTP",
+      "threshold_pace": "ritme llindar",
+      "css": "velocitat crítica de natació"
+    },
+    "thresholdSource": {
+      "entered": "introduït",
+      "detected": "detectat a partir de les teves activitats",
+      "measured": "mesurat a partir del son",
+      "estimated": "estimat a partir de la teva edat"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Des de {metric} {value}, {source}",
+    "missing": "Aquesta activitat no té càrrega d'entrenament. Afegeix un valor per a {thresholds} per obtenir-ne una.",
+    "estimate": "Aquesta càrrega és una estimació.",
+    "estimated": "Aquesta càrrega és una estimació. Afegeix un valor per a {thresholds} perquè es mesuri.",
+    "missingLink": "Ves als llindars d'entrenament",
+    "settings": {
+      "title": "Primer la freqüència cardíaca",
+      "description": "Endurain mesura cada activitat amb el primer mètode per al qual té les dades i els llindars. Activa un esport per mesurar-lo primer per freqüència cardíaca, incloses les activitats passades. Els altres esports només es mesuren per freqüència cardíaca.",
+      "loadError": "No s'ha pogut carregar aquesta opció",
+      "saveError": "No s'ha pogut desar aquesta opció. Torna-ho a intentar."
     }
   }
 }

@@ -1,8 +1,20 @@
 {
-  "title": "訓練閾值",
-  "subtitle": "Endurain 用於心率區間以及日後訓練負荷的數值。",
+  "title": "訓練",
+  "subtitle": "在一處查看您的所有訓練數據",
   "buttonAdd": "新增數值",
   "allSports": "所有運動",
+  "nav": {
+    "label": "訓練區段",
+    "dashboard": "總覽",
+    "load": "訓練負荷",
+    "thresholds": "閾值",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "您今天的狀態、過去三個月的負荷，以及正在使用的閾值。",
+    "loadLink": "檢視訓練負荷",
+    "thresholdsLink": "管理閾值"
+  },
   "metric": {
     "max_hr": {
       "name": "最高心率",
@@ -58,6 +70,7 @@
     "enteredSince": "自 {date} 起",
     "measuredOn": "於 {date}",
     "detectedSince": "於 {date} 偵測到",
+    "agedToday": "今天使用：{value}。Endurain 會隨著年齡增長略微下調偵測到的心率。",
     "maxHrHint": "在個人檔案中新增出生日期即可取得估算值。",
     "restingHrHint": "最近 14 晚中有 3 晚的睡眠記錄包含靜止心率時，即可得到測量值。",
     "recorded": "已記錄的數值",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "閾值",
+  "thresholdsSubtitle": "Endurain 衡量您的訓練負荷與區間所依據的數值。新增您自己的數值，即可取代其偵測或估算的數值。",
+  "load": {
+    "title": "訓練負荷",
+    "subtitle": "您的活動如何隨時間累積體能與疲勞。",
+    "rangeLabel": "時間範圍",
+    "range": {
+      "weeks6": "6 週",
+      "months3": "3 個月",
+      "year1": "1 年"
+    },
+    "fitness": "體能",
+    "fatigue": "疲勞",
+    "form": "狀態",
+    "fitnessHint": "您最近 6 週的負荷",
+    "fatigueHint": "您最近一週的負荷",
+    "formHint": "截至今日的體能減去疲勞",
+    "dailyLoad": "負荷",
+    "curveTitle": "體能、疲勞與狀態",
+    "dailyTitle": "每日負荷",
+    "empty": {
+      "title": "尚無訓練負荷",
+      "description": "記錄活動後，其訓練負荷將顯示於此。新增閾值即可對其進行測量。"
+    },
+    "error": {
+      "title": "無法載入訓練負荷",
+      "description": "載入訓練負荷時發生錯誤。您可以再試一次。"
+    },
+    "updating": "正在根據你的最新變更進行更新…",
+    "activityTitle": "訓練負荷",
+    "load": "負荷",
+    "intensityFactor": "強度係數",
+    "methodLabel": "依據",
+    "method": {
+      "power": "功率",
+      "swim": "游泳配速",
+      "pace": "配速",
+      "heart_rate": "心率",
+      "rpe": "主觀用力程度",
+      "usual": "該運動的慣常負荷",
+      "assumed": "近似值"
+    },
+    "metricShort": {
+      "max_hr": "最大心率",
+      "resting_hr": "靜息心率",
+      "threshold_hr": "閾值心率",
+      "ftp": "FTP",
+      "threshold_pace": "閾值配速",
+      "css": "臨界游泳速度"
+    },
+    "thresholdSource": {
+      "entered": "手動輸入",
+      "detected": "根據你的活動偵測得出",
+      "measured": "由睡眠測得",
+      "estimated": "根據年齡估算"
+    },
+    "listSeparator": "、",
+    "thresholdLine": "來自 {metric} {value}，{source}",
+    "missing": "此活動沒有訓練負荷。請新增 {thresholds} 的數值以取得訓練負荷。",
+    "estimate": "此負荷為估算值。",
+    "estimated": "此負荷為估算值。請新增 {thresholds} 的數值以進行測量。",
+    "missingLink": "前往訓練閾值",
+    "settings": {
+      "title": "心率優先",
+      "description": "Endurain 以第一個具備資料與閾值的方法來衡量每項活動。開啟某項運動後將優先按心率衡量，過去的活動也適用。其他運動僅按心率衡量。",
+      "loadError": "無法載入此設定",
+      "saveError": "無法儲存此設定。請再試一次。"
     }
   }
 }

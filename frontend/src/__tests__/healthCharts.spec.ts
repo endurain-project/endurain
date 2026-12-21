@@ -11,7 +11,7 @@ import HealthSleepChart from '@/features/health/components/HealthSleepChart.vue'
 import HealthStepsChart from '@/features/health/components/HealthStepsChart.vue'
 import HealthWaterChart from '@/features/health/components/HealthWaterChart.vue'
 import HealthWeightChart from '@/features/health/components/HealthWeightChart.vue'
-import { useHealthMetricChart } from '@/features/health/composables/useHealthMetricChart'
+import { useMetricChart } from '@/composables/useMetricChart'
 
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
@@ -20,13 +20,13 @@ vi.mock('vue-i18n', async (importOriginal) => ({
 
 vi.mock('@/lib/themeColor', () => ({ themeColor: () => '#000000' }))
 
-vi.mock('@/features/health/composables/useHealthMetricChart', () => ({
-  useHealthMetricChart: vi.fn<typeof useHealthMetricChart>(),
+vi.mock('@/composables/useMetricChart', () => ({
+  useMetricChart: vi.fn<typeof useMetricChart>(),
 }))
 
 /** The render options a chart handed to the provider lifecycle, resolved at call time. */
 function renderedOptions(): ChartRenderOptions {
-  return toValue(vi.mocked(useHealthMetricChart).mock.calls[0]![0]) as ChartRenderOptions
+  return toValue(vi.mocked(useMetricChart).mock.calls[0]![0]) as ChartRenderOptions
 }
 
 function mountChart(component: Component, props: Record<string, unknown>): ChartRenderOptions {

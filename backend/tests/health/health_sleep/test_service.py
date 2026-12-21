@@ -3,6 +3,7 @@
 import uuid
 from datetime import date, timedelta
 
+import jasil.runtime as platform_runtime
 import pytest
 
 import core.date_range as core_date_range
@@ -10,6 +11,8 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.timezone as core_timezone
 import modules.health.constants as health_constants
+import modules.health.health_sleep.contracts as health_sleep_contracts
+import modules.health.health_sleep.events as health_sleep_events
 import modules.health.health_sleep.models as health_sleep_models
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_sleep.service as health_sleep_service
@@ -215,6 +218,55 @@ class TestDelete:
             health_sleep_service.delete_health_sleep(user.id, theirs.id, db, if_match='"1"')
 
         assert _stored(db, theirs.id) is not None
+
+
+@pytest.fixture
+def sleep_changes():
+    """The user ids each ``health_sleep.changed`` event published during the test names."""
+    user_ids: list[str] = []
+    platform_runtime.get_active_platform().events.subscribe(
+        health_sleep_events.HEALTH_SLEEP_CHANGED, lambda event: user_ids.append(event.payload["user_id"])
+    )
+    return user_ids
+
+
+class TestChangedEvent:
+    def test_a_created_record_publishes_that_the_sleep_changed(self, db, user, sleep_changes):
+        _create(db, user)
+
+        assert sleep_changes == [str(user.id)]
+
+    def test_an_edited_record_publishes_that_the_sleep_changed(self, db, user, sleep_changes):
+        record = _create(db, user)
+
+        _edit(db, user, record, resting_heart_rate=48)
+
+        assert sleep_changes == [str(user.id)] * 2
+
+    def test_a_deleted_record_publishes_that_the_sleep_changed(self, db, user, sleep_changes):
+        record = _create(db, user)
+
+        health_sleep_service.delete_health_sleep(user.id, record.id, db, if_match='"1"')
+
+        assert sleep_changes == [str(user.id)] * 2
+
+    def test_an_imported_record_publishes_that_the_sleep_changed(self, db, user, sleep_changes):
+        night = health_sleep_contracts.HealthSleepImport(date=_DAY, resting_heart_rate=50)
+
+        health_sleep_service.stage_upsert_health_sleep(user.id, night, db)
+        health_sleep_service.stage_upsert_health_sleep(user.id, night, db)
+        db.commit()
+
+        assert sleep_changes == [str(user.id)] * 2
+
+    def test_a_refused_write_publishes_nothing(self, db, user, sleep_changes):
+        record = _create(db, user)
+        sleep_changes.clear()
+
+        with pytest.raises(core_exceptions.PreconditionFailedError):
+            health_sleep_service.delete_health_sleep(user.id, record.id, db, if_match='"7"')
+
+        assert sleep_changes == []
 
 
 class TestList:

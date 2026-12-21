@@ -9,7 +9,6 @@
   "chartError": "Non se puido cargar o gráfico para este intervalo de tempo.",
   "nav": {
     "label": "Seccións de saúde",
-    "soon": "Proximamente",
     "dashboard": "Panel",
     "sleep": "Sono",
     "rhr": "FC en repouso",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Panel",
     "subtitle": "O teu benestar diario dunha ollada",
+    "groups": {
+      "recovery": "Recuperación",
+      "body": "Corpo",
+      "daily": "Hábitos diarios"
+    },
     "sleep": "Sono",
     "restingHeartRate": "FC en repouso",
     "avgSkinTemperatureDeviation": "Desv. temp. pel",
@@ -52,6 +56,7 @@
     "hrvLow": "Baixo",
     "hrvPoor": "Deficiente",
     "labelNoData": "Sen datos",
+    "measured": "Medido {when}",
     "errorTitle": "Non se puideron cargar os teus datos de saúde",
     "errorDescription": "Produciuse un erro ao cargar as túas estatísticas de saúde diaria. Por favor, téntao de novo.",
     "retry": "Tentar de novo"

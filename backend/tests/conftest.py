@@ -196,6 +196,13 @@ def _preserved_loggers() -> Iterator[None]:
 
 
 @pytest.fixture
+def preserved_loggers() -> Iterator[None]:
+    """Restore the loggers application setup configures once the test ends, for a test that runs that setup."""
+    with _preserved_loggers():
+        yield
+
+
+@pytest.fixture
 def app_log(caplog) -> Iterator[pytest.LogCaptureFixture]:
     """Capture every record of the application's logger once, at every level.
 

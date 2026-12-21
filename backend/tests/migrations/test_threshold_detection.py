@@ -26,8 +26,8 @@ from tests._factories.activities import make_activity_at, make_samples
 from tests._factories.users import make_user
 
 _DETECTED = training_thresholds_constants.ThresholdSource.DETECTED
-#: The migration rows the detection waits for: the reprocess and the peaks.
-_WAITED_FOR = (15, 22)
+#: The migration rows the detection waits for: the reprocess, the peaks, the efforts and the heart-rate sources.
+_WAITED_FOR = (15, 22, 25, 26)
 
 
 @pytest.fixture
@@ -58,15 +58,16 @@ def _pending(db: Session) -> None:
 
 
 def _owner(db: Session) -> uuid.UUID:
-    """Store a user with a run that has an hour of heart rate samples, which settling turns into detected values.
+    """Store a user with two runs of an hour at the same heart rate, which settling turns into detected values.
 
     Returns:
         The user id.
     """
     user = make_user(db, timezone="UTC")
-    run = make_activity_at(db, user.id, datetime(2024, 3, 4, 8, tzinfo=UTC))
     offsets = list(range(0, 3_600_001, 60_000))
-    make_samples(db, run, offsets, heart_rate=[150.0] * len(offsets))
+    for start in (datetime(2024, 2, 26, 8, tzinfo=UTC), datetime(2024, 3, 4, 8, tzinfo=UTC)):
+        run = make_activity_at(db, user.id, start)
+        make_samples(db, run, offsets, heart_rate=[150.0] * len(offsets))
     db.commit()
     return user.id
 
@@ -206,7 +207,7 @@ class TestWhenItIsDue:
     def test_it_is_due_when_only_its_own_row_is_pending(self):
         assert detection_job._is_due() is True
 
-    @pytest.mark.parametrize("waited_for", _WAITED_FOR, ids=["reprocess", "peaks"])
+    @pytest.mark.parametrize("waited_for", _WAITED_FOR, ids=["reprocess", "peaks", "efforts", "sources"])
     def test_it_waits_while_a_walk_it_reads_is_pending(self, db, waited_for):
         _set_executed(db, {waited_for: False})
 
@@ -262,7 +263,7 @@ class TestRequesting:
 
         assert len(_requests(db)) == 2
 
-    @pytest.mark.parametrize("waited_for", _WAITED_FOR, ids=["reprocess", "peaks"])
+    @pytest.mark.parametrize("waited_for", _WAITED_FOR, ids=["reprocess", "peaks", "efforts", "sources"])
     def test_with_durable_jobs_nothing_is_requested_while_a_walk_it_reads_is_pending(
         self, db, durable_jobs, waited_for
     ):

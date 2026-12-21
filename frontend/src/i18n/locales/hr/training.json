@@ -1,8 +1,20 @@
 {
-  "title": "Pragovi treninga",
-  "subtitle": "Vrijednosti koje Endurain koristi za zone otkucaja srca i, kasnije, trenažno opterećenje.",
+  "title": "Trening",
+  "subtitle": "Pogledajte sve svoje podatke o treningu na jednom mjestu",
   "buttonAdd": "Dodaj vrijednost",
   "allSports": "Svi sportovi",
+  "nav": {
+    "label": "Odjeljci treninga",
+    "dashboard": "Nadzorna ploča",
+    "load": "Trenažno opterećenje",
+    "thresholds": "Pragovi",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Tvoja današnja forma, opterećenje u posljednja tri mjeseca i pragovi koji se koriste.",
+    "loadLink": "Prikaži trenažno opterećenje",
+    "thresholdsLink": "Upravljaj pragovima"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimalni broj otkucaja",
@@ -58,6 +70,7 @@
     "enteredSince": "Od {date}",
     "measuredOn": "Na dan {date}",
     "detectedSince": "Otkriveno na dan {date}",
+    "agedToday": "Danas u uporabi: {value}. Endurain s godinama malo snižava otkrivene otkucaje srca.",
     "maxHrHint": "Dodajte datum rođenja u profil kako biste dobili procjenu.",
     "restingHrHint": "Zapisi sna s otkucajima u mirovanju u 3 od posljednjih 14 noći daju izmjerenu vrijednost.",
     "recorded": "Zabilježene vrijednosti",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Pragovi",
+  "thresholdsSubtitle": "Vrijednosti prema kojima Endurain mjeri tvoje trenažno opterećenje i zone. Dodaj svoje kako bi zamijenio one koje otkrije ili procijeni.",
+  "load": {
+    "title": "Trenažno opterećenje",
+    "subtitle": "Kako tvoje aktivnosti s vremenom grade kondiciju i umor.",
+    "rangeLabel": "Vremensko razdoblje",
+    "range": {
+      "weeks6": "6 tjedana",
+      "months3": "3 mjeseca",
+      "year1": "1 godina"
+    },
+    "fitness": "Kondicija",
+    "fatigue": "Umor",
+    "form": "Forma",
+    "fitnessHint": "Tvoje opterećenje u posljednjih 6 tjedana",
+    "fatigueHint": "Tvoje opterećenje u posljednjih tjedan dana",
+    "formHint": "Kondicija umanjena za umor do danas",
+    "dailyLoad": "Opterećenje",
+    "curveTitle": "Kondicija, umor i forma",
+    "dailyTitle": "Dnevno opterećenje",
+    "empty": {
+      "title": "Još nema trenažnog opterećenja",
+      "description": "Zabilježi aktivnosti i njihovo trenažno opterećenje pojavit će se ovdje. Dodaj svoje pragove da bi se izmjerilo."
+    },
+    "error": {
+      "title": "Trenažno opterećenje nije moguće učitati",
+      "description": "Nešto je pošlo po krivu pri učitavanju trenažnog opterećenja. Možeš pokušati ponovno."
+    },
+    "updating": "Ažurira se prema tvojim najnovijim promjenama…",
+    "activityTitle": "Trenažno opterećenje",
+    "load": "Opterećenje",
+    "intensityFactor": "Faktor intenziteta",
+    "methodLabel": "Temeljeno na",
+    "method": {
+      "power": "Snaga",
+      "swim": "Tempo plivanja",
+      "pace": "Tempo",
+      "heart_rate": "Otkucaji srca",
+      "rpe": "Doživljeni napor",
+      "usual": "Uobičajeno za sport",
+      "assumed": "Približna vrijednost"
+    },
+    "metricShort": {
+      "max_hr": "maksimalni broj otkucaja",
+      "resting_hr": "otkucaji u mirovanju",
+      "threshold_hr": "otkucaji na pragu",
+      "ftp": "FTP",
+      "threshold_pace": "tempo na pragu",
+      "css": "kritična brzina plivanja"
+    },
+    "thresholdSource": {
+      "entered": "uneseno",
+      "detected": "otkriveno iz tvojih aktivnosti",
+      "measured": "izmjereno iz sna",
+      "estimated": "procijenjeno prema vašoj dobi"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Iz {metric} {value}, {source}",
+    "missing": "Za ovu aktivnost nema trenažnog opterećenja. Dodaj vrijednost za {thresholds} da bi se izračunalo.",
+    "estimate": "Ovo opterećenje je procjena.",
+    "estimated": "Ovo opterećenje je procjena. Dodaj vrijednost za {thresholds} da bi se izmjerilo.",
+    "missingLink": "Idi na pragove treninga",
+    "settings": {
+      "title": "Prvo otkucaji srca",
+      "description": "Endurain mjeri svaku aktivnost prvom metodom za koju ima podatke i pragove. Uključite sport da se prvo mjeri prema otkucajima srca, i za prošle aktivnosti. Ostali sportovi mjere se samo prema otkucajima srca.",
+      "loadError": "Nije moguće učitati ovu postavku",
+      "saveError": "Nije moguće spremiti ovu postavku. Pokušajte ponovno."
     }
   }
 }

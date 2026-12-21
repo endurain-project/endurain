@@ -1,8 +1,20 @@
 {
-  "title": "Treeningulävid",
-  "subtitle": "Väärtused, mida Endurain kasutab pulsitsoonide ja hiljem treeningkoormuse jaoks.",
+  "title": "Treening",
+  "subtitle": "Vaata kõiki oma treeninguandmeid ühes kohas",
   "buttonAdd": "Lisa väärtus",
   "allSports": "Kõik spordialad",
+  "nav": {
+    "label": "Treeningu jaotised",
+    "dashboard": "Töölaud",
+    "load": "Treeningkoormus",
+    "thresholds": "Läved",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Sinu tänane vorm, koormus viimase kolme kuu jooksul ja kasutusel olevad künnised.",
+    "loadLink": "Vaata treeningkoormust",
+    "thresholdsLink": "Halda künniseid"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimaalne pulss",
@@ -58,6 +70,7 @@
     "enteredSince": "Alates {date}",
     "measuredOn": "Kuupäeval {date}",
     "detectedSince": "Tuvastatud kuupäeval {date}",
+    "agedToday": "Täna kasutusel: {value}. Vanuse kasvades vähendab Endurain tuvastatud pulssi veidi.",
     "maxHrHint": "Hinnangu saamiseks lisa oma profiili sünnikuupäev.",
     "restingHrHint": "Unekirjed puhkeoleku pulsiga 3 viimasest 14 ööst annavad mõõdetud väärtuse.",
     "recorded": "Salvestatud väärtused",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Künnised",
+  "thresholdsSubtitle": "Väärtused, mille järgi Endurain sinu treeningkoormust ja tsoone mõõdab. Lisa oma väärtused, et asendada tuvastatud või hinnatud väärtused.",
+  "load": {
+    "title": "Treeningkoormus",
+    "subtitle": "Kuidas sinu tegevused aja jooksul vormi ja väsimust kujundavad.",
+    "rangeLabel": "Ajavahemik",
+    "range": {
+      "weeks6": "6 nädalat",
+      "months3": "3 kuud",
+      "year1": "1 aasta"
+    },
+    "fitness": "Kondition",
+    "fatigue": "Väsimus",
+    "form": "Vorm",
+    "fitnessHint": "Sinu koormus viimase 6 nädala jooksul",
+    "fatigueHint": "Sinu koormus viimase nädala jooksul",
+    "formHint": "Kondition miinus väsimus tänaseks",
+    "dailyLoad": "Koormus",
+    "curveTitle": "Kondition, väsimus ja vorm",
+    "dailyTitle": "Päevane koormus",
+    "empty": {
+      "title": "Treeningkoormust pole veel",
+      "description": "Salvesta tegevusi ja nende treeningkoormus ilmub siia. Mõõtmiseks lisa oma künnised."
+    },
+    "error": {
+      "title": "Treeningkoormust ei õnnestunud laadida",
+      "description": "Treeningkoormuse laadimisel läks midagi valesti. Võid proovida uuesti."
+    },
+    "updating": "Uuendatakse sinu viimaste muudatustega…",
+    "activityTitle": "Treeningkoormus",
+    "load": "Koormus",
+    "intensityFactor": "Intensiivsustegur",
+    "methodLabel": "Põhineb",
+    "method": {
+      "power": "Võimsus",
+      "swim": "Ujumistempo",
+      "pace": "Tempo",
+      "heart_rate": "Pulss",
+      "rpe": "Tajutud pingutus",
+      "usual": "Spordiala tavapärane",
+      "assumed": "Ligikaudne väärtus"
+    },
+    "metricShort": {
+      "max_hr": "maksimaalne pulss",
+      "resting_hr": "puhkepulss",
+      "threshold_hr": "lävepulss",
+      "ftp": "FTP",
+      "threshold_pace": "lävitempo",
+      "css": "kriitiline ujumiskiirus"
+    },
+    "thresholdSource": {
+      "entered": "sisestatud",
+      "detected": "tuvastatud sinu tegevustest",
+      "measured": "mõõdetud une põhjal",
+      "estimated": "hinnatud sinu vanuse põhjal"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "{metric} {value}, {source}",
+    "missing": "Sellel tegevusel pole treeningkoormust. Arvutamiseks lisa väärtus: {thresholds}.",
+    "estimate": "See koormus on hinnanguline.",
+    "estimated": "See koormus on hinnanguline. Mõõtmiseks lisa väärtus: {thresholds}.",
+    "missingLink": "Mine treeningkünniste juurde",
+    "settings": {
+      "title": "Kõigepealt pulss",
+      "description": "Endurain mõõdab iga tegevust esimese meetodiga, mille jaoks on olemas andmed ja künnised. Lülita spordiala sisse, et seda mõõdetaks kõigepealt pulsi järgi, ka varasemate tegevuste puhul. Teisi spordialasid mõõdetakse ainult pulsi järgi.",
+      "loadError": "Seda seadet ei õnnestunud laadida",
+      "saveError": "Seda seadet ei õnnestunud salvestada. Palun proovi uuesti."
     }
   }
 }

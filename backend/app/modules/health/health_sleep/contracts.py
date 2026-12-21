@@ -3,12 +3,9 @@
 The sleep records the server writes itself carry the provenance (``source``) a client never sets; every
 server-side writer of ``source`` takes one of their shapes. ``HealthSleepNew`` and ``HealthSleepChange`` name what
 the service and crud accept from either writer: a client's request body or one of these shapes.
-``RestingHeartRateStats`` is what the training thresholds read of a user's nights.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
-from datetime import date
 from typing import ClassVar
 
 from pydantic import Field, StrictStr
@@ -81,18 +78,3 @@ HealthSleepNew = health_sleep_schema.HealthSleepCreate | HealthSleepImport
 
 #: A sleep change to apply: a client's PATCH, or the server's own from a provider sync or a profile import.
 HealthSleepChange = health_sleep_schema.HealthSleepUpdate | HealthSleepImportUpdate
-
-
-@dataclass(frozen=True, kw_only=True)
-class RestingHeartRateStats:
-    """The resting heart rate of a user's nights in a date range.
-
-    Attributes:
-        median: The median resting heart rate, in bpm; can have a fraction.
-        nights: How many nights had a resting heart rate.
-        latest_date: The date of the latest of those nights.
-    """
-
-    median: float
-    nights: int
-    latest_date: date

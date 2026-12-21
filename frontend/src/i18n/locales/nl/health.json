@@ -9,7 +9,6 @@
   "chartError": "De grafiek voor dit tijdsbereik kon niet worden geladen.",
   "nav": {
     "label": "Gezondheidsonderdelen",
-    "soon": "Binnenkort",
     "dashboard": "Dashboard",
     "sleep": "Slaap",
     "rhr": "Rusthartslag",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Je dagelijks welzijn in één oogopslag",
+    "groups": {
+      "recovery": "Herstel",
+      "body": "Lichaam",
+      "daily": "Dagelijkse gewoonten"
+    },
     "sleep": "Slaap",
     "restingHeartRate": "Rusthartslag",
     "avgSkinTemperatureDeviation": "Huidtemp. afwijking",
@@ -52,6 +56,7 @@
     "hrvLow": "Laag",
     "hrvPoor": "Slecht",
     "labelNoData": "Geen gegevens",
+    "measured": "Gemeten {when}",
     "errorTitle": "Gezondheidsgegevens konden niet worden geladen",
     "errorDescription": "Er is iets misgegaan bij het laden van je dagelijkse gezondheidsstatistieken. Probeer het opnieuw.",
     "retry": "Opnieuw proberen"

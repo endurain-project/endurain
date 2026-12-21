@@ -42,8 +42,9 @@ class HealthWeightBase(BaseModel):
     This model defines the structure and validation rules for health weight information,
     including body composition metrics and related health indicators.
 
+    The date is declared by each subclass: optional and bounded on a write, always present on a read.
+
     Attributes:
-        date (datetime_date | None): The date of the health weight measurement.
         weight_kg (StrictFloat | None): Weight in kilograms. Must be between 0 and 500.
         bmi (StrictFloat | None): Body Mass Index value. Must be between 0 and 100.
         body_fat_percent (StrictFloat | None): Body fat percentage. Must be between 0 and 100.
@@ -61,7 +62,6 @@ class HealthWeightBase(BaseModel):
         - Uses enum values for serialization
     """
 
-    date: datetime_date | None = Field(default=None, description="Health weight date (date)")
     bmi: StrictFloat | None = Field(
         default=None,
         ge=0,
@@ -116,11 +116,13 @@ class HealthWeightRead(HealthWeightBase):
     and referencing weight records in the system.
 
     Attributes:
+        date (datetime_date): The date of the measurement; every stored record has one.
         source (Source | None): The source or device from which the weight data was obtained.
         id (uuid.UUID): Unique identifier for the weight record to update.
         user_id (uuid.UUID): Foreign key reference to the user.
     """
 
+    date: datetime_date = Field(..., description="Health weight date (date)")
     source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the weight data")
     id: uuid.UUID = Field(..., description="Unique identifier for the weight record to update")
     weight_kg: WeightKg | None = Field(default=None, description="Weight in kilograms")

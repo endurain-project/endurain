@@ -53,6 +53,22 @@ class ThumbnailColorsRequestedPayload(VersionedPayload):
     SCHEMA_VERSION: ClassVar[int] = 1
 
 
+# Published at every API start and every hour while the activities stored before the training load may have no effort
+# yet, to queue one pass of the walk that computes them for a worker.
+TRAINING_EFFORTS_REQUESTED = "migrations.training_efforts_requested"
+
+
+class TrainingEffortsRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.training_efforts_requested`` event.
+
+    The request names no activity: the pass walks the activities from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+
 # Published at every API start, every hour and when the peaks walk ends, while samples stored before the peaks may lack
 # theirs, to queue one pass of the walk that computes them for a worker.
 ACTIVITY_PEAKS_REQUESTED = "migrations.activity_peaks_requested"
@@ -69,9 +85,9 @@ class ActivityPeaksRequestedPayload(VersionedPayload):
     SCHEMA_VERSION: ClassVar[int] = 1
 
 
-# Published at every API start, every hour and when the peaks walk ends, while the detected training thresholds of the
-# activities stored before v0.23 are not settled and no walk they read is pending, to queue one pass of the detection
-# for a worker.
+# Published at every API start, every hour and when the merge, the peaks walk, the efforts walk or the heart-rate
+# sources walk ends, while the detected training thresholds of the activities stored before v0.23 are not settled and no
+# walk they read is pending, to queue one pass of the detection for a worker.
 THRESHOLD_DETECTION_REQUESTED = "migrations.threshold_detection_requested"
 
 
@@ -96,6 +112,22 @@ class ActivityFileCompressionRequestedPayload(VersionedPayload):
     """Validated payload for the ``migrations.activity_file_compression_requested`` event.
 
     The request names no file: the pass walks the retained files that are not compressed from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+
+# Published at every API start and every hour while the activities stored before the heart-rate source may lack the one
+# their retained file names, to queue one pass of the walk that reads the files for a worker.
+ACTIVITY_HEART_RATE_SOURCES_REQUESTED = "migrations.activity_heart_rate_sources_requested"
+
+
+class ActivityHeartRateSourcesRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.activity_heart_rate_sources_requested`` event.
+
+    The request names no activity: the pass walks the activities from where the walk stands.
     """
 
     model_config = ConfigDict(extra="ignore")

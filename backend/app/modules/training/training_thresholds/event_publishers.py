@@ -25,3 +25,21 @@ def publish_entered_changed(user_id: uuid.UUID, db: Session) -> None:
         db=db,
         schema_version=payload.SCHEMA_VERSION,
     )
+
+
+def publish_detected_changed(user_id: uuid.UUID, db: Session) -> None:
+    """Stage ``training_thresholds.detected_changed`` in the caller's transaction.
+
+    Args:
+        user_id: The owner of the detected values.
+        db: The producer's DB session; the event is published when it commits.
+    """
+    payload = training_thresholds_events.DetectedThresholdsChangedPayload(user_id=user_id)
+    platform_publisher.publish_on_commit(
+        training_thresholds_events.TRAINING_THRESHOLDS_DETECTED_CHANGED,
+        payload.model_dump(mode="json"),
+        source="training_thresholds",
+        metadata={core_event_metadata.META_USER_ID: str(user_id)},
+        db=db,
+        schema_version=payload.SCHEMA_VERSION,
+    )

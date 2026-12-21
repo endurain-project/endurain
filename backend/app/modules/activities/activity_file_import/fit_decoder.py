@@ -540,6 +540,77 @@ class _SessionEntry:
     sets: list[list[object]] = field(default_factory=list)
 
 
+#: The heart-rate sensors a FIT ``device_info`` message names, by its source type and its device type. A device type
+#: means nothing without the source type, which decides the profile enum it is read from.
+_HEART_RATE_SENSORS: Mapping[tuple[str, str], activity_constants.HeartRateSource] = MappingProxyType(
+    {
+        ("antplus", "heart_rate"): activity_constants.HeartRateSource.EXTERNAL,
+        ("bluetooth_low_energy", "heart_rate"): activity_constants.HeartRateSource.EXTERNAL,
+        ("local", "whr"): activity_constants.HeartRateSource.WRIST,
+    }
+)
+
+
+@dataclass(slots=True)
+class _HeartRateSensors:
+    """The heart-rate sensors the file's ``device_info`` messages name, one batch at a time.
+
+    A device lists its sensors in batches of consecutive messages that share a timestamp, and lists its own optical
+    sensor even while an external one is connected. So a batch that names an external sensor counts as external
+    whatever else it names, and a batch that names no heart-rate sensor does not count. Only the current batch and the
+    kinds of the closed ones are kept, however many messages the file holds.
+
+    Attributes:
+        batch_time: The current batch's raw timestamp.
+        batch_source: What the current batch names so far.
+        external_seen: Whether a closed batch was external.
+        wrist_seen: Whether a closed batch named the device's own sensor alone.
+    """
+
+    batch_time: object = None
+    batch_source: activity_constants.HeartRateSource | None = None
+    external_seen: bool = False
+    wrist_seen: bool = False
+
+    def read(self, frame: fitdecode.FitDataMessage) -> None:
+        """Add a ``device_info`` message to its batch; one without a timestamp belongs to the current batch.
+
+        Args:
+            frame: The decoded FIT device-info message.
+        """
+        time = get_raw_value_from_frame(frame, "timestamp")
+        if time is not None and time != self.batch_time:
+            self._close_batch()
+            self.batch_time = time
+        sensor = _HEART_RATE_SENSORS.get(
+            (get_value_from_frame(frame, "source_type"), get_value_from_frame(frame, "device_type"))
+        )
+        if self.batch_source is None or sensor is activity_constants.HeartRateSource.EXTERNAL:
+            self.batch_source = sensor
+
+    def source(self) -> activity_constants.HeartRateSource | None:
+        """Close the last batch and sum up the file.
+
+        Returns:
+            The source every batch agrees on, ``MIXED`` when they differ, ``None`` when none names a heart-rate
+            sensor.
+        """
+        self._close_batch()
+        if self.external_seen and self.wrist_seen:
+            return activity_constants.HeartRateSource.MIXED
+        if self.external_seen:
+            return activity_constants.HeartRateSource.EXTERNAL
+        return activity_constants.HeartRateSource.WRIST if self.wrist_seen else None
+
+    def _close_batch(self) -> None:
+        """Count the current batch and start an empty one."""
+        if self.batch_source is activity_constants.HeartRateSource.EXTERNAL:
+            self.external_seen = True
+        elif self.batch_source is activity_constants.HeartRateSource.WRIST:
+            self.wrist_seen = True
+        self.batch_source = None
+
+
 class _Untimed[T](TypedDict):
     """An item with no time of its own and how many session messages came before it in the file."""
 
@@ -566,6 +637,7 @@ class _FitContent:
     developer_channels: dict[tuple[int, int], str] = field(default_factory=dict)
     name: str | None = None
     file_id: FitFileId = field(default_factory=FitFileId)
+    heart_rate_sensors: _HeartRateSensors = field(default_factory=_HeartRateSensors)
     local_time_offset: int | None = None
     device_time_offset: int | None = None
     multisport: bool = False
@@ -826,6 +898,8 @@ def _read_message(frame: fitdecode.FitDataMessage, content: _FitContent) -> None
         _read_field_description(frame, content)
     elif name == "file_id":
         content.file_id = parse_frame_file_id(frame)
+    elif name == "device_info":
+        content.heart_rate_sensors.read(frame)
     elif name == "activity":
         content.local_time_offset = parse_frame_activity(frame)
         content.multisport = get_value_from_frame(frame, "type") == "auto_multi_sport"
@@ -1164,4 +1238,5 @@ def decode_fit(path: str) -> activity_file_import_recording.Recording:
         device_time_offset=content.device_time_offset,
         multisport=content.multisport,
         timer_time=content.timer_time,
+        heart_rate_source=content.heart_rate_sensors.source(),
     )

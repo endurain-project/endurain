@@ -9,7 +9,6 @@
   "chartError": "無法載入此時間範圍的圖表。",
   "nav": {
     "label": "健康區段",
-    "soon": "即將推出",
     "dashboard": "總覽",
     "sleep": "睡眠",
     "rhr": "靜止心率",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "總覽",
     "subtitle": "一眼掌握您的每日健康狀況",
+    "groups": {
+      "recovery": "恢復",
+      "body": "身體",
+      "daily": "日常習慣"
+    },
     "sleep": "睡眠",
     "restingHeartRate": "靜止心率",
     "avgSkinTemperatureDeviation": "皮膚溫度偏差",
@@ -52,6 +56,7 @@
     "hrvLow": "偏低",
     "hrvPoor": "差",
     "labelNoData": "無數據",
+    "measured": "測量於{when}",
     "errorTitle": "無法載入您的健康數據",
     "errorDescription": "載入每日健康統計時發生錯誤。請再試一次。",
     "retry": "再試一次"

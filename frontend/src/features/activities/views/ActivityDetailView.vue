@@ -24,6 +24,7 @@ import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import ActivityDetailHeader from '@/features/activities/components/ActivityDetailHeader.vue'
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityGearCard from '@/features/activities/components/ActivityGearCard.vue'
+import ActivityTrainingLoadCard from '@/features/training/components/ActivityTrainingLoadCard.vue'
 import ActivityLegSwitcher from '@/features/activities/components/ActivityLegSwitcher.vue'
 import ActivityLegsTable from '@/features/activities/components/ActivityLegsTable.vue'
 import ActivityLapsTable from '@/features/activities/components/ActivityLapsTable.vue'
@@ -62,6 +63,7 @@ import {
 } from '@/features/activities/utils/streams'
 import { formatPaceRange, formatWholeRange } from '@/features/activities/utils/zones'
 import { isUuid } from '@/utils/validation'
+import { useActivityTrainingLoadQuery } from '@/features/training/composables/useTrainingLoad'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -93,6 +95,9 @@ const currentUserId = computed(() => currentUser.value?.id ?? null)
 const isOwner = computed(
   () => !!activity.value && isActivityOwner(activity.value, currentUserId.value),
 )
+
+// The load is the owner's alone; the route answers 404 to anyone else, so only the owner asks.
+const { data: trainingLoad } = useActivityTrainingLoadQuery(activityId, isOwner)
 
 const ownerQuery = useActivityOwnerQuery(activity)
 const owner = computed<ActivityOwner | null>(() => {
@@ -483,6 +488,13 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
       </Card>
 
       <ActivityGearCard v-if="isOwner && !isMultisport" :activity="activity" />
+
+      <!-- A multisport activity shows the sum of its legs, with no method or threshold of its own. -->
+      <ActivityTrainingLoadCard
+        v-if="isOwner && trainingLoad"
+        :load="trainingLoad"
+        :units="units"
+      />
 
       <div v-if="chartPanels.length > 0" class="flex flex-col gap-3">
         <!-- Both bases available → switch every chart between distance and time. -->

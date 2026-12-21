@@ -1,8 +1,20 @@
 {
-  "title": "Pragovi treninga",
-  "subtitle": "Vrednosti, ki jih Endurain uporablja za cone srčnega utripa in pozneje za obremenitev treninga.",
+  "title": "Trening",
+  "subtitle": "Vsi tvoji podatki o treningu na enem mestu",
   "buttonAdd": "Dodaj vrednost",
   "allSports": "Vsi športi",
+  "nav": {
+    "label": "Razdelki treninga",
+    "dashboard": "Nadzorna plošča",
+    "load": "Trenažna obremenitev",
+    "thresholds": "Pragovi",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Tvoja današnja forma, obremenitev v zadnjih treh mesecih in pragi v uporabi.",
+    "loadLink": "Prikaži trenažno obremenitev",
+    "thresholdsLink": "Upravljaj prage"
+  },
   "metric": {
     "max_hr": {
       "name": "Najvišji srčni utrip",
@@ -58,6 +70,7 @@
     "enteredSince": "Od {date}",
     "measuredOn": "Dne {date}",
     "detectedSince": "Zaznano dne {date}",
+    "agedToday": "Danes v uporabi: {value}. Endurain zaznani srčni utrip s starostjo nekoliko zniža.",
     "maxHrHint": "V profil dodaj datum rojstva, da dobiš oceno.",
     "restingHrHint": "Zapisi spanja s srčnim utripom v mirovanju v 3 od zadnjih 14 noči dajo izmerjeno vrednost.",
     "recorded": "Zabeležene vrednosti",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Pragi",
+  "thresholdsSubtitle": "Vrednosti, po katerih Endurain meri tvojo trenažno obremenitev in cone. Dodaj svoje, da zamenjaš zaznane ali ocenjene.",
+  "load": {
+    "title": "Trenažna obremenitev",
+    "subtitle": "Kako tvoje aktivnosti sčasoma gradijo pripravljenost in utrujenost.",
+    "rangeLabel": "Časovno obdobje",
+    "range": {
+      "weeks6": "6 tednov",
+      "months3": "3 mesece",
+      "year1": "1 leto"
+    },
+    "fitness": "Kondicija",
+    "fatigue": "Utrujenost",
+    "form": "Forma",
+    "fitnessHint": "Tvoja obremenitev v zadnjih 6 tednih",
+    "fatigueHint": "Tvoja obremenitev v zadnjem tednu",
+    "formHint": "Kondicija minus utrujenost do danes",
+    "dailyLoad": "Obremenitev",
+    "curveTitle": "Kondicija, utrujenost in forma",
+    "dailyTitle": "Dnevna obremenitev",
+    "empty": {
+      "title": "Še ni trenažne obremenitve",
+      "description": "Beleži aktivnosti in njihova trenažna obremenitev se bo prikazala tukaj. Dodaj svoje prage, da bo izmerjena."
+    },
+    "error": {
+      "title": "Trenažne obremenitve ni bilo mogoče naložiti",
+      "description": "Pri nalaganju trenažne obremenitve je prišlo do napake. Poskusi znova."
+    },
+    "updating": "Posodabljanje s tvojimi zadnjimi spremembami…",
+    "activityTitle": "Trenažna obremenitev",
+    "load": "Obremenitev",
+    "intensityFactor": "Faktor intenzivnosti",
+    "methodLabel": "Temelji na",
+    "method": {
+      "power": "Moč",
+      "swim": "Tempo plavanja",
+      "pace": "Tempo",
+      "heart_rate": "Srčni utrip",
+      "rpe": "Zaznani napor",
+      "usual": "Običajno za šport",
+      "assumed": "Približna vrednost"
+    },
+    "metricShort": {
+      "max_hr": "največji srčni utrip",
+      "resting_hr": "mirovni srčni utrip",
+      "threshold_hr": "srčni utrip na pragu",
+      "ftp": "FTP",
+      "threshold_pace": "tempo na pragu",
+      "css": "kritična hitrost plavanja"
+    },
+    "thresholdSource": {
+      "entered": "vneseno",
+      "detected": "zaznano iz vaših aktivnosti",
+      "measured": "izmerjeno iz spanja",
+      "estimated": "ocenjeno glede na starost"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Iz {metric} {value}, {source}",
+    "missing": "Za to aktivnost ni trenažne obremenitve. Za izračun dodaj vrednost za {thresholds}.",
+    "estimate": "Ta obremenitev je ocena.",
+    "estimated": "Ta obremenitev je ocena. Dodaj vrednost za {thresholds}, da bo izmerjena.",
+    "missingLink": "Pojdi na trenažne pragove",
+    "settings": {
+      "title": "Najprej srčni utrip",
+      "description": "Endurain meri vsako aktivnost s prvo metodo, za katero ima podatke in pragove. Vklopi šport, da se najprej meri po srčnem utripu, tudi za pretekle aktivnosti. Drugi športi se merijo samo po srčnem utripu.",
+      "loadError": "Te nastavitve ni bilo mogoče naložiti",
+      "saveError": "Te nastavitve ni bilo mogoče shraniti. Poskusi znova."
     }
   }
 }

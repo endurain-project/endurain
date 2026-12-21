@@ -527,6 +527,9 @@ def apply_recomputed_analysis(
 ) -> bool:
     """Stage the values a better source of the activity computed, and its start; the caller commits.
 
+    Publishes ``activity.updated`` on commit, naming every column written: the derived ones, ``analysis_version`` and
+    ``start_time``, and the name, description and ``version`` when the activity takes the source's text.
+
     Args:
         activity_id: The activity.
         parsed: The activity as the better source parsed it; its ``user_id`` must be the owner's.
@@ -537,7 +540,7 @@ def apply_recomputed_analysis(
     Returns:
         ``True`` when the owner's activity exists and was updated.
     """
-    return activity_crud.update_recomputed_values(activity_id, parsed, analysis_version, take_text=take_text, db=db)
+    return activity_service.apply_recomputed_analysis(activity_id, parsed, analysis_version, take_text=take_text, db=db)
 
 
 def replace_file_id(
@@ -924,8 +927,8 @@ def apply_reprocessed_analysis(
     """Stage the values a fresh analysis of the activity's file computed, and stamp the analysis version.
 
     Only the derived columns are written: whatever the owner, a provider or geocoding owns stays as it is, and
-    ``version`` does not change. Publishes no event: the activity is not new and nothing the owner edited moved,
-    and the thumbnail backfill re-renders a map whose key the reprocess cleared. The caller commits.
+    ``version`` does not change. Publishes ``activity.updated`` on commit, naming the derived columns and
+    ``analysis_version``, so a subscriber that depends on the analysis settles again. The caller commits.
 
     Args:
         activity_id: ID of the activity.
@@ -939,7 +942,54 @@ def apply_reprocessed_analysis(
         True when the owner's activity exists, still references that file, is below ``analysis_version`` and was
         updated, False otherwise.
     """
-    return activity_crud.update_derived_values(activity_id, parsed, analysis_version, expected_file_id, db)
+    return activity_service.apply_reprocessed_analysis(activity_id, parsed, analysis_version, expected_file_id, db)
+
+
+def count_without_heart_rate_source_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the activities that reference a retained file and have no heart-rate source, after a position.
+
+    Args:
+        after: Count the activities after this id; ``None`` from the first.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return activity_crud.count_without_heart_rate_source_after(after, db)
+
+
+def list_ids_without_heart_rate_source_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities that reference a retained file and have no heart-rate source, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: Maximum number of ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` ids.
+    """
+    return activity_crud.list_ids_without_heart_rate_source_after(after, limit, db)
+
+
+def fill_heart_rate_source(
+    activity_id: uuid.UUID, file_id: uuid.UUID, source: activity_constants.HeartRateSource, db: Session
+) -> int:
+    """Stage the heart-rate source a retained file names on the activity that references it and its legs without a file.
+
+    Only those with an average heart rate and no source take it. ``version`` does not change, ``updated_at`` moves and
+    no event is published. The caller commits.
+
+    Args:
+        activity_id: The activity whose file was read.
+        file_id: The file row that was read; nothing is written when the activity references another since.
+        source: The source the file names.
+        db: Database session.
+
+    Returns:
+        How many activities took the source.
+    """
+    return activity_crud.fill_heart_rate_source(activity_id, file_id, source, db)
 
 
 def count_below_analysis_version(analysis_version: int, db: Session) -> int:
@@ -1522,7 +1572,7 @@ def list_day_refs(
         limit: Maximum number of rows to return.
 
     Returns:
-        Each activity's id, type and local start date.
+        Each activity's id, type, local start date and heart-rate source.
     """
     return activity_crud.list_day_refs(user_id, db, after_id=after_id, limit=limit)
 
@@ -1552,6 +1602,41 @@ def list_calorie_inputs(
         What estimating each activity's calories reads of it.
     """
     return activity_crud.list_calorie_inputs(
+        user_id,
+        db,
+        after_id=after_id,
+        limit=limit,
+        activity_ids=activity_ids,
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+
+def list_training_load_inputs(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    after_id: uuid.UUID | None = None,
+    limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+    activity_ids: Collection[uuid.UUID] | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+) -> list[activity_contracts.TrainingLoadInputs]:
+    """Return one id-ordered page of a user's activities with what their training load reads, multisport ones excepted.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of rows to return.
+        activity_ids: Return only these activities.
+        start_date: Return only activities that started on or after this local date.
+        end_date: Return only activities that started on or before this local date.
+
+    Returns:
+        What each activity's training load reads of it.
+    """
+    return activity_crud.list_training_load_inputs(
         user_id,
         db,
         after_id=after_id,

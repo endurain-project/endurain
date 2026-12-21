@@ -52,19 +52,37 @@ describe('routes', () => {
     expect(router.resolve({ name: 'globalmap' }).path).toBe('/globalmap')
   })
 
-  it('serves the training zones at /training/zones, apart from the thresholds', async () => {
-    const zones = router.resolve({ name: 'training-zones' })
-    const thresholds = router.resolve({ name: 'training-thresholds' })
+  it('serves each training zone under the training shell, each with a view of its own', async () => {
+    const zones = ['dashboard', 'load', 'thresholds', 'zones'].map((zone) =>
+      router.resolve({ name: `training-${zone}` }),
+    )
 
-    expect(zones.path).toBe('/training/zones')
-    expect(zones.meta).toMatchObject({ requiresAuth: true, cardless: true })
-    expect(thresholds.path).toBe('/training/thresholds')
+    expect(zones.map((zone) => zone.path)).toEqual([
+      '/training/dashboard',
+      '/training/load',
+      '/training/thresholds',
+      '/training/zones',
+    ])
+    const shells = zones.map((zone) => zone.matched[0]!)
+    expect(new Set(shells).size).toBe(1)
+    expect(shells[0]!.path).toBe('/training')
+    expect(zones[0]!.meta).toMatchObject({ requiresAuth: true, cardless: true })
 
-    const zonesLoader = zones.matched[0]!.components!.default as () => Promise<{ default: unknown }>
-    const thresholdsLoader = thresholds.matched[0]!.components!.default as () => Promise<{
-      default: unknown
-    }>
-    expect((await zonesLoader()).default).not.toBe((await thresholdsLoader()).default)
+    const views = await Promise.all(
+      zones.map((zone) =>
+        (zone.matched[1]!.components!.default as () => Promise<{ default: unknown }>)(),
+      ),
+    )
+    expect(new Set(views.map((view) => view.default)).size).toBe(4)
+  })
+
+  it('lands /training on the dashboard', () => {
+    const landing = router.resolve('/training')
+
+    expect(landing.name).toBe('training')
+    expect(landing.matched[landing.matched.length - 1]!.redirect).toEqual({
+      name: 'training-dashboard',
+    })
   })
 })
 

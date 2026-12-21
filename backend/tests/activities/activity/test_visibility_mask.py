@@ -17,6 +17,7 @@ _WHOLE = {
     "timezone": "Europe/Lisbon",
     "average_hr": 150,
     "max_hr": 180,
+    "heart_rate_source": activity_constants.HeartRateSource.EXTERNAL,
     "average_power": 200,
     "max_power": 400,
     "normalized_power": 210,
@@ -34,7 +35,7 @@ _WHOLE = {
 #: Each hide flag and the fields of the activity it withholds from a reader.
 _COVERED = [
     ("hide_location", ("city", "town", "country", "timezone")),
-    ("hide_hr", ("average_hr", "max_hr")),
+    ("hide_hr", ("average_hr", "max_hr", "heart_rate_source")),
     ("hide_power", ("average_power", "max_power", "normalized_power")),
     ("hide_cadence", ("average_cad", "max_cad")),
     ("hide_speed", ("average_speed", "max_speed", "pace")),

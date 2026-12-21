@@ -92,6 +92,22 @@ export function formatRelativeTime(
 }
 
 /**
+ * Formats a calendar day relative to another as a localized phrase such as "today", "yesterday" or
+ * "3 days ago", counting whole days so the time of day never matters.
+ *
+ * @param iso - The `YYYY-MM-DD` day to describe.
+ * @param today - The `YYYY-MM-DD` day it is measured from.
+ * @param locale - BCP-47 locale tag controlling the output language.
+ * @returns The localized relative-day phrase.
+ */
+export function formatRelativeDay(iso: string, today: string, locale = 'en'): string {
+  const days = Math.round(
+    (parseIsoDate(iso).getTime() - parseIsoDate(today).getTime()) / MS_PER_DAY,
+  )
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
+}
+
+/**
  * Returns today's date as a `yyyy-mm-dd` string, the value shape a native
  * `<input type="date">` expects. Shared by every form that defaults a date
  * field to today.
@@ -188,8 +204,19 @@ export function weekEnd(iso: string, firstDayOfWeek: Schemas['WeekDay']): string
  * @returns The shifted date as `YYYY-MM-DD`.
  */
 export function shiftWeeks(iso: string, delta: number): string {
+  return shiftDays(iso, delta * 7)
+}
+
+/**
+ * Shifts a `YYYY-MM-DD` date by whole days.
+ *
+ * @param iso - The `YYYY-MM-DD` date to shift.
+ * @param delta - Number of days to add or subtract.
+ * @returns The shifted date as `YYYY-MM-DD`.
+ */
+export function shiftDays(iso: string, delta: number): string {
   const date = parseIsoDate(iso)
-  return toIsoDate(new Date(date.getTime() + delta * 7 * MS_PER_DAY))
+  return toIsoDate(new Date(date.getTime() + delta * MS_PER_DAY))
 }
 
 /** An inclusive `[startDate, endDate]` range as `YYYY-MM-DD` strings. */

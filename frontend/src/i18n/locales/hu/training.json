@@ -1,8 +1,20 @@
 {
-  "title": "Edzésküszöbök",
-  "subtitle": "Azok az értékek, amelyeket az Endurain a pulzuszónákhoz és később az edzésterheléshez használ.",
+  "title": "Edzés",
+  "subtitle": "Lásd az összes edzésadatodat egy helyen",
   "buttonAdd": "Érték hozzáadása",
   "allSports": "Minden sport",
+  "nav": {
+    "label": "Edzés szakaszai",
+    "dashboard": "Irányítópult",
+    "load": "Edzésterhelés",
+    "thresholds": "Küszöbök",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "A mai formád, az elmúlt három hónap terhelése és a használt küszöbértékek.",
+    "loadLink": "Edzésterhelés megtekintése",
+    "thresholdsLink": "Küszöbértékek kezelése"
+  },
   "metric": {
     "max_hr": {
       "name": "Max. pulzus",
@@ -58,6 +70,7 @@
     "enteredSince": "{date} óta",
     "measuredOn": "{date} napján",
     "detectedSince": "Észlelve: {date}",
+    "agedToday": "Ma használatban: {value}. Az Endurain az életkor előrehaladtával kissé csökkenti az észlelt pulzust.",
     "maxHrHint": "Add meg a születési dátumodat a profilodban, hogy becslést kapj.",
     "restingHrHint": "Ha az elmúlt 14 éjszakából 3-ban van nyugalmi pulzust tartalmazó alvásrekord, mért értéket kapsz.",
     "recorded": "Rögzített értékek",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Küszöbök",
+  "thresholdsSubtitle": "Az értékek, amelyekhez az Endurain az edzésterhelésedet és a zónáidat méri. Adj meg sajátot, hogy felülírd az észlelt vagy becsült értékeket.",
+  "load": {
+    "title": "Edzésterhelés",
+    "subtitle": "Hogyan építik a tevékenységeid idővel az erőnlétedet és a fáradtságodat.",
+    "rangeLabel": "Időtartam",
+    "range": {
+      "weeks6": "6 hét",
+      "months3": "3 hónap",
+      "year1": "1 év"
+    },
+    "fitness": "Kondíció",
+    "fatigue": "Fáradtság",
+    "form": "Forma",
+    "fitnessHint": "Az elmúlt 6 hét terhelése",
+    "fatigueHint": "Az elmúlt egy hét terhelése",
+    "formHint": "A kondíció mínusz a fáradtság a mai nap elejére",
+    "dailyLoad": "Terhelés",
+    "curveTitle": "Kondíció, fáradtság és forma",
+    "dailyTitle": "Napi terhelés",
+    "empty": {
+      "title": "Még nincs edzésterhelés",
+      "description": "Rögzíts tevékenységeket, és az edzésterhelésük itt jelenik meg. Add meg a küszöbértékeidet, hogy mérhető legyen."
+    },
+    "error": {
+      "title": "Nem sikerült betölteni az edzésterhelést",
+      "description": "Hiba történt az edzésterhelés betöltésekor. Próbáld újra."
+    },
+    "updating": "Frissítés a legutóbbi módosításaid alapján…",
+    "activityTitle": "Edzésterhelés",
+    "load": "Terhelés",
+    "intensityFactor": "Intenzitástényező",
+    "methodLabel": "Alapja",
+    "method": {
+      "power": "Teljesítmény",
+      "swim": "Úszótempó",
+      "pace": "Tempó",
+      "heart_rate": "Pulzus",
+      "rpe": "Észlelt erőfeszítés",
+      "usual": "A sportágban szokásos",
+      "assumed": "Hozzávetőleges érték"
+    },
+    "metricShort": {
+      "max_hr": "max. pulzus",
+      "resting_hr": "nyugalmi pulzus",
+      "threshold_hr": "küszöbpulzus",
+      "ftp": "FTP",
+      "threshold_pace": "küszöbtempó",
+      "css": "kritikus úszósebesség"
+    },
+    "thresholdSource": {
+      "entered": "megadva",
+      "detected": "az aktivitásaidból észlelve",
+      "measured": "alvásból mérve",
+      "estimated": "az életkor alapján becsülve"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Ettől: {metric} {value}, {source}",
+    "missing": "Ehhez a tevékenységhez nincs edzésterhelés. Adj meg értéket ezekhez: {thresholds}, hogy legyen.",
+    "estimate": "Ez a terhelés becslés.",
+    "estimated": "Ez a terhelés becslés. Adj meg értéket ezekhez: {thresholds}, hogy mérhető legyen.",
+    "missingLink": "Ugrás az edzésküszöbökre",
+    "settings": {
+      "title": "Először a pulzus",
+      "description": "Az Endurain minden tevékenységet az első olyan módszerrel mér, amelyhez megvannak az adatok és a küszöbértékek. Kapcsolj be egy sportot, hogy először pulzus alapján mérje, a korábbi tevékenységeknél is. A többi sportot csak pulzus alapján méri.",
+      "loadError": "Nem sikerült betölteni ezt a beállítást",
+      "saveError": "Nem sikerült menteni ezt a beállítást. Kérjük, próbáld újra."
     }
   }
 }

@@ -1,8 +1,20 @@
 {
-  "title": "Training thresholds",
-  "subtitle": "The values Endurain uses for heart-rate zones and, later, training load.",
+  "title": "Training",
+  "subtitle": "See all your training data in one place",
   "buttonAdd": "Add value",
   "allSports": "All sports",
+  "nav": {
+    "label": "Training sections",
+    "dashboard": "Dashboard",
+    "load": "Training load",
+    "thresholds": "Thresholds",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Your form today, your load over the last three months and the thresholds in use.",
+    "loadLink": "View training load",
+    "thresholdsLink": "Manage thresholds"
+  },
   "metric": {
     "max_hr": {
       "name": "Max heart rate",
@@ -58,6 +70,7 @@
     "enteredSince": "Since {date}",
     "measuredOn": "On {date}",
     "detectedSince": "Detected on {date}",
+    "agedToday": "In use today: {value}. Endurain lowers a detected heart rate a little as you age.",
     "maxHrHint": "Add your birthdate in your profile to get an estimate.",
     "restingHrHint": "Sleep records with a resting heart rate on 3 of the last 14 nights give a measured value.",
     "recorded": "Recorded values",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Thresholds",
+  "thresholdsSubtitle": "The values Endurain measures your training load and zones against. Add your own to replace what it detects or estimates.",
+  "load": {
+    "title": "Training load",
+    "subtitle": "How your activities build your fitness and fatigue over time.",
+    "rangeLabel": "Time range",
+    "range": {
+      "weeks6": "6 weeks",
+      "months3": "3 months",
+      "year1": "1 year"
+    },
+    "fitness": "Fitness",
+    "fatigue": "Fatigue",
+    "form": "Form",
+    "fitnessHint": "Your load over the last 6 weeks",
+    "fatigueHint": "Your load over the last week",
+    "formHint": "Fitness minus fatigue going into today",
+    "dailyLoad": "Load",
+    "curveTitle": "Fitness, fatigue and form",
+    "dailyTitle": "Daily load",
+    "empty": {
+      "title": "No training load yet",
+      "description": "Record activities and their training load appears here. Add your thresholds to have it measured."
+    },
+    "error": {
+      "title": "Couldn't load your training load",
+      "description": "Something went wrong while loading your training load. You can try again."
+    },
+    "updating": "Updating with your latest changes…",
+    "activityTitle": "Training load",
+    "load": "Load",
+    "intensityFactor": "Intensity factor",
+    "methodLabel": "Based on",
+    "method": {
+      "power": "Power",
+      "swim": "Swim pace",
+      "pace": "Pace",
+      "heart_rate": "Heart rate",
+      "rpe": "Perceived exertion",
+      "usual": "Usual for the sport",
+      "assumed": "Approximate value"
+    },
+    "metricShort": {
+      "max_hr": "max heart rate",
+      "resting_hr": "resting heart rate",
+      "threshold_hr": "threshold heart rate",
+      "ftp": "FTP",
+      "threshold_pace": "threshold pace",
+      "css": "critical swim speed"
+    },
+    "thresholdSource": {
+      "entered": "entered",
+      "detected": "detected from your activities",
+      "measured": "measured from sleep",
+      "estimated": "estimated from your age"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "From {metric} {value}, {source}",
+    "missing": "No training load for this activity. Add a value for {thresholds} to get one.",
+    "estimate": "This load is an estimate.",
+    "estimated": "This load is an estimate. Add a value for {thresholds} to have it measured.",
+    "missingLink": "Go to training thresholds",
+    "settings": {
+      "title": "Heart rate first",
+      "description": "Endurain measures each activity by the first method it has the data and thresholds for. Turn a sport on to measure it by heart rate first, past activities included. Other sports are only measured by heart rate.",
+      "loadError": "Couldn't load this setting",
+      "saveError": "Couldn't save this setting. Please try again."
     }
   }
 }

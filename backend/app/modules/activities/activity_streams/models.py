@@ -1,8 +1,9 @@
 """ORM models for activity stream data."""
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import REAL, CheckConstraint, Double, ForeignKey, Integer, Text, UniqueConstraint
+from sqlalchemy import REAL, CheckConstraint, DateTime, Double, ForeignKey, Integer, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import (
     Mapped,
@@ -33,6 +34,7 @@ class ActivitySamples(Base):
         temperature: Temperature per sample, in degrees Celsius.
         distance: Distance from the activity start per sample, in meters.
         track_overview: The positions simplified for the global map; ``None`` until computed.
+        stored_at: When the row was written; a replacement of the samples moves it forward.
     """
 
     __tablename__ = "activity_samples"
@@ -94,6 +96,12 @@ class ActivitySamples(Base):
         Text,
         nullable=True,
         comment="Simplified track as an encoded polyline, empty when there is no line to draw; NULL until computed",
+    )
+    stored_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+        comment="When the samples were written; a replacement of them moves it forward",
     )
 
 

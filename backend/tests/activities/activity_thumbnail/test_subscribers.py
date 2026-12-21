@@ -102,7 +102,7 @@ class TestCreated:
         user, activity = routed
         tile_server.status = 500
 
-        with pytest.raises(core_exceptions.ProcessingError):
+        with pytest.raises(core_exceptions.ServiceUnavailableError):
             thumbnail_subscribers.generate_activity_thumbnail_for_event(_created(activity.id, user.id))
         thumbnail_subscribers.on_activity_created_generate_thumbnail(_created(activity.id, user.id))
 
@@ -219,7 +219,7 @@ class TestSportChanged:
         storage.save(_AREA, f"{activity.id}.webp", b"stale")
         tile_server.status = 500
 
-        with pytest.raises(core_exceptions.ProcessingError):
+        with pytest.raises(core_exceptions.ServiceUnavailableError):
             thumbnail_subscribers.rerender_thumbnails_for_sport_change_event(_sport_changed(activity.id))
         thumbnail_subscribers.on_activity_sport_changed_rerender(_sport_changed(activity.id))
 

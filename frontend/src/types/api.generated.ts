@@ -4304,6 +4304,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/training/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Training Load Series
+         * @description Retrieve the authenticated user's daily training load, fitness, fatigue and form.
+         *
+         *     The window is a range of local dates; the last 90 days when no window is given.
+         */
+        get: operations["get_training_load_series"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/load/activities/{activity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Activity Training Load
+         * @description Retrieve the training load of one of the authenticated user's activities and how it was computed.
+         *
+         *     When no method measures the activity, the thresholds that would measure it are listed, whether its load is then
+         *     estimated or there is none.
+         */
+        get: operations["get_activity_training_load"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/load/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Training Load Settings
+         * @description Retrieve how the authenticated user's training load is measured.
+         *
+         *     The settings name the sports measured by heart rate first, among the sports that have another method.
+         */
+        get: operations["get_training_load_settings"];
+        /**
+         * Update Training Load Settings
+         * @description Replace how the authenticated user's training load is measured.
+         *
+         *     Only a sport that has another method than heart rate is accepted. Loads are computed when read, so the change
+         *     applies to every activity at once.
+         */
+        put: operations["update_training_load_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/training/thresholds": {
         parameters: {
             query?: never;
@@ -6156,6 +6230,8 @@ export interface components {
              * @description The gear the activity was done with, at most one of each gear type, in id order
              */
             gear_ids?: string[];
+            /** @description The heart-rate sensors the activity's file says were in use: external (a paired sensor), wrist (the device's own optical sensor alone) or mixed (each for part of the file); null without heart rate or when the file does not say */
+            heart_rate_source?: components["schemas"]["HeartRateSource"] | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
             /** Hide Calories */
@@ -6666,6 +6742,8 @@ export interface components {
              * @description The gear the activity was done with, at most one of each gear type, in id order
              */
             gear_ids?: string[];
+            /** @description The heart-rate sensors the activity's file says were in use: external (a paired sensor), wrist (the device's own optical sensor alone) or mixed (each for part of the file); null without heart rate or when the file does not say */
+            heart_rate_source?: components["schemas"]["HeartRateSource"] | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
             /** Hide Calories */
@@ -6791,6 +6869,55 @@ export interface components {
              * @description Rate of perceived exertion score from 10 to 100
              */
             workout_rpe?: number | null;
+        };
+        /**
+         * ActivityTrainingLoadRead
+         * @description The training load of one activity and how it was computed.
+         *
+         *     Attributes:
+         *         activity_id: The activity.
+         *         load: Training load, or ``None`` when no method applies and the activity has no active time.
+         *         intensity_factor: Intensity factor of the method, or ``None`` for heart rate, an estimated load or no load.
+         *         method: The method that gave the load.
+         *         threshold_metric: The threshold the load was measured against, or ``None`` for an estimated load.
+         *         threshold_value: The value of that threshold; a detected threshold heart rate is aged to the
+         *             activity's day, unrounded.
+         *         threshold_source: Where that threshold came from.
+         *         missing_thresholds: Thresholds that would give the activity a measured load, in method order.
+         */
+        ActivityTrainingLoadRead: {
+            /**
+             * Activity Id
+             * Format: uuid
+             * @description Unique identifier of the activity
+             */
+            activity_id: string;
+            /**
+             * Intensity Factor
+             * @description Intensity as a fraction of the threshold, 1.0 = at threshold; null for heart rate, an estimated load or no load
+             */
+            intensity_factor?: number | null;
+            /**
+             * Load
+             * @description Training load of the activity, 100 = one hour at threshold; null when it has none
+             */
+            load?: number | null;
+            /** @description Method that gave the load; `rpe` (the hourly heart rate load of the athlete's perceived exertion), `usual` (the athlete's median hourly load in the sport) and `assumed` (a fixed hourly load) estimate it when no method can measure it; null when it has none */
+            method?: components["schemas"]["TrainingLoadMethod"] | null;
+            /**
+             * Missing Thresholds
+             * @description Thresholds that would give the activity a measured load, in method order
+             */
+            missing_thresholds: components["schemas"]["ThresholdMetric"][];
+            /** @description Threshold the load was measured against; null when it is estimated or has none */
+            threshold_metric?: components["schemas"]["ThresholdMetric"] | null;
+            /** @description Where that threshold came from */
+            threshold_source?: components["schemas"]["ThresholdSource"] | null;
+            /**
+             * Threshold Value
+             * @description Value of that threshold in the metric's unit: bpm, watts, s/km or s/100 m; a detected threshold_hr is lowered for the time between the day it took effect and the activity's day, so it can have a fraction
+             */
+            threshold_value?: number | null;
         };
         /**
          * ActivityType
@@ -7152,7 +7279,7 @@ export interface components {
          * @description A threshold value in force, and where it came from.
          *
          *     Attributes:
-         *         value: The value, in the metric's unit.
+         *         value: The value, in the metric's unit; a detected max or threshold heart rate is aged to the date asked for.
          *         source: Whether it was entered, detected, measured or estimated.
          *         as_of: When it was entered or detected to take effect, the latest night it was measured from, or the date
          *             it was estimated for.
@@ -7168,7 +7295,7 @@ export interface components {
             source: components["schemas"]["ThresholdSource"];
             /**
              * Value
-             * @description Value in the metric's unit: bpm for max_hr, resting_hr and threshold_hr, watts for ftp, seconds per kilometer for threshold_pace, seconds per 100 meters for css; a measured value can have a fraction
+             * @description Value in the metric's unit: bpm for max_hr, resting_hr and threshold_hr, watts for ftp, seconds per kilometer for threshold_pace, seconds per 100 meters for css; a detected max_hr or threshold_hr is lowered for the time since the day it took effect, so it can have a fraction, as a measured value can
              */
             value: number;
         };
@@ -10222,6 +10349,7 @@ export interface components {
          * @description Latest weight metrics for dashboard display.
          *
          *     Attributes:
+         *         date: The day the weight was measured, the user's today or earlier.
          *         weight_kg: Weight in kilograms.
          *         bmi: Body Mass Index.
          */
@@ -10231,6 +10359,12 @@ export interface components {
              * @description Body Mass Index
              */
             bmi?: number | null;
+            /**
+             * Date
+             * Format: date
+             * @description The day the weight was measured; the latest weight on or before the user's today
+             */
+            date: string;
             /**
              * Weight Kg
              * @description Weight in kilograms
@@ -10245,6 +10379,7 @@ export interface components {
          *     and referencing weight records in the system.
          *
          *     Attributes:
+         *         date (datetime_date): The date of the measurement; every stored record has one.
          *         source (Source | None): The source or device from which the weight data was obtained.
          *         id (uuid.UUID): Unique identifier for the weight record to update.
          *         user_id (uuid.UUID): Foreign key reference to the user.
@@ -10272,9 +10407,10 @@ export interface components {
             bone_mass_kg?: number | null;
             /**
              * Date
+             * Format: date
              * @description Health weight date (date)
              */
-            date?: string | null;
+            date: string;
             /**
              * Id
              * Format: uuid
@@ -10389,6 +10525,19 @@ export interface components {
              */
             weight_kg?: number | null;
         };
+        /**
+         * HeartRateSource
+         * @description The heart-rate sensors an activity file says were in use; ``stored`` is the integer the database keeps.
+         *
+         *     It tells which sensors were connected, not which one each heartbeat was read from.
+         *
+         *     Attributes:
+         *         EXTERNAL: A sensor paired with the recording device.
+         *         WRIST: The recording device's own optical sensor alone.
+         *         MIXED: An external sensor for part of the file and the device's own sensor alone for another part.
+         * @enum {string}
+         */
+        HeartRateSource: "external" | "wrist" | "mixed";
         /**
          * HeatmapBounds
          * @description A box in degrees.
@@ -11906,6 +12055,8 @@ export interface components {
              * @description The gear the activity was done with, at most one of each gear type, in id order
              */
             gear_ids?: string[];
+            /** @description The heart-rate sensors the activity's file says were in use: external (a paired sensor), wrist (the device's own optical sensor alone) or mixed (each for part of the file); null without heart rate or when the file does not say */
+            heart_rate_source?: components["schemas"]["HeartRateSource"] | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
             /** Hide Calories */
@@ -14273,6 +14424,129 @@ export interface components {
             total_timer_time: number;
             /** Track */
             track: string | null;
+        };
+        /**
+         * TrainingLoadDayRead
+         * @description The training load numbers of one local day.
+         *
+         *     Attributes:
+         *         date: The local date.
+         *         load: Training load of the day's activities.
+         *         fitness: Fitness at the end of the day.
+         *         fatigue: Fatigue at the end of the day.
+         *         form: Form of the day.
+         */
+        TrainingLoadDayRead: {
+            /**
+             * Date
+             * Format: date
+             * @description Local date
+             */
+            date: string;
+            /**
+             * Fatigue
+             * @description Fatigue (acute training load): 7-day exponentially weighted average of the daily load
+             */
+            fatigue: number;
+            /**
+             * Fitness
+             * @description Fitness (chronic training load): 42-day exponentially weighted average of the daily load
+             */
+            fitness: number;
+            /**
+             * Form
+             * @description Form (training stress balance): the previous day's fitness minus its fatigue
+             */
+            form: number;
+            /**
+             * Load
+             * @description Training load of the day's activities, 100 = one hour at threshold
+             */
+            load: number;
+        };
+        /**
+         * TrainingLoadMethod
+         * @description The method that gave an activity's load, in the standard order.
+         *
+         *     The last three estimate it instead of measuring it.
+         *
+         *     Attributes:
+         *         POWER: Normalized power against functional threshold power.
+         *         SWIM: Swim speed against critical swim speed.
+         *         PACE: Speed against threshold pace.
+         *         HEART_RATE: Heart rate stress score against threshold heart rate.
+         *         RPE: The hourly heart rate load the athlete's perceived exertion goes with, times the active time.
+         *         USUAL: The athlete's usual hourly load in the sport, times the active time.
+         *         ASSUMED: A fixed hourly load, times the active time.
+         * @enum {string}
+         */
+        TrainingLoadMethod: "power" | "swim" | "pace" | "heart_rate" | "rpe" | "usual" | "assumed";
+        /**
+         * TrainingLoadSeriesRead
+         * @description The daily training load numbers of a window.
+         *
+         *     Attributes:
+         *         start_date: First day of the window.
+         *         end_date: Last day of the window.
+         *         days: One entry per day, oldest first.
+         *         updating: Whether the days are recomputed after a change, so they are the ones from before it.
+         */
+        TrainingLoadSeriesRead: {
+            /**
+             * Days
+             * @description One entry per day of the window, oldest first
+             */
+            days: components["schemas"]["TrainingLoadDayRead"][];
+            /**
+             * End Date
+             * Format: date
+             * @description Last day of the window (local date)
+             */
+            end_date: string;
+            /**
+             * Start Date
+             * Format: date
+             * @description First day of the window (local date)
+             */
+            start_date: string;
+            /**
+             * Updating
+             * @description True while the days are recomputed after a change of an activity, a threshold, a night's resting heart rate, the body profile or the settings; they are the days from before it until then
+             */
+            updating: boolean;
+        };
+        /**
+         * TrainingLoadSettingsRead
+         * @description Schema for reading a user's training load settings.
+         *
+         *     Attributes:
+         *         version: Optimistic-concurrency counter, also sent as the ETag.
+         */
+        TrainingLoadSettingsRead: {
+            /**
+             * Heart Rate First Sports
+             * @description Sports whose training load is measured by heart rate first, among the sports that have another method; the other methods are used when heart rate gives no load. A sport left out keeps the standard order: power, swim, pace, then heart rate
+             */
+            heart_rate_first_sports: components["schemas"]["TrainingSport"][];
+            /**
+             * Version
+             * @description Optimistic-concurrency counter, also sent as the ETag
+             */
+            readonly version: number;
+        };
+        /**
+         * TrainingLoadSettingsUpdate
+         * @description Schema for replacing a user's training load settings.
+         *
+         *     Attributes:
+         *         heart_rate_first_sports: The sports with another method whose load is measured by heart rate first.
+         */
+        TrainingLoadSettingsUpdate: {
+            /**
+             * Heart Rate First Sports
+             * @description Sports whose training load is measured by heart rate first, among the sports that have another method; the other methods are used when heart rate gives no load. A sport left out keeps the standard order: power, swim, pace, then heart rate
+             */
+            heart_rate_first_sports: components["schemas"]["TrainingSport"][];
         };
         /**
          * TrainingSport
@@ -39000,6 +39274,404 @@ export interface operations {
             };
             /** @description Validation Error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_training_load_series: {
+        parameters: {
+            query?: {
+                /** @description First day to include (inclusive, `YYYY-MM-DD`). */
+                start_date?: string | null;
+                /** @description Last day to include (inclusive, `YYYY-MM-DD`). Defaults to no upper bound. */
+                end_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingLoadSeriesRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_activity_training_load: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityTrainingLoadRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_training_load_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingLoadSettingsRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    update_training_load_settings: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingLoadSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingLoadSettingsRead"];
+                };
+            };
+            /** @description The request is refused, for example `If-Match: *`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` header is missing. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

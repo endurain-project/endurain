@@ -9,6 +9,18 @@ export type ThresholdUpdateDto = Schemas['TrainingThresholdUpdate']
 /** Raw effective-values payload. */
 export type EffectiveThresholdsDto = Schemas['TrainingThresholdsEffectiveRead']
 
+/** Raw daily training load series payload. */
+export type TrainingLoadSeriesDto = Schemas['TrainingLoadSeriesRead']
+/** Raw per-activity training load payload. */
+export type ActivityTrainingLoadDto = Schemas['ActivityTrainingLoadRead']
+/** Raw training load settings payload. */
+export type TrainingLoadSettingsDto = Schemas['TrainingLoadSettingsRead']
+/** PUT body of the training load settings. */
+export type TrainingLoadSettingsUpdateDto = Schemas['TrainingLoadSettingsUpdate']
+
+/** The method that gave an activity's load. */
+export type TrainingLoadMethod = Schemas['TrainingLoadMethod']
+
 /** A threshold metric. */
 export type ThresholdMetric = Schemas['ThresholdMetric']
 /** A sport a threshold can be specific to. */
@@ -56,7 +68,7 @@ export interface ThresholdEdit {
 /**
  * One effective value.
  *
- * @property value - In the metric's stored unit; a measured value can have a fraction.
+ * @property value - In the metric's stored unit; a measured value or a detected heart rate can have a fraction.
  * @property source - Where the value came from.
  * @property asOf - ISO local date the value is as of.
  */
@@ -68,6 +80,80 @@ export interface EffectiveThreshold {
 
 /** Every effective value for a date and sport; a metric is `null` when none is known. */
 export type EffectiveThresholds = Record<ThresholdMetric, EffectiveThreshold | null>
+
+/**
+ * The training load numbers of one local day.
+ *
+ * @property date - ISO local date (`YYYY-MM-DD`).
+ * @property load - The day's activity load; 100 is one hour at threshold.
+ * @property fitness - Chronic load at the end of the day.
+ * @property fatigue - Acute load at the end of the day.
+ * @property form - Fitness minus fatigue going into the day.
+ */
+export interface TrainingLoadDay {
+  date: string
+  load: number
+  fitness: number
+  fatigue: number
+  form: number
+}
+
+/**
+ * The daily training load of a window, oldest day first.
+ *
+ * @property startDate - ISO local date of the first day.
+ * @property endDate - ISO local date of the last day.
+ * @property days - One entry per day.
+ * @property updating - Whether the days are being recomputed after a change, so they are the ones from before it.
+ */
+export interface TrainingLoadSeries {
+  startDate: string
+  endDate: string
+  days: TrainingLoadDay[]
+  updating: boolean
+}
+
+/**
+ * A date window that ends on the user's today, which the backend resolves in the user's own timezone.
+ *
+ * @property startDate - ISO local date of the first day.
+ */
+export interface TrainingLoadRange {
+  startDate: string
+}
+
+/**
+ * The threshold an activity's load was measured against.
+ *
+ * @property metric - Which threshold.
+ * @property value - In the metric's stored unit: bpm, W, s/km or s/100 m.
+ * @property source - Where the value came from.
+ */
+export interface ActivityLoadThreshold {
+  metric: ThresholdMetric
+  value: number
+  source: ThresholdSource
+}
+
+/**
+ * The training load of one activity and how it was computed.
+ *
+ * @property activityId - The activity.
+ * @property load - The load, measured or estimated; `null` only when no method measures it and the activity has no
+ *   active time to estimate it over, or for a multisport sum none of whose legs has a load.
+ * @property intensityFactor - Intensity as a fraction of the threshold, `null` for heart rate, an estimate, a multisport sum or no load.
+ * @property method - The method that measured or estimated the load; `null` with no load, and for a multisport sum.
+ * @property threshold - The threshold used, `null` when there is none.
+ * @property missingThresholds - Thresholds that would give the activity a measured load, in place of an estimate or none.
+ */
+export interface ActivityTrainingLoad {
+  activityId: string
+  load: number | null
+  intensityFactor: number | null
+  method: TrainingLoadMethod | null
+  threshold: ActivityLoadThreshold | null
+  missingThresholds: ThresholdMetric[]
+}
 
 /** Raw zone set payload (snake_case wire shape). */
 export type ZoneSetDto = Schemas['TrainingZoneSetRead']
@@ -164,3 +250,14 @@ export interface EffectiveZones {
 
 /** The zones in force per kind; a kind is `null` when no set and no default applies. */
 export type EffectiveZonesByKind = Record<ZoneKind, EffectiveZones | null>
+
+/**
+ * How the training load is measured, mapped from {@link TrainingLoadSettingsDto}.
+ *
+ * @property heartRateFirstSports - The sports measured by heart rate before any other method.
+ * @property version - The row version, sent back in `If-Match`.
+ */
+export interface TrainingLoadSettings {
+  heartRateFirstSports: TrainingSport[]
+  version: number
+}

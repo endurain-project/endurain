@@ -9,7 +9,6 @@
   "chartError": "Grafikon za ovaj period nije mogao da se učita.",
   "nav": {
     "label": "Zdravstveni odeljci",
-    "soon": "Uskoro",
     "dashboard": "Kontrolna tabla",
     "sleep": "San",
     "rhr": "Puls u mirovanju",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Kontrolna tabla",
     "subtitle": "Vaše dnevno blagostanje na prvi pogled",
+    "groups": {
+      "recovery": "Oporavak",
+      "body": "Telo",
+      "daily": "Dnevne navike"
+    },
     "sleep": "San",
     "restingHeartRate": "Puls u mirovanju",
     "avgSkinTemperatureDeviation": "Odst. temp. kože",
@@ -52,6 +56,7 @@
     "hrvLow": "Nisko",
     "hrvPoor": "Loše",
     "labelNoData": "Nema podataka",
+    "measured": "Izmereno {when}",
     "errorTitle": "Nije moguće učitati vaše zdravstvene podatke",
     "errorDescription": "Nešto je pošlo naopako prilikom učitavanja dnevne zdravstvene statistike. Pokušajte ponovo.",
     "retry": "Pokušaj ponovo"

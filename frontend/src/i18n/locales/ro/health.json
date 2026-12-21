@@ -9,7 +9,6 @@
   "chartError": "Nu am putut încărca graficul pentru acest interval de timp.",
   "nav": {
     "label": "Secțiuni de sănătate",
-    "soon": "În curând",
     "dashboard": "Tablou de bord",
     "sleep": "Somn",
     "rhr": "Puls în repaus",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Tablou de bord",
     "subtitle": "Starea ta zilnică de bine dintr-o privire",
+    "groups": {
+      "recovery": "Recuperare",
+      "body": "Corp",
+      "daily": "Obiceiuri zilnice"
+    },
     "sleep": "Somn",
     "restingHeartRate": "Puls în repaus",
     "avgSkinTemperatureDeviation": "Dev. temp. piele",
@@ -52,6 +56,7 @@
     "hrvLow": "Scăzut",
     "hrvPoor": "Slab",
     "labelNoData": "Fără date",
+    "measured": "Măsurat {when}",
     "errorTitle": "Nu am putut încărca datele tale de sănătate",
     "errorDescription": "Ceva nu a mers bine la încărcarea statisticilor tale zilnice de sănătate. Te rugăm să încerci din nou.",
     "retry": "Încearcă din nou"

@@ -9,7 +9,6 @@
   "chartError": "Graf pro toto časové období se nepodařilo načíst.",
   "nav": {
     "label": "Sekce zdraví",
-    "soon": "Brzy",
     "dashboard": "Přehled",
     "sleep": "Spánek",
     "rhr": "Klidová tepová frekvence",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Přehled",
     "subtitle": "Vaše každodenní pohoda na první pohled",
+    "groups": {
+      "recovery": "Regenerace",
+      "body": "Tělo",
+      "daily": "Denní návyky"
+    },
     "sleep": "Spánek",
     "restingHeartRate": "Klidová TF",
     "avgSkinTemperatureDeviation": "Odchylka tepl. kůže",
@@ -52,6 +56,7 @@
     "hrvLow": "Nízká",
     "hrvPoor": "Špatná",
     "labelNoData": "Žádná data",
+    "measured": "Změřeno {when}",
     "errorTitle": "Nepodařilo se načíst vaše zdravotní data",
     "errorDescription": "Při načítání vašich denních zdravotních statistik se něco pokazilo. Zkuste to prosím znovu.",
     "retry": "Zkusit znovu"

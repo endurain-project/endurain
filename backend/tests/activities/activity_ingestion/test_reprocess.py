@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 import core.database as core_database
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.constants as file_storage_constants
@@ -66,6 +67,7 @@ _DERIVED = (
     "calories",
     "tracker_manufacturer",
     "tracker_model",
+    "heart_rate_source",
     "total_cycles",
     "start_latitude",
     "start_longitude",
@@ -122,7 +124,7 @@ def other(db: Session):
 
 @pytest.fixture
 def published(monkeypatch) -> MagicMock:
-    """A spy on the event facade, so a test can say nothing was published."""
+    """A spy on the event facade, so a test can say what was published."""
     spy = MagicMock()
     monkeypatch.setattr(platform_publisher, "publish_on_commit", spy)
     return spy
@@ -151,7 +153,10 @@ def _values(db: Session, activity_id: uuid.UUID, columns: tuple[str, ...]) -> di
 
 
 def _children(db: Session, activity_id: uuid.UUID) -> dict[str, list[str]]:
-    """Every child row of an activity as canonical text, so two activities compare by content."""
+    """Every child row of an activity as canonical text, so two activities compare by content.
+
+    The time the samples were stored is left out: it differs between two writes of the same content.
+    """
     db.expire_all()
     snapshot: dict[str, list[str]] = {}
     for name, model in (
@@ -160,7 +165,9 @@ def _children(db: Session, activity_id: uuid.UUID) -> dict[str, list[str]]:
         ("sets", set_models.ActivitySets),
         ("steps", step_models.ActivityWorkoutSteps),
     ):
-        columns = [column.key for column in model.__table__.columns if column.key not in ("id", "activity_id")]
+        columns = [
+            column.key for column in model.__table__.columns if column.key not in ("id", "activity_id", "stored_at")
+        ]
         rows = db.execute(select(model).where(model.activity_id == activity_id)).scalars().all()
         snapshot[name] = sorted(
             json.dumps({column: getattr(row, column) for column in columns}, sort_keys=True, default=str)
@@ -220,6 +227,7 @@ class TestReprocessingOneActivity:
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         assert _values(db, activity_id, _DERIVED) == _values(db, expected, _DERIVED)
+        assert _row(db, activity_id).heart_rate_source == activity_constants.HeartRateSource.WRIST.stored
 
     def test_replaces_streams_laps_sets_and_steps_exactly_once(self, db, owner, other, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, STRENGTH, tmp_path, storage)
@@ -347,14 +355,21 @@ class TestReprocessingOneActivity:
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         assert (_values(db, activity_id, _DERIVED), _children(db, activity_id)) == once
 
-    def test_publishes_no_event(self, db, owner, storage, isolation, tmp_path, published):
+    def test_publishes_activity_updated_naming_the_derived_columns_and_the_analysis_version(
+        self, db, owner, storage, isolation, tmp_path, published
+    ):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         published.reset_mock()
         degrade(db, activity_id)
 
         migration_service.reprocess_activity(activity_id, storage, isolation)
 
-        published.assert_not_called()
+        [call] = published.call_args_list
+        assert call.args[0] == activity_events.ACTIVITY_UPDATED
+        assert call.kwargs["source"] == "migration:reprocess"
+        assert call.args[1]["activity_id"] == str(activity_id)
+        assert call.args[1]["user_id"] == str(owner.id)
+        assert call.args[1]["changed_fields"] == sorted({*_DERIVED, "calories_method", "analysis_version"})
 
     def test_an_activity_stored_without_a_zone_takes_the_owners_timezone(self, db, storage, isolation, tmp_path):
         tokyo = make_user(db, timezone="Asia/Tokyo")

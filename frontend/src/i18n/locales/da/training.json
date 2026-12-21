@@ -1,8 +1,20 @@
 {
-  "title": "Træningstærskler",
-  "subtitle": "De værdier, Endurain bruger til pulszoner og senere til træningsbelastning.",
+  "title": "Træning",
+  "subtitle": "Se alle dine træningsdata ét sted",
   "buttonAdd": "Tilføj værdi",
   "allSports": "Alle sportsgrene",
+  "nav": {
+    "label": "Træningssektioner",
+    "dashboard": "Oversigt",
+    "load": "Træningsbelastning",
+    "thresholds": "Tærskler",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Din form i dag, din belastning over de sidste tre måneder og de tærskler, der bruges.",
+    "loadLink": "Se træningsbelastning",
+    "thresholdsLink": "Administrer tærskler"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimal puls",
@@ -58,6 +70,7 @@
     "enteredSince": "Siden {date}",
     "measuredOn": "Den {date}",
     "detectedSince": "Registreret den {date}",
+    "agedToday": "I brug i dag: {value}. Endurain sænker en registreret puls en smule med alderen.",
     "maxHrHint": "Tilføj din fødselsdato i din profil for at få et estimat.",
     "restingHrHint": "Søvnregistreringer med hvilepuls på 3 af de seneste 14 nætter giver en målt værdi.",
     "recorded": "Registrerede værdier",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Tærskler",
+  "thresholdsSubtitle": "De værdier, Endurain måler din træningsbelastning og dine zoner op imod. Tilføj dine egne for at erstatte dem, den registrerer eller anslår.",
+  "load": {
+    "title": "Træningsbelastning",
+    "subtitle": "Hvordan dine aktiviteter opbygger din kondition og træthed over tid.",
+    "rangeLabel": "Tidsperiode",
+    "range": {
+      "weeks6": "6 uger",
+      "months3": "3 måneder",
+      "year1": "1 år"
+    },
+    "fitness": "Fitness",
+    "fatigue": "Træthed",
+    "form": "Form",
+    "fitnessHint": "Din belastning de seneste 6 uger",
+    "fatigueHint": "Din belastning den seneste uge",
+    "formHint": "Fitness minus træthed frem til i dag",
+    "dailyLoad": "Belastning",
+    "curveTitle": "Fitness, træthed og form",
+    "dailyTitle": "Daglig belastning",
+    "empty": {
+      "title": "Ingen træningsbelastning endnu",
+      "description": "Registrér aktiviteter, så vises deres træningsbelastning her. Tilføj dine tærskler for at få den målt."
+    },
+    "error": {
+      "title": "Træningsbelastningen kunne ikke indlæses",
+      "description": "Der opstod en fejl under indlæsningen af din træningsbelastning. Du kan prøve igen."
+    },
+    "updating": "Opdaterer med dine seneste ændringer…",
+    "activityTitle": "Træningsbelastning",
+    "load": "Belastning",
+    "intensityFactor": "Intensitetsfaktor",
+    "methodLabel": "Baseret på",
+    "method": {
+      "power": "Effekt",
+      "swim": "Svømmetempo",
+      "pace": "Tempo",
+      "heart_rate": "Puls",
+      "rpe": "Oplevet anstrengelse",
+      "usual": "Sædvanlig for sporten",
+      "assumed": "Omtrentlig værdi"
+    },
+    "metricShort": {
+      "max_hr": "maksimal puls",
+      "resting_hr": "hvilepuls",
+      "threshold_hr": "tærskelpuls",
+      "ftp": "FTP",
+      "threshold_pace": "tærskeltempo",
+      "css": "kritisk svømmehastighed"
+    },
+    "thresholdSource": {
+      "entered": "indtastet",
+      "detected": "registreret ud fra dine aktiviteter",
+      "measured": "målt ud fra søvn",
+      "estimated": "anslået ud fra din alder"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Fra {metric} {value}, {source}",
+    "missing": "Ingen træningsbelastning for denne aktivitet. Tilføj en værdi for {thresholds} for at få en.",
+    "estimate": "Denne belastning er et skøn.",
+    "estimated": "Denne belastning er et skøn. Tilføj en værdi for {thresholds} for at få den målt.",
+    "missingLink": "Gå til træningstærskler",
+    "settings": {
+      "title": "Puls først",
+      "description": "Endurain måler hver aktivitet med den første metode, der er data og tærskler til. Slå en sport til for at måle den på puls først, også for tidligere aktiviteter. Andre sportsgrene måles kun på puls.",
+      "loadError": "Indstillingen kunne ikke indlæses",
+      "saveError": "Indstillingen kunne ikke gemmes. Prøv igen."
     }
   }
 }

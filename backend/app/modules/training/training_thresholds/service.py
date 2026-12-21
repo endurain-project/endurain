@@ -8,10 +8,13 @@ A detected value is derived from the athlete's activities, so a client can neith
 the athlete enters overrides the detected ones it covers: recording one, or moving it to another date, deletes the
 detected values on or after its date in its scope. Recording, changing or deleting one publishes
 ``training_thresholds.entered_changed`` for the detection to run again, which measures the activities after each
-entered value against it. Every write takes the user's thresholds lock, which the detection takes too.
+entered value against it. A detection that changes the detected values publishes
+``training_thresholds.detected_changed``, for the loads measured against them to follow. Every write takes the user's
+thresholds lock, which the detection takes too.
 """
 
 import uuid
+from collections.abc import Sequence
 from datetime import date, timedelta
 
 from pydantic import ValidationError
@@ -25,7 +28,6 @@ import modules.health.health_sleep.integration_service as health_sleep_integrati
 import modules.training.training_thresholds.constants as training_thresholds_constants
 import modules.training.training_thresholds.contracts as training_thresholds_contracts
 import modules.training.training_thresholds.crud as training_thresholds_crud
-import modules.training.training_thresholds.estimates as training_thresholds_estimates
 import modules.training.training_thresholds.event_publishers as training_thresholds_event_publishers
 import modules.training.training_thresholds.schema as training_thresholds_schema
 import modules.users.users.integration_service as users_integration
@@ -221,6 +223,60 @@ def delete_threshold(user_id: uuid.UUID, threshold_id: uuid.UUID, db: Session, *
     logger.info("Training threshold deleted", extra=core_logger.context(user_id=user_id, threshold_id=threshold_id))
 
 
+def replace_detected_thresholds(
+    user_id: uuid.UUID, detected: Sequence[training_thresholds_contracts.DetectedThreshold], db: Session
+) -> int:
+    """Stage the athlete's detected threshold values so they are exactly the given ones, and say so when they changed.
+
+    ``training_thresholds.detected_changed`` is staged when a value was inserted, updated or deleted. The caller
+    commits.
+
+    Args:
+        user_id: The athlete.
+        detected: The detected values the athlete should have.
+        db: Database session.
+
+    Returns:
+        How many values were inserted, updated or deleted.
+
+    Raises:
+        ConflictError: If a detected value is on a date for which the athlete entered a value for the same
+            threshold and sport.
+    """
+    changed = training_thresholds_crud.replace_detected(user_id, detected, db)
+    if changed:
+        training_thresholds_event_publishers.publish_detected_changed(user_id, db)
+    return changed
+
+
+def load_timeline(
+    user_id: uuid.UUID, first_day: date | None, last_day: date, db: Session
+) -> training_thresholds_contracts.ThresholdTimeline:
+    """Load what resolves the athlete's thresholds on every date from ``first_day`` to ``last_day``.
+
+    Args:
+        user_id: The athlete.
+        first_day: The first date to resolve, or ``None`` for every date up to ``last_day``.
+        last_day: The last date to resolve.
+        db: Database session.
+
+    Returns:
+        The athlete's recorded values and birthdate, and the nights whose resting heart rate any of those dates
+        measure from.
+    """
+    start = (
+        None
+        if first_day is None
+        else first_day - timedelta(days=training_thresholds_constants.MEASURED_RESTING_HR_WINDOW_DAYS - 1)
+    )
+    user = users_integration.get_user(user_id, db)
+    return training_thresholds_contracts.ThresholdTimeline(
+        recorded=tuple(training_thresholds_crud.list_thresholds(user_id, db)),
+        birthdate=user.birthdate if user is not None else None,
+        resting_nights=tuple(health_sleep_integration.list_resting_heart_rates(user_id, start, last_day, db)),
+    )
+
+
 def effective_threshold(
     user_id: uuid.UUID,
     metric: training_thresholds_constants.ThresholdMetric,
@@ -244,65 +300,7 @@ def effective_threshold(
     Returns:
         The value and its source, or ``None`` when none is known.
     """
-    recorded = training_thresholds_crud.resolve_recorded(user_id, metric, sport, on_date, db)
-    if recorded is not None:
-        return training_thresholds_contracts.ResolvedThreshold(
-            value=float(recorded.value),
-            source=training_thresholds_constants.ThresholdSource(recorded.source),
-            as_of=recorded.effective_from,
-        )
-    if metric is training_thresholds_constants.ThresholdMetric.RESTING_HR:
-        return _measured_resting_hr(user_id, on_date, db)
-    if metric is training_thresholds_constants.ThresholdMetric.MAX_HR:
-        return _estimated_max_hr(user_id, on_date, db)
-    return None
-
-
-def _measured_resting_hr(
-    user_id: uuid.UUID, on_date: date, db: Session
-) -> training_thresholds_contracts.ResolvedThreshold | None:
-    """Return the median resting heart rate of the nights up to a date, when there are enough of them.
-
-    Args:
-        user_id: The athlete.
-        on_date: The last night counted.
-        db: Database session.
-
-    Returns:
-        The measured value, or ``None`` when fewer nights than the minimum have one.
-    """
-    window_start = on_date - timedelta(days=training_thresholds_constants.MEASURED_RESTING_HR_WINDOW_DAYS - 1)
-    stats = health_sleep_integration.get_resting_heart_rate_stats(user_id, window_start, on_date, db)
-    if stats is None or stats.nights < training_thresholds_constants.MEASURED_RESTING_HR_MIN_NIGHTS:
-        return None
-    return training_thresholds_contracts.ResolvedThreshold(
-        value=stats.median,
-        source=training_thresholds_constants.ThresholdSource.MEASURED,
-        as_of=stats.latest_date,
-    )
-
-
-def _estimated_max_hr(
-    user_id: uuid.UUID, on_date: date, db: Session
-) -> training_thresholds_contracts.ResolvedThreshold | None:
-    """Return ``220 - age`` on a date, when the athlete's birthdate is known.
-
-    Args:
-        user_id: The athlete.
-        on_date: The date to take the age on.
-        db: Database session.
-
-    Returns:
-        The estimate, or ``None`` without a birthdate.
-    """
-    user = users_integration.get_user(user_id, db)
-    if user is None or user.birthdate is None:
-        return None
-    return training_thresholds_contracts.ResolvedThreshold(
-        value=float(training_thresholds_estimates.estimate_max_hr(user.birthdate, on_date)),
-        source=training_thresholds_constants.ThresholdSource.ESTIMATED,
-        as_of=on_date,
-    )
+    return load_timeline(user_id, on_date, on_date, db).resolve(metric, sport, on_date)
 
 
 def effective_thresholds(
@@ -328,8 +326,9 @@ def effective_thresholds(
     _require_not_future(user_id, on_date, db)
     day = on_date or users_integration.local_today(user_id, db)
     values: dict[str, training_thresholds_schema.EffectiveThresholdRead | None] = {}
+    timeline = load_timeline(user_id, day, day, db)
     for metric in training_thresholds_constants.ThresholdMetric:
-        resolved = effective_threshold(user_id, metric, sport, day, db)
+        resolved = timeline.resolve(metric, sport, day)
         values[metric.value] = (
             training_thresholds_schema.EffectiveThresholdRead(
                 value=resolved.value, source=resolved.source, as_of=resolved.as_of

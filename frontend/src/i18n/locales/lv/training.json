@@ -1,8 +1,20 @@
 {
-  "title": "Treniņu sliekšņi",
-  "subtitle": "Vērtības, ko Endurain izmanto sirdsdarbības zonām un vēlāk treniņu slodzei.",
+  "title": "Treniņi",
+  "subtitle": "Skatiet visus savus treniņu datus vienuviet",
   "buttonAdd": "Pievienot vērtību",
   "allSports": "Visi sporta veidi",
+  "nav": {
+    "label": "Treniņu sadaļas",
+    "dashboard": "Informācijas panelis",
+    "load": "Treniņa slodze",
+    "thresholds": "Sliekšņi",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Jūsu šodienas forma, slodze pēdējos trīs mēnešos un izmantotie sliekšņi.",
+    "loadLink": "Skatīt treniņa slodzi",
+    "thresholdsLink": "Pārvaldīt sliekšņus"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimālā sirdsdarbība",
@@ -58,6 +70,7 @@
     "enteredSince": "No {date}",
     "measuredOn": "{date}",
     "detectedSince": "Noteikts {date}",
+    "agedToday": "Šodien izmanto: {value}. Ar vecumu Endurain nedaudz samazina noteikto sirdsdarbību.",
     "maxHrHint": "Pievienojiet savu dzimšanas datumu profilā, lai iegūtu aprēķinu.",
     "restingHrHint": "Miega ieraksti ar miera sirdsdarbību 3 no pēdējām 14 naktīm dod izmērītu vērtību.",
     "recorded": "Ierakstītās vērtības",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Sliekšņi",
+  "thresholdsSubtitle": "Vērtības, pēc kurām Endurain mēra jūsu treniņa slodzi un zonas. Pievienojiet savas, lai aizstātu noteiktās vai aplēstās.",
+  "load": {
+    "title": "Treniņa slodze",
+    "subtitle": "Kā jūsu aktivitātes laika gaitā veido fizisko formu un nogurumu.",
+    "rangeLabel": "Laika posms",
+    "range": {
+      "weeks6": "6 nedēļas",
+      "months3": "3 mēneši",
+      "year1": "1 gads"
+    },
+    "fitness": "Sagatavotība",
+    "fatigue": "Nogurums",
+    "form": "Forma",
+    "fitnessHint": "Jūsu slodze pēdējo 6 nedēļu laikā",
+    "fatigueHint": "Jūsu slodze pēdējās nedēļas laikā",
+    "formHint": "Sagatavotība mīnus nogurums pirms šodienas",
+    "dailyLoad": "Slodze",
+    "curveTitle": "Sagatavotība, nogurums un forma",
+    "dailyTitle": "Dienas slodze",
+    "empty": {
+      "title": "Treniņa slodzes vēl nav",
+      "description": "Ierakstiet aktivitātes, un to treniņa slodze parādīsies šeit. Pievienojiet savus sliekšņus, lai to izmērītu."
+    },
+    "error": {
+      "title": "Neizdevās ielādēt treniņa slodzi",
+      "description": "Ielādējot treniņa slodzi, radās kļūda. Varat mēģināt vēlreiz."
+    },
+    "updating": "Tiek atjaunināts ar jūsu jaunākajām izmaiņām…",
+    "activityTitle": "Treniņa slodze",
+    "load": "Slodze",
+    "intensityFactor": "Intensitātes faktors",
+    "methodLabel": "Pamatojoties uz",
+    "method": {
+      "power": "Jauda",
+      "swim": "Peldēšanas temps",
+      "pace": "Temps",
+      "heart_rate": "Sirdsdarbība",
+      "rpe": "Sajustā piepūle",
+      "usual": "Ierasts šim sporta veidam",
+      "assumed": "Aptuvena vērtība"
+    },
+    "metricShort": {
+      "max_hr": "maksimālā sirdsdarbība",
+      "resting_hr": "miera sirdsdarbība",
+      "threshold_hr": "sliekšņa sirdsdarbība",
+      "ftp": "FTP",
+      "threshold_pace": "sliekšņa temps",
+      "css": "kritiskais peldēšanas ātrums"
+    },
+    "thresholdSource": {
+      "entered": "ievadīts",
+      "detected": "noteikts no jūsu aktivitātēm",
+      "measured": "izmērīts no miega",
+      "estimated": "aprēķināts pēc vecuma"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "No {metric} {value}, {source}",
+    "missing": "Šai aktivitātei nav treniņa slodzes. Pievienojiet vērtību {thresholds}, lai to saņemtu.",
+    "estimate": "Šī slodze ir aplēse.",
+    "estimated": "Šī slodze ir aplēse. Pievienojiet vērtību {thresholds}, lai to izmērītu.",
+    "missingLink": "Doties uz treniņu sliekšņiem",
+    "settings": {
+      "title": "Vispirms sirdsdarbība",
+      "description": "Endurain mēra katru aktivitāti ar pirmo metodi, kurai ir dati un sliekšņi. Ieslēdziet sporta veidu, lai to vispirms mērītu pēc sirdsdarbības, arī iepriekšējām aktivitātēm. Pārējos sporta veidus mēra tikai pēc sirdsdarbības.",
+      "loadError": "Neizdevās ielādēt šo iestatījumu",
+      "saveError": "Neizdevās saglabāt šo iestatījumu. Lūdzu, mēģiniet vēlreiz."
     }
   }
 }

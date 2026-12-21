@@ -50,6 +50,7 @@ BOGUS_DERIVED = {
     "calories": 1,
     "tracker_manufacturer": "old",
     "tracker_model": "old",
+    "heart_rate_source": 3,
     "total_cycles": 1,
     "start_latitude": 1.0,
     "start_longitude": 1.0,

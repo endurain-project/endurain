@@ -51,7 +51,8 @@ def rerender_thumbnail(activity_id: uuid.UUID, storage: platform_providers.Stora
         needs a key), which leaves the stored thumbnail as it was.
 
     Raises:
-        ProcessingError: When the render was attempted and failed.
+        ServiceUnavailableError: When the tile server did not serve every tile.
+        ProcessingError: When the render was attempted and failed otherwise.
     """
     with core_database.SessionLocal() as db:
         return activity_thumbnail_service.render_thumbnail(activity_id, None, storage, db) is not None

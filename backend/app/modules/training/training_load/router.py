@@ -1,0 +1,112 @@
+"""Training load API endpoints."""
+
+from fastapi import APIRouter, Request, Response, Security
+
+import core.date_range as core_date_range
+import core.dependencies as core_dependencies
+import core.etag as core_etag
+import core.rate_limit as core_rate_limit
+import modules.auth.dependencies as auth_dependencies
+import modules.training.training_load.schema as training_load_schema
+import modules.training.training_load.service as training_load_service
+
+# Define the API router
+router = APIRouter()
+
+
+@router.get(
+    "",
+    response_model=training_load_schema.TrainingLoadSeriesRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["training:read"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
+def get_training_load_series(
+    request: Request,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    date_range: core_date_range.DateRangeQuery,
+) -> training_load_schema.TrainingLoadSeriesRead:
+    """Retrieve the authenticated user's daily training load, fitness, fatigue and form.
+
+    The window is a range of local dates; the last 90 days when no window is given.
+    """
+    series = training_load_service.load_series(token_user_id, date_range, db)
+    return training_load_schema.TrainingLoadSeriesRead(
+        start_date=series.days[0].date,
+        end_date=series.days[-1].date,
+        days=[training_load_schema.TrainingLoadDayRead.model_validate(day) for day in series.days],
+        updating=series.updating,
+    )
+
+
+@router.get(
+    "/activities/{activity_id}",
+    response_model=training_load_schema.ActivityTrainingLoadRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["training:read"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
+def get_activity_training_load(
+    request: Request,
+    activity_id: core_dependencies.UuidId,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+) -> training_load_schema.ActivityTrainingLoadRead:
+    """Retrieve the training load of one of the authenticated user's activities and how it was computed.
+
+    When no method measures the activity, the thresholds that would measure it are listed, whether its load is then
+    estimated or there is none.
+    """
+    load = training_load_service.activity_load(token_user_id, activity_id, db)
+    return training_load_schema.ActivityTrainingLoadRead(
+        activity_id=activity_id,
+        load=load.load,
+        intensity_factor=load.intensity,
+        method=load.method,
+        threshold_metric=load.threshold_metric,
+        threshold_value=load.threshold_value,
+        threshold_source=load.threshold_source,
+        missing_thresholds=list(load.missing),
+    )
+
+
+@router.get(
+    "/settings",
+    response_model=training_load_schema.TrainingLoadSettingsRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["training:read"])],
+)
+def get_training_load_settings(
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    response: Response,
+) -> training_load_schema.TrainingLoadSettingsRead:
+    """Retrieve how the authenticated user's training load is measured.
+
+    The settings name the sports measured by heart rate first, among the sports that have another method.
+    """
+    settings = training_load_service.get_settings(token_user_id, db)
+    core_etag.set_etag(response, settings.version)
+    return settings
+
+
+@router.put(
+    "/settings",
+    response_model=training_load_schema.TrainingLoadSettingsRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["training:write"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.WRITE)
+def update_training_load_settings(
+    request: Request,
+    settings: training_load_schema.TrainingLoadSettingsUpdate,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    response: Response,
+    if_match: core_dependencies.IfMatch,
+) -> training_load_schema.TrainingLoadSettingsRead:
+    """Replace how the authenticated user's training load is measured.
+
+    Only a sport that has another method than heart rate is accepted. Loads are computed when read, so the change
+    applies to every activity at once.
+    """
+    updated = training_load_service.update_settings(token_user_id, settings, db, if_match=if_match)
+    core_etag.set_etag(response, updated.version)
+    return updated

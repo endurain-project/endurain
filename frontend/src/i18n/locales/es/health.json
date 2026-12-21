@@ -9,7 +9,6 @@
   "chartError": "No se pudo cargar el gráfico para este intervalo de tiempo.",
   "nav": {
     "label": "Secciones de salud",
-    "soon": "Próximamente",
     "dashboard": "Panel",
     "sleep": "Sueño",
     "rhr": "Frecuencia cardíaca en reposo",
@@ -22,6 +21,11 @@
   "dashboard": {
     "title": "Panel",
     "subtitle": "Tu bienestar diario de un vistazo",
+    "groups": {
+      "recovery": "Recuperación",
+      "body": "Cuerpo",
+      "daily": "Hábitos diarios"
+    },
     "sleep": "Sueño",
     "restingHeartRate": "FC en reposo",
     "avgSkinTemperatureDeviation": "Desv. temp. piel",
@@ -52,6 +56,7 @@
     "hrvLow": "Bajo",
     "hrvPoor": "Deficiente",
     "labelNoData": "Sin datos",
+    "measured": "Medido {when}",
     "errorTitle": "No se pudieron cargar tus datos de salud",
     "errorDescription": "Algo salió mal al cargar tus estadísticas de salud diarias. Inténtalo de nuevo.",
     "retry": "Intentar de nuevo"

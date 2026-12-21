@@ -9,10 +9,12 @@ import pytest
 import core.exceptions as core_exceptions
 import core.pagination as core_pagination
 import modules.training.training_thresholds.constants as constants
+import modules.training.training_thresholds.contracts as contracts
 import modules.training.training_thresholds.crud as crud
 import modules.training.training_thresholds.events as events
 import modules.training.training_thresholds.schema as schema
 import modules.training.training_thresholds.service as service
+from tests._factories.activities import make_activity
 from tests._factories.health import make_health_sleep
 from tests._factories.training import make_detected_threshold, make_threshold
 from tests._factories.users import make_user
@@ -207,11 +209,51 @@ def _detected(db, user_id):
     )
 
 
+@pytest.fixture
+def detected_changes():
+    """The user ids each ``training_thresholds.detected_changed`` event published during the test names."""
+    user_ids: list[str] = []
+    platform_runtime.get_active_platform().events.subscribe(
+        events.TRAINING_THRESHOLDS_DETECTED_CHANGED, lambda event: user_ids.append(event.payload["user_id"])
+    )
+    return user_ids
+
+
+class TestReplaceDetected:
+    def _detected(self, db, user_id, value):
+        return [
+            contracts.DetectedThreshold(
+                metric=_METRIC.THRESHOLD_HR,
+                sport=_SPORT.RUN,
+                value=value,
+                effective_from=date(2025, 3, 1),
+                activity_id=make_activity(db, user_id).id,
+            )
+        ]
+
+    def test_a_change_publishes_that_the_detected_values_changed(self, db, user, detected_changes):
+        assert service.replace_detected_thresholds(user.id, self._detected(db, user.id, 170), db) == 1
+        db.commit()
+
+        assert detected_changes == [str(user.id)]
+
+    def test_a_replacement_that_changes_nothing_publishes_nothing(self, db, user, detected_changes):
+        detected = self._detected(db, user.id, 170)
+        service.replace_detected_thresholds(user.id, detected, db)
+        db.commit()
+        detected_changes.clear()
+
+        assert service.replace_detected_thresholds(user.id, detected, db) == 0
+        db.commit()
+
+        assert detected_changes == []
+
+
 class TestDetectedValues:
     def test_a_detected_value_is_the_effective_one_and_says_so(self, db, user):
         make_detected_threshold(db, user.id, value=170, effective_from=date(2025, 3, 1))
 
-        resolved = service.effective_threshold(user.id, _METRIC.THRESHOLD_HR, _SPORT.RUN, _ON, db)
+        resolved = service.effective_threshold(user.id, _METRIC.THRESHOLD_HR, _SPORT.RUN, date(2025, 3, 1), db)
 
         assert resolved is not None
         assert (resolved.value, resolved.source, resolved.as_of) == (170.0, "detected", date(2025, 3, 1))

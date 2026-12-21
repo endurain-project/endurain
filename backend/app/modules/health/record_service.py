@@ -31,10 +31,9 @@ logger = core_logger.get_logger(__name__)
 
 
 class _DatedRecord(Protocol):
-    """A record that is stored once per day."""
+    """A record that is stored once per day; only its id is read."""
 
     id: uuid.UUID
-    date: date | None
 
 
 class _DatedInput(Protocol):

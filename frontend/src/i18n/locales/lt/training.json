@@ -1,8 +1,20 @@
 {
-  "title": "Treniruočių ribos",
-  "subtitle": "Reikšmės, kurias Endurain naudoja pulso zonoms ir vėliau treniruočių apkrovai.",
+  "title": "Treniruotė",
+  "subtitle": "Matykite visus savo treniruočių duomenis vienoje vietoje",
   "buttonAdd": "Pridėti reikšmę",
   "allSports": "Visos sporto šakos",
+  "nav": {
+    "label": "Treniruočių skiltys",
+    "dashboard": "Skydelis",
+    "load": "Treniruočių apkrova",
+    "thresholds": "Slenksčiai",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Jūsų šiandienė forma, apkrova per paskutinius tris mėnesius ir naudojamos ribos.",
+    "loadLink": "Peržiūrėti treniruočių apkrovą",
+    "thresholdsLink": "Tvarkyti ribas"
+  },
   "metric": {
     "max_hr": {
       "name": "Maksimalus pulsas",
@@ -58,6 +70,7 @@
     "enteredSince": "Nuo {date}",
     "measuredOn": "{date}",
     "detectedSince": "Aptikta {date}",
+    "agedToday": "Šiandien naudojama: {value}. Metams bėgant Endurain šiek tiek sumažina aptiktą pulsą.",
     "maxHrHint": "Pridėkite gimimo datą savo profilyje, kad gautumėte įvertį.",
     "restingHrHint": "Miego įrašai su ramybės pulsu per 3 iš paskutinių 14 naktų suteikia išmatuotą reikšmę.",
     "recorded": "Įrašytos reikšmės",
@@ -231,6 +244,75 @@
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",
       "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Ribos",
+  "thresholdsSubtitle": "Vertės, pagal kurias Endurain matuoja jūsų treniruočių apkrovą ir zonas. Pridėkite savo, kad pakeistumėte aptiktas ar įvertintas.",
+  "load": {
+    "title": "Treniruočių apkrova",
+    "subtitle": "Kaip jūsų veiklos laikui bėgant formuoja fizinę formą ir nuovargį.",
+    "rangeLabel": "Laikotarpis",
+    "range": {
+      "weeks6": "6 savaitės",
+      "months3": "3 mėnesiai",
+      "year1": "1 metai"
+    },
+    "fitness": "Kondicija",
+    "fatigue": "Nuovargis",
+    "form": "Forma",
+    "fitnessHint": "Jūsų apkrova per paskutines 6 savaites",
+    "fatigueHint": "Jūsų apkrova per paskutinę savaitę",
+    "formHint": "Kondicija minus nuovargis iki šios dienos",
+    "dailyLoad": "Apkrova",
+    "curveTitle": "Kondicija, nuovargis ir forma",
+    "dailyTitle": "Dienos apkrova",
+    "empty": {
+      "title": "Treniruočių apkrovos dar nėra",
+      "description": "Įrašykite veiklas ir jų treniruočių apkrova atsiras čia. Pridėkite savo ribas, kad ji būtų išmatuota."
+    },
+    "error": {
+      "title": "Nepavyko įkelti treniruočių apkrovos",
+      "description": "Įkeliant treniruočių apkrovą įvyko klaida. Galite bandyti dar kartą."
+    },
+    "updating": "Atnaujinama pagal naujausius jūsų pakeitimus…",
+    "activityTitle": "Treniruočių apkrova",
+    "load": "Apkrova",
+    "intensityFactor": "Intensyvumo koeficientas",
+    "methodLabel": "Pagrįsta",
+    "method": {
+      "power": "Galia",
+      "swim": "Plaukimo tempas",
+      "pace": "Tempas",
+      "heart_rate": "Pulsas",
+      "rpe": "Juntamos pastangos",
+      "usual": "Įprasta šiai sporto šakai",
+      "assumed": "Apytikslė vertė"
+    },
+    "metricShort": {
+      "max_hr": "maksimalus pulsas",
+      "resting_hr": "ramybės pulsas",
+      "threshold_hr": "slenksčio pulsas",
+      "ftp": "FTP",
+      "threshold_pace": "slenksčio tempas",
+      "css": "kritinis plaukimo greitis"
+    },
+    "thresholdSource": {
+      "entered": "įvesta",
+      "detected": "aptikta iš jūsų veiklų",
+      "measured": "išmatuota pagal miegą",
+      "estimated": "įvertinta pagal amžių"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Nuo {metric} {value}, {source}",
+    "missing": "Šiai veiklai treniruočių apkrovos nėra. Pridėkite reikšmę {thresholds}, kad ją gautumėte.",
+    "estimate": "Ši apkrova yra įvertis.",
+    "estimated": "Ši apkrova yra įvertis. Pridėkite reikšmę {thresholds}, kad ji būtų išmatuota.",
+    "missingLink": "Eiti į treniruočių ribas",
+    "settings": {
+      "title": "Pirmiausia pulsas",
+      "description": "Endurain kiekvieną veiklą matuoja pirmuoju metodu, kuriam turi duomenis ir ribas. Įjunkite sporto šaką, kad ji pirmiausia būtų matuojama pagal pulsą, taip pat ir ankstesnėms veikloms. Kitos sporto šakos matuojamos tik pagal pulsą.",
+      "loadError": "Nepavyko įkelti šio nustatymo",
+      "saveError": "Nepavyko išsaugoti šio nustatymo. Bandykite dar kartą."
     }
   }
 }
