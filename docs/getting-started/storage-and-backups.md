@@ -60,7 +60,7 @@ After the upgrade to v0.23, a background pass compresses the files stored before
 
 The logs (`backend/logs`) are optional to back up.
 
-Take the database dump and the blob copy close together. They can disagree slightly if you take them hours apart: a retained file that the restored database has no row for stays in storage unused, because the nightly sweep reads the database and no longer lists storage (only the files stored before v0.22 are still listed), and a row whose file is missing simply has no original to show.
+Take the database dump and the blob copy close together. They can disagree slightly if you take them hours apart: a retained file that the restored database has no row for stays in storage unused, because the nightly sweep reads the database and does not list storage, and a row whose file is missing simply has no original to show.
 
 ## Restoring
 
@@ -101,7 +101,7 @@ Leftovers do not pile up forever. Scheduled sweeps remove:
 | What | When it is removed |
 | ---- | ------------------ |
 | Thumbnails and photos whose activity is gone | Daily |
-| Retained files of crashed uploads, of activities that were deleted (found through the deletion records of the last 7 days, so a lost cleanup is caught for a week) and files past the retention an administrator set (found by a database query, not by listing storage), plus the files stored before v0.22 whose activity is gone | Daily. A crashed upload is removed after a day. Nothing expires while the retention is *Keep forever*, the default |
+| Retained files of crashed uploads, of activities that were deleted (found through the deletion records of the last 7 days, so a lost cleanup is caught for a week) and files past the retention an administrator set (found by a database query, not by listing storage) | Daily. A crashed upload is removed after a day. Nothing expires while the retention is *Keep forever*, the default |
 | Staged upload and bulk-import archives that no job references | After about 2 days |
 | Staged profile import archives that were never used | A sweep every 6 hours |
 | Profile export archives past their download window | A sweep every 6 hours (the download itself is available for 2 hours) |

@@ -133,7 +133,6 @@ The answer:
 - **A view cannot cross the antimeridian.** Split it in two, or clamp it to 180 degrees.
 - **A view is at most 8192 by 8192 screen pixels at its zoom.** A larger view, edges in the wrong order, or a value out of range is `422`.
 - **It is limited to 60 requests per minute**, a [rate limit](errors-and-limits.md) of its own. Fetch a view larger than the screen, fetch again only when the map leaves it, and wait for `Retry-After` on a `429`.
-- **The heatmap is complete when the API opens after an upgrade from v0.21**, as the recompute of the stored activities builds it (see [Changes from v0.21 to v0.22](changes-v0.21-to-v0.22.md)). On an install that ran a v0.22 beta, a background data migration builds what the activities stored by the beta add to the heatmap; until it has visited an activity, that activity adds nothing.
 
 ## Activity tracks
 
@@ -156,4 +155,4 @@ The answer:
 - **Some activities have no track.** An activity without GPS and a virtual activity (its positions describe a platform's synthetic route) are left out. An activity you hide from others is listed, since the tracks are yours alone.
 - **A multisport activity is one item, drawn by its legs.** It holds no samples of its own: its `activity_type` is `multisport`, its `track` is `null`, and its `legs` list every leg with the leg's own type, so a client can count each leg in its sport, a pool swim or a transition without GPS included. It is listed when at least one leg has a track. A leg is never an item of its own.
 - **A slice counts activities, not tracks.** `num_records` (1 to 200, default 25) is how many of your activities a slice covers, a multisport activity with its legs counting as one, and one without a track has no item, so a slice can hold fewer items than that, even none, and still carry a `next_cursor`. Keep following it.
-- **Existing activities fill in after an upgrade.** An activity stored before v0.22 gets its track when the upgrade's reprocess reaches it, and the tracks of other activities stored before this route existed are computed in the background, so they can appear over the first minutes after an upgrade.
+- **Existing activities fill in after an upgrade.** The tracks of activities stored before this route existed are computed in the background, so they can appear over the first minutes after an upgrade.

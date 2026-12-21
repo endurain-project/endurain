@@ -353,11 +353,10 @@ def list_track_overviews(
 
     The owner reads their own activities, so no visibility mask applies and the ones they hide are drawn. Virtual
     activities have no track on the map, and neither has an activity without GPS samples: a multisport activity is
-    drawn by the tracks of its legs, each in its own sport, and an activity stored before v0.22 has one once the
-    reprocess converts it. A multisport activity lists every leg, a leg without GPS too, so each counts in its sport
-    as the summary counts it. A slice covers ``num_records`` activities, a multisport activity with its legs counting as
-    one, and one without a track has no item, so a slice can hold fewer items than that, even none, and still name a
-    next one.
+    drawn by the tracks of its legs, each in its own sport. A multisport activity lists every leg, a leg without GPS
+    too, so each counts in its sport as the summary counts it. A slice covers ``num_records`` activities, a multisport
+    activity with its legs counting as one, and one without a track has no item, so a slice can hold fewer items than
+    that, even none, and still name a next one.
 
     Args:
         user_id: The caller, whose activities are read.
