@@ -30,3 +30,26 @@ describe('StravaImportCard privacy notice', () => {
     expect(link.text()).toBe(i18n.global.t('settings.import.strava.privacyNoticeLink'))
   })
 })
+
+describe('StravaImportCard import menu', () => {
+  it('offers to import everything in the export, from a ZIP or the server folder', () => {
+    const wrapper = mount(StravaImportCard, {
+      global: {
+        plugins: [i18n],
+        stubs: {
+          RouterLink: RouterLinkStub,
+          DropdownMenu: { template: '<div><slot /></div>' },
+          DropdownMenuTrigger: { template: '<div><slot /></div>' },
+          DropdownMenuContent: { template: '<div><slot /></div>' },
+          DropdownMenuItem: { template: '<button type="button"><slot /></button>' },
+          DropdownMenuSeparator: true,
+        },
+      },
+    })
+
+    const items = wrapper.findAll('button').map((button) => button.text())
+    expect(items).toContain('Import everything (upload ZIP)')
+    expect(items).toContain('Import everything (server folder)')
+    expect(wrapper.text()).toContain('activities, photos and gear')
+  })
+})

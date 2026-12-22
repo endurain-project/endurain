@@ -5697,6 +5697,12 @@ export interface components {
          *             hold was already stored.
          *         rows_unmatched: For a bulk import, the manifest rows of multisport groups that could not be placed on a leg,
          *             so that leg took nothing from the manifest.
+         *         gear_created: For a bulk import of an export that holds gear, the gear imported before the activities;
+         *             ``None`` until that step has run, and for any other job. The three counts below are ``None`` under the
+         *             same conditions.
+         *         gear_skipped: The rows of the export's gear files that created no gear.
+         *         components_created: The gear components imported.
+         *         components_skipped: The rows of the export's components file that created no component.
          *         failed_files: For a bulk import, base names of the files that failed, in the order they failed; only the
          *             first 100 are named, so ``files_failed`` can be larger.
          *         provider: The one provider a refresh syncs; ``None`` when it syncs every
@@ -5720,6 +5726,16 @@ export interface components {
              * @default []
              */
             activity_ids: string[];
+            /**
+             * Components Created
+             * @description Count of gear components created from the export's components file; null like gear_created
+             */
+            components_created?: number | null;
+            /**
+             * Components Skipped
+             * @description Count of rows of the export's components file that created no component; null like gear_created
+             */
+            components_skipped?: number | null;
             /**
              * Created At
              * Format: date-time
@@ -5746,6 +5762,16 @@ export interface components {
              * @description When the job succeeded or failed
              */
             finished_at?: string | null;
+            /**
+             * Gear Created
+             * @description Count of gear created from the export's gear files; null until imported and for other jobs
+             */
+            gear_created?: number | null;
+            /**
+             * Gear Skipped
+             * @description Count of rows of the export's gear files that created no gear; null like gear_created
+             */
+            gear_skipped?: number | null;
             /**
              * Id
              * Format: uuid
@@ -11355,7 +11381,7 @@ export interface components {
          *     produce.
          * @enum {string}
          */
-        IngestionJobErrorCode: "unsupported_format" | "invalid_file" | "missing_manifest" | "no_activities_found" | "processing_failed" | "provider_unavailable" | "too_many_requests";
+        IngestionJobErrorCode: "unsupported_format" | "invalid_file" | "missing_manifest" | "invalid_gear_file" | "no_activities_found" | "processing_failed" | "provider_unavailable" | "too_many_requests";
         /**
          * Interval
          * @description Recurrence intervals for user goals.

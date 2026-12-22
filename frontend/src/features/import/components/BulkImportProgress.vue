@@ -16,6 +16,21 @@ const skipped = computed(() => props.job.files_skipped ?? 0)
 const unmatchedRows = computed(() => props.job.rows_unmatched ?? 0)
 /** Files that added something: the done files minus those whose content was already stored. */
 const imported = computed(() => done.value - skipped.value)
+/** The gear and components a Strava export added; a kind with no row in the export is left out. */
+const gearCounts = computed(() =>
+  [
+    {
+      key: 'settings.import.job.gear',
+      created: props.job.gear_created ?? 0,
+      skipped: props.job.gear_skipped ?? 0,
+    },
+    {
+      key: 'settings.import.job.components',
+      created: props.job.components_created ?? 0,
+      skipped: props.job.components_skipped ?? 0,
+    },
+  ].filter(({ created, skipped }) => created > 0 || skipped > 0),
+)
 const failedNames = computed(() => props.job.failed_files ?? [])
 /** Failed files the job did not name, because it names only the first ones. */
 const unnamedFailures = computed(() => failed.value - failedNames.value.length)
@@ -45,6 +60,9 @@ const failureText = computed(() => {
           t('settings.import.job.alreadyPresent', { skipped })
         }}</template>
       </template>
+    </p>
+    <p v-for="line in gearCounts" :key="line.key" class="text-hint mt-2">
+      {{ t(line.key, { created: line.created, skipped: line.skipped }) }}
     </p>
     <p v-if="finished && !stagingFailed && unmatchedRows > 0" class="text-hint mt-2">
       {{ t('settings.import.job.rowsUnmatched', { count: unmatchedRows }) }}

@@ -178,6 +178,7 @@ describe('BulkImportProgress', () => {
       [
         'unsupported_format',
         'invalid_file',
+        'invalid_gear_file',
         'no_activities_found',
         'processing_failed',
         'provider_unavailable',
@@ -265,6 +266,47 @@ describe('BulkImportProgress', () => {
     expect(textFor({ files_total: 3, files_done: 1, rows_unmatched: 2 })).not.toContain(
       'Rows not matched',
     )
+  })
+
+  it('says an unreadable gear file of the export left nothing imported', () => {
+    expect(textFor({ status: 'failed', error_code: 'invalid_gear_file' })).toBe(
+      "The import failed: the export's bikes.csv, shoes.csv or components.csv could not be read, so nothing was imported.",
+    )
+  })
+
+  it('says how much gear and how many components the import created and skipped', () => {
+    const counts = {
+      gear_created: 2,
+      gear_skipped: 1,
+      components_created: 5,
+      components_skipped: 0,
+    }
+
+    for (const status of ['running', 'succeeded', 'failed'] as const) {
+      const text = textFor({ ...counts, status })
+      expect(text).toContain('Gear: 2 created, 1 skipped.')
+      expect(text).toContain('Components: 5 created, 0 skipped.')
+    }
+  })
+
+  it('counts gear the import only skipped', () => {
+    const text = textFor({ gear_created: 0, gear_skipped: 3 })
+
+    expect(text).toContain('Gear: 0 created, 3 skipped.')
+    expect(text).not.toContain('Components:')
+  })
+
+  it.each([null, 0])('says nothing about gear when its counts are %s', (count) => {
+    const text = textFor({
+      status: 'succeeded',
+      gear_created: count,
+      gear_skipped: count,
+      components_created: count,
+      components_skipped: count,
+    })
+
+    expect(text).not.toContain('Gear:')
+    expect(text).not.toContain('Components:')
   })
 
   it('names no failed files while the import runs', () => {
