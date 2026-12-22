@@ -90,6 +90,8 @@ An activity whose file is gone:
 
 Files of activities that still wait to be recomputed, such as activities imported from a profile archive, are never deleted before that finishes, so choosing a short retention does not stop the recompute. They are deleted at the next daily run after it.
 
+How long the audit trail is kept, and whether a legal hold stops its deletion, are not on this page. They are changed through the API; see [Audit trail](../getting-started/advanced-setup.md#audit-trail).
+
 ### Public sharing
 
 Public links and whether they show the owner. See [Sharing, privacy and followers](sharing-and-privacy.md#public-links).

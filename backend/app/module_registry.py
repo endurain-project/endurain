@@ -823,16 +823,18 @@ def configure_application() -> None:
 
 
 def configure_audit() -> None:
-    """Register every module's audit actions and install the provider audit writes through.
+    """Register every module's audit actions and install the context and the retention the audit trail uses.
 
     An action must be registered before a row can be written for it, wherever the row is written, so the API and
     the worker both register the whole catalog. Only the API publishes it (``jasil.audit.sync_catalog``).
+    The audit maintenance reads the retention at each run, so a saved change applies without a restart.
     """
     catalog = jasil_audit.get_catalog()
     for module in MODULES:
         for action in module.audit_actions:
             catalog.register(action)
     jasil_audit.configure_provider(auth_dependencies.audit_context_from_request)
+    jasil_audit.configure_retention_source(_load_audit_retention)
 
 
 def configure_user_contributors() -> None:
@@ -954,6 +956,19 @@ def _load_mail_settings() -> jasil_settings.MailSettings:
     """
     with core_database.SessionLocal() as db:
         return core_mail.to_mail_settings(server_settings_integration.get_mail_config(db))
+
+
+def _load_audit_retention() -> jasil_audit.AuditRetention:
+    """Read the operator-edited audit retention for the audit maintenance to apply.
+
+    Returns:
+        The stored retention and legal hold.
+
+    Raises:
+        ServiceUnavailableError: If the settings row does not exist; the maintenance then prunes nothing.
+    """
+    with core_database.SessionLocal() as db:
+        return server_settings_integration.get_audit_retention(db)
 
 
 def _load_geocoding_settings() -> jasil_settings.GeocodingSettings:

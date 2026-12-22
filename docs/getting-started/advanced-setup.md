@@ -215,7 +215,29 @@ Health entries, gear, goals, notifications, media, single activity uploads and d
 
 Each row says who acted, from which address, on what, and how it ended. Work that runs in the background names the system as the actor, with the id of the request that started it. A row never holds a password, token, code, key or email address: only ids, counts, reasons and the names of the fields that changed. A row is written in the same transaction as the change it describes, so a change is never saved without its row. Endurain has no screen for the trail; query the table directly.
 
-**Retention.** The trail is kept for 90 days and this is not configurable. The database refuses to drop anything younger than 30 days. Startup creates the table's missing daily partitions, a week ahead. A maintenance job runs every 5 minutes: it keeps the partitions a week ahead and drops those older than 90 days, a whole day at a time.
+**Retention.** The trail is kept for 90 days by default. Two server settings change that:
+
+| Setting | Default | What it does |
+| ------- | ------- | ------------ |
+| `audit_retention_days` | `90` | Days the trail is kept: `0` keeps everything, otherwise 30 to 3650. The database refuses to drop anything younger than 30 days |
+| `audit_legal_hold` | `false` | `true` stops all deletion from the trail, whatever the number of days, until it is set back to `false` |
+
+Startup creates the table's missing daily partitions, a week ahead. A maintenance job runs every 5 minutes: it reads both settings, keeps the partitions a week ahead and drops those past the retention, a whole day at a time. A change applies without a restart, and deletion follows once the job has sealed a checkpoint under the new values, usually within half an hour. A shorter retention, or lifting a legal hold, deletes the older days for good.
+
+The settings are changed through the API only; the Server settings page does not show them, and saving that page keeps their values. The change needs an administrator's signed-in session (an API key cannot make it) and that administrator's password, plus an MFA code if the account has MFA. The API replaces the whole settings record, so read it first, change it and send it back. With `$TOKEN` an administrator's [access token](../integrate/authentication.md#sign-in-steps):
+
+```bash
+URL=https://endurain.example.com/api/v1/server-settings
+
+curl -s -H "Authorization: Bearer $TOKEN" "$URL" > settings.json
+
+jq 'del(.id, .version, .login_photo_set, .tileserver_api_key_set, .geocoding_api_key_set, .step_up_fields, .logs_viewer_enabled)
+  + {audit_retention_days: 365, audit_legal_hold: false, step_up: {current_password: env.ADMIN_PASSWORD}}' settings.json |
+  curl -X PUT "$URL" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -H "If-Match: \"$(jq .version settings.json)\"" --data-binary @-
+```
+
+Export `ADMIN_PASSWORD` first, and add `mfa_code` to `step_up` when the account has MFA. An account without a local password proves a [fresh identity provider sign-in](../integrate/account-security.md#step-up-for-accounts-without-a-password) instead.
 
 **Tamper evidence.** The same job seals the trail every 15 minutes into a hash chain of checkpoints (`jasil_audit_checkpoints`). Updating, deleting or truncating rows is refused by the database. To sign the checkpoints, generate a key pair and set `AUDIT_SIGNING_KEY` to the private key:
 

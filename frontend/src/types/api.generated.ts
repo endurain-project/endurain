@@ -3958,11 +3958,11 @@ export interface paths {
          * @description Update server settings.
          *
          *     Requires admin authentication with server-settings:write scope. A change to a setting that governs
-         *     sign-up, sign-in, sessions, the audit trail, the owner info on public links or the retention of the original
-         *     activity files also needs the administrator's
+         *     sign-up, sign-in, sessions, the owner info on public links, or the retention of the audit trail or of the
+         *     original activity files also needs the administrator's
          *     own step-up verification in `step_up`; any other change needs none. The body replaces
-         *     the whole configuration; only the API keys may be omitted, which keeps the stored
-         *     ones. ``If-Match`` with the ETag from the read is required: a request without it is
+         *     the whole configuration; only the API keys, `audit_retention_days` and `audit_legal_hold` may be omitted, which
+         *     keeps the stored ones. ``If-Match`` with the ETag from the read is required: a request without it is
          *     refused with 428, and a stale tag with 412 rather than reverting an admin who saved
          *     in between.
          */
@@ -13381,6 +13381,16 @@ export interface components {
              * @description Longest lifetime of a new API key, and its default, in days
              */
             api_key_max_lifetime_days: number;
+            /**
+             * Audit Legal Hold
+             * @description Suspend all pruning of the audit trail (true - yes, false - no)
+             */
+            audit_legal_hold: boolean;
+            /**
+             * Audit Retention Days
+             * @description Days after which the audit trail is pruned: 0 keeps everything, otherwise 30 to 3650. A shorter retention also deletes the days already recorded, for good
+             */
+            audit_retention_days: number;
             /** @description Currency (euro, dollar, pound) */
             currency: components["schemas"]["Currency"];
             /**
@@ -13576,6 +13586,16 @@ export interface components {
              * @description Longest lifetime of a new API key, and its default, in days
              */
             api_key_max_lifetime_days: number;
+            /**
+             * Audit Legal Hold
+             * @description Suspend all pruning of the audit trail (true - yes, false - no). Omit to keep the stored value
+             */
+            audit_legal_hold?: boolean;
+            /**
+             * Audit Retention Days
+             * @description Days after which the audit trail is pruned: 0 keeps everything, otherwise 30 to 3650. A shorter retention also deletes the days already recorded, for good. Omit to keep the stored value
+             */
+            audit_retention_days?: number;
             /** @description Currency (euro, dollar, pound) */
             currency: components["schemas"]["Currency"];
             /**

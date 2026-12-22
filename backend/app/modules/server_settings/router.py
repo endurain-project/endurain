@@ -67,11 +67,11 @@ def edit_server_settings(
     """Update server settings.
 
     Requires admin authentication with server-settings:write scope. A change to a setting that governs
-    sign-up, sign-in, sessions, the audit trail, the owner info on public links or the retention of the original
-    activity files also needs the administrator's
+    sign-up, sign-in, sessions, the owner info on public links, or the retention of the audit trail or of the
+    original activity files also needs the administrator's
     own step-up verification in `step_up`; any other change needs none. The body replaces
-    the whole configuration; only the API keys may be omitted, which keeps the stored
-    ones. ``If-Match`` with the ETag from the read is required: a request without it is
+    the whole configuration; only the API keys, `audit_retention_days` and `audit_legal_hold` may be omitted, which
+    keeps the stored ones. ``If-Match`` with the ETag from the read is required: a request without it is
     refused with 428, and a stale tag with 412 rather than reverting an admin who saved
     in between.
     """

@@ -7,9 +7,11 @@ including validation rules and field constraints.
 
 from typing import ClassVar
 
+import jasil.settings as jasil_settings
 import pytest
 from pydantic import ValidationError
 
+import modules.server_settings.constants as server_settings_constants
 import modules.server_settings.schema as server_settings_schema
 
 
@@ -596,6 +598,44 @@ class TestActivityFileRetentionFields:
         public = server_settings_schema.ServerSettingsReadPublic.model_fields
         assert "activity_file_retention" not in public
         assert "activity_file_retention_days" not in public
+
+
+class TestAuditRetentionFields:
+    @pytest.mark.parametrize("value", [-1, 1, 29, 3651, True, "90", None])
+    def test_days_out_of_range_or_not_a_number_are_rejected(self, value):
+        with pytest.raises(ValidationError) as exc_info:
+            server_settings_schema.ServerSettingsEdit(**TestServerSettingsEdit._values(audit_retention_days=value))
+        assert [error["loc"] for error in exc_info.value.errors()] == [("audit_retention_days",)]
+
+    @pytest.mark.parametrize("value", [0, 30, 3650])
+    def test_the_day_bounds_and_keeping_everything_are_accepted(self, value):
+        edit = server_settings_schema.ServerSettingsEdit(**TestServerSettingsEdit._values(audit_retention_days=value))
+        assert edit.audit_retention_days == value
+
+    def test_the_shortest_retention_is_the_floor_the_database_enforces(self):
+        assert jasil_settings.AuditSettings().retention_floor_days == server_settings_constants.MIN_AUDIT_RETENTION_DAYS
+
+    @pytest.mark.parametrize("value", [None, 1, "true"])
+    def test_a_legal_hold_that_is_not_a_boolean_is_rejected(self, value):
+        with pytest.raises(ValidationError):
+            server_settings_schema.ServerSettingsEdit(**TestServerSettingsEdit._values(audit_legal_hold=value))
+
+    def test_a_body_may_omit_them_and_the_edit_then_leaves_them_unset(self):
+        edit = server_settings_schema.ServerSettingsEditRequest(
+            **TestServerSettingsEdit._values(), step_up=None
+        ).to_edit()
+        assert not {"audit_retention_days", "audit_legal_hold"} & edit.model_fields_set
+
+    def test_the_request_schema_promises_no_default_for_an_omitted_field(self):
+        properties = server_settings_schema.ServerSettingsEditRequest.model_json_schema()["properties"]
+        assert "default" not in properties["audit_retention_days"]
+        assert "default" not in properties["audit_legal_hold"]
+
+    def test_the_admin_read_always_carries_them_and_the_public_read_never_does(self):
+        required = server_settings_schema.ServerSettingsAdminRead.model_json_schema()["required"]
+        assert {"audit_retention_days", "audit_legal_hold"} <= set(required)
+        public = server_settings_schema.ServerSettingsReadPublic.model_fields
+        assert not {"audit_retention_days", "audit_legal_hold"} & set(public)
 
 
 class TestPublicSignUpFlag:

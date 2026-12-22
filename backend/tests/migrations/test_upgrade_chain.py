@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "2f9b7e4c6d18"
+_HEAD_REVISION = "6d1e9a4c7f25"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -96,6 +96,8 @@ _SERVER_SETTINGS_SEED = {
     "activity_file_retention": "forever",
     "activity_file_retention_days": 365,
 }
+#: v0.23 adds the audit retention and the legal hold.
+_HEAD_SERVER_SETTINGS_SEED = {**_SERVER_SETTINGS_SEED, "audit_retention_days": 90, "audit_legal_hold": False}
 _MAIL_SETTINGS_SEED = {
     "id": 1,
     "host": None,
@@ -223,7 +225,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         *(("remove_fk", f"users_default_gear_{column}_fkey") for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
     }
     # v0.23 adds the list of Garmin gear ids, the deferral count of an ingestion job, the track overview, when the
-    # samples were stored and the heart-rate source.
+    # samples were stored, the heart-rate source and the audit retention with its legal hold.
     assert added == {
         ("add_column", "activities", "garminconnect_gear_ids"),
         ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
@@ -237,6 +239,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "activity_samples", "track_overview"),
         ("add_column", "activity_samples", "stored_at"),
         ("add_column", "activities", "heart_rate_source"),
+        ("add_column", "server_settings", "audit_retention_days"),
+        ("add_column", "server_settings", "audit_legal_hold"),
     }
     # v0.23 drops the gear columns, the max heart rate, the legacy idempotency key and the legacy provider id columns.
     assert removed == {
@@ -306,7 +310,7 @@ def test_a_fresh_install_holds_exactly_the_seed_rows(upgrade_db):
 
     counts = {name: count for name, count in alembic_chain.row_counts(upgrade_db).items() if count}
     assert counts == {"mail_settings": 1, "migrations": len(_HEAD_DATA_MIGRATIONS), "server_settings": 1}
-    assert _row(upgrade_db, "server_settings") == _SERVER_SETTINGS_SEED
+    assert _row(upgrade_db, "server_settings") == _HEAD_SERVER_SETTINGS_SEED
     assert _row(upgrade_db, "mail_settings") == _MAIL_SETTINGS_SEED
     assert _migrations_state(upgrade_db) == _HEAD_DATA_MIGRATIONS
 

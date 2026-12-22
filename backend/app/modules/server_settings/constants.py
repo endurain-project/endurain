@@ -30,11 +30,11 @@ DEFAULT_ALLOWED_TILE_DOMAINS: list[str] = [
 
 #: The settings that govern who can sign up or sign in, whether MFA is required, how long a session or token lives,
 #: whether public links reveal their owner, where the server sends its own requests (the geocoding service and the
-#: tile server, which the server dials with the stored API keys) and how long the original activity files are kept.
-#: Changing the stored value of any of them needs the administrator's step-up, so a stolen access token cannot weaken
-#: authentication, expose users, redirect outgoing requests or have the original files deleted for good. The
-#: write-only API keys, the geocoding rate limit, appearance, paging, the public-links switch and the
-#: notification-retention setting are not here.
+#: tile server, which the server dials with the stored API keys) and how long the original activity files and the
+#: audit trail are kept. Changing the stored value of any of them needs the administrator's step-up, so a stolen access
+#: token cannot weaken authentication, expose users, redirect outgoing requests, or have the original files or the
+#: evidence in the audit trail deleted for good. The write-only API keys, the geocoding rate limit, appearance, paging,
+#: the public-links switch and the notification-retention setting are not here.
 SECURITY_FIELDS: frozenset[str] = frozenset(
     {
         "signup_enabled",
@@ -61,8 +61,15 @@ SECURITY_FIELDS: frozenset[str] = frozenset(
         "tileserver_url",
         "activity_file_retention",
         "activity_file_retention_days",
+        "audit_retention_days",
+        "audit_legal_hold",
     }
 )
+
+#: Days the audit trail is kept until an administrator changes it.
+DEFAULT_AUDIT_RETENTION_DAYS = 90
+#: Shortest audit retention, in days: the database refuses to drop any part of the trail younger than this.
+MIN_AUDIT_RETENTION_DAYS = 30
 
 
 class TileMapsTemplateFields(TypedDict):

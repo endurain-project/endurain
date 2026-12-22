@@ -6,6 +6,7 @@ the application only reads, so this surface is reads. Writes stay behind the
 module's admin routes.
 """
 
+import jasil.audit as jasil_audit
 from sqlalchemy.orm import Session
 
 import core.geocoding as core_geocoding
@@ -184,6 +185,24 @@ def get_read_notification_retention_days(db: Session) -> int:
         ServiceUnavailableError: If the settings row does not exist.
     """
     return server_settings_service.get_server_settings(db).read_notification_retention_days
+
+
+def get_audit_retention(db: Session) -> jasil_audit.AuditRetention:
+    """Return how long the audit trail is kept and whether a legal hold suspends its pruning.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        The audit retention.
+
+    Raises:
+        ServiceUnavailableError: If the settings row does not exist.
+    """
+    settings = server_settings_service.get_server_settings(db)
+    return jasil_audit.AuditRetention(
+        retention_days=settings.audit_retention_days, legal_hold=settings.audit_legal_hold
+    )
 
 
 def get_activity_file_retention(db: Session) -> server_settings_contracts.ActivityFileRetentionPolicy:

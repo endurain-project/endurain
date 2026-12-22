@@ -59,7 +59,6 @@ def test_the_upgrade_registers_the_migration_as_pending_when_a_text_is_escaped(u
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
     assert _activity_text_row(upgrade_db) == {"name": "v0.23.0", "executed": False}
-    assert alembic_chain.schema_differences(upgrade_db) == []
 
 
 def test_the_upgrade_registers_the_migration_executed_when_no_text_is_escaped(upgrade_db):

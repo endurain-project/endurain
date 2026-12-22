@@ -2,8 +2,10 @@
 
 import re
 from enum import Enum
+from typing import Annotated
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -18,6 +20,7 @@ import core.geocoding as core_geocoding
 import core.mail as core_mail
 import core.sanitization as core_sanitization
 import modules.auth.schema as auth_schema
+import modules.server_settings.constants as server_settings_constants
 import modules.server_settings.contracts as server_settings_contracts
 
 
@@ -324,6 +327,29 @@ class ServerSettingsSessionPolicy(BaseModel):
         return self
 
 
+def _keep_audit_trail_above_the_floor(days: int) -> int:
+    """Refuse an audit retention the database would not apply.
+
+    Raises:
+        ValueError: If the retention is neither 0 nor at least the shortest one.
+    """
+    if 0 < days < server_settings_constants.MIN_AUDIT_RETENTION_DAYS:
+        raise ValueError(
+            f"must be 0 (keep everything) or at least {server_settings_constants.MIN_AUDIT_RETENTION_DAYS} days"
+        )
+    return days
+
+
+#: How long the audit trail is kept, in days: 0 keeps everything, otherwise 30 to 3650.
+AuditRetentionDays = Annotated[StrictInt, Field(ge=0, le=3650), AfterValidator(_keep_audit_trail_above_the_floor)]
+
+_AUDIT_RETENTION_DAYS_DESCRIPTION = (
+    "Days after which the audit trail is pruned: 0 keeps everything, otherwise 30 to 3650. A shorter retention also "
+    "deletes the days already recorded, for good"
+)
+_AUDIT_LEGAL_HOLD_DESCRIPTION = "Suspend all pruning of the audit trail (true - yes, false - no)"
+
+
 class ServerSettingsRetention(BaseModel):
     """The data retention fields, kept off the public settings model.
 
@@ -332,6 +358,8 @@ class ServerSettingsRetention(BaseModel):
         activity_file_retention: How long original activity files are kept (forever, days, none).
         activity_file_retention_days: Days after which an original activity file is removed (1-3650); applies
             when ``activity_file_retention`` is ``days``.
+        audit_retention_days: Days after which the audit trail is pruned (0 keeps everything, otherwise 30-3650).
+        audit_legal_hold: Suspend all pruning of the audit trail.
     """
 
     read_notification_retention_days: StrictInt = Field(
@@ -352,6 +380,8 @@ class ServerSettingsRetention(BaseModel):
         description="Days after which an original activity file is removed, counted from when it was stored; "
         "applies when the retention is days",
     )
+    audit_retention_days: AuditRetentionDays = Field(..., description=_AUDIT_RETENTION_DAYS_DESCRIPTION)
+    audit_legal_hold: StrictBool = Field(..., description=_AUDIT_LEGAL_HOLD_DESCRIPTION)
 
 
 class ServerSettingsEdit(
@@ -359,9 +389,10 @@ class ServerSettingsEdit(
 ):
     """Request body for editing the server settings.
 
-    A full replacement: every setting except the tile API key is required. The row
-    id and the login-photo flag are not here: the id is fixed (singleton) and the
-    flag is set only by the login-photo upload and delete routes, so a stale form
+    A full replacement: every setting is required except the API keys, which are never returned, and the audit
+    retention and legal hold, which a client written for v0.22 does not know. Omitting one of those keeps its stored
+    value, because a write applies only the fields that were set. The row id and the login-photo flag are not here:
+    the id is fixed (singleton) and the flag is set only by the login-photo upload and delete routes, so a stale form
     can never reset it.
 
     Attributes:
@@ -379,6 +410,8 @@ class ServerSettingsEdit(
         require_mfa: Which accounts must have MFA (off, administrators, everyone).
         geocoding_api_key: Plain-text API key for the geocoding service; same
             write-only semantics as ``tileserver_api_key``.
+        audit_retention_days: Days after which the audit trail is pruned; omit it to keep the stored value.
+        audit_legal_hold: Suspend all pruning of the audit trail; omit it to keep the stored value.
     """
 
     # Capped so the Fernet token (about 1.37x the plain length) fits the 512-char column.
@@ -420,6 +453,14 @@ class ServerSettingsEdit(
             "Which accounts must have MFA: off, administrators or everyone. An account it covers without MFA can "
             "only enrol it and sign out"
         ),
+    )
+    # A default factory, not a default: the published schema must not promise a value an omitted field never gets.
+    audit_retention_days: AuditRetentionDays = Field(
+        default_factory=lambda: server_settings_constants.DEFAULT_AUDIT_RETENTION_DAYS,
+        description=f"{_AUDIT_RETENTION_DAYS_DESCRIPTION}. Omit to keep the stored value",
+    )
+    audit_legal_hold: StrictBool = Field(
+        default_factory=bool, description=f"{_AUDIT_LEGAL_HOLD_DESCRIPTION}. Omit to keep the stored value"
     )
 
 

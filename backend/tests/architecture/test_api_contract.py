@@ -82,13 +82,15 @@ _FREE_STRING_BYTES = 4096
 
 #: Optional properties of a ``PUT`` body whose omission is part of a full replacement, as
 #: ``"PUT <route>: <field>"``. Permanent; the value says what omitting the field means: a write-only secret the
-#: server never returns is kept, any other optional field is cleared.
+#: server never returns, or a field added in a later release than its route, is kept; any other is cleared.
 _PUT_OPTIONAL_FIELDS: dict[str, str] = {
     "PUT /profile/goals/{goal_id}: goal_activities_number": "cleared when omitted; a goal type uses one target",
     "PUT /profile/goals/{goal_id}: goal_calories": "cleared when omitted; a goal type uses one target",
     "PUT /profile/goals/{goal_id}: goal_distance": "cleared when omitted; a goal type uses one target",
     "PUT /profile/goals/{goal_id}: goal_duration": "cleared when omitted; a goal type uses one target",
     "PUT /profile/goals/{goal_id}: goal_elevation": "cleared when omitted; a goal type uses one target",
+    "PUT /server-settings: audit_legal_hold": "added in v0.23, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: audit_retention_days": "added in v0.23, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: geocoding_api_key": "write-only secret, kept when omitted",
     "PUT /server-settings: tileserver_api_key": "write-only secret, kept when omitted",
     "PUT /server-settings/email/settings: password": "write-only secret, kept when omitted",
@@ -470,8 +472,8 @@ class TestApiContract:
         """Every optional property of a ``PUT`` body is listed with what omitting it means.
 
         ``PUT`` means "this is what the resource looks like now", so an omitted field is cleared; only a
-        write-only secret may be kept when omitted. The schema cannot show which a service does, so each
-        optional field is reviewed into ``_PUT_OPTIONAL_FIELDS``.
+        write-only secret, or a field added in a later release than the route, may be kept when omitted. The schema
+        cannot show which a service does, so each optional field is reviewed into ``_PUT_OPTIONAL_FIELDS``.
         """
         partial: set[str] = set()
         secrets: set[str] = set()

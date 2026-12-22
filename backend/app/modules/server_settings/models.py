@@ -1,6 +1,6 @@
 """ORM model for the singleton server settings row."""
 
-from sqlalchemy import CheckConstraint, Float, String, text
+from sqlalchemy import CheckConstraint, Float, String, false, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 import modules.server_settings.constants as server_settings_constants
@@ -54,6 +54,8 @@ class ServerSettings(Base):
         read_notification_retention_days: Days after which read notifications are purged (0 - never).
         activity_file_retention: How long original activity files are kept (forever, days, none).
         activity_file_retention_days: Days after which an original activity file is removed, when retention is days.
+        audit_retention_days: Days after which the audit trail is pruned (0 - never).
+        audit_legal_hold: Suspend all pruning of the audit trail.
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
     """
 
@@ -273,6 +275,18 @@ class ServerSettings(Base):
         nullable=False,
         comment="Days after which an original activity file is removed when retention is days",
     )
+    audit_retention_days: Mapped[int] = mapped_column(
+        default=server_settings_constants.DEFAULT_AUDIT_RETENTION_DAYS,
+        server_default=text(str(server_settings_constants.DEFAULT_AUDIT_RETENTION_DAYS)),
+        nullable=False,
+        comment="Days after which the audit trail is pruned (0 - never)",
+    )
+    audit_legal_hold: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Suspend all pruning of the audit trail (true - yes, false - no)",
+    )
 
     version: Mapped[int] = mapped_column(
         nullable=False,
@@ -304,6 +318,9 @@ class ServerSettings(Base):
         CheckConstraint("geocoding_service IN ('nominatim', 'photon', 'geocode')", name="geocoding_service_check"),
         CheckConstraint("activity_file_retention IN ('forever', 'days', 'none')", name="activity_file_retention_check"),
         CheckConstraint("activity_file_retention_days BETWEEN 1 AND 3650", name="activity_file_retention_days_check"),
+        CheckConstraint(
+            "audit_retention_days = 0 OR audit_retention_days BETWEEN 30 AND 3650", name="audit_retention_days_check"
+        ),
         CheckConstraint("require_mfa IN ('off', 'administrators', 'everyone')", name="require_mfa_check"),
     )
 

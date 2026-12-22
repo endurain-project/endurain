@@ -79,6 +79,8 @@ function resetStored(): void {
     read_notification_retention_days: 90,
     activity_file_retention: 'forever',
     activity_file_retention_days: 365,
+    audit_retention_days: 90,
+    audit_legal_hold: false,
     geocoding_api_key_set: false,
     step_up_fields: [],
     logs_viewer_enabled: false,
