@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Como me senti",
     "rpe": "Esforço percebido (RPE)",
-    "rpeHint": "De {min} (muito fácil) a {max} (esforço máximo)",
-    "rpeInvalid": "Introduz um número inteiro de {min} a {max}",
     "feeling": "Sensação",
-    "feelingHint": "De {min} (muito fraca) a {max} (muito forte)",
-    "feelingInvalid": "Introduz um número inteiro de {min} a {max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Não definido",
+    "rpeLevels": {
+      "veryEasy": "Muito fácil",
+      "easy": "Fácil",
+      "moderate": "Moderado",
+      "somewhatHard": "Algo duro",
+      "hard": "Duro",
+      "veryHard": "Muito duro",
+      "maximal": "Máximo"
+    },
+    "feelingLevels": {
+      "veryWeak": "Muito fraco",
+      "weak": "Fraco",
+      "normal": "Normal",
+      "strong": "Forte",
+      "veryStrong": "Muito forte"
+    }
   },
   "measured": {
     "start": "Início",

@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Hvordan det føltes",
     "rpe": "Opplevd anstrengelse (RPE)",
-    "rpeHint": "Fra {min} (veldig lett) til {max} (maksimal innsats)",
-    "rpeInvalid": "Skriv inn et heltall fra {min} til {max}",
     "feeling": "Følelse",
-    "feelingHint": "Fra {min} (veldig svak) til {max} (veldig sterk)",
-    "feelingInvalid": "Skriv inn et heltall fra {min} til {max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Ikke angitt",
+    "rpeLevels": {
+      "veryEasy": "Veldig lett",
+      "easy": "Lett",
+      "moderate": "Moderat",
+      "somewhatHard": "Litt hardt",
+      "hard": "Hardt",
+      "veryHard": "Veldig hardt",
+      "maximal": "Maksimalt"
+    },
+    "feelingLevels": {
+      "veryWeak": "Veldig svakt",
+      "weak": "Svakt",
+      "normal": "Normalt",
+      "strong": "Sterkt",
+      "veryStrong": "Veldig sterkt"
+    }
   },
   "measured": {
     "start": "Start",

@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Як це відчувалося",
     "rpe": "Сприйняте навантаження (RPE)",
-    "rpeHint": "Від {min} (дуже легко) до {max} (максимальне зусилля)",
-    "rpeInvalid": "Введіть ціле число від {min} до {max}",
     "feeling": "Самопочуття",
-    "feelingHint": "Від {min} (дуже слабке) до {max} (дуже сильне)",
-    "feelingInvalid": "Введіть ціле число від {min} до {max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Не задано",
+    "rpeLevels": {
+      "veryEasy": "Дуже легко",
+      "easy": "Легко",
+      "moderate": "Помірно",
+      "somewhatHard": "Дещо важко",
+      "hard": "Важко",
+      "veryHard": "Дуже важко",
+      "maximal": "Максимально"
+    },
+    "feelingLevels": {
+      "veryWeak": "Дуже слабо",
+      "weak": "Слабо",
+      "normal": "Нормально",
+      "strong": "Сильно",
+      "veryStrong": "Дуже сильно"
+    }
   },
   "measured": {
     "start": "Початок",

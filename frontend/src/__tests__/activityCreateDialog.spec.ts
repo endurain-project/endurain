@@ -100,6 +100,13 @@ async function fill(wrapper: VueWrapper, ariaLabel: string, value: string): Prom
   await wrapper.find(`input[aria-label="${ariaLabel}"]`).setValue(value)
 }
 
+/** The select with the label of a message key. */
+function ratingSelect(wrapper: VueWrapper, key: string) {
+  const text = label(key)
+  const field = wrapper.findAll('label').find((element) => element.text() === text)
+  return wrapper.find(`select#${CSS.escape(field!.attributes('for')!)}`)
+}
+
 /** Fills in the fields every entry needs. */
 async function fillRequired(wrapper: VueWrapper): Promise<void> {
   await wrapper.find('input').setValue('Pool swim')
@@ -207,21 +214,6 @@ describe('ActivityCreateDialog validation', () => {
     expect(apiFetch).not.toHaveBeenCalled()
   })
 
-  it('refuses a perceived effort and a feeling out of range', async () => {
-    const wrapper = await openDialog()
-    await fillRequired(wrapper)
-    const [rpe, feeling] = wrapper.findAll('input[type="number"][max="100"]')
-    await rpe!.setValue('5')
-    await feeling!.setValue('101')
-
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
-
-    expect(wrapper.text()).toContain('Enter a whole number from 10 to 100')
-    expect(wrapper.text()).toContain('Enter a whole number from 0 to 100')
-    expect(apiFetch).not.toHaveBeenCalled()
-  })
-
   it('refuses a start the clocks skip', async () => {
     const wrapper = await openDialog()
     await fillRequired(wrapper)
@@ -301,13 +293,12 @@ describe('ActivityCreateDialog submitting', () => {
     vi.mocked(apiFetch).mockResolvedValue(createdDto)
     const wrapper = await openDialog()
     await fillRequired(wrapper)
-    const [rpe, feeling] = wrapper.findAll('input[type="number"][max="100"]')
-    await rpe!.setValue('60')
-    await feeling!.setValue('0')
+    await ratingSelect(wrapper, 'activities.ratings.rpe').setValue('60')
+    await ratingSelect(wrapper, 'activities.ratings.feeling').setValue('0')
     const [description, notes] = wrapper.findAll('textarea')
     await description!.setValue('Easy lengths')
     await notes!.setValue('Sore shoulder')
-    await wrapper.findAll('select')[1]!.setValue('private')
+    await ratingSelect(wrapper, 'activities.edit.visibility').setValue('private')
     await wrapper
       .find('input[inputmode="numeric"][min="0"][step="1"]:not([aria-label])')
       .setValue('400')

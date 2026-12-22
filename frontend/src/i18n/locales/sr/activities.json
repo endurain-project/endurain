@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Kako je bilo",
     "rpe": "Doživljeni napor (RPE)",
-    "rpeHint": "Od {min} (veoma lako) do {max} (maksimalan napor)",
-    "rpeInvalid": "Unesite ceo broj od {min} do {max}",
     "feeling": "Osećaj",
-    "feelingHint": "Od {min} (veoma slabo) do {max} (veoma jako)",
-    "feelingInvalid": "Unesite ceo broj od {min} do {max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nije podešeno",
+    "rpeLevels": {
+      "veryEasy": "Veoma lako",
+      "easy": "Lako",
+      "moderate": "Umereno",
+      "somewhatHard": "Prilično teško",
+      "hard": "Teško",
+      "veryHard": "Veoma teško",
+      "maximal": "Maksimalno"
+    },
+    "feelingLevels": {
+      "veryWeak": "Veoma slabo",
+      "weak": "Slabo",
+      "normal": "Normalno",
+      "strong": "Jako",
+      "veryStrong": "Veoma jako"
+    }
   },
   "measured": {
     "start": "Početak",

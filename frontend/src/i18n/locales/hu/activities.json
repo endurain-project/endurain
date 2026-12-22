@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Hogyan esett",
     "rpe": "Észlelt erőfeszítés (RPE)",
-    "rpeHint": "{min} (nagyon könnyű) és {max} (maximális erőfeszítés) között",
-    "rpeInvalid": "Adj meg egy egész számot {min} és {max} között",
     "feeling": "Közérzet",
-    "feelingHint": "{min} (nagyon gyenge) és {max} (nagyon erős) között",
-    "feelingInvalid": "Adj meg egy egész számot {min} és {max} között"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nincs megadva",
+    "rpeLevels": {
+      "veryEasy": "Nagyon könnyű",
+      "easy": "Könnyű",
+      "moderate": "Mérsékelt",
+      "somewhatHard": "Kissé nehéz",
+      "hard": "Nehéz",
+      "veryHard": "Nagyon nehéz",
+      "maximal": "Maximális"
+    },
+    "feelingLevels": {
+      "veryWeak": "Nagyon gyenge",
+      "weak": "Gyenge",
+      "normal": "Normál",
+      "strong": "Erős",
+      "veryStrong": "Nagyon erős"
+    }
   },
   "measured": {
     "start": "Kezdés",

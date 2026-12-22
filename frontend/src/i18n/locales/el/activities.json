@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Πώς ένιωσα",
     "rpe": "Αντιληπτή προσπάθεια (RPE)",
-    "rpeHint": "Από {min} (πολύ εύκολη) έως {max} (μέγιστη προσπάθεια)",
-    "rpeInvalid": "Εισαγάγετε έναν ακέραιο αριθμό από {min} έως {max}",
     "feeling": "Αίσθηση",
-    "feelingHint": "Από {min} (πολύ αδύναμη) έως {max} (πολύ δυνατή)",
-    "feelingInvalid": "Εισαγάγετε έναν ακέραιο αριθμό από {min} έως {max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Δεν έχει οριστεί",
+    "rpeLevels": {
+      "veryEasy": "Πολύ εύκολο",
+      "easy": "Εύκολο",
+      "moderate": "Μέτριο",
+      "somewhatHard": "Κάπως δύσκολο",
+      "hard": "Δύσκολο",
+      "veryHard": "Πολύ δύσκολο",
+      "maximal": "Μέγιστο"
+    },
+    "feelingLevels": {
+      "veryWeak": "Πολύ αδύναμα",
+      "weak": "Αδύναμα",
+      "normal": "Κανονικά",
+      "strong": "Δυνατά",
+      "veryStrong": "Πολύ δυνατά"
+    }
   },
   "measured": {
     "start": "Έναρξη",

@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Wie es sich anfühlte",
     "rpe": "Empfundene Anstrengung (RPE)",
-    "rpeHint": "Von {min} (sehr leicht) bis {max} (maximale Anstrengung)",
-    "rpeInvalid": "Gib eine ganze Zahl von {min} bis {max} ein",
     "feeling": "Befinden",
-    "feelingHint": "Von {min} (sehr schwach) bis {max} (sehr stark)",
-    "feelingInvalid": "Gib eine ganze Zahl von {min} bis {max} ein"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nicht gesetzt",
+    "rpeLevels": {
+      "veryEasy": "Sehr leicht",
+      "easy": "Leicht",
+      "moderate": "Mäßig",
+      "somewhatHard": "Etwas anstrengend",
+      "hard": "Anstrengend",
+      "veryHard": "Sehr anstrengend",
+      "maximal": "Maximal"
+    },
+    "feelingLevels": {
+      "veryWeak": "Sehr schwach",
+      "weak": "Schwach",
+      "normal": "Normal",
+      "strong": "Stark",
+      "veryStrong": "Sehr stark"
+    }
   },
   "measured": {
     "start": "Start",

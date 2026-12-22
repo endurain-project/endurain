@@ -7,7 +7,6 @@ import {
   measuredChanges,
   measuredValuesFromActivity,
   parseMeasured,
-  parseRating,
   resolveEntryTimeZone,
   type MeasuredFormValues,
 } from '@/features/activities/utils/manualEntry'
@@ -171,21 +170,6 @@ describe('parseMeasured', () => {
       elevation: 'activities.measured.error.elevationInvalid',
       calories: 'activities.measured.error.caloriesInvalid',
     })
-  })
-})
-
-describe('parseRating', () => {
-  it('reads a whole number in range, and an empty input as no rating', () => {
-    expect(parseRating('50', 10, 100)).toEqual({ value: 50 })
-    expect(parseRating('', 10, 100)).toEqual({ value: null })
-    expect(parseRating('0', 0, 100)).toEqual({ value: 0 })
-  })
-
-  it('refuses a number out of range or not whole', () => {
-    expect(parseRating('5', 10, 100)).toBeNull()
-    expect(parseRating('101', 10, 100)).toBeNull()
-    expect(parseRating('55.5', 10, 100)).toBeNull()
-    expect(parseRating('abc', 10, 100)).toBeNull()
   })
 })
 

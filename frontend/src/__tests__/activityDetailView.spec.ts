@@ -109,6 +109,8 @@ describe('ActivityDetailView', () => {
   })
   describe('how it felt card', () => {
     const owner = { id: userUuid(7) }
+    // The owner's view also queries the training load; one left mounted would answer the next test's mocks.
+    let mounted: Awaited<ReturnType<typeof mountView>> | null = null
 
     async function mountRated(
       activity: Parameters<typeof makeActivity>[0],
@@ -129,33 +131,46 @@ describe('ActivityDetailView', () => {
       vi.mocked(apiFetch).mockImplementation((async (path: string) =>
         path.includes('training') ? null : []) as never)
       route.params = { id }
-      return mountView()
+      mounted = await mountView()
+      return mounted
     }
 
     afterEach(() => {
+      mounted?.unmount()
+      mounted = null
       currentUser.value = null
     })
 
-    it('shows the perceived effort and the feeling in a card of their own, not under the metrics', async () => {
-      const wrapper = await mountRated({ workoutRpe: 70, workoutFeeling: 0 })
+    it('shows the perceived effort and the feeling as text in a card of their own, not under the metrics', async () => {
+      const wrapper = await mountRated({ workoutRpe: 70, workoutFeeling: 50 })
 
       const card = wrapper.find('[data-testid="activity-ratings"]')
       expect(card.text()).toContain(i18n.global.t('activities.ratings.title'))
       expect(card.text()).toContain(i18n.global.t('activities.ratings.rpe'))
-      expect(card.text()).toContain('70')
+      expect(card.text()).toContain('Very hard')
+      expect(card.text()).toContain('7/10')
       expect(card.text()).toContain(i18n.global.t('activities.ratings.feeling'))
-      expect(card.text()).toContain('0')
+      expect(card.text()).toContain('Normal')
       const summary =
         wrapper.findComponent(ActivityMetricsGrid).element.parentElement!.parentElement!
       expect(summary.querySelector('[data-testid="activity-ratings"]')).toBeNull()
     })
 
+    it('shows an off-grid value as the nearest level', async () => {
+      const wrapper = await mountRated({ workoutRpe: 35, workoutFeeling: 60 })
+
+      const card = wrapper.find('[data-testid="activity-ratings"]')
+      expect(card.text()).toContain('Somewhat hard')
+      expect(card.text()).toContain('4/10')
+      expect(card.text()).toContain('Normal')
+    })
+
     it('shows only the rating that is set', async () => {
-      const wrapper = await mountRated({ workoutRpe: null, workoutFeeling: 40 })
+      const wrapper = await mountRated({ workoutRpe: null, workoutFeeling: 100 })
 
       const card = wrapper.find('[data-testid="activity-ratings"]')
       expect(card.text()).not.toContain(i18n.global.t('activities.ratings.rpe'))
-      expect(card.text()).toContain(i18n.global.t('activities.ratings.feeling'))
+      expect(card.text()).toContain('Very strong')
     })
 
     it('shows nothing when neither is set', async () => {

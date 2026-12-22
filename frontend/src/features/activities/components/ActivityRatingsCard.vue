@@ -5,6 +5,7 @@ import type { ActivitySummary } from '@/features/activities/types'
 
 import { Card } from '@/components/ui/card'
 import { MetricPill } from '@/components/ui/metric-pill'
+import { feelingLevelOf, rpeLevelOf } from '@/features/activities/utils/ratings'
 
 defineProps<{
   /** The activity whose ratings are shown; they are set only for its owner. */
@@ -25,12 +26,13 @@ const { t } = useI18n()
       <MetricPill
         v-if="activity.workoutRpe !== null"
         :label="t('activities.ratings.rpe')"
-        :value="activity.workoutRpe"
+        :value="t(rpeLevelOf(activity.workoutRpe).labelKey)"
+        :unit="t('activities.ratings.rpeOutOf', { level: rpeLevelOf(activity.workoutRpe).level })"
       />
       <MetricPill
         v-if="activity.workoutFeeling !== null"
         :label="t('activities.ratings.feeling')"
-        :value="activity.workoutFeeling"
+        :value="t(feelingLevelOf(activity.workoutFeeling).labelKey)"
       />
     </div>
   </Card>

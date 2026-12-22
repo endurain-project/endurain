@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Miltä tuntui",
     "rpe": "Koettu rasitus (RPE)",
-    "rpeHint": "Arvosta {min} (hyvin kevyt) arvoon {max} (maksimaalinen rasitus)",
-    "rpeInvalid": "Anna kokonaisluku väliltä {min}–{max}",
     "feeling": "Olo",
-    "feelingHint": "Arvosta {min} (hyvin heikko) arvoon {max} (hyvin vahva)",
-    "feelingInvalid": "Anna kokonaisluku väliltä {min}–{max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Ei asetettu",
+    "rpeLevels": {
+      "veryEasy": "Hyvin kevyt",
+      "easy": "Kevyt",
+      "moderate": "Kohtalainen",
+      "somewhatHard": "Melko raskas",
+      "hard": "Raskas",
+      "veryHard": "Hyvin raskas",
+      "maximal": "Maksimaalinen"
+    },
+    "feelingLevels": {
+      "veryWeak": "Hyvin heikko",
+      "weak": "Heikko",
+      "normal": "Normaali",
+      "strong": "Vahva",
+      "veryStrong": "Hyvin vahva"
+    }
   },
   "measured": {
     "start": "Alku",

@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Jak mi bylo",
     "rpe": "Vnímaná námaha (RPE)",
-    "rpeHint": "Od {min} (velmi lehké) do {max} (maximální úsilí)",
-    "rpeInvalid": "Zadejte celé číslo od {min} do {max}",
     "feeling": "Pocit",
-    "feelingHint": "Od {min} (velmi slabý) do {max} (velmi silný)",
-    "feelingInvalid": "Zadejte celé číslo od {min} do {max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nenastaveno",
+    "rpeLevels": {
+      "veryEasy": "Velmi snadné",
+      "easy": "Snadné",
+      "moderate": "Střední",
+      "somewhatHard": "Spíše těžké",
+      "hard": "Těžké",
+      "veryHard": "Velmi těžké",
+      "maximal": "Maximální"
+    },
+    "feelingLevels": {
+      "veryWeak": "Velmi slabé",
+      "weak": "Slabé",
+      "normal": "Normální",
+      "strong": "Silné",
+      "veryStrong": "Velmi silné"
+    }
   },
   "measured": {
     "start": "Start",

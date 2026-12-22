@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Mon ressenti",
     "rpe": "Effort perçu (RPE)",
-    "rpeHint": "De {min} (très facile) à {max} (effort maximal)",
-    "rpeInvalid": "Saisissez un nombre entier de {min} à {max}",
     "feeling": "Ressenti",
-    "feelingHint": "De {min} (très faible) à {max} (très fort)",
-    "feelingInvalid": "Saisissez un nombre entier de {min} à {max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Non défini",
+    "rpeLevels": {
+      "veryEasy": "Très facile",
+      "easy": "Facile",
+      "moderate": "Modéré",
+      "somewhatHard": "Assez dur",
+      "hard": "Dur",
+      "veryHard": "Très dur",
+      "maximal": "Maximal"
+    },
+    "feelingLevels": {
+      "veryWeak": "Très faible",
+      "weak": "Faible",
+      "normal": "Normal",
+      "strong": "Fort",
+      "veryStrong": "Très fort"
+    }
   },
   "measured": {
     "start": "Départ",

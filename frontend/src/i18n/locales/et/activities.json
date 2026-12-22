@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Kuidas tundus",
     "rpe": "Tajutud pingutus (RPE)",
-    "rpeHint": "Vahemikus {min} (väga kerge) kuni {max} (maksimaalne pingutus)",
-    "rpeInvalid": "Sisesta täisarv vahemikus {min} kuni {max}",
     "feeling": "Enesetunne",
-    "feelingHint": "Vahemikus {min} (väga nõrk) kuni {max} (väga tugev)",
-    "feelingInvalid": "Sisesta täisarv vahemikus {min} kuni {max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Määramata",
+    "rpeLevels": {
+      "veryEasy": "Väga kerge",
+      "easy": "Kerge",
+      "moderate": "Mõõdukas",
+      "somewhatHard": "Üsna raske",
+      "hard": "Raske",
+      "veryHard": "Väga raske",
+      "maximal": "Maksimaalne"
+    },
+    "feelingLevels": {
+      "veryWeak": "Väga nõrk",
+      "weak": "Nõrk",
+      "normal": "Normaalne",
+      "strong": "Tugev",
+      "veryStrong": "Väga tugev"
+    }
   },
   "measured": {
     "start": "Algus",

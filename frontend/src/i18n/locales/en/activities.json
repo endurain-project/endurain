@@ -374,11 +374,26 @@
   "ratings": {
     "title": "How it felt",
     "rpe": "Perceived effort (RPE)",
-    "rpeHint": "From {min} (very easy) to {max} (maximal effort)",
-    "rpeInvalid": "Enter a whole number from {min} to {max}",
     "feeling": "Feeling",
-    "feelingHint": "From {min} (very weak) to {max} (very strong)",
-    "feelingInvalid": "Enter a whole number from {min} to {max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Not set",
+    "rpeLevels": {
+      "veryEasy": "Very easy",
+      "easy": "Easy",
+      "moderate": "Moderate",
+      "somewhatHard": "Somewhat hard",
+      "hard": "Hard",
+      "veryHard": "Very hard",
+      "maximal": "Maximal"
+    },
+    "feelingLevels": {
+      "veryWeak": "Very weak",
+      "weak": "Weak",
+      "normal": "Normal",
+      "strong": "Strong",
+      "veryStrong": "Very strong"
+    }
   },
   "measured": {
     "start": "Start",

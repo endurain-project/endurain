@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Com m'he sentit",
     "rpe": "Esforç percebut (RPE)",
-    "rpeHint": "De {min} (molt fàcil) a {max} (esforç màxim)",
-    "rpeInvalid": "Introdueix un nombre enter de {min} a {max}",
     "feeling": "Sensació",
-    "feelingHint": "De {min} (molt feble) a {max} (molt forta)",
-    "feelingInvalid": "Introdueix un nombre enter de {min} a {max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "No definit",
+    "rpeLevels": {
+      "veryEasy": "Molt fàcil",
+      "easy": "Fàcil",
+      "moderate": "Moderat",
+      "somewhatHard": "Una mica dur",
+      "hard": "Dur",
+      "veryHard": "Molt dur",
+      "maximal": "Màxim"
+    },
+    "feelingLevels": {
+      "veryWeak": "Molt fluix",
+      "weak": "Fluix",
+      "normal": "Normal",
+      "strong": "Fort",
+      "veryStrong": "Molt fort"
+    }
   },
   "measured": {
     "start": "Inici",

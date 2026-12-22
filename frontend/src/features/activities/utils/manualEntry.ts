@@ -212,50 +212,6 @@ function readAmount(text: string, whole: boolean): Amount {
 }
 
 /**
- * Reads a rating (the perceived effort or the feeling) out of an input that may be empty.
- *
- * @param text - The input's text.
- * @param min - The lowest rating the server takes.
- * @param max - The highest rating the server takes.
- * @returns The rating (`null` for an empty input), or `null` itself when the text is not a whole number in range.
- */
-export function parseRating(
-  text: string,
-  min: number,
-  max: number,
-): { value: number | null } | null {
-  const amount = readAmount(text, true)
-  return amount === null || (amount.value !== null && (amount.value < min || amount.value > max))
-    ? null
-    : amount
-}
-
-/** The lowest and highest perceived effort the server takes. */
-export const RPE_RANGE = { min: 10, max: 100 } as const
-/** The lowest and highest feeling the server takes. */
-export const FEELING_RANGE = { min: 0, max: 100 } as const
-
-/**
- * Reads the perceived effort out of an input that may be empty.
- *
- * @param text - The input's text.
- * @returns The effort (`null` for an empty input), or `null` itself when the text is not a whole number in range.
- */
-export function parseRpe(text: string): { value: number | null } | null {
-  return parseRating(text, RPE_RANGE.min, RPE_RANGE.max)
-}
-
-/**
- * Reads the feeling out of an input that may be empty.
- *
- * @param text - The input's text.
- * @returns The feeling (`null` for an empty input), or `null` itself when the text is not a whole number in range.
- */
-export function parseFeeling(text: string): { value: number | null } | null {
-  return parseRating(text, FEELING_RANGE.min, FEELING_RANGE.max)
-}
-
-/**
  * Reads the measured fields of the form into what the server takes, or says which fields fail.
  *
  * @param values - The form values.

@@ -374,11 +374,26 @@
   "ratings": {
     "title": "感受如何",
     "rpe": "主观用力程度（RPE）",
-    "rpeHint": "从 {min}（非常轻松）到 {max}（最大努力）",
-    "rpeInvalid": "请输入 {min} 到 {max} 之间的整数",
     "feeling": "感受",
-    "feelingHint": "从 {min}（非常弱）到 {max}（非常强）",
-    "feelingInvalid": "请输入 {min} 到 {max} 之间的整数"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "未设置",
+    "rpeLevels": {
+      "veryEasy": "非常轻松",
+      "easy": "轻松",
+      "moderate": "适中",
+      "somewhatHard": "有点吃力",
+      "hard": "吃力",
+      "veryHard": "非常吃力",
+      "maximal": "极限"
+    },
+    "feelingLevels": {
+      "veryWeak": "非常弱",
+      "weak": "弱",
+      "normal": "正常",
+      "strong": "强",
+      "veryStrong": "非常强"
+    }
   },
   "measured": {
     "start": "开始",

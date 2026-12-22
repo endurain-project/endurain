@@ -31,6 +31,7 @@ import {
   useEditActivityMutation,
   useFullActivityReader,
 } from '@/features/activities/composables/useActivityDetail'
+import { nearestFeeling, nearestRpe } from '@/features/activities/utils/ratings'
 import {
   ACTIVITY_TYPE_LABEL_KEYS,
   activityTypeIsMultisport,
@@ -44,9 +45,7 @@ import {
   isManualEntry,
   measuredChanges,
   measuredValuesFromActivity,
-  parseFeeling,
   parseMeasured,
-  parseRpe,
   resolveEntryTimeZone,
   type MeasuredEdit,
   type MeasuredFormValues,
@@ -133,10 +132,16 @@ const timeZone = computed(() => resolveEntryTimeZone(source.value?.timezone))
 const measured = ref<MeasuredFormValues>(seededMeasuredValues(props.activity))
 /** The measured fields as they were filled in, to tell which ones the athlete changed. */
 const seededMeasured = shallowRef<MeasuredFormValues>({ ...measured.value })
-/** The perceived effort and the feeling as the inputs hold them; empty for none. */
-const ratings = reactive({ rpe: '', feeling: '' })
-/** The ratings as they were filled in, to tell which ones the athlete changed. */
-const seededRatings = shallowRef({ rpe: '', feeling: '' })
+/** The stored value of the level picked for the perceived effort and the feeling; `null` for none. */
+const ratings = reactive<{ rpe: number | null; feeling: number | null }>({
+  rpe: null,
+  feeling: null,
+})
+/** The ratings as they were seeded, to tell which ones the athlete changed. */
+const seededRatings = shallowRef<{ rpe: number | null; feeling: number | null }>({
+  rpe: null,
+  feeling: null,
+})
 /** Whether a save was tried, which is when the measured fields that fail show it. */
 const attempted = ref(false)
 /** The activity the server found to be the same effort as the new time, or `null`. */
@@ -166,8 +171,8 @@ function seedMeasured(activity: ActivitySummary): void {
  */
 function seedRatings(activity: ActivitySummary): void {
   const values = {
-    rpe: activity.workoutRpe?.toString() ?? '',
-    feeling: activity.workoutFeeling?.toString() ?? '',
+    rpe: activity.workoutRpe === null ? null : nearestRpe(activity.workoutRpe),
+    feeling: activity.workoutFeeling === null ? null : nearestFeeling(activity.workoutFeeling),
   }
   Object.assign(ratings, values)
   seededRatings.value = values
@@ -338,16 +343,14 @@ const measuredErrors = computed(() =>
     : {},
 )
 
-const rpeResult = computed(() => parseRpe(ratings.rpe))
-const feelingResult = computed(() => parseFeeling(ratings.feeling))
 /**
- * The ratings the athlete changed: the integer they typed, or `null` for one they cleared. One they
- * left as it was is `undefined`, so a value a reprocess filled in meanwhile is never overwritten.
+ * The ratings the athlete changed: the stored value of the level they picked, or `null` for "Not
+ * set". One they left as seeded is `undefined`, so a value shown as the nearest level is not
+ * rewritten and one a reprocess filled in meanwhile is not overwritten.
  */
 const ratingChanges = computed(() => ({
-  workoutRpe: ratings.rpe === seededRatings.value.rpe ? undefined : rpeResult.value?.value,
-  workoutFeeling:
-    ratings.feeling === seededRatings.value.feeling ? undefined : feelingResult.value?.value,
+  workoutRpe: ratings.rpe === seededRatings.value.rpe ? undefined : ratings.rpe,
+  workoutFeeling: ratings.feeling === seededRatings.value.feeling ? undefined : ratings.feeling,
 }))
 
 const validateName = required<string>(t('activities.edit.nameRequired'))
@@ -367,9 +370,6 @@ async function submit(): Promise<void> {
     return
   }
   if (isManual.value && Object.keys(measuredErrors.value).length > 0) {
-    return
-  }
-  if (rpeResult.value === null || feelingResult.value === null) {
     return
   }
   try {
@@ -482,7 +482,6 @@ async function submit(): Promise<void> {
       <ActivityRatingFields
         v-model:rpe="ratings.rpe"
         v-model:feeling="ratings.feeling"
-        :attempted="attempted"
         :disabled="isSaving"
       />
 

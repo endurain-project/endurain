@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Nasıl hissettirdi",
     "rpe": "Algılanan efor (RPE)",
-    "rpeHint": "{min} (çok kolay) ile {max} (maksimum efor) arasında",
-    "rpeInvalid": "{min} ile {max} arasında bir tam sayı girin",
     "feeling": "Hissiyat",
-    "feelingHint": "{min} (çok zayıf) ile {max} (çok güçlü) arasında",
-    "feelingInvalid": "{min} ile {max} arasında bir tam sayı girin"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Ayarlanmadı",
+    "rpeLevels": {
+      "veryEasy": "Çok kolay",
+      "easy": "Kolay",
+      "moderate": "Orta",
+      "somewhatHard": "Biraz zor",
+      "hard": "Zor",
+      "veryHard": "Çok zor",
+      "maximal": "Maksimum"
+    },
+    "feelingLevels": {
+      "veryWeak": "Çok zayıf",
+      "weak": "Zayıf",
+      "normal": "Normal",
+      "strong": "Güçlü",
+      "veryStrong": "Çok güçlü"
+    }
   },
   "measured": {
     "start": "Başlangıç",

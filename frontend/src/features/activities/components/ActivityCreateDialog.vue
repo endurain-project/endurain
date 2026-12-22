@@ -38,8 +38,6 @@ import {
   convertDistanceText,
   emptyMeasuredValues,
   parseMeasured,
-  parseFeeling,
-  parseRpe,
   resolveEntryTimeZone,
   type MeasuredFormValues,
 } from '@/features/activities/utils/manualEntry'
@@ -67,8 +65,9 @@ interface CreateFormValues {
   privateNotes: string
   /** `''` leaves the visibility to the athlete's privacy defaults. */
   visibility: ActivityVisibility | ''
-  workoutRpe: string
-  workoutFeeling: string
+  /** The stored value of the level picked; `null` for none. */
+  workoutRpe: number | null
+  workoutFeeling: number | null
 }
 
 /**
@@ -83,8 +82,8 @@ function emptyForm(): CreateFormValues {
     description: '',
     privateNotes: '',
     visibility: '',
-    workoutRpe: '',
-    workoutFeeling: '',
+    workoutRpe: null,
+    workoutFeeling: null,
   }
 }
 
@@ -183,9 +182,6 @@ const measuredResult = computed(() =>
 )
 const measuredErrors = computed(() => (attempted.value ? measuredResult.value.errors : {}))
 
-const rpe = computed(() => parseRpe(form.workoutRpe))
-const feeling = computed(() => parseFeeling(form.workoutFeeling))
-
 const canSubmit = computed(() => !isLoading.value && gearReady.value)
 
 /** Creates the activity, then opens it. */
@@ -196,13 +192,7 @@ async function submit(): Promise<void> {
   attempted.value = true
   conflictActivityId.value = null
   const parsed = measuredResult.value.parsed
-  if (
-    validateName(form.name) !== null ||
-    parsed === null ||
-    rpe.value === null ||
-    feeling.value === null ||
-    !canSubmit.value
-  ) {
+  if (validateName(form.name) !== null || parsed === null || !canSubmit.value) {
     return
   }
   try {
@@ -215,8 +205,8 @@ async function submit(): Promise<void> {
       distance: parsed.distance ?? 0,
       elevationGain: parsed.elevationGain,
       calories: parsed.calories,
-      workoutRpe: rpe.value.value,
-      workoutFeeling: feeling.value.value,
+      workoutRpe: form.workoutRpe,
+      workoutFeeling: form.workoutFeeling,
       description: form.description,
       privateNotes: form.privateNotes,
       visibility: form.visibility === '' ? null : form.visibility,
@@ -305,7 +295,6 @@ async function submit(): Promise<void> {
       <ActivityRatingFields
         v-model:rpe="form.workoutRpe"
         v-model:feeling="form.workoutFeeling"
-        :attempted="attempted"
         :disabled="isSaving"
       />
 

@@ -374,11 +374,26 @@
   "ratings": {
     "title": "Как се почувствах",
     "rpe": "Усетено усилие (RPE)",
-    "rpeHint": "От {min} (много леко) до {max} (максимално усилие)",
-    "rpeInvalid": "Въведете цяло число от {min} до {max}",
     "feeling": "Усещане",
-    "feelingHint": "От {min} (много слабо) до {max} (много силно)",
-    "feelingInvalid": "Въведете цяло число от {min} до {max}"
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Не е зададено",
+    "rpeLevels": {
+      "veryEasy": "Много лесно",
+      "easy": "Леко",
+      "moderate": "Умерено",
+      "somewhatHard": "Донякъде тежко",
+      "hard": "Тежко",
+      "veryHard": "Много тежко",
+      "maximal": "Максимално"
+    },
+    "feelingLevels": {
+      "veryWeak": "Много слабо",
+      "weak": "Слабо",
+      "normal": "Нормално",
+      "strong": "Силно",
+      "veryStrong": "Много силно"
+    }
   },
   "measured": {
     "start": "Начало",
