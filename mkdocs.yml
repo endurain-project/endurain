@@ -136,6 +136,7 @@ nav:
     - Background operations: integrate/background-operations.md
     - Keeping a local copy in sync: integrate/sync.md
     - Realtime updates: integrate/realtime.md
+    - Apps on the same origin: integrate/same-origin-apps.md
     - Supported types: integrate/supported-types.md
     - API reference (OpenAPI): integrate/api-reference.md
   - Contributing:
