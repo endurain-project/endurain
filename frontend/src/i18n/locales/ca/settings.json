@@ -1163,7 +1163,14 @@
       "folderButton": "Importa des d'una carpeta",
       "started": "Important activitats en segon pla…",
       "alreadyRunning": "Ja hi ha una importació massiva en curs. Espera que acabi.",
-      "error": "No s'ha pogut iniciar la importació. Torna-ho a intentar."
+      "error": "No s'ha pogut iniciar la importació. Torna-ho a intentar.",
+      "startError": {
+        "tooLarge": "El ZIP és massa gran per pujar-lo. Posa l'exportació a la teva carpeta del servidor i importa-la des de la carpeta.",
+        "refusedArchive": "S'ha rebutjat el ZIP: pot estar malmès o ser insegur. Comprova'l i torna-ho a provar.",
+        "noImportableFiles": "No hi ha fitxers d'activitats per importar.",
+        "missingManifest": "Aquesta no és una exportació completa de Strava: falta activities.csv.",
+        "exportInFolder": "L'exportació és dins d'una carpeta del ZIP. Comprimeix el contingut de l'exportació (activities.csv i la carpeta activities), no la carpeta que el conté."
+      }
     },
     "strava": {
       "title": "Importació de Strava",
@@ -1172,14 +1179,19 @@
       "activities": "Importa activitats",
       "bikes": "Importa bicicletes",
       "shoes": "Importa sabatilles",
+      "components": "Importa components",
       "activitiesQueued": "Activitats de Strava en cua per importar; consulta els registres per veure l'estat…",
       "activitiesError": "No s'ha pogut posar en cua la importació d'activitats de Strava. Torna-ho a intentar.",
-      "bikesSuccess": "Bicicletes de Strava importades",
+      "bikesSuccess": "Bicicletes de Strava importades: s'han creat {imported}, s'han omès {skipped}",
       "bikesError": "No s'han pogut importar les bicicletes de Strava. Torna-ho a intentar.",
-      "shoesSuccess": "Sabatilles de Strava importades",
+      "shoesSuccess": "Sabatilles de Strava importades: s'han creat {imported}, s'han omès {skipped}",
       "shoesError": "No s'han pogut importar les sabatilles de Strava. Torna-ho a intentar.",
+      "componentsSuccess": "Components de Strava importats: s'han creat {imported}, s'han omès {skipped}",
+      "componentsError": "No s'han pogut importar els components de Strava. Torna-ho a intentar.",
       "activitiesUpload": "Importa activitats (puja un ZIP)",
-      "activitiesFolder": "Importa activitats (carpeta del servidor)"
+      "activitiesFolder": "Importa activitats (carpeta del servidor)",
+      "privacyNotice": "Les zones de privadesa i la visibilitat de cada activitat de Strava no s'importen. Les activitats importades fan servir la configuració de privadesa predeterminada d'Endurain.",
+      "privacyNoticeLink": "Revisa la configuració de privadesa"
     },
     "garmin": {
       "title": "Importació de Garmin",
@@ -1189,10 +1201,15 @@
       "preparing": "Preparant la importació…",
       "progress": "S'han importat {done} de {total} fitxer ({failed} amb error)… | S'han importat {done} de {total} fitxers ({failed} amb error)…",
       "finished": "Importació acabada: {done} de {total} fitxer importat, {failed} amb error. | Importació acabada: {done} de {total} fitxers importats, {failed} amb error.",
+      "alreadyPresent": "Ja existents: {skipped}.",
+      "rowsUnmatched": "Files no associades a cap tram d'una activitat multiesport: {count}.",
+      "failedFiles": "Fitxers amb error:",
+      "failedFilesMore": "…i {count} més",
       "failed": "No s'ha pogut completar la importació.",
       "failure": {
         "unsupported_format": "La importació ha fallat: els fitxers tenen un format no compatible.",
         "invalid_file": "La importació ha fallat: el fitxer no és vàlid.",
+        "missing_manifest": "La importació ha fallat: l'exportació no té activities.csv.",
         "no_activities_found": "La importació ha fallat: no s'ha trobat cap activitat.",
         "processing_failed": "La importació ha fallat mentre es processaven els fitxers.",
         "provider_unavailable": "La importació ha fallat: el proveïdor no està disponible. Torna-ho a provar més tard."

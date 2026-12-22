@@ -1163,7 +1163,14 @@
       "folderButton": "Importar desde un cartafol",
       "started": "Importando actividades en segundo plano…",
       "alreadyRunning": "Xa hai unha importación masiva en curso. Agarda a que remate.",
-      "error": "Non se puido iniciar a importación. Por favor, téntao de novo."
+      "error": "Non se puido iniciar a importación. Por favor, téntao de novo.",
+      "startError": {
+        "tooLarge": "O ZIP é demasiado grande para subilo. Pon a exportación no teu cartafol do servidor e impórtaa desde o cartafol.",
+        "refusedArchive": "Rexeitouse o ZIP: pode estar danado ou non ser seguro. Compróbao e téntao de novo.",
+        "noImportableFiles": "Non hai ficheiros de actividades que importar.",
+        "missingManifest": "Esta non é unha exportación completa de Strava: falta activities.csv.",
+        "exportInFolder": "A exportación está dentro dun cartafol no ZIP. Comprime o contido da exportación (activities.csv e o cartafol activities), non o cartafol que o contén."
+      }
     },
     "strava": {
       "title": "Importación de Strava",
@@ -1172,14 +1179,19 @@
       "activities": "Importar actividades",
       "bikes": "Importar bicicletas",
       "shoes": "Importar zapatillas",
+      "components": "Importar compoñentes",
       "activitiesQueued": "Actividades de Strava en cola para importar; consulta os rexistros para ver o estado…",
       "activitiesError": "Non se puideron pór en cola as actividades de Strava para importar. Por favor, téntao de novo.",
-      "bikesSuccess": "Bicicletas de Strava importadas",
+      "bikesSuccess": "Bicicletas de Strava importadas: creáronse {imported}, omitíronse {skipped}",
       "bikesError": "Non se puideron importar as bicicletas de Strava. Por favor, téntao de novo.",
-      "shoesSuccess": "Zapatillas de Strava importadas",
+      "shoesSuccess": "Zapatillas de Strava importadas: creáronse {imported}, omitíronse {skipped}",
       "shoesError": "Non se puideron importar as zapatillas de Strava. Por favor, téntao de novo.",
+      "componentsSuccess": "Compoñentes de Strava importados: creáronse {imported}, omitíronse {skipped}",
+      "componentsError": "Non se puideron importar os compoñentes de Strava. Por favor, téntao de novo.",
       "activitiesUpload": "Importar actividades (subir ZIP)",
-      "activitiesFolder": "Importar actividades (cartafol do servidor)"
+      "activitiesFolder": "Importar actividades (cartafol do servidor)",
+      "privacyNotice": "As zonas de privacidade de Strava e a visibilidade de cada actividade non se importan. As actividades importadas usan a túa configuración de privacidade predeterminada de Endurain.",
+      "privacyNoticeLink": "Revisar a túa configuración de privacidade"
     },
     "garmin": {
       "title": "Importación de Garmin",
@@ -1189,10 +1201,15 @@
       "preparing": "Preparando a importación…",
       "progress": "Importados {done} de {total} ficheiro ({failed} con erro)… | Importados {done} de {total} ficheiros ({failed} con erro)…",
       "finished": "Importación rematada: {done} de {total} ficheiro importado, {failed} con erro. | Importación rematada: {done} de {total} ficheiros importados, {failed} con erro.",
+      "alreadyPresent": "Xa existentes: {skipped}.",
+      "rowsUnmatched": "Filas sen asociar a ningún treito dunha actividade multideporte: {count}.",
+      "failedFiles": "Ficheiros con erro:",
+      "failedFilesMore": "…e {count} máis",
       "failed": "Non se puido completar a importación.",
       "failure": {
         "unsupported_format": "A importación fallou: os ficheiros teñen un formato non compatible.",
         "invalid_file": "A importación fallou: o ficheiro non é válido.",
+        "missing_manifest": "A importación fallou: a exportación non ten activities.csv.",
         "no_activities_found": "A importación fallou: non se atopou ningunha actividade.",
         "processing_failed": "A importación fallou ao procesar os ficheiros.",
         "provider_unavailable": "A importación fallou: o provedor non está dispoñible. Téntao de novo máis tarde."

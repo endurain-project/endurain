@@ -11,6 +11,14 @@ const { t, te } = useI18n()
 const total = computed(() => props.job.files_total ?? 0)
 const done = computed(() => props.job.files_done ?? 0)
 const failed = computed(() => props.job.files_failed ?? 0)
+const skipped = computed(() => props.job.files_skipped ?? 0)
+/** Manifest rows of multisport groups that could not be placed on a leg. */
+const unmatchedRows = computed(() => props.job.rows_unmatched ?? 0)
+/** Files that added something: the done files minus those whose content was already stored. */
+const imported = computed(() => done.value - skipped.value)
+const failedNames = computed(() => props.job.failed_files ?? [])
+/** Failed files the job did not name, because it names only the first ones. */
+const unnamedFailures = computed(() => failed.value - failedNames.value.length)
 const finished = computed(() => isTerminalIngestionJob(props.job))
 const stagingFailed = computed(() => props.job.status === 'failed')
 /** The failure text for the job's error code, or the generic one for a code the client does not know. */
@@ -21,14 +29,34 @@ const failureText = computed(() => {
 </script>
 
 <template>
-  <p class="text-hint" role="status" aria-live="polite">
-    <template v-if="stagingFailed">{{ failureText }}</template>
-    <template v-else-if="finished">
-      {{ t('settings.import.job.finished', { done, failed, total, count: total }) }}
+  <div role="status" aria-live="polite">
+    <p class="text-hint">
+      <template v-if="stagingFailed">{{ failureText }}</template>
+      <template v-else-if="finished">
+        {{ t('settings.import.job.finished', { done: imported, failed, total, count: total }) }}
+        <template v-if="skipped > 0">{{
+          t('settings.import.job.alreadyPresent', { skipped })
+        }}</template>
+      </template>
+      <template v-else-if="total === 0">{{ t('settings.import.job.preparing') }}</template>
+      <template v-else>
+        {{ t('settings.import.job.progress', { done: imported, failed, total, count: total }) }}
+        <template v-if="skipped > 0">{{
+          t('settings.import.job.alreadyPresent', { skipped })
+        }}</template>
+      </template>
+    </p>
+    <p v-if="finished && !stagingFailed && unmatchedRows > 0" class="text-hint mt-2">
+      {{ t('settings.import.job.rowsUnmatched', { count: unmatchedRows }) }}
+    </p>
+    <template v-if="finished && !stagingFailed && failedNames.length > 0">
+      <p class="text-hint mt-2">{{ t('settings.import.job.failedFiles') }}</p>
+      <ul class="text-hint list-disc pl-5">
+        <li v-for="(name, index) in failedNames" :key="index" class="break-all">{{ name }}</li>
+        <li v-if="unnamedFailures > 0" class="list-none">
+          {{ t('settings.import.job.failedFilesMore', { count: unnamedFailures }) }}
+        </li>
+      </ul>
     </template>
-    <template v-else-if="total === 0">{{ t('settings.import.job.preparing') }}</template>
-    <template v-else>{{
-      t('settings.import.job.progress', { done, failed, total, count: total })
-    }}</template>
-  </p>
+  </div>
 </template>

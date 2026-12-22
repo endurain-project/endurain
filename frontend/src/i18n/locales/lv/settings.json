@@ -1163,7 +1163,14 @@
       "folderButton": "Importēt no mapes",
       "started": "Notiek aktivitāšu importēšana fonā…",
       "alreadyRunning": "Masveida imports jau darbojas. Uzgaidiet, līdz tas beigsies.",
-      "error": "Neizdevās sākt importu. Lūdzu, mēģiniet vēlreiz."
+      "error": "Neizdevās sākt importu. Lūdzu, mēģiniet vēlreiz.",
+      "startError": {
+        "tooLarge": "ZIP fails ir pārāk liels augšupielādei. Ievietojiet eksportu savā mapē serverī un importējiet no mapes.",
+        "refusedArchive": "ZIP fails tika noraidīts: tas var būt bojāts vai nedrošs. Pārbaudiet to un mēģiniet vēlreiz.",
+        "noImportableFiles": "Nav aktivitāšu failu, ko importēt.",
+        "missingManifest": "Tas nav pilns Strava eksports: trūkst activities.csv.",
+        "exportInFolder": "Eksports ir mapē ZIP failā. Iepakojiet eksporta saturu (activities.csv un mapi activities), nevis mapi, kurā tas atrodas."
+      }
     },
     "strava": {
       "title": "Strava imports",
@@ -1172,14 +1179,19 @@
       "activities": "Importēt aktivitātes",
       "bikes": "Importēt velosipēdus",
       "shoes": "Importēt apavus",
+      "components": "Importēt komponentes",
       "activitiesQueued": "Strava aktivitātes ievietotas rindā importēšanai; statusu skatiet žurnālos…",
       "activitiesError": "Neizdevās ievietot rindā Strava aktivitāšu importu. Lūdzu, mēģiniet vēlreiz.",
-      "bikesSuccess": "Strava velosipēdi importēti",
+      "bikesSuccess": "Strava velosipēdi importēti: izveidots {imported}, izlaists {skipped}",
       "bikesError": "Neizdevās importēt Strava velosipēdus. Lūdzu, mēģiniet vēlreiz.",
-      "shoesSuccess": "Strava apavi importēti",
+      "shoesSuccess": "Strava apavi importēti: izveidots {imported}, izlaists {skipped}",
       "shoesError": "Neizdevās importēt Strava apavus. Lūdzu, mēģiniet vēlreiz.",
+      "componentsSuccess": "Strava komponentes importētas: izveidots {imported}, izlaists {skipped}",
+      "componentsError": "Neizdevās importēt Strava komponentes. Lūdzu, mēģiniet vēlreiz.",
       "activitiesUpload": "Importēt aktivitātes (augšupielādēt ZIP)",
-      "activitiesFolder": "Importēt aktivitātes (servera mape)"
+      "activitiesFolder": "Importēt aktivitātes (servera mape)",
+      "privacyNotice": "Strava privātuma zonas un atsevišķu aktivitāšu redzamība netiek importētas. Importētās aktivitātes izmanto jūsu noklusējuma Endurain privātuma iestatījumus.",
+      "privacyNoticeLink": "Pārskatīt privātuma iestatījumus"
     },
     "garmin": {
       "title": "Garmin imports",
@@ -1189,10 +1201,15 @@
       "preparing": "Tiek sagatavots imports…",
       "progress": "Importēti {done} no {total} failiem (neizdevās {failed})… | Importēts {done} no {total} faila (neizdevās {failed})… | Importēti {done} no {total} failiem (neizdevās {failed})…",
       "finished": "Imports pabeigts: importēti {done} no {total} failiem, neizdevās {failed}. | Imports pabeigts: importēts {done} no {total} faila, neizdevās {failed}. | Imports pabeigts: importēti {done} no {total} failiem, neizdevās {failed}.",
+      "alreadyPresent": "Jau esošie: {skipped}.",
+      "rowsUnmatched": "Rindas, kuras neizdevās piesaistīt multisporta aktivitātes posmam: {count}.",
+      "failedFiles": "Faili, kas neizdevās:",
+      "failedFilesMore": "…un vēl {count}",
       "failed": "Importu neizdevās pabeigt.",
       "failure": {
         "unsupported_format": "Imports neizdevās: failu formāts netiek atbalstīts.",
         "invalid_file": "Imports neizdevās: fails nav derīgs.",
+        "missing_manifest": "Imports neizdevās: eksportā nav activities.csv.",
         "no_activities_found": "Imports neizdevās: aktivitātes netika atrastas.",
         "processing_failed": "Imports neizdevās failu apstrādes laikā.",
         "provider_unavailable": "Imports neizdevās: pakalpojuma sniedzējs nav pieejams. Mēģiniet vēlāk."

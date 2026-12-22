@@ -1163,7 +1163,14 @@
       "folderButton": "Impordi kaustast",
       "started": "Tegevuste importimine taustal…",
       "alreadyRunning": "Hulgiimport juba käib. Oota, kuni see lõpeb.",
-      "error": "Importi ei õnnestunud alustada. Palun proovi uuesti."
+      "error": "Importi ei õnnestunud alustada. Palun proovi uuesti.",
+      "startError": {
+        "tooLarge": "ZIP-fail on üleslaadimiseks liiga suur. Pane eksport oma kausta serveris ja impordi kaustast.",
+        "refusedArchive": "ZIP-fail lükati tagasi: see võib olla vigane või ebaturvaline. Kontrolli seda ja proovi uuesti.",
+        "noImportableFiles": "Imporditavaid tegevusfaile pole.",
+        "missingManifest": "See ei ole täielik Stravast eksport: activities.csv puudub.",
+        "exportInFolder": "Eksport on ZIP-failis kausta sees. Paki ZIP-i ekspordi sisu (activities.csv ja kaust activities), mitte seda sisaldav kaust."
+      }
     },
     "strava": {
       "title": "Stravast importimine",
@@ -1172,14 +1179,19 @@
       "activities": "Impordi tegevused",
       "bikes": "Impordi jalgrattad",
       "shoes": "Impordi jalanõud",
+      "components": "Impordi komponendid",
       "activitiesQueued": "Strava tegevused on importimiseks järjekorda lisatud; olekut vaata logidest…",
       "activitiesError": "Strava tegevuste importi ei õnnestunud järjekorda lisada. Palun proovi uuesti.",
-      "bikesSuccess": "Strava jalgrattad imporditud",
+      "bikesSuccess": "Strava jalgrattad imporditud: {imported} loodud, {skipped} vahele jäetud",
       "bikesError": "Strava jalgrattaid ei õnnestunud importida. Palun proovi uuesti.",
-      "shoesSuccess": "Strava jalanõud imporditud",
+      "shoesSuccess": "Strava jalanõud imporditud: {imported} loodud, {skipped} vahele jäetud",
       "shoesError": "Strava jalanõusid ei õnnestunud importida. Palun proovi uuesti.",
+      "componentsSuccess": "Strava komponendid imporditud: {imported} loodud, {skipped} vahele jäetud",
+      "componentsError": "Strava komponente ei õnnestunud importida. Palun proovi uuesti.",
       "activitiesUpload": "Impordi tegevused (laadi ZIP üles)",
-      "activitiesFolder": "Impordi tegevused (serveri kaust)"
+      "activitiesFolder": "Impordi tegevused (serveri kaust)",
+      "privacyNotice": "Strava privaatsustsoone ja üksikute tegevuste nähtavust ei importita. Imporditud tegevused kasutavad sinu Endurain'i vaikimisi privaatsusseadeid.",
+      "privacyNoticeLink": "Vaata privaatsusseaded üle"
     },
     "garmin": {
       "title": "Garminist importimine",
@@ -1189,10 +1201,15 @@
       "preparing": "Impordi ettevalmistamine…",
       "progress": "Imporditud {done} faili {total}-st ({failed} ebaõnnestus)… | Imporditud {done} faili {total}-st ({failed} ebaõnnestus)…",
       "finished": "Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus. | Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus.",
+      "alreadyPresent": "Juba olemas: {skipped}.",
+      "rowsUnmatched": "Read, mida ei saanud mitmealase tegevuse lõiguga seostada: {count}.",
+      "failedFiles": "Ebaõnnestunud failid:",
+      "failedFilesMore": "…ja veel {count}",
       "failed": "Importi ei õnnestunud lõpule viia.",
       "failure": {
         "unsupported_format": "Import ebaõnnestus: failid on toetamata vormingus.",
         "invalid_file": "Import ebaõnnestus: fail ei ole kehtiv.",
+        "missing_manifest": "Import ebaõnnestus: eksportimisel puudub activities.csv.",
         "no_activities_found": "Import ebaõnnestus: tegevusi ei leitud.",
         "processing_failed": "Import ebaõnnestus failide töötlemisel.",
         "provider_unavailable": "Import ebaõnnestus: pakkuja ei ole saadaval. Proovi hiljem uuesti."

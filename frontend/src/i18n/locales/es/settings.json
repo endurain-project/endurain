@@ -1163,7 +1163,14 @@
       "folderButton": "Importar desde carpeta",
       "started": "Importando actividades en segundo plano…",
       "alreadyRunning": "Ya hay una importación masiva en curso. Espera a que termine.",
-      "error": "No se pudo iniciar la importación. Inténtalo de nuevo."
+      "error": "No se pudo iniciar la importación. Inténtalo de nuevo.",
+      "startError": {
+        "tooLarge": "El ZIP es demasiado grande para subirlo. Coloca la exportación en tu carpeta del servidor e impórtala desde la carpeta.",
+        "refusedArchive": "Se rechazó el ZIP: puede estar dañado o no ser seguro. Compruébalo e inténtalo de nuevo.",
+        "noImportableFiles": "No hay archivos de actividades que importar.",
+        "missingManifest": "Esta no es una exportación completa de Strava: falta activities.csv.",
+        "exportInFolder": "La exportación está dentro de una carpeta en el ZIP. Comprime el contenido de la exportación (activities.csv y la carpeta activities), no la carpeta que lo contiene."
+      }
     },
     "strava": {
       "title": "Importación de Strava",
@@ -1172,14 +1179,19 @@
       "activities": "Importar actividades",
       "bikes": "Importar bicicletas",
       "shoes": "Importar zapatillas",
+      "components": "Importar componentes",
       "activitiesQueued": "Actividades de Strava en cola para importar; consulta los registros para ver el estado…",
       "activitiesError": "No se pudo poner en cola la importación de actividades de Strava. Inténtalo de nuevo.",
-      "bikesSuccess": "Bicicletas de Strava importadas",
+      "bikesSuccess": "Bicicletas de Strava importadas: se crearon {imported}, se omitieron {skipped}",
       "bikesError": "No se pudieron importar las bicicletas de Strava. Inténtalo de nuevo.",
-      "shoesSuccess": "Zapatillas de Strava importadas",
+      "shoesSuccess": "Zapatillas de Strava importadas: se crearon {imported}, se omitieron {skipped}",
       "shoesError": "No se pudieron importar las zapatillas de Strava. Inténtalo de nuevo.",
+      "componentsSuccess": "Componentes de Strava importados: se crearon {imported}, se omitieron {skipped}",
+      "componentsError": "No se pudieron importar los componentes de Strava. Inténtalo de nuevo.",
       "activitiesUpload": "Importar actividades (subir ZIP)",
-      "activitiesFolder": "Importar actividades (carpeta del servidor)"
+      "activitiesFolder": "Importar actividades (carpeta del servidor)",
+      "privacyNotice": "Las zonas de privacidad de Strava y la visibilidad de cada actividad no se importan. Las actividades importadas usan tus ajustes de privacidad predeterminados de Endurain.",
+      "privacyNoticeLink": "Revisar tus ajustes de privacidad"
     },
     "garmin": {
       "title": "Importación de Garmin",
@@ -1189,10 +1201,15 @@
       "preparing": "Preparando la importación…",
       "progress": "Importados {done} de {total} archivo ({failed} con error)… | Importados {done} de {total} archivos ({failed} con error)…",
       "finished": "Importación finalizada: {done} de {total} archivo importado, {failed} con error. | Importación finalizada: {done} de {total} archivos importados, {failed} con error.",
+      "alreadyPresent": "Ya existentes: {skipped}.",
+      "rowsUnmatched": "Filas sin asociar a ningún tramo de una actividad multideporte: {count}.",
+      "failedFiles": "Archivos con error:",
+      "failedFilesMore": "…y {count} más",
       "failed": "No se pudo completar la importación.",
       "failure": {
         "unsupported_format": "La importación falló: los archivos tienen un formato no compatible.",
         "invalid_file": "La importación falló: el archivo no es válido.",
+        "missing_manifest": "La importación falló: la exportación no tiene activities.csv.",
         "no_activities_found": "La importación falló: no se encontró ninguna actividad.",
         "processing_failed": "La importación falló al procesar los archivos.",
         "provider_unavailable": "La importación falló: el proveedor no está disponible. Inténtalo de nuevo más tarde."

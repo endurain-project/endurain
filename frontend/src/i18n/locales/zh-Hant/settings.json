@@ -1163,7 +1163,14 @@
       "folderButton": "從資料夾匯入",
       "started": "正在背景匯入活動…",
       "alreadyRunning": "批量匯入正在進行中，請等待其完成。",
-      "error": "無法開始匯入，請再試一次。"
+      "error": "無法開始匯入，請再試一次。",
+      "startError": {
+        "tooLarge": "ZIP 檔案太大，無法上傳。請把匯出檔案放到伺服器上你的資料夾中，然後從資料夾匯入。",
+        "refusedArchive": "ZIP 檔案被拒絕：它可能已損毀或不安全。請檢查後重試。",
+        "noImportableFiles": "沒有可匯入的活動檔案。",
+        "missingManifest": "這不是完整的 Strava 匯出：缺少 activities.csv。",
+        "exportInFolder": "匯出內容位於 ZIP 內的一個資料夾中。請壓縮匯出的內容（activities.csv 和 activities 資料夾），而不是包含它們的資料夾。"
+      }
     },
     "strava": {
       "title": "Strava 匯入",
@@ -1172,14 +1179,19 @@
       "activities": "匯入活動",
       "bikes": "匯入自行車",
       "shoes": "匯入跑鞋",
+      "components": "匯入零件",
       "activitiesQueued": "Strava 活動已排入匯入佇列，請查看日誌了解狀態…",
       "activitiesError": "無法將 Strava 活動排入匯入佇列，請再試一次。",
-      "bikesSuccess": "Strava 自行車已匯入",
+      "bikesSuccess": "Strava 自行車已匯入：已建立 {imported} 個，已略過 {skipped} 個",
       "bikesError": "無法匯入 Strava 自行車，請再試一次。",
-      "shoesSuccess": "Strava 跑鞋已匯入",
+      "shoesSuccess": "Strava 跑鞋已匯入：已建立 {imported} 個，已略過 {skipped} 個",
       "shoesError": "無法匯入 Strava 跑鞋，請再試一次。",
+      "componentsSuccess": "Strava 零件已匯入：已建立 {imported} 個，已略過 {skipped} 個",
+      "componentsError": "無法匯入 Strava 零件，請再試一次。",
       "activitiesUpload": "匯入活動（上傳 ZIP）",
-      "activitiesFolder": "匯入活動（伺服器資料夾）"
+      "activitiesFolder": "匯入活動（伺服器資料夾）",
+      "privacyNotice": "Strava 的隱私區域和單項活動的可見性不會被匯入。匯入的活動將使用你在 Endurain 中的預設隱私設定。",
+      "privacyNoticeLink": "檢視你的隱私設定"
     },
     "garmin": {
       "title": "Garmin 匯入",
@@ -1189,10 +1201,15 @@
       "preparing": "正在準備匯入…",
       "progress": "已匯入 {done}/{total} 個檔案（{failed} 個失敗）…",
       "finished": "匯入完成：共 {total} 個檔案，已匯入 {done} 個，{failed} 個失敗。",
+      "alreadyPresent": "已存在：{skipped} 個。",
+      "rowsUnmatched": "無法對應到多項運動活動某一段的列數：{count}。",
+      "failedFiles": "失敗的檔案：",
+      "failedFilesMore": "…另有 {count} 個",
       "failed": "匯入無法完成。",
       "failure": {
         "unsupported_format": "匯入失敗：檔案格式不受支援。",
         "invalid_file": "匯入失敗：檔案無效。",
+        "missing_manifest": "匯入失敗：匯出中沒有 activities.csv。",
         "no_activities_found": "匯入失敗：找不到任何活動。",
         "processing_failed": "匯入失敗：處理檔案時發生錯誤。",
         "provider_unavailable": "匯入失敗：服務提供者無法使用，請稍後重試。"

@@ -1163,7 +1163,14 @@
       "folderButton": "Importuj z folderu",
       "started": "Importowanie aktywności w tle…",
       "alreadyRunning": "Import zbiorczy jest już w toku. Poczekaj, aż się zakończy.",
-      "error": "Nie udało się rozpocząć importu. Spróbuj ponownie."
+      "error": "Nie udało się rozpocząć importu. Spróbuj ponownie.",
+      "startError": {
+        "tooLarge": "Plik ZIP jest zbyt duży, aby go przesłać. Umieść eksport w swoim folderze na serwerze i zaimportuj go z folderu.",
+        "refusedArchive": "Plik ZIP został odrzucony: może być uszkodzony lub niebezpieczny. Sprawdź go i spróbuj ponownie.",
+        "noImportableFiles": "Brak plików aktywności do zaimportowania.",
+        "missingManifest": "To nie jest pełny eksport ze Stravy: brakuje pliku activities.csv.",
+        "exportInFolder": "Eksport znajduje się w folderze wewnątrz pliku ZIP. Spakuj zawartość eksportu (activities.csv i folder activities), a nie folder, który go zawiera."
+      }
     },
     "strava": {
       "title": "Import ze Strava",
@@ -1172,14 +1179,19 @@
       "activities": "Importuj aktywności",
       "bikes": "Importuj rowery",
       "shoes": "Importuj buty",
+      "components": "Importuj komponenty",
       "activitiesQueued": "Aktywności Strava dodane do kolejki importu; sprawdź logi, aby poznać status…",
       "activitiesError": "Nie udało się dodać importu aktywności Strava do kolejki. Spróbuj ponownie.",
-      "bikesSuccess": "Zaimportowano rowery ze Strava",
+      "bikesSuccess": "Zaimportowano rowery ze Strava: utworzono {imported}, pominięto {skipped}",
       "bikesError": "Nie udało się zaimportować rowerów ze Strava. Spróbuj ponownie.",
-      "shoesSuccess": "Zaimportowano buty ze Strava",
+      "shoesSuccess": "Zaimportowano buty ze Strava: utworzono {imported}, pominięto {skipped}",
       "shoesError": "Nie udało się zaimportować butów ze Strava. Spróbuj ponownie.",
+      "componentsSuccess": "Zaimportowano komponenty ze Strava: utworzono {imported}, pominięto {skipped}",
+      "componentsError": "Nie udało się zaimportować komponentów ze Strava. Spróbuj ponownie.",
       "activitiesUpload": "Importuj aktywności (prześlij ZIP)",
-      "activitiesFolder": "Importuj aktywności (folder na serwerze)"
+      "activitiesFolder": "Importuj aktywności (folder na serwerze)",
+      "privacyNotice": "Strefy prywatności Stravy i widoczność poszczególnych aktywności nie są importowane. Zaimportowane aktywności używają domyślnych ustawień prywatności w Endurain.",
+      "privacyNoticeLink": "Sprawdź ustawienia prywatności"
     },
     "garmin": {
       "title": "Import z Garmin",
@@ -1189,10 +1201,15 @@
       "preparing": "Przygotowywanie importu…",
       "progress": "Zaimportowano {done} z {total} pliku ({failed} nie powiodło się)… | Zaimportowano {done} z {total} plików ({failed} nie powiodło się)… | Zaimportowano {done} z {total} plików ({failed} nie powiodło się)…",
       "finished": "Import zakończony: zaimportowano {done} z {total} pliku, {failed} nie powiodło się. | Import zakończony: zaimportowano {done} z {total} plików, {failed} nie powiodło się. | Import zakończony: zaimportowano {done} z {total} plików, {failed} nie powiodło się.",
+      "alreadyPresent": "Już istnieje: {skipped}.",
+      "rowsUnmatched": "Wiersze, których nie przypisano do odcinka aktywności wielosportowej: {count}.",
+      "failedFiles": "Pliki, które się nie powiodły:",
+      "failedFilesMore": "…i jeszcze {count}",
       "failed": "Nie udało się ukończyć importu.",
       "failure": {
         "unsupported_format": "Import nie powiódł się: pliki mają nieobsługiwany format.",
         "invalid_file": "Import nie powiódł się: plik jest nieprawidłowy.",
+        "missing_manifest": "Import nie powiódł się: eksport nie zawiera pliku activities.csv.",
         "no_activities_found": "Import nie powiódł się: nie znaleziono żadnych aktywności.",
         "processing_failed": "Import nie powiódł się podczas przetwarzania plików.",
         "provider_unavailable": "Import nie powiódł się: dostawca jest niedostępny. Spróbuj ponownie później."

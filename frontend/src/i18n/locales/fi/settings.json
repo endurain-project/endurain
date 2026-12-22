@@ -1163,7 +1163,14 @@
       "folderButton": "Tuo kansiosta",
       "started": "Tuodaan aktiviteetteja taustalla…",
       "alreadyRunning": "Massatuonti on jo käynnissä. Odota, että se päättyy.",
-      "error": "Tuontia ei voitu aloittaa. Yritä uudelleen."
+      "error": "Tuontia ei voitu aloittaa. Yritä uudelleen.",
+      "startError": {
+        "tooLarge": "ZIP on liian suuri ladattavaksi. Laita vienti omaan kansioosi palvelimella ja tuo se kansiosta.",
+        "refusedArchive": "ZIP hylättiin: se voi olla vioittunut tai vaarallinen. Tarkista se ja yritä uudelleen.",
+        "noImportableFiles": "Tuotavia aktiviteettitiedostoja ei ole.",
+        "missingManifest": "Tämä ei ole täydellinen Strava-vienti: activities.csv puuttuu.",
+        "exportInFolder": "Vienti on ZIP-tiedoston sisällä kansiossa. Pakkaa viennin sisältö (activities.csv ja activities-kansio), älä sen sisältävää kansiota."
+      }
     },
     "strava": {
       "title": "Strava-tuonti",
@@ -1172,14 +1179,19 @@
       "activities": "Tuo aktiviteetit",
       "bikes": "Tuo pyörät",
       "shoes": "Tuo kengät",
+      "components": "Tuo komponentit",
       "activitiesQueued": "Strava-aktiviteetit jonossa tuontia varten; katso tila lokeista…",
       "activitiesError": "Strava-aktiviteettien tuontia ei voitu lisätä jonoon. Yritä uudelleen.",
-      "bikesSuccess": "Strava-pyörät tuotu",
+      "bikesSuccess": "Strava-pyörät tuotu: {imported} luotu, {skipped} ohitettu",
       "bikesError": "Strava-pyöriä ei voitu tuoda. Yritä uudelleen.",
-      "shoesSuccess": "Strava-kengät tuotu",
+      "shoesSuccess": "Strava-kengät tuotu: {imported} luotu, {skipped} ohitettu",
       "shoesError": "Strava-kenkiä ei voitu tuoda. Yritä uudelleen.",
+      "componentsSuccess": "Strava-komponentit tuotu: {imported} luotu, {skipped} ohitettu",
+      "componentsError": "Strava-komponentteja ei voitu tuoda. Yritä uudelleen.",
       "activitiesUpload": "Tuo aktiviteetit (lähetä ZIP)",
-      "activitiesFolder": "Tuo aktiviteetit (palvelimen kansio)"
+      "activitiesFolder": "Tuo aktiviteetit (palvelimen kansio)",
+      "privacyNotice": "Stravan yksityisyysalueita ja yksittäisten aktiviteettien näkyvyyttä ei tuoda. Tuodut aktiviteetit käyttävät Endurainin oletusarvoisia yksityisyysasetuksiasi.",
+      "privacyNoticeLink": "Tarkista yksityisyysasetukset"
     },
     "garmin": {
       "title": "Garmin-tuonti",
@@ -1189,10 +1201,15 @@
       "preparing": "Valmistellaan tuontia…",
       "progress": "Tuotu {done} / {total} tiedosto ({failed} epäonnistui)… | Tuotu {done} / {total} tiedostoa ({failed} epäonnistui)…",
       "finished": "Tuonti valmis: {done} / {total} tiedosto tuotu, {failed} epäonnistui. | Tuonti valmis: {done} / {total} tiedostoa tuotu, {failed} epäonnistui.",
+      "alreadyPresent": "Jo olemassa: {skipped}.",
+      "rowsUnmatched": "Rivit, joita ei voitu yhdistää moniurheilusuorituksen osuuteen: {count}.",
+      "failedFiles": "Epäonnistuneet tiedostot:",
+      "failedFilesMore": "…ja {count} muuta",
       "failed": "Tuontia ei voitu suorittaa loppuun.",
       "failure": {
         "unsupported_format": "Tuonti epäonnistui: tiedostojen muotoa ei tueta.",
         "invalid_file": "Tuonti epäonnistui: tiedosto ei ole kelvollinen.",
+        "missing_manifest": "Tuonti epäonnistui: viennissä ei ole activities.csv-tiedostoa.",
         "no_activities_found": "Tuonti epäonnistui: aktiviteetteja ei löytynyt.",
         "processing_failed": "Tuonti epäonnistui tiedostoja käsiteltäessä.",
         "provider_unavailable": "Tuonti epäonnistui: palveluntarjoaja ei ole käytettävissä. Yritä myöhemmin uudelleen."

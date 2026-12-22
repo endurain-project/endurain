@@ -1163,7 +1163,14 @@
       "folderButton": "Importovať z priečinka",
       "started": "Importovanie aktivít na pozadí…",
       "alreadyRunning": "Hromadný import už prebieha. Počkajte, kým skončí.",
-      "error": "Import sa nepodarilo spustiť. Skúste to znova."
+      "error": "Import sa nepodarilo spustiť. Skúste to znova.",
+      "startError": {
+        "tooLarge": "Súbor ZIP je príliš veľký na nahratie. Vložte export do svojho priečinka na serveri a importujte z priečinka.",
+        "refusedArchive": "Súbor ZIP bol odmietnutý: môže byť poškodený alebo nebezpečný. Skontrolujte ho a skúste to znova.",
+        "noImportableFiles": "Nie sú žiadne súbory aktivít na import.",
+        "missingManifest": "Toto nie je úplný export zo Stravy: chýba activities.csv.",
+        "exportInFolder": "Export je v ZIP súbore vnútri priečinka. Zabaľte obsah exportu (activities.csv a priečinok activities), nie priečinok, ktorý ho obsahuje."
+      }
     },
     "strava": {
       "title": "Import zo Strava",
@@ -1172,14 +1179,19 @@
       "activities": "Importovať aktivity",
       "bikes": "Importovať bicykle",
       "shoes": "Importovať topánky",
+      "components": "Importovať komponenty",
       "activitiesQueued": "Strava aktivity zaradené do frontu na import; stav nájdete v logoch…",
       "activitiesError": "Import Strava aktivít sa nepodarilo zaradiť do frontu. Skúste to znova.",
-      "bikesSuccess": "Strava bicykle importované",
+      "bikesSuccess": "Strava bicykle importované: vytvorených {imported}, preskočených {skipped}",
       "bikesError": "Strava bicykle sa nepodarilo importovať. Skúste to znova.",
-      "shoesSuccess": "Strava topánky importované",
+      "shoesSuccess": "Strava topánky importované: vytvorených {imported}, preskočených {skipped}",
       "shoesError": "Strava topánky sa nepodarilo importovať. Skúste to znova.",
+      "componentsSuccess": "Strava komponenty importované: vytvorených {imported}, preskočených {skipped}",
+      "componentsError": "Strava komponenty sa nepodarilo importovať. Skúste to znova.",
       "activitiesUpload": "Importovať aktivity (nahrať ZIP)",
-      "activitiesFolder": "Importovať aktivity (priečinok na serveri)"
+      "activitiesFolder": "Importovať aktivity (priečinok na serveri)",
+      "privacyNotice": "Zóny súkromia zo Stravy a viditeľnosť jednotlivých aktivít sa neimportujú. Importované aktivity používajú vaše predvolené nastavenia súkromia v Endurain.",
+      "privacyNoticeLink": "Skontrolovať nastavenia súkromia"
     },
     "garmin": {
       "title": "Import z Garminu",
@@ -1189,10 +1201,15 @@
       "preparing": "Pripravuje sa import…",
       "progress": "Importovaných {done} z {total} súboru ({failed} zlyhalo)… | Importovaných {done} z {total} súborov ({failed} zlyhalo)… | Importovaných {done} z {total} súborov ({failed} zlyhalo)…",
       "finished": "Import dokončený: importovaných {done} z {total} súboru, {failed} zlyhalo. | Import dokončený: importovaných {done} z {total} súborov, {failed} zlyhalo. | Import dokončený: importovaných {done} z {total} súborov, {failed} zlyhalo.",
+      "alreadyPresent": "Už existuje: {skipped}.",
+      "rowsUnmatched": "Riadky, ktoré sa nepodarilo priradiť k úseku multišportovej aktivity: {count}.",
+      "failedFiles": "Súbory, ktoré zlyhali:",
+      "failedFilesMore": "…a ďalších {count}",
       "failed": "Import sa nepodarilo dokončiť.",
       "failure": {
         "unsupported_format": "Import zlyhal: súbory majú nepodporovaný formát.",
         "invalid_file": "Import zlyhal: súbor nie je platný.",
+        "missing_manifest": "Import zlyhal: export neobsahuje activities.csv.",
         "no_activities_found": "Import zlyhal: nenašli sa žiadne aktivity.",
         "processing_failed": "Import zlyhal pri spracovaní súborov.",
         "provider_unavailable": "Import zlyhal: poskytovateľ nie je dostupný. Skúste to neskôr."

@@ -1163,7 +1163,14 @@
       "folderButton": "Aus Ordner importieren",
       "started": "Aktivitäten werden im Hintergrund importiert…",
       "alreadyRunning": "Ein Massenimport läuft bereits. Warte, bis er abgeschlossen ist.",
-      "error": "Import konnte nicht gestartet werden. Bitte versuche es erneut."
+      "error": "Import konnte nicht gestartet werden. Bitte versuche es erneut.",
+      "startError": {
+        "tooLarge": "Die ZIP-Datei ist zu groß zum Hochladen. Lege den Export in deinen Ordner auf dem Server und importiere stattdessen aus dem Ordner.",
+        "refusedArchive": "Die ZIP-Datei wurde abgelehnt: Sie ist möglicherweise beschädigt oder unsicher. Prüfe sie und versuche es erneut.",
+        "noImportableFiles": "Es gibt keine Aktivitätsdateien zum Importieren.",
+        "missingManifest": "Das ist kein vollständiger Strava-Export: activities.csv fehlt.",
+        "exportInFolder": "Der Export liegt in der ZIP-Datei in einem Ordner. Packe den Inhalt des Exports (activities.csv und den Ordner activities) in die ZIP-Datei, nicht den Ordner, der ihn enthält."
+      }
     },
     "strava": {
       "title": "Strava-Import",
@@ -1172,14 +1179,19 @@
       "activities": "Aktivitäten importieren",
       "bikes": "Fahrräder importieren",
       "shoes": "Schuhe importieren",
+      "components": "Komponenten importieren",
       "activitiesQueued": "Strava-Aktivitäten für Import in die Warteschlange gestellt; sieh Logs für Status…",
       "activitiesError": "Strava-Aktivitäten-Import konnte nicht in die Warteschlange gestellt werden. Bitte versuche es erneut.",
-      "bikesSuccess": "Strava-Fahrräder importiert",
+      "bikesSuccess": "Strava-Fahrräder importiert: {imported} erstellt, {skipped} übersprungen",
       "bikesError": "Strava-Fahrräder konnten nicht importiert werden. Bitte versuche es erneut.",
-      "shoesSuccess": "Strava-Schuhe importiert",
+      "shoesSuccess": "Strava-Schuhe importiert: {imported} erstellt, {skipped} übersprungen",
       "shoesError": "Strava-Schuhe konnten nicht importiert werden. Bitte versuche es erneut.",
+      "componentsSuccess": "Strava-Komponenten importiert: {imported} erstellt, {skipped} übersprungen",
+      "componentsError": "Strava-Komponenten konnten nicht importiert werden. Bitte versuche es erneut.",
       "activitiesUpload": "Aktivitäten importieren (ZIP hochladen)",
-      "activitiesFolder": "Aktivitäten importieren (Serverordner)"
+      "activitiesFolder": "Aktivitäten importieren (Serverordner)",
+      "privacyNotice": "Strava-Privatsphärezonen und die Sichtbarkeit einzelner Aktivitäten werden nicht importiert. Importierte Aktivitäten verwenden deine Standard-Datenschutzeinstellungen in Endurain.",
+      "privacyNoticeLink": "Datenschutzeinstellungen prüfen"
     },
     "garmin": {
       "title": "Garmin-Import",
@@ -1189,10 +1201,15 @@
       "preparing": "Import wird vorbereitet…",
       "progress": "{done} von {total} Datei importiert ({failed} fehlgeschlagen)… | {done} von {total} Dateien importiert ({failed} fehlgeschlagen)…",
       "finished": "Import abgeschlossen: {done} von {total} Datei importiert, {failed} fehlgeschlagen. | Import abgeschlossen: {done} von {total} Dateien importiert, {failed} fehlgeschlagen.",
+      "alreadyPresent": "Bereits vorhanden: {skipped}.",
+      "rowsUnmatched": "Zeilen, die keiner Etappe einer Multisport-Aktivität zugeordnet werden konnten: {count}.",
+      "failedFiles": "Fehlgeschlagene Dateien:",
+      "failedFilesMore": "…und {count} weitere",
       "failed": "Der Import konnte nicht abgeschlossen werden.",
       "failure": {
         "unsupported_format": "Der Import ist fehlgeschlagen: Die Dateien haben ein nicht unterstütztes Format.",
         "invalid_file": "Der Import ist fehlgeschlagen: Die Datei ist ungültig.",
+        "missing_manifest": "Der Import ist fehlgeschlagen: Der Export enthält keine activities.csv.",
         "no_activities_found": "Der Import ist fehlgeschlagen: Es wurden keine Aktivitäten gefunden.",
         "processing_failed": "Der Import ist bei der Verarbeitung der Dateien fehlgeschlagen.",
         "provider_unavailable": "Der Import ist fehlgeschlagen: Der Anbieter ist nicht erreichbar. Versuche es später erneut."

@@ -65,19 +65,44 @@ export async function bulkImportFromArchive(
   })
 }
 
+/** What a Strava gear CSV import created and skipped, from the generated API client. */
+export type StravaImportResult = Schemas['StravaGearImportResult']
+
+/** What a Strava components CSV import created and skipped, from the generated API client. */
+export type StravaComponentImportResult = Schemas['StravaComponentImportResult']
+
 /**
  * Imports gear from a Strava export's `bikes.csv` or `shoes.csv` (completes synchronously).
  *
  * @param file - The CSV file.
  * @param gearType - Which export file it is.
+ * @returns How many gear entries were created and how many rows were skipped.
  * @throws {HttpError} When the request fails (e.g. wrong headers).
  */
-export async function importStravaGear(file: File, gearType: StravaGearImportType): Promise<void> {
+export async function importStravaGear(
+  file: File,
+  gearType: StravaGearImportType,
+): Promise<StravaImportResult> {
   const formData = new FormData()
   formData.append(UPLOAD_FIELD, file, file.name)
-  await apiFetch(`/strava/import/gear?gear_type=${gearType}`, {
+  return apiFetch<StravaImportResult>(`/strava/import/gear?gear_type=${gearType}`, {
     method: 'POST',
     body: formData,
-    responseType: 'void',
+  })
+}
+
+/**
+ * Imports bike components from a Strava export's `components.csv` (completes synchronously).
+ *
+ * @param file - The CSV file.
+ * @returns How many components were created and how many rows were skipped.
+ * @throws {HttpError} When the request fails (e.g. wrong headers).
+ */
+export async function importStravaComponents(file: File): Promise<StravaComponentImportResult> {
+  const formData = new FormData()
+  formData.append(UPLOAD_FIELD, file, file.name)
+  return apiFetch<StravaComponentImportResult>('/strava/import/components', {
+    method: 'POST',
+    body: formData,
   })
 }

@@ -15,7 +15,7 @@ import {
 } from '@/features/import/composables/useImport'
 import type { BulkImportSource } from '@/features/import/services/import'
 import { isTerminalIngestionJob } from '@/features/upload/types'
-import { isProblem } from '@/services/problems'
+import { bulkImportStartErrorKey } from '@/features/import/services/startError'
 
 /** The layouts this card imports; a Strava export has its own card, for its gear files. */
 type CardSource = Exclude<BulkImportSource, 'strava'>
@@ -52,11 +52,7 @@ function onAccepted(): void {
 }
 
 function onError(error: Error): void {
-  if (isProblem(error, 'conflict')) {
-    toasts.error(t('settings.import.bulk.alreadyRunning'))
-    return
-  }
-  toasts.error(t('settings.import.bulk.error'))
+  toasts.error(t(bulkImportStartErrorKey(error) ?? 'settings.import.bulk.error'))
 }
 
 function importFromFolder(): void {

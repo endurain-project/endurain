@@ -1163,7 +1163,14 @@
       "folderButton": "Importă din folder",
       "started": "Se importă activitățile în fundal…",
       "alreadyRunning": "Un import în masă rulează deja. Așteaptă să se termine.",
-      "error": "Nu am putut începe importul. Te rugăm să încerci din nou."
+      "error": "Nu am putut începe importul. Te rugăm să încerci din nou.",
+      "startError": {
+        "tooLarge": "Fișierul ZIP este prea mare pentru încărcare. Pune exportul în dosarul tău de pe server și importă din dosar.",
+        "refusedArchive": "Fișierul ZIP a fost respins: poate fi deteriorat sau nesigur. Verifică-l și încearcă din nou.",
+        "noImportableFiles": "Nu există fișiere de activități de importat.",
+        "missingManifest": "Acesta nu este un export Strava complet: lipsește activities.csv.",
+        "exportInFolder": "Exportul se află într-un dosar în ZIP. Arhivează conținutul exportului (activities.csv și dosarul activities), nu dosarul care îl conține."
+      }
     },
     "strava": {
       "title": "Import Strava",
@@ -1172,14 +1179,19 @@
       "activities": "Importă activitățile",
       "bikes": "Importă bicicletele",
       "shoes": "Importă încălțămintea",
+      "components": "Importă componentele",
       "activitiesQueued": "Activitățile Strava au fost puse în coadă pentru import; vezi jurnalele pentru stare…",
       "activitiesError": "Nu am putut pune în coadă importul activităților Strava. Te rugăm să încerci din nou.",
-      "bikesSuccess": "Biciclete Strava importate",
+      "bikesSuccess": "Biciclete Strava importate: {imported} create, {skipped} omise",
       "bikesError": "Nu am putut importa bicicletele Strava. Te rugăm să încerci din nou.",
-      "shoesSuccess": "Încălțăminte Strava importată",
+      "shoesSuccess": "Încălțăminte Strava importată: {imported} create, {skipped} omise",
       "shoesError": "Nu am putut importa încălțămintea Strava. Te rugăm să încerci din nou.",
+      "componentsSuccess": "Componente Strava importate: {imported} create, {skipped} omise",
+      "componentsError": "Nu am putut importa componentele Strava. Te rugăm să încerci din nou.",
       "activitiesUpload": "Importă activități (încarcă ZIP)",
-      "activitiesFolder": "Importă activități (folder de pe server)"
+      "activitiesFolder": "Importă activități (folder de pe server)",
+      "privacyNotice": "Zonele de confidențialitate din Strava și vizibilitatea fiecărei activități nu se importă. Activitățile importate folosesc setările implicite de confidențialitate din Endurain.",
+      "privacyNoticeLink": "Verifică setările de confidențialitate"
     },
     "garmin": {
       "title": "Import Garmin",
@@ -1189,10 +1201,15 @@
       "preparing": "Se pregătește importul…",
       "progress": "Importate {done} din {total} fișier ({failed} eșuate)… | Importate {done} din {total} fișiere ({failed} eșuate)… | Importate {done} din {total} de fișiere ({failed} eșuate)…",
       "finished": "Import finalizat: {done} din {total} fișier importate, {failed} eșuate. | Import finalizat: {done} din {total} fișiere importate, {failed} eșuate. | Import finalizat: {done} din {total} de fișiere importate, {failed} eșuate.",
+      "alreadyPresent": "Existau deja: {skipped}.",
+      "rowsUnmatched": "Rânduri care nu au putut fi asociate unei etape a unei activități multisport: {count}.",
+      "failedFiles": "Fișiere eșuate:",
+      "failedFilesMore": "…și încă {count}",
       "failed": "Importul nu a putut fi finalizat.",
       "failure": {
         "unsupported_format": "Importul a eșuat: fișierele au un format neacceptat.",
         "invalid_file": "Importul a eșuat: fișierul nu este valid.",
+        "missing_manifest": "Importul a eșuat: exportul nu conține activities.csv.",
         "no_activities_found": "Importul a eșuat: nu au fost găsite activități.",
         "processing_failed": "Importul a eșuat în timpul procesării fișierelor.",
         "provider_unavailable": "Importul a eșuat: furnizorul nu este disponibil. Încearcă din nou mai târziu."

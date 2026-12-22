@@ -1163,7 +1163,14 @@
       "folderButton": "Importuoti iš aplanko",
       "started": "Veiklos importuojamos fone…",
       "alreadyRunning": "Masinis importavimas jau vyksta. Palaukite, kol jis baigsis.",
-      "error": "Nepavyko pradėti importavimo. Bandykite dar kartą."
+      "error": "Nepavyko pradėti importavimo. Bandykite dar kartą.",
+      "startError": {
+        "tooLarge": "ZIP failas per didelis įkelti. Įdėkite eksportą į savo aplanką serveryje ir importuokite iš aplanko.",
+        "refusedArchive": "ZIP failas atmestas: jis gali būti sugadintas arba nesaugus. Patikrinkite jį ir bandykite dar kartą.",
+        "noImportableFiles": "Nėra veiklų failų, kuriuos būtų galima importuoti.",
+        "missingManifest": "Tai nėra pilnas „Strava“ eksportas: trūksta activities.csv.",
+        "exportInFolder": "Eksportas yra aplanke ZIP faile. Suarchyvuokite eksporto turinį (activities.csv ir aplanką activities), o ne jį talpinantį aplanką."
+      }
     },
     "strava": {
       "title": "Strava importavimas",
@@ -1172,14 +1179,19 @@
       "activities": "Importuoti veiklas",
       "bikes": "Importuoti dviračius",
       "shoes": "Importuoti batus",
+      "components": "Importuoti komponentus",
       "activitiesQueued": "Strava veiklos pridėtos į importavimo eilę; būseną žiūrėkite žurnaluose…",
       "activitiesError": "Nepavyko pridėti Strava veiklų importavimo į eilę. Bandykite dar kartą.",
-      "bikesSuccess": "Strava dviračiai importuoti",
+      "bikesSuccess": "Strava dviračiai importuoti: sukurta {imported}, praleista {skipped}",
       "bikesError": "Nepavyko importuoti Strava dviračių. Bandykite dar kartą.",
-      "shoesSuccess": "Strava batai importuoti",
+      "shoesSuccess": "Strava batai importuoti: sukurta {imported}, praleista {skipped}",
       "shoesError": "Nepavyko importuoti Strava batų. Bandykite dar kartą.",
+      "componentsSuccess": "Strava komponentai importuoti: sukurta {imported}, praleista {skipped}",
+      "componentsError": "Nepavyko importuoti Strava komponentų. Bandykite dar kartą.",
       "activitiesUpload": "Importuoti veiklas (įkelti ZIP)",
-      "activitiesFolder": "Importuoti veiklas (serverio aplankas)"
+      "activitiesFolder": "Importuoti veiklas (serverio aplankas)",
+      "privacyNotice": "Strava privatumo zonos ir atskirų veiklų matomumas neimportuojami. Importuotos veiklos naudoja jūsų numatytuosius Endurain privatumo nustatymus.",
+      "privacyNoticeLink": "Peržiūrėti privatumo nustatymus"
     },
     "garmin": {
       "title": "Garmin importavimas",
@@ -1189,10 +1201,15 @@
       "preparing": "Ruošiamas importavimas…",
       "progress": "Importuota {done} iš {total} failo (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})…",
       "finished": "Importavimas baigtas: importuota {done} iš {total} failo, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}.",
+      "alreadyPresent": "Jau yra: {skipped}.",
+      "rowsUnmatched": "Eilutės, kurių nepavyko priskirti kelių sporto šakų veiklos daliai: {count}.",
+      "failedFiles": "Nepavykę failai:",
+      "failedFilesMore": "…ir dar {count}",
       "failed": "Importavimo užbaigti nepavyko.",
       "failure": {
         "unsupported_format": "Importas nepavyko: failų formatas nepalaikomas.",
         "invalid_file": "Importas nepavyko: failas netinkamas.",
+        "missing_manifest": "Importas nepavyko: eksporte nėra activities.csv.",
         "no_activities_found": "Importas nepavyko: veiklų nerasta.",
         "processing_failed": "Importas nepavyko apdorojant failus.",
         "provider_unavailable": "Importas nepavyko: teikėjas nepasiekiamas. Bandykite vėliau."

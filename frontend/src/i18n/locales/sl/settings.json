@@ -1163,7 +1163,14 @@
       "folderButton": "Uvozi iz mape",
       "started": "Uvažanje aktivnosti v ozadju…",
       "alreadyRunning": "Množični uvoz že poteka. Počakaj, da se konča.",
-      "error": "Uvoza ni bilo mogoče začeti. Prosim, poskusi znova."
+      "error": "Uvoza ni bilo mogoče začeti. Prosim, poskusi znova.",
+      "startError": {
+        "tooLarge": "Datoteka ZIP je prevelika za nalaganje. Izvoz dajte v svojo mapo na strežniku in uvozite iz mape.",
+        "refusedArchive": "Datoteka ZIP je bila zavrnjena: lahko je poškodovana ali nevarna. Preverite jo in poskusite znova.",
+        "noImportableFiles": "Ni datotek dejavnosti za uvoz.",
+        "missingManifest": "To ni popoln izvoz iz Strave: manjka activities.csv.",
+        "exportInFolder": "Izvoz je v datoteki ZIP znotraj mape. Zapakirajte vsebino izvoza (activities.csv in mapo activities), ne mape, ki ga vsebuje."
+      }
     },
     "strava": {
       "title": "Uvoz Strava",
@@ -1172,14 +1179,19 @@
       "activities": "Uvozi aktivnosti",
       "bikes": "Uvozi kolesa",
       "shoes": "Uvozi čevlje",
+      "components": "Uvozi komponente",
       "activitiesQueued": "Strava aktivnosti v vrsti za uvoz; glejte dnevnike za stanje…",
       "activitiesError": "Uvoza Strava aktivnosti ni bilo mogoče začeti. Prosim, poskusi znova.",
-      "bikesSuccess": "Strava kolesa uvožena",
+      "bikesSuccess": "Strava kolesa uvožena: ustvarjeno {imported}, preskočeno {skipped}",
       "bikesError": "Strava koles ni bilo mogoče uvoziti. Prosim, poskusi znova.",
-      "shoesSuccess": "Strava čevlji uvoženi",
+      "shoesSuccess": "Strava čevlji uvoženi: ustvarjeno {imported}, preskočeno {skipped}",
       "shoesError": "Strava čevljev ni bilo mogoče uvoziti. Prosim, poskusi znova.",
+      "componentsSuccess": "Strava komponente uvožene: ustvarjeno {imported}, preskočeno {skipped}",
+      "componentsError": "Strava komponent ni bilo mogoče uvoziti. Prosim, poskusi znova.",
       "activitiesUpload": "Uvozi aktivnosti (naloži ZIP)",
-      "activitiesFolder": "Uvozi aktivnosti (mapa na strežniku)"
+      "activitiesFolder": "Uvozi aktivnosti (mapa na strežniku)",
+      "privacyNotice": "Strava območja zasebnosti in vidnost posameznih dejavnosti se ne uvozijo. Uvožene dejavnosti uporabljajo vaše privzete nastavitve zasebnosti v Endurainu.",
+      "privacyNoticeLink": "Preglejte nastavitve zasebnosti"
     },
     "garmin": {
       "title": "Uvoz Garmin",
@@ -1189,10 +1201,15 @@
       "preparing": "Priprava uvoza …",
       "progress": "Uvoženih {done} od {total} datoteke ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)…",
       "finished": "Uvoz je končan: uvoženih {done} od {total} datoteke, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih.",
+      "alreadyPresent": "Že obstaja: {skipped}.",
+      "rowsUnmatched": "Vrstice, ki jih ni bilo mogoče povezati z odsekom večšportne dejavnosti: {count}.",
+      "failedFiles": "Datoteke, ki niso uspele:",
+      "failedFilesMore": "…in še {count}",
       "failed": "Uvoza ni bilo mogoče dokončati.",
       "failure": {
         "unsupported_format": "Uvoz ni uspel: datoteke so v nepodprti obliki.",
         "invalid_file": "Uvoz ni uspel: datoteka ni veljavna.",
+        "missing_manifest": "Uvoz ni uspel: izvoz nima datoteke activities.csv.",
         "no_activities_found": "Uvoz ni uspel: najdena ni bila nobena dejavnost.",
         "processing_failed": "Uvoz ni uspel med obdelavo datotek.",
         "provider_unavailable": "Uvoz ni uspel: ponudnik ni na voljo. Poskusite znova pozneje."

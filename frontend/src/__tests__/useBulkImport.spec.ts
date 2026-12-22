@@ -187,6 +187,92 @@ describe('BulkImportProgress', () => {
     expect(new Set(texts).size).toBe(texts.length)
   })
 
+  it('says how many files were imported, already present and failed once the import finished', () => {
+    const text = textFor({
+      status: 'succeeded',
+      files_total: 10,
+      files_done: 9,
+      files_skipped: 4,
+      files_failed: 1,
+      failed_files: ['bad.gpx'],
+    })
+
+    expect(text).toContain('5 of 10 files imported, 1 failed')
+    expect(text).toContain('Already present: 4.')
+  })
+
+  it('does not mention already present files when none were', () => {
+    const text = textFor({ status: 'succeeded', files_done: 10, files_skipped: 0, files_failed: 0 })
+
+    expect(text).toContain('10 of 10 files imported, 0 failed')
+    expect(text).not.toContain('Already present')
+  })
+
+  it('names the failed files of a finished import as plain text', () => {
+    const view = mount(BulkImportProgress, {
+      props: {
+        job: {
+          ...running,
+          status: 'succeeded',
+          files_done: 8,
+          files_skipped: 0,
+          files_failed: 2,
+          failed_files: ['bad.gpx', '<b>x</b>.fit'],
+        } as unknown as ActivityIngestionJob,
+      },
+      global: { plugins: [i18n] },
+    })
+
+    expect(view.findAll('li').map((item) => item.text())).toEqual(['bad.gpx', '<b>x</b>.fit'])
+    expect(view.find('b').exists()).toBe(false)
+    expect(view.text()).not.toContain('more')
+    view.unmount()
+  })
+
+  it('says how many failed files it does not name', () => {
+    const text = textFor({
+      status: 'succeeded',
+      files_total: 150,
+      files_done: 0,
+      files_skipped: 0,
+      files_failed: 150,
+      failed_files: Array.from({ length: 100 }, (_, index) => `bad${index}.gpx`),
+    })
+
+    expect(text).toContain('bad99.gpx')
+    expect(text).toContain('…and 50 more')
+  })
+
+  it('counts already present files apart from imported ones while the import runs', () => {
+    const text = textFor({ files_total: 10, files_done: 6, files_skipped: 4, files_failed: 0 })
+
+    expect(text).toContain('Imported 2 of 10 files')
+    expect(text).toContain('Already present: 4.')
+  })
+
+  it('says how many manifest rows it could not place on a multisport leg once the import finished', () => {
+    const finished = {
+      status: 'succeeded',
+      files_total: 3,
+      files_done: 3,
+      files_failed: 0,
+    } as const
+
+    expect(textFor({ ...finished, rows_unmatched: 2 })).toContain(
+      'Rows not matched to a leg of a multisport activity: 2.',
+    )
+    expect(textFor({ ...finished, rows_unmatched: 0 })).not.toContain('Rows not matched')
+    expect(textFor({ files_total: 3, files_done: 1, rows_unmatched: 2 })).not.toContain(
+      'Rows not matched',
+    )
+  })
+
+  it('names no failed files while the import runs', () => {
+    const text = textFor({ files_failed: 1, failed_files: ['bad.gpx'] })
+
+    expect(text).not.toContain('bad.gpx')
+  })
+
   it('falls back to the generic text for a failure without a known code', () => {
     const generic = textFor({ status: 'failed', error_code: null })
     expect(generic).toBe('The import could not be completed.')

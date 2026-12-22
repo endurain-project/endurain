@@ -1163,7 +1163,14 @@
       "folderButton": "Importálás mappából",
       "started": "Tevékenységek importálása a háttérben…",
       "alreadyRunning": "Egy tömeges importálás már fut. Várd meg, amíg befejeződik.",
-      "error": "Nem sikerült elindítani az importálást. Kérjük, próbáld újra."
+      "error": "Nem sikerült elindítani az importálást. Kérjük, próbáld újra.",
+      "startError": {
+        "tooLarge": "A ZIP túl nagy a feltöltéshez. Tedd az exportot a szerveren lévő mappádba, és importálj a mappából.",
+        "refusedArchive": "A ZIP-et elutasítottuk: sérült vagy nem biztonságos lehet. Ellenőrizd, és próbáld újra.",
+        "noImportableFiles": "Nincs importálható tevékenységfájl.",
+        "missingManifest": "Ez nem teljes Strava-export: hiányzik az activities.csv.",
+        "exportInFolder": "Az export egy mappában van a ZIP-ben. Az export tartalmát (az activities.csv-t és az activities mappát) csomagold be, ne a mappát, amelyben van."
+      }
     },
     "strava": {
       "title": "Strava importálás",
@@ -1172,14 +1179,19 @@
       "activities": "Tevékenységek importálása",
       "bikes": "Kerékpárok importálása",
       "shoes": "Cipők importálása",
+      "components": "Alkatrészek importálása",
       "activitiesQueued": "A Strava-tevékenységek importálásra sorba állítva; az állapotot lásd a naplókban…",
       "activitiesError": "Nem sikerült sorba állítani a Strava-tevékenységek importálását. Kérjük, próbáld újra.",
-      "bikesSuccess": "Strava-kerékpárok importálva",
+      "bikesSuccess": "Strava-kerékpárok importálva: {imported} létrehozva, {skipped} kihagyva",
       "bikesError": "Nem sikerült importálni a Strava-kerékpárokat. Kérjük, próbáld újra.",
-      "shoesSuccess": "Strava-cipők importálva",
+      "shoesSuccess": "Strava-cipők importálva: {imported} létrehozva, {skipped} kihagyva",
       "shoesError": "Nem sikerült importálni a Strava-cipőket. Kérjük, próbáld újra.",
+      "componentsSuccess": "Strava-alkatrészek importálva: {imported} létrehozva, {skipped} kihagyva",
+      "componentsError": "Nem sikerült importálni a Strava-alkatrészeket. Kérjük, próbáld újra.",
       "activitiesUpload": "Tevékenységek importálása (ZIP feltöltése)",
-      "activitiesFolder": "Tevékenységek importálása (szervermappa)"
+      "activitiesFolder": "Tevékenységek importálása (szervermappa)",
+      "privacyNotice": "A Strava adatvédelmi zónái és az egyes tevékenységek láthatósága nem kerül importálásra. Az importált tevékenységek az Endurain alapértelmezett adatvédelmi beállításait használják.",
+      "privacyNoticeLink": "Adatvédelmi beállítások áttekintése"
     },
     "garmin": {
       "title": "Garmin importálás",
@@ -1189,10 +1201,15 @@
       "preparing": "Az importálás előkészítése…",
       "progress": "{total} fájlból {done} importálva ({failed} sikertelen)… | {total} fájlból {done} importálva ({failed} sikertelen)…",
       "finished": "Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen. | Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen.",
+      "alreadyPresent": "Már megvolt: {skipped}.",
+      "rowsUnmatched": "Többsportos tevékenység egyik szakaszához sem rendelhető sorok: {count}.",
+      "failedFiles": "Sikertelen fájlok:",
+      "failedFilesMore": "…és még {count}",
       "failed": "Az importálást nem sikerült befejezni.",
       "failure": {
         "unsupported_format": "Az importálás nem sikerült: a fájlok formátuma nem támogatott.",
         "invalid_file": "Az importálás nem sikerült: a fájl érvénytelen.",
+        "missing_manifest": "Az importálás sikertelen: az exportban nincs activities.csv.",
         "no_activities_found": "Az importálás nem sikerült: nem található tevékenység.",
         "processing_failed": "Az importálás nem sikerült a fájlok feldolgozása közben.",
         "provider_unavailable": "Az importálás nem sikerült: a szolgáltató nem érhető el. Próbáld újra később."

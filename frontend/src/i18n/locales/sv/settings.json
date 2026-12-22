@@ -1163,7 +1163,14 @@
       "folderButton": "Importera från mapp",
       "started": "Importerar aktiviteter i bakgrunden…",
       "alreadyRunning": "En massimport pågår redan. Vänta tills den är klar.",
-      "error": "Kunde inte starta importen. Försök igen."
+      "error": "Kunde inte starta importen. Försök igen.",
+      "startError": {
+        "tooLarge": "ZIP-filen är för stor för att laddas upp. Lägg exporten i din mapp på servern och importera från mappen i stället.",
+        "refusedArchive": "ZIP-filen avvisades: den kan vara skadad eller osäker. Kontrollera den och försök igen.",
+        "noImportableFiles": "Det finns inga aktivitetsfiler att importera.",
+        "missingManifest": "Det här är inte en komplett Strava-export: activities.csv saknas.",
+        "exportInFolder": "Exporten ligger i en mapp i ZIP-filen. Zippa exportens innehåll (activities.csv och mappen activities), inte mappen som innehåller det."
+      }
     },
     "strava": {
       "title": "Strava-import",
@@ -1172,14 +1179,19 @@
       "activities": "Importera aktiviteter",
       "bikes": "Importera cyklar",
       "shoes": "Importera skor",
+      "components": "Importera komponenter",
       "activitiesQueued": "Strava-aktiviteter köade för import; se loggar för status…",
       "activitiesError": "Kunde inte köa Strava-aktivitetsimporten. Försök igen.",
-      "bikesSuccess": "Strava-cyklar importerade",
+      "bikesSuccess": "Strava-cyklar importerade: {imported} skapade, {skipped} hoppades över",
       "bikesError": "Kunde inte importera Strava-cyklar. Försök igen.",
-      "shoesSuccess": "Strava-skor importerade",
+      "shoesSuccess": "Strava-skor importerade: {imported} skapade, {skipped} hoppades över",
       "shoesError": "Kunde inte importera Strava-skor. Försök igen.",
+      "componentsSuccess": "Strava-komponenter importerade: {imported} skapade, {skipped} hoppades över",
+      "componentsError": "Kunde inte importera Strava-komponenter. Försök igen.",
       "activitiesUpload": "Importera aktiviteter (ladda upp ZIP)",
-      "activitiesFolder": "Importera aktiviteter (servermapp)"
+      "activitiesFolder": "Importera aktiviteter (servermapp)",
+      "privacyNotice": "Stravas integritetszoner och synlighet för enskilda aktiviteter importeras inte. Importerade aktiviteter använder dina standardinställningar för integritet i Endurain.",
+      "privacyNoticeLink": "Granska dina integritetsinställningar"
     },
     "garmin": {
       "title": "Garmin-import",
@@ -1189,10 +1201,15 @@
       "preparing": "Förbereder importen…",
       "progress": "{done} av {total} fil importerad ({failed} misslyckades)… | {done} av {total} filer importerade ({failed} misslyckades)…",
       "finished": "Importen är klar: {done} av {total} fil importerad, {failed} misslyckades. | Importen är klar: {done} av {total} filer importerade, {failed} misslyckades.",
+      "alreadyPresent": "Fanns redan: {skipped}.",
+      "rowsUnmatched": "Rader som inte kunde kopplas till en etapp i en multisportaktivitet: {count}.",
+      "failedFiles": "Filer som misslyckades:",
+      "failedFilesMore": "…och {count} till",
       "failed": "Importen kunde inte slutföras.",
       "failure": {
         "unsupported_format": "Importen misslyckades: filerna har ett format som inte stöds.",
         "invalid_file": "Importen misslyckades: filen är ogiltig.",
+        "missing_manifest": "Importen misslyckades: exporten har ingen activities.csv.",
         "no_activities_found": "Importen misslyckades: inga aktiviteter hittades.",
         "processing_failed": "Importen misslyckades vid bearbetningen av filerna.",
         "provider_unavailable": "Importen misslyckades: leverantören är inte tillgänglig. Försök igen senare."

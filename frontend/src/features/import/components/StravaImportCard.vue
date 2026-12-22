@@ -2,7 +2,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown } from '@lucide/vue'
+import { RouterLink } from 'vue-router'
 
+import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -21,12 +23,13 @@ import {
   useBulkImportFromFolderMutation,
   useBulkImportJob,
   useImportStravaBikesMutation,
+  useImportStravaComponentsMutation,
   useImportStravaShoesMutation,
 } from '@/features/import/composables/useImport'
 import { isTerminalIngestionJob } from '@/features/upload/types'
-import { isProblem } from '@/services/problems'
+import { bulkImportStartErrorKey } from '@/features/import/services/startError'
 
-type PendingChoice = 'archive' | 'bikes' | 'shoes'
+type PendingChoice = 'archive' | 'bikes' | 'shoes' | 'components'
 
 const { t } = useI18n()
 const toasts = useToasts()
@@ -35,6 +38,7 @@ const fromFolder = useBulkImportFromFolderMutation()
 const fromArchive = useBulkImportFromArchiveMutation()
 const bikesMutation = useImportStravaBikesMutation()
 const shoesMutation = useImportStravaShoesMutation()
+const componentsMutation = useImportStravaComponentsMutation()
 
 const job = useBulkImportJob('strava')
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -47,7 +51,11 @@ const importing = computed(
     (job.value !== null && !isTerminalIngestionJob(job.value)),
 )
 const isPending = computed(
-  () => importing.value || bikesMutation.isPending.value || shoesMutation.isPending.value,
+  () =>
+    importing.value ||
+    bikesMutation.isPending.value ||
+    shoesMutation.isPending.value ||
+    componentsMutation.isPending.value,
 )
 const accept = computed(() =>
   pendingChoice.value === 'archive' ? '.zip,application/zip' : '.csv,text/csv',
@@ -58,11 +66,7 @@ function onAccepted(): void {
 }
 
 function onActivitiesError(error: Error): void {
-  if (isProblem(error, 'conflict')) {
-    toasts.error(t('settings.import.bulk.alreadyRunning'))
-    return
-  }
-  toasts.error(t('settings.import.strava.activitiesError'))
+  toasts.error(t(bulkImportStartErrorKey(error) ?? 'settings.import.strava.activitiesError'))
 }
 
 function importFromFolder(): void {
@@ -94,13 +98,18 @@ function onFileChosen(event: Event): void {
     )
   } else if (choice === 'bikes') {
     bikesMutation.mutate(file, {
-      onSuccess: () => toasts.success(t('settings.import.strava.bikesSuccess')),
+      onSuccess: (result) => toasts.success(t('settings.import.strava.bikesSuccess', result)),
       onError: () => toasts.error(t('settings.import.strava.bikesError')),
     })
-  } else {
+  } else if (choice === 'shoes') {
     shoesMutation.mutate(file, {
-      onSuccess: () => toasts.success(t('settings.import.strava.shoesSuccess')),
+      onSuccess: (result) => toasts.success(t('settings.import.strava.shoesSuccess', result)),
       onError: () => toasts.error(t('settings.import.strava.shoesError')),
+    })
+  } else {
+    componentsMutation.mutate(file, {
+      onSuccess: (result) => toasts.success(t('settings.import.strava.componentsSuccess', result)),
+      onError: () => toasts.error(t('settings.import.strava.componentsError')),
     })
   }
 }
@@ -147,9 +156,22 @@ function onFileChosen(event: Event): void {
           <DropdownMenuItem @select="choose('shoes')">
             {{ t('settings.import.strava.shoes') }}
           </DropdownMenuItem>
+          <DropdownMenuItem @select="choose('components')">
+            {{ t('settings.import.strava.components') }}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
+
+    <Alert kind="info">
+      {{ t('settings.import.strava.privacyNotice') }}
+      <RouterLink
+        :to="{ name: 'settings-profile', query: { tab: 'privacy' } }"
+        class="font-medium underline"
+      >
+        {{ t('settings.import.strava.privacyNoticeLink') }}
+      </RouterLink>
+    </Alert>
 
     <BulkImportProgress v-if="job" :job="job" />
   </Card>
