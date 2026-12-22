@@ -119,8 +119,8 @@ _BROAD_EXCEPT_WITHOUT_TRACEBACK: dict[str, str] = {
 #: Files that log at INFO inside a loop on purpose, as ``{path: reason}`` relative to ``app/``. A loop that
 #: reports each item floods the log at the size of the data; it logs the item at DEBUG and one summary at INFO.
 _INFO_IN_LOOP: dict[str, str] = {
+    "bootstrap.py": "Names each startup task once, at boot.",
     "core/network.py": "Boot-time resolution of the configured trusted proxies and an audited allowlist hit.",
-    "main.py": "Names each startup task once, at boot.",
 }
 _INFO_IN_LOOP_EXEMPT_DIRS = ("migrations", "alembic")
 

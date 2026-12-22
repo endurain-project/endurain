@@ -13,7 +13,17 @@ sudo docker compose pull
 sudo docker compose up -d
 ```
 
-The same applies to Postgres: check the [Postgres release notes](https://www.postgresql.org/docs/release/) for breaking changes. Minor upgrades (for example 18.1 to 18.2) are generally safe. Major upgrades are often breaking and need a dump and restore.
+The API migrates the database when it starts. To run the migrations as a step of their own before a rollout, see [Deploying with a migration step](scaling-and-background-jobs.md#deploying-with-a-migration-step):
+
+```bash
+sudo docker compose pull
+sudo docker compose run --rm endurain-migrate
+sudo docker compose up -d
+```
+
+When the step fails, its exit status is not `0` and the log says why. Do not start the new version then: fix the cause and run the step again.
+
+Postgres has release notes of its own: check the [Postgres release notes](https://www.postgresql.org/docs/release/) for breaking changes. Minor upgrades (for example 18.1 to 18.2) are generally safe. Major upgrades are often breaking and need a dump and restore.
 
 ## Check the configuration first
 
@@ -24,7 +34,7 @@ sudo docker run --rm --env-file .env --entrypoint python \
   ghcr.io/endurain-project/endurain:latest -m cli check-config
 ```
 
-`--entrypoint python` is required: the image's own entrypoint ignores the command and starts the server. To use the environment, networks and secrets of the compose file instead, run `sudo docker compose run --rm --no-deps --entrypoint python endurain -m cli check-config`. Pass `-e APP_ROLE=worker` to check the environment of a dedicated job worker.
+`--entrypoint python` is required: the image's own entrypoint ignores the command and starts the server. To use the environment, networks and secrets of the compose file instead, run `sudo docker compose run --rm --no-deps --entrypoint python endurain -m cli check-config`. Pass `-e APP_ROLE=worker`, `scheduler` or `migrate` to check the environment of [another role](scaling-and-background-jobs.md#container-roles).
 
 It checks:
 

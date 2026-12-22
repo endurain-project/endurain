@@ -21,7 +21,7 @@ root_packages =
 
 # The same rule one layer up, for ``core``: the platform never reaches into the
 # domain to ask what work exists. Each module declares its own ``scheduled_jobs``,
-# and the composition root (``main``) hands the collected list to
+# and the composition root (``bootstrap``) hands the collected list to
 # ``start_scheduler``.
 [importlinter:contract:core-not-domain]
 name = Core must not import domain modules

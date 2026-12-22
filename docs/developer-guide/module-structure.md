@@ -165,8 +165,8 @@ imports never register themselves as a side effect. The activity profile contrib
 ### 2. Composition surface — imported only while assembling the application
 
 `router.py`, `public_router.py`, `subscriber_registry.py`, `scheduled_jobs.py`,
-`model_registry.py`, `contributor_registry.py` and `audit_actions.py` are collected by `api.py`, `main.py`, `worker.py`,
-Alembic, or the namespace-level activities registries. Business modules do not
+`model_registry.py`, `contributor_registry.py` and `audit_actions.py` are collected by `api.py`, the entry points
+(`main.py`, `worker.py`, `scheduler.py`, `migrate.py`), Alembic, or the namespace-level activities registries. Business modules do not
 call them. `scheduled_jobs.py` also holds the job runners, and a package's own
 services stage the rows for its `audit_actions.py`.
 
@@ -452,10 +452,10 @@ it rather than the platform importing it. Worked examples in the tree:
 
 The shape is always the same: the lower layer owns the *seam* (a registry, a base
 class, a protocol), the higher layer owns the *implementation*, and a composition
-root (`main.py`, `worker.py`) connects them. A registration the work needs must be
-performed in both entrypoints — a contributor, provider or durable handler registered
+root (`main.py`, `worker.py`, `scheduler.py`, `migrate.py`) connects them. A registration the work needs must be
+performed in every entrypoint — a contributor, provider or durable handler registered
 in the API but not the worker silently does nothing wherever its work is claimed.
-`module_registry.configure_application` installs the shared ones for both.
+`module_registry.configure_application` installs the shared ones for all of them; `bootstrap.py` holds what else they share.
 
 ## Sharing behavior between peer modules
 
@@ -520,8 +520,8 @@ pending, and the migration marks it executed when it has finished; a row is neve
 module only through that module's `migration_service.py`.
 
 - **Startup migration**: short work that must be done before the API serves. List its function in
-  `migrations/utils.py` (`_SYNC_MIGRATIONS`); startup runs it under the migration lock, so it holds every replica's
-  start for as long as it takes. Keep it to seconds.
+  `migrations/utils.py` (`_SYNC_MIGRATIONS`); startup, or the migration step (`migrate.py`), runs it under the migration lock, so it holds every
+  replica's start for as long as it takes. Keep it to seconds.
 - **Background walk**, the default for anything longer: a `migrations.walk.Walk` that startup and an hourly job
   request while it is due, walked in bounded passes on a durable job or a pool of its own, resumable after a crash
   (`activity_reprocess.py` and `track_overviews.py` are the examples). Its `remaining` says how much work it has left,
@@ -613,7 +613,7 @@ when it goes stale, not an exemption in the rule.
    domain operation; expose that operation and no more.
 5. Add `subscriber_registry.py` if the module has subscribers, and `scheduled_jobs.py`
    if it has recurring work. Register both with one `RuntimeModule(name=..., ...)`
-   entry in `app/module_registry.py`. `main.py` and `worker.py` both consume that
+   entry in `app/module_registry.py`. Every entry point consumes that
    list, so registering "in the API but not the worker" is not possible.
 6. Add startup backfills as `StartupTask`s on the same `RuntimeModule` entry.
 7. For an activity child parsed or archived as JSON, add the applicable

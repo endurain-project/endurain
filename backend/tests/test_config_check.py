@@ -67,8 +67,15 @@ def check(tmp_path):
 
 @pytest.mark.parametrize(
     "variables",
-    [{}, _DISTRIBUTED, {**_DISTRIBUTED, "APP_ROLE": "worker", "JOBS_QUEUES": "default"}],
-    ids=["local", "distributed", "worker"],
+    [
+        {},
+        _DISTRIBUTED,
+        {**_DISTRIBUTED, "APP_ROLE": "worker", "JOBS_QUEUES": "default"},
+        {"APP_ROLE": "migrate"},
+        {**_DISTRIBUTED, "APP_ROLE": "scheduler"},
+        {**_DISTRIBUTED, "MIGRATE_ON_STARTUP": "false", "SCHEDULER_ENABLED": "false"},
+    ],
+    ids=["local", "distributed", "worker", "migrate", "scheduler", "split api"],
 )
 def test_a_valid_configuration_passes_without_connecting_to_anything(check, variables):
     result = check(**variables)
@@ -98,7 +105,9 @@ def test_a_valid_configuration_passes_without_connecting_to_anything(check, vari
         ({"DB_PORT": "abc"}, "invalid literal for int()"),
         ({"SMTP_HOST": "mail"}, "Deprecated environment variable(s) in use: SMTP_HOST"),
         ({"APP_ROLE": "worker"}, "APP_ROLE=worker requires JOBS_ENABLED=true"),
-        ({"APP_ROLE": "scheduler"}, "Invalid APP_ROLE 'scheduler'. Supported roles: api, worker."),
+        ({"APP_ROLE": "scheduler"}, "APP_ROLE=scheduler requires JOBS_ENABLED=true"),
+        ({"SCHEDULER_ENABLED": "false"}, "SCHEDULER_ENABLED=false requires JOBS_ENABLED=true"),
+        ({"APP_ROLE": "cron"}, "Invalid APP_ROLE 'cron'. Supported roles: api, worker, scheduler, migrate."),
         ({"BEHIND_PROXY": "true"}, "BEHIND_PROXY=true requires TRUSTED_PROXIES"),
     ],
 )
@@ -132,7 +141,7 @@ def test_every_problem_is_reported_in_one_run(check):
 
 
 def test_several_invalid_settings_are_reported_together_with_the_role(check):
-    result = check(JOBS_ENABLED="maybe", ENDURAIN_HOST="nowhere", APP_ROLE="scheduler")
+    result = check(JOBS_ENABLED="maybe", ENDURAIN_HOST="nowhere", APP_ROLE="cron")
 
     assert result.returncode == 1
     for message in ("JOBS_ENABLED: ", "ENDURAIN_HOST: ", "Invalid APP_ROLE"):
@@ -163,7 +172,7 @@ def test_connect_does_not_connect_with_a_refused_configuration(check):
         ({"BEHIND_PROXY": "true", "FORWARDED_ALLOW_IPS": "10.0.0.1"}, []),
         ({"BEHIND_PROXY": "true", "APP_ROLE": "worker"}, []),
         ({"BEHIND_PROXY": "true", "TRUSTED_PROXIES": " , "}, [config_check.PROXY_PROBLEM]),
-        ({"APP_ROLE": "cron"}, ["Invalid APP_ROLE 'cron'. Supported roles: api, worker."]),
+        ({"APP_ROLE": "cron"}, ["Invalid APP_ROLE 'cron'. Supported roles: api, worker, scheduler, migrate."]),
     ],
 )
 def test_the_role_is_held_to_the_rules_of_the_start_script(variables, problems):
@@ -174,7 +183,7 @@ def test_the_role_messages_are_the_ones_the_start_script_prints():
     script = _START_SH.read_text()
 
     assert config_check.PROXY_PROBLEM in script
-    assert "Invalid APP_ROLE '$APP_ROLE'. Supported roles: api, worker." in script
+    assert "Invalid APP_ROLE '$APP_ROLE'. Supported roles: api, worker, scheduler, migrate." in script
 
 
 class TestInProcess:

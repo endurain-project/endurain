@@ -148,13 +148,13 @@ What each part does:
 | Part | Runs where | Job |
 | ---- | ---------- | --- |
 | Outbox | PostgreSQL | Holds an event, committed in the same transaction as the change that caused it |
-| Relay | Every API process, every 5 s | Fans an outbox row out into one job per subscriber. Safe on several replicas: it coordinates with `SELECT ... FOR UPDATE SKIP LOCKED` and the fan-out is idempotent |
+| Relay | Every process that runs the scheduler, every 5 s | Fans an outbox row out into one job per subscriber. Safe on several replicas: it coordinates with `SELECT ... FOR UPDATE SKIP LOCKED` and the fan-out is idempotent |
 | Worker | The API process (`JOBS_RUN_IN_PROCESS_WORKER=true`) or a dedicated `APP_ROLE=worker` container | Claims jobs with a lease and runs the handlers. Workers compete for jobs, so adding workers adds throughput |
-| Reaper | Every API process, every minute | Requeues jobs whose lease lapsed, and abandons a job that has run for 30 minutes |
-| Scheduler | Every API process | Runs the [scheduled jobs](#scheduled-jobs). Jobs with a lock run on one replica per interval |
+| Reaper | Every process that runs the scheduler, every minute | Requeues jobs whose lease lapsed, and abandons a job that has run for 30 minutes |
+| Scheduler | Every API process by default, or an `APP_ROLE=scheduler` container when the API has `SCHEDULER_ENABLED=false` | Runs the [scheduled jobs](#scheduled-jobs). Jobs with a lock run on one replica per interval |
 | Event log | PostgreSQL | One row per event and subscriber for diagnostics, pruned after `EVENT_LOG_RETENTION_DAYS` |
 
-Workers do not run the scheduler, the relay or the reaper, so with `JOBS_RUN_IN_PROCESS_WORKER=false` at least one API process must stay up for jobs to be relayed. Workers do not apply database migrations either; one started before the API waits until the schema is current before it claims jobs.
+Workers do not run the scheduler, the relay or the reaper, so with `JOBS_RUN_IN_PROCESS_WORKER=false` at least one process that does, an API or a [scheduler](scaling-and-background-jobs.md#a-scheduler-of-its-own), must stay up for jobs to be relayed. Workers do not apply database migrations either; one started before the API or the [migration step](scaling-and-background-jobs.md#deploying-with-a-migration-step) has waits until the schema is current before it claims jobs.
 
 ## When something is dropped
 
@@ -193,7 +193,7 @@ Without durable jobs the training and calorie sweeps run on the scheduler, and t
 
 ## Scheduled jobs
 
-Recurring jobs are declared by each module and run by the scheduler of the API process. Most hold a named lock, so only one replica runs them.
+Recurring jobs are declared by each module and run by the scheduler, in the API process unless a [scheduler of its own](scaling-and-background-jobs.md#a-scheduler-of-its-own) runs. Most hold a named lock, so only one replica runs them.
 
 | Job | Every | Lock | What it does |
 | --- | ----- | ---- | ------------ |
@@ -238,17 +238,18 @@ Recurring jobs are declared by each module and run by the scheduler of the API p
 | Remove identity provider icons no provider names | 24 h | yes | Cleanup |
 | Prune known devices unseen for 400 days | 24 h | yes | Retention, in batches |
 | Delete API keys revoked or expired more than 30 days ago | 60 min | yes | Retention, in batches |
-| Refresh trusted-proxy hostnames | 1 min | no | Keeps `TRUSTED_PROXIES` names current |
 | Prune event log, outbox and job bookkeeping | 24 h | platform's own | Retention |
 | Maintain the audit trail | 5 min | platform's own | Keeps the audit partitions a week ahead, seals checkpoints and applies the audit retention |
 
 A job with a lock uses the platform's coordination lock. With the default `noop://` lock on one process it runs unless that process is already running it: the scheduler never runs a locked job twice side by side, whether the scheduled pass or one queued on demand. With several processes the default is `postgres-advisory://`, and a replica that does not get the lock skips that run and logs it at DEBUG. A replica also skips a run when another replica already completed that job in the same interval, so a locked job runs once per interval across replicas. A locked job first runs five minutes after the process starts (or one interval after, when its interval is shorter), not one whole interval later, so a daily job still runs on a host that restarts every night. A job without a lock runs on every scheduler process, so it is written to be safe to repeat.
 
-The two platform jobs run on every replica's scheduler each interval. Each takes a lock of its own, which only keeps two runs from overlapping: a replica that finds it held skips that run, and the next replica to tick runs the job again.
+The two platform jobs, the bookkeeping prune and the audit trail maintenance, run on every scheduler each interval. Each takes a lock of its own, which only keeps two runs from overlapping: a replica that finds it held skips that run, and the next replica to tick runs the job again.
 
 Strava's hourly activity pull is the provider refresh fan-out above; its own scheduled jobs are the deletion of revoked data and the redispatch of the gear syncs and unlinks a rate limit deferred.
 
-Startup also queues a catch-up run of the thumbnail backfill request and the location, provider refresh and Garmin health jobs, and one run of the bookkeeping prune and of the calorie sweep, so a restart does not wait a full interval. The audit trail maintenance runs once as soon as the scheduler starts, then every 5 minutes. Startup itself requests the activity reprocess, merge, peaks, threshold detection, file compression, training efforts and heart-rate sources, and purges expired OAuth states, password reset tokens and sign-up tokens, and unverified sign-ups whose link expired, each under the lock of its scheduled job.
+Each API process also resolves the `TRUSTED_PROXIES` hostnames again every minute. That is not a scheduled job: the addresses are kept in the memory of the process that serves the requests.
+
+Startup, of the process that runs the scheduler, also queues a catch-up run of the thumbnail backfill request and the location, provider refresh and Garmin health jobs, and one run of the bookkeeping prune and of the calorie sweep, so a restart does not wait a full interval. The audit trail maintenance runs once as soon as the scheduler starts, then every 5 minutes. Startup itself requests the activity reprocess, merge, peaks, threshold detection, file compression, training efforts and heart-rate sources, and purges expired OAuth states, password reset tokens and sign-up tokens, and unverified sign-ups whose link expired, each under the lock of its scheduled job.
 
 ## Module by module
 

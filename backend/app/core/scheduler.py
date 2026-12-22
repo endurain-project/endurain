@@ -4,7 +4,7 @@ Knows *how* to schedule, never *what*: it imports no domain module, so adding a
 scheduled job to a module never means editing ``core``.
 
 Each module declares its own work in a ``scheduled_jobs`` module and the
-composition root (``main``) hands the collected list to :func:`start_scheduler`.
+composition root (``bootstrap``) hands the collected list to :func:`start_scheduler`.
 The only jobs declared here are core's and the substrate's own.
 """
 
@@ -25,7 +25,6 @@ from jasil.providers import StateBackendUnavailableError
 from sqlalchemy.exc import SQLAlchemyError
 
 import core.logger as core_logger
-import core.network as core_network
 
 logger = core_logger.get_logger(__name__)
 
@@ -333,11 +332,6 @@ def platform_jobs() -> tuple[ScheduledJob, ...]:
         None.
     """
     return (
-        ScheduledJob(
-            core_network.refresh_trusted_proxy_hostnames,
-            1,
-            "refresh trusted proxy hostname resolutions",
-        ),
         # Prunes the substrate's append-only bookkeeping tables (event_log,
         # relayed outbox rows, completed jobs) so they don't grow without bound.
         # Self-gated by the retention settings and single-runner via the lock.

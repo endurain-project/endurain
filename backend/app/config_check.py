@@ -22,7 +22,7 @@ lazy import core.config as core_config
 lazy import core.database as core_database
 lazy import core.platform_settings as core_platform_settings
 
-_ROLES = ("api", "worker")
+_ROLES = ("api", "worker", "scheduler", "migrate")
 
 #: What ``docker/start.sh`` prints for a proxy it is not told to trust.
 PROXY_PROBLEM = (
@@ -81,8 +81,11 @@ def _startup_problems() -> list[str]:
         lambda: core_database.engine,
         _platform_settings,
     ]
-    if os.environ.get("APP_ROLE") == "worker":
+    role = os.environ.get("APP_ROLE")
+    if role == "worker":
         checks.append(core_config.check_worker_role)
+    elif role == "scheduler":
+        checks.append(core_config.check_scheduler_role)
     problems = []
     for check in checks:
         try:

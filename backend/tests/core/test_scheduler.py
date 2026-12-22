@@ -219,6 +219,13 @@ class TestStartScheduler:
 
 
 class TestPlatformJobs:
+    def test_holds_only_work_any_process_can_do_for_the_others(self):
+        """The trusted proxy addresses live in the memory of the process that serves requests, so it refreshes them."""
+        assert {job.func for job in core_scheduler.platform_jobs()} == {
+            platform_retention.prune_expired_records,
+            jasil_audit.run_audit_maintenance,
+        }
+
     def test_maintains_the_audit_trail_every_five_minutes(self):
         jobs = {job.func: job for job in core_scheduler.platform_jobs()}
 

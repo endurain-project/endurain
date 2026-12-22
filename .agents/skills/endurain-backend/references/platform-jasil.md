@@ -2,7 +2,7 @@
 
 `jasil` is the external first-party package that provides storage, events, durable jobs, geocoding and the surrounding plumbing.
 Domain modules depend on its **capability ports**, never on its adapters.
-The application wires it once in `core/platform_settings.py` (settings) and `main.py` / `worker.py` (container).
+The application wires it once in `core/platform_settings.py` (settings) and `bootstrap.py` (container), which every entry point calls.
 
 ## Allowed surface
 
@@ -50,7 +50,7 @@ Forbidden (enforced by `tests/architecture/test_jasil_boundary.py`):
 - Open your own session (`core.database.SessionLocal()`); a subscriber has no request.
 - Give each durable subscriber a stable id (`"activity_thumbnail.generate"`), independent of module path.
 - Register from `subscriber_registry.py`: `register_bus_subscribers(events)`, `register_durable_handlers(registry)`, `DURABLE_SUBSCRIBER_NETS`.
-- Then add one `RuntimeModule` entry in `app/module_registry.py`; never register in `main.py` or `worker.py` directly.
+- Then add one `RuntimeModule` entry in `app/module_registry.py`; never register in an entry point directly.
 - Logging: DEBUG when skipping with the reason, ERROR when failing.
 
 ## Reconciliation nets

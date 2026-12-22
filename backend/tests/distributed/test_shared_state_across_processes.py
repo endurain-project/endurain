@@ -66,7 +66,7 @@ def _sign_in_with_mfa(api, user: users_schema.UserRead, secret: str) -> dict[str
 
 
 def _setup_token(log: str) -> str:
-    """Read the onboarding setup token a replica logged at startup."""
+    """Read the onboarding setup token logged at startup."""
     for line in log.splitlines():
         match = re.search(r'"setup_token": "([^"]+)"', line)
         if match:
@@ -281,7 +281,7 @@ class TestWebSocketTickets:
 class TestOnboardingToken:
     def test_a_setup_token_minted_by_one_replica_creates_the_first_administrator_on_the_other(self, cluster):
         first, second = _start_replicas(cluster)
-        token = _setup_token(cluster.log(first))
+        token = _setup_token(cluster.startup_log(first))
         admin = {"name": "Owner", "username": "owner", "email": "owner@example.com", "password": "Owner-Password-1234!"}
 
         unknown = httpx2.post(

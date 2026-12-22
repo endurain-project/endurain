@@ -68,6 +68,10 @@ jobs:
             tests: tests/distributed/test_startup_across_processes.py
           - name: configuration check
             tests: tests/distributed/test_config_check.py
+          # Every test again, with the migrations and the scheduler in processes of their own.
+          - name: split roles
+            tests: tests/distributed
+            split_roles: "true"
     # Disposable infrastructure shared by every process the tests start. The
     # tests create and drop a database of their own, flush this Redis database
     # and empty the bucket.
@@ -128,5 +132,6 @@ jobs:
           TEST_DATABASE_URL: postgresql+psycopg://endurain:test@localhost:5432/endurain_test
           TEST_REDIS_URL: redis://localhost:6379/0
           TEST_S3_ENDPOINT_URL: http://localhost:9090
+          TEST_SPLIT_ROLES: ${{ matrix.group.split_roles }}
         # The coverage gate belongs to the main job; these tests only run the app in child processes.
         run: uv run --no-sync pytest -m distributed --no-cov ${{ matrix.group.tests }}

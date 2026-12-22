@@ -507,3 +507,44 @@ class TestJobQueues:
     def test_queues_without_a_dedicated_worker_are_refused(self):
         with pytest.raises(ValidationError, match="JOBS_RUN_IN_PROCESS_WORKER=false"):
             core_config.Settings(_env_file=None, JOBS_ENABLED=True, JOBS_QUEUES="background")
+
+
+class TestDedicatedScheduler:
+    """``SCHEDULER_ENABLED=false`` leaves the recurring work to a process that shares nothing but the backends."""
+
+    def test_the_api_runs_the_scheduler_and_the_migrations_by_default(self):
+        settings = core_config.Settings(_env_file=None)
+
+        assert settings.SCHEDULER_ENABLED is True
+        assert settings.MIGRATE_ON_STARTUP is True
+
+    @pytest.mark.parametrize(
+        "shape",
+        [
+            _DEDICATED_WORKERS,
+            {"JOBS_ENABLED": True, "WEB_WORKERS": 2, "REDIS_URL": "redis://redis:6379/0"},
+            {
+                "JOBS_ENABLED": True,
+                "DEPLOYMENT_PROFILE": "distributed",
+                "REDIS_URL": "redis://redis:6379/0",
+                "STORAGE_URI": "s3://bucket",
+            },
+        ],
+        ids=["dedicated workers", "several web workers", "distributed"],
+    )
+    def test_it_may_be_turned_off_with_durable_jobs_and_shared_state(self, shape):
+        assert core_config.Settings(_env_file=None, **shape, SCHEDULER_ENABLED=False).SCHEDULER_ENABLED is False
+
+    @pytest.mark.parametrize(
+        "shape",
+        [
+            {},
+            {"JOBS_ENABLED": True},
+            {"WEB_WORKERS": 2, "REDIS_URL": "redis://redis:6379/0"},
+            {"ENVIRONMENT": "development"},
+        ],
+        ids=["single process", "durable jobs in one process", "no durable jobs", "development"],
+    )
+    def test_turning_it_off_is_refused_where_another_process_could_not_take_over(self, shape):
+        with pytest.raises(ValidationError, match="SCHEDULER_ENABLED=false requires JOBS_ENABLED=true"):
+            core_config.Settings(_env_file=None, **shape, SCHEDULER_ENABLED=False)

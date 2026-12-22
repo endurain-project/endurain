@@ -17,12 +17,16 @@ and CI need none of them.
     TEST_S3_ENDPOINT_URL=http://localhost:59090 \\
         uv run pytest -m distributed
 
+``TEST_SPLIT_ROLES=true`` runs them against a deployment whose migrations and scheduler run in processes of their own.
+
 The database named by ``TEST_DATABASE_URL`` must be disposable (its name must
 contain ``test``); each test works in a database of its own beside it and drops
 it afterwards. The Redis database is flushed and the S3 bucket emptied.
 """
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 import pytest
 
@@ -40,8 +44,8 @@ def pytest_collection_modifyitems(items):
             item.add_marker(pytest.mark.distributed)
 
 
-@pytest.fixture
-def cluster(request, tmp_path):
+@contextmanager
+def _deployment(request, tmp_path, *, split_roles: bool) -> Iterator[Cluster]:
     """Build a throwaway deployment; every process and database is torn down afterwards."""
     missing = [name for name in _REQUIRED if not os.environ.get(name)]
     if missing:
@@ -52,11 +56,25 @@ def cluster(request, tmp_path):
         s3_endpoint_url=os.environ["TEST_S3_ENDPOINT_URL"],
         s3_bucket=os.environ.get("TEST_S3_BUCKET", "endurain-test"),
     )
-    deployment = Cluster(config, tmp_path, name=request.node.name)
+    deployment = Cluster(config, tmp_path, name=request.node.name, split_roles=split_roles)
     try:
         yield deployment
     finally:
         deployment.close()
+
+
+@pytest.fixture
+def cluster(request, tmp_path):
+    """A deployment in the shape the run tests: the API migrates and schedules, unless ``TEST_SPLIT_ROLES`` is true."""
+    with _deployment(request, tmp_path, split_roles=os.environ.get("TEST_SPLIT_ROLES") == "true") as deployment:
+        yield deployment
+
+
+@pytest.fixture
+def split_cluster(request, tmp_path):
+    """A deployment with a migration step and a scheduler of its own, whatever shape the run tests."""
+    with _deployment(request, tmp_path, split_roles=True) as deployment:
+        yield deployment
 
 
 @pytest.fixture

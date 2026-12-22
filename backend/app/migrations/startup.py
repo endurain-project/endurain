@@ -4,9 +4,11 @@ The application's own startup step: it runs the Alembic and substrate upgrades a
 package, so it lives beside them rather than in ``core``, which knows nothing of the application.
 """
 
+import threading
 import time
 from collections.abc import Generator
 from contextlib import contextmanager
+from dataclasses import dataclass
 
 import jasil.audit as jasil_audit
 import jasil.migrations as jasil_migrations
@@ -27,6 +29,8 @@ _MIGRATION_LOCK_KEY = 7_203_419_001
 _MIGRATION_LOCK_TIMEOUT_SECONDS = 600
 #: Pause between two attempts to take the migration lock while another replica holds it.
 _MIGRATION_LOCK_POLL_SECONDS = 0.5
+#: Seconds between two checks of a process waiting for another one to migrate the schema.
+_SCHEMA_POLL_INTERVAL_SECONDS = 5.0
 #: The oldest PostgreSQL major version Endurain runs on, as ``server_version_num`` counts it.
 _MINIMUM_SERVER_VERSION_NUM = 170000
 
@@ -208,3 +212,73 @@ async def migrate_schema_and_data() -> None:
         bootstrap_substrate_schema(engine)
         jasil_audit.ensure_partitions()
         await check_migrations()
+
+
+@dataclass(frozen=True, kw_only=True)
+class SchemaRevisions:
+    """The revisions a database is at.
+
+    Attributes:
+        application: The application's Alembic revision; ``None`` on a database it never migrated.
+        platform: The platform's Alembic revision; ``None`` on a database it never migrated.
+    """
+
+    application: str | None
+    platform: str | None
+
+
+def read_schema_revisions() -> SchemaRevisions:
+    """Read the revisions the database is at.
+
+    Returns:
+        The application's and the platform's revision.
+
+    Raises:
+        OperationalError: When the database cannot be reached.
+    """
+    with engine.connect() as connection:
+        application = MigrationContext.configure(connection).get_current_revision()
+    return SchemaRevisions(application=application, platform=jasil_migrations.db_revision(engine))
+
+
+def schema_is_current() -> bool:
+    """Tell whether the application's and the platform's schemas are both at their latest revision.
+
+    Returns:
+        True when neither is behind.
+
+    Raises:
+        OperationalError: When the database cannot be reached.
+    """
+    head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
+    with engine.connect() as connection:
+        if MigrationContext.configure(connection).get_current_revision() != head:
+            return False
+    try:
+        jasil_migrations.verify_schema_current(engine)
+    except RuntimeError:
+        return False
+    return True
+
+
+def wait_for_current_schema(stop: threading.Event) -> None:
+    """Block until the schema is current, for a process that does not migrate it: nothing runs against an older one.
+
+    Args:
+        stop: Set to give up waiting, as on a shutdown signal.
+
+    Raises:
+        OperationalError: When the database cannot be reached, which fails startup as it would without this wait.
+    """
+    if schema_is_current():
+        return
+    logger.info(
+        "Database schema is not current; waiting for another process to migrate it",
+        extra=core_logger.context(console=True),
+    )
+    while not stop.wait(_SCHEMA_POLL_INTERVAL_SECONDS):
+        if schema_is_current():
+            break
+    else:
+        return
+    logger.info("Database schema is current; starting", extra=core_logger.context(console=True))

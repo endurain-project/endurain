@@ -55,7 +55,7 @@ curl -s -H "Authorization: Bearer $TOKEN" https://endurain.example.com/api/v1/se
 
 Passwords, keys and connection addresses are never shown. An entry of `SSRF_ALLOWED_HOSTS` or `CSP_ADDITIONAL_CONNECT_SRC` that is missing from the answer was refused at startup, and the log says why.
 
-The answer describes the API process that served the request. A dedicated worker (`APP_ROLE=worker`) and any other replica read their own environment, so give all of them the same variables.
+The answer describes the API process that served the request. A container with another role (`APP_ROLE`) and any other replica read their own environment, so give all of them the same variables.
 
 ## Logs
 
@@ -103,6 +103,7 @@ Administrators can read the newest records in **Settings > Server settings > Log
 
 - **Database connections.** Each web process holds up to 60. See [Sizing](scaling-and-background-jobs.md#sizing). `/api/v1/health` going `503` under load usually means the pool or PostgreSQL's `max_connections` is exhausted.
 - **Dead-lettered jobs** (durable jobs only). `SELECT count(*) FROM jasil_processing_jobs WHERE status = 'dead_letter'`. They are kept for review and never pruned. See [Troubleshooting](troubleshooting.md#inspect-background-jobs-durable-jobs-only).
+- **Uploads that stay queued while no job appears.** With `SCHEDULER_ENABLED=false`, this means no scheduler is running, so nothing turns events into jobs.
 - **Pending jobs that do not shrink.** On the durable profile with `JOBS_RUN_IN_PROCESS_WORKER=false`, this means no worker is running.
 - **Disk space** for `LOGS_DIR` and the data volume, or your bucket's size on object storage. See [Storage and backups](storage-and-backups.md).
 - **Audit trail.** `audit` in the `/api/v1/health` body turns `degraded` when tomorrow's partition is missing, the latest checkpoint is over an hour old, no checkpoint was sealed in the first 25 minutes or so after the process started, or a refusal row failed to write recently. A refused sign-in or permission whose audit row cannot be written is logged at ERROR as `Audit record ... was not written`, and the request goes on. An accepted change whose row cannot be written fails with the change. Every audit row needs its day's partition. Startup creates the missing ones a week ahead and the maintenance job, which runs when the scheduler starts and then every 5 minutes, keeps them ahead, so check that the scheduler runs.

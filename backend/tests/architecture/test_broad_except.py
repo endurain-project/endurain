@@ -28,9 +28,10 @@ _EXEMPT_DIRS = frozenset({"migrations", "alembic"})
 #: -> Known debt -> broad exception handling). Narrow a handler to the exceptions the code really raises and lower
 #: its count; a correct new boundary is added here in review.
 _SWALLOWING_BROAD_EXCEPTS: dict[str, int] = {
+    "bootstrap.py": 1,  # a best-effort startup task must not stop the others (safe_run)
     "core/middleware.py": 1,  # detached tile-domain refresh task nothing awaits
     "core/rate_limit.py": 1,  # a dead limit store degrades to the in-memory fallback for that request
-    "main.py": 3,  # best-effort startup tasks (_safe_run, _safe_run_async) and engine dispose at shutdown
+    "main.py": 2,  # a best-effort startup task (_safe_run_async) and engine dispose at shutdown
     "modules/activities/activity/bulk_edit_job_service.py": 1,  # a bulk edit not retried is recorded as failed
     "modules/activities/activity_calories/service.py": 1,  # one user's failure must not stop the sweep
     "modules/activities/activity_ingestion/bulk_import_service.py": 2,  # folder feed and per-file failures recorded

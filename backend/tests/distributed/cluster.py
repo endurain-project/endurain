@@ -38,6 +38,7 @@ STARTUP_SUBSCRIBERS = [
 ]
 
 _STARTUP_MARKER = "Application startup complete"
+_SCHEDULER_MARKER = "Scheduler started"
 
 
 @dataclass(frozen=True)
@@ -73,9 +74,12 @@ class Cluster:
 
     The database is created fresh (the API migrates it on startup, as in
     production) and dropped on :meth:`close`; every process is killed then too.
+
+    With ``split_roles`` the API neither migrates nor schedules: the first replicas start beside a migration step and
+    a scheduler, which do it in processes of their own.
     """
 
-    def __init__(self, config: ClusterConfig, tmp_path: Path, *, name: str) -> None:
+    def __init__(self, config: ClusterConfig, tmp_path: Path, *, name: str, split_roles: bool = False) -> None:
         url = make_url(config.database_url)
         if "test" not in (url.database or ""):
             raise RuntimeError("TEST_DATABASE_URL must name a disposable database whose name contains 'test'")
@@ -86,6 +90,12 @@ class Cluster:
         self._processes: list[_Process] = []
         self._apis = 0
         self._workers = 0
+        self._split_roles = split_roles
+        #: The latest migration step and the first scheduler of a deployment with split roles.
+        self.migration: _Process | None = None
+        self.scheduler: _Process | None = None
+        self._schedulers = 0
+        self._migrations = 0
         self._admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
         with self._admin.connect() as connection:
             connection.execute(text(f'DROP DATABASE IF EXISTS "{self._db_name}" WITH (FORCE)'))
@@ -96,6 +106,11 @@ class Cluster:
         self.tiles = TileServer()
         self.tiles.start()
         self.geocoder = GeocodingServer()
+
+    @property
+    def redis_url(self) -> str:
+        """The Redis every process of the deployment shares."""
+        return self._config.redis_url
 
     # -- environment ---------------------------------------------------------
 
@@ -161,6 +176,8 @@ class Cluster:
             DEPLOYMENT_PROFILE="distributed" if distributed else "local",
             SSRF_ALLOWED_HOSTS="127.0.0.1/32",
         )
+        if self._split_roles:
+            env.update(MIGRATE_ON_STARTUP="false", SCHEDULER_ENABLED="false")
         if distributed:
             env.update(STORAGE_URI=f"s3://{self._config.s3_bucket}", **self._s3_env)
         return env
@@ -203,12 +220,48 @@ class Cluster:
             port = _free_port()
             processes.append(self._spawn(f"api{self._apis}", [*argv, str(port)], env, port=port))
             self._apis += 1
+        if self._split_roles and self.scheduler is None:
+            # Started first, so the replicas find the database empty and wait for the migration step.
+            for process in processes:
+                self._wait_for_log(process, "waiting for another process to migrate it", timeout)
+            self.run_migration(distributed=distributed)
+            self.start_scheduler(distributed=distributed)
         for process in processes:
-            assert self.wait_for(lambda process=process: _STARTUP_MARKER in process.log_path.read_text(), timeout), (
-                f"{process.label} did not start:\n{process.log_path.read_text()[-2000:]}"
-            )
+            self._wait_for_log(process, _STARTUP_MARKER, timeout)
         self._use_stand_ins()
         return processes
+
+    def _wait_for_log(self, process: _Process, marker: str, timeout: float) -> None:
+        assert self.wait_for(lambda: marker in process.log_path.read_text(), timeout), (
+            f"{process.label} never logged {marker!r}:\n{process.log_path.read_text()[-2000:]}"
+        )
+
+    def run_migration(self, *, distributed: bool, timeout: float = 150) -> _Process:
+        """Run the migration step (``APP_ROLE=migrate``) until it exits."""
+        process = self._spawn(
+            f"migrate{self._migrations}", [sys.executable, "migrate.py"], self.env(distributed=distributed)
+        )
+        self._migrations += 1
+        process.popen.wait(timeout=timeout)
+        self.migration = process
+        return process
+
+    def start_scheduler(self, *, distributed: bool, eager: bool = False, timeout: float = 150) -> _Process:
+        """Start a dedicated scheduler and wait until it runs, optionally one whose locked jobs are due at once."""
+        env = self.env(distributed=distributed)
+        script = "scheduler.py"
+        if eager:
+            env["LOG_LEVEL"] = "debug"
+            script = str(_SUPPORT_DIR / "eager_scheduler.py")
+        process = self._spawn(f"scheduler{self._schedulers}", [sys.executable, script], env)
+        self._schedulers += 1
+        self.scheduler = self.scheduler or process
+        self._wait_for_log(process, _SCHEDULER_MARKER, timeout)
+        return process
+
+    def startup_log(self, api: _Process) -> str:
+        """The log of the process that ran the startup tasks: the API replica, or the scheduler with split roles."""
+        return self.log(self.scheduler or api)
 
     def _use_stand_ins(self) -> None:
         """Point the migrated server settings at the loopback tile and geocoding stand-ins.

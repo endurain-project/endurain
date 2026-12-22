@@ -82,6 +82,13 @@ SUPPORTED_FILE_FORMATS = [
 ]  # used to screen bulk import files
 
 
+#: What a deployment needs before a process other than the API may run the scheduler.
+DEDICATED_SCHEDULER_REQUIREMENT = (
+    "JOBS_ENABLED=true and a deployment of several processes with shared state (JOBS_RUN_IN_PROCESS_WORKER=false, "
+    "WEB_WORKERS above 1 or DEPLOYMENT_PROFILE=distributed); a single container runs the scheduler in the API"
+)
+
+
 # Settings — every value driven by an environment variable.
 class Settings(BaseSettings):
     """Environment-driven configuration values.
@@ -117,6 +124,12 @@ class Settings(BaseSettings):
     # the deployment needs shared state even under the local profile.
     DEPLOYMENT_PROFILE: platform_profile.DeploymentProfile = platform_profile.DeploymentProfile.LOCAL
     WEB_WORKERS: int = 1
+    # Whether the API brings the schema and the data to this release when it starts. Turn off when a migration step
+    # (APP_ROLE=migrate) does it before a rollout: the API then waits for the current schema, as a worker does.
+    MIGRATE_ON_STARTUP: bool = True
+    # Whether the API runs the scheduler: the recurring jobs, the outbox relay, the lease reaper and the startup tasks.
+    # Turn off when a process of its own (APP_ROLE=scheduler) runs them, so their load does not grow with the replicas.
+    SCHEDULER_ENABLED: bool = True
     # Sync-route concurrency. Every activities/followers route is now a sync
     # ``def`` handler, so FastAPI runs it in Starlette's shared anyio worker
     # threadpool (default ~40 tokens per process). That thread count — not the event
@@ -433,6 +446,27 @@ class Settings(BaseSettings):
                 "JOBS_QUEUES selects the queues of a dedicated worker: set JOBS_ENABLED=true and "
                 "JOBS_RUN_IN_PROCESS_WORKER=false, and run the worker with APP_ROLE=worker"
             )
+        return self
+
+    @property
+    def supports_dedicated_scheduler(self) -> bool:
+        """Whether a process other than the API may run the scheduler.
+
+        It needs durable jobs: without them the API's own pools run the work, and another process would take what they
+        hold for work lost in a restart. It also needs the shared state and lock only a deployment of several
+        processes is held to.
+        """
+        return self.JOBS_ENABLED and self.resolved_deployment_topology.multi_process
+
+    @model_validator(mode="after")
+    def _require_a_deployment_that_can_split_the_scheduler(self) -> Self:
+        """Refuse ``SCHEDULER_ENABLED=false`` where no other process could run the scheduler.
+
+        Raises:
+            ValueError: If the API leaves the scheduler out of a deployment without durable jobs or shared state.
+        """
+        if not self.SCHEDULER_ENABLED and not self.supports_dedicated_scheduler:
+            raise ValueError(f"SCHEDULER_ENABLED=false requires {DEDICATED_SCHEDULER_REQUIREMENT}")
         return self
 
     @field_validator("TRUSTED_PROXIES", mode="before")
@@ -1402,8 +1436,20 @@ def check_worker_role() -> None:
         raise OSError(message)
 
 
+def check_scheduler_role() -> None:
+    """Refuse the settings a dedicated scheduler (``APP_ROLE=scheduler``) cannot run with.
+
+    Raises:
+        EnvironmentError: If the deployment has no durable jobs or no shared state.
+    """
+    if not settings.supports_dedicated_scheduler:
+        message = f"APP_ROLE=scheduler requires {DEDICATED_SCHEDULER_REQUIREMENT}"
+        logger.error(message, extra=core_logger.context(console=True))
+        raise OSError(message)
+
+
 def check_environment() -> None:
-    """Validate the environment a process starts in: the server, the worker and the command line alike.
+    """Validate the environment any process starts in, the command line included.
 
     Refuses retired and missing environment variables, warns about unsafe settings and ensures the required
     directories. Logging is set up after it, so log routing reflects the validated settings.
