@@ -1,9 +1,12 @@
 """A deployment whose migrations and scheduler run in processes of their own, beside the API and the worker."""
 
+import signal
+
 import httpx2
 import redis
 
 import module_registry
+from tests._helpers import probes as probe_client
 
 _RUN_MARK = "endurain:scheduler:last-run:"
 
@@ -66,3 +69,21 @@ def test_the_migration_step_is_repeatable_and_a_refused_one_fails(split_cluster)
 
     assert (first.popen.returncode, second.popen.returncode, refused.popen.returncode) == (0, 0, 1)
     assert "Database migration failed" in split_cluster.log(refused)
+
+
+def test_a_worker_and_a_scheduler_are_live_while_they_wait_and_ready_once_they_run(split_cluster):
+    worker = split_cluster.start_worker(distributed=True)
+    assert split_cluster.wait_for(lambda: "waiting for another process" in split_cluster.log(worker), 60)
+    waiting = [probe_client.status(worker.port, name) for name in ("live", "ready")]
+
+    split_cluster.run_migration(distributed=True)
+    scheduler = split_cluster.start_scheduler(distributed=True)
+
+    assert waiting == [200, 503]
+    assert split_cluster.wait_for(lambda: probe_client.status(worker.port, "ready") == 200, 30)
+    assert [probe_client.status(process.port, "live") for process in (worker, scheduler)] == [200, 200]
+    assert probe_client.status(scheduler.port, "ready") == 200
+    for process in (worker, scheduler):
+        process.popen.send_signal(signal.SIGTERM)
+        assert process.popen.wait(timeout=30) == 0
+    assert split_cluster.error_lines() == []

@@ -104,7 +104,9 @@ _UNAUTHENTICATED_OUTSIDE_PUBLIC: dict[str, str] = {
     "GET /about": "the version probe of a reverse proxy or client, kept at the API root",
     "GET /activities/{activity_id}/media/{media_id}/file": "a signed URL that an image tag follows, no header",
     "GET /activities/{activity_id}/thumbnail": "a signed URL that an image tag follows, no header",
-    "GET /health": "the liveness probe of the container and the orchestrator, kept at the API root",
+    "GET /health": "the health check of a monitor, kept at the API root",
+    "GET /health/live": "the liveness probe of the container and the orchestrator, beside /health",
+    "GET /health/ready": "the readiness probe of the load balancer and the orchestrator, beside /health",
     "GET /users/{user_id}/photo": "a signed URL that an image tag follows, no header",
 }
 

@@ -74,6 +74,7 @@ Ignore a `message` you do not recognise: new types can be added. The notificatio
 | `1008` | Invalid or expired ticket, origin not allowed, or the client sent data | Get a fresh ticket and reconnect. If it keeps failing, check the access token and the origin |
 | `1013` | The ticket store is unavailable, or too many handshakes came from your network | Retry later with backoff |
 | `1001` | The server ended a connection after 15 minutes | Reconnect with a new ticket |
+| `1012` | The server is stopping, as in an update | Reconnect with a new ticket and backoff; another instance, or the restarted one, answers |
 | `4001` | This connection was replaced by a newer one | **Do not reconnect** automatically |
 | `4401` | The session this connection belongs to ended: it was revoked, the user signed out, changed or reset the password, or the account was deactivated or deleted | **Do not reconnect** automatically. A new ticket needs a valid session, so try again only when the user is back in the app: the ticket request fails if the session is gone |
 

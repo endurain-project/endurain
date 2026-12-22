@@ -108,8 +108,14 @@ RUN sed -i 's/\r$//' /docker-entrypoint.d/start.sh \
 # Make port 8080 available to the world outside this container
 EXPOSE 8080
 
-# Add a healthcheck
-HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 CMD curl -f http://localhost:8080/api/v1/about || exit 1
+# Add a healthcheck: the liveness probe of the role the container runs. The migration step listens on nothing.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 CMD \
+    case "${APP_ROLE:-api}" in \
+        migrate) exit 0 ;; \
+        worker|scheduler) port="${HEALTH_PORT:-8081}" ;; \
+        *) port=8080 ;; \
+    esac; \
+    curl -fsS "http://localhost:$port/api/v1/health/live" || exit 1
 
 # Switch to non-root user - all privileged RUN commands above
 USER ${APP_USER}

@@ -27,7 +27,7 @@ from urllib.parse import urlsplit
 import jasil.capabilities as platform_capabilities
 import jasil.profile as platform_profile
 from cryptography.fernet import Fernet
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 import core.backend_uris as core_backend_uris
@@ -130,6 +130,11 @@ class Settings(BaseSettings):
     # Whether the API runs the scheduler: the recurring jobs, the outbox relay, the lease reaper and the startup tasks.
     # Turn off when a process of its own (APP_ROLE=scheduler) runs them, so their load does not grow with the replicas.
     SCHEDULER_ENABLED: bool = True
+    # How long the API keeps serving after SIGTERM while its readiness probe fails, so a load balancer stops sending it
+    # requests first. Unset, it depends on the profile (``resolved_shutdown_drain_seconds``).
+    SHUTDOWN_DRAIN_SECONDS: int | None = Field(default=None, ge=0)
+    # Where a worker or a scheduler, which has no web server, answers its liveness and readiness probes.
+    HEALTH_PORT: int = Field(default=8081, ge=1, le=65535)
     # Sync-route concurrency. Every activities/followers route is now a sync
     # ``def`` handler, so FastAPI runs it in Starlette's shared anyio worker
     # threadpool (default ~40 tokens per process). That thread count — not the event
@@ -704,6 +709,17 @@ class Settings(BaseSettings):
         if self.resolved_deployment_topology.multi_process:
             return "postgres-advisory://"
         return "noop://"
+
+    @property
+    def resolved_shutdown_drain_seconds(self) -> int:
+        """Effective drain after SIGTERM: ``SHUTDOWN_DRAIN_SECONDS`` or the profile default.
+
+        The ``local`` profile defaults to none: a single container has no replica to move its traffic to, and a drain
+        would use up the 10 seconds Docker gives it to stop. Every other profile defaults to 10 seconds.
+        """
+        if self.SHUTDOWN_DRAIN_SECONDS is not None:
+            return self.SHUTDOWN_DRAIN_SECONDS
+        return 0 if self.DEPLOYMENT_PROFILE is platform_profile.DeploymentProfile.LOCAL else 10
 
     @property
     def job_worker_mode(self) -> platform_profile.JobWorkerMode:

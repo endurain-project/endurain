@@ -91,7 +91,9 @@ _UNAUTHENTICATED_ROUTES = {
     "GET /api/v1/public/upgrade": "how far the upgrade of the stored data is, answered while it closes the API",
     "GET /api/v1/public/server-settings/login-photo": "branding shown on the sign-in page",
     "GET /api/v1/about": "server version and identity",
-    "GET /api/v1/health": "liveness probe",
+    "GET /api/v1/health": "health check of a monitor",
+    "GET /api/v1/health/live": "liveness probe",
+    "GET /api/v1/health/ready": "readiness probe",
 }
 
 #: WebSocket routes, which authenticate by a one-time ticket in the first message rather than by a header.

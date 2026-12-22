@@ -1,17 +1,21 @@
 # Monitoring
 
-This page covers how to tell whether Endurain is healthy, where its logs go and what to watch. Endurain has no metrics endpoint: the signals are the two health endpoints, the logs and a few database tables.
+This page covers how to tell whether Endurain is healthy, where its logs go and what to watch. Endurain has no metrics endpoint: the signals are the health endpoints, the logs and a few database tables.
 
 ## Health endpoints
 
-Both are unauthenticated and need no `X-Client-Type` header.
+All of them are unauthenticated and need no `X-Client-Type` header.
 
 | Endpoint | Checks | Fails with |
 | -------- | ------ | ---------- |
 | `GET /api/v1/about` | That the web process is up. Returns the name, version and licence | Nothing but a dead process |
 | `GET /api/v1/health` | That a database connection can be obtained and answers `SELECT 1`, that the shared state backend (Redis, when configured) answers, and that the audit trail is healthy. Returns `{"status": "ok", "state": "ok", "audit": "ok"}` | `503` with `Retry-After: 5` when the pool is exhausted or the database is unreachable |
+| `GET /api/v1/health/live` | That the process can answer. It checks no dependency. For an orchestrator that restarts what fails | Nothing but a dead or stuck process |
+| `GET /api/v1/health/ready` | That the database answers, that its schema is not older than the release, and that the process is not shutting down. For a load balancer or an orchestrator that decides where requests go | `503` with `Retry-After: 5` |
 
-The container image's own `HEALTHCHECK` calls `/api/v1/about` every 30 seconds, with a 120 second start period. That tells Docker the process runs, not that the database works. For a load balancer or an orchestrator that should stop sending traffic to a wedged instance, probe `/api/v1/health` instead.
+Use `/api/v1/health` for monitoring and alerts, and the last two for [probes](#probes-per-role).
+
+The container image's own `HEALTHCHECK` calls `/api/v1/health/live` every 30 seconds, with a 120 second start period, on the port of the role the container runs. That tells Docker the process runs, not that the database works.
 
 When only the shared state backend does not answer, `/api/v1/health` still returns `200`, with `{"status": "degraded", "state": "unavailable", "audit": "ok"}`. Restarting or removing the instance from a load balancer would not bring Redis back, and the instance still serves most routes: rate limits fall back to per-process counters (so the effective limit is up to the number of replicas times higher until Redis returns), while features that need shared state, such as MFA, WebSocket tickets and sync claims, answer `503`. Alert on `"status": "degraded"` in the body instead of on the status code. With the default `local` profile the state is in memory, so `state` is always `ok`.
 
@@ -35,7 +39,52 @@ flowchart TD
     H -- 503 --> W[Web process up, database unreachable or connection pool exhausted]
 ```
 
-Neither endpoint says anything about background work. A worker that has stopped, or a queue that is backing up, shows only in the [job tables](troubleshooting.md#inspect-background-jobs-durable-jobs-only) and the logs.
+None of these endpoints of the API says anything about background work. A worker that has stopped, or a queue that is backing up, shows only in the [job tables](troubleshooting.md#inspect-background-jobs-durable-jobs-only) and the logs.
+
+## Probes per role
+
+The API, the worker and the scheduler answer the same two paths. A worker and a scheduler have no web server, so they answer them on a port of their own, `HEALTH_PORT` (`8081` by default), which serves nothing else.
+
+| `APP_ROLE` | Port | `/api/v1/health/live` answers `200` while | `/api/v1/health/ready` answers `200` while |
+| ---------- | ---- | ----------------------------------------- | ------------------------------------------ |
+| `api` | `8080` | The process answers | The database answers, its schema is not older than the release, and the process is not shutting down |
+| `worker` | `HEALTH_PORT` | Its job loop has moved in the last 32 minutes. A job may run for 30 minutes, and the loop waits for it | The same, once it takes jobs |
+| `scheduler` | `HEALTH_PORT` | Its event loop has moved in the last 60 seconds | The same, once the scheduler runs |
+| `migrate` | none | It has no probes. It runs, then exits with its result | |
+
+Any failure is a `503`. The body of the API is a [problem document](../integrate/errors-and-limits.md); a worker and a scheduler answer `{"status": "unavailable", "detail": "..."}`. Both say why.
+
+- **Restart on `live`, route on `ready`.** A database outage fails `ready` on every instance and `live` on none, because a restart would not bring the database back.
+- **A newer schema is ready.** A [migration step](scaling-and-background-jobs.md#deploying-with-a-migration-step) runs before the rollout, so the replicas of the previous release stay ready until they are replaced.
+- **An API that is starting answers nothing.** It listens only after it has migrated the database, or, with `MIGRATE_ON_STARTUP=false`, once the migration step has. Give Kubernetes a startup probe that allows for the longest migration. A worker or a scheduler that waits for the schema answers `live` with `200` and `ready` with `503`.
+- **During an upgrade that closes the API** both probes keep answering, so the frontend can show how far the upgrade is.
+- **The probes of the API have no rate limit.** Do not publish `HEALTH_PORT` outside the deployment.
+
+```yaml
+# Kubernetes, for the API. A worker or a scheduler takes the same probes on port 8081.
+startupProbe:
+  httpGet: {path: /api/v1/health/live, port: 8080}
+  periodSeconds: 10
+  failureThreshold: 180 # 30 minutes for the migrations
+livenessProbe:
+  httpGet: {path: /api/v1/health/live, port: 8080}
+  periodSeconds: 10
+  timeoutSeconds: 5
+readinessProbe:
+  httpGet: {path: /api/v1/health/ready, port: 8080}
+  periodSeconds: 5
+  timeoutSeconds: 5
+```
+
+### Stopping an instance
+
+When the API receives `SIGTERM`, `ready` turns `503` at once, and the process keeps serving for `SHUTDOWN_DRAIN_SECONDS`, so that the load balancer stops sending it requests before it stops. Then it finishes the requests it has, closes the open WebSockets with code `1012`, on which clients reconnect to another instance, and stops.
+
+The drain is `0` with the default `local` profile, which has no other instance to send requests to, and `10` seconds with the others. Set it above the time your load balancer needs to notice: its probe interval times the failures it waits for.
+
+The container must be allowed to run longer than the drain. Docker kills a container 10 seconds after asking it to stop, so with a drain set `stop_grace_period: 30s` on the service. Kubernetes allows 30 seconds (`terminationGracePeriodSeconds`).
+
+A worker or a scheduler has nothing to drain: `ready` turns `503` and it stops once the job it runs has ended.
 
 ## Checking the running configuration
 

@@ -73,6 +73,7 @@ import modules.users.users_goals.router as user_goals_router
 import modules.users.users_profile.overview_router as profile_overview_router
 import modules.users.users_profile.router as profile_router
 import modules.websocket.router as websocket_router
+import probes_router as health_probes_router
 from modules.activities.activity_streams import (
     public_router as activity_streams_public_router,
 )
@@ -599,6 +600,10 @@ router.include_router(
     migrations_public_router.router,
     prefix=core_config.ROOT_PATH + "/public/upgrade",
     tags=["public_upgrade"],
+)
+router.include_router(
+    health_probes_router.router,
+    tags=["core"],
 )
 router.include_router(
     core_router.router,

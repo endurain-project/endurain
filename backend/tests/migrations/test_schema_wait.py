@@ -94,3 +94,39 @@ class TestSchemaIsCurrent:
 
     def test_false_when_the_substrate_schema_is_behind(self, committed_sessions, in_app_dir, substrate_schema_behind):
         assert migrations_startup.schema_is_current() is False
+
+
+class TestSchemaIsBehind:
+    """What a running process asks: unlike the wait at startup, it accepts a schema a newer release migrated."""
+
+    def test_false_when_both_schemas_are_current(self, committed_sessions, in_app_dir):
+        assert migrations_startup.schema_is_behind() is False
+
+    def test_true_when_the_application_schema_is_behind(
+        self, committed_sessions, in_app_dir, application_schema_behind
+    ):
+        assert migrations_startup.schema_is_behind() is True
+
+    def test_true_when_the_substrate_schema_is_behind(self, committed_sessions, in_app_dir, substrate_schema_behind):
+        assert migrations_startup.schema_is_behind() is True
+
+    @pytest.mark.parametrize("table", ["alembic_version", "jasil_alembic_version"])
+    def test_false_when_a_newer_release_migrated_the_schema(self, committed_sessions, in_app_dir, table):
+        _set_version(committed_sessions, table, "a-later-release")
+
+        assert migrations_startup.schema_is_behind() is False
+
+    def test_it_follows_the_database_from_one_call_to_the_next(self, committed_sessions, in_app_dir):
+        head = alembic_chain.script_directory().get_current_head()
+        answers = []
+        for revision in (head, alembic_chain.V0_22_HEAD, head):
+            _set_version(committed_sessions, "alembic_version", revision)
+            answers.append(migrations_startup.schema_is_behind())
+
+        assert answers == [False, True, False]
+
+    def test_a_database_that_cannot_be_reached_is_an_error(self, in_app_dir, monkeypatch):
+        monkeypatch.setattr(migrations_startup, "engine", test_database.unreachable_engine())
+
+        with pytest.raises(OperationalError):
+            migrations_startup.schema_is_behind()

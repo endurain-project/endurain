@@ -56,6 +56,7 @@ class _Process:
     label: str
     popen: subprocess.Popen
     log_path: Path
+    #: Where it answers HTTP: the API, or the probes of a worker or a scheduler.
     port: int | None = None
 
 
@@ -175,6 +176,8 @@ class Cluster:
             JOBS_LEASE_SECONDS=str(LEASE_SECONDS),
             DEPLOYMENT_PROFILE="distributed" if distributed else "local",
             SSRF_ALLOWED_HOSTS="127.0.0.1/32",
+            # No load balancer sends these replicas requests, so a stop does not wait for one.
+            SHUTDOWN_DRAIN_SECONDS="0",
         )
         if self._split_roles:
             env.update(MIGRATE_ON_STARTUP="false", SCHEDULER_ENABLED="false")
@@ -198,19 +201,31 @@ class Cluster:
         self._processes.append(process)
         return process
 
-    def start_api(self, *, distributed: bool, timeout: float = 150) -> _Process:
+    def _spawn_with_probes(self, label: str, script: str, env: dict[str, str]) -> _Process:
+        """Start a process without a web server, its probes on a port of its own: all of them share one host."""
+        port = _free_port()
+        return self._spawn(label, [sys.executable, script], env | {"HEALTH_PORT": str(port)}, port=port)
+
+    def start_api(self, *, distributed: bool, drain_seconds: int = 0, timeout: float = 150) -> _Process:
         """Start an API replica and wait until it has finished starting up."""
-        (process,) = self.start_apis(1, distributed=distributed, timeout=timeout)
+        (process,) = self.start_apis(1, distributed=distributed, drain_seconds=drain_seconds, timeout=timeout)
         return process
 
     def start_apis(
-        self, count: int, *, distributed: bool, slow_seconds: float | None = None, timeout: float = 150
+        self,
+        count: int,
+        *,
+        distributed: bool,
+        slow_seconds: float | None = None,
+        drain_seconds: int = 0,
+        timeout: float = 150,
     ) -> list[_Process]:
         """Start API replicas at the same moment, as a deployment's replicas start, and wait until all are up.
 
-        With ``slow_seconds``, each replica holds a health-poop create in flight that long.
+        With ``slow_seconds``, each replica holds a health-poop create in flight that long. With ``drain_seconds``, a
+        stopped replica keeps serving that long.
         """
-        env = self.env(distributed=distributed)
+        env = self.env(distributed=distributed) | {"SHUTDOWN_DRAIN_SECONDS": str(drain_seconds)}
         argv = [sys.executable, "-m", "uvicorn", "main:app", "--port"]
         if slow_seconds is not None:
             env["SLOW_SECONDS"] = str(slow_seconds)
@@ -253,7 +268,7 @@ class Cluster:
         if eager:
             env["LOG_LEVEL"] = "debug"
             script = str(_SUPPORT_DIR / "eager_scheduler.py")
-        process = self._spawn(f"scheduler{self._schedulers}", [sys.executable, script], env)
+        process = self._spawn_with_probes(f"scheduler{self._schedulers}", script, env)
         self._schedulers += 1
         self.scheduler = self.scheduler or process
         self._wait_for_log(process, _SCHEDULER_MARKER, timeout)
@@ -290,7 +305,7 @@ class Cluster:
         if slow_seconds is not None:
             env["SLOW_SECONDS"] = str(slow_seconds)
             script = str(_SUPPORT_DIR / "slow_worker.py")
-        process = self._spawn(f"worker{self._workers}", [sys.executable, script], env)
+        process = self._spawn_with_probes(f"worker{self._workers}", script, env)
         self._workers += 1
         return process
 

@@ -548,3 +548,43 @@ class TestDedicatedScheduler:
     def test_turning_it_off_is_refused_where_another_process_could_not_take_over(self, shape):
         with pytest.raises(ValidationError, match="SCHEDULER_ENABLED=false requires JOBS_ENABLED=true"):
             core_config.Settings(_env_file=None, **shape, SCHEDULER_ENABLED=False)
+
+
+class TestShutdownDrain:
+    """How long the API keeps serving after SIGTERM, so that a load balancer can stop sending it requests first."""
+
+    def test_a_local_deployment_has_no_load_balancer_to_wait_for(self):
+        assert core_config.Settings(_env_file=None).resolved_shutdown_drain_seconds == 0
+
+    @pytest.mark.parametrize("profile", ["distributed", "custom"])
+    def test_any_other_profile_drains_for_ten_seconds(self, profile):
+        settings = core_config.Settings(
+            _env_file=None,
+            DEPLOYMENT_PROFILE=profile,
+            JOBS_ENABLED=True,
+            REDIS_URL="redis://redis:6379/0",
+            STORAGE_URI="s3://bucket",
+            LOCK_URI="postgres-advisory://",
+        )
+
+        assert settings.resolved_shutdown_drain_seconds == 10
+
+    @pytest.mark.parametrize("seconds", [0, 25])
+    def test_a_set_value_wins(self, seconds):
+        settings = core_config.Settings(_env_file=None, SHUTDOWN_DRAIN_SECONDS=seconds)
+
+        assert settings.resolved_shutdown_drain_seconds == seconds
+
+    def test_a_negative_value_is_refused(self):
+        with pytest.raises(ValidationError, match="SHUTDOWN_DRAIN_SECONDS"):
+            core_config.Settings(_env_file=None, SHUTDOWN_DRAIN_SECONDS=-1)
+
+
+class TestHealthPort:
+    def test_it_defaults_to_8081(self):
+        assert core_config.Settings(_env_file=None).HEALTH_PORT == 8081
+
+    @pytest.mark.parametrize("port", [0, 65536])
+    def test_a_value_that_is_no_port_is_refused(self, port):
+        with pytest.raises(ValidationError, match="HEALTH_PORT"):
+            core_config.Settings(_env_file=None, HEALTH_PORT=port)

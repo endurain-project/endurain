@@ -15,6 +15,8 @@ _APPLICATION = {
     "model_registry",
     "module_registry",
     "modules",
+    "probes",
+    "probes_router",
     "scheduler",
     "worker",
 }

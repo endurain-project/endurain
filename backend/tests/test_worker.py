@@ -5,16 +5,30 @@ Draining jobs in a worker process needs Redis and a second process, which ``test
 
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 
+import jasil.jobs.service as jobs_service
 import jasil.runtime as jasil_runtime
+import jasil.testing as jasil_testing
 import pytest
 import sqlalchemy as sa
 
 import core.config as core_config
+import modules.users.contributor_registry as users_contributor_registry
+import probes as health_probes
 import worker
 from tests._helpers import alembic_chain
+from tests._helpers import probes as probe_client
 
 _APP_DIR = Path(__file__).resolve().parents[1] / "app"
+
+
+@pytest.fixture(autouse=True)
+def health_port(monkeypatch) -> int:
+    """A free port for the probes, so that workers of parallel tests do not collide."""
+    port = probe_client.free_port()
+    monkeypatch.setattr(core_config.settings, "HEALTH_PORT", port)
+    return port
 
 
 @pytest.fixture
@@ -56,3 +70,40 @@ class TestRunWorkerProcess:
         worker.run_worker_process(stop=stop)
 
         assert jasil_runtime.get_active_platform() is before
+
+    def test_its_probes_follow_the_job_loop(self, committed_sessions, in_app_dir, health_port, monkeypatch):
+        """The loop ticks before each job; one that stays silent longer than a job may run is stuck."""
+        monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", True)
+        # The harness has no Redis: this one process keeps the state it would share.
+        monkeypatch.setattr(core_config.settings, "ENVIRONMENT", "development")
+        jasil_testing.reset_all()
+        users_contributor_registry.clear()
+        now = SimpleNamespace(seconds=1000.0)
+        monkeypatch.setattr(health_probes, "time", SimpleNamespace(monotonic=lambda: now.seconds))
+        answers: dict[str, tuple[int, int]] = {}
+
+        def probe(moment: str) -> None:
+            answers[moment] = (probe_client.status(health_port, "live"), probe_client.status(health_port, "ready"))
+
+        def job_loop(*, stop, on_tick, **_selection) -> None:
+            probe("started")
+            now.seconds += 1800
+            probe("in the longest job")
+            now.seconds += 121
+            probe("stuck")
+            on_tick()
+            probe("ticking again")
+            stop.set()
+            probe("stopping")
+
+        monkeypatch.setattr(jobs_service, "run_job_worker", job_loop)
+
+        worker.run_worker_process(stop=threading.Event())
+
+        assert answers == {
+            "started": (200, 200),
+            "in the longest job": (200, 200),
+            "stuck": (503, 200),
+            "ticking again": (200, 200),
+            "stopping": (200, 503),
+        }

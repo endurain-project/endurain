@@ -455,7 +455,7 @@ class, a protocol), the higher layer owns the *implementation*, and a compositio
 root (`main.py`, `worker.py`, `scheduler.py`, `migrate.py`) connects them. A registration the work needs must be
 performed in every entrypoint — a contributor, provider or durable handler registered
 in the API but not the worker silently does nothing wherever its work is claimed.
-`module_registry.configure_application` installs the shared ones for all of them; `bootstrap.py` holds what else they share.
+`module_registry.configure_application` installs the shared ones for all of them; `bootstrap.py` holds what else they share, and `probes.py` their health probes.
 
 ## Sharing behavior between peer modules
 
@@ -528,7 +528,7 @@ module only through that module's `migration_service.py`.
   in its own unit. The API stays open while it runs.
 - **A walk that closes the API**: list it in `migrations/upgrade_service.py` (`WALKS_CLOSING_THE_API`, in the order
   the walks run) only when its half-done state would mislead a user, such as activities not yet recomputed beside
-  recomputed ones. While its row is pending every API route but `/about`, `/health` and `/public/upgrade` answers
+  recomputed ones. While its row is pending every API route but `/about`, `/health` (with its probes) and `/public/upgrade` answers
   `503` `upgrade-in-progress` (`migrations/upgrade_middleware.py`), `GET /public/upgrade` reports the walk's `name`
   as `step` and its `remaining`, and the frontend shows an upgrade screen until it ends. Work the walk takes up after
   its row is executed (an activity restored later) runs with the API open. The screen shows a generic "left in this

@@ -4,6 +4,7 @@ The composition itself (which contributors, subscribers and jobs exist) is :mod:
 decides what of it to start.
 """
 
+import asyncio
 import signal
 import threading
 from collections.abc import Callable
@@ -91,3 +92,40 @@ def stop_on_signal(stop: threading.Event) -> None:
 
     signal.signal(signal.SIGTERM, _handle)
     signal.signal(signal.SIGINT, _handle)
+
+
+def drain_on_sigterm(stopping: threading.Event, drain_seconds: int) -> None:
+    """Keep serving for a while after SIGTERM, so a load balancer that sees the process stopping can move its traffic.
+
+    Called on the event loop once the application has started, when the web server has installed its own handler. The
+    signal sets the event at once and reaches that handler after the drain. A second one reaches it immediately.
+
+    Args:
+        stopping: Set on the first signal; the readiness probe reads it.
+        drain_seconds: How long to keep serving; 0 stops at once.
+    """
+    if threading.current_thread() is not threading.main_thread():
+        # Only the main thread may install a handler; the web server skips its own there too.
+        return
+    stop_server = signal.getsignal(signal.SIGTERM)
+    if not callable(stop_server) or isinstance(stop_server, int):
+        # No handler to pass the signal on to: the default action ends the process.
+        return
+    loop = asyncio.get_running_loop()
+
+    def _drain() -> None:
+        logger.info(
+            "Received SIGTERM; serving until the drain ends",
+            extra=core_logger.context(console=True, drain_seconds=drain_seconds),
+        )
+        loop.call_later(drain_seconds, stop_server, signal.SIGTERM, None)
+
+    def _handle(signum: int, frame: FrameType | None) -> None:
+        if stopping.is_set() or drain_seconds == 0:
+            stopping.set()
+            stop_server(signum, frame)
+            return
+        stopping.set()
+        loop.call_soon_threadsafe(_drain)
+
+    signal.signal(signal.SIGTERM, _handle)

@@ -128,6 +128,8 @@ services:
       dockerfile: docker/Dockerfile
       args:
         PYTHON_EXTRAS: distributed
+    # Longer than the 10 seconds a stopped replica of the distributed profile keeps serving.
+    stop_grace_period: 30s
 
   # The work a user waits on (uploads, syncs, emails, notifications); scaled by run.sh.
   worker:
@@ -135,8 +137,6 @@ services:
     environment:
       APP_ROLE: worker
       JOBS_QUEUES: default
-    healthcheck:
-      disable: true
 
   # Imports, exports and deletions, so they never hold up the default queue.
   worker-background:
@@ -144,8 +144,6 @@ services:
     environment:
       APP_ROLE: worker
       JOBS_QUEUES: background
-    healthcheck:
-      disable: true
 
   # Thumbnails and geocoding, at the pace of the servers they call, so they never hold up the queues above.
   worker-enrichment:
@@ -153,8 +151,6 @@ services:
     environment:
       APP_ROLE: worker
       JOBS_QUEUES: enrichment
-    healthcheck:
-      disable: true
 
   proxy:
     image: nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8

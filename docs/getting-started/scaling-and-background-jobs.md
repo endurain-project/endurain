@@ -117,6 +117,8 @@ The `custom` profile is held to the same rule: if it declares more than one proc
 | `APP_ROLE` | `api` | What the container runs: `api`, `worker`, `scheduler` or `migrate`. See [Container roles](#container-roles). |
 | `MIGRATE_ON_STARTUP` | `true` | Whether the API migrates the database when it starts. With `false` it waits until the [migration step](#deploying-with-a-migration-step) has. |
 | `SCHEDULER_ENABLED` | `true` | Whether the API runs the scheduler, the outbox relay, the lease reaper and the startup tasks. With `false` it only serves HTTP and WebSockets, and [a scheduler of its own](#a-scheduler-of-its-own) must run. |
+| `SHUTDOWN_DRAIN_SECONDS` | profile default | How long the API keeps serving after `SIGTERM`, while its readiness probe fails. `0` with `local`, `10` with the other profiles. The container needs a longer stop grace period; see [Stopping an instance](monitoring.md#stopping-an-instance). |
+| `HEALTH_PORT` | `8081` | Where a worker or a scheduler answers its [health probes](monitoring.md#probes-per-role). It refuses to start when the port is taken, so give each its own when they share a host network. The API does not use it. |
 
 ### Container roles
 
@@ -242,6 +244,8 @@ JOBS_ENABLED=true
 
 Every replica must share the same database, Redis and bucket. Run one or more workers with `APP_ROLE=worker`.
 
+Point the load balancer at each replica's [readiness probe](monitoring.md#probes-per-role), and give the API containers `stop_grace_period: 30s`: a stopped replica keeps serving for 10 seconds, and Docker kills it after 10 seconds by default.
+
 ### Deploying with a migration step
 
 By default the first API replica to start migrates the database while the others wait. With a migration step, a container of its own does it once per rollout and the API never changes the schema:
@@ -257,8 +261,6 @@ MIGRATE_ON_STARTUP=false
     environment:
       APP_ROLE: migrate
     restart: "no"
-    healthcheck:
-      disable: true
 
   endurain:
     # …
@@ -271,7 +273,7 @@ Give the step the same environment as the API and, with `local://` storage, the 
 
 It upgrades the schema, runs the data migrations startup runs, publishes the audit catalog, logs the revisions before and after, and exits. The exit status is `0` on success and non-zero on failure, so a pipeline can stop the rollout there. Running it again on a current database changes nothing. Two runs at once are safe: the second waits for the first, for up to 10 minutes.
 
-An API, worker or scheduler started before the step has finished waits until the schema is current, logging that it is waiting, and does not answer requests meanwhile. An API stopped while it waits ends only when the container's stop grace period runs out. The wait has no limit: if no migration step runs, the process waits on.
+An API, worker or scheduler started before the step has finished waits until the schema is current, logging that it is waiting, and does not answer requests meanwhile (a worker and a scheduler answer their [health probes](monitoring.md#probes-per-role)). An API stopped while it waits ends only when the container's stop grace period runs out. The wait has no limit: if no migration step runs, the process waits on.
 
 **Data migrations of an upgrade that run in the background** are not part of the step, because they can take hours. The process that runs the scheduler requests them at startup and every hour, and the job workers run them on the `enrichment` queue. An upgrade that keeps the API closed until its data is ready (`GET /api/v1/public/upgrade`) therefore ends only when a scheduler and a worker that serves `enrichment` run.
 
@@ -293,11 +295,9 @@ and add a scheduler:
     env_file: .env
     environment:
       APP_ROLE: scheduler
-    healthcheck:
-      disable: true
 ```
 
-One scheduler is the normal setup. A second one is safe: a job with a lock still runs once per interval. The scheduler runs no durable job and serves no HTTP, so the image's health check does not apply to it.
+One scheduler is the normal setup. A second one is safe: a job with a lock still runs once per interval. The scheduler runs no durable job and serves nothing over HTTP but its [health probes](monitoring.md#probes-per-role).
 
 While no scheduler runs, requests are served but no event becomes a job: uploads stay queued, and nothing repairs missed work. The queued events are relayed once it is back. The audit trail also reports `degraded` in [`/api/v1/health`](monitoring.md#health-endpoints) after about an hour.
 

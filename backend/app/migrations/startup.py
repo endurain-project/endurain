@@ -4,6 +4,7 @@ The application's own startup step: it runs the Alembic and substrate upgrades a
 package, so it lives beside them rather than in ``core``, which knows nothing of the application.
 """
 
+import functools
 import threading
 import time
 from collections.abc import Generator
@@ -259,6 +260,44 @@ def schema_is_current() -> bool:
     except RuntimeError:
         return False
     return True
+
+
+@functools.lru_cache(maxsize=1)
+def _precedes_this_release(revisions: SchemaRevisions) -> bool:
+    """Tell whether a database at these revisions still has a migration of this release to run.
+
+    The answer is kept for the revisions last asked about, since reading the revision graph loads every migration.
+
+    Args:
+        revisions: The revisions the database is at.
+
+    Returns:
+        True when either schema is behind; False at the latest revision, and at one this release does not know.
+    """
+    script = ScriptDirectory.from_config(Config("alembic.ini"))
+    earlier = {revision.revision for revision in script.walk_revisions()} - {script.get_current_head()}
+    if revisions.application is None or revisions.application in earlier:
+        return True
+    try:
+        jasil_migrations.verify_schema_current(engine)
+    except RuntimeError:
+        return True
+    return False
+
+
+def schema_is_behind() -> bool:
+    """Tell whether the schema is older than this release, for a process that is already running against it.
+
+    Unlike :func:`schema_is_current`, which decides whether a process may start, it accepts a schema a newer release
+    migrated: the migration step runs before a rollout, while the replicas of the previous release still serve.
+
+    Returns:
+        True when the application's or the platform's schema is behind.
+
+    Raises:
+        OperationalError: When the database cannot be reached.
+    """
+    return _precedes_this_release(read_schema_revisions())
 
 
 def wait_for_current_schema(stop: threading.Event) -> None:

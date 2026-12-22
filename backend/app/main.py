@@ -322,6 +322,7 @@ def shutdown_event(fastapi_app: FastAPI) -> None:
 async def lifespan(fastapi_app: FastAPI) -> AsyncGenerator[None]:
     """Manage application startup and shutdown."""
     await startup_event(fastapi_app)
+    bootstrap.drain_on_sigterm(fastapi_app.state.stopping, core_config.settings.resolved_shutdown_drain_seconds)
     proxy_refresh = asyncio.create_task(_keep_trusted_proxy_hostnames_resolved())
     try:
         yield
@@ -371,6 +372,9 @@ def create_app() -> FastAPI:
     # FastAPI's documentation pages carry an inline script, so they are served by routes that allow it by hash.
     if is_development_or_demo:
         core_docs_pages.register_routes(fastapi_app, f"{core_config.ROOT_PATH}/docs", f"{core_config.ROOT_PATH}/redoc")
+
+    # Set on SIGTERM; the readiness probe reads it.
+    fastapi_app.state.stopping = threading.Event()
 
     # The security-headers middleware reads the CSP tile domains from app.state, so
     # seed the built-in providers here; startup replaces them with the configured list.

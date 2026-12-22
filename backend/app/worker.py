@@ -8,6 +8,8 @@ outbox relay and lease reaper; this process only claims and runs jobs
 
 Deploy with ``APP_ROLE=worker`` (see ``docker/start.sh``). It applies no migration: started before the API or the
 migration step (``migrate.py``) has, it waits until the schema is current before it claims a job.
+
+It serves nothing over HTTP but its health probes (``probes.py``), on ``HEALTH_PORT``.
 """
 
 import threading
@@ -16,6 +18,7 @@ import jasil.jobs.registry as jobs_registry
 import jasil.jobs.service as jobs_service
 import jasil.lifecycle as jasil_lifecycle
 import jasil.runtime as platform_runtime
+import jasil.settings as jasil_settings
 
 import bootstrap
 import core.config as core_config
@@ -23,8 +26,13 @@ import core.logger as core_logger
 import migrations.startup as migrations_startup
 import model_registry as orm_model_registry
 import module_registry as runtime_module_registry
+import probes as health_probes
 
 logger = core_logger.get_logger(__name__)
+
+#: How much longer than the longest a job may run the job loop may stay silent before the liveness probe fails: what
+#: the loop does around a job, which includes waiting for a database that does not answer.
+_SILENCE_MARGIN_SECONDS = 120
 
 
 def run_worker_process(stop: threading.Event | None = None) -> None:
@@ -37,7 +45,8 @@ def run_worker_process(stop: threading.Event | None = None) -> None:
         None.
 
     Raises:
-        OSError: When ``JOBS_ENABLED`` is false, since a worker has no queue to drain without it.
+        OSError: When ``JOBS_ENABLED`` is false, since a worker has no queue to drain without it, or when
+            ``HEALTH_PORT`` is taken.
         OperationalError: When the database cannot be reached while checking its schema.
     """
     logger.info(
@@ -47,6 +56,18 @@ def run_worker_process(stop: threading.Event | None = None) -> None:
     core_config.check_worker_role()
     stop = stop or threading.Event()
     bootstrap.stop_on_signal(stop)
+    probes = health_probes.BackgroundProbes(stop)
+    with health_probes.listening(probes, core_config.settings.HEALTH_PORT):
+        _drain_jobs(stop, probes)
+
+
+def _drain_jobs(stop: threading.Event, probes: health_probes.BackgroundProbes) -> None:
+    """Wait until the schema is current, then build the platform and run jobs until stopped.
+
+    Args:
+        stop: Set to end the process.
+        probes: Told that the job loop runs.
+    """
     migrations_startup.wait_for_current_schema(stop)
     if stop.is_set():
         logger.info("Durable job worker stopped before the schema was current", extra=core_logger.context(console=True))
@@ -73,7 +94,9 @@ def run_worker_process(stop: threading.Event | None = None) -> None:
             "Durable job worker serving " + (", ".join(queues) if queues else "every queue"),
             extra=core_logger.context(console=True),
         )
-        jobs_service.run_job_worker(queues=queues, role="worker", stop=stop)
+        longest_job_seconds = jasil_settings.get_settings().jobs.max_runtime_seconds
+        probes.start(max_silence_seconds=longest_job_seconds + _SILENCE_MARGIN_SECONDS)
+        jobs_service.run_job_worker(queues=queues, role="worker", stop=stop, on_tick=probes.tick)
     finally:
         # This process built a platform of its own, so it owns releasing it —
         # under the distributed profile that is a Redis consumer thread and a
