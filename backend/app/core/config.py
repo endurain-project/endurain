@@ -30,6 +30,7 @@ from cryptography.fernet import Fernet
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+import core.backend_uris as core_backend_uris
 import core.environment as core_environment
 import core.job_queues as core_job_queues
 import core.logger as core_logger
@@ -95,6 +96,8 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=True,
         extra="ignore",
+        # A refused value may be an address with a password, and the error ends up in logs.
+        hide_input_in_errors=True,
     )
 
     # --- Logging / environment ---
@@ -795,7 +798,8 @@ class Settings(BaseSettings):
         state and the event bus) — they would diverge silently across processes —
         nor an in-process ``noop`` coordination lock, or every process would run
         every scheduled job. A ``distributed`` deployment also cannot use the
-        local filesystem for blob storage, because replicas do not share a disk.
+        local filesystem for blob storage or for the copies of the audit checkpoints,
+        because replicas do not share a disk.
         A profile other than ``local`` additionally has to name each capability
         outright, because only ``local`` carries defaults.
 
@@ -839,6 +843,11 @@ class Settings(BaseSettings):
             storage_uri=self.resolved_storage_uri,
             storage_label="STORAGE_URI",
         )
+        issues += platform_capabilities.check_audit_sink_consistency(
+            topology=self.resolved_deployment_topology,
+            sink_uri=self.AUDIT_EXTERNAL_SINK_URI or None,
+            sink_label="AUDIT_EXTERNAL_SINK_URI",
+        )
         issues += platform_capabilities.check_lock_consistency(
             topology=self.resolved_deployment_topology,
             lock_uri=self.resolved_lock_uri,
@@ -852,6 +861,35 @@ class Settings(BaseSettings):
             )
         if issues:
             raise ValueError("Inconsistent deployment configuration:\n" + "\n".join(f"  - {issue}" for issue in issues))
+        return self
+
+    @model_validator(mode="after")
+    def _require_usable_backend_uris(self) -> Self:
+        """Refuse a backend address the platform cannot build a backend from, in every environment.
+
+        Only the addresses in use are judged: ``REDIS_URL`` is not read once ``STATE_URI`` and ``EVENTS_URI`` are set.
+
+        Raises:
+            ValueError: If an address has an unsupported scheme or is malformed.
+        """
+        addresses = [
+            ("STATE_URI" if self.STATE_URI else "REDIS_URL", self.resolved_state_uri, core_backend_uris.STATE_SCHEMES),
+            (
+                "EVENTS_URI" if self.EVENTS_URI else "REDIS_URL",
+                self.resolved_events_uri,
+                core_backend_uris.EVENTS_SCHEMES,
+            ),
+            ("STORAGE_URI", self.resolved_storage_uri, core_backend_uris.STORAGE_SCHEMES),
+            ("LOCK_URI", self.resolved_lock_uri, core_backend_uris.LOCK_SCHEMES),
+        ]
+        if self.AUDIT_EXTERNAL_SINK_URI:
+            addresses.append(
+                ("AUDIT_EXTERNAL_SINK_URI", self.AUDIT_EXTERNAL_SINK_URI, core_backend_uris.AUDIT_COPY_SCHEMES)
+            )
+        problems = [core_backend_uris.uri_problem(*address) for address in addresses]
+        # REDIS_URL serves two capabilities, so its problem can be found twice.
+        if found := dict.fromkeys(problem for problem in problems if problem):
+            raise ValueError("\n".join(found))
         return self
 
 
@@ -1350,6 +1388,18 @@ def check_required_dirs() -> None:
                 f"Required directory is not a directory: {required_dir}", extra=core_logger.context(console=True)
             )
             raise OSError(f"Required directory is not a directory: {required_dir}") from err
+
+
+def check_worker_role() -> None:
+    """Refuse the settings a dedicated job worker (``APP_ROLE=worker``) cannot run with.
+
+    Raises:
+        EnvironmentError: If ``JOBS_ENABLED`` is false, since a worker has no queue to drain without it.
+    """
+    if not settings.JOBS_ENABLED:
+        message = "APP_ROLE=worker requires JOBS_ENABLED=true; without durable jobs there is no queue to drain"
+        logger.error(message, extra=core_logger.context(console=True))
+        raise OSError(message)
 
 
 def check_environment() -> None:

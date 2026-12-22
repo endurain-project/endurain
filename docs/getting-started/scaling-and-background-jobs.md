@@ -123,15 +123,19 @@ Endurain refuses to start on an inconsistent topology and names the variable at 
 
 - `distributed` or `WEB_WORKERS>1` with state or events resolving to `memory://`;
 - `distributed` with `STORAGE_URI` unset or `local://`, because replicas do not share a disk;
+- `distributed` with `AUDIT_EXTERNAL_SINK_URI` on `file://`, for the same reason;
 - `distributed` with `JOBS_ENABLED=false`, because the Redis event bus has no retry and does not recover a crashed consumer's in-flight events; only the durable outbox cannot silently drop them;
 - more than one process with `LOCK_URI=noop://`;
 - `JOBS_QUEUES` without dedicated workers (`JOBS_ENABLED=true` and `JOBS_RUN_IN_PROCESS_WORKER=false`), or naming a queue other than `default`, `background` and `enrichment`;
 - dedicated workers (`JOBS_RUN_IN_PROCESS_WORKER=false` with `JOBS_ENABLED=true`) with state or events resolving to `memory://`, because the API and the workers are separate processes. Every rule above applies to them, even on the `local` profile with one web worker;
-- a non-`local` profile that leaves a capability unset.
+- a non-`local` profile that leaves a capability unset;
+- a state, event, storage, lock or audit copy address with an unsupported scheme, or that is malformed (an `s3://` address without a bucket, for example).
 
-With `ENVIRONMENT=development` the deployment-topology rules (the memory, storage, `JOBS_ENABLED`, lock and unset-capability rules above) become warnings instead. The `JOBS_QUEUES` rules refuse to start in every environment.
+With `ENVIRONMENT=development` the deployment-topology rules (the memory, storage, `JOBS_ENABLED`, lock and unset-capability rules above) become warnings instead. The `JOBS_QUEUES` and address rules refuse to start in every environment.
 
 Endurain also refuses to start when `JOBS_LEASE_SECONDS` is below 45 (three worker heartbeats) or above 1800 (the longest a single job may run).
+
+To run these checks before a rollout, use [`python -m cli check-config`](operations.md#check-the-configuration-first).
 
 ## Recipes
 

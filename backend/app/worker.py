@@ -115,10 +115,7 @@ def run_worker_process(stop: threading.Event | None = None) -> None:
         "Durable job worker starting",
         extra=core_logger.context(console=True, version=core_config.API_VERSION),
     )
-    if not core_config.settings.JOBS_ENABLED:
-        message = "APP_ROLE=worker requires JOBS_ENABLED=true; without durable jobs there is no queue to drain"
-        logger.error(message, extra=core_logger.context(console=True))
-        raise OSError(message)
+    core_config.check_worker_role()
     stop = stop or threading.Event()
     _install_signal_handlers(stop)
     _wait_for_current_schema(stop)

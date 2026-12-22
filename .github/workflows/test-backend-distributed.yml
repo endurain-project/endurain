@@ -66,6 +66,8 @@ jobs:
             tests: tests/distributed/test_shared_state_across_processes.py
           - name: concurrent startup
             tests: tests/distributed/test_startup_across_processes.py
+          - name: configuration check
+            tests: tests/distributed/test_config_check.py
     # Disposable infrastructure shared by every process the tests start. The
     # tests create and drop a database of their own, flush this Redis database
     # and empty the bucket.
