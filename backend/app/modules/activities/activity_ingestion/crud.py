@@ -473,6 +473,10 @@ def get_bulk_import_state(job_id: uuid.UUID, db: Session) -> activity_ingestion_
         files_failed=orm_job.files_failed or 0,
         files_skipped=orm_job.files_skipped or 0,
         rows_unmatched=orm_job.rows_unmatched or 0,
+        gear_created=orm_job.gear_created,
+        gear_skipped=orm_job.gear_skipped,
+        components_created=orm_job.components_created,
+        components_skipped=orm_job.components_skipped,
         failed_files=list(orm_job.failed_files or []),
         created_at=orm_job.created_at,
         finished=orm_job.completed_at is not None,
@@ -612,6 +616,33 @@ def record_bulk_progress(
     orm_job.files_skipped = files_skipped
     orm_job.rows_unmatched = rows_unmatched
     orm_job.failed_files = list(failed_files)
+    orm_job.updated_at = func.now()
+    db.flush()
+
+
+def record_bulk_gear(
+    job_id: uuid.UUID,
+    counts: activity_ingestion_contracts.GearImportCounts,
+    db: Session,
+    *,
+    claim_token: uuid.UUID,
+) -> None:
+    """Stage what a bulk import's gear step did (not committed).
+
+    Args:
+        job_id: The job identifier.
+        counts: The gear and components created and skipped.
+        db: Database session, holding the gear the step staged.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
+    orm_job.gear_created = counts.gear_created
+    orm_job.gear_skipped = counts.gear_skipped
+    orm_job.components_created = counts.components_created
+    orm_job.components_skipped = counts.components_skipped
     orm_job.updated_at = func.now()
     db.flush()
 

@@ -11,7 +11,9 @@ import uuid
 import zipfile
 import zlib
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
+import jasil.audit.models as audit_models
 import jasil.runtime as platform_runtime
 import pytest
 from jasil.providers import StorageBackendUnavailableError
@@ -27,18 +29,21 @@ import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_ingestion.bulk_import_service as ingestion_bulk_import
+import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.models as ingestion_models
 import modules.activities.activity_ingestion.provider_registry as provider_registry
 import modules.activities.activity_media.models as activity_media_models
 import modules.gears.gear.integration_service as gears_integration
+import modules.gears.gear_components.integration_service as gear_components_integration
+import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.bulk_import_service as strava_bulk
 import modules.strava.constants as strava_constants
 import modules.strava.gear_service as strava_gear_service
 import modules.strava.integration_service as strava_integration
 from tests._factories.activities import make_activity
 from tests._factories.gears import gear_payload, make_gear
-from tests._factories.ingestion import fit_file, set_default_gear
+from tests._factories.ingestion import fit_file, set_default_gear, stage_job
 from tests._factories.users import make_user
 
 _API = core_config.ROOT_PATH
@@ -444,6 +449,171 @@ class TestAStravaExportImport:
             media = db.scalars(select(activity_media_models.ActivityMedia)).all()
         assert len(activities) == 1
         assert [medium.activity_id for medium in media] == [activities[0].id]
+
+
+_GEAR_MEMBERS = {
+    "bikes.csv": b"Bike Name,Bike Brand,Bike Model\nRoadie,Acme,R1\n",
+    "shoes.csv": b"Shoe Name,Shoe Brand,Shoe Model\n,Acme,S1\n",
+    "components.csv": b"Bike Name,Component Type,Component Brand,Component Model\nRoadie,Chain,Acme,C1\n",
+}
+_GEAR_COUNTS = ("gear_created", "gear_skipped", "components_created", "components_skipped")
+
+
+class TestAStravaExportsGear:
+    @pytest.fixture(autouse=True)
+    def _registered(self, durable_jobs):
+        provider_registry.clear()
+        strava_integration.register_activity_provider()
+        yield
+        provider_registry.clear()
+
+    @pytest.fixture
+    def owner(self, committed_sessions):
+        with committed_sessions() as db:
+            user = make_user(db)
+            db.commit()
+        return user
+
+    def _export(self, *, rides: int = 1, **members: bytes) -> dict[str, bytes]:
+        """An export of ``rides`` rides on the bike "Roadie", with the files of ``members`` at its top level."""
+        rows = []
+        files = {}
+        for index in range(1, rides + 1):
+            rows.append(
+                _row(
+                    **{
+                        "Activity ID": str(index),
+                        "Activity Date": f"Oct {20 + index}, 2023, 7:41:47 AM",
+                        "Activity Type": "Ride",
+                        "Activity Gear": "Roadie",
+                        "Filename": f"activities/{index}.gpx",
+                    }
+                )
+            )
+            files[f"activities/{index}.gpx"] = _gpx(datetime(2023, 10, 20 + index, 7, 41, 47, tzinfo=UTC))
+        return {"activities.csv": _csv(*rows), **files, **members}
+
+    def _accept(self, client, members: dict[str, bytes]) -> uuid.UUID:
+        response = client.post(
+            f"{_API}/activities/bulk-import",
+            params={"source": "strava"},
+            files={"file": ("export.zip", _zip(members), "application/zip")},
+        )
+        assert response.status_code == 202, response.text
+        return uuid.UUID(response.json()["id"])
+
+    def _batch(self, job_id: uuid.UUID) -> bool:
+        platform = platform_runtime.get_active_platform()
+        return ingestion_bulk_import.run_bulk_import_job(job_id, platform.storage, platform.isolation)
+
+    def _import(self, client, members: dict[str, bytes]) -> dict:
+        job_id = self._accept(client, members)
+        self._batch(job_id)
+        return client.get(f"{_API}/jobs/{job_id}").json()
+
+    def _stored(self, committed_sessions, user):
+        """The user's gear by nickname, their components and their activities."""
+        with committed_sessions() as db:
+            gears = {gear.nickname: gear for gear in gears_integration.get_gear_user(user.id, db)}
+            components = gear_components_integration.get_gear_components_user(user.id, db)
+            activities = db.scalars(
+                select(activity_models.Activity).where(activity_models.Activity.user_id == user.id)
+            ).all()
+            return gears, components, [(activity.name, activity.gear_ids) for activity in activities]
+
+    def test_the_gear_is_imported_first_so_the_activities_link_to_it(self, sign_in, committed_sessions, owner):
+        job = self._import(sign_in(owner).client, self._export(**_GEAR_MEMBERS))
+
+        assert (job["status"], job["files_done"], job["files_failed"]) == ("succeeded", 1, 0)
+        assert tuple(job[name] for name in _GEAR_COUNTS) == (2, 0, 1, 0)
+        gears, components, activities = self._stored(committed_sessions, owner)
+        assert sorted(gears) == ["Acme S1", "Roadie"]
+        assert [(c.gear_id, c.type) for c in components] == [(gears["Roadie"].id, "chain")]
+        assert [gear_ids for _name, gear_ids in activities] == [[gears["Roadie"].id]]
+        with committed_sessions() as db:
+            audited = db.scalars(
+                select(audit_models.AuditLog.action_id).where(audit_models.AuditLog.action_id.like("strava.%"))
+            ).all()
+        assert sorted(audited) == sorted(
+            [strava_audit_actions.GEAR_IMPORT.id] * 2 + [strava_audit_actions.COMPONENTS_IMPORT.id]
+        )
+
+    def test_importing_the_export_again_creates_no_gear(self, sign_in, committed_sessions, owner):
+        client = sign_in(owner).client
+        export = self._export(**_GEAR_MEMBERS)
+        self._import(client, export)
+
+        job = self._import(client, export)
+
+        assert job["status"] == "succeeded"
+        assert tuple(job[name] for name in _GEAR_COUNTS) == (0, 2, 0, 1)
+        gears, components, _activities = self._stored(committed_sessions, owner)
+        assert (len(gears), len(components)) == (2, 1)
+
+    def test_an_import_over_several_batches_imports_the_gear_once(
+        self, sign_in, committed_sessions, owner, monkeypatch
+    ):
+        monkeypatch.setattr(ingestion_bulk_import, "_BATCH_MAX_FILES", 1)
+        client = sign_in(owner).client
+        job_id = self._accept(client, self._export(rides=3, **_GEAR_MEMBERS))
+
+        batches = 1
+        while self._batch(job_id):
+            batches += 1
+
+        job = client.get(f"{_API}/jobs/{job_id}").json()
+        assert (batches, job["status"], job["files_done"]) == (3, "succeeded", 3)
+        assert tuple(job[name] for name in _GEAR_COUNTS) == (2, 0, 1, 0)
+
+    def test_an_export_without_gear_files_records_zero_counts(self, sign_in, committed_sessions, owner):
+        job = self._import(sign_in(owner).client, self._export())
+
+        assert (job["status"], job["files_done"]) == ("succeeded", 1)
+        assert tuple(job[name] for name in _GEAR_COUNTS) == (0, 0, 0, 0)
+
+    @pytest.mark.parametrize(
+        "members",
+        [
+            {"bikes.csv": b"Bike Name,Bike Brand\nRoadie,Acme\n"},
+            {**_GEAR_MEMBERS, "components.csv": b"Bike Name,Component Type\nRoadie,Chain\n"},
+            {**_GEAR_MEMBERS, "shoes.csv": b"Shoe Name,Shoe Brand,Shoe Model\nRacer\n"},
+            {**_GEAR_MEMBERS, "shoes.csv": b"Shoe Name,Shoe Brand,Shoe Model\nRacer," + b"a" * 251 + b",S1\n"},
+        ],
+        ids=["bikes-missing-a-column", "components-missing-columns", "shoes-short-row", "brand-too-long-to-store"],
+    )
+    def test_a_gear_file_that_cannot_be_read_fails_the_import_and_stores_nothing(
+        self, sign_in, committed_sessions, owner, members
+    ):
+        job = self._import(sign_in(owner).client, self._export(**members))
+
+        assert (job["status"], job["error_code"]) == ("failed", "invalid_gear_file")
+        assert (job["files_total"], job["files_done"], job["files_failed"]) == (1, 0, 0)
+        assert [job[name] for name in _GEAR_COUNTS] == [None] * 4
+        assert self._stored(committed_sessions, owner) == ({}, [], [])
+
+    def test_a_folder_import_packs_the_gear_files_and_leaves_them_in_the_folder(
+        self, committed_sessions, owner, monkeypatch, tmp_path
+    ):
+        monkeypatch.setattr(core_config.settings, "FILES_DIR", str(tmp_path / "activity_files"))
+        platform = platform_runtime.get_active_platform()
+        folder = Path(strava_bulk.drop_directory_for(owner.id))
+        (folder / "activities").mkdir(parents=True)
+        for name, content in self._export(**_GEAR_MEMBERS).items():
+            (folder / name).write_bytes(content)
+        with committed_sessions() as db:
+            job = stage_job(db, owner.id, kind=ingestion_constants.IngestionJobKind.BULK_IMPORT, import_source="strava")
+            db.commit()
+
+        ingestion_bulk_import.feed_archive_from_directory(
+            job.id, owner.id, "strava", str(folder), platform.storage, platform.isolation
+        )
+        self._batch(job.id)
+
+        gears, components, activities = self._stored(committed_sessions, owner)
+        assert (sorted(gears), len(components), len(activities)) == (["Acme S1", "Roadie"], 1, 1)
+        assert sorted(path.name for path in folder.rglob("*") if path.is_file()) == sorted(
+            ["activities.csv", *_GEAR_MEMBERS]
+        )
 
 
 _TRIATHLON_START = datetime(2026, 1, 15, 8, 0, tzinfo=UTC)
@@ -1285,7 +1455,7 @@ class TestGearNames:
             {"Shoe Name": "Racer", "Shoe Brand": "ASICS", "Shoe Model": "Metaspeed Sky+"},
         ]
         gears_integration.create_multiple_gears(
-            strava_gear_service.transform_csv_shoe_gear_to_schema_gear(rows, user.id, db), user.id, db
+            strava_gear_service.transform_csv_shoe_gear_to_schema_gear(rows, user.id), user.id, db
         )
         by_nickname = {g.nickname: g.id for g in gears_integration.get_gear_user(user.id, db)}
         names = strava_bulk.create_gear_dictionary_for_bulk_import(user.id, db)
@@ -1755,7 +1925,15 @@ class TestExportLayout:
         assert is_export("activities/1.fit")
         assert is_export("media/p.jpg")
         assert not is_export("notes.txt")
-        assert not is_export("bikes.csv")
+        assert not is_export("profile.csv")
+
+    def test_the_gear_files_belong_to_the_export_at_the_archive_root_only(self):
+        is_export = strava_bulk._is_export_member
+
+        for name in ("bikes.csv", "shoes.csv", "components.csv"):
+            assert is_export(name)
+            assert not is_export(f"export/{name}")
+            assert not strava_bulk._is_activity_member(name)
 
     def test_the_format_is_registered_under_strava_with_a_directory_per_user(self):
         provider_registry.clear()

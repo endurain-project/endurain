@@ -34,6 +34,12 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
             hold was already stored.
         rows_unmatched: For a bulk import, the manifest rows of multisport groups that could not be placed on a leg,
             so that leg took nothing from the manifest.
+        gear_created: For a bulk import of an export that holds gear, the gear imported before the activities;
+            ``None`` until that step has run, and for any other job. The three counts below are ``None`` under the
+            same conditions.
+        gear_skipped: The rows of the export's gear files that created no gear.
+        components_created: The gear components imported.
+        components_skipped: The rows of the export's components file that created no component.
         failed_files: For a bulk import, base names of the files that failed, in the order they failed; only the
             first 100 are named, so ``files_failed`` can be larger.
         provider: The one provider a refresh syncs; ``None`` when it syncs every
@@ -65,6 +71,22 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
     rows_unmatched: int | None = Field(
         default=None,
         description="Count of manifest rows of multisport groups that could not be placed on a leg of the group",
+    )
+    gear_created: int | None = Field(
+        default=None,
+        description="Count of gear created from the export's gear files; null until imported and for other jobs",
+    )
+    gear_skipped: int | None = Field(
+        default=None,
+        description="Count of rows of the export's gear files that created no gear; null like gear_created",
+    )
+    components_created: int | None = Field(
+        default=None,
+        description="Count of gear components created from the export's components file; null like gear_created",
+    )
+    components_skipped: int | None = Field(
+        default=None,
+        description="Count of rows of the export's components file that created no component; null like gear_created",
     )
     failed_files: list[str] | None = None
     provider: str | None = None

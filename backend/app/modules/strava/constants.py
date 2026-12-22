@@ -18,6 +18,11 @@ BULK_IMPORT_FORMAT_NAME = "strava"
 #: The member of a Strava export that lists its activities.
 BULK_IMPORT_ACTIVITIES_FILE = "activities.csv"
 
+#: The members of a Strava export that list its gear and bike components; each is optional.
+BULK_IMPORT_BIKES_FILE = "bikes.csv"
+BULK_IMPORT_SHOES_FILE = "shoes.csv"
+BULK_IMPORT_COMPONENTS_FILE = "components.csv"
+
 #: Most photos one activity takes from an export's manifest; Strava's own limit is far lower, so a longer list is
 #: hostile or corrupt.
 BULK_IMPORT_MAX_PHOTOS_PER_ACTIVITY = 50

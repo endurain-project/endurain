@@ -434,6 +434,29 @@ class TestGearImport:
 
         assert response.status_code == 400, response.text
 
+    @pytest.mark.parametrize(
+        ("gear_type", "row"),
+        [
+            ("bike", "Commuter,{long},Domane"),
+            ("bike", "Commuter,Trek,{long}"),
+            ("bike", "{long},Trek,Domane"),
+            ("shoes", "Pegasus,{long},Peg 40"),
+            ("shoes", ",Nike,{long}"),
+        ],
+    )
+    def test_a_value_too_long_to_store_refuses_the_file_and_creates_nothing(
+        self, sign_in, user, committed_sessions, gear_type, row
+    ):
+        header = "Bike Name,Bike Brand,Bike Model" if gear_type == "bike" else "Shoe Name,Shoe Brand,Shoe Model"
+        first = "Gravel,Canyon,Grail" if gear_type == "bike" else "Vomero,Nike,Vomero 17"
+        content = f"{header}\n{first}\n{row.format(long='x' * 251)}\n".encode()
+
+        response = self._upload(sign_in(user).client, content, gear_type=gear_type)
+
+        assert response.status_code == 400, response.text
+        with committed_sessions() as db:
+            assert gears_integration.get_gear_user(user.id, db) == []
+
     @pytest.mark.parametrize("gear_type", ["wetsuit", "ski", "1", ""])
     def test_only_bikes_and_shoes_can_be_imported(self, sign_in, user, gear_type):
         response = self._upload(sign_in(user).client, b"x", gear_type=gear_type)

@@ -359,6 +359,23 @@ ArchiveMemberReader = Callable[[str, int], bytes | None]
 
 
 @dataclass(frozen=True)
+class GearImportCounts:
+    """What importing an export's gear did.
+
+    Attributes:
+        gear_created: Gear entries created.
+        gear_skipped: Rows of the gear files that created no gear.
+        components_created: Gear components created.
+        components_skipped: Rows of the components file that created no component.
+    """
+
+    gear_created: int
+    gear_skipped: int
+    components_created: int
+    components_skipped: int
+
+
+@dataclass(frozen=True)
 class BulkImportFormat:
     """How one kind of bulk-import archive is laid out and interpreted.
 
@@ -387,6 +404,11 @@ class BulkImportFormat:
             :meth:`BulkImportSource.fileless_entries`), so an archive or folder that passes ``check_layout`` is
             accepted with no activity file, its job counting the manifest's entries. Only for a format whose
             ``check_layout`` confirms the manifest, as the request does not read it.
+        import_gear: Imports the gear the export lists, from ``(user_id, read_member, member_names, db)``, before
+            the job builds its source, so the activities can be linked to it. It stages the gear and the audit rows
+            of that import in the session it is given and never commits. Raises an ``InvalidInputError`` (or a
+            subclass) or ``PayloadTooLargeError`` when a gear file cannot be read. ``None`` for a format whose
+            export holds no gear.
     """
 
     name: str
@@ -396,6 +418,7 @@ class BulkImportFormat:
     build_source: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str]], BulkImportSource]
     check_layout: Callable[[Collection[str]], None] | None = None
     entries_without_files: bool = False
+    import_gear: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str], Session], GearImportCounts] | None = None
 
 
 @dataclass(frozen=True)
@@ -433,6 +456,11 @@ class BulkImportState:
         files_skipped: Of ``files_done``, the files that added nothing because everything they hold was already
             stored.
         rows_unmatched: Manifest rows of multisport groups that could not be placed on a leg.
+        gear_created: Gear the job's gear step created; ``None`` until the step has run, and for a format that
+            imports no gear. The three counts below are ``None`` under the same conditions.
+        gear_skipped: Rows of the export's gear files that created no gear.
+        components_created: Gear components the step created.
+        components_skipped: Rows of the export's components file that created no component.
         failed_files: Base names of the failed files (the id of a failed file-less entry), in the order they failed,
             at most the first ``bulk_import_service`` keeps.
         created_at: When the import was requested.
@@ -448,6 +476,10 @@ class BulkImportState:
     files_failed: int
     files_skipped: int
     rows_unmatched: int
+    gear_created: int | None
+    gear_skipped: int | None
+    components_created: int | None
+    components_skipped: int | None
     failed_files: list[str]
     created_at: datetime
     finished: bool

@@ -12,7 +12,9 @@ about Strava rather than about bulk import:
 
 Activities knows nothing about Strava: this module registers a
 :class:`BulkImportFormat` that says where the activity files are, where the user
-drops them, and how to build the source that answers those three questions.
+drops them, and how to build the source that answers those three questions. It
+also hands bulk import the export's gear import, which runs before the source is
+built.
 """
 
 import csv
@@ -1158,11 +1160,17 @@ def _is_export_member(member_name: str) -> bool:
         member_name: The file's path relative to the folder.
 
     Returns:
-        True for the manifest, an activity file or a photo.
+        True for the manifest, a gear file, an activity file or a photo.
     """
     top = member_name.split("/", 1)[0]
     return (
-        member_name == strava_constants.BULK_IMPORT_ACTIVITIES_FILE
+        member_name
+        in (
+            strava_constants.BULK_IMPORT_ACTIVITIES_FILE,
+            strava_constants.BULK_IMPORT_BIKES_FILE,
+            strava_constants.BULK_IMPORT_SHOES_FILE,
+            strava_constants.BULK_IMPORT_COMPONENTS_FILE,
+        )
         or _is_activity_member(member_name)
         or (top == MEDIA_FOLDER and "/" in member_name)
     )
@@ -1260,5 +1268,6 @@ def register_bulk_import_format() -> None:
             build_source=_build_source,
             check_layout=_check_layout,
             entries_without_files=True,
+            import_gear=strava_gear_service.import_export_gear,
         )
     )

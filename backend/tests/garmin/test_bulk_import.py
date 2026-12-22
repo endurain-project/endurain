@@ -132,6 +132,18 @@ class TestAGarminExportImport:
         assert activity.garminconnect_activity_id == 21562025206
         assert sources == [("file", None, "bulk_import", 1), ("garmin", "21562025206", "bulk_import", 1)]
 
+    def test_the_job_counts_no_gear_as_the_format_imports_none(self, sign_in, committed_sessions):
+        _user, job, _activities, _sources = self._import(
+            sign_in,
+            committed_sessions,
+            {_SUMMARY: _summary(_entry()), f"{_UPLOADED}/ride.gpx": activity_gpx(start=_START)},
+        )
+
+        assert job["status"] == "succeeded"
+        assert [job[name] for name in ("gear_created", "gear_skipped", "components_created", "components_skipped")] == [
+            None
+        ] * 4
+
     def test_a_garmin_connect_sync_then_knows_the_activity_is_stored(self, sign_in, committed_sessions):
         user, _job, _activities, _sources = self._import(
             sign_in,

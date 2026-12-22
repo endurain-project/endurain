@@ -526,6 +526,14 @@ class TestHonestCounts:
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
         assert (row.files_done, row.files_skipped, row.files_failed, row.failed_files) == (2, 0, 0, [])
 
+    def test_a_format_that_imports_no_gear_counts_none(self, me, pool, committed_sessions):
+        response = _import(me, {"a.gpx": _ride(1)})
+        pool.drain()
+
+        job = self._job(me, response)
+        counts = ("gear_created", "gear_skipped", "components_created", "components_skipped")
+        assert (job["status"], [job[name] for name in counts]) == ("succeeded", [None] * 4)
+
     def test_running_the_same_archive_again_counts_every_file_skipped(self, me, pool, committed_sessions):
         members = {"a.gpx": _ride(1), "b.gpx": _ride(2), "c.gpx": _ride(3)}
         _import(me, members)

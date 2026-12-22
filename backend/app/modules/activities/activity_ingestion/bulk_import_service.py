@@ -31,7 +31,7 @@ import time
 import uuid
 import zipfile
 import zlib
-from collections.abc import Generator
+from collections.abc import Callable, Collection, Generator
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -1061,6 +1061,21 @@ def _run_batch(
         members = sorted(name for name in listed if bulk_format.is_activity_member(name))
 
         with zipfile.ZipFile(archive_path) as archive:
+            if (
+                bulk_format.import_gear is not None
+                and state.gear_created is None
+                and not _import_gear(
+                    job_id,
+                    state.user_id,
+                    bulk_format.import_gear,
+                    _member_reader(archive, listed),
+                    listed,
+                    staged_key,
+                    claim_token,
+                    storage,
+                )
+            ):
+                return False
             try:
                 source = bulk_format.build_source(state.user_id, _member_reader(archive, listed), listed)
             except core_exceptions.DomainError as err:
@@ -1145,6 +1160,72 @@ def _run_batch(
         ),
     )
     return False
+
+
+def _import_gear(
+    job_id: uuid.UUID,
+    user_id: uuid.UUID,
+    import_gear: Callable[
+        [uuid.UUID, activity_ingestion_contracts.ArchiveMemberReader, Collection[str], Session],
+        activity_ingestion_contracts.GearImportCounts,
+    ],
+    read_member: activity_ingestion_contracts.ArchiveMemberReader,
+    member_names: Collection[str],
+    staged_key: str,
+    claim_token: uuid.UUID,
+    storage: platform_providers.StorageProvider,
+) -> bool:
+    """Import the export's gear and record on the job what that did, in one transaction.
+
+    A gear file that cannot be read fails the job, with nothing of the gear stored.
+
+    Args:
+        job_id: The job identifier.
+        user_id: The importing user.
+        import_gear: The format's gear import.
+        read_member: Reads a member of the archive by name.
+        member_names: The archive's member names.
+        staged_key: The storage key of the job's archive.
+        claim_token: The caller's claim on the job.
+        storage: The blob-storage provider.
+
+    Returns:
+        True when the gear was imported; False when the job was failed.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    try:
+        with core_database.SessionLocal() as db:
+            counts = import_gear(user_id, read_member, member_names, db)
+            activity_ingestion_crud.record_bulk_gear(job_id, counts, db, claim_token=claim_token)
+            db.commit()
+    except core_exceptions.JobClaimLostError:
+        raise
+    except core_exceptions.DomainError:
+        logger.warning(
+            "Bulk import: a gear file of the export cannot be read",
+            extra=core_logger.context(console=True, user_id=user_id, job_id=job_id),
+        )
+        activity_ingestion_service.fail_ingestion_job(
+            job_id,
+            activity_ingestion_constants.IngestionJobErrorCode.INVALID_GEAR_FILE,
+            storage,
+            staged_key,
+            claim_token=claim_token,
+        )
+        return False
+    logger.info(
+        "Bulk import gear imported",
+        extra=core_logger.context(
+            console=True,
+            user_id=user_id,
+            job_id=job_id,
+            gear=counts.gear_created,
+            components=counts.components_created,
+        ),
+    )
+    return True
 
 
 def _pending(members: list[str], entries: list[str], cursor: str | None) -> list[str]:

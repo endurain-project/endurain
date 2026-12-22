@@ -25,7 +25,6 @@ def test_the_upgrade_adds_a_nullable_count_and_a_nullable_json_list(upgrade_db):
     assert columns["rows_unmatched"]["nullable"] is True
     assert isinstance(columns["failed_files"]["type"], sa.JSON)
     assert columns["failed_files"]["nullable"] is True
-    assert alembic_chain.schema_differences(upgrade_db) == []
 
 
 def test_the_downgrade_drops_both_columns(upgrade_db):

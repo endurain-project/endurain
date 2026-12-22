@@ -80,8 +80,8 @@ Strava lets you request a bulk export of your history from its website. The expo
 Recommended procedure:
 
 1. Back up your database.
-2. Import, or create, any gear that was present in Strava (see below). Activities are linked to gear by name, so the gear has to exist first.
-3. Import activities and photos, ideally after a small test import.
+2. Optionally, import or create gear the export does not hold, or import its gear files on their own (see below). The [activity import](#activities-and-photos) imports `bikes.csv`, `shoes.csv` and `components.csv` itself, before the activities. Activities are linked to gear by name, so gear has to exist first.
+3. Import the export, ideally after a small test import.
 
 ### Gear (bikes and shoes)
 
@@ -89,8 +89,9 @@ In the settings "Import" page, choose "Import bikes" or "Import shoes" and uploa
 
 - Gear is screened for duplicates by nickname, case-insensitively and across bikes and shoes, so existing gear with the same nickname prevents the import of that item, and uploading the same file again imports nothing and skips every row.
 - All gear is imported as active.
+- A file with a name, brand or model longer than 250 characters is refused, and none of its gear is imported.
 - Names are kept as written, `+` characters included, with only surrounding spaces removed, so an activity's gear in `activities.csv` finds them.
-- Strava allows shoes with no name, Endurain does not: such a shoe is named after its brand and model, "Brand Model", and "Brand Model (2)", "Brand Model (3)" and so on when you already have gear of that name, a shoe of the file has it, or an earlier nameless shoe took it (whatever the case). A nameless shoe with neither brand nor model is named "Unnamed Shoe N". Activities still find such a shoe by the brand and model Strava writes for it in `activities.csv`.
+- Strava allows shoes with no name, Endurain does not: such a shoe is named after its brand and model, "Brand Model", and "Brand Model (2)", "Brand Model (3)" and so on when a shoe of the file has that name or an earlier nameless shoe took it (whatever the case). A nameless shoe with neither brand nor model is named "Unnamed Shoe N". The name depends on the file alone, so importing it again skips the shoe, as does gear you already have of that name. Activities still find such a shoe by the brand and model Strava writes for it in `activities.csv`.
 - Gear that is already present because you linked Strava is not imported again.
 - A bike or shoe becomes your default gear for the activity types its `Bike Default Sport Types` or `Shoe Default Sport Types` column lists (for example, `Ride|Virtual Ride`), also when you already had that gear. Defaults only fill gaps: an activity type that already has a default gear of that gear type keeps it, and an activity type that two of the file's gears list gets neither. Sports Endurain has no type for, and activity types that do not take that kind of gear, are ignored.
 
@@ -126,6 +127,7 @@ Upload the Strava export ZIP as it came from Strava, with `activities.csv`, `act
 
 The import:
 
+- first imports the gear in `bikes.csv`, `shoes.csv` and then `components.csv` at the top level, each if present, as the [gear](#gear-bikes-and-shoes) and [component](#components) imports above do. A gear file that cannot be read (missing columns, a malformed row, a value too long, over 2 MiB) fails the import before any activity is imported, with nothing of the gear stored,
 - reads each file in `activities/`,
 - applies the name, description, private note and gear listed in `activities.csv`, and the activity type where it adds to what the file says (see below),
 - sets the perceived exertion you gave the activity on Strava (1 to 10, stored as 10 to 100) when the file records none; a value outside 1 to 10 is ignored,
@@ -142,7 +144,7 @@ The private note of an activity is imported as its private note, which only you 
 
 A multisport file, a triathlon for example, is one activity with its legs in Endurain, while Strava lists each leg as an activity of its own with a copy of the file. Every copy of the file is read and the group is stored once. Each leg takes the name, description, private note, type and gear of the row that lists it, the multisport activity takes the name and description of the first leg's row, and it keeps the Strava id and the photos of every row. A row is matched to a leg by its date, which must be the leg's start to the second, and to the file by its copy: a row whose copy is missing from the export, or holds another file, gives its leg nothing, and a row dated at none of the file's legs is left out and counted as not matched when the import finishes. Groups you imported before this change gain the Strava ids and photos they lacked when you import the export again, but their legs keep their names, gear and the edits you made to them.
 
-To do a small test import, put only a few files into `activities/`, together with the full `activities.csv` and `media/`. When you import from your folder, only the activity files are removed afterwards: `activities.csv` and `media/` stay, so you can add more files to `activities/` and import again until you have imported them all.
+To do a small test import, put only a few files into `activities/`, together with the full `activities.csv` and `media/`. When you import from your folder, only the activity files are removed afterwards: `activities.csv`, the gear files and `media/` stay, so you can add more files to `activities/` and import again until you have imported them all.
 
 ### Limitations
 

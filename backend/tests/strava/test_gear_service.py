@@ -542,12 +542,23 @@ class TestImportShoes:
 
         assert sorted(g.nickname for g in _gear_of(user.id)) == ["NIKE peg (2)", "Nike Peg", "Nike Peg (3)", "Speed"]
 
-    def test_a_nameless_shoe_avoids_the_gear_the_user_has_whatever_its_case(self, user, db):
+    def test_importing_the_same_file_again_adds_no_nameless_shoe(self, user, db):
+        content = _shoes(",Nike,Peg", ",Nike,Peg", ",,", ",,", "Speed,,")
+        strava_gear_service.import_gear(_csv_saver(content), user.id, SHOES, db)
+        stored = sorted(g.nickname for g in _gear_of(user.id))
+
+        count = strava_gear_service.import_gear(_csv_saver(content), user.id, SHOES, db)
+
+        assert (count.imported, count.skipped) == (0, 5)
+        assert sorted(g.nickname for g in _gear_of(user.id)) == stored
+
+    def test_a_nameless_shoe_named_as_gear_the_user_has_is_skipped_whatever_its_case(self, user, db):
         gears_integration.create_multiple_gears([gear_payload("nike peg", user_id=user.id)], user.id, db)
 
-        strava_gear_service.import_gear(_csv_saver(_shoes(",Nike,Peg")), user.id, SHOES, db)
+        count = strava_gear_service.import_gear(_csv_saver(_shoes(",Nike,Peg")), user.id, SHOES, db)
 
-        assert sorted(g.nickname for g in _gear_of(user.id)) == ["Nike Peg (2)", "nike peg"]
+        assert (count.imported, count.skipped) == (0, 1)
+        assert [g.nickname for g in _gear_of(user.id)] == ["nike peg"]
 
     def test_a_named_shoe_that_takes_the_name_a_nameless_one_would_leaves_that_one_numbered(self, user, db):
         strava_gear_service.import_gear(_csv_saver(_shoes(",Nike,Peg", "Nike Peg,Nike,Peg")), user.id, SHOES, db)
@@ -560,13 +571,10 @@ class TestImportShoes:
 
         assert [g.nickname for g in _gear_of(user.id)] == ["Unnamed Shoe 1"]
 
-    def test_default_names_avoid_the_gear_the_user_has_and_each_other(self, user, db):
-        gears_integration.create_multiple_gears([gear_payload("Unnamed Shoe 1", user_id=user.id)], user.id, db)
-
-        strava_gear_service.import_gear(_csv_saver(_shoes(",,", ",,", "Speed,,")), user.id, SHOES, db)
+    def test_default_names_avoid_the_named_shoes_of_the_file_and_each_other(self, user, db):
+        strava_gear_service.import_gear(_csv_saver(_shoes(",,", ",,", "Unnamed Shoe 1,,")), user.id, SHOES, db)
 
         assert sorted(g.nickname for g in _gear_of(user.id)) == [
-            "Speed",
             "Unnamed Shoe 1",
             "Unnamed Shoe 2",
             "Unnamed Shoe 3",
