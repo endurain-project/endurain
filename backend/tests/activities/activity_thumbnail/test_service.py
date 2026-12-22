@@ -391,22 +391,22 @@ class TestBackfill:
 
         assert (counting.listings, _key_of(db, gone)) == (0, f"{gone.id}.webp")
 
-    def test_a_pass_renders_at_most_the_cap_and_leaves_the_rest_due_instead_of_deferred(
+    def test_a_pass_stops_once_its_time_budget_is_spent_and_leaves_the_rest_due_instead_of_deferred(
         self, db, owner, storage, lock, clock, tiles
     ):
         activities = [_routed(db, owner, day) for day in range(3)]
 
-        thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db, max_renders=2)
+        thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db, time_budget=0.0)
 
         keys = [_key_of(db, activity) for activity in activities]
-        assert sum(key is not None for key in keys) == 2
+        assert sum(key is not None for key in keys) == 1
         left = [a for a, key in zip(activities, keys, strict=True) if key is None]
         due = activity_integration.list_activities_without_thumbnail(db, due_at=clock.now())
-        assert [ref.id for ref in due] == [left[0].id]
+        assert sorted(ref.id for ref in due) == sorted(activity.id for activity in left)
 
-        thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db, max_renders=2)
+        thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db, time_budget=0.0)
 
-        assert _key_of(db, left[0]) == f"{left[0].id}.webp"
+        assert sum(_key_of(db, activity) is not None for activity in left) == 1
 
     def test_a_pass_renders_nothing_while_the_backfill_lock_is_held(self, db, owner, storage, clock, tiles):
         activity = _routed(db, owner)

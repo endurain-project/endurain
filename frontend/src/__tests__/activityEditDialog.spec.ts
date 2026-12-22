@@ -281,7 +281,12 @@ describe('ActivityEditDialog on a leg', () => {
     const wrapper = await openDialog(leg)
 
     expect(wrapper.text()).toContain(i18n.global.t('activities.edit.legPrivacyNote'))
-    expect(wrapper.findAll('select')[1]!.attributes('disabled')).toBeDefined()
+    const visibility = wrapper
+      .findAll('label')
+      .find((element) => element.text() === i18n.global.t('activities.edit.visibility'))
+    expect(
+      wrapper.find(`select#${CSS.escape(visibility!.attributes('for')!)}`).attributes('disabled'),
+    ).toBeDefined()
     const switches = wrapper.findAll('input[role="switch"]')
     expect(switches.length).toBeGreaterThan(0)
     expect(switches.every((toggle) => toggle.attributes('disabled') !== undefined)).toBe(true)
@@ -598,5 +603,142 @@ describe('ActivityEditDialog measured fields', () => {
     expect(wrapper.text()).not.toContain(i18n.global.t('activities.measured.sameEffort'))
     expect(wrapper.emitted('update:open')).toBeUndefined()
     expect(toastMessages()).toEqual([i18n.global.t('activities.edit.error')])
+  })
+})
+
+describe('ActivityEditDialog ratings', () => {
+  /** The select of a rating, found by its label. */
+  function ratingSelect(wrapper: Awaited<ReturnType<typeof openDialog>>, key: string) {
+    const text = i18n.global.t(key)
+    const field = wrapper.findAll('label').find((element) => element.text() === text)
+    return wrapper.find(`select#${CSS.escape(field!.attributes('for')!)}`)
+  }
+  const rpeSelect = (wrapper: Awaited<ReturnType<typeof openDialog>>) =>
+    ratingSelect(wrapper, 'activities.ratings.rpe')
+  const feelingSelect = (wrapper: Awaited<ReturnType<typeof openDialog>>) =>
+    ratingSelect(wrapper, 'activities.ratings.feeling')
+  const selectedText = (select: ReturnType<typeof rpeSelect>) =>
+    (select.element as HTMLSelectElement).selectedOptions[0]!.textContent!.trim()
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(apiFetch).mockResolvedValue({})
+  })
+
+  it('offers Not set first, then the levels, with the number next to the effort word', async () => {
+    const wrapper = await openDialog(makeActivity())
+
+    const rpe = rpeSelect(wrapper).findAll('option')
+    expect(rpe).toHaveLength(11)
+    expect(rpe[0]!.text()).toBe(i18n.global.t('activities.ratings.notSet'))
+    expect(rpe[7]!.text()).toBe('7 · Very hard')
+    expect(rpe[10]!.text()).toBe('10 · Maximal')
+    const feeling = feelingSelect(wrapper).findAll('option')
+    expect(feeling.map((option) => option.text())).toEqual([
+      i18n.global.t('activities.ratings.notSet'),
+      'Very weak',
+      'Weak',
+      'Normal',
+      'Strong',
+      'Very strong',
+    ])
+  })
+
+  it('seeds both selects from the activity, for any activity', async () => {
+    const wrapper = await openDialog(
+      makeActivity({ sourceKinds: ['file'], workoutRpe: 60, workoutFeeling: 0 }),
+    )
+
+    expect(selectedText(rpeSelect(wrapper))).toBe('6 · Hard')
+    expect(selectedText(feelingSelect(wrapper))).toBe('Very weak')
+  })
+
+  it('seeds them from the full read when given a list row', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      id: activityUuid(1),
+      user_id: userUuid(7),
+      version: 6,
+      name: 'Morning run',
+      activity_type: 'run',
+      distance: 10000,
+      is_hidden: false,
+      visibility: 'public',
+      workout_rpe: 100,
+      workout_feeling: 75,
+    })
+    const wrapper = await openDialog(makeActivitySummary({ id: activityUuid(1) }))
+    await flushPromises()
+
+    expect(selectedText(rpeSelect(wrapper))).toBe('10 · Maximal')
+    expect(selectedText(feelingSelect(wrapper))).toBe('Strong')
+  })
+
+  it('sends neither when neither changed', async () => {
+    const wrapper = await openDialog(makeActivity({ workoutRpe: 60, workoutFeeling: null }))
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const body = patchBody()
+    expect(body).not.toHaveProperty('workout_rpe')
+    expect(body).not.toHaveProperty('workout_feeling')
+  })
+
+  it('leaves an off-grid stored value out of the body, though it is shown as the nearest level', async () => {
+    const wrapper = await openDialog(makeActivity({ workoutRpe: 35, workoutFeeling: 60 }))
+
+    expect(selectedText(rpeSelect(wrapper))).toBe('4 · Somewhat hard')
+    expect(selectedText(feelingSelect(wrapper))).toBe('Normal')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const body = patchBody()
+    expect(body).not.toHaveProperty('workout_rpe')
+    expect(body).not.toHaveProperty('workout_feeling')
+  })
+
+  it('sends the stored value of the level picked, and only for the one that changed', async () => {
+    const wrapper = await openDialog(makeActivity({ workoutRpe: 60, workoutFeeling: 25 }))
+    await rpeSelect(wrapper).setValue('80')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const body = patchBody()
+    expect(body).toMatchObject({ workout_rpe: 80 })
+    expect(body).not.toHaveProperty('workout_feeling')
+  })
+
+  it('sends a rating the athlete set on an unrated activity', async () => {
+    const wrapper = await openDialog(makeActivity())
+    await feelingSelect(wrapper).setValue('0')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(patchBody()).toMatchObject({ workout_feeling: 0 })
+  })
+
+  it('sends null for a rating changed to Not set', async () => {
+    const wrapper = await openDialog(makeActivity({ workoutRpe: 60, workoutFeeling: 25 }))
+    await rpeSelect(wrapper).findAll('option')[0]!.setValue()
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const body = patchBody()
+    expect(body).toMatchObject({ workout_rpe: null })
+    expect(body).not.toHaveProperty('workout_feeling')
+  })
+
+  it('sends an off-grid value as the level when the athlete picks the level it showed as', async () => {
+    const wrapper = await openDialog(makeActivity({ workoutRpe: 35 }))
+    await rpeSelect(wrapper).setValue('20')
+    await rpeSelect(wrapper).setValue('40')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(patchBody()).not.toHaveProperty('workout_rpe')
   })
 })

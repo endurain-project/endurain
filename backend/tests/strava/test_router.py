@@ -7,17 +7,20 @@ import uuid
 import jasil.audit.models as audit_models
 import jasil.runtime as platform_runtime
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 import core.config as core_config
 import core.cryptography as core_cryptography
 import modules.gears.gear.integration_service as gears_integration
+import modules.gears.gear_components.integration_service as gear_components_integration
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.constants as strava_constants
 import modules.strava.crud as strava_crud
 import modules.strava.link_service as strava_link_service
 import modules.strava.sync_state_store as strava_sync_state_store
 from tests._factories import strava as strava_factories
+from tests._factories.gears import gear_payload
 from tests._factories.users import PASSWORD, make_user
 
 _API = core_config.ROOT_PATH
@@ -393,7 +396,7 @@ class TestGearImport:
 
         response = self._upload(sign_in(user).client, content)
 
-        assert (response.status_code, response.json()) == (200, {"imported": 2})
+        assert (response.status_code, response.json()) == (200, {"imported": 2, "skipped": 0})
         with committed_sessions() as db:
             assert {g.nickname for g in gears_integration.get_gear_user(user.id, db)} == {"Commuter", "Gravel"}
 
@@ -402,10 +405,19 @@ class TestGearImport:
             sign_in(user).client, b"Shoe Name,Shoe Brand,Shoe Model\nPegasus,Nike,Peg 40\n", gear_type="shoes"
         )
 
-        assert response.json() == {"imported": 1}
+        assert response.json() == {"imported": 1, "skipped": 0}
         with committed_sessions() as db:
             (shoe,) = gears_integration.get_gear_user(user.id, db)
         assert (shoe.nickname, shoe.gear_type.value) == ("Pegasus", "shoes")
+
+    def test_a_second_upload_of_the_same_file_reports_every_row_as_skipped(self, sign_in, user):
+        content = b"Bike Name,Bike Brand,Bike Model\nCommuter,Trek,Domane\nGravel,Canyon,Grail\n"
+        client = sign_in(user).client
+        self._upload(client, content)
+
+        response = self._upload(client, content)
+
+        assert (response.status_code, response.json()) == (200, {"imported": 0, "skipped": 2})
 
     def test_gear_is_never_created_for_another_user(self, sign_in, user, committed_sessions):
         with committed_sessions() as db:
@@ -421,6 +433,29 @@ class TestGearImport:
         response = self._upload(sign_in(user).client, b"Name,Brand\nx,y\n")
 
         assert response.status_code == 400, response.text
+
+    @pytest.mark.parametrize(
+        ("gear_type", "row"),
+        [
+            ("bike", "Commuter,{long},Domane"),
+            ("bike", "Commuter,Trek,{long}"),
+            ("bike", "{long},Trek,Domane"),
+            ("shoes", "Pegasus,{long},Peg 40"),
+            ("shoes", ",Nike,{long}"),
+        ],
+    )
+    def test_a_value_too_long_to_store_refuses_the_file_and_creates_nothing(
+        self, sign_in, user, committed_sessions, gear_type, row
+    ):
+        header = "Bike Name,Bike Brand,Bike Model" if gear_type == "bike" else "Shoe Name,Shoe Brand,Shoe Model"
+        first = "Gravel,Canyon,Grail" if gear_type == "bike" else "Vomero,Nike,Vomero 17"
+        content = f"{header}\n{first}\n{row.format(long='x' * 251)}\n".encode()
+
+        response = self._upload(sign_in(user).client, content, gear_type=gear_type)
+
+        assert response.status_code == 400, response.text
+        with committed_sessions() as db:
+            assert gears_integration.get_gear_user(user.id, db) == []
 
     @pytest.mark.parametrize("gear_type", ["wetsuit", "ski", "1", ""])
     def test_only_bikes_and_shoes_can_be_imported(self, sign_in, user, gear_type):
@@ -439,6 +474,89 @@ class TestGearImport:
         response = sign_in(user).client.post(f"{_API}/strava/import/gear", params={"gear_type": "bike"})
 
         assert response.status_code == 422, response.text
+
+
+class TestComponentImport:
+    _HEADER = b"Bike Name,Component Type,Component Brand,Component Model\n"
+
+    def _upload(self, client, content: bytes):
+        return client.post(
+            f"{_API}/strava/import/components", files={"file": ("components.csv", io.BytesIO(content), "text/csv")}
+        )
+
+    def _bike(self, committed_sessions, user, nickname="Road Bike"):
+        with committed_sessions() as db:
+            gears_integration.create_multiple_gears([gear_payload(nickname, user_id=user.id)], user.id, db)
+            db.commit()
+
+    def test_the_components_of_the_callers_bikes_are_created_and_counted(self, sign_in, user, committed_sessions):
+        self._bike(committed_sessions, user)
+        content = self._HEADER + b"Road Bike,Chain,KMC,X11\nRoad Bike,Rear Wheel,DT Swiss,R470\nGravel,Chain,KMC,X11\n"
+
+        response = self._upload(sign_in(user).client, content)
+
+        assert (response.status_code, response.json()) == (200, {"imported": 2, "skipped": 1})
+        with committed_sessions() as db:
+            stored = gear_components_integration.get_gear_components_user(user.id, db)
+        assert sorted(c.type for c in stored) == ["back_wheel", "chain"]
+
+    def test_a_second_upload_of_the_same_file_creates_nothing(self, sign_in, user, committed_sessions):
+        self._bike(committed_sessions, user)
+        content = self._HEADER + b"Road Bike,Chain,KMC,X11\n"
+        client = sign_in(user).client
+        self._upload(client, content)
+
+        response = self._upload(client, content)
+
+        assert response.json() == {"imported": 0, "skipped": 1}
+
+    def test_components_are_never_created_on_another_users_bike(self, sign_in, user, committed_sessions):
+        with committed_sessions() as db:
+            other = make_user(db)
+            db.commit()
+        self._bike(committed_sessions, other)
+
+        response = self._upload(sign_in(user).client, self._HEADER + b"Road Bike,Chain,KMC,X11\n")
+
+        assert response.json() == {"imported": 0, "skipped": 1}
+        with committed_sessions() as db:
+            assert gear_components_integration.get_gear_components_user(other.id, db) == []
+
+    def test_the_import_is_audited(self, sign_in, user, committed_sessions):
+        self._bike(committed_sessions, user)
+
+        self._upload(sign_in(user).client, self._HEADER + b"Road Bike,Chain,KMC,X11\n")
+
+        (row,) = _audit(committed_sessions, strava_audit_actions.COMPONENTS_IMPORT.id)
+        assert (row.target_owner_id, row.details) == (str(user.id), {"count": 1, "skipped": 0})
+
+    def test_a_file_without_the_columns_is_refused(self, sign_in, user):
+        response = self._upload(sign_in(user).client, b"Bike Name,Brand\nx,y\n")
+
+        assert response.status_code == 400, response.text
+
+    def test_an_oversized_file_is_refused(self, sign_in, user):
+        response = self._upload(sign_in(user).client, self._HEADER + b"x," * strava_constants.GEAR_CSV_MAX_BYTES)
+
+        assert response.status_code == 413, response.text
+
+    def test_a_missing_file_is_refused(self, sign_in, user):
+        response = sign_in(user).client.post(f"{_API}/strava/import/components")
+
+        assert response.status_code == 422, response.text
+
+    def test_a_caller_who_is_not_signed_in_is_refused(self, app):
+        response = TestClient(app).post(
+            f"{_API}/strava/import/components",
+            files={"file": ("components.csv", io.BytesIO(self._HEADER), "text/csv")},
+        )
+
+        assert response.status_code == 401, response.text
+
+    def test_the_route_asks_for_the_gear_write_scope(self, app):
+        operation = app.openapi()["paths"][f"{_API}/strava/import/components"]["post"]
+
+        assert any("gears:write" in scopes for requirement in operation["security"] for scopes in requirement.values())
 
 
 def test_the_job_a_link_queued_is_only_readable_by_its_owner(sign_in, user, committed_sessions, strava, link_pool):

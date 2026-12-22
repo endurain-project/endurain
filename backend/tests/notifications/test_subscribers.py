@@ -399,6 +399,53 @@ def test_a_leg_of_a_multisport_activity_creates_no_notification_while_its_parent
     )
 
 
+def _created_with_channel(user_id: uuid.UUID, channel: str | None, *, with_channel: bool = True) -> Event:
+    payload = {"activity_id": str(uuid.uuid4()), "user_id": str(user_id), "parent_activity_id": None}
+    if with_channel:
+        payload["channel"] = channel
+    return new_event(activity_events.ACTIVITY_CREATED, payload, source="test")
+
+
+@pytest.mark.parametrize(
+    "channel",
+    [
+        activity_constants.SOURCE_CHANNEL_UPLOAD,
+        activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
+        activity_constants.SOURCE_CHANNEL_GARMIN_SYNC,
+        activity_constants.SOURCE_CHANNEL_MANUAL,
+        None,
+    ],
+)
+def test_an_activity_that_did_not_come_from_a_bulk_import_creates_its_notification(db, scene, hints, durable, channel):
+    durable.get(notifications_subscribers.ACTIVITY_NOTIFICATION_SUBSCRIBER_ID)(
+        _created_with_channel(scene.me.id, channel)
+    )
+
+    (row,) = _stored(db)
+    assert (row.user_id, row.type) == (scene.me.id, _TYPES.NEW_ACTIVITY.stored)
+    assert len(hints) == 1
+
+
+def test_a_bulk_imported_activity_creates_no_notification_and_no_push(db, scene, hints, durable, bus):
+    event = _created_with_channel(scene.me.id, activity_constants.SOURCE_CHANNEL_BULK_IMPORT)
+
+    durable.get(notifications_subscribers.ACTIVITY_NOTIFICATION_SUBSCRIBER_ID)(event)
+    bus.publish(event)
+
+    assert _stored(db) == []
+    assert hints == []
+
+
+def test_a_created_event_written_before_the_channel_existed_still_notifies(db, scene, hints, durable):
+    event = _created_with_channel(scene.me.id, None, with_channel=False)
+
+    durable.get(notifications_subscribers.ACTIVITY_NOTIFICATION_SUBSCRIBER_ID)(event)
+
+    (row,) = _stored(db)
+    assert row.type == _TYPES.NEW_ACTIVITY.stored
+    assert len(hints) == 1
+
+
 def test_every_consumer_is_registered_for_both_delivery_paths(durable):
     registered = durable.subscriber_ids()
 

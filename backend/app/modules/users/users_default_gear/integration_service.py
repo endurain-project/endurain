@@ -4,11 +4,12 @@ Writes stage; the caller owns the commit.
 """
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from typing import Any
 
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.constants as activity_constants
 import modules.gears.gear.schema as gears_schema
 import modules.users.users_default_gear.crud as users_default_gear_crud
 import modules.users.users_default_gear.schema as users_default_gear_schema
@@ -56,6 +57,26 @@ def create_default_gear(user_id: uuid.UUID, db: Session) -> users_default_gear_s
         ConflictError: If the user already has default gear settings.
     """
     return users_default_gear_crud.create_user_default_gear(user_id, db)
+
+
+def fill_default_gear(
+    proposed: Iterable[tuple[activity_constants.ActivityType, uuid.UUID]], user_id: uuid.UUID, db: Session
+) -> int:
+    """Stage the proposed default gear that fills an empty slot; the caller commits.
+
+    A proposal is added only when the user owns the gear, the activity type takes its gear type, and the activity type
+    has no default gear of that gear type yet; any other is left out. The user's settings are created when missing,
+    and their version moves only when something is added.
+
+    Args:
+        proposed: The ``(activity type, gear id)`` pairs to add, the first of two for one slot winning.
+        user_id: The user whose settings are filled.
+        db: Database session.
+
+    Returns:
+        How many assignments were added.
+    """
+    return users_default_gear_service.stage_default_gear_fill(proposed, user_id, db)
 
 
 def count_default_gear_refusing_gear_type(

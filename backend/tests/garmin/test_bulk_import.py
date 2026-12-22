@@ -56,12 +56,27 @@ def _zip(members: dict[str, bytes]) -> bytes:
 
 
 def _source(members: dict[str, bytes]) -> garmin_bulk.GarminBulkImportSource:
-    return garmin_bulk._build_source(uuid.uuid4(), members.get, list(members))
+    return garmin_bulk._build_source(uuid.uuid4(), lambda name, _max: members.get(name), list(members))
 
 
-def _metadata(members: dict[str, bytes], start: datetime) -> dict[str, Any]:
+def _metadata(members: dict[str, bytes], start: datetime) -> ingestion_integration.BulkImportMetadata:
     activity = make_parsed_activity(uuid.uuid4(), start=start).activity
     return _source(members).metadata_for("a.fit", activity)
+
+
+class TestAMultisportFileInAGarminExport:
+    def test_the_parent_takes_its_entry_and_the_legs_take_nothing(self):
+        members = {_SUMMARY: _summary(_entry(21562025206, name="Race", start=_START))}
+        source = _source(members)
+        parent = make_parsed_activity(uuid.uuid4(), start=_START).activity
+        legs = [make_parsed_activity(uuid.uuid4(), start=_START + timedelta(hours=hour)).activity for hour in range(3)]
+
+        group = source.group_metadata("a.fit", parent, legs, "0" * 64)
+
+        assert group.parent == source.metadata_for("a.fit", parent)
+        assert group.parent.garmin_activity_id == "21562025206"
+        assert group.legs == (ingestion_integration.BulkImportMetadata(),) * 3
+        assert group.unmatched == 0
 
 
 class TestAGarminExportImport:
@@ -117,6 +132,18 @@ class TestAGarminExportImport:
         assert activity.garminconnect_activity_id == 21562025206
         assert sources == [("file", None, "bulk_import", 1), ("garmin", "21562025206", "bulk_import", 1)]
 
+    def test_the_job_counts_no_gear_as_the_format_imports_none(self, sign_in, committed_sessions):
+        _user, job, _activities, _sources = self._import(
+            sign_in,
+            committed_sessions,
+            {_SUMMARY: _summary(_entry()), f"{_UPLOADED}/ride.gpx": activity_gpx(start=_START)},
+        )
+
+        assert job["status"] == "succeeded"
+        assert [job[name] for name in ("gear_created", "gear_skipped", "components_created", "components_skipped")] == [
+            None
+        ] * 4
+
     def test_a_garmin_connect_sync_then_knows_the_activity_is_stored(self, sign_in, committed_sessions):
         user, _job, _activities, _sources = self._import(
             sign_in,
@@ -156,15 +183,14 @@ class TestMatching:
     def test_the_entry_starting_in_the_same_second_names_the_activity(self):
         members = {_SUMMARY: _summary(_entry(), _entry(7, name="Other", start=_START + timedelta(seconds=30)))}
 
-        assert _metadata(members, _START + timedelta(milliseconds=400)) == {
-            "name": "Auckland Cycling",
-            "garmin_activity_id": "21562025206",
-        }
+        assert _metadata(members, _START + timedelta(milliseconds=400)) == ingestion_integration.BulkImportMetadata(
+            listed=True, name="Auckland Cycling", garmin_activity_id="21562025206"
+        )
 
     def test_the_only_entry_within_a_minute_names_the_activity(self):
         members = {_SUMMARY: _summary(_entry(start=_START + timedelta(seconds=60)))}
 
-        assert _metadata(members, _START)["garmin_activity_id"] == "21562025206"
+        assert _metadata(members, _START).garmin_activity_id == "21562025206"
 
     def test_two_entries_within_a_minute_name_neither_so_close_activities_cannot_swap_names(self):
         members = {
@@ -173,24 +199,26 @@ class TestMatching:
             )
         }
 
-        assert _metadata(members, _START) == {}
+        assert _metadata(members, _START) == ingestion_integration.BulkImportMetadata()
 
     def test_two_entries_in_the_same_second_name_neither(self):
         members = {_SUMMARY: _summary(_entry(1), _entry(2, name="Other"))}
 
-        assert _metadata(members, _START) == {}
+        assert _metadata(members, _START) == ingestion_integration.BulkImportMetadata()
 
     def test_an_entry_more_than_a_minute_away_is_another_activity(self):
         members = {_SUMMARY: _summary(_entry(start=_START + timedelta(seconds=61)))}
 
-        assert _metadata(members, _START) == {}
+        assert _metadata(members, _START) == ingestion_integration.BulkImportMetadata()
 
     def test_the_leg_of_a_multisport_activity_is_left_to_its_parent(self):
         members = {
             _SUMMARY: _summary(_entry(1, name="Triathlon", parentId=None), _entry(2, name="Swim leg", parentId=1))
         }
 
-        assert _metadata(members, _START) == {"name": "Triathlon", "garmin_activity_id": "1"}
+        assert _metadata(members, _START) == ingestion_integration.BulkImportMetadata(
+            listed=True, name="Triathlon", garmin_activity_id="1"
+        )
 
     def test_the_parts_of_a_summary_are_read_together_and_an_entry_listed_twice_counts_once(self):
         other_part = _SUMMARY.replace("_0_", "_1_")
@@ -199,15 +227,17 @@ class TestMatching:
             other_part: _summary(_entry(1, name="Ride"), _entry(2, name="Run", start=_START + timedelta(days=1))),
         }
 
-        assert _metadata(members, _START)["garmin_activity_id"] == "1"
-        assert _metadata(members, _START + timedelta(days=1))["garmin_activity_id"] == "2"
+        assert _metadata(members, _START).garmin_activity_id == "1"
+        assert _metadata(members, _START + timedelta(days=1)).garmin_activity_id == "2"
 
 
 class TestSummary:
     def test_an_entry_without_a_name_gives_only_its_id(self):
         members = {_SUMMARY: _summary(_entry(name=""))}
 
-        assert _metadata(members, _START) == {"garmin_activity_id": "21562025206"}
+        assert _metadata(members, _START) == ingestion_integration.BulkImportMetadata(
+            listed=True, garmin_activity_id="21562025206"
+        )
 
     @pytest.mark.parametrize(
         "entry",
@@ -221,10 +251,10 @@ class TestSummary:
         ],
     )
     def test_an_entry_without_a_usable_id_or_start_is_skipped(self, entry):
-        assert _metadata({_SUMMARY: _summary(entry)}, _START) == {}
+        assert _metadata({_SUMMARY: _summary(entry)}, _START) == ingestion_integration.BulkImportMetadata()
 
     def test_an_id_written_as_text_is_kept(self):
-        assert _metadata({_SUMMARY: _summary(_entry("21562025206"))}, _START)["garmin_activity_id"] == "21562025206"
+        assert _metadata({_SUMMARY: _summary(_entry("21562025206"))}, _START).garmin_activity_id == "21562025206"
 
     @pytest.mark.parametrize(
         "content",
@@ -264,6 +294,8 @@ class TestExportLayout:
         assert is_export(_SUMMARY.replace("_0_", "_1_"))
         assert is_export(f"{_UPLOADED}/ride.fit")
         assert not is_export("DI_CONNECT/DI-Connect-User/user_profile.json")
+        assert not is_export(f"__MACOSX/{_SUMMARY}")
+        assert not is_export("__MACOSX/DI_CONNECT/DI-Connect-Uploaded-Files/ride.fit")
         assert not is_export("DI_CONNECT/DI-Connect-Fitness/.athlete_0_summarizedActivities.json")
 
     def test_the_format_is_registered_under_garmin_with_a_directory_per_user(self):

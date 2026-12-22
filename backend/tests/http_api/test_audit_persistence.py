@@ -358,7 +358,7 @@ class TestSuccessWritesOneRowWithTheChange:
         assert response.status_code == 202, response.text
         row = _only(committed_sessions, "activities.import.request")
         assert (row.outcome, row.actor_id, row.target_owner_id) == ("success", str(user.id), str(user.id))
-        assert row.details == {"source": "server_directory", "file_count": None}
+        assert row.details == {"source": "server_directory", "file_count": None, "format": "generic", "reason": None}
 
 
 class TestARefusalIsKeptThoughTheRequestFails:

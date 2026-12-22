@@ -6,14 +6,14 @@ activity has at least one source; one nothing identifies has a single ``unknown`
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, func, select, text
+from sqlalchemy import ColumnElement, exists, func, or_, select, text
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import update as sa_update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 import core.database as core_database
 import core.exceptions as core_exceptions
@@ -124,6 +124,32 @@ def provider_source_exists(user_id: uuid.UUID, kind: str, external_id: str, db: 
     )
 
 
+def list_provider_activity_types(
+    user_id: uuid.UUID, kind: str, external_ids: Collection[str], db: Session
+) -> list[activity_constants.ActivityType]:
+    """Return the types of a user's activities that have a source of the given provider activities.
+
+    Args:
+        user_id: The owner.
+        kind: ``garmin`` or ``strava``.
+        external_ids: The provider's activity ids as text.
+        db: Database session.
+
+    Returns:
+        One type per source found.
+    """
+    stmt = (
+        select(activity_models.Activity.activity_type)
+        .join(activity_models.ActivitySource, activity_models.ActivitySource.activity_id == activity_models.Activity.id)
+        .where(
+            activity_models.ActivitySource.user_id == user_id,
+            activity_models.ActivitySource.kind == kind,
+            activity_models.ActivitySource.external_id.in_(external_ids),
+        )
+    )
+    return [activity_constants.ActivityType.from_stored(stored) for stored in db.scalars(stmt)]
+
+
 def delete_unknown_source(activity_id: uuid.UUID, db: Session) -> None:
     """Stage the deletion of an activity's unknown source, once another source says where its recording came from.
 
@@ -177,7 +203,7 @@ def add_source_if_absent(
     result = db.execute(
         pg_insert(activity_models.ActivitySource)
         .values(
-            id=uuid.uuid4(),
+            id=uuid.uuid7(),
             activity_id=activity_id,
             user_id=user_id,
             kind=source.kind,
@@ -191,6 +217,54 @@ def add_source_if_absent(
         .returning(activity_models.ActivitySource.id)
     )
     return result.first() is not None
+
+
+def mark_strava_sources_bulk_imported(
+    activity_id: uuid.UUID, user_id: uuid.UUID, external_ids: Collection[str], db: Session
+) -> list[uuid.UUID]:
+    """Stage the bulk-import channel on the owner's Strava sources of an activity, or of one of its legs.
+
+    A Strava export that carries the activity's file records the Strava activity as the owner's own, so unlinking
+    Strava keeps the id. Only a source whose own activity holds a source of another kind changes: such an activity is
+    not live Strava data, so the mark changes neither who may see it, nor what its recompute takes from Strava, nor what
+    an unlink deletes (the activity stays either way): only that the Strava source survives the unlink.
+
+    Args:
+        activity_id: The activity, which may be a multisport activity whose leg holds a source.
+        user_id: The owner.
+        external_ids: The Strava activity ids, as text.
+        db: Database session; the caller commits.
+
+    Returns:
+        The ids of the activities, the given one or its legs, whose source changed; empty when none did.
+    """
+    other = aliased(activity_models.ActivitySource)
+    changed = db.scalars(
+        sa_update(activity_models.ActivitySource)
+        .where(
+            activity_models.ActivitySource.user_id == user_id,
+            activity_models.ActivitySource.kind == activity_constants.SOURCE_KIND_STRAVA,
+            activity_models.ActivitySource.external_id.in_(external_ids),
+            activity_models.ActivitySource.channel.is_distinct_from(activity_constants.SOURCE_CHANNEL_BULK_IMPORT),
+            activity_models.ActivitySource.activity_id.in_(
+                select(activity_models.Activity.id).where(
+                    or_(
+                        activity_models.Activity.id == activity_id,
+                        activity_models.Activity.parent_activity_id == activity_id,
+                    )
+                )
+            ),
+            exists().where(
+                other.activity_id == activity_models.ActivitySource.activity_id,
+                other.kind != activity_constants.SOURCE_KIND_STRAVA,
+            ),
+        )
+        .values(channel=activity_constants.SOURCE_CHANNEL_BULK_IMPORT)
+        .returning(activity_models.ActivitySource.activity_id)
+    )
+    activity_ids = list(dict.fromkeys(changed))
+    db.flush()
+    return activity_ids
 
 
 def delete_strava_sources_for_user(user_id: uuid.UUID, db: Session) -> int:

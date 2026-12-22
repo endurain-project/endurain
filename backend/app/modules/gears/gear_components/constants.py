@@ -3,6 +3,9 @@
 import modules.gears.gear.schema as gears_schema
 
 BIKE_COMPONENT_TYPES: list[str] = [
+    "back_break",
+    "back_break_cable",
+    "back_break_lever",
     "back_break_oil",
     "back_break_pads",
     "back_break_rotor",
@@ -16,6 +19,7 @@ BIKE_COMPONENT_TYPES: list[str] = [
     "bottle_cage",
     "cassette",
     "chain",
+    "chainrings",
     "computer_mount",
     "crank_left_power_meter",
     "crank_right_power_meter",
@@ -23,11 +27,16 @@ BIKE_COMPONENT_TYPES: list[str] = [
     "crankset_power_meter",
     "fork",
     "frame",
+    "front_break",
+    "front_break_cable",
+    "front_break_lever",
     "front_break_oil",
     "front_break_pads",
     "front_break_rotor",
     "front_derailleur",
     "front_shifter",
+    "front_shifter_cable",
+    "front_shock",
     "front_tire",
     "front_tube",
     "front_tubeless_sealant",
@@ -44,8 +53,11 @@ BIKE_COMPONENT_TYPES: list[str] = [
     "pedals_right_power_meter",
     "rear_derailleur",
     "rear_shifter",
+    "rear_shifter_cable",
+    "rear_shock",
     "saddle",
     "seatpost",
+    "shift_levers",
     "stem",
 ]
 

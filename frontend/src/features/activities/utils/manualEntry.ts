@@ -212,25 +212,6 @@ function readAmount(text: string, whole: boolean): Amount {
 }
 
 /**
- * Reads a rating (the perceived effort or the feeling) out of an input that may be empty.
- *
- * @param text - The input's text.
- * @param min - The lowest rating the server takes.
- * @param max - The highest rating the server takes.
- * @returns The rating (`null` for an empty input), or `null` itself when the text is not a whole number in range.
- */
-export function parseRating(
-  text: string,
-  min: number,
-  max: number,
-): { value: number | null } | null {
-  const amount = readAmount(text, true)
-  return amount === null || (amount.value !== null && (amount.value < min || amount.value > max))
-    ? null
-    : amount
-}
-
-/**
  * Reads the measured fields of the form into what the server takes, or says which fields fail.
  *
  * @param values - The form values.

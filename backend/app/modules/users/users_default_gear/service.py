@@ -6,6 +6,7 @@ commit for the user's own requests. What other modules may consume lives in
 """
 
 import uuid
+from collections.abc import Iterable
 from typing import Any
 
 from pydantic import ValidationError
@@ -14,6 +15,7 @@ from sqlalchemy.orm import Session
 import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activities_integration
 import modules.gears.gear.constants as gears_constants
 import modules.users.users_default_gear.crud as users_default_gear_crud
@@ -65,6 +67,49 @@ def stage_default_gear_edit(
         activities_integration.require_gear_fits(user_id, assignment.activity_type, assignment.gear_ids, db)
 
     return users_default_gear_crud.edit_user_default_gear(user_default_gear, user_id, db, if_match=if_match)
+
+
+def stage_default_gear_fill(
+    proposed: Iterable[tuple[activity_constants.ActivityType, uuid.UUID]], user_id: uuid.UUID, db: Session
+) -> int:
+    """Stage the proposed default gear that fills an empty slot; the caller commits.
+
+    A proposal is added only when the user owns the gear, the activity type takes its gear type, and the activity type
+    has no default gear of that gear type yet. Any other proposal is left out, so an existing default is never
+    replaced. The user's settings are created when missing, and their version moves only when something is added.
+
+    Args:
+        proposed: The ``(activity type, gear id)`` pairs to add, the first of two for one slot winning.
+        user_id: The user whose settings are filled.
+        db: Database session.
+
+    Returns:
+        How many assignments were added.
+    """
+    pairs = list(proposed)
+    if not pairs:
+        return 0
+    current = users_default_gear_crud.get_user_default_gear_for_update(
+        user_id, db
+    ) or users_default_gear_crud.create_user_default_gear(user_id, db)
+    held = {assignment.activity_type: list(assignment.gear_ids) for assignment in current.assignments}
+    additions: list[tuple[int, uuid.UUID]] = []
+    for activity_type, gear_id in pairs:
+        gear_ids = held.get(activity_type, [])
+        if gear_id in gear_ids:
+            continue
+        try:
+            activities_integration.require_gear_fits(user_id, activity_type, [*gear_ids, gear_id], db)
+        except core_exceptions.NotFoundError, core_exceptions.InvalidInputError:
+            continue
+        held[activity_type] = [*gear_ids, gear_id]
+        additions.append((activity_type.stored, gear_id))
+    users_default_gear_crud.add_assignments(user_id, additions, db)
+    logger.debug(
+        "Default gear filled",
+        extra=core_logger.context(user_id=user_id, proposed=len(pairs), added=len(additions)),
+    )
+    return len(additions)
 
 
 def _restored_gear_ids(archived: object, gears_id_mapping: dict[uuid.UUID, uuid.UUID]) -> list[uuid.UUID]:

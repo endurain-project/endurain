@@ -190,6 +190,10 @@ EFFORT_LOOKBACK = timedelta(days=7)
 #: The largest whole number an activity's integer columns (distance, elevation gain, calories) hold.
 MAX_WHOLE = 2**31 - 1
 
+#: The bound, exclusive, of what an activity's DECIMAL(20, 10) columns (elapsed and timer time, speed, pace) hold: ten
+#: digits before the point.
+DECIMAL_CEILING = 10**10
+
 
 def file_source_precedence(extension: str) -> int:
     """Return the precedence of a file source by its extension.
@@ -414,6 +418,10 @@ class SummaryPeriod(StrEnum):
 #: entered by hand, whose every source is manual, accepts them.
 MANUAL_MEASURED_FIELDS = frozenset({"distance", "start_time", "duration_seconds", "elevation_gain", "calories"})
 
+#: The athlete's own ratings of a session. A file only fills them (a reprocess keeps the stored value), and only the
+#: owner sees them.
+ATHLETE_RATING_FIELDS = ("workout_rpe", "workout_feeling")
+
 #: The activity fields that decide who may see an activity or a part of it. A multisport activity owns them for
 #: its legs.
 PRIVACY_FIELDS = frozenset(
@@ -457,8 +465,6 @@ DERIVED_FIELDS = (
     "max_hr",
     "average_cad",
     "max_cad",
-    "workout_feeling",
-    "workout_rpe",
     "calories",
     "tracker_manufacturer",
     "tracker_model",

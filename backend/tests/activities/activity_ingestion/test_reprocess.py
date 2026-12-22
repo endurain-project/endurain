@@ -62,8 +62,6 @@ _DERIVED = (
     "max_hr",
     "average_cad",
     "max_cad",
-    "workout_feeling",
-    "workout_rpe",
     "calories",
     "tracker_manufacturer",
     "tracker_model",
@@ -370,6 +368,28 @@ class TestReprocessingOneActivity:
         assert call.args[1]["activity_id"] == str(activity_id)
         assert call.args[1]["user_id"] == str(owner.id)
         assert call.args[1]["changed_fields"] == sorted({*_DERIVED, "calories_method", "analysis_version"})
+
+    @pytest.mark.parametrize(
+        ("column", "file_value"), [("workout_rpe", {"workout_rpe": 50}), ("workout_feeling", {"workout_feeling": 20})]
+    )
+    @pytest.mark.parametrize("stored", [None, 70])
+    def test_a_file_with_a_rating_never_changes_the_stored_one(
+        self, db, owner, storage, isolation, tmp_path, column, file_value, stored
+    ):
+        source = tmp_path / "rated.fit"
+        source.write_bytes(fit_file(**file_value))
+        [activity_id] = import_fixture(db, owner.id, source, tmp_path, storage)
+        degrade(db, activity_id)
+        db.execute(
+            update(activity_models.Activity).where(activity_models.Activity.id == activity_id).values({column: stored})
+        )
+        db.commit()
+
+        migration_service.reprocess_activity(activity_id, storage, isolation)
+
+        row = _row(db, activity_id)
+        assert getattr(row, column) == stored
+        assert row.distance != BOGUS_DERIVED["distance"]
 
     def test_an_activity_stored_without_a_zone_takes_the_owners_timezone(self, db, storage, isolation, tmp_path):
         tokyo = make_user(db, timezone="Asia/Tokyo")

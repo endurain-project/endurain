@@ -1,5 +1,7 @@
 """Tests for ``core.text_imports.read_bounded_csv``."""
 
+import csv
+import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -34,7 +36,7 @@ def test_read_bounded_csv_handles_utf8_bom(tmp_path: Path):
 
     rows = list(core_text_imports.read_bounded_csv(csv_path))
 
-    assert rows == [{"name": "row0", "value": "val0"}]
+    assert [row.to_dict() for row in rows] == [{"name": "row0", "value": "val0"}]
 
 
 def test_read_bounded_csv_rejects_oversized_file(tmp_path: Path):
@@ -63,3 +65,96 @@ def test_read_bounded_csv_missing_file_raises_424(tmp_path: Path):
     with pytest.raises(core_exceptions.DomainError) as exc:
         list(core_text_imports.read_bounded_csv(missing))
     assert exc.value.status_code == 424
+
+
+def test_a_header_wider_than_the_cap_is_refused(tmp_path: Path):
+    """A header with more than 512 columns is invalid input, whatever the rows hold."""
+    csv_path = tmp_path / "wide.csv"
+    csv_path.write_text(",".join(f"c{i}" for i in range(513)) + "\n", encoding="utf-8")
+
+    with pytest.raises(core_exceptions.InvalidInputError):
+        list(core_text_imports.read_bounded_csv(csv_path))
+
+
+def test_a_header_at_the_cap_is_accepted(tmp_path: Path):
+    """A header of exactly 512 columns is readable."""
+    csv_path = tmp_path / "edge.csv"
+    header = ",".join(f"c{i}" for i in range(512))
+    csv_path.write_text(f"{header}\n{','.join('x' for _ in range(512))}\n", encoding="utf-8")
+
+    rows = list(core_text_imports.read_bounded_csv(csv_path))
+
+    assert rows[0]["c511"] == "x"
+
+
+@pytest.mark.parametrize("bad_row", ["only", "a,b,c"], ids=["short", "long"])
+def test_a_row_whose_length_differs_from_the_header_is_refused_naming_its_number(tmp_path: Path, bad_row: str):
+    """A ragged row raises InvalidInputError with the row number and no cell content."""
+    csv_path = tmp_path / "ragged.csv"
+    csv_path.write_text(f"name,value\nrow0,val0\n{bad_row}\n", encoding="utf-8")
+
+    with pytest.raises(core_exceptions.InvalidInputError) as exc:
+        list(core_text_imports.read_bounded_csv(csv_path))
+
+    assert "row 2" in exc.value.detail
+    assert "only" not in exc.value.detail and "a,b" not in exc.value.detail
+
+
+def test_blank_lines_are_skipped(tmp_path: Path):
+    """Blank lines are neither rows nor length errors."""
+    csv_path = tmp_path / "blank.csv"
+    csv_path.write_text("name,value\n\nrow0,val0\n\n", encoding="utf-8")
+
+    assert [row["name"] for row in core_text_imports.read_bounded_csv(csv_path)] == ["row0"]
+
+
+def test_an_empty_file_yields_nothing(tmp_path: Path):
+    """A file without a header yields no rows."""
+    csv_path = tmp_path / "empty.csv"
+    csv_path.write_text("", encoding="utf-8")
+
+    assert list(core_text_imports.read_bounded_csv(csv_path)) == []
+
+
+def test_duplicate_headers_are_readable_by_occurrence(tmp_path: Path):
+    """The first copy is the default, later copies are read by occurrence."""
+    csv_path = tmp_path / "dup.csv"
+    csv_path.write_text("Distance,Name,Distance\n1.5,Run,1500\n", encoding="utf-8")
+
+    row = next(core_text_imports.read_bounded_csv(csv_path))
+
+    assert row["Distance"] == "1.5"
+    assert row.get("Distance") == "1.5"
+    assert row.get("Distance", 1) == "1500"
+    assert row.get("Distance", 2) is None
+    assert row.get("Missing") is None
+    assert "Name" in row
+    assert row.headers == ("Distance", "Name")
+    assert row.to_dict() == {"Distance": "1.5", "Name": "Run"}
+    with pytest.raises(KeyError):
+        row["Missing"]
+
+
+def test_a_field_over_the_size_limit_raises_csv_error(tmp_path: Path):
+    """A single field above 64 KiB is a csv.Error."""
+    csv_path = tmp_path / "field.csv"
+    csv_path.write_text("name\n" + "x" * (64 * 1024 + 1) + "\n", encoding="utf-8")
+
+    with pytest.raises(csv.Error):
+        list(core_text_imports.read_bounded_csv(csv_path))
+
+
+def test_a_wide_header_with_many_short_rows_is_refused_cheaply(tmp_path: Path):
+    """20,000 header columns and 2000 one-field rows peak far below the old 794 MiB."""
+    csv_path = tmp_path / "amp.csv"
+    csv_path.write_text(",".join(f"c{i}" for i in range(20_000)) + "\n" + "x\n" * 2000, encoding="utf-8")
+
+    tracemalloc.start()
+    try:
+        with pytest.raises(core_exceptions.InvalidInputError):
+            list(core_text_imports.read_bounded_csv(csv_path))
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+
+    assert peak < 20 * 1024 * 1024

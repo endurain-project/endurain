@@ -12,7 +12,7 @@ durable jobs are enabled). The ``on_*`` bus subscribers wrap those cores and
 **swallow** errors so a thumbnail failure never breaks activity import or
 deletion (used on the best-effort bus path). Either way the scheduled backfill
 (requested through :func:`service.request_missing_thumbnail_backfill`) is the safety net for the
-create path.
+create path, and runs at once when a bulk import ends.
 """
 
 import jasil.event_versioning as platform_event_versioning
@@ -27,6 +27,7 @@ import core.job_queues as core_job_queues
 import core.logger as core_logger
 import core.scheduler as core_scheduler
 import modules.activities.activity.events as activity_events
+import modules.activities.activity_ingestion.events as activity_ingestion_events
 import modules.activities.activity_thumbnail.events as activity_thumbnail_events
 import modules.activities.activity_thumbnail.scheduled_jobs as activity_thumbnail_scheduled_jobs
 import modules.activities.activity_thumbnail.service as activity_thumbnail_service
@@ -41,6 +42,7 @@ THUMBNAIL_CLEANUP_SUBSCRIBER_ID = "activity_thumbnail.cleanup"
 THUMBNAIL_SETTINGS_CHANGED_SUBSCRIBER_ID = "activity_thumbnail.settings_changed"
 THUMBNAIL_BACKFILL_SUBSCRIBER_ID = "activity_thumbnail.backfill"
 THUMBNAIL_SPORT_CHANGED_SUBSCRIBER_ID = "activity_thumbnail.sport_changed"
+THUMBNAIL_CATCH_UP_SUBSCRIBER_ID = "activity_thumbnail.catch_up_bulk_import"
 
 
 def generate_activity_thumbnail_for_event(event: Event) -> None:
@@ -162,8 +164,21 @@ def regenerate_thumbnails_for_tile_settings_event(event: Event) -> None:
 on_tile_settings_changed_regenerate = best_effort(regenerate_thumbnails_for_tile_settings_event)
 
 
+def _backfill_missing_thumbnails() -> None:
+    """Run one backfill pass, unless one is running: in this process here, on another replica by the backfill lock."""
+    platform = platform_runtime.get_active_platform()
+    with core_scheduler.sole_run(activity_thumbnail_service.BACKFILL_LOCK_NAME) as alone:
+        if not alone:
+            logger.debug("Thumbnail backfill: this process is already running a pass")
+            return
+        with core_database.SessionLocal() as db:
+            activity_thumbnail_service.generate_missing_activity_thumbnails(
+                platform.storage, platform.lock, platform.clock, db
+            )
+
+
 def backfill_thumbnails_for_event(event: Event) -> None:
-    """Render the missing thumbnails, up to the per-pass cap; raises on failure.
+    """Render the missing thumbnails, for up to the per-pass time budget; raises on failure.
 
     The durable-job handler for ``activity_thumbnail.backfill_requested``, on the enrichment queue. A pass
     that finds the backfill lock held, by a full regeneration or another pass, does nothing: the next
@@ -173,11 +188,7 @@ def backfill_thumbnails_for_event(event: Event) -> None:
         event: The ``activity_thumbnail.backfill_requested`` event.
     """
     platform_event_versioning.parse_payload(activity_thumbnail_events.ThumbnailBackfillRequestedPayload, event)
-    platform = platform_runtime.get_active_platform()
-    with core_database.SessionLocal() as db:
-        activity_thumbnail_service.generate_missing_activity_thumbnails(
-            platform.storage, platform.lock, platform.clock, db
-        )
+    _backfill_missing_thumbnails()
     logger.debug("Handled thumbnail backfill request")
 
 
@@ -185,8 +196,36 @@ def backfill_thumbnails_for_event(event: Event) -> None:
 on_backfill_requested = best_effort(backfill_thumbnails_for_event)
 
 
+def catch_up_bulk_import_for_event(event: Event) -> None:
+    """Render the thumbnails a finished bulk import may have lost; raises on failure.
+
+    A backfill pass on both profiles: network work, so on the enrichment pool or queue, behind the renders already
+    waiting there, which then are not rendered twice or beside each other.
+
+    Args:
+        event: The ``activity.bulk_import_finished`` event.
+    """
+    platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    _backfill_missing_thumbnails()
+    logger.debug("Handled the end of a bulk import for thumbnails")
+
+
+on_bulk_import_finished_catch_up = best_effort(catch_up_bulk_import_for_event)
+
+
 def register_bus_subscribers(events: EventBusProvider) -> None:
-    """Register the thumbnail subscribers for the activity lifecycle events.
+    """Register the thumbnail subscribers that do no network work.
+
+    Called once at startup before the event bus is started.
+
+    Args:
+        events: The event-bus provider to subscribe on.
+    """
+    events.subscribe(activity_events.ACTIVITY_DELETED, on_activity_deleted_cleanup_thumbnail)
+
+
+def register_enrichment_bus_subscribers(events: EventBusProvider) -> None:
+    """Register the thumbnail subscribers that render maps, which wait on the tile server.
 
     Called once at startup before the event bus is started.
 
@@ -194,10 +233,10 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
         events: The event-bus provider to subscribe on.
     """
     events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_generate_thumbnail)
-    events.subscribe(activity_events.ACTIVITY_DELETED, on_activity_deleted_cleanup_thumbnail)
     events.subscribe(activity_events.ACTIVITY_SPORT_CHANGED, on_activity_sport_changed_rerender)
     events.subscribe(server_settings_events.TILE_SETTINGS_CHANGED, on_tile_settings_changed_regenerate)
     events.subscribe(activity_thumbnail_events.THUMBNAIL_BACKFILL_REQUESTED, on_backfill_requested)
+    events.subscribe(activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED, on_bulk_import_finished_catch_up)
 
 
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
@@ -238,5 +277,11 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         activity_thumbnail_events.THUMBNAIL_BACKFILL_REQUESTED,
         THUMBNAIL_BACKFILL_SUBSCRIBER_ID,
         backfill_thumbnails_for_event,
+        queue=core_job_queues.ENRICHMENT,
+    )
+    registry.register(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
+        THUMBNAIL_CATCH_UP_SUBSCRIBER_ID,
+        catch_up_bulk_import_for_event,
         queue=core_job_queues.ENRICHMENT,
     )

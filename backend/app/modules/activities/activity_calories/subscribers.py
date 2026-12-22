@@ -2,7 +2,8 @@
 
 A durable ``*_for_event`` core **raises** so the durable-job runner can retry and eventually dead-letter, and an
 ``on_*`` bus subscriber **swallows** so a failed estimate never breaks activity import. The daily sweep
-(``scheduled_jobs.run_calorie_sweep``) is the reconciliation net for whatever these miss.
+(``scheduled_jobs.run_calorie_sweep``) is the reconciliation net for whatever these miss, and runs at once when a bulk
+import ends.
 """
 
 import jasil.event_versioning as platform_event_versioning
@@ -12,9 +13,13 @@ from jasil.providers import EventBusProvider
 from jasil.subscribers import best_effort
 
 import core.database as core_database
+import core.job_queues as core_job_queues
 import core.logger as core_logger
+import core.scheduler as core_scheduler
 import modules.activities.activity.events as activity_events
+import modules.activities.activity_calories.scheduled_jobs as activity_calories_scheduled_jobs
 import modules.activities.activity_calories.service as activity_calories_service
+import modules.activities.activity_ingestion.events as activity_ingestion_events
 import modules.health.health_weight.events as health_weight_events
 import modules.users.users.events as users_events
 
@@ -25,6 +30,7 @@ CREATED_SUBSCRIBER_ID = "activity_calories.settle_created"
 UPDATED_SUBSCRIBER_ID = "activity_calories.settle_updated"
 BODY_PROFILE_SUBSCRIBER_ID = "activity_calories.settle_body_profile_changed"
 WEIGHT_SUBSCRIBER_ID = "activity_calories.settle_weight_changed"
+CATCH_UP_SUBSCRIBER_ID = "activity_calories.catch_up_bulk_import"
 
 #: The activity columns whose change moves an estimate: the active time and the sport it is made from, and the start
 #: whose day decides the owner's weight.
@@ -97,12 +103,36 @@ def settle_weight_change_for_event(event: Event) -> None:
     )
 
 
+def catch_up_bulk_import_for_event(event: Event) -> None:
+    """Settle the calories a finished bulk import may have lost; raises on failure.
+
+    Args:
+        event: The ``activity.bulk_import_finished`` event.
+    """
+    platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    core_scheduler.run_locked_job(
+        activity_calories_scheduled_jobs.SWEEP_LOCK_NAME, activity_calories_scheduled_jobs.run_calorie_sweep
+    )
+    logger.debug("Handled the end of a bulk import for calories")
+
+
+def _schedule_catch_up_on_bus(event: Event) -> None:
+    """Queue the calorie sweep on the scheduler, so the subscriber pool does not hold it for as long as it takes.
+
+    Args:
+        event: The ``activity.bulk_import_finished`` event.
+    """
+    platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    activity_calories_scheduled_jobs.schedule_calorie_sweep()
+
+
 # Bus subscribers: swallow any error so a failed estimate never breaks the write that published the event; the sweep
 # settles what they miss.
 on_activity_created_settle_calories = best_effort(settle_created_activity_for_event)
 on_activity_updated_settle_calories = best_effort(settle_updated_activity_for_event)
 on_body_profile_changed_settle_calories = best_effort(settle_body_profile_change_for_event)
 on_weight_changed_settle_calories = best_effort(settle_weight_change_for_event)
+on_bulk_import_finished_catch_up = best_effort(_schedule_catch_up_on_bus)
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:
@@ -115,6 +145,7 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     events.subscribe(activity_events.ACTIVITY_UPDATED, on_activity_updated_settle_calories)
     events.subscribe(users_events.USERS_BODY_PROFILE_CHANGED, on_body_profile_changed_settle_calories)
     events.subscribe(health_weight_events.HEALTH_WEIGHT_CHANGED, on_weight_changed_settle_calories)
+    events.subscribe(activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED, on_bulk_import_finished_catch_up)
 
 
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
@@ -129,3 +160,9 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         users_events.USERS_BODY_PROFILE_CHANGED, BODY_PROFILE_SUBSCRIBER_ID, settle_body_profile_change_for_event
     )
     registry.register(health_weight_events.HEALTH_WEIGHT_CHANGED, WEIGHT_SUBSCRIBER_ID, settle_weight_change_for_event)
+    registry.register(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
+        CATCH_UP_SUBSCRIBER_ID,
+        catch_up_bulk_import_for_event,
+        queue=core_job_queues.ENRICHMENT,
+    )

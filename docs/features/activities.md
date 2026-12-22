@@ -110,6 +110,7 @@ Open the actions menu on your own activity.
 | Name | |
 | Description | Visible to whoever can see the activity |
 | Private notes | Visible only to you |
+| Perceived exertion (RPE) and feeling | Your own rating of the session, visible only to you; clear one to remove it. They are not measurements, so you can set them on any activity, whatever its source. A reprocess of the activity's recording never changes them, so a rating you cleared stays cleared. A better recording of the activity, such as one that replaces the numbers of an activity you entered by hand, fills a rating that is empty and keeps one you set |
 | Type | Changing it changes how the activity counts in [goals](goals.md) and summaries |
 | Gear | The [gear](gear.md) used |
 | Visibility | Public, followers or private |

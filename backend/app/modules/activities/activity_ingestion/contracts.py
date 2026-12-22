@@ -13,13 +13,13 @@ subclass rather than another branch in here.
 """
 
 import uuid
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any
 
 from sqlalchemy.orm import Session
 
+import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.schema as activity_schema
@@ -57,31 +57,95 @@ FetchWindow = Callable[
 LinkedUserIds = Callable[[uuid.UUID | None, int], list[uuid.UUID]]
 
 
+@dataclass(frozen=True)
+class BulkImportMetadata:
+    """What a bulk import's manifest says about one activity, the contract between a source and the pipeline.
+
+    A source's :meth:`BulkImportSource.metadata_for` builds it and the pipeline reads it, so a provider supplies
+    richer values without its own applier. A field left at its default is not known; the default instance means
+    nothing is known.
+
+    Attributes:
+        listed: Whether the source's manifest lists the activity at all.
+        name: The activity's name, or ``None`` when the manifest gives none.
+        description: The public description, or ``None``.
+        private_notes: The owner-only notes, or ``None``.
+        activity_type: The sport the manifest says, or ``None`` when it names none Endurain has. A source decides
+            whether it replaces the type the file parsed to.
+        workout_rpe: The perceived exertion on the scale Endurain stores, or ``None``; a source that supplies it
+            applies it itself.
+        gear_ids: The gear the manifest names, resolved to the user's gear; empty when it names none.
+        strava_activity_id: The Strava activity id as text, or ``None``.
+        garmin_activity_id: The Garmin Connect activity id as text, or ``None``.
+        match_start: The start the manifest lists the activity at, as an aware UTC instant, or ``None`` when it
+            lists none or one that cannot be read.
+    """
+
+    listed: bool = False
+    name: str | None = None
+    description: str | None = None
+    private_notes: str | None = None
+    activity_type: activity_constants.ActivityType | None = None
+    workout_rpe: int | None = None
+    gear_ids: tuple[uuid.UUID, ...] = ()
+    strava_activity_id: str | None = None
+    garmin_activity_id: str | None = None
+    match_start: datetime | None = None
+
+
+@dataclass(frozen=True)
+class FilelessActivity:
+    """An activity a bulk import's manifest lists without a file, as its source builds it.
+
+    Attributes:
+        activity: The activity, from what the manifest says alone: no recording, so no streams or components.
+        metadata: What the manifest says of it besides the fields of ``activity``: its Strava activity id and the
+            gear it names, which the pipeline resolves and links.
+    """
+
+    activity: activity_contracts.ActivityCore
+    metadata: BulkImportMetadata
+
+
+@dataclass(frozen=True)
+class GroupMetadata:
+    """What a bulk import's manifest says about a multisport file: its parent and each of its legs.
+
+    Attributes:
+        parent: The metadata of the parent, the whole file.
+        legs: The metadata of each leg, in leg order; the default instance for a leg the manifest says nothing of.
+        unmatched: How many manifest rows the source found for this file and could not place on the parent or a leg.
+    """
+
+    parent: BulkImportMetadata
+    legs: tuple[BulkImportMetadata, ...]
+    unmatched: int = 0
+
+
 def apply_bulk_import_metadata(
     activity: activity_contracts.ActivityCore,
-    activity_metadata: dict[str, Any],
+    activity_metadata: BulkImportMetadata,
 ) -> None:
-    """Apply a bulk import's supplemental name and description to a parsed activity, in place.
+    """Apply a bulk import's supplemental name, description and private notes to a parsed activity, in place.
 
-    The metadata dict is the contract between a source's ``metadata_for`` and
-    this function, so a provider subclass supplies richer values without needing
-    its own applier. Anything the manifest supplies wins over what the file
-    itself parsed to: an export's manifest generally carries the name the
-    athlete actually curated, while the file holds whatever the device wrote. The
-    manifest's gear is the import's own gear for the activity
-    (:func:`bulk_import_gear_ids`), which ingestion resolves with the default gear.
+    Anything the manifest supplies wins over what the file itself parsed to: an export's manifest generally
+    carries the name the athlete actually curated, while the file holds whatever the device wrote. The manifest's
+    gear is the import's own gear for the activity (:func:`bulk_import_gear_ids`), which ingestion resolves with
+    the default gear. The type and exertion are left to the source, which knows what they mean.
 
     Args:
         activity: The parsed activity to enrich (mutated in place).
         activity_metadata: Metadata from the source's ``metadata_for``.
     """
-    if activity_metadata.get("name"):
-        activity.name = activity_metadata["name"]
-    if activity_metadata.get("description"):
-        activity.description = activity_metadata["description"]
+    if activity_metadata.name:
+        activity.name = activity_metadata.name
+    if activity_metadata.description:
+        activity.description = activity_metadata.description
+    if activity_metadata.private_notes:
+        activity.private_notes = activity_metadata.private_notes
 
 
-def bulk_import_gear_ids(activity_metadata: dict[str, Any]) -> tuple[uuid.UUID, ...]:
+def bulk_import_gear_ids(activity_metadata: BulkImportMetadata) -> tuple[uuid.UUID, ...]:
     """Return the gear a bulk import's supplemental metadata names for an activity.
 
     Args:
@@ -90,8 +154,7 @@ def bulk_import_gear_ids(activity_metadata: dict[str, Any]) -> tuple[uuid.UUID, 
     Returns:
         The gear the manifest names; empty when it names none.
     """
-    gear_id = activity_metadata.get("gear_id")
-    return (gear_id,) if gear_id else ()
+    return activity_metadata.gear_ids
 
 
 @dataclass(frozen=True)
@@ -150,7 +213,7 @@ class BulkImportSource:
     """A file from a bulk import of a folder the athlete dropped in.
 
     Also the base a provider export subclasses when its files come with a
-    manifest, sidecar media, or duplicate listings to skip. The four hooks below
+    manifest, sidecar media, or duplicate listings to skip. The hooks below
     are the only things such an export can change.
 
     Attributes:
@@ -161,7 +224,7 @@ class BulkImportSource:
 
     channel = activity_constants.SOURCE_CHANNEL_BULK_IMPORT
 
-    def metadata_for(self, file_base_name: str, activity: activity_contracts.ActivityCore) -> dict[str, Any]:
+    def metadata_for(self, file_base_name: str, activity: activity_contracts.ActivityCore) -> BulkImportMetadata:
         """Build the supplemental metadata to apply to one activity of a file.
 
         Asked once per activity the file yields, or once for a multisport file, about its parent.
@@ -172,18 +235,44 @@ class BulkImportSource:
             activity: The parsed activity, whose start a manifest can match it by.
 
         Returns:
-            The metadata dict, empty when there is nothing to apply.
+            The metadata, the default (nothing known) when there is nothing to apply.
         """
-        return {}
+        return BulkImportMetadata()
+
+    def group_metadata(
+        self,
+        file_base_name: str,
+        parent: activity_contracts.ActivityCore,
+        legs: Sequence[activity_contracts.ActivityCore],
+        content_hash: str,
+    ) -> GroupMetadata:
+        """Build the supplemental metadata of a multisport file: its parent and each of its legs.
+
+        Asked once per copy of the file. A source whose manifest lists a leg as an activity of its own overrides it
+        to give each leg its row; every copy of the file must come to the same answer, whichever one is imported.
+
+        Args:
+            file_base_name: The original (pre-decompression) base filename.
+            parent: The parsed multisport activity.
+            legs: Its legs, in leg order.
+            content_hash: The SHA-256 of the decompressed file, which identifies the file whatever it is named.
+
+        Returns:
+            The metadata of the parent and of every leg; by default the parent's from :meth:`metadata_for`, and
+            nothing known of the legs.
+        """
+        return GroupMetadata(parent=self.metadata_for(file_base_name, parent), legs=(BulkImportMetadata(),) * len(legs))
 
     def should_import(
         self,
         activity: activity_contracts.ActivityCore,
-        activity_metadata: dict[str, Any],
+        activity_metadata: BulkImportMetadata,
         *,
         activities_in_file: int,
     ) -> bool:
         """Whether one activity parsed from a multi-activity file should be imported.
+
+        Not asked about a multisport file, whose copies all go to ingestion, which keeps the group once.
 
         Args:
             activity: The parsed activity under consideration.
@@ -199,7 +288,7 @@ class BulkImportSource:
     def apply_metadata(
         self,
         activity: activity_contracts.ActivityCore,
-        activity_metadata: dict[str, Any],
+        activity_metadata: BulkImportMetadata,
     ) -> None:
         """Apply this import's supplemental metadata to a parsed activity, in place.
 
@@ -219,24 +308,71 @@ class BulkImportSource:
 
         A plain folder import has no sidecar, so this is a no-op; a provider
         export overrides it. The pipeline calls it without knowing which kind of
-        import it is running.
+        import it is running. It is also asked about an activity of :meth:`fileless_entries`, with the entry's id in
+        place of the file's name.
 
         Args:
             created_activities: Activities persisted from the file, in order.
-            file_base_name: The file's original base name.
+            file_base_name: The file's original base name, or the id of the entry.
             db: Database session.
         """
         return None
+
+    def fileless_entries(self) -> list[str]:
+        """List the activities the manifest lists that have no file in the archive.
+
+        The job imports them after the archive's files, in the order returned, and resumes from the last one it
+        handled, so the ids must be stable for one archive and sorted. An id is never the name of an archive member.
+
+        Returns:
+            The ids of the entries, sorted; none by default, as a plain folder import has no manifest.
+        """
+        return []
+
+    def build_fileless_activity(self, entry_id: str, timezone: str | None) -> FilelessActivity:
+        """Build the activity one of :meth:`fileless_entries` lists.
+
+        Args:
+            entry_id: The id of the entry.
+            timezone: The importing user's timezone, the activity's for want of a position.
+
+        Returns:
+            The activity and what the manifest says of it besides.
+
+        Raises:
+            NotFoundError: When the source lists no such entry.
+            InvalidInputError: When the entry lacks what an activity needs, or has it invalid.
+        """
+        raise core_exceptions.NotFoundError(f"The import lists no activity {entry_id}")
 
 
 #: Any of the three things that can feed the ingestion pipeline.
 IngestionSource = UploadSource | GarminSource | BulkImportSource
 
 
-#: Read one member of the archive being imported, by name, or ``None`` when it is
+#: Read one member of the archive being imported, by ``(name, max_bytes)``, or ``None`` when it is
 #: not in the archive. Lets a provider export reach its manifest and sidecar media
-#: without knowing where the archive is stored.
-ArchiveMemberReader = Callable[[str], bytes | None]
+#: without knowing where the archive is stored. The caller names the most it will accept; a member that
+#: inflates beyond it (or beyond the reader's own ceiling) raises ``PayloadTooLargeError`` without being
+#: read whole.
+ArchiveMemberReader = Callable[[str, int], bytes | None]
+
+
+@dataclass(frozen=True)
+class GearImportCounts:
+    """What importing an export's gear did.
+
+    Attributes:
+        gear_created: Gear entries created.
+        gear_skipped: Rows of the gear files that created no gear.
+        components_created: Gear components created.
+        components_skipped: Rows of the components file that created no component.
+    """
+
+    gear_created: int
+    gear_skipped: int
+    components_created: int
+    components_skipped: int
 
 
 @dataclass(frozen=True)
@@ -260,6 +396,19 @@ class BulkImportFormat:
             ``(user_id, read_member, member_names)``, the names being every member of the archive, so a manifest
             whose name varies can be found. May raise a domain error when the archive is not a valid export of
             this format.
+        check_layout: Checks every member name of an archive (or file name of a drop folder, relative to it) before
+            a job is created, and raises an ``InvalidInputError`` subclass saying what is wrong with the layout. Runs
+            when the request is accepted, so the user is told at once instead of by a failed job. ``None`` checks
+            nothing.
+        entries_without_files: Whether the format's manifest can list activities without a file (see
+            :meth:`BulkImportSource.fileless_entries`), so an archive or folder that passes ``check_layout`` is
+            accepted with no activity file, its job counting the manifest's entries. Only for a format whose
+            ``check_layout`` confirms the manifest, as the request does not read it.
+        import_gear: Imports the gear the export lists, from ``(user_id, read_member, member_names, db)``, before
+            the job builds its source, so the activities can be linked to it. It stages the gear and the audit rows
+            of that import in the session it is given and never commits. Raises an ``InvalidInputError`` (or a
+            subclass) or ``PayloadTooLargeError`` when a gear file cannot be read. ``None`` for a format whose
+            export holds no gear.
     """
 
     name: str
@@ -267,6 +416,27 @@ class BulkImportFormat:
     is_export_member: Callable[[str], bool]
     drop_directory: Callable[[uuid.UUID], str]
     build_source: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str]], BulkImportSource]
+    check_layout: Callable[[Collection[str]], None] | None = None
+    entries_without_files: bool = False
+    import_gear: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str], Session], GearImportCounts] | None = None
+
+
+@dataclass(frozen=True)
+class StoredFile:
+    """What storing one activity file left behind.
+
+    Attributes:
+        activities: The top-level activities of the file: a multisport file's parent rather than its legs, the
+            activity an already stored recording matched, or empty when the source skipped every activity in it.
+        added: Whether the file added anything to the owner's data: an activity was stored, a multisport activity
+            regrouped stored efforts, or a better source recomputed a stored activity. ``False`` when everything
+            the file holds was already stored (the activity existed or only gained this source) or was skipped.
+        unmatched_rows: How many manifest rows of the file's group the source could not place on a leg.
+    """
+
+    activities: list[activity_schema.ActivityRead]
+    added: bool
+    unmatched_rows: int = 0
 
 
 @dataclass(frozen=True)
@@ -279,9 +449,20 @@ class BulkImportState:
         staged_key: Key of the staged archive, or ``None`` while it is still being
             assembled (or once the job is finished).
         cursor: Last member handled, or ``None`` at the start.
-        files_total: Importable files in the archive.
-        files_done: Files imported so far.
+        files_total: Importable files in the archive, and the manifest's entries without a file once the first batch
+            has read the manifest.
+        files_done: Files and file-less entries handled without error so far, those that added nothing included.
         files_failed: Files that could not be imported.
+        files_skipped: Of ``files_done``, the files that added nothing because everything they hold was already
+            stored.
+        rows_unmatched: Manifest rows of multisport groups that could not be placed on a leg.
+        gear_created: Gear the job's gear step created; ``None`` until the step has run, and for a format that
+            imports no gear. The three counts below are ``None`` under the same conditions.
+        gear_skipped: Rows of the export's gear files that created no gear.
+        components_created: Gear components the step created.
+        components_skipped: Rows of the export's components file that created no component.
+        failed_files: Base names of the failed files (the id of a failed file-less entry), in the order they failed,
+            at most the first ``bulk_import_service`` keeps.
         created_at: When the import was requested.
         finished: Whether the job already reached a terminal state.
     """
@@ -293,6 +474,13 @@ class BulkImportState:
     files_total: int
     files_done: int
     files_failed: int
+    files_skipped: int
+    rows_unmatched: int
+    gear_created: int | None
+    gear_skipped: int | None
+    components_created: int | None
+    components_skipped: int | None
+    failed_files: list[str]
     created_at: datetime
     finished: bool
 

@@ -56,6 +56,7 @@ _ALLOWED_CORE: dict[str, str] = {
     "core.http_cache": "The browser cache lifetime of a signed photo, thumbnail or media URL.",
     "core.i18n": "Localises the test email.",
     "core.local_pool": "The bounded in-process pool background work runs on when no durable worker does.",
+    "core.localized_datetime": "Reading the dates a Strava export writes in the athlete's language.",
     "core.location": "The Location header a create sends, naming the route that reads the new resource.",
     "core.openapi_contract": "The OpenAPI declarations of a binary response and of an ETag the document cannot derive.",
     "core.key_derivation": "The per-purpose key behind the token digests.",

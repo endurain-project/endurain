@@ -17,6 +17,15 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     activity_thumbnail_subscribers.register_bus_subscribers(events)
 
 
+def register_enrichment_bus_subscribers(events: EventBusProvider) -> None:
+    """Register the thumbnail bus subscribers that do network work.
+
+    Args:
+        events: The event bus to subscribe on.
+    """
+    activity_thumbnail_subscribers.register_enrichment_bus_subscribers(events)
+
+
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
     """Register thumbnail durable handlers.
 
@@ -29,6 +38,10 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
 DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
     DurableSubscriberNet(
         activity_thumbnail_subscribers.THUMBNAIL_GENERATE_SUBSCRIBER_ID,
+        activity_thumbnail_scheduled_jobs.request_thumbnail_backfill,
+    ),
+    DurableSubscriberNet(
+        activity_thumbnail_subscribers.THUMBNAIL_CATCH_UP_SUBSCRIBER_ID,
         activity_thumbnail_scheduled_jobs.request_thumbnail_backfill,
     ),
     DurableSubscriberNet(

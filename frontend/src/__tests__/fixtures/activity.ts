@@ -71,6 +71,8 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     caloriesMethod: 'recorded',
     totalCycles: null,
     stravaActivityId: null,
+    workoutRpe: null,
+    workoutFeeling: null,
     garminActivityId: null,
     mapThumbnailUrl: null,
     media: [],

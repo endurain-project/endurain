@@ -369,13 +369,31 @@
     "error": "Aktivnosti ni bilo mogoče dodati",
     "invalid": "Strežnik je zavrnil eno od vrednosti. Preveri jih in poskusi znova.",
     "visibilityDefault": "Moja privzeta zasebnost",
-    "rpe": "Zaznani napor (RPE)",
-    "rpeHint": "Od {min} (zelo lahko) do {max} (največji napor)",
-    "rpeInvalid": "Vnesi celo število od {min} do {max}",
-    "feeling": "Počutje",
-    "feelingHint": "Od {min} (zelo šibko) do {max} (zelo močno)",
-    "feelingInvalid": "Vnesi celo število od {min} do {max}",
     "useDefaultGear": "Uporabi privzeto opremo tega športa"
+  },
+  "ratings": {
+    "title": "Kako je bilo",
+    "rpe": "Zaznani napor (RPE)",
+    "feeling": "Počutje",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Ni nastavljeno",
+    "rpeLevels": {
+      "veryEasy": "Zelo lahko",
+      "easy": "Lahko",
+      "moderate": "Zmerno",
+      "somewhatHard": "Precej težko",
+      "hard": "Težko",
+      "veryHard": "Zelo težko",
+      "maximal": "Največji napor"
+    },
+    "feelingLevels": {
+      "veryWeak": "Zelo slabo",
+      "weak": "Slabo",
+      "normal": "Običajno",
+      "strong": "Močno",
+      "veryStrong": "Zelo močno"
+    }
   },
   "measured": {
     "start": "Začetek",

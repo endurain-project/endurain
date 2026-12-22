@@ -369,13 +369,31 @@
     "error": "Nepavyko pridėti veiklos",
     "invalid": "Serveris atmetė vieną iš reikšmių. Patikrinkite jas ir bandykite dar kartą.",
     "visibilityDefault": "Mano numatytasis privatumas",
-    "rpe": "Juntama įtampa (RPE)",
-    "rpeHint": "Nuo {min} (labai lengva) iki {max} (maksimali įtampa)",
-    "rpeInvalid": "Įveskite sveikąjį skaičių nuo {min} iki {max}",
-    "feeling": "Savijauta",
-    "feelingHint": "Nuo {min} (labai silpna) iki {max} (labai stipri)",
-    "feelingInvalid": "Įveskite sveikąjį skaičių nuo {min} iki {max}",
     "useDefaultGear": "Naudoti numatytąją šios sporto šakos įrangą"
+  },
+  "ratings": {
+    "title": "Kaip jautiausi",
+    "rpe": "Juntama įtampa (RPE)",
+    "feeling": "Savijauta",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nenustatyta",
+    "rpeLevels": {
+      "veryEasy": "Labai lengva",
+      "easy": "Lengva",
+      "moderate": "Vidutiniška",
+      "somewhatHard": "Šiek tiek sunku",
+      "hard": "Sunku",
+      "veryHard": "Labai sunku",
+      "maximal": "Maksimalu"
+    },
+    "feelingLevels": {
+      "veryWeak": "Labai silpna",
+      "weak": "Silpna",
+      "normal": "Normali",
+      "strong": "Stipri",
+      "veryStrong": "Labai stipri"
+    }
   },
   "measured": {
     "start": "Pradžia",

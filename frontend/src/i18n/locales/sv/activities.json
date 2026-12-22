@@ -369,13 +369,31 @@
     "error": "Det gick inte att lägga till aktiviteten",
     "invalid": "Servern avvisade ett av värdena. Kontrollera dem och försök igen.",
     "visibilityDefault": "Min standardinställning för sekretess",
-    "rpe": "Upplevd ansträngning (RPE)",
-    "rpeHint": "Från {min} (mycket lätt) till {max} (maximal ansträngning)",
-    "rpeInvalid": "Ange ett heltal från {min} till {max}",
-    "feeling": "Känsla",
-    "feelingHint": "Från {min} (mycket svag) till {max} (mycket stark)",
-    "feelingInvalid": "Ange ett heltal från {min} till {max}",
     "useDefaultGear": "Använd standardutrustningen för den här sporten"
+  },
+  "ratings": {
+    "title": "Hur det kändes",
+    "rpe": "Upplevd ansträngning (RPE)",
+    "feeling": "Känsla",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Inte angivet",
+    "rpeLevels": {
+      "veryEasy": "Mycket lätt",
+      "easy": "Lätt",
+      "moderate": "Måttlig",
+      "somewhatHard": "Ganska tungt",
+      "hard": "Tungt",
+      "veryHard": "Mycket tungt",
+      "maximal": "Maximalt"
+    },
+    "feelingLevels": {
+      "veryWeak": "Mycket svag",
+      "weak": "Svag",
+      "normal": "Normal",
+      "strong": "Stark",
+      "veryStrong": "Mycket stark"
+    }
   },
   "measured": {
     "start": "Start",

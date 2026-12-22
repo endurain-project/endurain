@@ -1,6 +1,6 @@
 """Audit actions written by the Strava package.
 
-They cover the client, the account link, revoked-access deletion and the gear import.
+They cover the client, the account link, revoked-access deletion and the gear and component imports.
 
 Ids are stable forever: rows outlive the code. ``details`` carry enumerated values and counts only, never the
 client id or secret, a code, a token, a provider message or a file's content.
@@ -70,15 +70,33 @@ class GearImportDetails(VersionedPayload):
 
     Attributes:
         gear_type: Which export file was imported.
-        count: How many gear entries were handed to the gear module.
+        count: How many gear entries were created.
+        skipped: How many rows of the file created nothing; None on rows from before it was recorded.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 2
+
+    gear_type: GearImportType
+    count: int
+    skipped: int | None = None
+
+
+class ComponentsImportDetails(VersionedPayload):
+    """Details of ``strava.components.import``.
+
+    Attributes:
+        count: How many components were created.
+        skipped: How many rows of the file created nothing.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     SCHEMA_VERSION: ClassVar[int] = 1
 
-    gear_type: GearImportType
     count: int
+    skipped: int
 
 
 CLIENT_UPDATE = jasil_audit.AuditAction(
@@ -132,6 +150,15 @@ GEAR_IMPORT = jasil_audit.AuditAction(
     details_model=GearImportDetails,
 )
 
+COMPONENTS_IMPORT = jasil_audit.AuditAction(
+    id="strava.components.import",
+    category=jasil_audit.Category.DATA_TRANSFER,
+    severity=jasil_audit.Severity.LOW,
+    description_key="audit.strava.components.import",
+    description_default="Gear components were imported from a Strava export",
+    details_model=ComponentsImportDetails,
+)
+
 #: Every action this package writes, registered by the composition root.
 ACTIONS: tuple[jasil_audit.AuditAction, ...] = (
     CLIENT_UPDATE,
@@ -140,4 +167,5 @@ ACTIONS: tuple[jasil_audit.AuditAction, ...] = (
     ACCOUNT_REVOKE,
     DATA_DELETE,
     GEAR_IMPORT,
+    COMPONENTS_IMPORT,
 )

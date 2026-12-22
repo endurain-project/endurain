@@ -149,9 +149,13 @@ class TestActivityEditLongText:
     """A client-sent description or note fits its column once sanitized, so storing it never cuts it."""
 
     @pytest.mark.parametrize("field", ["description", "private_notes"])
-    def test_text_that_escaping_lengthens_past_the_limit_is_refused(self, field):
+    def test_text_that_sanitizing_lengthens_past_the_limit_is_refused(self, field):
         with pytest.raises(ValidationError):
-            activity_schema.ActivityEdit(**{field: "&" * 2500})
+            activity_schema.ActivityEdit(**{field: '<a href="/x">a</a>' * 130})
+
+    @pytest.mark.parametrize("field", ["description", "private_notes"])
+    def test_special_characters_do_not_lengthen_the_text(self, field):
+        assert getattr(activity_schema.ActivityEdit(**{field: "&" * 2500}), field) == "&" * 2500
 
     @pytest.mark.parametrize("field", ["description", "private_notes"])
     def test_text_that_fits_once_sanitized_is_kept(self, field):

@@ -198,13 +198,12 @@ def _stage_activity(
         )
         raise core_exceptions.ProcessingError("Error creating activity")
 
-    if source is not None:
-        channel = source.channel
-    else:
-        channel = identity.channel if identity is not None and identity.channel is not None else "unknown"
+    channel = source.channel if source is not None else (identity.channel if identity is not None else None)
     logger.debug(
         "Created activity from parsed file",
-        extra=core_logger.context(activity_id=created_activity.id, user_id=created_activity.user_id, channel=channel),
+        extra=core_logger.context(
+            activity_id=created_activity.id, user_id=created_activity.user_id, channel=channel or "unknown"
+        ),
     )
 
     # Contributors only stage, so the parent and children land in one
@@ -231,8 +230,9 @@ def _stage_activity(
         created_activity.id,
         created_activity.user_id,
         db=db,
-        source=f"ingest:{channel}",
+        source=f"ingest:{channel or 'unknown'}",
         parent_activity_id=created_activity.parent_activity_id,
+        channel=channel,
     )
     return created_activity
 
@@ -526,14 +526,16 @@ def _settle_effort(
     return activity_contracts.IngestResult([attached], activity_contracts.IngestOutcome.ATTACHED, source=identity)
 
 
-def _stage_linked_sources(
+def stage_linked_sources(
     parsed: activity_contracts.ParsedActivity, result: activity_contracts.IngestResult, db: Session
 ) -> None:
     """Stage the identities the importer knows the recording also has, on the activity it ended in.
 
     Whatever the outcome, the sources go on the top-level activity: the stored one, the one matched or the group's
     parent. A recording that ended in several stored activities (the legs of a group stored before groups existed) has
-    no one activity to name, so nothing is staged. An identity the user holds already is left where it is.
+    no one activity to name, so nothing is staged. An identity the user holds already is left where it is. The core
+    stages them itself for every outcome but ``BETTER_SOURCE``; the caller that recomputes the activity from the better
+    source stages them with this once the recompute is done, so they cannot change what the recompute reads.
 
     Args:
         parsed: The recording; for a group, its parent.
@@ -548,7 +550,8 @@ def _stage_linked_sources(
         return
     staged = False
     for source in linked:
-        staged |= activity_source_crud.add_source_if_absent(activity.id, activity.user_id, source, db)
+        if activity_source_crud.add_source_if_absent(activity.id, activity.user_id, source, db):
+            staged = True
     if staged:
         activity_crud.touch_activity(activity.id, db)
 
@@ -566,7 +569,8 @@ def ingest(
     1. The owner already holds the recording's source (the same file or provider activity): ``EXISTING``.
     2. The recording is of the same effort as an activity the owner has: its source is attached to it (``ATTACHED``),
        or, when it is a better record than any the activity holds and ``allow_recompute`` is set, nothing is
-       staged and ``BETTER_SOURCE`` asks the caller to recompute.
+       staged, not even the linked sources, and ``BETTER_SOURCE`` asks the caller to recompute and then to stage them
+       (:func:`stage_linked_sources`).
     3. Otherwise the activity, its components and ``activity.created`` are staged: ``CREATED``.
 
     Args:
@@ -581,7 +585,8 @@ def ingest(
         ProcessingError: When the activity could not be created.
     """
     result = _ingest(parsed, db, allow_recompute=allow_recompute)
-    _stage_linked_sources(parsed, result, db)
+    if result.outcome is not activity_contracts.IngestOutcome.BETTER_SOURCE:
+        stage_linked_sources(parsed, result, db)
     return result
 
 
@@ -664,6 +669,76 @@ def ingest_manual(parsed: activity_contracts.ParsedActivity, db: Session) -> act
     return _stage_activity(parsed, _component_work(parsed), activity_contracts.MANUAL_SOURCE, db)
 
 
+def ingest_unrecorded(parsed: activity_contracts.ParsedActivity, db: Session) -> activity_contracts.IngestResult:
+    """Stage an activity an import lists without a recording, or find the activity of the owner's it already is.
+
+    Nothing is committed: the caller commits, and the event follows that commit. The owner's matching lock is taken
+    first and held to the end of the transaction, so this and any other import of one user take turns. The activity is
+    stored with the manual source, which any later recording of the effort outranks, and with the channel the import
+    arrived by.
+
+    In this order:
+
+    1. The owner already holds one of the identities the import knows the activity has (``parsed.source``'s linked
+       sources, such as the Strava activity of a Strava export's row): ``EXISTING``.
+    2. The owner has an activity of the same effort: ``ATTACHED``, that activity is left as it is.
+    3. Otherwise the activity and ``activity.created`` are staged: ``CREATED``.
+
+    The linked sources the owner does not hold are staged on the activity the result names, as they are for a
+    recording, so a repeat of the import finds the activity by them. An activity that is live Strava data (only a
+    Strava sync's sources) gets none: an entry has no data of its own to give it, so the activity stays the sync's,
+    owner only and deleted when Strava is unlinked.
+
+    Args:
+        parsed: The canonical parsed activity, with no recording and no components.
+        db: Database session.
+
+    Returns:
+        The outcome and the activity it concerns.
+
+    Raises:
+        ProcessingError: When the activity could not be created.
+    """
+    activity = parsed.activity
+    activity_source_crud.lock_user_matching(activity.user_id, db)
+    outcome = activity_contracts.IngestOutcome.EXISTING
+    found = _activity_id_of_linked_source(parsed, db)
+    if found is None:
+        outcome = activity_contracts.IngestOutcome.ATTACHED
+        candidate = _effort_of(parsed, db)
+        found = candidate.id if candidate is not None else None
+    if found is None:
+        created = _stage_activity(parsed, _component_work(parsed), activity_contracts.MANUAL_SOURCE, db)
+        result = activity_contracts.IngestResult([created], activity_contracts.IngestOutcome.CREATED)
+    else:
+        stored = activity_crud.get_activity_by_id(found, db)
+        if stored is None:
+            raise core_exceptions.ProcessingError("Error finding the activity of an entry")
+        result = activity_contracts.IngestResult([stored], outcome)
+        if activity_crud.is_live_strava_activity(stored.id, db):
+            return result
+    stage_linked_sources(parsed, result, db)
+    return result
+
+
+def _activity_id_of_linked_source(parsed: activity_contracts.ParsedActivity, db: Session) -> uuid.UUID | None:
+    """Find the activity of the owner's that holds one of the identities the import knows the activity has.
+
+    Args:
+        parsed: The parsed activity; its source's linked sources are the identities.
+        db: Database session.
+
+    Returns:
+        The activity's id, or ``None`` when the owner holds none of the identities.
+    """
+    linked = parsed.source.linked_sources if parsed.source is not None else ()
+    for identity in linked:
+        held = activity_source_crud.get_activity_id_by_source(parsed.activity.user_id, identity, db)
+        if held is not None:
+            return held
+    return None
+
+
 def store_parsed_activity(
     parsed: activity_contracts.ParsedActivity,
     db: Session,
@@ -706,6 +781,10 @@ def ingest_group(
     leg it records (``REGROUPED``, see :func:`_regroup_in_place`). A stored activity of the group's time that no leg
     records is not the same effort and stays as it is.
 
+    The parent's linked sources go on the top-level activity the group ends in (see :func:`stage_linked_sources`). For
+    legs stored on their own, each takes the linked sources of the leg that found it instead, and none take the
+    parent's.
+
     Args:
         parent: The multisport activity.
         legs: Its legs, in time order.
@@ -719,8 +798,43 @@ def ingest_group(
         ProcessingError: When an activity could not be created.
     """
     result = _ingest_group(parent, legs, db, allow_recompute=allow_recompute)
-    _stage_linked_sources(parent, result, db)
+    if result.outcome is activity_contracts.IngestOutcome.BETTER_SOURCE:
+        return result
+    if not _stage_stored_legs_sources(legs, result, db):
+        stage_linked_sources(parent, result, db)
     return result
+
+
+def _stage_stored_legs_sources(
+    legs: list[activity_contracts.ParsedActivity], result: activity_contracts.IngestResult, db: Session
+) -> bool:
+    """Stage each leg's own linked sources on the stand-alone activity stored for it, when a group's result is those.
+
+    A file whose legs were stored on their own before groups existed ends in those activities, one per leg found. Each
+    takes the identities of the leg that found it, never the other legs' or the group's.
+
+    Args:
+        legs: The group's parsed legs.
+        result: What storing the group did.
+        db: Database session; the caller commits.
+
+    Returns:
+        ``True`` when the result is such stored legs, whether or not they gained a source; ``False`` otherwise, and
+        nothing is staged.
+    """
+    if result.outcome is not activity_contracts.IngestOutcome.EXISTING:
+        return False
+    stored = {activity.id: activity for activity in result.activities}
+    own: list[tuple[activity_contracts.ParsedActivity, activity_schema.ActivityRead]] = []
+    for leg in legs:
+        found = _existing_activity(_identity(leg), leg.activity.user_id, db)
+        if found is not None and found.parent_activity_id is None and found.id in stored:
+            own.append((leg, stored[found.id]))
+    if not own:
+        return False
+    for leg, activity in own:
+        stage_linked_sources(leg, activity_contracts.IngestResult([activity], result.outcome), db)
+    return True
 
 
 def _ingest_group(

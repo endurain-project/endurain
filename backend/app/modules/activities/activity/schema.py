@@ -54,8 +54,8 @@ StoredHeartRateSource = Annotated[
 def _fits_once_sanitized(text: str) -> str:
     """Refuse text whose sanitized form is longer than storage keeps.
 
-    Sanitizing escapes text (``&`` becomes ``&amp;``), so text within the length limit can outgrow it; storing it
-    would cut the end off without telling the client.
+    Sanitizing can lengthen text (each link gains a ``rel``), so text within the length limit can outgrow it; storing
+    it would cut the end off without telling the client.
 
     Args:
         text: The client-sent text.
@@ -68,8 +68,7 @@ def _fits_once_sanitized(text: str) -> str:
     """
     if len(core_sanitization.clean_markdown(text)) > core_sanitization.MAX_MARKDOWN_LENGTH:
         raise ValueError(
-            f"Text must be at most {core_sanitization.MAX_MARKDOWN_LENGTH} characters once HTML special characters "
-            "are escaped"
+            f"Text must be at most {core_sanitization.MAX_MARKDOWN_LENGTH} characters once its HTML is sanitized"
         )
     return text
 
@@ -604,6 +603,8 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         elevation_gain: Total elevation gain in meters. Only an activity entered by hand takes it.
         calories: Energy burned in kilocalories; the activity then keeps them instead of an estimate. Only an
             activity entered by hand takes it.
+        workout_rpe: The athlete's perceived exertion, from 10 to 100; ``null`` clears it. Any activity takes it.
+        workout_feeling: The athlete's feeling, from 0 to 100; ``null`` clears it. Any activity takes it.
     """
 
     not_clearable = (
@@ -677,6 +678,15 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     )
     calories: int | None = Field(
         default=None, ge=0, le=activity_constants.MAX_WHOLE, description="Energy burned in kilocalories"
+    )
+    workout_rpe: int | None = Field(
+        default=None,
+        ge=10,
+        le=100,
+        description="Rate of perceived exertion score from 10 to 100; null clears it",
+    )
+    workout_feeling: int | None = Field(
+        default=None, ge=0, le=100, description="Subjective feeling score from 0 to 100; null clears it"
     )
 
     @field_validator("activity_type")

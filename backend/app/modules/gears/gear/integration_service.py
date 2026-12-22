@@ -111,7 +111,7 @@ def restore_profile_gears(
     return gears_service.restore_profile_gears(records, user_id, ids, db)
 
 
-def create_multiple_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session) -> None:
+def create_multiple_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session) -> int:
     """Stage the gears a user does not have yet; the caller commits.
 
     Entries without a nickname and nicknames the user already has are skipped.
@@ -121,10 +121,13 @@ def create_multiple_gears(gears: Iterable[gears_schema.GearCreate | None], user_
         user_id: Owner user ID.
         db: Database session.
 
+    Returns:
+        How many gears were staged.
+
     Raises:
         ConflictError: If a provider gear ID is already taken.
     """
-    gears_service.stage_gears(gears, user_id, db)
+    return gears_service.stage_gears(gears, user_id, db)
 
 
 def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:

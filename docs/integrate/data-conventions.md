@@ -34,7 +34,7 @@ A collection that is not a child of another resource (`/gears`, `/gear-component
 
 `GET /activities` also takes `gear_id` to keep only the activities recorded with that gear, whatever other gear they carry, on top of the other filters; the page and its `total` both follow it. Another user's list (`GET /users/{user_id}/activities`) has no gear filter, so a gear its owner hides cannot be probed.
 
-The activity lists (`GET /activities`, `GET /users/{user_id}/activities` and `GET /activities/feed`) return a summary of each activity: every field of the activity except `private_notes` and `sources`, which only `GET /activities/{activity_id}` and the detail read carry. Read the activity before editing `private_notes`.
+The activity lists (`GET /activities`, `GET /users/{user_id}/activities` and `GET /activities/feed`) return a summary of each activity: every field of the activity except `private_notes` and `sources`, which only `GET /activities/{activity_id}` and the detail read carry. Read the activity before editing `private_notes`. `workout_rpe` and `workout_feeling` are the owner's: every read gives them as `null` to anyone else.
 
 `GET /activities/{activity_id}` and the detail read also carry `sources`: where the activity's data came from, oldest first (`received_at`, then arrival). Each entry has `kind` (`file`, `garmin`, `strava`, `unknown` or `manual`), `external_id` (the provider's activity id, for a `garmin` or `strava` source, otherwise `null`), `channel` (`upload`, `bulk_import`, `strava_sync`, `garmin_sync` or `manual`; a `garmin` or `strava` source whose arrival was not recorded reads its provider's sync, and any other is `null` when it is not known) and `received_at`. Every activity has at least one. Only the owner reads them: for anyone else, on the activity or its public read, `sources` is `[]`. A request never sets them. A source added to an activity moves its `updated_at` and not its `version`, so an `ETag` you hold stays valid.
 
@@ -63,7 +63,7 @@ So `run`, `bike`, `swim` and `walk` mean a group of types in the stats and in th
 
 ## Activity text
 
-An activity's `description` and `private_notes` are stored sanitized: HTML outside a small set of formatting tags is removed and text is escaped, so `&` is stored as `&amp;`. Each holds at most 2500 characters after sanitizing. A `PATCH /activities/{activity_id}` whose `description` or `private_notes` is longer than that once sanitized is refused with `422`, even when the text sent is within 2500 characters.
+An activity's `description` and `private_notes` are stored sanitized: HTML outside a small set of formatting tags is removed and the rest is kept as written, so `->`, `&` and a Markdown quote's `>` come back as they were sent. A `<` or `&` that an HTML parser would read as markup stays escaped (`&lt;`, `&amp;`). The text is Markdown that can hold HTML, so a client that turns it into HTML must sanitize the result. Each holds at most 2500 characters after sanitizing. A `PATCH /activities/{activity_id}` whose `description` or `private_notes` is longer than that once sanitized is refused with `422`, even when the text sent is within 2500 characters.
 
 ## Multisport activities
 

@@ -333,7 +333,8 @@ class ImportSource:
             on the activity it creates and on no leg; ``None`` when the source retains no file.
         linked_sources: Identities the importer knows the recording also has, which do not identify it, such as the
             Strava activity id of a file from a Strava export. The core stores each on the top-level activity the
-            recording ends in, whatever the outcome; one the user already holds is left as it is.
+            recording ends in; one the user already holds is left as it is. For a ``BETTER_SOURCE`` outcome the core
+            stores none: the caller stages them after it recomputes the activity.
     """
 
     channel: str

@@ -51,22 +51,24 @@ class TestMetadataFor:
     def test_a_plain_folder_import_has_no_metadata(self):
         activity = make_parsed_activity(MOCK_USER_ID).activity
 
-        assert sources.BulkImportSource().metadata_for("f.gpx", activity) == {}
+        assert sources.BulkImportSource().metadata_for("f.gpx", activity) == sources.BulkImportMetadata()
 
 
 class TestShouldImport:
     def test_a_plain_folder_import_never_skips(self):
         # Nothing lists the same file once per activity, so nothing is a duplicate.
-        assert sources.BulkImportSource().should_import("activity", {}, activities_in_file=5) is True
+        assert (
+            sources.BulkImportSource().should_import("activity", sources.BulkImportMetadata(), activities_in_file=5)
+            is True
+        )
 
 
 class TestBulkImportGearIds:
     def test_is_the_gear_the_manifest_names(self):
-        assert sources.bulk_import_gear_ids({"gear_id": _GEAR_ID}) == (_GEAR_ID,)
+        assert sources.bulk_import_gear_ids(sources.BulkImportMetadata(gear_ids=(_GEAR_ID,))) == (_GEAR_ID,)
 
     def test_is_empty_when_the_manifest_names_none(self):
-        assert sources.bulk_import_gear_ids({"gear_id": None}) == ()
-        assert sources.bulk_import_gear_ids({}) == ()
+        assert sources.bulk_import_gear_ids(sources.BulkImportMetadata()) == ()
 
 
 class TestApplyBulkImportMetadata:
@@ -75,21 +77,20 @@ class TestApplyBulkImportMetadata:
 
         sources.apply_bulk_import_metadata(
             activity,
-            {
-                "name": "Morning Ride",
-                "description": "Felt good",
-                "gear_id": _GEAR_ID,
-            },
+            sources.BulkImportMetadata(
+                name="Morning Ride", description="Felt good", private_notes="Sore knee", gear_ids=(_GEAR_ID,)
+            ),
         )
 
         assert activity.name == "Morning Ride"
         assert activity.description == "Felt good"
+        assert activity.private_notes == "Sore knee"
         assert activity.gear_ids == []
 
     def test_absent_metadata_leaves_the_parsed_values_alone(self):
         activity = _activity()
 
-        sources.apply_bulk_import_metadata(activity, {})
+        sources.apply_bulk_import_metadata(activity, sources.BulkImportMetadata())
 
         assert activity.name == "Workout"
         assert activity.gear_ids == []
@@ -97,7 +98,7 @@ class TestApplyBulkImportMetadata:
     def test_the_source_applies_through_the_shared_helper(self):
         activity = _activity()
 
-        sources.BulkImportSource().apply_metadata(activity, {"name": "Morning Ride"})
+        sources.BulkImportSource().apply_metadata(activity, sources.BulkImportMetadata(name="Morning Ride"))
 
         assert activity.name == "Morning Ride"
 

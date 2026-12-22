@@ -4180,6 +4180,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/strava/import/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Components From Strava Export
+         * @description Create the bike components listed in an uploaded Strava ``components.csv``; report the created and skipped.
+         *
+         *     A row names a bike by its nickname and a Strava component type. It is skipped when the bike is not one of
+         *     yours (or two bikes have that name), when Endurain has no equivalent of the type, or when the bike already has
+         *     a component of that type, brand and model. A component is dated the day it is imported.
+         */
+        post: operations["import_components_from_strava_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/strava/import/gear": {
         parameters: {
             query?: never;
@@ -4191,7 +4215,7 @@ export interface paths {
         put?: never;
         /**
          * Import Gear From Strava Export
-         * @description Create the gear listed in an uploaded Strava ``bikes.csv`` or ``shoes.csv`` and report how many.
+         * @description Create the gear listed in an uploaded Strava ``bikes.csv`` or ``shoes.csv``; report the created and skipped.
          */
         post: operations["import_gear_from_strava_export"];
         delete?: never;
@@ -5533,6 +5557,8 @@ export interface components {
          *         elevation_gain: Total elevation gain in meters. Only an activity entered by hand takes it.
          *         calories: Energy burned in kilocalories; the activity then keeps them instead of an estimate. Only an
          *             activity entered by hand takes it.
+         *         workout_rpe: The athlete's perceived exertion, from 10 to 100; ``null`` clears it. Any activity takes it.
+         *         workout_feeling: The athlete's feeling, from 0 to 100; ``null`` clears it. Any activity takes it.
          */
         ActivityEdit: {
             activity_type?: components["schemas"]["ActivityType"] | null;
@@ -5598,6 +5624,16 @@ export interface components {
             /** Start Time */
             start_time?: string | null;
             visibility?: components["schemas"]["ActivityVisibility"] | null;
+            /**
+             * Workout Feeling
+             * @description Subjective feeling score from 0 to 100; null clears it
+             */
+            workout_feeling?: number | null;
+            /**
+             * Workout Rpe
+             * @description Rate of perceived exertion score from 10 to 100; null clears it
+             */
+            workout_rpe?: number | null;
         };
         /**
          * ActivityFeedPage
@@ -5654,9 +5690,21 @@ export interface components {
          *             bulk-import files.
          *         import_source: For a bulk import, the archive format it reads.
          *         files_total: For a bulk import, importable files in its archive.
-         *         files_done: For a bulk import, files imported so far.
+         *         files_done: For a bulk import, files handled without error so far, those that added nothing included.
          *         files_failed: For a bulk import, files that could not be imported. A
          *             finished import with failures still ends ``succeeded``.
+         *         files_skipped: For a bulk import, of ``files_done`` the files that added nothing because everything they
+         *             hold was already stored.
+         *         rows_unmatched: For a bulk import, the manifest rows of multisport groups that could not be placed on a leg,
+         *             so that leg took nothing from the manifest.
+         *         gear_created: For a bulk import of an export that holds gear, the gear imported before the activities;
+         *             ``None`` until that step has run, and for any other job. The three counts below are ``None`` under the
+         *             same conditions.
+         *         gear_skipped: The rows of the export's gear files that created no gear.
+         *         components_created: The gear components imported.
+         *         components_skipped: The rows of the export's components file that created no component.
+         *         failed_files: For a bulk import, base names of the files that failed, in the order they failed; only the
+         *             first 100 are named, so ``files_failed`` can be larger.
          *         provider: The one provider a refresh syncs; ``None`` when it syncs every
          *             linked provider.
          *         window_start: Start of the range a date-range refresh syncs; ``None`` for a refresh of the last day and
@@ -5679,17 +5727,34 @@ export interface components {
              */
             activity_ids: string[];
             /**
+             * Components Created
+             * @description Count of gear components created from the export's components file; null like gear_created
+             */
+            components_created?: number | null;
+            /**
+             * Components Skipped
+             * @description Count of rows of the export's components file that created no component; null like gear_created
+             */
+            components_skipped?: number | null;
+            /**
              * Created At
              * Format: date-time
              */
             readonly created_at: string;
             error_code?: components["schemas"]["IngestionJobErrorCode"] | null;
+            /** Failed Files */
+            failed_files?: string[] | null;
             /** Filename */
             filename?: string | null;
             /** Files Done */
             files_done?: number | null;
             /** Files Failed */
             files_failed?: number | null;
+            /**
+             * Files Skipped
+             * @description Count of files, of files_done, that added nothing because it was already stored
+             */
+            files_skipped?: number | null;
             /** Files Total */
             files_total?: number | null;
             /**
@@ -5697,6 +5762,16 @@ export interface components {
              * @description When the job succeeded or failed
              */
             finished_at?: string | null;
+            /**
+             * Gear Created
+             * @description Count of gear created from the export's gear files; null until imported and for other jobs
+             */
+            gear_created?: number | null;
+            /**
+             * Gear Skipped
+             * @description Count of rows of the export's gear files that created no gear; null like gear_created
+             */
+            gear_skipped?: number | null;
             /**
              * Id
              * Format: uuid
@@ -5713,6 +5788,11 @@ export interface components {
             provider?: string | null;
             /** Retry After */
             retry_after?: string | null;
+            /**
+             * Rows Unmatched
+             * @description Count of manifest rows of multisport groups that could not be placed on a leg of the group
+             */
+            rows_unmatched?: number | null;
             /** @description Where the job is */
             status: components["schemas"]["JobState"];
             /**
@@ -7038,6 +7118,14 @@ export interface components {
         };
         /** Body_create_bulk_import_from_archive */
         Body_create_bulk_import_from_archive: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** Body_import_components_from_strava_export */
+        Body_import_components_from_strava_export: {
             /**
              * File
              * Format: binary
@@ -11293,7 +11381,7 @@ export interface components {
          *     produce.
          * @enum {string}
          */
-        IngestionJobErrorCode: "unsupported_format" | "invalid_file" | "no_activities_found" | "processing_failed" | "provider_unavailable" | "too_many_requests";
+        IngestionJobErrorCode: "unsupported_format" | "invalid_file" | "missing_manifest" | "unknown_export_layout" | "invalid_gear_file" | "no_activities_found" | "processing_failed" | "provider_unavailable" | "too_many_requests";
         /**
          * Interval
          * @description Recurrence intervals for user goals.
@@ -13974,15 +14062,35 @@ export interface components {
             step_up: components["schemas"]["StepUpVerification"];
         };
         /**
+         * StravaComponentImportResult
+         * @description What a Strava components CSV import created.
+         *
+         *     Attributes:
+         *         imported: How many components were created.
+         *         skipped: How many rows of the file created nothing: a bike the user does not have or has twice under that
+         *             name, a component type Endurain has no equivalent of, a value too long to store, or a component the bike
+         *             already has (same type, brand and model).
+         */
+        StravaComponentImportResult: {
+            /** Imported */
+            imported: number;
+            /** Skipped */
+            skipped: number;
+        };
+        /**
          * StravaGearImportResult
          * @description What a Strava gear CSV import created.
          *
          *     Attributes:
-         *         imported: How many gear entries the upload produced.
+         *         imported: How many gear entries were created.
+         *         skipped: How many rows of the file created nothing: no name, a name repeated in the file, or a nickname the
+         *             user already has.
          */
         StravaGearImportResult: {
             /** Imported */
             imported: number;
+            /** Skipped */
+            skipped: number;
         };
         /**
          * StravaGearImportType
@@ -38738,6 +38846,121 @@ export interface operations {
             };
             /** @description The request conflicts with the current state. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    import_components_from_strava_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_components_from_strava_export"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StravaComponentImportResult"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The uploaded file is a type the route does not accept. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

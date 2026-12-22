@@ -1473,6 +1473,9 @@ def update_derived_values(
 ) -> bool:
     """Stage the columns a reprocess of the activity's file computed and the version of that analysis.
 
+    The athlete's perceived exertion and feeling are not written: the stored value is already the file's or the
+    owner's, and a rating the owner cleared stays cleared.
+
     Derived values, so they are written with a Core ``UPDATE`` that leaves ``version`` alone: a client mid-edit
     keeps a valid ``ETag``. ``updated_at`` is stamped, so a syncing client refetches.
 
@@ -1520,7 +1523,9 @@ def update_recomputed_values(
     """Stage what a better source of an activity computed: its derived columns and its start.
 
     Every derived column is written, a value the source lacks included, and so is ``start_time``, which the next
-    reprocess of the new file matches. ``version`` stays unless ``take_text``: the name and the description are
+    reprocess of the new file matches. The exceptions are the athlete's perceived exertion and feeling: the source
+    only fills one the activity has none of, and the stored one stays otherwise; a rating the source does not record
+    leaves its column alone. ``version`` stays unless ``take_text``: the name and the description are
     client-editable, so taking the source's bumps it and a stale client write is refused.
 
     Args:
@@ -1535,6 +1540,7 @@ def update_recomputed_values(
     """
     values: dict[str, object] = {
         **activity_serializers.to_derived_values(parsed),
+        **activity_serializers.to_athlete_rating_fills(parsed),
         "start_time": core_timezone.to_utc_aware(parsed.start_time),
         "analysis_version": analysis_version,
     }
@@ -2788,6 +2794,65 @@ def touch_activity(activity_id: uuid.UUID, db: Session) -> None:
         .values(updated_at=func.now())
     )
     db.flush()
+
+
+def list_escaped_texts(
+    db: Session, *, after_id: uuid.UUID | None, limit: int
+) -> list[tuple[uuid.UUID, str | None, str | None]]:
+    """List the activities whose description or private notes hold an escaped character, in id order.
+
+    Args:
+        db: Database session.
+        after_id: Return only the activities after this id; None from the first.
+        limit: The most activities to return.
+
+    Returns:
+        The id, description and private notes of each.
+    """
+    escaped = "&(amp|gt|lt|nbsp);"
+    stmt = (
+        select(
+            activity_models.Activity.id, activity_models.Activity.description, activity_models.Activity.private_notes
+        )
+        .where(
+            or_(
+                activity_models.Activity.description.regexp_match(escaped),
+                activity_models.Activity.private_notes.regexp_match(escaped),
+            )
+        )
+        .order_by(activity_models.Activity.id)
+        .limit(limit)
+    )
+    if after_id is not None:
+        stmt = stmt.where(activity_models.Activity.id > after_id)
+    return [(activity_id, description, notes) for activity_id, description, notes in db.execute(stmt)]
+
+
+def rewrite_text(activity_id: uuid.UUID, texts: Mapping[str, tuple[str, str]], db: Session) -> bool:
+    """Replace texts of an activity, each one only if it is still as it was read.
+
+    Args:
+        activity_id: The activity.
+        texts: The text as it was read and the text to store, by column name.
+        db: Database session; the caller commits.
+
+    Returns:
+        Whether a text was replaced.
+    """
+    columns = {name: getattr(activity_models.Activity, name) for name in texts}
+    replaced = db.scalar(
+        sa_update(activity_models.Activity)
+        .where(
+            activity_models.Activity.id == activity_id,
+            or_(*(columns[name] == stored for name, (stored, _) in texts.items())),
+        )
+        .values(
+            {name: case((columns[name] == stored, text), else_=columns[name]) for name, (stored, text) in texts.items()}
+            | {"version": activity_models.Activity.version + 1, "updated_at": func.now()}
+        )
+        .returning(activity_models.Activity.id)
+    )
+    return replaced is not None
 
 
 def get_changed_activities(

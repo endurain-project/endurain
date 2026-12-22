@@ -17,6 +17,7 @@ from typing import Any
 
 import core.config as core_config
 import core.exceptions as core_exceptions
+import core.file_uploads as core_file_uploads
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
 import modules.garmin.constants as garmin_constants
@@ -49,7 +50,9 @@ class GarminBulkImportSource(activity_ingestion_integration.BulkImportSource):
 
     entries_by_second: dict[int, GarminSummaryEntry | None] = field(default_factory=dict)
 
-    def metadata_for(self, file_base_name: str, activity: activity_contracts.ActivityCore) -> dict[str, Any]:
+    def metadata_for(
+        self, file_base_name: str, activity: activity_contracts.ActivityCore
+    ) -> activity_ingestion_integration.BulkImportMetadata:
         """Build the name and Garmin Connect id of the summary entry the activity's start matches.
 
         An entry starting in the same second matches; otherwise the only entry within the tolerance does. Two
@@ -60,17 +63,16 @@ class GarminBulkImportSource(activity_ingestion_integration.BulkImportSource):
             activity: The parsed activity, matched by its start.
 
         Returns:
-            The entry's ``name`` (when it has one) and ``garmin_activity_id``, or an empty dict when no single
-            entry matches.
+            The entry's name (when it has one) and Garmin Connect id, or the default (nothing known) when no
+            single entry matches.
         """
         second = math.floor(activity.start_time.timestamp())
         entry = self.entries_by_second[second] if second in self.entries_by_second else self._only_entry_near(second)
         if entry is None:
             return super().metadata_for(file_base_name, activity)
-        metadata: dict[str, Any] = {"garmin_activity_id": entry.activity_id}
-        if entry.name:
-            metadata["name"] = entry.name
-        return metadata
+        return activity_ingestion_integration.BulkImportMetadata(
+            listed=True, name=entry.name or None, garmin_activity_id=entry.activity_id
+        )
 
     def _only_entry_near(self, second: int) -> GarminSummaryEntry | None:
         """Return the one entry starting within the tolerance of a second, or ``None`` when there is not one.
@@ -240,7 +242,7 @@ def _build_source(
         raise core_exceptions.InvalidInputError("The export has no summarizedActivities.json")
     entries: list[Any] = []
     for name in summary_names:
-        content = read_member(name)
+        content = read_member(name, core_file_uploads.MAX_READ_MEMBER_BYTES)
         if content is None:
             raise core_exceptions.InvalidInputError("The export's activity summary is not readable")
         entries.extend(_summary_entries(content))

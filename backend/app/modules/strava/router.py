@@ -1,4 +1,4 @@
-"""Strava routes: account linking, activity and gear sync, and gear CSV import."""
+"""Strava routes: account linking, activity and gear sync, and gear and component CSV import."""
 
 from functools import partial
 from typing import Annotated
@@ -134,11 +134,32 @@ def import_gear_from_strava_export(
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
 ) -> strava_schema.StravaGearImportResult:
-    """Create the gear listed in an uploaded Strava ``bikes.csv`` or ``shoes.csv`` and report how many."""
+    """Create the gear listed in an uploaded Strava ``bikes.csv`` or ``shoes.csv``; report the created and skipped."""
     save_csv = partial(core_file_uploads.save_text_upload_sync, file, max_bytes=strava_constants.GEAR_CSV_MAX_BYTES)
-    return strava_schema.StravaGearImportResult(
-        imported=strava_gear_service.import_gear(save_csv, token_user_id, gears_schema.GearType[gear_type.name], db)
-    )
+    return strava_gear_service.import_gear(save_csv, token_user_id, gears_schema.GearType[gear_type.name], db)
+
+
+@router.post(
+    "/import/components",
+    response_model=strava_schema.StravaComponentImportResult,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["gears:write"])],
+    openapi_extra=core_middleware_body_limit.upload_limit(strava_constants.GEAR_CSV_MAX_BYTES),
+)
+@core_rate_limit.limiter.limit(core_rate_limit.UPLOAD)
+def import_components_from_strava_export(
+    request: Request,
+    file: UploadFile,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+) -> strava_schema.StravaComponentImportResult:
+    """Create the bike components listed in an uploaded Strava ``components.csv``; report the created and skipped.
+
+    A row names a bike by its nickname and a Strava component type. It is skipped when the bike is not one of
+    yours (or two bikes have that name), when Endurain has no equivalent of the type, or when the bike already has
+    a component of that type, brand and model. A component is dated the day it is imported.
+    """
+    save_csv = partial(core_file_uploads.save_text_upload_sync, file, max_bytes=strava_constants.GEAR_CSV_MAX_BYTES)
+    return strava_gear_service.import_components(save_csv, token_user_id, db)
 
 
 @router.post(

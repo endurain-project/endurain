@@ -20,6 +20,16 @@ def run_detection_sweep() -> None:
         detection_service.sweep(db)
 
 
+def schedule_detection_sweep() -> None:
+    """Queue one detection sweep, shared by the requests made before it starts."""
+    core_scheduler.run_once(
+        run_detection_sweep,
+        job_id="endurain_threshold_detection_oneshot",
+        description="threshold detection sweep",
+        lock_name=SWEEP_LOCK_NAME,
+    )
+
+
 def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
     """Return the threshold detection reconciliation jobs.
 

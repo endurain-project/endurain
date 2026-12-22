@@ -1,11 +1,12 @@
 """Publish the activity-ingestion domain events through the platform publish facade.
 
 Each function knows its channel and correlation metadata and delegates envelope
-assembly and the transactional outbox to :mod:`jasil.publisher`. Every channel
-but the last is durable-delivery only: the event **is** the work, so each is
+assembly and the transactional outbox to :mod:`jasil.publisher`. The work
+channels are durable-delivery only: the event **is** the work, so each is
 published with the caller's commit and a staging failure propagates rather than
-being swallowed. ``activity.range_refresh_finished`` reports a fact, so it also
-travels on the bus when durable jobs are off.
+being swallowed. ``activity.range_refresh_finished`` and
+``activity.bulk_import_finished`` report a fact, so they also travel on the bus
+when durable jobs are off.
 """
 
 import uuid
@@ -160,4 +161,23 @@ def publish_range_refresh_finished(
         db=db,
         commit=commit,
         schema_version=activity_ingestion_events.RangeRefreshFinishedPayload.SCHEMA_VERSION,
+    )
+
+
+def publish_bulk_import_finished(job_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> None:
+    """Stage ``activity.bulk_import_finished`` in the transaction that ends the import.
+
+    Args:
+        job_id: The ``activity_ingestion_jobs`` row that ended.
+        user_id: The user who imported.
+        db: The session holding the job's terminal write; the event is published when it commits.
+    """
+    payload = activity_ingestion_events.BulkImportFinishedPayload(user_id=user_id, job_id=job_id)
+    platform_publisher.publish_on_commit(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
+        payload.model_dump(mode="json"),
+        source="job:bulk_import",
+        metadata={core_event_metadata.META_USER_ID: str(user_id)},
+        db=db,
+        schema_version=payload.SCHEMA_VERSION,
     )

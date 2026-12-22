@@ -9,7 +9,10 @@ import {
   type BulkImportSource,
   bulkImportFromArchive,
   bulkImportFromFolder,
+  importStravaComponents,
   importStravaGear,
+  type StravaComponentImportResult,
+  type StravaImportResult,
 } from '@/features/import/services/import'
 import type { ActivityIngestionJob } from '@/features/upload/types'
 
@@ -101,7 +104,7 @@ export function useBulkImportJob(source: BulkImportSource) {
 /** Imports Strava bikes from an uploaded CSV; refreshes gear lists on success. */
 export function useImportStravaBikesMutation() {
   const client = useQueryClient()
-  return useMutation<void, Error, File>({
+  return useMutation<StravaImportResult, Error, File>({
     mutationFn: (file) => importStravaGear(file, 'bike'),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: queryKeys.gears.all() })
@@ -112,8 +115,19 @@ export function useImportStravaBikesMutation() {
 /** Imports Strava shoes from an uploaded CSV; refreshes gear lists on success. */
 export function useImportStravaShoesMutation() {
   const client = useQueryClient()
-  return useMutation<void, Error, File>({
+  return useMutation<StravaImportResult, Error, File>({
     mutationFn: (file) => importStravaGear(file, 'shoes'),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.gears.all() })
+    },
+  })
+}
+
+/** Imports Strava bike components from an uploaded CSV; refreshes gear lists on success. */
+export function useImportStravaComponentsMutation() {
+  const client = useQueryClient()
+  return useMutation<StravaComponentImportResult, Error, File>({
+    mutationFn: (file) => importStravaComponents(file),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: queryKeys.gears.all() })
     },

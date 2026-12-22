@@ -369,13 +369,31 @@
     "error": "Neizdevās pievienot aktivitāti",
     "invalid": "Serveris noraidīja vienu no vērtībām. Pārbaudiet tās un mēģiniet vēlreiz.",
     "visibilityDefault": "Mans privātuma noklusējums",
-    "rpe": "Uztvertā piepūle (RPE)",
-    "rpeHint": "No {min} (ļoti viegli) līdz {max} (maksimāla piepūle)",
-    "rpeInvalid": "Ievadiet veselu skaitli no {min} līdz {max}",
-    "feeling": "Pašsajūta",
-    "feelingHint": "No {min} (ļoti vāja) līdz {max} (ļoti spēcīga)",
-    "feelingInvalid": "Ievadiet veselu skaitli no {min} līdz {max}",
     "useDefaultGear": "Izmantot šī sporta veida noklusējuma inventāru"
+  },
+  "ratings": {
+    "title": "Kā justies",
+    "rpe": "Uztvertā piepūle (RPE)",
+    "feeling": "Pašsajūta",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nav iestatīts",
+    "rpeLevels": {
+      "veryEasy": "Ļoti viegli",
+      "easy": "Viegli",
+      "moderate": "Mērens",
+      "somewhatHard": "Diezgan grūti",
+      "hard": "Grūti",
+      "veryHard": "Ļoti grūti",
+      "maximal": "Maksimāls"
+    },
+    "feelingLevels": {
+      "veryWeak": "Ļoti vāji",
+      "weak": "Vāji",
+      "normal": "Normāli",
+      "strong": "Spēcīgi",
+      "veryStrong": "Ļoti spēcīgi"
+    }
   },
   "measured": {
     "start": "Sākums",

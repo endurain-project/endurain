@@ -5,7 +5,7 @@ its components cost. The write stages and the caller commits.
 """
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from typing import Any
 
@@ -47,6 +47,28 @@ def restore_profile_gear_components(
         How many components were staged.
     """
     return gear_components_service.restore_profile_gear_components(records, user_id, ids, db)
+
+
+def stage_imported_components(
+    components: Sequence[gear_components_schema.GearComponentCreate], user_id: uuid.UUID, db: Session
+) -> int:
+    """Stage components imported from a file, leaving out the ones a gear already has; the caller commits.
+
+    A component is the same as one the gear already has when its type, brand and model match, whatever the case.
+
+    Args:
+        components: The components to create, each on one of the user's gears.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        How many components were staged.
+
+    Raises:
+        NotFoundError: If a gear is not the user's.
+        InvalidInputError: If a component type does not fit its gear's type.
+    """
+    return gear_components_service.stage_imported_components(components, user_id, db)
 
 
 def get_gear_components_total_cost(

@@ -38,6 +38,11 @@ def events():
     return platform_runtime.get_active_platform().events
 
 
+def _subscribe(events) -> None:
+    thumbnail_subscribers.register_bus_subscribers(events)
+    thumbnail_subscribers.register_enrichment_bus_subscribers(events)
+
+
 def _created(activity_id: uuid.UUID, user_id: uuid.UUID):
     payload = activity_events.ActivityCreatedPayload(activity_id=activity_id, user_id=user_id)
     return new_event(activity_events.ACTIVITY_CREATED, payload.model_dump(mode="json"), source="test")
@@ -80,7 +85,7 @@ def _key_of(db, activity) -> str | None:
 class TestCreated:
     def test_a_created_activity_with_a_route_gets_its_thumbnail_through_the_bus(self, db, events, storage, routed):
         user, activity = routed
-        thumbnail_subscribers.register_bus_subscribers(events)
+        _subscribe(events)
 
         events.publish(_created(activity.id, user.id))
 
@@ -90,7 +95,7 @@ class TestCreated:
     def test_an_activity_without_a_route_gets_none(self, db, events, storage, tile_server):
         user = make_user(db)
         activity = make_activity(db, user.id)
-        thumbnail_subscribers.register_bus_subscribers(events)
+        _subscribe(events)
 
         events.publish(_created(activity.id, user.id))
 
@@ -121,7 +126,7 @@ class TestDeleted:
     ):
         activity = make_owned_activity()
         storage.save(_AREA, f"{activity.id}.webp", b"webp")
-        thumbnail_subscribers.register_bus_subscribers(events)
+        _subscribe(events)
 
         response = sign_in(people.owner).client.delete(
             f"{core_config.ROOT_PATH}/activities/{activity.id}", headers={"If-Match": '"1"'}
@@ -134,7 +139,7 @@ class TestDeleted:
         gone, kept = uuid.uuid4(), uuid.uuid4()
         for activity_id in (gone, kept):
             storage.save(_AREA, f"{activity_id}.webp", b"webp")
-        thumbnail_subscribers.register_bus_subscribers(events)
+        _subscribe(events)
 
         events.publish(_deleted(gone))
         events.publish(_deleted(gone))
@@ -149,7 +154,7 @@ class TestTileSettingsChanged:
         _, activity = routed
         storage.save(_AREA, f"{activity.id}.webp", b"stale")
         activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
-        thumbnail_subscribers.register_bus_subscribers(events)
+        _subscribe(events)
 
         events.publish(_tiles_changed(regenerate=True))
 
@@ -161,7 +166,7 @@ class TestTileSettingsChanged:
     ):
         _, activity = routed
         storage.save(_AREA, f"{activity.id}.webp", b"stale")
-        thumbnail_subscribers.register_bus_subscribers(events)
+        _subscribe(events)
         job_id = "endurain_regenerate_all_thumbnails"
         core_scheduler.scheduler.start(paused=True)
         try:
@@ -178,7 +183,7 @@ class TestTileSettingsChanged:
     ):
         _, activity = routed
         storage.save(_AREA, f"{activity.id}.webp", b"stale")
-        thumbnail_subscribers.register_bus_subscribers(events)
+        _subscribe(events)
 
         events.publish(_tiles_changed(regenerate=False))
 
@@ -195,7 +200,7 @@ class TestSportChanged:
         for activity in (parent, legs[2]):
             storage.save(_AREA, f"{activity.id}.webp", b"stale")
             activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
-        thumbnail_subscribers.register_bus_subscribers(events)
+        _subscribe(events)
 
         events.publish(_sport_changed(legs[2].id, parent.id))
 
@@ -229,7 +234,7 @@ class TestSportChanged:
 class TestBackfillRequested:
     def test_a_request_renders_the_missing_thumbnails_through_the_bus(self, db, events, storage, routed):
         _, activity = routed
-        thumbnail_subscribers.register_bus_subscribers(events)
+        _subscribe(events)
 
         events.publish(_backfill_requested())
 
@@ -241,7 +246,7 @@ class TestBackfillRequested:
     ):
         _, activity = routed
         tile_server.status = 500
-        thumbnail_subscribers.register_bus_subscribers(events)
+        _subscribe(events)
 
         events.publish(_backfill_requested())
 

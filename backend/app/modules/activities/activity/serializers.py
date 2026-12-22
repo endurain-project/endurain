@@ -75,6 +75,9 @@ def apply_visibility_mask(
         return schema
     if mask_private_notes:
         schema.private_notes = None
+    # The athlete's own ratings of the session are for the athlete alone.
+    schema.workout_rpe = None
+    schema.workout_feeling = None
     # Provider and import identifiers belong to the owner's accounts and files, never to a viewer.
     schema.garminconnect_activity_id = None
     schema.strava_activity_id = None
@@ -306,7 +309,9 @@ def to_orm(
 def to_derived_values(activity: activity_contracts.ActivityCore) -> dict[str, object]:
     """Pick the columns a file analysis computes from a freshly parsed activity.
 
-    The same conversions as :func:`to_orm`, for the columns a reprocess rewrites in place.
+    The same conversions as :func:`to_orm`, for the columns a reprocess rewrites in place. Perceived exertion and
+    feeling are the athlete's input and never computed from samples, so they are not among them; see
+    :func:`to_athlete_rating_fills`.
 
     Args:
         activity: The parsed activity.
@@ -323,3 +328,22 @@ def to_derived_values(activity: activity_contracts.ActivityCore) -> dict[str, ob
     if activity.total_timer_time is None:
         values["total_timer_time"] = activity.total_elapsed_time
     return values
+
+
+def to_athlete_rating_fills(activity: activity_contracts.ActivityCore) -> dict[str, object]:
+    """Pick the athlete's ratings a better source of an activity records, as values that only fill an empty column.
+
+    Each rating the source records is ``COALESCE(stored column, source value)``, so a stored one stays; a rating the
+    source does not record is left out and its column is not written.
+
+    Args:
+        activity: The activity as the better source parsed it.
+
+    Returns:
+        The fill of each of :data:`~modules.activities.activity.constants.ATHLETE_RATING_FIELDS` the source records.
+    """
+    return {
+        field: func.coalesce(getattr(activity_models.Activity, field), getattr(activity, field))
+        for field in activity_constants.ATHLETE_RATING_FIELDS
+        if getattr(activity, field) is not None
+    }

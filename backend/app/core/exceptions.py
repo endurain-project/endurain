@@ -234,6 +234,47 @@ class ProviderScopeInsufficientError(InvalidInputError):
     default_detail = "The provider authorization is missing a required permission"
 
 
+class NoImportableFilesError(InvalidInputError):
+    """A bulk-import archive or folder holds no file the import reads.
+
+    Clients branch on the ``no-importable-files`` problem type to tell the user to check what they sent.
+    """
+
+    code = "no-importable-files"
+    default_detail = "The archive contains no importable files"
+
+
+class MissingManifestError(InvalidInputError):
+    """A provider export lacks the file that lists its activities.
+
+    Clients branch on the ``missing-manifest`` problem type. A job that meets it fails with the
+    ``missing_manifest`` error code.
+    """
+
+    code = "missing-manifest"
+    default_detail = "The export has no manifest"
+
+
+class UnknownExportLayoutError(InvalidInputError):
+    """The file of a provider export that lists its activities does not have the columns the import knows.
+
+    A job that meets it fails with the ``unknown_export_layout`` error code.
+    """
+
+    code = "unknown-export-layout"
+    default_detail = "The layout of the export is not known"
+
+
+class ExportInFolderError(InvalidInputError):
+    """A provider export was zipped inside a folder, so its files are not at the archive's top level.
+
+    Clients branch on the ``export-in-folder`` problem type to tell the user to zip the export's contents.
+    """
+
+    code = "export-in-folder"
+    default_detail = "The export is inside a folder"
+
+
 class MfaEnrolmentRequiredError(PermissionDeniedError):
     """The server requires MFA of this account, which has not enrolled a second factor.
 

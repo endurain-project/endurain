@@ -369,13 +369,31 @@
     "error": "Nu s-a putut adăuga activitatea",
     "invalid": "Serverul a refuzat una dintre valori. Verifică-le și încearcă din nou.",
     "visibilityDefault": "Setarea mea implicită de confidențialitate",
-    "rpe": "Efort perceput (RPE)",
-    "rpeHint": "De la {min} (foarte ușor) până la {max} (efort maxim)",
-    "rpeInvalid": "Introdu un număr întreg de la {min} la {max}",
-    "feeling": "Starea de bine",
-    "feelingHint": "De la {min} (foarte slabă) până la {max} (foarte puternică)",
-    "feelingInvalid": "Introdu un număr întreg de la {min} la {max}",
     "useDefaultGear": "Folosește echipamentul implicit al acestui sport"
+  },
+  "ratings": {
+    "title": "Cum m-am simțit",
+    "rpe": "Efort perceput (RPE)",
+    "feeling": "Starea de bine",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nesetat",
+    "rpeLevels": {
+      "veryEasy": "Foarte ușor",
+      "easy": "Ușor",
+      "moderate": "Moderat",
+      "somewhatHard": "Oarecum greu",
+      "hard": "Greu",
+      "veryHard": "Foarte greu",
+      "maximal": "Maxim"
+    },
+    "feelingLevels": {
+      "veryWeak": "Foarte slab",
+      "weak": "Slab",
+      "normal": "Normal",
+      "strong": "Puternic",
+      "veryStrong": "Foarte puternic"
+    }
   },
   "measured": {
     "start": "Start",

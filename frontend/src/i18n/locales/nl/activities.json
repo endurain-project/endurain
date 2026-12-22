@@ -369,13 +369,31 @@
     "error": "De activiteit kon niet worden toegevoegd",
     "invalid": "De server heeft een van de waarden geweigerd. Controleer ze en probeer het opnieuw.",
     "visibilityDefault": "Mijn standaardprivacy",
-    "rpe": "Ervaren inspanning (RPE)",
-    "rpeHint": "Van {min} (heel makkelijk) tot {max} (maximale inspanning)",
-    "rpeInvalid": "Voer een geheel getal in van {min} tot {max}",
-    "feeling": "Gevoel",
-    "feelingHint": "Van {min} (heel zwak) tot {max} (heel sterk)",
-    "feelingInvalid": "Voer een geheel getal in van {min} tot {max}",
     "useDefaultGear": "De standaarduitrusting van deze sport gebruiken"
+  },
+  "ratings": {
+    "title": "Hoe het voelde",
+    "rpe": "Ervaren inspanning (RPE)",
+    "feeling": "Gevoel",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Niet ingesteld",
+    "rpeLevels": {
+      "veryEasy": "Zeer licht",
+      "easy": "Licht",
+      "moderate": "Matig",
+      "somewhatHard": "Redelijk zwaar",
+      "hard": "Zwaar",
+      "veryHard": "Zeer zwaar",
+      "maximal": "Maximaal"
+    },
+    "feelingLevels": {
+      "veryWeak": "Zeer zwak",
+      "weak": "Zwak",
+      "normal": "Normaal",
+      "strong": "Sterk",
+      "veryStrong": "Zeer sterk"
+    }
   },
   "measured": {
     "start": "Start",

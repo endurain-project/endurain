@@ -369,13 +369,31 @@
     "error": "Nie udało się dodać aktywności",
     "invalid": "Serwer odrzucił jedną z wartości. Sprawdź je i spróbuj ponownie.",
     "visibilityDefault": "Moje domyślne ustawienie prywatności",
-    "rpe": "Odczuwany wysiłek (RPE)",
-    "rpeHint": "Od {min} (bardzo lekko) do {max} (maksymalny wysiłek)",
-    "rpeInvalid": "Wpisz liczbę całkowitą od {min} do {max}",
-    "feeling": "Samopoczucie",
-    "feelingHint": "Od {min} (bardzo słabe) do {max} (bardzo mocne)",
-    "feelingInvalid": "Wpisz liczbę całkowitą od {min} do {max}",
     "useDefaultGear": "Użyj domyślnego sprzętu dla tej dyscypliny"
+  },
+  "ratings": {
+    "title": "Jak się czułem",
+    "rpe": "Odczuwany wysiłek (RPE)",
+    "feeling": "Samopoczucie",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nie ustawiono",
+    "rpeLevels": {
+      "veryEasy": "Bardzo lekko",
+      "easy": "Lekko",
+      "moderate": "Umiarkowanie",
+      "somewhatHard": "Dość ciężko",
+      "hard": "Ciężko",
+      "veryHard": "Bardzo ciężko",
+      "maximal": "Maksymalnie"
+    },
+    "feelingLevels": {
+      "veryWeak": "Bardzo słabo",
+      "weak": "Słabo",
+      "normal": "Normalnie",
+      "strong": "Mocno",
+      "veryStrong": "Bardzo mocno"
+    }
   },
   "measured": {
     "start": "Start",

@@ -44,6 +44,7 @@ import modules.activities.activity_geocoding.scheduled_jobs as activity_geocodin
 import modules.activities.activity_geocoding.subscriber_registry as activity_geocoding_subscriber_registry
 import modules.activities.activity_ingestion.audit_actions as activity_ingestion_audit_actions
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
+import modules.activities.activity_ingestion.events as activity_ingestion_events
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
 import modules.activities.activity_ingestion.scheduled_jobs as activity_ingestion_scheduled_jobs
 import modules.activities.activity_ingestion.subscriber_registry as activity_ingestion_subscriber_registry
@@ -128,6 +129,7 @@ import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.integration_service as strava_integration
 import modules.strava.scheduled_jobs as strava_scheduled_jobs
 import modules.strava.subscriber_registry as strava_subscriber_registry
+import modules.training.training_load.events as training_load_events
 import modules.training.training_load.integration_service as training_load_integration
 import modules.training.training_load.scheduled_jobs as training_load_scheduled_jobs
 import modules.training.training_load.subscriber_registry as training_load_subscriber_registry
@@ -156,19 +158,35 @@ logger = core_logger.get_logger(__name__)
 #: How long the mail and geocoding settings are reused before the database is read again.
 _SETTINGS_CACHE_SECONDS = 5.0
 
-# Small on purpose: derived work (thumbnails, cleanup, notifications) must not
+# Small on purpose: derived work (training data, cleanup, notifications) must not
 # compete with request threads for the process. A subscriber past the queue bound is
 # dropped and left to its reconciliation net, so a burst cannot grow the queue without limit.
 _deferred_pool = core_local_pool.BoundedPool("event-subscriber", workers=2, max_pending=500)
+# The subscribers that wait on the network at a provider's pace (map tiles, reverse geocoding), the in-process
+# counterpart of the durable enrichment queue: they hold their threads for long, so they get their own and cannot push
+# the quick work, or an email, out of the other pool.
+_enrichment_pool = core_local_pool.BoundedPool("enrichment-subscriber", workers=2, max_pending=500)
+
+#: The events whose subscribers wait for a slot instead of being dropped: they repair what a full pool dropped, and
+#: are published when a burst has just filled the pools.
+_NEVER_DROPPED_EVENTS = frozenset(
+    {
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
+        training_load_events.TRAINING_LOAD_EFFORTS_CAUGHT_UP,
+    }
+)
+#: The longest the publisher of one of those events waits for the slot, which a full pool frees as soon as a job ends.
+_SLOT_WAIT_SECONDS = 60.0
 
 
 def shutdown_deferred_subscribers() -> None:
-    """Stop the subscriber pool without waiting; queued work is repaired by the reconciliation nets."""
+    """Stop the subscriber pools without waiting; queued work is repaired by the reconciliation nets."""
     _deferred_pool.shutdown()
+    _enrichment_pool.shutdown()
 
 
 def shutdown_module_pools() -> None:
-    """Stop the subscriber pool and every in-process pool an installed module declares.
+    """Stop the subscriber pools and every in-process pool an installed module declares.
 
     Each entry point calls this one function, so a pool a module adds is released wherever the module runs.
     """
@@ -179,7 +197,7 @@ def shutdown_module_pools() -> None:
 
 
 class _DeferredSubscriptions:
-    """Event-bus facade that runs each subscriber on a background pool.
+    """Event-bus facade that runs each subscriber on one background pool.
 
     The in-process bus calls subscribers inline, so a request that publishes
     would wait for every subscriber (map tiles, storage deletes, notifications).
@@ -189,8 +207,9 @@ class _DeferredSubscriptions:
     a module's registration expects one.
     """
 
-    def __init__(self, events: EventBusProvider) -> None:
+    def __init__(self, events: EventBusProvider, pool: core_local_pool.BoundedPool) -> None:
         self._events = events
+        self._pool = pool
 
     def publish(self, event: Event) -> None:
         """Publish an event on the wrapped bus.
@@ -218,13 +237,16 @@ class _DeferredSubscriptions:
         # A callable need not have a name; the event bus names one the same way.
         handler_name = getattr(handler, "__name__", repr(handler))
 
+        wait_seconds = _SLOT_WAIT_SECONDS if event_type in _NEVER_DROPPED_EVENTS else 0
+
         def deferred(event: Event) -> None:
             try:
-                _deferred_pool.submit(handler, event)
+                self._pool.submit_waiting(wait_seconds, handler, event)
             except core_local_pool.PoolFullError:
                 logger.warning(
-                    "Dropped an event subscriber: the subscriber pool is full; its reconciliation net repairs it",
-                    extra=core_logger.context(handler=handler_name, event_type=event_type),
+                    "Dropped an event subscriber: the %s pool is full; its reconciliation net repairs it",
+                    self._pool.name,
+                    extra=core_logger.context(handler=handler_name, event_type=event_type, pool=self._pool.name),
                 )
 
         deferred.__name__ = handler_name
@@ -263,6 +285,9 @@ class RuntimeModule:
 
     name: str
     register_bus: RegisterBus | None = None
+    #: Bus subscribers that wait on the network at a provider's pace, the ones whose durable handlers are on the
+    #: enrichment queue; in-process they run on a pool of their own.
+    register_bus_enrichment: RegisterBus | None = None
     register_realtime: RegisterRealtime | None = None
     register_durable: RegisterDurable | None = None
     nets: tuple[DurableSubscriberNet, ...] = ()
@@ -298,6 +323,7 @@ MODULES: tuple[RuntimeModule, ...] = (
     RuntimeModule(
         name="activity_thumbnail",
         register_bus=activity_thumbnail_subscriber_registry.register_bus_subscribers,
+        register_bus_enrichment=activity_thumbnail_subscriber_registry.register_enrichment_bus_subscribers,
         register_durable=activity_thumbnail_subscriber_registry.register_durable_handlers,
         nets=activity_thumbnail_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
         recurring_jobs=activity_thumbnail_scheduled_jobs.recurring_jobs,
@@ -311,7 +337,7 @@ MODULES: tuple[RuntimeModule, ...] = (
     ),
     RuntimeModule(
         name="activity_geocoding",
-        register_bus=activity_geocoding_subscriber_registry.register_bus_subscribers,
+        register_bus_enrichment=activity_geocoding_subscriber_registry.register_bus_subscribers,
         register_durable=activity_geocoding_subscriber_registry.register_durable_handlers,
         nets=activity_geocoding_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
         recurring_jobs=activity_geocoding_scheduled_jobs.recurring_jobs,
@@ -876,15 +902,18 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     """Register bus subscribers from every installed module.
 
     On the in-process bus (``memory://``) subscribers would run inside the
-    publishing request, so they are deferred to a background pool. A Redis bus
-    already delivers on its own consumer thread, and acknowledges after the
-    handler returns, so it is left alone.
+    publishing request, so they are deferred to a background pool, the network-bound
+    ones to their own. A Redis bus already delivers on its own consumer thread, and
+    acknowledges after the handler returns, so it is left alone.
     """
     in_process = core_config.settings.resolved_events_uri.startswith("memory://")
-    target = _DeferredSubscriptions(events) if in_process else events
+    quick = _DeferredSubscriptions(events, _deferred_pool) if in_process else events
+    enrichment = _DeferredSubscriptions(events, _enrichment_pool) if in_process else events
     for module in MODULES:
         if module.register_bus is not None:
-            module.register_bus(target)
+            module.register_bus(quick)
+        if module.register_bus_enrichment is not None:
+            module.register_bus_enrichment(enrichment)
 
 
 def register_realtime_subscribers(realtime: RealtimeProvider) -> None:

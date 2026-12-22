@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.activities.activity_ingestion.events as activity_ingestion_events
 import modules.activities.activity_social.events as activity_social_events
@@ -101,9 +102,13 @@ def _notify_and_push(
 
 
 def notify_activity_created_for_event(event: Event) -> None:
-    """Create the notification for a newly stored activity; a leg of a multisport activity has none, its parent does."""
+    """Create the notification for a newly stored activity.
+
+    A leg of a multisport activity has none, its parent does. A bulk-imported activity has none: the import's
+    completion is announced once, so a large import does not create a notification per activity.
+    """
     payload = platform_event_versioning.parse_payload(activity_events.ActivityCreatedPayload, event)
-    if payload.parent_activity_id is not None:
+    if payload.parent_activity_id is not None or payload.channel == activity_constants.SOURCE_CHANNEL_BULK_IMPORT:
         return
     created = _notify_and_push(
         event,

@@ -61,8 +61,14 @@ _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
         "activities.comment.admin_remove",
     ),
     ("activities/activity_social/router.py", "delete_activity_comment"): ("activities.comment.moderate",),
-    ("activities/activity_ingestion/router.py", "create_bulk_import_from_archive"): ("activities.import.request",),
-    ("activities/activity_ingestion/router.py", "create_bulk_import_from_folder"): ("activities.import.request",),
+    ("activities/activity_ingestion/router.py", "create_bulk_import_from_archive"): (
+        "activities.import.request",
+        "activities.import.complete",
+    ),
+    ("activities/activity_ingestion/router.py", "create_bulk_import_from_folder"): (
+        "activities.import.request",
+        "activities.import.complete",
+    ),
     ("auth/account_security/admin_api_keys_router.py", "revoke_api_key_user"): (
         "auth.api_key.revoke",
         "auth.backup_codes.use",
@@ -189,6 +195,7 @@ _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
     ("server_settings/router.py", "edit_server_settings"): ("server_settings.settings.update",),
     ("server_settings/router.py", "put_login_photo"): ("server_settings.login_photo.update",),
     ("strava/router.py", "import_gear_from_strava_export"): ("strava.gear.import",),
+    ("strava/router.py", "import_components_from_strava_export"): ("strava.components.import",),
     ("strava/router.py", "strava_link"): ("strava.account.link",),
     ("strava/router.py", "strava_unlink"): ("strava.account.unlink",),
     ("users/users/router.py", "approve_user"): ("users.user.approve",),

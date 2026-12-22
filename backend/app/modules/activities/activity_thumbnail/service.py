@@ -3,7 +3,7 @@
 The behavioural core of the subsystem. Rendering (:mod:`render`) produces bytes;
 this module persists/removes them through the platform ``StorageProvider`` and
 records the storage *key* on the activity. It also owns the reconciling backfill
-(requested hourly, run by a subscriber of the request and capped per pass, guarded
+(requested hourly, run by a subscriber of the request and bounded in time per pass, guarded
 by the ``LockProvider`` so a single replica runs it), the daily reconciliation of the storage area against
 the activity rows (:func:`sweep_orphaned_thumbnails` and :func:`clear_references_to_missing_blobs`) and
 the full regeneration triggered when tile settings change.
@@ -12,6 +12,7 @@ Sessions are opened by the entry point (``integration_service``) and passed down
 """
 
 import functools
+import time
 import uuid
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime, timedelta
@@ -200,7 +201,7 @@ def request_missing_thumbnail_backfill(now: datetime, db: Session) -> None:
     """Ask for one pass that renders the thumbnails still missing.
 
     Nothing is rendered here: the subscribers of the request run the pass, on an enrichment worker or on
-    the in-process subscriber pool. The request is named after the hour it is made in, so the hourly tick
+    the in-process network subscriber pool. The request is named after the hour it is made in, so the hourly tick
     and the start of every replica within one hour queue a single pass between them.
 
     Args:
@@ -426,27 +427,28 @@ def generate_missing_activity_thumbnails(
     clock: platform_providers.ClockProvider,
     db: Session,
     *,
-    max_renders: int = core_pagination.DEFAULT_EXTERNAL_IO_BATCH_SIZE,
+    time_budget: float = activity_thumbnail_constants.BACKFILL_TIME_BUDGET_SECONDS,
 ) -> None:
-    """Generate thumbnails for activities that are missing one, up to a cap.
+    """Generate thumbnails for activities that are missing one, for up to a time budget.
 
     Takes :data:`BACKFILL_LOCK_NAME` and returns without doing anything when it is held, by a full
     regeneration or another pass: the next request asks again. Renders and stores a thumbnail for each
     activity whose map_thumbnail_path is NULL. A failure on one activity is logged and the pass continues.
-    Activities past the cap stay due for the next pass.
+    Activities the budget did not reach stay due for the next pass.
 
     Args:
         storage: The blob-storage provider.
         lock: The coordination lock provider.
         clock: The platform clock, for the due time and the retry time.
         db: Database session.
-        max_renders: Maximum activities this pass renders, so one pass never holds a worker for the whole backlog.
+        time_budget: Seconds after which the pass stops, the thumbnail it is on finished; at least one is rendered.
+            So one pass never holds a worker for the whole backlog.
     """
     with lock.try_acquire(BACKFILL_LOCK_NAME) as acquired:
         if not acquired:
             logger.debug("Thumbnail backfill: another pass or a regeneration holds the backfill lock")
             return
-        _run_missing_thumbnail_generation(storage, clock.now(), db, max_renders=max_renders)
+        _run_missing_thumbnail_generation(storage, clock.now(), db, time_budget=time_budget)
 
 
 def clear_references_to_missing_blobs(storage: platform_providers.StorageProvider, db: Session) -> None:
@@ -497,7 +499,7 @@ def clear_references_to_missing_blobs(storage: platform_providers.StorageProvide
 
 
 def _run_missing_thumbnail_generation(
-    storage: platform_providers.StorageProvider, now: datetime, db: Session, *, max_renders: int | None = None
+    storage: platform_providers.StorageProvider, now: datetime, db: Session, *, time_budget: float | None = None
 ) -> None:
     """Render the thumbnails that are missing.
 
@@ -509,9 +511,10 @@ def _run_missing_thumbnail_generation(
         storage: The blob-storage provider.
         now: The current time; activities deferred past it are skipped.
         db: Database session.
-        max_renders: Maximum activities to render; ``None`` renders every one. An activity past the cap is
-            neither rendered nor deferred, so the next pass finds it due.
+        time_budget: Seconds after which the pass stops; ``None`` renders every one. An activity it did not reach
+            is neither rendered nor deferred, so the next pass finds it due.
     """
+    deadline = None if time_budget is None else time.monotonic() + time_budget
     retry_at = now + THUMBNAIL_RETRY_DELAY
     generated = 0
     candidates = 0
@@ -543,7 +546,7 @@ def _run_missing_thumbnail_generation(
             if not lines:
                 unrendered.append(activity.id)
                 continue
-            if max_renders is not None and attempted >= max_renders:
+            if deadline is not None and attempted and time.monotonic() >= deadline:
                 break
             attempted += 1
 
@@ -581,7 +584,7 @@ def _run_missing_thumbnail_generation(
         if unrendered:
             activity_integration.defer_thumbnail_attempts(unrendered, retry_at, db)
             db.commit()
-        if max_renders is not None and attempted >= max_renders:
+        if deadline is not None and attempted and time.monotonic() >= deadline:
             break
 
     if not candidates:

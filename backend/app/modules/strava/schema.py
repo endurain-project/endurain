@@ -69,10 +69,27 @@ class StravaGearImportResult(BaseModel):
     """What a Strava gear CSV import created.
 
     Attributes:
-        imported: How many gear entries the upload produced.
+        imported: How many gear entries were created.
+        skipped: How many rows of the file created nothing: no name, a name repeated in the file, or a nickname the
+            user already has.
     """
 
     imported: int
+    skipped: int
+
+
+class StravaComponentImportResult(BaseModel):
+    """What a Strava components CSV import created.
+
+    Attributes:
+        imported: How many components were created.
+        skipped: How many rows of the file created nothing: a bike the user does not have or has twice under that
+            name, a component type Endurain has no equivalent of, a value too long to store, or a component the bike
+            already has (same type, brand and model).
+    """
+
+    imported: int
+    skipped: int
 
 
 class StravaSyncStatus(core_job_status.JobStatusOpenFailure):

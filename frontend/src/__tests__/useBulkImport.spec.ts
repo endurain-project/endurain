@@ -178,6 +178,8 @@ describe('BulkImportProgress', () => {
       [
         'unsupported_format',
         'invalid_file',
+        'unknown_export_layout',
+        'invalid_gear_file',
         'no_activities_found',
         'processing_failed',
         'provider_unavailable',
@@ -185,6 +187,133 @@ describe('BulkImportProgress', () => {
     ).map((error_code) => textFor({ status: 'failed', error_code }))
 
     expect(new Set(texts).size).toBe(texts.length)
+  })
+
+  it('says how many files were imported, already present and failed once the import finished', () => {
+    const text = textFor({
+      status: 'succeeded',
+      files_total: 10,
+      files_done: 9,
+      files_skipped: 4,
+      files_failed: 1,
+      failed_files: ['bad.gpx'],
+    })
+
+    expect(text).toContain('5 of 10 files imported, 1 failed')
+    expect(text).toContain('Already present: 4.')
+  })
+
+  it('does not mention already present files when none were', () => {
+    const text = textFor({ status: 'succeeded', files_done: 10, files_skipped: 0, files_failed: 0 })
+
+    expect(text).toContain('10 of 10 files imported, 0 failed')
+    expect(text).not.toContain('Already present')
+  })
+
+  it('names the failed files of a finished import as plain text', () => {
+    const view = mount(BulkImportProgress, {
+      props: {
+        job: {
+          ...running,
+          status: 'succeeded',
+          files_done: 8,
+          files_skipped: 0,
+          files_failed: 2,
+          failed_files: ['bad.gpx', '<b>x</b>.fit'],
+        } as unknown as ActivityIngestionJob,
+      },
+      global: { plugins: [i18n] },
+    })
+
+    expect(view.findAll('li').map((item) => item.text())).toEqual(['bad.gpx', '<b>x</b>.fit'])
+    expect(view.find('b').exists()).toBe(false)
+    expect(view.text()).not.toContain('more')
+    view.unmount()
+  })
+
+  it('says how many failed files it does not name', () => {
+    const text = textFor({
+      status: 'succeeded',
+      files_total: 150,
+      files_done: 0,
+      files_skipped: 0,
+      files_failed: 150,
+      failed_files: Array.from({ length: 100 }, (_, index) => `bad${index}.gpx`),
+    })
+
+    expect(text).toContain('bad99.gpx')
+    expect(text).toContain('…and 50 more')
+  })
+
+  it('counts already present files apart from imported ones while the import runs', () => {
+    const text = textFor({ files_total: 10, files_done: 6, files_skipped: 4, files_failed: 0 })
+
+    expect(text).toContain('Imported 2 of 10 files')
+    expect(text).toContain('Already present: 4.')
+  })
+
+  it('says how many manifest rows it could not place on a multisport leg once the import finished', () => {
+    const finished = {
+      status: 'succeeded',
+      files_total: 3,
+      files_done: 3,
+      files_failed: 0,
+    } as const
+
+    expect(textFor({ ...finished, rows_unmatched: 2 })).toContain(
+      'Rows not matched to a leg of a multisport activity: 2.',
+    )
+    expect(textFor({ ...finished, rows_unmatched: 0 })).not.toContain('Rows not matched')
+    expect(textFor({ files_total: 3, files_done: 1, rows_unmatched: 2 })).not.toContain(
+      'Rows not matched',
+    )
+  })
+
+  it('says an unreadable gear file of the export left nothing imported', () => {
+    expect(textFor({ status: 'failed', error_code: 'invalid_gear_file' })).toBe(
+      "The import failed: the export's bikes.csv, shoes.csv or components.csv could not be read, so nothing was imported.",
+    )
+  })
+
+  it('says how much gear and how many components the import created and skipped', () => {
+    const counts = {
+      gear_created: 2,
+      gear_skipped: 1,
+      components_created: 5,
+      components_skipped: 0,
+    }
+
+    for (const status of ['running', 'succeeded', 'failed'] as const) {
+      const text = textFor({ ...counts, status })
+      expect(text).toContain('Gear: 2 created, 1 skipped.')
+      expect(text).toContain('Components: 5 created, 0 skipped.')
+    }
+  })
+
+  it('counts gear the import only skipped', () => {
+    const text = textFor({ gear_created: 0, gear_skipped: 3 })
+
+    expect(text).toContain('Gear: 0 created, 3 skipped.')
+    expect(text).not.toContain('Components:')
+  })
+
+  it.each([null, 0])('says nothing about gear when its counts are %s', (count) => {
+    const text = textFor({
+      status: 'succeeded',
+      gear_created: count,
+      gear_skipped: count,
+      components_created: count,
+      components_skipped: count,
+    })
+
+    expect(text).not.toContain('Gear:')
+    expect(text).not.toContain('Components:')
+  })
+
+  it('names no failed files while the import runs', () => {
+    const text = textFor({ files_failed: 1, failed_files: ['bad.gpx'] })
+
+    expect(text).not.toContain('bad.gpx')
   })
 
   it('falls back to the generic text for a failure without a known code', () => {
@@ -195,10 +324,24 @@ describe('BulkImportProgress', () => {
 })
 
 describe('BulkImportCard', () => {
+  /** A menu whose items are always rendered, each a button that emits `select`, as the menu does. */
+  const menuStubs = {
+    DropdownMenu: { template: '<div><slot /></div>' },
+    DropdownMenuTrigger: { template: '<div><slot /></div>' },
+    DropdownMenuContent: { template: '<div><slot /></div>' },
+    DropdownMenuItem: {
+      emits: ['select'],
+      template: '<button type="button" @click="$emit(\'select\')"><slot /></button>',
+    },
+  }
+
   function mountCard(source: Exclude<BulkImportSource, 'strava'>) {
     wrapper = mount(BulkImportCard, {
       props: { source },
-      global: { plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]] },
+      global: {
+        plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
+        stubs: menuStubs,
+      },
     })
     return wrapper
   }
@@ -210,7 +353,10 @@ describe('BulkImportCard', () => {
     await flushPromises()
 
     expect(card.text()).toContain('Garmin import')
-    await card.get('[data-testid="bulk-import-folder"]').trigger('click')
+    const folderItem = card
+      .findAll('button')
+      .find((button) => button.text() === 'Import activities (server folder)')
+    await folderItem!.trigger('click')
     await flushPromises()
 
     expect(bulkImportFromFolder).toHaveBeenCalledWith('garmin')

@@ -1061,7 +1061,8 @@ def _publish_analysis_applied(
     Args:
         activity_id: The activity.
         parsed: The activity as the analysis parsed it; its ``user_id`` is the owner's.
-        extra_fields: The columns written besides the derived ones and ``analysis_version``.
+        extra_fields: The columns written besides the derived ones and ``analysis_version``; the athlete's ratings are
+            never derived, so a write that fills them names them here.
         source: The event's origin label.
         db: Database session.
     """
@@ -1084,8 +1085,9 @@ def apply_recomputed_analysis(
 ) -> bool:
     """Stage the values a better source of the activity computed, and its start; the caller commits.
 
-    Publishes ``activity.updated`` on commit, naming every column written: the derived ones, ``analysis_version`` and
-    ``start_time``, and the name, description and ``version`` when the activity takes the source's text.
+    Publishes ``activity.updated`` on commit, naming every column written: the derived ones, ``analysis_version``,
+    ``start_time``, the athlete's ratings the source records, and the name, description and ``version`` when the
+    activity takes the source's text.
 
     Args:
         activity_id: The activity.
@@ -1102,7 +1104,11 @@ def apply_recomputed_analysis(
         _publish_analysis_applied(
             activity_id,
             parsed,
-            ["start_time", *(("description", "name", "version") if take_text else ())],
+            [
+                "start_time",
+                *activity_serializers.to_athlete_rating_fills(parsed),
+                *(("description", "name", "version") if take_text else ()),
+            ],
             "ingest:recompute",
             db,
         )

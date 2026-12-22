@@ -32,6 +32,29 @@ class BulkImportContinuePayload(VersionedPayload):
     job_id: uuid.UUID
 
 
+# Published when a bulk import that added something ends, succeeded or failed, in the transaction that records its
+# outcome: on the durable profile through the outbox, otherwise on the bus after the commit. The modules that derive
+# data from activities answer it with their own reconciliation net, so what an import's burst of events lost does
+# not wait for the scheduled pass.
+ACTIVITY_BULK_IMPORT_FINISHED = "activity.bulk_import_finished"
+
+
+class BulkImportFinishedPayload(VersionedPayload):
+    """Validated payload for the ``activity.bulk_import_finished`` event.
+
+    Attributes:
+        user_id: The user who imported.
+        job_id: The ``activity_ingestion_jobs`` row that ended.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    user_id: uuid.UUID
+    job_id: uuid.UUID
+
+
 # Published once per accepted upload when durable jobs are enabled; a durable
 # subscriber parses the staged file as an independent, retryable job. Like the
 # bulk-import channel this is durable-delivery only — the route falls back to

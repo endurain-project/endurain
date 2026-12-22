@@ -1740,3 +1740,67 @@ def test_a_profile_archive_keeps_the_zip_byte_cap():
     assert core_file_uploads.max_bytes_for(UploadKind.PROFILE_ARCHIVE) == core_file_uploads.max_bytes_for(
         UploadKind.ZIP
     )
+
+
+def _zip_of_gpx(count: int) -> bytes:
+    """A ZIP of ``count`` tiny ``.gpx`` members, each distinct."""
+    gpx = _make_gpx_bytes()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
+        for index in range(count):
+            zf.writestr(f"activities/{index}.gpx", gpx)
+    return buf.getvalue()
+
+
+class TestBulkArchiveUpload:
+    """A bulk-import archive may hold as many files of one type as the importer reads."""
+
+    def test_more_than_2000_files_of_one_type_are_accepted(self):
+        upload = _upload("export.zip", _zip_of_gpx(2500))
+        try:
+            read_validated_upload_sync(upload, kind=UploadKind.BULK_ARCHIVE)
+        finally:
+            upload.file.close()
+
+    def test_the_importer_cap_on_members_is_the_validators_cap(self):
+        limits = core_file_uploads._bulk_archive_validator.config.limits
+
+        assert limits.max_number_files_same_type == core_file_uploads.MAX_ARCHIVE_MEMBERS
+        assert limits.max_zip_entries == core_file_uploads.MAX_ARCHIVE_MEMBERS
+        assert limits.max_uncompressed_size == core_file_uploads._MAX_UNCOMPRESSED_BYTES
+
+    def test_the_plain_zip_upload_still_refuses_more_than_2000_files_of_one_type(self):
+        upload = _upload("export.zip", _zip_of_gpx(2500))
+        try:
+            with pytest.raises(core_exceptions.DomainError):
+                read_validated_upload_sync(upload, kind=UploadKind.ZIP)
+        finally:
+            upload.file.close()
+
+    def test_the_bulk_kind_has_the_zip_byte_cap(self):
+        assert core_file_uploads.max_bytes_for(UploadKind.BULK_ARCHIVE) == core_file_uploads.max_bytes_for(
+            UploadKind.ZIP
+        )
+
+
+def test_the_hash_of_a_gzipped_activity_is_that_of_its_decompressed_content(tmp_path: Path):
+    """A ``.gz`` member and the file it holds compare equal, and so do the bytes and the file on disk."""
+    content = b"activity bytes" * 100
+    stored = tmp_path / "a.fit"
+    stored.write_bytes(content)
+
+    assert core_file_uploads.sha256_activity_bytes(gzip.compress(content), gzipped=True) == (
+        core_file_uploads.sha256_file(stored)
+    )
+    assert core_file_uploads.sha256_activity_bytes(content, gzipped=False) == core_file_uploads.sha256_file(stored)
+
+
+def test_a_gzipped_activity_that_inflates_beyond_the_cap_is_refused_and_one_that_is_not_gzip_is_invalid(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setattr(core_file_uploads, "_MAX_ACTIVITY_BYTES", 16)
+
+    with pytest.raises(core_exceptions.PayloadTooLargeError):
+        core_file_uploads.sha256_activity_bytes(gzip.compress(b"x" * 4096), gzipped=True)
+    with pytest.raises(core_exceptions.InvalidInputError):
+        core_file_uploads.sha256_activity_bytes(b"not gzip", gzipped=True)

@@ -8,7 +8,7 @@ deferred on the durable path, which books its turn rather than waiting for it, a
 left to the backfill on the bus, which waits briefly for its turn. The scheduled
 backfill (``scheduled_jobs.run_missing_location_backfill``) is the reconciliation
 net for any activity the create-path handler misses (delivery dropped on the
-best-effort bus, a held-back lookup, etc.).
+best-effort bus, a held-back lookup, etc.), and runs at once when a bulk import ends.
 """
 
 from datetime import datetime
@@ -24,14 +24,18 @@ from jasil.subscribers import best_effort
 import core.database as core_database
 import core.job_queues as core_job_queues
 import core.logger as core_logger
+import core.scheduler as core_scheduler
 import modules.activities.activity.events as activity_events
+import modules.activities.activity_geocoding.scheduled_jobs as activity_geocoding_scheduled_jobs
 import modules.activities.activity_geocoding.service as activity_geocoding_service
+import modules.activities.activity_ingestion.events as activity_ingestion_events
 
 logger = core_logger.get_logger(__name__)
 
 # Stable durable-subscriber id (independent of module path) so job history and
 # dedup survive refactors.
 GEOCODING_SUBSCRIBER_ID = "activity_geocoding.reverse_geocode"
+CATCH_UP_SUBSCRIBER_ID = "activity_geocoding.catch_up_bulk_import"
 
 
 def _geocode_created_activity(
@@ -105,21 +109,40 @@ def _geocode_activity_on_bus(event: Event) -> None:
         )
 
 
+def catch_up_bulk_import_for_event(event: Event) -> None:
+    """Geocode the activities a finished bulk import left without a location; raises on failure.
+
+    Runs the location backfill under its scheduler lock, on both profiles: network work, so on the enrichment pool or
+    queue, behind the lookups already waiting there.
+
+    Args:
+        event: The ``activity.bulk_import_finished`` event.
+    """
+    platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    core_scheduler.run_locked_job(
+        activity_geocoding_scheduled_jobs.BACKFILL_LOCK_NAME,
+        activity_geocoding_scheduled_jobs.run_missing_location_backfill,
+    )
+    logger.debug("Handled the end of a bulk import for reverse geocoding")
+
+
 # Bus subscriber: reverse-geocodes the activity, swallowing any error so a
 # geocoding failure never breaks activity import (the scheduled backfill
 # re-resolves any missed activities).
 on_activity_created_geocode = best_effort(_geocode_activity_on_bus)
+on_bulk_import_finished_catch_up = best_effort(catch_up_bulk_import_for_event)
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:
-    """Register the geocoding subscriber for ``activity.created``.
+    """Register the geocoding subscribers.
 
-    Called once at startup before the event bus is started.
+    Called once at startup before the event bus is started. They wait on the network.
 
     Args:
         events: The event-bus provider to subscribe on.
     """
     events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_geocode)
+    events.subscribe(activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED, on_bulk_import_finished_catch_up)
 
 
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
@@ -136,5 +159,11 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         activity_events.ACTIVITY_CREATED,
         GEOCODING_SUBSCRIBER_ID,
         geocode_activity_for_event,
+        queue=core_job_queues.ENRICHMENT,
+    )
+    registry.register(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
+        CATCH_UP_SUBSCRIBER_ID,
+        catch_up_bulk_import_for_event,
         queue=core_job_queues.ENRICHMENT,
     )

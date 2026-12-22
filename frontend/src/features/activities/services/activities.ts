@@ -147,6 +147,9 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
     stravaActivityId: dto.strava_activity_id ?? null,
     garminActivityId: dto.garminconnect_activity_id ?? null,
 
+    workoutRpe: dto.workout_rpe ?? null,
+    workoutFeeling: dto.workout_feeling ?? null,
+
     mapThumbnailUrl: dto.map_thumbnail_url ?? null,
     media: (dto.media ?? []).map(mapActivityMedia),
     social: mapActivitySocial(dto.social),
@@ -999,6 +1002,8 @@ export async function editActivity(
     duration_seconds: input.durationSeconds,
     elevation_gain: input.elevationGain,
     calories: input.calories,
+    workout_rpe: input.workoutRpe,
+    workout_feeling: input.workoutFeeling,
   }
   const dto = await apiFetch<ActivityDto>(`/activities/${id}`, {
     method: 'PATCH',

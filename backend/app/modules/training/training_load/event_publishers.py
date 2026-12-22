@@ -1,6 +1,7 @@
 """Publish the training load domain events through the platform publish facade."""
 
 import uuid
+from collections.abc import Callable
 
 import jasil.publisher as platform_publisher
 from sqlalchemy.orm import Session
@@ -23,5 +24,23 @@ def publish_settings_changed(user_id: uuid.UUID, db: Session) -> None:
         source="training_load",
         metadata={core_event_metadata.META_USER_ID: str(user_id)},
         db=db,
+        schema_version=payload.SCHEMA_VERSION,
+    )
+
+
+def publish_efforts_caught_up(db: Session, *, commit: Callable[[], None]) -> None:
+    """Publish ``training_load.efforts_caught_up``.
+
+    Args:
+        db: The session to stage the event on.
+        commit: Zero-arg commit callable that ends the caller's transaction.
+    """
+    payload = training_load_events.EffortsCaughtUpPayload()
+    platform_publisher.publish_committing(
+        training_load_events.TRAINING_LOAD_EFFORTS_CAUGHT_UP,
+        payload.model_dump(mode="json"),
+        source="training_load",
+        db=db,
+        commit=commit,
         schema_version=payload.SCHEMA_VERSION,
     )

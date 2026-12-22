@@ -33,5 +33,6 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = tuple(
         activity_calories_subscribers.UPDATED_SUBSCRIBER_ID,
         activity_calories_subscribers.BODY_PROFILE_SUBSCRIBER_ID,
         activity_calories_subscribers.WEIGHT_SUBSCRIBER_ID,
+        activity_calories_subscribers.CATCH_UP_SUBSCRIBER_ID,
     )
 )

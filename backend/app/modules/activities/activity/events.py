@@ -68,6 +68,8 @@ class ActivityCreatedPayload(VersionedPayload):
         user_id: The owning user's ID (subscribers load the owner's data).
         parent_activity_id: The multisport activity this one is a leg of;
             ``None`` for the multisport activity itself and for any other.
+        channel: How the activity arrived (one of the ``SOURCE_CHANNEL_*`` constants); ``None`` when it is not known,
+            as for an activity with no provenance and for an event published before the field existed.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -78,6 +80,7 @@ class ActivityCreatedPayload(VersionedPayload):
     activity_id: uuid.UUID
     user_id: uuid.UUID
     parent_activity_id: uuid.UUID | None = None
+    channel: str | None = None
 
 
 class ActivityDeletedPayload(VersionedPayload):

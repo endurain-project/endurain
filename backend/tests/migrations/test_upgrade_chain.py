@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "d4a9e2c7f135"
+_HEAD_REVISION = "2f9b7e4c6d18"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -37,8 +37,9 @@ _LEGACY_DEFAULT_GEAR_COLUMNS = (
 #: walk, the track overview backfill executed, with no samples to walk, the thumbnail recolouring executed, with no
 #: thumbnail to draw again, the login photo conversion executed, with no login photo set, the activity peaks backfill
 #: and the threshold detection executed, with no samples to read, the file compression executed, with no activity, the
-#: training efforts backfill executed, with no samples to read, and the heart-rate source backfill executed, with no
-#: retained file to read. The v0.22 rows 16 to 18 are retired.
+#: training efforts backfill executed, with no samples to read, the heart-rate source backfill executed, with no
+#: retained file to read, and the activity text rewrite executed, with no text to rewrite. The v0.22 rows 16 to 18 are
+#: retired.
 _HEAD_DATA_MIGRATIONS = {
     15: True,
     19: True,
@@ -49,6 +50,7 @@ _HEAD_DATA_MIGRATIONS = {
     24: True,
     25: True,
     26: True,
+    27: True,
 }
 #: The data migrations the baseline registers, as the v0.22 revisions left them on a database without activities.
 _BASELINE_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
@@ -225,6 +227,13 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
     assert added == {
         ("add_column", "activities", "garminconnect_gear_ids"),
         ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
+        ("add_column", "activity_ingestion_jobs", "files_skipped"),
+        ("add_column", "activity_ingestion_jobs", "rows_unmatched"),
+        ("add_column", "activity_ingestion_jobs", "failed_files"),
+        ("add_column", "activity_ingestion_jobs", "gear_created"),
+        ("add_column", "activity_ingestion_jobs", "gear_skipped"),
+        ("add_column", "activity_ingestion_jobs", "components_created"),
+        ("add_column", "activity_ingestion_jobs", "components_skipped"),
         ("add_column", "activity_samples", "track_overview"),
         ("add_column", "activity_samples", "stored_at"),
         ("add_column", "activities", "heart_rate_source"),

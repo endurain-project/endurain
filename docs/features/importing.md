@@ -10,10 +10,10 @@ Nike Run Club data can be imported with the generic bulk import after converting
 
 Each can be started two ways:
 
-- **Upload a ZIP.** Works everywhere, including a hosted instance where you have no access to the server. The archive is limited to the upload size the server allows (500 MiB) and 20,000 files.
-- **Import from your folder on the server.** For self-hosted installs, and for exports too large to upload. Put the files in your own folder on the server and start the import from the page. The files you put there are packed and staged first, and removed from the folder only once they are safely staged, so a failure leaves them where you left them. A folder that is not the export you chose, such as a Strava export without its `activities.csv` or a Garmin export without its activity summary, fails the import before anything is staged and stays as it was.
+- **Upload a ZIP.** Works everywhere, including a hosted instance where you have no access to the server. The ZIP may be at most 500 MiB, hold at most 20,000 files, each at most 200 MiB, and unpack to at most 2 GiB. A ZIP over those limits is refused; use your folder for it.
+- **Import from your folder on the server.** For self-hosted installs, and for exports too large to upload: the folder may hold up to 20,000 files, each at most 200 MiB, 8 GiB in all. Put the files in your own folder on the server and start the import from the page. The files you put there are packed and staged first, and the activity files are removed from the folder only once they are safely staged, so a failure leaves them where you left them. A provider export's `activities.csv` and photos (`media/`), and a Garmin export's activity summary, stay in the folder, so you can import the rest of the activity files later; delete them yourself after the last import. A folder that is not the export you chose, such as a Strava export without its `activities.csv` or a Garmin export without its activity summary, fails the import before anything is staged and stays as it was.
 
-Both start a background import and show its progress on the page (files imported, files failed, total). You can leave the page; the import continues. Only one bulk import runs per user at a time.
+Both start a background import and show its progress on the page. When it finishes, the page shows how many files were imported, how many were already present and how many failed, out of the total, and names the failed files (up to 100). You can leave the page; the import continues. A bulk import sends no notification for each activity it imports, and none when it finishes: the result is on the import page. Only one bulk import runs per user at a time.
 
 ## Duplicate detection
 
@@ -35,7 +35,7 @@ Choose "Import" in the settings menu, then either upload a ZIP of activity files
 
 - Folder: `data/activity_files/bulk_import/<your user id>/`, where `<your user id>` is your account's UUID, shown in the address of your profile page (`/user/<id>`). The Import page shows no folder path
 
-The folder is chosen by the account that starts the import, so each user only ever imports the files in their own folder. Files placed in another user's folder are never read.
+The folder is chosen by the account that starts the import, so each user only ever imports the files in their own folder. Files placed in another user's folder are never read. Links, files with a second hard link, files on another mounted disk and anything that is not a plain file are skipped and left where they are, so a folder can never import or remove a file that lives elsewhere on the server.
 
 Files with the extensions .fit, .tcx, .gpx and .gz are imported; other files are ignored and left alone. Folders inside the ZIP or the import folder are fine.
 
@@ -75,38 +75,115 @@ A file is also refused when reading it takes longer than 5 minutes or needs more
 
 ## Importing data from a Strava bulk export (BETA)
 
-Strava lets you request a bulk export of your history from its website. The export is a ZIP with `activities.csv`, an `activities` folder of GPS files, and a `media` folder of photos. The import only works with English `.csv` files; if your Strava profile uses another language, switch it to English before exporting.
+Strava lets you request a bulk export of your history from its website. The export is a ZIP with `activities.csv`, an `activities` folder of GPS files, and a `media` folder of photos. Strava writes the export in the language of your account, and Endurain reads it in any language, as long as its columns are in Strava's usual order. The dates are read in every language Strava offers. Sport names, gear sports and component types are only known in English, so in an export in another language:
+
+- an activity with a file has the sport of its file, and an activity without one has the sport of the export's files that Strava gives the same sport name, or Workout when there is none,
+- your gear does not become the default gear of the sports its file lists, and
+- a component whose type is not in English is skipped.
+
+An activity without a file fails when its date cannot be read, because nothing else says when it took place.
 
 Recommended procedure:
 
 1. Back up your database.
-2. Import, or create, any gear that was present in Strava (see below). Activities are linked to gear by name, so the gear has to exist first.
-3. Import activities and photos, ideally after a small test import.
+2. Optionally, import or create gear the export does not hold, or import its gear files on their own (see below). The [activity import](#activities-and-photos) imports `bikes.csv`, `shoes.csv` and `components.csv` itself, before the activities. Activities are linked to gear by name, so gear has to exist first.
+3. Import the export, ideally after a small test import.
 
 ### Gear (bikes and shoes)
 
-In the settings "Import" page, choose "Import bikes" or "Import shoes" and upload the `bikes.csv` or `shoes.csv` from your export. The file needs a header row with `Bike Name`, `Bike Brand`, `Bike Model` (bikes) or `Shoe Name`, `Shoe Brand`, `Shoe Model` (shoes). Components are not imported, only the gear itself.
+In the settings "Import" page, choose "Import bikes" or "Import shoes" and upload the `bikes.csv` or `shoes.csv` from your export. The file needs a header row with `Bike Name`, `Bike Brand`, `Bike Model` (bikes) or `Shoe Name`, `Shoe Brand`, `Shoe Model` (shoes). In another language, the same columns in the same order are read. When it is done, Endurain tells you how many were imported and how many rows were skipped.
 
-- Gear is screened for duplicates by nickname, case-insensitively and across bikes and shoes, so existing gear with the same nickname prevents the import of that item.
+- Gear is screened for duplicates by nickname, case-insensitively and across bikes and shoes, so existing gear with the same nickname prevents the import of that item, and uploading the same file again imports nothing and skips every row.
 - All gear is imported as active.
+- A file with a name, brand or model longer than 250 characters is refused, and none of its gear is imported.
 - Names are kept as written, `+` characters included, with only surrounding spaces removed, so an activity's gear in `activities.csv` finds them.
-- Strava allows shoes with no name, Endurain does not: they are named "Unnamed Shoe N". Activities still find such a shoe by the brand and model Strava writes for it in `activities.csv`.
+- Strava allows shoes with no name, Endurain does not: such a shoe is named after its brand and model, "Brand Model", and "Brand Model (2)", "Brand Model (3)" and so on when a shoe of the file has that name or an earlier nameless shoe took it (whatever the case). A nameless shoe with neither brand nor model is named "Unnamed Shoe N". The name depends on the file alone, so importing it again skips the shoe, as does gear you already have of that name. Activities still find such a shoe by the brand and model Strava writes for it in `activities.csv`.
 - Gear that is already present because you linked Strava is not imported again.
+- A bike or shoe becomes your default gear for the activity types its `Bike Default Sport Types` or `Shoe Default Sport Types` column lists (for example, `Ride|Virtual Ride`), also when you already had that gear. Defaults only fill gaps: an activity type that already has a default gear of that gear type keeps it, and an activity type that two of the file's gears list gets neither. Sports Endurain has no type for, and activity types that do not take that kind of gear, are ignored.
+
+### Components
+
+Choose "Import components" and upload the `components.csv` from your export, after importing or creating your bikes. The file needs a header row with `Bike Name`, `Component Type`, `Component Brand` and `Component Model`. In another language, the same columns in the same order are read. Each row becomes a component of the bike it names, active, with the brand and model of the row.
+
+Strava's component types become these Endurain types:
+
+| Strava | Endurain |
+|--------|----------|
+| Frame, Fork, Headset, Handlebar, Stem, Seatpost, Saddle, Pedals | Frame, Fork, Headset, Handlebar, Stem, Seatpost, Saddle, Pedals |
+| Front Wheel, Rear Wheel, Front Tire, Rear Tire | Front wheel, Back wheel, Front tire, Back tire |
+| Chain, Cassette, Crankset, Chainrings, Bottom Bracket | Chain, Cassette, Crankset, Chainrings, Bottom bracket |
+| Front Derailleur, Rear Derailleur, Shift Levers, Front Shifter Cable, Rear Shifter Cable | Front derailleur, Rear derailleur, Shift levers, Front shifter cable, Rear shifter cable |
+| Front Brake, Rear Brake, Front Brake Lever, Rear Brake Lever, Front Brake Cable, Rear Brake Cable, Front Brake Pads, Rear Brake Pads, Front Brake Rotor, Rear Brake Rotor | The same, with "Rear" shown as "Back" |
+| Front Shock, Rear Shock | Front shock, Rear shock |
+
+A row is skipped, and counted as skipped, when:
+
+- its bike is not one of your bikes, or two of your bikes have that name (names are compared ignoring case and extra spaces),
+- its component type is not in the table,
+- the bike already has a component of the same type, brand and model (ignoring case), which also means uploading the file again imports nothing, or
+- a brand or model is longer than 250 characters.
+
+The file has no purchase date, so each component is dated the day you import it. Its wear counts only the activities from that day on, not the rides you did before; set the purchase date of a component to the day you fitted it to count earlier activities.
 
 ### Activities and photos
 
-Upload the Strava export ZIP as it came from Strava (with `activities.csv`, `activities/` and `media/` at its top level), or extract it into:
+Upload the Strava export ZIP as it came from Strava, with `activities.csv`, `activities/` and `media/` at its top level. If you zip the export yourself, zip its contents, not the folder that holds them: a ZIP whose `activities.csv` is inside a folder, or that has no `activities.csv`, is refused before the import starts, and so is a folder in which `activities.csv` is missing. Only `activities/<file>` at the top level counts as an activity file; `__MACOSX` entries are ignored. Or extract the export into:
 
 - Folder: `data/activity_files/strava_import/<your user id>/`
 
 The import:
 
+- first imports the gear in `bikes.csv`, `shoes.csv` and then `components.csv` at the top level, each if present, as the [gear](#gear-bikes-and-shoes) and [component](#components) imports above do. A gear file that cannot be read (missing columns, a malformed row, a value too long, over 2 MiB) fails the import before any activity is imported, with nothing of the gear stored,
 - reads each file in `activities/`,
-- applies the name, description, activity type and gear listed in `activities.csv`,
-- keeps the Strava activity id in a non-displayed field,
+- applies the name, description, private note and gear listed in `activities.csv`, and the activity type where it adds to what the file says (see below),
+- sets the perceived exertion you gave the activity on Strava (1 to 10, stored as 10 to 100) when the file records none; a value outside 1 to 10 is ignored,
+- keeps the Strava activity id as a Strava source of the activity, so a later Strava sync recognises it; unlinking Strava keeps the activity and its Strava id, also when a Strava sync stored the activity before the export, except for an activity the export lists without a file that only the sync stored,
 - attaches the photos listed for each activity from `media/` (images only, not videos).
 
-To do a small test import, put only a few files into `activities/`, together with the full `activities.csv` and `media/`.
+Activities that Strava lists without a file (ones you entered by hand, or logged without a recording) are imported too, after the files, as manual activities: they take the name, type (Workout for a sport Endurain has no type for), start, elapsed and moving time, distance, average and maximum heart rate, average and maximum speed, elevation gain and loss, description, private note, perceived exertion, gear and photos listed for them in `activities.csv`, and keep the Strava activity id as a Strava source like the others. They have no streams, laps or map, and their calories are estimated from the activity type, as for any activity entered by hand. An activity you already have (the same Strava activity, or one of the same time and sport) is not imported again and is counted as already present; the Strava activity id it lacked is added to it (except to an activity only a Strava sync stored, which stays as it is), and so are any photos it lacked, so repeating an import that failed halfway completes it. A recording of the same effort that you import later replaces the numbers of the manual activity, as for one you entered yourself. A row whose date, elapsed time or distance cannot be read, or whose values are beyond what an activity holds (an elapsed time over one week, as for an activity you enter by hand, a moving time over the elapsed time, a distance, elevation or heart rate over 2,147,483,647, or a speed or pace of 10,000,000,000 or more), is counted as failed, and the import goes on. An export that holds only activities without a file is imported; the export must still contain `activities.csv` at the top level.
+
+Strava privacy zones and per-activity visibility aren't imported. Imported activities use your Endurain privacy defaults, so review your privacy settings before you import.
+
+The activity type in `activities.csv` does not replace the type Endurain reads from the file when they are the same sport, because the file is more precise: a Strava "Run" stays a trail run or a treadmill run, a "Ride" stays a mountain bike ride, and a "Virtual Ride" stays an indoor ride. Strava's "Workout" never replaces the file's type, as Strava uses it for anything without a sport of its own. A type that is another sport replaces the file's, because it is your correction on Strava: a "Walk" recorded as a run becomes a walk, and a "Crossfit" recorded as a workout becomes Crossfit. A multisport activity keeps its type. A Strava sport Endurain has no type for leaves the file's type as it is.
+
+The private note of an activity is imported as its private note, which only you can see. The gear named in `activities.csv` is matched to your gear by name, ignoring case and extra spaces. A name that two of your gear items answer to (for example one item's nickname that is also another's brand and name together) matches neither, and the activity gets no gear from the file.
+
+A multisport file, a triathlon for example, is one activity with its legs in Endurain, while Strava lists each leg as an activity of its own with a copy of the file. Every copy of the file is read and the group is stored once. Each leg takes the name, description, private note, type and gear of the row that lists it, the multisport activity takes the name and description of the first leg's row, and it keeps the Strava id and the photos of every row. A row is matched to a leg by its date, which must be the leg's start to the second, and to the file by its copy: a row whose copy is missing from the export, or holds another file, gives its leg nothing, and a row dated at none of the file's legs is left out and counted as not matched when the import finishes. Groups you imported before this change gain the Strava ids and photos they lacked when you import the export again, but their legs keep their names, gear and the edits you made to them.
+
+To do a small test import, put only a few files into `activities/`, together with the full `activities.csv` and `media/`. When you import from your folder, only the activity files are removed afterwards: `activities.csv`, the gear files and `media/` stay, so you can add more files to `activities/` and import again until you have imported them all.
+
+### Editing the CSV files
+
+You can correct the CSV files before you import them, for example to rename activities, name their gear or give a sport in English. Endurain reads these columns of `activities.csv` and ignores the rest:
+
+| Column | Position | What it holds |
+|--------|----------|---------------|
+| `Activity ID` | 1 | Strava's number of the activity. Do not change it: it is how a later import or sync recognises the activity |
+| `Activity Date` | 2 | The start in UTC, such as `Oct 21, 2023, 8:13:28 PM`. An activity with a file starts when its file says; the date only matches the legs of a multisport file |
+| `Activity Name` | 3 | The name, cut at 250 characters |
+| `Activity Type` | 4 | The sport in English, such as `Ride`, `Trail Run` or `Weight Training` |
+| `Activity Description` | 5 | The description |
+| `Activity Private Note` | 11 | The private note |
+| `Activity Gear` | 12 | The name of one bike or shoe, as `bikes.csv`, `shoes.csv` or your gear in Endurain has it |
+| `Filename` | 13 | The activity's file, such as `activities/123.fit.gz`; empty for an activity without one |
+| `Elapsed Time` (second) | 16 | Seconds |
+| `Moving Time` | 17 | Seconds, at most the elapsed time |
+| `Distance` (second) | 18 | Metres |
+| `Max Speed`, `Average Speed` | 19, 20 | Metres per second |
+| `Elevation Gain`, `Elevation Loss` | 21, 22 | Metres |
+| `Max Heart Rate` (second) | 31 | Beats per minute; the first is used when this one is empty |
+| `Average Heart Rate` | 32 | Beats per minute |
+| `Perceived Exertion` | 44 | 1 to 10 |
+| `Media` | Last | The photos, such as `media/1.jpg`, separated by a vertical bar; at most 50 per activity |
+
+- The times, distance, speeds, elevation and heart rates are used only for an activity without a file. Otherwise they come from the file.
+- Strava writes `Elapsed Time`, `Distance` and `Max Heart Rate` twice. Change the second: the first is a copy for display.
+- Write numbers with a point for decimals and no thousands separator or unit, such as `12500.5`. Any other number is ignored.
+- With English headers, columns are found by header. They can be in any order and you can delete those not in the table, but `Activity ID`, `Activity Date`, `Activity Name`, `Activity Type`, `Activity Description`, `Activity Gear`, `Filename` and `Media` have to be there. Keep both copies of a column that is there twice, or its second copy is not found.
+- With headers in another language, columns are found by position, so do not add, delete, move or rename any. Values can still be changed: a sport written in English in `Activity Type`, in the default sports of `bikes.csv` and `shoes.csv`, or a component type in English in `components.csv`, is recognised.
+- Save the file as UTF-8 with commas between the columns. A spreadsheet application can change dates and long numbers when it opens the file, or save it with semicolons, so import the columns as text or use a text editor, and keep a copy of the original.
+
+Importing again does not change the name, sport, gear or other values of an activity you already have, so edit the files before you import.
 
 ### Limitations
 

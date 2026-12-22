@@ -30,6 +30,7 @@ def publish_activity_created(
     *,
     source: str,
     parent_activity_id: uuid.UUID | None = None,
+    channel: str | None = None,
 ) -> None:
     """Publish ``activity.created`` for a freshly stored activity.
 
@@ -45,11 +46,14 @@ def publish_activity_created(
             correlation.
         parent_activity_id: The multisport activity the stored activity is a leg
             of, so a subscriber can tell a leg from the activity the athlete sees.
+        channel: How the activity arrived, so a subscriber can tell a bulk import from an upload; ``None`` when not
+            known.
     """
     payload = activity_events.ActivityCreatedPayload(
         activity_id=activity_id,
         user_id=user_id,
         parent_activity_id=parent_activity_id,
+        channel=channel,
     )
     metadata = {
         core_event_metadata.META_ACTIVITY_ID: str(activity_id),

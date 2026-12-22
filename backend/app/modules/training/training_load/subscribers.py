@@ -8,7 +8,7 @@ settings write request the recompute in their own transaction; any other change 
 A durable ``*_for_event`` core **raises** so the durable-job runner can retry and eventually dead-letter, and an
 ``on_*`` bus subscriber **swallows** so a failed settle or recompute never breaks activity import. The hourly sweeps
 are the reconciliation nets for whatever these miss: ``scheduled_jobs.run_effort_sweep`` for the efforts and
-``scheduled_jobs.run_load_sweep`` for the daily loads.
+``scheduled_jobs.run_load_sweep`` for the daily loads. The end of a bulk import runs both at once.
 """
 
 import uuid
@@ -21,12 +21,15 @@ from jasil.providers import EventBusProvider
 from jasil.subscribers import best_effort
 
 import core.database as core_database
+import core.job_queues as core_job_queues
 import core.logger as core_logger
 import modules.activities.activity.events as activity_events
+import modules.activities.activity_ingestion.events as activity_ingestion_events
 import modules.health.health_sleep.events as health_sleep_events
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_load.events as training_load_events
 import modules.training.training_load.recompute_claim_store as training_load_recompute_claim_store
+import modules.training.training_load.scheduled_jobs as training_load_scheduled_jobs
 import modules.training.training_load.service as training_load_service
 import modules.training.training_thresholds.events as training_thresholds_events
 import modules.users.users.events as users_events
@@ -42,6 +45,7 @@ DETECTED_THRESHOLDS_SUBSCRIBER_ID = "training_load.recompute_detected_thresholds
 SLEEP_SUBSCRIBER_ID = "training_load.recompute_sleep_changed"
 BODY_PROFILE_SUBSCRIBER_ID = "training_load.recompute_body_profile_changed"
 SETTINGS_SUBSCRIBER_ID = "training_load.recompute_settings_changed"
+CATCH_UP_SUBSCRIBER_ID = "training_load.catch_up_bulk_import"
 
 #: The durable subscribers whose lost work the scheduled load net repairs: the ones that only recompute the loads.
 RECOMPUTE_SUBSCRIBER_IDS = (
@@ -205,6 +209,27 @@ def recompute_settings_for_event(event: Event) -> None:
     )
 
 
+def catch_up_bulk_import_for_event(event: Event) -> None:
+    """Settle the efforts and recompute the loads a finished bulk import may have lost; raises on failure.
+
+    Args:
+        event: The ``activity.bulk_import_finished`` event.
+    """
+    platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    training_load_scheduled_jobs.run_bulk_import_catch_up()
+    logger.debug("Handled the end of a bulk import for training load")
+
+
+def _schedule_catch_up_on_bus(event: Event) -> None:
+    """Queue the catch-up on the scheduler, so the subscriber pool does not hold it for as long as it takes.
+
+    Args:
+        event: The ``activity.bulk_import_finished`` event.
+    """
+    platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    training_load_scheduled_jobs.schedule_bulk_import_catch_up()
+
+
 # Bus subscribers: swallow any error so a failed settle or recompute never breaks the write that published the event;
 # the sweeps repair what they miss.
 on_activity_created_settle_effort = best_effort(settle_created_effort_for_event)
@@ -215,6 +240,7 @@ on_detected_thresholds_changed_recompute = best_effort(recompute_detected_thresh
 on_sleep_changed_recompute = best_effort(recompute_sleep_for_event)
 on_body_profile_changed_recompute = best_effort(recompute_body_profile_for_event)
 on_settings_changed_recompute = best_effort(recompute_settings_for_event)
+on_bulk_import_finished_catch_up = best_effort(_schedule_catch_up_on_bus)
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:
@@ -235,6 +261,7 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     events.subscribe(health_sleep_events.HEALTH_SLEEP_CHANGED, on_sleep_changed_recompute)
     events.subscribe(users_events.USERS_BODY_PROFILE_CHANGED, on_body_profile_changed_recompute)
     events.subscribe(training_load_events.TRAINING_LOAD_SETTINGS_CHANGED, on_settings_changed_recompute)
+    events.subscribe(activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED, on_bulk_import_finished_catch_up)
 
 
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
@@ -262,4 +289,10 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
     )
     registry.register(
         training_load_events.TRAINING_LOAD_SETTINGS_CHANGED, SETTINGS_SUBSCRIBER_ID, recompute_settings_for_event
+    )
+    registry.register(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
+        CATCH_UP_SUBSCRIBER_ID,
+        catch_up_bulk_import_for_event,
+        queue=core_job_queues.ENRICHMENT,
     )

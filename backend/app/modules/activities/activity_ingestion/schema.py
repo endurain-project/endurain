@@ -27,9 +27,21 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
             bulk-import files.
         import_source: For a bulk import, the archive format it reads.
         files_total: For a bulk import, importable files in its archive.
-        files_done: For a bulk import, files imported so far.
+        files_done: For a bulk import, files handled without error so far, those that added nothing included.
         files_failed: For a bulk import, files that could not be imported. A
             finished import with failures still ends ``succeeded``.
+        files_skipped: For a bulk import, of ``files_done`` the files that added nothing because everything they
+            hold was already stored.
+        rows_unmatched: For a bulk import, the manifest rows of multisport groups that could not be placed on a leg,
+            so that leg took nothing from the manifest.
+        gear_created: For a bulk import of an export that holds gear, the gear imported before the activities;
+            ``None`` until that step has run, and for any other job. The three counts below are ``None`` under the
+            same conditions.
+        gear_skipped: The rows of the export's gear files that created no gear.
+        components_created: The gear components imported.
+        components_skipped: The rows of the export's components file that created no component.
+        failed_files: For a bulk import, base names of the files that failed, in the order they failed; only the
+            first 100 are named, so ``files_failed`` can be larger.
         provider: The one provider a refresh syncs; ``None`` when it syncs every
             linked provider.
         window_start: Start of the range a date-range refresh syncs; ``None`` for a refresh of the last day and
@@ -53,6 +65,30 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
     files_total: int | None = None
     files_done: int | None = None
     files_failed: int | None = None
+    files_skipped: int | None = Field(
+        default=None, description="Count of files, of files_done, that added nothing because it was already stored"
+    )
+    rows_unmatched: int | None = Field(
+        default=None,
+        description="Count of manifest rows of multisport groups that could not be placed on a leg of the group",
+    )
+    gear_created: int | None = Field(
+        default=None,
+        description="Count of gear created from the export's gear files; null until imported and for other jobs",
+    )
+    gear_skipped: int | None = Field(
+        default=None,
+        description="Count of rows of the export's gear files that created no gear; null like gear_created",
+    )
+    components_created: int | None = Field(
+        default=None,
+        description="Count of gear components created from the export's components file; null like gear_created",
+    )
+    components_skipped: int | None = Field(
+        default=None,
+        description="Count of rows of the export's components file that created no component; null like gear_created",
+    )
+    failed_files: list[str] | None = None
     provider: str | None = None
     window_start: datetime | None = Field(
         default=None, description="The range a refresh syncs; null for a refresh of the last day"
