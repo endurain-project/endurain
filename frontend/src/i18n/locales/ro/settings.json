@@ -1156,11 +1156,12 @@
     "title": "Import",
     "subtitle": "Importă activități și echipament din fișiere, dintr-un export în masă Strava sau dintr-un export de date Garmin",
     "beta": "Beta",
+    "menu": "Importă",
+    "activitiesUpload": "Importă activități (încarcă ZIP)",
+    "activitiesFolder": "Importă activități (folder de pe server)",
     "bulk": {
       "title": "Import în masă",
       "subtitle": "Importă fișiere de activitate plasate în folderul de import în masă al serverului",
-      "uploadButton": "Încarcă ZIP",
-      "folderButton": "Importă din folder",
       "started": "Se importă activitățile în fundal…",
       "alreadyRunning": "Un import în masă rulează deja. Așteaptă să se termine.",
       "error": "Nu am putut începe importul. Te rugăm să încerci din nou.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Import Strava",
       "subtitle": "Importă dintr-un export în masă Strava plasat în folderul strava-import al serverului",
-      "import": "Importă",
       "activities": "Importă activitățile",
       "bikes": "Importă bicicletele",
       "shoes": "Importă încălțămintea",
@@ -1188,8 +1188,6 @@
       "shoesError": "Nu am putut importa încălțămintea Strava. Te rugăm să încerci din nou.",
       "componentsSuccess": "Componente Strava importate: {imported} create, {skipped} omise",
       "componentsError": "Nu am putut importa componentele Strava. Te rugăm să încerci din nou.",
-      "activitiesUpload": "Importă activități (încarcă ZIP)",
-      "activitiesFolder": "Importă activități (folder de pe server)",
       "privacyNotice": "Zonele de confidențialitate din Strava și vizibilitatea fiecărei activități nu se importă. Activitățile importate folosesc setările implicite de confidențialitate din Endurain.",
       "privacyNoticeLink": "Verifică setările de confidențialitate"
     },

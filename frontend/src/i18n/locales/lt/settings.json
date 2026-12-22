@@ -1156,11 +1156,12 @@
     "title": "Importavimas",
     "subtitle": "Importuokite veiklas ir įrangą iš failų, Strava masinio eksporto arba Garmin duomenų eksporto",
     "beta": "Beta",
+    "menu": "Importuoti",
+    "activitiesUpload": "Importuoti veiklas (įkelti ZIP)",
+    "activitiesFolder": "Importuoti veiklas (serverio aplankas)",
     "bulk": {
       "title": "Masinis importavimas",
       "subtitle": "Importuokite veiklų failus, įdėtus į serverio masinio importavimo aplanką",
-      "uploadButton": "Įkelti ZIP",
-      "folderButton": "Importuoti iš aplanko",
       "started": "Veiklos importuojamos fone…",
       "alreadyRunning": "Masinis importavimas jau vyksta. Palaukite, kol jis baigsis.",
       "error": "Nepavyko pradėti importavimo. Bandykite dar kartą.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Strava importavimas",
       "subtitle": "Importuokite iš Strava masinio eksporto, įdėto į serverio strava-import aplanką",
-      "import": "Importuoti",
       "activities": "Importuoti veiklas",
       "bikes": "Importuoti dviračius",
       "shoes": "Importuoti batus",
@@ -1188,8 +1188,6 @@
       "shoesError": "Nepavyko importuoti Strava batų. Bandykite dar kartą.",
       "componentsSuccess": "Strava komponentai importuoti: sukurta {imported}, praleista {skipped}",
       "componentsError": "Nepavyko importuoti Strava komponentų. Bandykite dar kartą.",
-      "activitiesUpload": "Importuoti veiklas (įkelti ZIP)",
-      "activitiesFolder": "Importuoti veiklas (serverio aplankas)",
       "privacyNotice": "Strava privatumo zonos ir atskirų veiklų matomumas neimportuojami. Importuotos veiklos naudoja jūsų numatytuosius Endurain privatumo nustatymus.",
       "privacyNoticeLink": "Peržiūrėti privatumo nustatymus"
     },

@@ -1156,11 +1156,12 @@
     "title": "Importér",
     "subtitle": "Importér aktiviteter og udstyr fra filer, en Strava-masseeksport eller en Garmin-dataeksport",
     "beta": "Beta",
+    "menu": "Importér",
+    "activitiesUpload": "Importér aktiviteter (upload ZIP)",
+    "activitiesFolder": "Importér aktiviteter (servermappe)",
     "bulk": {
       "title": "Masseimport",
       "subtitle": "Importér aktivitetsfiler placeret i serverens masseimport-mappe",
-      "uploadButton": "Upload ZIP",
-      "folderButton": "Importér fra mappe",
       "started": "Importerer aktiviteter i baggrunden…",
       "alreadyRunning": "En masseimport kører allerede. Vent, til den er færdig.",
       "error": "Kunne ikke starte importen. Prøv venligst igen.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Strava-import",
       "subtitle": "Importér fra en Strava-masseeksport placeret i serverens strava-import-mappe",
-      "import": "Importér",
       "activities": "Importér aktiviteter",
       "bikes": "Importér cykler",
       "shoes": "Importér sko",
@@ -1188,8 +1188,6 @@
       "shoesError": "Kunne ikke importere Strava-sko. Prøv venligst igen.",
       "componentsSuccess": "Strava-komponenter importeret: {imported} oprettet, {skipped} sprunget over",
       "componentsError": "Kunne ikke importere Strava-komponenter. Prøv venligst igen.",
-      "activitiesUpload": "Importér aktiviteter (upload ZIP)",
-      "activitiesFolder": "Importér aktiviteter (servermappe)",
       "privacyNotice": "Strava-privatlivszoner og synlighed for den enkelte aktivitet importeres ikke. Importerede aktiviteter bruger dine standardindstillinger for privatliv i Endurain.",
       "privacyNoticeLink": "Gennemgå dine privatlivsindstillinger"
     },

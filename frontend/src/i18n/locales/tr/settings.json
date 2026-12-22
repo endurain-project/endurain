@@ -1156,11 +1156,12 @@
     "title": "İçe aktar",
     "subtitle": "Etkinlikleri ve ekipmanı dosyalardan, bir Strava toplu dışa aktarımından veya bir Garmin veri dışa aktarımından içe aktarın",
     "beta": "Beta",
+    "menu": "İçe aktar",
+    "activitiesUpload": "Etkinlikleri içe aktar (ZIP yükle)",
+    "activitiesFolder": "Etkinlikleri içe aktar (sunucu klasörü)",
     "bulk": {
       "title": "Toplu içe aktarma",
       "subtitle": "Sunucunun toplu içe aktarma klasörüne yerleştirilen etkinlik dosyalarını içe aktarın",
-      "uploadButton": "ZIP yükle",
-      "folderButton": "Klasörden içe aktar",
       "started": "Etkinlikler arka planda içe aktarılıyor…",
       "alreadyRunning": "Toplu içe aktarma zaten çalışıyor. Bitmesini bekleyin.",
       "error": "İçe aktarma başlatılamadı. Lütfen tekrar deneyin.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Strava içe aktarma",
       "subtitle": "Sunucunun strava-import klasörüne yerleştirilen bir Strava toplu dışa aktarımından içe aktarın",
-      "import": "İçe aktar",
       "activities": "Etkinlikleri içe aktar",
       "bikes": "Bisikletleri içe aktar",
       "shoes": "Ayakkabıları içe aktar",
@@ -1188,8 +1188,6 @@
       "shoesError": "Strava ayakkabıları içe aktarılamadı. Lütfen tekrar deneyin.",
       "componentsSuccess": "Strava bileşenleri içe aktarıldı: {imported} oluşturuldu, {skipped} atlandı",
       "componentsError": "Strava bileşenleri içe aktarılamadı. Lütfen tekrar deneyin.",
-      "activitiesUpload": "Etkinlikleri içe aktar (ZIP yükle)",
-      "activitiesFolder": "Etkinlikleri içe aktar (sunucu klasörü)",
       "privacyNotice": "Strava gizlilik bölgeleri ve etkinlik başına görünürlük içe aktarılmaz. İçe aktarılan etkinlikler, Endurain'deki varsayılan gizlilik ayarlarınızı kullanır.",
       "privacyNoticeLink": "Gizlilik ayarlarınızı gözden geçirin"
     },

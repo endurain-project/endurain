@@ -281,10 +281,24 @@ describe('BulkImportProgress', () => {
 })
 
 describe('BulkImportCard', () => {
+  /** A menu whose items are always rendered, each a button that emits `select`, as the menu does. */
+  const menuStubs = {
+    DropdownMenu: { template: '<div><slot /></div>' },
+    DropdownMenuTrigger: { template: '<div><slot /></div>' },
+    DropdownMenuContent: { template: '<div><slot /></div>' },
+    DropdownMenuItem: {
+      emits: ['select'],
+      template: '<button type="button" @click="$emit(\'select\')"><slot /></button>',
+    },
+  }
+
   function mountCard(source: Exclude<BulkImportSource, 'strava'>) {
     wrapper = mount(BulkImportCard, {
       props: { source },
-      global: { plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]] },
+      global: {
+        plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
+        stubs: menuStubs,
+      },
     })
     return wrapper
   }
@@ -296,7 +310,10 @@ describe('BulkImportCard', () => {
     await flushPromises()
 
     expect(card.text()).toContain('Garmin import')
-    await card.get('[data-testid="bulk-import-folder"]').trigger('click')
+    const folderItem = card
+      .findAll('button')
+      .find((button) => button.text() === 'Import activities (server folder)')
+    await folderItem!.trigger('click')
     await flushPromises()
 
     expect(bulkImportFromFolder).toHaveBeenCalledWith('garmin')

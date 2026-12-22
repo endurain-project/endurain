@@ -1156,11 +1156,12 @@
     "title": "Importa",
     "subtitle": "Importa activitats i equipament des de fitxers, una exportació massiva de Strava o una exportació de dades de Garmin",
     "beta": "Beta",
+    "menu": "Importa",
+    "activitiesUpload": "Importa activitats (puja un ZIP)",
+    "activitiesFolder": "Importa activitats (carpeta del servidor)",
     "bulk": {
       "title": "Importació massiva",
       "subtitle": "Importa fitxers d'activitat col·locats a la carpeta d'importació massiva del servidor",
-      "uploadButton": "Puja un ZIP",
-      "folderButton": "Importa des d'una carpeta",
       "started": "Important activitats en segon pla…",
       "alreadyRunning": "Ja hi ha una importació massiva en curs. Espera que acabi.",
       "error": "No s'ha pogut iniciar la importació. Torna-ho a intentar.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Importació de Strava",
       "subtitle": "Importa des d'una exportació massiva de Strava col·locada a la carpeta d'importació de Strava del servidor",
-      "import": "Importa",
       "activities": "Importa activitats",
       "bikes": "Importa bicicletes",
       "shoes": "Importa sabatilles",
@@ -1188,8 +1188,6 @@
       "shoesError": "No s'han pogut importar les sabatilles de Strava. Torna-ho a intentar.",
       "componentsSuccess": "Components de Strava importats: s'han creat {imported}, s'han omès {skipped}",
       "componentsError": "No s'han pogut importar els components de Strava. Torna-ho a intentar.",
-      "activitiesUpload": "Importa activitats (puja un ZIP)",
-      "activitiesFolder": "Importa activitats (carpeta del servidor)",
       "privacyNotice": "Les zones de privadesa i la visibilitat de cada activitat de Strava no s'importen. Les activitats importades fan servir la configuració de privadesa predeterminada d'Endurain.",
       "privacyNoticeLink": "Revisa la configuració de privadesa"
     },

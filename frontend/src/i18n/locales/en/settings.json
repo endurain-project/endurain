@@ -1156,11 +1156,12 @@
     "title": "Import",
     "subtitle": "Import activities and gear from files, a Strava bulk export or a Garmin data export",
     "beta": "Beta",
+    "menu": "Import",
+    "activitiesUpload": "Import activities (upload ZIP)",
+    "activitiesFolder": "Import activities (server folder)",
     "bulk": {
       "title": "Bulk import",
       "subtitle": "Import a ZIP of activity files, or the files in your folder on the server",
-      "uploadButton": "Upload ZIP",
-      "folderButton": "Import from folder",
       "started": "Import started. You can leave this page; it continues in the background.",
       "alreadyRunning": "A bulk import is already running. Wait for it to finish.",
       "error": "Couldn't start the import. Please try again.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Strava import",
       "subtitle": "Import from a Strava bulk export: upload its ZIP, or use the files in your folder on the server",
-      "import": "Import",
       "activities": "Import activities",
       "bikes": "Import bikes (upload bikes.csv)",
       "shoes": "Import shoes (upload shoes.csv)",
@@ -1188,8 +1188,6 @@
       "shoesError": "Couldn't import Strava shoes. Please try again.",
       "componentsSuccess": "Strava components imported: {imported} created, {skipped} skipped",
       "componentsError": "Couldn't import Strava components. Please try again.",
-      "activitiesUpload": "Import activities (upload ZIP)",
-      "activitiesFolder": "Import activities (server folder)",
       "privacyNotice": "Strava privacy zones and per-activity visibility aren't imported. Imported activities use your Endurain privacy defaults.",
       "privacyNoticeLink": "Review your privacy settings"
     },

@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FolderInput, LoaderCircle, Upload } from '@lucide/vue'
+import { ChevronDown, FolderInput } from '@lucide/vue'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import { useToasts } from '@/composables/useToasts'
 import BulkImportProgress from '@/features/import/components/BulkImportProgress.vue'
@@ -100,38 +106,31 @@ function onArchiveChosen(event: Event): void {
         </div>
       </div>
 
-      <div class="flex flex-wrap gap-2">
-        <input
-          ref="archiveInput"
-          type="file"
-          accept=".zip,application/zip"
-          class="hidden"
-          :aria-label="t('settings.import.bulk.uploadButton')"
-          @change="onArchiveChosen"
-        />
-        <Button variant="outline" size="sm" :disabled="running" @click="chooseArchive">
-          <LoaderCircle
-            v-if="fromArchive.isPending.value"
-            class="size-4 animate-spin"
-            aria-hidden="true"
-          />
-          <Upload v-else class="size-4" aria-hidden="true" />
-          {{ t('settings.import.bulk.uploadButton') }}
-        </Button>
-        <Button
-          size="sm"
-          :disabled="running"
-          data-testid="bulk-import-folder"
-          @click="importFromFolder"
-        >
-          <LoaderCircle
-            v-if="fromFolder.isPending.value"
-            class="size-4 animate-spin"
-            aria-hidden="true"
-          />
-          {{ t('settings.import.bulk.folderButton') }}
-        </Button>
-      </div>
+      <input
+        ref="archiveInput"
+        type="file"
+        accept=".zip,application/zip"
+        class="hidden"
+        :aria-label="t('settings.import.activitiesUpload')"
+        @change="onArchiveChosen"
+      />
+
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+          <Button variant="outline" size="sm" :disabled="running">
+            {{ t('settings.import.menu') }}
+            <ChevronDown class="size-4" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" class="w-64">
+          <DropdownMenuItem @select="chooseArchive">
+            {{ t('settings.import.activitiesUpload') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem @select="importFromFolder">
+            {{ t('settings.import.activitiesFolder') }}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
 
     <BulkImportProgress v-if="job" :job="job" />

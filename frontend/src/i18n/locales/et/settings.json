@@ -1156,11 +1156,12 @@
     "title": "Import",
     "subtitle": "Impordi tegevusi ja varustust failidest, Strava hulgiekspordist või Garmini andmeekspordist",
     "beta": "Beeta",
+    "menu": "Impordi",
+    "activitiesUpload": "Impordi tegevused (laadi ZIP üles)",
+    "activitiesFolder": "Impordi tegevused (serveri kaust)",
     "bulk": {
       "title": "Hulgiimport",
       "subtitle": "Impordi serveri hulgiimpordi kausta paigutatud tegevusfailid",
-      "uploadButton": "Laadi ZIP üles",
-      "folderButton": "Impordi kaustast",
       "started": "Tegevuste importimine taustal…",
       "alreadyRunning": "Hulgiimport juba käib. Oota, kuni see lõpeb.",
       "error": "Importi ei õnnestunud alustada. Palun proovi uuesti.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Stravast importimine",
       "subtitle": "Impordi serveri strava-impordi kausta paigutatud Strava hulgiekspordist",
-      "import": "Impordi",
       "activities": "Impordi tegevused",
       "bikes": "Impordi jalgrattad",
       "shoes": "Impordi jalanõud",
@@ -1188,8 +1188,6 @@
       "shoesError": "Strava jalanõusid ei õnnestunud importida. Palun proovi uuesti.",
       "componentsSuccess": "Strava komponendid imporditud: {imported} loodud, {skipped} vahele jäetud",
       "componentsError": "Strava komponente ei õnnestunud importida. Palun proovi uuesti.",
-      "activitiesUpload": "Impordi tegevused (laadi ZIP üles)",
-      "activitiesFolder": "Impordi tegevused (serveri kaust)",
       "privacyNotice": "Strava privaatsustsoone ja üksikute tegevuste nähtavust ei importita. Imporditud tegevused kasutavad sinu Endurain'i vaikimisi privaatsusseadeid.",
       "privacyNoticeLink": "Vaata privaatsusseaded üle"
     },

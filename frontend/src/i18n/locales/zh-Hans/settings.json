@@ -1156,11 +1156,12 @@
     "title": "导入",
     "subtitle": "从文件、Strava 批量导出或 Garmin 数据导出导入活动和装备",
     "beta": "测试版",
+    "menu": "导入",
+    "activitiesUpload": "导入活动（上传 ZIP）",
+    "activitiesFolder": "导入活动（服务器文件夹）",
     "bulk": {
       "title": "批量导入",
       "subtitle": "导入放置在服务器批量导入文件夹中的活动文件",
-      "uploadButton": "上传 ZIP",
-      "folderButton": "从文件夹导入",
       "started": "正在后台导入活动…",
       "alreadyRunning": "批量导入正在进行中，请等待其完成。",
       "error": "无法开始导入，请重试。",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Strava 导入",
       "subtitle": "从放置在服务器 strava-import 文件夹中的 Strava 批量导出导入",
-      "import": "导入",
       "activities": "导入活动",
       "bikes": "导入自行车",
       "shoes": "导入跑鞋",
@@ -1188,8 +1188,6 @@
       "shoesError": "无法导入 Strava 跑鞋，请重试。",
       "componentsSuccess": "Strava 零件已导入：已创建 {imported} 个，已跳过 {skipped} 个",
       "componentsError": "无法导入 Strava 零件，请重试。",
-      "activitiesUpload": "导入活动（上传 ZIP）",
-      "activitiesFolder": "导入活动（服务器文件夹）",
       "privacyNotice": "Strava 的隐私区域和单项活动的可见性不会被导入。导入的活动将使用你在 Endurain 中的默认隐私设置。",
       "privacyNoticeLink": "查看你的隐私设置"
     },

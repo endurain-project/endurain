@@ -1156,11 +1156,12 @@
     "title": "匯入",
     "subtitle": "從檔案、Strava 批量匯出或 Garmin 資料匯出匯入活動和裝備",
     "beta": "測試版",
+    "menu": "匯入",
+    "activitiesUpload": "匯入活動（上傳 ZIP）",
+    "activitiesFolder": "匯入活動（伺服器資料夾）",
     "bulk": {
       "title": "批量匯入",
       "subtitle": "匯入放置於伺服器批量匯入資料夾中的活動檔案",
-      "uploadButton": "上傳 ZIP",
-      "folderButton": "從資料夾匯入",
       "started": "正在背景匯入活動…",
       "alreadyRunning": "批量匯入正在進行中，請等待其完成。",
       "error": "無法開始匯入，請再試一次。",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Strava 匯入",
       "subtitle": "從放置於伺服器 Strava 匯入資料夾中的 Strava 批量匯出進行匯入",
-      "import": "匯入",
       "activities": "匯入活動",
       "bikes": "匯入自行車",
       "shoes": "匯入跑鞋",
@@ -1188,8 +1188,6 @@
       "shoesError": "無法匯入 Strava 跑鞋，請再試一次。",
       "componentsSuccess": "Strava 零件已匯入：已建立 {imported} 個，已略過 {skipped} 個",
       "componentsError": "無法匯入 Strava 零件，請再試一次。",
-      "activitiesUpload": "匯入活動（上傳 ZIP）",
-      "activitiesFolder": "匯入活動（伺服器資料夾）",
       "privacyNotice": "Strava 的隱私區域和單項活動的可見性不會被匯入。匯入的活動將使用你在 Endurain 中的預設隱私設定。",
       "privacyNoticeLink": "檢視你的隱私設定"
     },

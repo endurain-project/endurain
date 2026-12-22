@@ -1156,11 +1156,12 @@
     "title": "Uvoz",
     "subtitle": "Uvezite aktivnosti i opremu iz datoteka, Strava grupnog izvoza ili Garmin izvoza podataka",
     "beta": "Beta",
+    "menu": "Uvezi",
+    "activitiesUpload": "Uvezi aktivnosti (otpremi ZIP)",
+    "activitiesFolder": "Uvezi aktivnosti (serverski folder)",
     "bulk": {
       "title": "Grupni uvoz",
       "subtitle": "Uvezite datoteke aktivnosti smeštene u serverski folder za grupni uvoz",
-      "uploadButton": "Otpremi ZIP",
-      "folderButton": "Uvezi iz foldera",
       "started": "Uvoz aktivnosti u pozadini…",
       "alreadyRunning": "Grupni uvoz je već u toku. Sačekajte da se završi.",
       "error": "Nije moguće započeti uvoz. Pokušajte ponovo.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Strava uvoz",
       "subtitle": "Uvezite iz Strava grupnog izvoza smeštenog u serverski folder za Strava uvoz",
-      "import": "Uvezi",
       "activities": "Uvezi aktivnosti",
       "bikes": "Uvezi bicikle",
       "shoes": "Uvezi patike",
@@ -1188,8 +1188,6 @@
       "shoesError": "Nije moguće uvesti Strava patike. Pokušajte ponovo.",
       "componentsSuccess": "Strava komponente su uvezene: kreirano {imported}, preskočeno {skipped}",
       "componentsError": "Nije moguće uvesti Strava komponente. Pokušajte ponovo.",
-      "activitiesUpload": "Uvezi aktivnosti (otpremi ZIP)",
-      "activitiesFolder": "Uvezi aktivnosti (serverski folder)",
       "privacyNotice": "Strava zone privatnosti i vidljivost pojedinačnih aktivnosti se ne uvoze. Uvezene aktivnosti koriste vaša podrazumevana podešavanja privatnosti u Endurainu.",
       "privacyNoticeLink": "Pregledajte podešavanja privatnosti"
     },

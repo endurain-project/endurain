@@ -1156,11 +1156,12 @@
     "title": "Importálás",
     "subtitle": "Tevékenységek és felszerelés importálása fájlokból, egy Strava tömeges exportból vagy egy Garmin adatexportból",
     "beta": "Béta",
+    "menu": "Importálás",
+    "activitiesUpload": "Tevékenységek importálása (ZIP feltöltése)",
+    "activitiesFolder": "Tevékenységek importálása (szervermappa)",
     "bulk": {
       "title": "Tömeges importálás",
       "subtitle": "A kiszolgáló tömeges importálási mappájába helyezett tevékenységfájlok importálása",
-      "uploadButton": "ZIP feltöltése",
-      "folderButton": "Importálás mappából",
       "started": "Tevékenységek importálása a háttérben…",
       "alreadyRunning": "Egy tömeges importálás már fut. Várd meg, amíg befejeződik.",
       "error": "Nem sikerült elindítani az importálást. Kérjük, próbáld újra.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Strava importálás",
       "subtitle": "Importálás a kiszolgáló strava-import mappájába helyezett Strava tömeges exportból",
-      "import": "Importálás",
       "activities": "Tevékenységek importálása",
       "bikes": "Kerékpárok importálása",
       "shoes": "Cipők importálása",
@@ -1188,8 +1188,6 @@
       "shoesError": "Nem sikerült importálni a Strava-cipőket. Kérjük, próbáld újra.",
       "componentsSuccess": "Strava-alkatrészek importálva: {imported} létrehozva, {skipped} kihagyva",
       "componentsError": "Nem sikerült importálni a Strava-alkatrészeket. Kérjük, próbáld újra.",
-      "activitiesUpload": "Tevékenységek importálása (ZIP feltöltése)",
-      "activitiesFolder": "Tevékenységek importálása (szervermappa)",
       "privacyNotice": "A Strava adatvédelmi zónái és az egyes tevékenységek láthatósága nem kerül importálásra. Az importált tevékenységek az Endurain alapértelmezett adatvédelmi beállításait használják.",
       "privacyNoticeLink": "Adatvédelmi beállítások áttekintése"
     },

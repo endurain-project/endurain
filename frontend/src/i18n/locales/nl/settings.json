@@ -1156,11 +1156,12 @@
     "title": "Importeren",
     "subtitle": "Importeer activiteiten en uitrusting vanuit bestanden, een Strava-bulkexport of een Garmin-gegevensexport",
     "beta": "Beta",
+    "menu": "Importeren",
+    "activitiesUpload": "Activiteiten importeren (ZIP uploaden)",
+    "activitiesFolder": "Activiteiten importeren (servermap)",
     "bulk": {
       "title": "Bulkimport",
       "subtitle": "Importeer activiteitsbestanden in de bulkimportmap van de server",
-      "uploadButton": "ZIP uploaden",
-      "folderButton": "Importeren uit map",
       "started": "Activiteiten worden op de achtergrond geïmporteerd…",
       "alreadyRunning": "Er loopt al een bulkimport. Wacht tot die klaar is.",
       "error": "Import kon niet worden gestart. Probeer het opnieuw.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Strava-import",
       "subtitle": "Importeer vanuit een Strava-bulkexport in de strava-importmap van de server",
-      "import": "Importeren",
       "activities": "Activiteiten importeren",
       "bikes": "Fietsen importeren",
       "shoes": "Schoenen importeren",
@@ -1188,8 +1188,6 @@
       "shoesError": "Strava-schoenen konden niet worden geïmporteerd. Probeer het opnieuw.",
       "componentsSuccess": "Strava-onderdelen geïmporteerd: {imported} aangemaakt, {skipped} overgeslagen",
       "componentsError": "Strava-onderdelen konden niet worden geïmporteerd. Probeer het opnieuw.",
-      "activitiesUpload": "Activiteiten importeren (ZIP uploaden)",
-      "activitiesFolder": "Activiteiten importeren (servermap)",
       "privacyNotice": "Strava-privacyzones en de zichtbaarheid per activiteit worden niet geïmporteerd. Geïmporteerde activiteiten gebruiken je standaard privacyinstellingen van Endurain.",
       "privacyNoticeLink": "Je privacyinstellingen bekijken"
     },

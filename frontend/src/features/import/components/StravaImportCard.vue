@@ -138,16 +138,16 @@ function onFileChosen(event: Event): void {
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <Button variant="outline" size="sm" :disabled="isPending">
-            {{ t('settings.import.strava.import') }}
+            {{ t('settings.import.menu') }}
             <ChevronDown class="size-4" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-64">
           <DropdownMenuItem @select="choose('archive')">
-            {{ t('settings.import.strava.activitiesUpload') }}
+            {{ t('settings.import.activitiesUpload') }}
           </DropdownMenuItem>
           <DropdownMenuItem @select="importFromFolder">
-            {{ t('settings.import.strava.activitiesFolder') }}
+            {{ t('settings.import.activitiesFolder') }}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem @select="choose('bikes')">

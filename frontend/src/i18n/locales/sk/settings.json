@@ -1156,11 +1156,12 @@
     "title": "Import",
     "subtitle": "Importujte aktivity a vybavenie zo súborov, hromadného exportu Strava alebo exportu údajov z Garminu",
     "beta": "Beta",
+    "menu": "Importovať",
+    "activitiesUpload": "Importovať aktivity (nahrať ZIP)",
+    "activitiesFolder": "Importovať aktivity (priečinok na serveri)",
     "bulk": {
       "title": "Hromadný import",
       "subtitle": "Importujte súbory aktivít umiestnené v priečinku hromadného importu servera",
-      "uploadButton": "Nahrať ZIP",
-      "folderButton": "Importovať z priečinka",
       "started": "Importovanie aktivít na pozadí…",
       "alreadyRunning": "Hromadný import už prebieha. Počkajte, kým skončí.",
       "error": "Import sa nepodarilo spustiť. Skúste to znova.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Import zo Strava",
       "subtitle": "Importujte z hromadného exportu Strava umiestneného v priečinku strava-import servera",
-      "import": "Importovať",
       "activities": "Importovať aktivity",
       "bikes": "Importovať bicykle",
       "shoes": "Importovať topánky",
@@ -1188,8 +1188,6 @@
       "shoesError": "Strava topánky sa nepodarilo importovať. Skúste to znova.",
       "componentsSuccess": "Strava komponenty importované: vytvorených {imported}, preskočených {skipped}",
       "componentsError": "Strava komponenty sa nepodarilo importovať. Skúste to znova.",
-      "activitiesUpload": "Importovať aktivity (nahrať ZIP)",
-      "activitiesFolder": "Importovať aktivity (priečinok na serveri)",
       "privacyNotice": "Zóny súkromia zo Stravy a viditeľnosť jednotlivých aktivít sa neimportujú. Importované aktivity používajú vaše predvolené nastavenia súkromia v Endurain.",
       "privacyNoticeLink": "Skontrolovať nastavenia súkromia"
     },

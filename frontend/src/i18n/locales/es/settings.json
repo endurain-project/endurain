@@ -1156,11 +1156,12 @@
     "title": "Importar",
     "subtitle": "Importa actividades y equipamiento desde archivos, una exportación masiva de Strava o una exportación de datos de Garmin",
     "beta": "Beta",
+    "menu": "Importar",
+    "activitiesUpload": "Importar actividades (subir ZIP)",
+    "activitiesFolder": "Importar actividades (carpeta del servidor)",
     "bulk": {
       "title": "Importación masiva",
       "subtitle": "Importa archivos de actividad colocados en la carpeta de importación masiva del servidor",
-      "uploadButton": "Subir ZIP",
-      "folderButton": "Importar desde carpeta",
       "started": "Importando actividades en segundo plano…",
       "alreadyRunning": "Ya hay una importación masiva en curso. Espera a que termine.",
       "error": "No se pudo iniciar la importación. Inténtalo de nuevo.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Importación de Strava",
       "subtitle": "Importa desde una exportación masiva de Strava colocada en la carpeta strava-import del servidor",
-      "import": "Importar",
       "activities": "Importar actividades",
       "bikes": "Importar bicicletas",
       "shoes": "Importar zapatillas",
@@ -1188,8 +1188,6 @@
       "shoesError": "No se pudieron importar las zapatillas de Strava. Inténtalo de nuevo.",
       "componentsSuccess": "Componentes de Strava importados: se crearon {imported}, se omitieron {skipped}",
       "componentsError": "No se pudieron importar los componentes de Strava. Inténtalo de nuevo.",
-      "activitiesUpload": "Importar actividades (subir ZIP)",
-      "activitiesFolder": "Importar actividades (carpeta del servidor)",
       "privacyNotice": "Las zonas de privacidad de Strava y la visibilidad de cada actividad no se importan. Las actividades importadas usan tus ajustes de privacidad predeterminados de Endurain.",
       "privacyNoticeLink": "Revisar tus ajustes de privacidad"
     },

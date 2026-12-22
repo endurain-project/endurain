@@ -1156,11 +1156,12 @@
     "title": "Imports",
     "subtitle": "Importējiet aktivitātes un inventāru no failiem, Strava lielapjoma eksporta vai Garmin datu eksporta",
     "beta": "Beta",
+    "menu": "Importēt",
+    "activitiesUpload": "Importēt aktivitātes (augšupielādēt ZIP)",
+    "activitiesFolder": "Importēt aktivitātes (servera mape)",
     "bulk": {
       "title": "Lielapjoma imports",
       "subtitle": "Importējiet aktivitāšu failus, kas ievietoti servera lielapjoma importa mapē",
-      "uploadButton": "Augšupielādēt ZIP",
-      "folderButton": "Importēt no mapes",
       "started": "Notiek aktivitāšu importēšana fonā…",
       "alreadyRunning": "Masveida imports jau darbojas. Uzgaidiet, līdz tas beigsies.",
       "error": "Neizdevās sākt importu. Lūdzu, mēģiniet vēlreiz.",
@@ -1175,7 +1176,6 @@
     "strava": {
       "title": "Strava imports",
       "subtitle": "Importējiet no Strava lielapjoma eksporta, kas ievietots servera strava-import mapē",
-      "import": "Importēt",
       "activities": "Importēt aktivitātes",
       "bikes": "Importēt velosipēdus",
       "shoes": "Importēt apavus",
@@ -1188,8 +1188,6 @@
       "shoesError": "Neizdevās importēt Strava apavus. Lūdzu, mēģiniet vēlreiz.",
       "componentsSuccess": "Strava komponentes importētas: izveidots {imported}, izlaists {skipped}",
       "componentsError": "Neizdevās importēt Strava komponentes. Lūdzu, mēģiniet vēlreiz.",
-      "activitiesUpload": "Importēt aktivitātes (augšupielādēt ZIP)",
-      "activitiesFolder": "Importēt aktivitātes (servera mape)",
       "privacyNotice": "Strava privātuma zonas un atsevišķu aktivitāšu redzamība netiek importētas. Importētās aktivitātes izmanto jūsu noklusējuma Endurain privātuma iestatījumus.",
       "privacyNoticeLink": "Pārskatīt privātuma iestatījumus"
     },
