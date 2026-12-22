@@ -21,8 +21,10 @@ Provider exports register a :class:`BulkImportFormat`; this module names none.
 """
 
 import contextlib
+import errno
 import lzma
 import os
+import stat
 import tempfile
 import threading
 import time
@@ -30,6 +32,8 @@ import uuid
 import zipfile
 import zlib
 from collections.abc import Generator
+from dataclasses import dataclass
+from enum import StrEnum
 
 import jasil.audit as jasil_audit
 import jasil.providers as platform_providers
@@ -74,7 +78,7 @@ _OUTAGE_ERRORS = (OperationalError, InterfaceError, platform_providers.StorageBa
 
 #: What reading a damaged, unsupported or encrypted archive member raises besides ``DomainError``
 #: (``RuntimeError`` is an encrypted member, and the base of ``StorageBackendUnavailableError``).
-_UNREADABLE_MEMBER_ERRORS = (
+UNREADABLE_MEMBER_ERRORS = (
     zipfile.BadZipFile,
     zlib.error,
     lzma.LZMAError,
@@ -90,9 +94,35 @@ _ARCHIVE_KEY_PREFIX = "bulk-"
 _BATCH_MAX_FILES = 200
 _PROGRESS_EVERY_FILES = 10
 
+# The job names its failed files up to this many (the first ones, in the order they failed), each cut to the length
+# of a file name; ``files_failed`` counts them all.
+_MAX_FAILED_FILES = 100
+_MAX_FAILED_FILE_NAME_LENGTH = 255
+
+# Below the import folder nothing is opened through a link, and a file is opened without waiting for a writer when it
+# is a pipe. The folder itself is opened as named: the operator may have made it a link.
+_FOLDER_FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+_FOLDER_DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+_PACK_CHUNK_BYTES = 1024 * 1024
+
 # While a folder is packed and staged, the job is touched this often. The stale-job reaper fails a
 # folder import that has been quiet for longer than a few of these, so it must stay well below that.
 _HEARTBEAT_SECONDS = 60.0
+
+
+class _MemberResult(StrEnum):
+    """How one archive member ended.
+
+    Attributes:
+        IMPORTED: The file added something: an activity was stored, regrouped or recomputed from a better source.
+        SKIPPED: The file was handled without error and added nothing: everything in it was already stored, the format
+            filtered it out, or it held no parseable activity.
+        FAILED: The file could not be imported.
+    """
+
+    IMPORTED = "imported"
+    SKIPPED = "skipped"
+    FAILED = "failed"
 
 
 @contextlib.contextmanager
@@ -231,6 +261,7 @@ def _stage_import_request(
     job_id: uuid.UUID,
     user_id: uuid.UUID,
     source: activity_ingestion_audit_actions.BulkImportOrigin,
+    bulk_format: activity_ingestion_contracts.BulkImportFormat,
     file_count: int | None,
     db: Session,
 ) -> None:
@@ -240,6 +271,7 @@ def _stage_import_request(
         job_id: The queued bulk-import job.
         user_id: The importing user.
         source: Where the files come from.
+        bulk_format: The format the request names.
         file_count: How many importable files were found, or None when it is not known yet.
         db: The session holding the staged job row.
     """
@@ -249,8 +281,82 @@ def _stage_import_request(
         target_type="activity_ingestion_job",
         target_id=str(job_id),
         target_owner_id=str(user_id),
-        details=activity_ingestion_audit_actions.ImportRequestDetails(source=source, file_count=file_count),
+        details=activity_ingestion_audit_actions.ImportRequestDetails(
+            source=source, file_count=file_count, format=activity_ingestion_audit_actions.format_name(bulk_format.name)
+        ),
     )
+
+
+def _refusal_of(
+    err: core_exceptions.DomainError,
+) -> tuple[activity_ingestion_audit_actions.ImportRefusalReason, jasil_audit.Outcome] | None:
+    """Classify an error of a bulk import request as an audited refusal.
+
+    A second import is a refusal by policy (``DENIED``); an archive or folder the import cannot accept is a
+    request that did not succeed (``FAILURE``). Anything else (a full pool, a reused idempotency key) is not
+    a refusal of the import.
+
+    Args:
+        err: What the request raised.
+
+    Returns:
+        The reason and the outcome to record, or None when the error is not an audited refusal.
+    """
+    reasons = activity_ingestion_audit_actions.ImportRefusalReason
+    # ``_already_running`` raises the plain conflict or its subclass; other conflicts are not this refusal.
+    if type(err) in (core_exceptions.ConflictError, core_exceptions.JobAlreadyRunningError):
+        return reasons.ALREADY_RUNNING, jasil_audit.Outcome.DENIED
+    failure = jasil_audit.Outcome.FAILURE
+    if isinstance(err, core_exceptions.NoImportableFilesError):
+        return reasons.NO_IMPORTABLE_FILES, failure
+    if isinstance(err, core_exceptions.MissingManifestError):
+        return reasons.MISSING_MANIFEST, failure
+    if isinstance(err, core_exceptions.ExportInFolderError):
+        return reasons.EXPORT_IN_FOLDER, failure
+    if isinstance(err, core_exceptions.PayloadTooLargeError):
+        return reasons.TOO_LARGE, failure
+    if isinstance(err, core_exceptions.InvalidInputError | core_exceptions.UnsupportedMediaTypeError):
+        return reasons.INVALID_ARCHIVE, failure
+    return None
+
+
+@contextlib.contextmanager
+def _audited_refusals(
+    user_id: uuid.UUID,
+    source: activity_ingestion_audit_actions.BulkImportOrigin,
+    bulk_format: activity_ingestion_contracts.BulkImportFormat,
+) -> Generator[None]:
+    """Record the refusal of a bulk import request, once, and let the error through.
+
+    The request's transaction is gone or rolled back, so the row is written on its own. It holds the reason
+    and the format, never a file, folder or archive name.
+
+    Args:
+        user_id: The importing user.
+        source: Where the files come from.
+        bulk_format: The format the request names.
+
+    Yields:
+        Nothing; the request runs inside.
+    """
+    try:
+        yield
+    except core_exceptions.DomainError as err:
+        refusal = _refusal_of(err)
+        if refusal is not None:
+            reason, outcome = refusal
+            jasil_audit.record_detached(
+                activity_ingestion_audit_actions.IMPORT_REQUEST,
+                outcome=outcome,
+                target_owner_id=str(user_id),
+                details=activity_ingestion_audit_actions.ImportRequestDetails(
+                    source=source,
+                    file_count=None,
+                    format=activity_ingestion_audit_actions.format_name(bulk_format.name),
+                    reason=reason,
+                ),
+            )
+        raise
 
 
 def _request_fingerprint(archive_path: str, source: str) -> str:
@@ -303,8 +409,9 @@ def accept_archive(
         The accepted import, in the pending state, or the import the same key was accepted with before.
 
     Raises:
-        InvalidInputError: For an unknown source, a non-ZIP name or an archive
-            with nothing importable.
+        InvalidInputError: For an unknown source, a non-ZIP name, an archive the format's layout check refuses
+            or an archive with nothing importable (no activity file, unless the format takes entries from its
+            manifest).
         IdempotencyKeyReusedError: When the key was already used for a different archive.
         ConflictError: When the user already has an import running.
         DomainError: When the shared upload validators or the archive caps reject it.
@@ -312,104 +419,107 @@ def accept_archive(
     """
     activity_ingestion_dispatch_service.require_capacity()
     bulk_format = resolve_format(source)
-    if filename is None or os.path.splitext(filename)[1].lower() != ".zip":
-        raise core_exceptions.InvalidInputError("A bulk import takes a .zip archive")
-    # A repeat of a request that is the running import must be answered with that import, so the running import
-    # is refused only when no job holds the key. The running import is read first: each statement sees what was
-    # committed before it began, so a job the running read sees is one the key lookup sees too, and a repeat whose
-    # original commits between the two reads is still answered with it. Whether it is a repeat is decided once the
-    # archive is read.
-    running_id = activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)
-    prior = (
-        activity_ingestion_crud.get_job_for_idempotency(
-            idempotency_key, user_id, activity_ingestion_constants.IngestionJobKind.BULK_IMPORT, db
-        )
-        if idempotency_key
-        else None
-    )
-    if prior is None and running_id is not None:
-        raise _already_running(running_id)
-    # The check read, which holds a pooled connection until the transaction ends; the archive can be
-    # 500 MiB, so staging it must not keep that connection.
-    db.commit()
-
-    incoming_path = save_upload(
-        kind=core_file_uploads.UploadKind.ZIP,
-        upload_dir=core_config.FILES_UPLOAD_INCOMING_DIR,
-        filename=f"{uuid.uuid4().hex}.zip",
-    )
-    job_id = uuid.uuid4()
-    key = _archive_key(job_id)
-    try:
-        fingerprint = _request_fingerprint(incoming_path, bulk_format.name) if idempotency_key else None
-        if prior is not None:
-            activity_ingestion_service.require_same_request(prior[1], fingerprint)
-            logger.info(
-                "Replayed bulk import returned the original job",
-                extra=core_logger.context(user_id=user_id, job_id=prior[0].id),
-            )
-            return prior[0]
-        members = core_file_uploads.list_zip_members(incoming_path)
-        files_total = sum(1 for member in members if bulk_format.is_activity_member(member.name))
-        if files_total == 0:
-            raise core_exceptions.InvalidInputError("The archive contains no importable files")
-        with open(incoming_path, "rb") as handle:
-            storage.save_stream(
-                activity_ingestion_upload_entry_service.UPLOAD_STAGING_STORAGE_AREA,
-                activity_ingestion_upload_entry_service.upload_staging_storage_key(key),
-                handle,
-            )
-    finally:
-        core_file_uploads.remove_files([incoming_path])
-
-    try:
-        activity_ingestion_crud.create_ingestion_job(
-            job_id,
-            user_id,
-            activity_ingestion_constants.IngestionJobKind.BULK_IMPORT,
-            db,
-            filename=filename,
-            staged_key=key,
-            import_source=bulk_format.name,
-            files_total=files_total,
-            idempotency_key=idempotency_key,
-            request_fingerprint=fingerprint,
-        )
-        _stage_import_request(
-            job_id, user_id, activity_ingestion_audit_actions.BulkImportOrigin.ARCHIVE, files_total, db
-        )
-        activity_ingestion_dispatch_service.commit_or_publish(
-            db,
-            publish=lambda commit: activity_ingestion_event_publishers.publish_bulk_import_continue(
-                job_id, user_id, db, commit=commit
-            ),
-        )
-    except IntegrityError as err:
-        # Two requests passed the check above together; the unique index on the key, or the one on the
-        # running import, decides which one runs.
-        db.rollback()
-        activity_ingestion_upload_entry_service.discard_staged_upload(key, storage)
-        raced = (
+    with _audited_refusals(user_id, activity_ingestion_audit_actions.BulkImportOrigin.ARCHIVE, bulk_format):
+        if filename is None or os.path.splitext(filename)[1].lower() != ".zip":
+            raise core_exceptions.InvalidInputError("A bulk import takes a .zip archive")
+        # A repeat of a request that is the running import must be answered with that import, so the running import
+        # is refused only when no job holds the key. The running import is read first: each statement sees what was
+        # committed before it began, so a job the running read sees is one the key lookup sees too, and a repeat whose
+        # original commits between the two reads is still answered with it. Whether it is a repeat is decided once the
+        # archive is read.
+        running_id = activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)
+        prior = (
             activity_ingestion_crud.get_job_for_idempotency(
                 idempotency_key, user_id, activity_ingestion_constants.IngestionJobKind.BULK_IMPORT, db
             )
             if idempotency_key
             else None
         )
-        if raced is not None:
-            activity_ingestion_service.require_same_request(raced[1], fingerprint)
-            return raced[0]
-        raise _already_running(activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)) from err
-    except Exception:
-        activity_ingestion_upload_entry_service.discard_staged_upload(key, storage)
-        raise
+        if prior is None and running_id is not None:
+            raise _already_running(running_id)
+        # The check read, which holds a pooled connection until the transaction ends; the archive can be
+        # 500 MiB, so staging it must not keep that connection.
+        db.commit()
 
-    activity_ingestion_service.run_in_background_or_fail(run_bulk_import_job, job_id, storage, isolation)
-    logger.info(
-        "Bulk import accepted",
-        extra=core_logger.context(console=True, user_id=user_id, job_id=job_id, files=files_total),
-    )
-    return _job_view(job_id, user_id, db)
+        incoming_path = save_upload(
+            kind=core_file_uploads.UploadKind.BULK_ARCHIVE,
+            upload_dir=core_config.FILES_UPLOAD_INCOMING_DIR,
+            filename=f"{uuid.uuid4().hex}.zip",
+        )
+        job_id = uuid.uuid4()
+        key = _archive_key(job_id)
+        try:
+            fingerprint = _request_fingerprint(incoming_path, bulk_format.name) if idempotency_key else None
+            if prior is not None:
+                activity_ingestion_service.require_same_request(prior[1], fingerprint)
+                logger.info(
+                    "Replayed bulk import returned the original job",
+                    extra=core_logger.context(user_id=user_id, job_id=prior[0].id),
+                )
+                return prior[0]
+            members = core_file_uploads.list_zip_members(incoming_path)
+            if bulk_format.check_layout is not None:
+                bulk_format.check_layout([member.name for member in members])
+            files_total = sum(1 for member in members if bulk_format.is_activity_member(member.name))
+            if files_total == 0 and not bulk_format.entries_without_files:
+                raise core_exceptions.NoImportableFilesError("The archive contains no importable files")
+            with open(incoming_path, "rb") as handle:
+                storage.save_stream(
+                    activity_ingestion_upload_entry_service.UPLOAD_STAGING_STORAGE_AREA,
+                    activity_ingestion_upload_entry_service.upload_staging_storage_key(key),
+                    handle,
+                )
+        finally:
+            core_file_uploads.remove_files([incoming_path])
+
+        try:
+            activity_ingestion_crud.create_ingestion_job(
+                job_id,
+                user_id,
+                activity_ingestion_constants.IngestionJobKind.BULK_IMPORT,
+                db,
+                filename=filename,
+                staged_key=key,
+                import_source=bulk_format.name,
+                files_total=files_total,
+                idempotency_key=idempotency_key,
+                request_fingerprint=fingerprint,
+            )
+            _stage_import_request(
+                job_id, user_id, activity_ingestion_audit_actions.BulkImportOrigin.ARCHIVE, bulk_format, files_total, db
+            )
+            activity_ingestion_dispatch_service.commit_or_publish(
+                db,
+                publish=lambda commit: activity_ingestion_event_publishers.publish_bulk_import_continue(
+                    job_id, user_id, db, commit=commit
+                ),
+            )
+        except IntegrityError as err:
+            # Two requests passed the check above together; the unique index on the key, or the one on the
+            # running import, decides which one runs.
+            db.rollback()
+            activity_ingestion_upload_entry_service.discard_staged_upload(key, storage)
+            raced = (
+                activity_ingestion_crud.get_job_for_idempotency(
+                    idempotency_key, user_id, activity_ingestion_constants.IngestionJobKind.BULK_IMPORT, db
+                )
+                if idempotency_key
+                else None
+            )
+            if raced is not None:
+                activity_ingestion_service.require_same_request(raced[1], fingerprint)
+                return raced[0]
+            raise _already_running(activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)) from err
+        except Exception:
+            activity_ingestion_upload_entry_service.discard_staged_upload(key, storage)
+            raise
+
+        activity_ingestion_service.run_in_background_or_fail(run_bulk_import_job, job_id, storage, isolation)
+        logger.info(
+            "Bulk import accepted",
+            extra=core_logger.context(console=True, user_id=user_id, job_id=job_id, files=files_total),
+        )
+        return _job_view(job_id, user_id, db)
 
 
 def start_from_directory(
@@ -421,7 +531,7 @@ def start_from_directory(
 ) -> activity_ingestion_schema.ActivityIngestionJobRead:
     """Queue an import of the files in the user's server-side import folder.
 
-    The request only checks the folder holds something importable and records the
+    The request only checks the folder's layout and that it holds something importable, and records the
     job. Packing the folder into an archive and staging it needs the folder, which
     only this node can see, so that runs on this node's in-process pool in every
     profile; everything after it is node-independent.
@@ -437,67 +547,77 @@ def start_from_directory(
         The accepted import, in the pending state.
 
     Raises:
-        InvalidInputError: For an unknown source or an empty folder.
+        InvalidInputError: For an unknown source, a folder the format's layout check refuses or an empty folder.
         ConflictError: When the user already has an import running.
         PoolFullError: When the in-process pool is full.
     """
     activity_ingestion_dispatch_service.require_node_capacity()
     bulk_format = resolve_format(source)
-    _ensure_none_running(user_id, db)
-    directory = bulk_format.drop_directory(user_id)
-    os.makedirs(directory, exist_ok=True)
-    if not _folder_has_importable_file(directory, bulk_format):
-        raise core_exceptions.InvalidInputError("There is nothing to import in your import folder")
+    with _audited_refusals(user_id, activity_ingestion_audit_actions.BulkImportOrigin.SERVER_DIRECTORY, bulk_format):
+        _ensure_none_running(user_id, db)
+        directory = bulk_format.drop_directory(user_id)
+        os.makedirs(directory, exist_ok=True)
+        names = _folder_file_names(directory)
+        if bulk_format.check_layout is not None and names:
+            bulk_format.check_layout(names)
+        # A folder of a format that takes entries from its manifest has passed the layout check once it holds a file.
+        if not any(bulk_format.is_activity_member(name) for name in names) and not (
+            bulk_format.entries_without_files and names
+        ):
+            raise core_exceptions.NoImportableFilesError("There is nothing to import in your import folder")
 
-    job_id = uuid.uuid4()
-    try:
-        activity_ingestion_crud.create_ingestion_job(
-            job_id,
-            user_id,
-            activity_ingestion_constants.IngestionJobKind.BULK_IMPORT,
-            db,
-            import_source=bulk_format.name,
-        )
-        _stage_import_request(
-            job_id, user_id, activity_ingestion_audit_actions.BulkImportOrigin.SERVER_DIRECTORY, None, db
-        )
-        db.commit()
-    except IntegrityError as err:
-        db.rollback()
-        raise _already_running(activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)) from err
+        job_id = uuid.uuid4()
+        try:
+            activity_ingestion_crud.create_ingestion_job(
+                job_id,
+                user_id,
+                activity_ingestion_constants.IngestionJobKind.BULK_IMPORT,
+                db,
+                import_source=bulk_format.name,
+            )
+            _stage_import_request(
+                job_id,
+                user_id,
+                activity_ingestion_audit_actions.BulkImportOrigin.SERVER_DIRECTORY,
+                bulk_format,
+                None,
+                db,
+            )
+            db.commit()
+        except IntegrityError as err:
+            db.rollback()
+            raise _already_running(activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)) from err
 
-    try:
-        activity_ingestion_dispatch_service.run_on_this_node(
-            feed_archive_from_directory, job_id, user_id, bulk_format.name, directory, storage, isolation
+        try:
+            activity_ingestion_dispatch_service.run_on_this_node(
+                feed_archive_from_directory, job_id, user_id, bulk_format.name, directory, storage, isolation
+            )
+        except core_local_pool.PoolFullError:
+            activity_ingestion_service.fail_ingestion_job(
+                job_id, activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, storage
+            )
+            raise
+        logger.info(
+            "Bulk import from the import folder accepted",
+            extra=core_logger.context(console=True, user_id=user_id, job_id=job_id),
         )
-    except core_local_pool.PoolFullError:
-        activity_ingestion_service.fail_ingestion_job(
-            job_id, activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, storage
-        )
-        raise
-    logger.info(
-        "Bulk import from the import folder accepted",
-        extra=core_logger.context(console=True, user_id=user_id, job_id=job_id),
-    )
-    return _job_view(job_id, user_id, db)
+        return _job_view(job_id, user_id, db)
 
 
-def _folder_has_importable_file(directory: str, bulk_format: activity_ingestion_contracts.BulkImportFormat) -> bool:
-    """Whether a folder holds at least one activity file of the format.
+def _folder_file_names(directory: str) -> list[str]:
+    """List the files of a folder, as the names they would have as archive members.
 
     Args:
         directory: The user's import folder.
-        bulk_format: The format deciding what counts.
 
     Returns:
-        True as soon as one is found.
+        The path of every file below the folder, relative to it and ``/``-separated.
     """
-    for root, _dirs, files in os.walk(directory, followlinks=False):
-        for name in files:
-            relative = os.path.relpath(os.path.join(root, name), directory).replace(os.sep, "/")
-            if bulk_format.is_activity_member(relative):
-                return True
-    return False
+    return [
+        os.path.relpath(os.path.join(root, name), directory).replace(os.sep, "/")
+        for root, _dirs, files in os.walk(directory, followlinks=False)
+        for name in files
+    ]
 
 
 def feed_archive_from_directory(
@@ -510,8 +630,9 @@ def feed_archive_from_directory(
 ) -> None:
     """Pack a user's import folder into the job's archive, stage it, and start it.
 
-    The originals are removed only once the job that owns the staged archive is
-    committed, so a failure leaves the user's files where they put them. The folder
+    The activity files are removed only once the job that owns the staged archive is
+    committed, so a failure leaves the user's files where they put them; the manifest and the media of a provider
+    export stay for the next import of the folder. The folder
     is checked to be an export of its format before it is staged, so a folder the
     format refuses fails the job with the format's reason and keeps the files too.
 
@@ -523,7 +644,7 @@ def feed_archive_from_directory(
         storage: The blob-storage provider.
         isolation: The isolation provider the folder's files are parsed on.
     """
-    packed: list[str] = []
+    packed: list[_PackedFile] = []
     try:
         with _heartbeat(job_id):
             bulk_format = resolve_format(source)
@@ -564,34 +685,51 @@ def feed_archive_from_directory(
         )
         return
 
-    # Only now does the staged archive own the files, so consuming them is safe.
-    for path in packed:
-        try:
-            os.remove(path)
-        except OSError as err:
-            logger.warning(
-                "Bulk import: staged a file but could not remove the original",
-                exc_info=err,
-                extra=core_logger.context(console=True, user_id=user_id, file=os.path.basename(path)),
-            )
+    # Only now does the staged archive own the files, so consuming them is safe. The manifest and the media stay:
+    # a later import of the same folder, with more activity files, reads them again.
+    _consume_packed_files(
+        directory, [entry for entry in packed if bulk_format.is_activity_member(entry.member)], user_id
+    )
 
     if not activity_ingestion_dispatch_service.worker_retries():
         run_bulk_import_job(job_id, storage, isolation)
+
+
+@dataclass(frozen=True)
+class _PackedFile:
+    """One file of an import folder that was written into the archive.
+
+    Attributes:
+        member: Its archive name: its path below the folder, ``/``-separated. A file or directory name never holds
+            a ``/``, so the name splits back into that path.
+        device: ``st_dev`` of the file that was packed.
+        inode: ``st_ino`` of the file that was packed.
+    """
+
+    member: str
+    device: int
+    inode: int
 
 
 def _pack_directory(
     directory: str,
     archive_path: str,
     bulk_format: activity_ingestion_contracts.BulkImportFormat,
-    packed: list[str],
+    packed: list[_PackedFile],
 ) -> int:
     """Zip the export's files in a folder, refusing links and anything outside it.
+
+    Another process may change the folder while it is packed, so no file is reached by its path twice: the walk
+    holds each directory open and does not follow a link below the folder, each file is opened once relative to
+    its directory without following a link, checked on that descriptor and copied from it. A file that is not a
+    regular file, has a second hard link (so it is also somewhere else) or is on another device than the folder (a
+    mount inside it) is left out.
 
     Args:
         directory: The folder to pack.
         archive_path: Where to write the archive.
         bulk_format: The format deciding which members count as activity files.
-        packed: Receives the absolute path of every file written.
+        packed: Receives every file written, with the identity it had when it was read.
 
     Returns:
         The number of importable files packed.
@@ -599,33 +737,178 @@ def _pack_directory(
     Raises:
         PayloadTooLargeError: When the folder exceeds the archive caps.
     """
-    base = os.path.realpath(directory)
     total_bytes = 0
     importable = 0
-    with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
-        for root, _dirs, files in os.walk(directory, followlinks=False):
-            for name in sorted(files):
-                path = os.path.join(root, name)
-                # A symlink would import whatever it points at, anywhere on the
-                # server; only entries that resolve to themselves inside the
-                # folder are packed.
-                if os.path.islink(path) or os.path.realpath(path) != os.path.join(
-                    base, os.path.relpath(path, directory)
-                ):
-                    continue
-                relative = os.path.relpath(path, directory).replace(os.sep, "/")
-                if not bulk_format.is_export_member(relative):
-                    continue
-                total_bytes += os.path.getsize(path)
-                if total_bytes > core_file_uploads.MAX_ARCHIVE_UNCOMPRESSED_BYTES or len(packed) >= (
-                    core_file_uploads.MAX_ARCHIVE_MEMBERS
-                ):
-                    raise core_exceptions.PayloadTooLargeError("The import folder is too large for one import")
-                archive.write(path, arcname=relative)
-                packed.append(path)
-                if bulk_format.is_activity_member(relative):
-                    importable += 1
+    root_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        root_device = os.fstat(root_fd).st_dev
+        with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
+            for dirpath, _dirs, files, dir_fd in os.fwalk(".", dir_fd=root_fd, follow_symlinks=False):
+                parents = dirpath.split(os.sep)[1:]
+                for name in sorted(files):
+                    member = "/".join((*parents, name))
+                    if not bulk_format.is_export_member(member):
+                        continue
+                    file_fd = _open_packable_file(name, dir_fd, root_device)
+                    if file_fd is None:
+                        continue
+                    try:
+                        found = os.fstat(file_fd)
+                        total_bytes += found.st_size
+                        if total_bytes > core_file_uploads.MAX_ARCHIVE_UNCOMPRESSED_BYTES or len(packed) >= (
+                            core_file_uploads.MAX_ARCHIVE_MEMBERS
+                        ):
+                            raise core_exceptions.PayloadTooLargeError("The import folder is too large for one import")
+                        _write_member(archive, member, file_fd, found)
+                    finally:
+                        os.close(file_fd)
+                    packed.append(_PackedFile(member=member, device=found.st_dev, inode=found.st_ino))
+                    if bulk_format.is_activity_member(member):
+                        importable += 1
+    finally:
+        os.close(root_fd)
     return importable
+
+
+def _open_packable_file(name: str, dir_fd: int, device: int) -> int | None:
+    """Open a file of the import folder if it may be packed.
+
+    Args:
+        name: The file's name in its directory.
+        dir_fd: The descriptor of that directory.
+        device: The folder's device.
+
+    Returns:
+        The open descriptor, or None for a link, a file that is not a regular file, one with a second hard link,
+        or one on another device.
+    """
+    try:
+        # A socket or a device cannot be opened as a file, or must not be, so what is not a regular file is left out
+        # before any open.
+        listed = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+        if stat.S_ISREG(listed.st_mode):
+            file_fd = os.open(name, _FOLDER_FILE_FLAGS, dir_fd=dir_fd)
+            found = os.fstat(file_fd)
+            if (
+                stat.S_ISREG(found.st_mode)
+                and (found.st_dev, found.st_ino) == (listed.st_dev, listed.st_ino)
+                and found.st_nlink == 1
+                and found.st_dev == device
+            ):
+                return file_fd
+            os.close(file_fd)
+    except OSError as err:
+        if err.errno != errno.ELOOP:
+            raise
+    logger.warning(
+        "Bulk import: a file in the import folder is a link, a hard link, not a regular file or on another device; "
+        "it was not imported",
+        extra=core_logger.context(console=True, file=name),
+    )
+    return None
+
+
+def _zip_date(mtime: float) -> tuple[int, int, int, int, int, int]:
+    """Give a modification time as the date a zip entry stores, the nearest one when it is outside the range.
+
+    A zip stores the years 1980 to 2107, as ``ZipFile(strict_timestamps=False)`` does.
+
+    Args:
+        mtime: The file's modification time.
+
+    Returns:
+        The year, month, day, hour, minute and second.
+    """
+    year, month, day, hour, minute, second = time.localtime(mtime)[:6]
+    if year < 1980:
+        return (1980, 1, 1, 0, 0, 0)
+    if year > 2107:
+        return (2107, 12, 31, 23, 59, 59)
+    return (year, month, day, hour, minute, second)
+
+
+def _write_member(archive: zipfile.ZipFile, member: str, file_fd: int, found: os.stat_result) -> None:
+    """Copy an open file into the archive, as ``ZipFile.write`` would store it.
+
+    At most the size the file had when it was checked is copied, so a file that grows meanwhile cannot pass the
+    archive caps.
+
+    Args:
+        archive: The archive being written.
+        member: The member's name.
+        file_fd: The open file.
+        found: The file's status when it was opened.
+    """
+    entry = zipfile.ZipInfo(member, _zip_date(found.st_mtime))
+    entry.external_attr = (found.st_mode & 0xFFFF) << 16
+    entry.file_size = found.st_size
+    entry.compress_type = archive.compression
+    remaining = found.st_size
+    with archive.open(entry, "w") as target:
+        while remaining and (chunk := os.read(file_fd, min(_PACK_CHUNK_BYTES, remaining))):
+            target.write(chunk)
+            remaining -= len(chunk)
+
+
+def _consume_packed_files(directory: str, packed: list[_PackedFile], user_id: uuid.UUID) -> None:
+    """Remove the files of an import folder that its staged archive now holds.
+
+    A file that cannot be removed, or that another process replaced since it was packed, is left in place with a
+    warning.
+
+    Args:
+        directory: The import folder.
+        packed: The files that were packed.
+        user_id: The importing user.
+    """
+    for entry in packed:
+        name = entry.member.rsplit("/", 1)[-1]
+        try:
+            removed = _remove_packed_file(directory, entry)
+        except OSError as err:
+            logger.warning(
+                "Bulk import: staged a file but could not remove the original",
+                exc_info=err,
+                extra=core_logger.context(console=True, user_id=user_id, file=name),
+            )
+            continue
+        if not removed:
+            logger.warning(
+                "Bulk import: a staged file was replaced before it could be removed; it was left in place",
+                extra=core_logger.context(console=True, user_id=user_id, file=name),
+            )
+
+
+def _remove_packed_file(directory: str, entry: _PackedFile) -> bool:
+    """Unlink one packed file, only if its name still points at the file that was packed.
+
+    The path is followed one directory at a time without following a link, and the name is unlinked relative to
+    the directory that was opened, so a directory swapped for a link never leads outside the folder.
+
+    Args:
+        directory: The import folder.
+        entry: The file that was packed.
+
+    Returns:
+        Whether it was removed; False when the name now points at another file.
+
+    Raises:
+        OSError: When a directory on its path is now a link or gone, or the file cannot be removed.
+    """
+    *parents, name = entry.member.split("/")
+    dir_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for parent in parents:
+            child_fd = os.open(parent, _FOLDER_DIRECTORY_FLAGS, dir_fd=dir_fd)
+            os.close(dir_fd)
+            dir_fd = child_fd
+        found = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+        if (found.st_dev, found.st_ino) != (entry.device, entry.inode):
+            return False
+        os.unlink(name, dir_fd=dir_fd)
+    finally:
+        os.close(dir_fd)
+    return True
 
 
 def _job_view(job_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> activity_ingestion_schema.ActivityIngestionJobRead:
@@ -776,7 +1059,6 @@ def _run_batch(
         # Members match and resume by their normalised name; the archive opens them by the name it stores.
         listed = {member.name: member for member in core_file_uploads.list_zip_members(archive_path)}
         members = sorted(name for name in listed if bulk_format.is_activity_member(name))
-        pending = [name for name in members if state.cursor is None or name > state.cursor]
 
         with zipfile.ZipFile(archive_path) as archive:
             try:
@@ -795,25 +1077,62 @@ def _run_batch(
                 )
                 return False
 
-            done, failed, cursor, handled = state.files_done, state.files_failed, state.cursor, 0
+            # The files come first, then the manifest's entries without a file; the cursor names the last one handled.
+            entries = source.fileless_entries()
+            entry_ids = set(entries)
+            pending = _pending(members, entries, state.cursor)
+            files_total = len(members) + len(entries)
+            if files_total != state.files_total:
+                # The accepted total counts the archive's files; the manifest, read here, adds its entries.
+                _save_total(job_id, claim_token, files_total)
+
+            done, failed, skipped = state.files_done, state.files_failed, state.files_skipped
+            unmatched = state.rows_unmatched
+            failed_files = list(state.failed_files)
+            cursor, handled = state.cursor, 0
             for name in pending:
                 if handled >= max_files or (deadline is not None and time.monotonic() >= deadline):
                     break
-                if _import_member(archive, listed[name], state.user_id, source, job_id, storage, isolation):
-                    done += 1
+                if name not in entry_ids:
+                    result, member_unmatched = _import_member(
+                        archive, listed[name], state.user_id, source, job_id, storage, isolation
+                    )
+                    failed_name = os.path.basename(listed[name].name)
                 else:
+                    result, member_unmatched = _import_entry(name, state.user_id, source, job_id), 0
+                    failed_name = name
+                if result is _MemberResult.FAILED:
                     failed += 1
+                    if len(failed_files) < _MAX_FAILED_FILES:
+                        failed_files.append(failed_name[:_MAX_FAILED_FILE_NAME_LENGTH])
+                else:
+                    done += 1
+                    skipped += result is _MemberResult.SKIPPED
+                    unmatched += member_unmatched
                 cursor = name
                 handled += 1
                 if handled % _PROGRESS_EVERY_FILES == 0:
-                    _save_progress(job_id, claim_token, cursor, done, failed)
+                    _save_progress(job_id, claim_token, cursor, done, failed, skipped, unmatched, failed_files)
 
     if handled < len(pending):
-        _checkpoint(job_id, claim_token, cursor, done, failed)
+        _checkpoint(job_id, claim_token, cursor, done, failed, skipped, unmatched, failed_files)
         return True
 
     with core_database.SessionLocal() as db:
-        activity_ingestion_crud.mark_bulk_completed(job_id, cursor, done, failed, db, claim_token=claim_token)
+        activity_ingestion_crud.mark_bulk_completed(
+            job_id, cursor, done, failed, skipped, unmatched, failed_files, db, claim_token=claim_token
+        )
+        activity_ingestion_service.stage_bulk_import_end(
+            job_id,
+            state.user_id,
+            state.import_source,
+            jasil_audit.Outcome.SUCCESS,
+            db,
+            files_total=files_total,
+            files_done=done,
+            files_skipped=skipped,
+            files_failed=failed,
+        )
         db.commit()
     activity_ingestion_service.announce_job(
         state.user_id, job_id, activity_ingestion_constants.IngestionJobKind.BULK_IMPORT
@@ -821,9 +1140,48 @@ def _run_batch(
     activity_ingestion_upload_entry_service.discard_staged_upload(staged_key, storage)
     logger.info(
         "Bulk import finished",
-        extra=core_logger.context(console=True, user_id=state.user_id, job_id=job_id, done=done, failed=failed),
+        extra=core_logger.context(
+            console=True, user_id=state.user_id, job_id=job_id, done=done, skipped=skipped, failed=failed
+        ),
     )
     return False
+
+
+def _pending(members: list[str], entries: list[str], cursor: str | None) -> list[str]:
+    """List what a batch still has to import: the archive's files, then the manifest's entries without a file.
+
+    The cursor is the last name handled. A cursor that is one of the entries means every file was handled, so the
+    entries after it are what is left, whatever the entries' ids sort like next to the files' names; any other cursor
+    is a file's, and the entries all follow the files after it.
+
+    Args:
+        members: The names of the archive's activity files, sorted.
+        entries: The ids of the manifest's entries without a file, sorted.
+        cursor: The last name handled, or ``None`` at the start.
+
+    Returns:
+        The names left, in the order they are imported.
+    """
+    if cursor is not None and cursor in entries:
+        return [entry for entry in entries if entry > cursor]
+    return [name for name in members if cursor is None or name > cursor] + entries
+
+
+def _save_total(job_id: uuid.UUID, claim_token: uuid.UUID, files_total: int) -> None:
+    """Record the number of files and entries a bulk import has, in its own short transaction.
+
+    Args:
+        job_id: The job identifier.
+        claim_token: The caller's claim on the job.
+        files_total: Files and entries without a file the import imports.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    with core_database.SessionLocal() as db:
+        activity_ingestion_crud.record_bulk_total(job_id, files_total, db, claim_token=claim_token)
+        db.commit()
+    logger.debug("Bulk import total saved", extra=core_logger.context(job_id=job_id, total=files_total))
 
 
 def _member_reader(
@@ -839,25 +1197,27 @@ def _member_reader(
         A callable returning a member's bytes, or ``None`` when it is absent.
     """
 
-    def read(member_name: str) -> bytes | None:
+    def read(member_name: str, max_bytes: int) -> bytes | None:
         """Read one archive member.
 
         Args:
             member_name: The member's name in the archive.
+            max_bytes: The most the caller accepts; :data:`core_file_uploads.MAX_READ_MEMBER_BYTES` is the ceiling.
 
         Returns:
             The member's bytes, or ``None`` when it is absent.
 
         Raises:
-            PayloadTooLargeError: When the member is larger than the read limit.
+            PayloadTooLargeError: When the member is larger than the limit, by its header or once inflated.
         """
         try:
             info = archive.getinfo(members[member_name].stored_name)
         except KeyError:
             return None
-        if info.file_size > core_file_uploads.MAX_READ_MEMBER_BYTES:
+        limit = min(max_bytes, core_file_uploads.MAX_READ_MEMBER_BYTES)
+        if info.file_size > limit:
             raise core_exceptions.PayloadTooLargeError("Archive entry exceeds the allowed size")
-        return archive.read(info)
+        return core_file_uploads.read_zip_member(archive, members[member_name].stored_name, max_bytes=limit)
 
     return read
 
@@ -887,7 +1247,7 @@ def _import_member(
     job_id: uuid.UUID,
     storage: platform_providers.StorageProvider,
     isolation: platform_providers.IsolationProvider,
-) -> bool:
+) -> tuple[_MemberResult, int]:
     """Import one archive member; a bad file is counted failed, an outage is raised.
 
     One bad file must not stop the rest, so any failure of the file itself is logged and its bytes are
@@ -906,7 +1266,8 @@ def _import_member(
         isolation: The isolation provider the member is parsed on.
 
     Returns:
-        True when the file was imported (or was already), False when it failed.
+        ``IMPORTED`` when the file added something, ``SKIPPED`` when it was handled and added nothing, ``FAILED``
+        when it could not be imported, and how many manifest rows of the file's group could not be placed on a leg.
 
     Raises:
         OperationalError: When the database is unreachable.
@@ -924,7 +1285,7 @@ def _import_member(
         try:
             core_file_uploads.copy_zip_member(archive, member.stored_name, path)
             with core_database.SessionLocal() as db:
-                activity_ingestion_pipeline_service.validate_prepare_and_store_file(
+                stored = activity_ingestion_pipeline_service.validate_prepare_and_store_file(
                     user_id, path, db, source=source, storage=storage, isolation=isolation
                 )
         except _OUTAGE_ERRORS:
@@ -939,8 +1300,49 @@ def _import_member(
                 "Bulk import: a file could not be imported", err, user_id=user_id, job_id=job_id, file=base_name
             )
             _keep_failed_member(archive, member, user_id, job_id, storage)
-            return False
-    return True
+            return _MemberResult.FAILED, 0
+    if stored is None:
+        return _MemberResult.SKIPPED, 0
+    return (_MemberResult.IMPORTED if stored.added else _MemberResult.SKIPPED), stored.unmatched_rows
+
+
+def _import_entry(
+    entry_id: str, user_id: uuid.UUID, source: activity_ingestion_contracts.BulkImportSource, job_id: uuid.UUID
+) -> _MemberResult:
+    """Import one of the manifest's entries without a file; a bad entry is counted failed, an outage is raised.
+
+    There are no bytes to keep, so a failed entry is only named, by its id, and logged with ids alone.
+
+    Args:
+        entry_id: The id of the entry.
+        user_id: The importing user.
+        source: The source that lists the entry.
+        job_id: The job, for the error trail.
+
+    Returns:
+        ``IMPORTED`` when the entry was stored, ``SKIPPED`` when the owner had it already, ``FAILED`` when it could not
+        be imported.
+
+    Raises:
+        OperationalError: When the database is unreachable.
+        InterfaceError: When the database connection is unusable.
+        StorageBackendUnavailableError: When the storage backend is unreachable.
+    """
+    try:
+        with core_database.SessionLocal() as db:
+            stored = activity_ingestion_pipeline_service.store_fileless_entry(user_id, entry_id, db, source=source)
+    except _OUTAGE_ERRORS:
+        raise
+    except (core_exceptions.DomainError, SQLAlchemyError) as err:
+        _log_bulk_failure(
+            "Bulk import: an activity without a file could not be imported",
+            err,
+            user_id=user_id,
+            job_id=job_id,
+            entry=entry_id,
+        )
+        return _MemberResult.FAILED
+    return _MemberResult.IMPORTED if stored.added else _MemberResult.SKIPPED
 
 
 def _keep_failed_member(
@@ -971,7 +1373,7 @@ def _keep_failed_member(
                 )
     except (
         core_exceptions.DomainError,
-        *_UNREADABLE_MEMBER_ERRORS,
+        *UNREADABLE_MEMBER_ERRORS,
         OSError,
         ValueError,
     ) as err:
@@ -983,26 +1385,49 @@ def _keep_failed_member(
         )
 
 
-def _save_progress(job_id: uuid.UUID, claim_token: uuid.UUID, cursor: str | None, done: int, failed: int) -> None:
+def _save_progress(
+    job_id: uuid.UUID,
+    claim_token: uuid.UUID,
+    cursor: str | None,
+    done: int,
+    failed: int,
+    skipped: int,
+    unmatched: int,
+    failed_files: list[str],
+) -> None:
     """Record a bulk import's resume point in its own short transaction.
 
     Args:
         job_id: The job identifier.
         claim_token: The caller's claim on the job.
         cursor: The last member handled.
-        done: Files imported so far.
+        done: Files handled without error so far.
         failed: Files that failed.
+        skipped: Of ``done``, the files that added nothing.
+        unmatched: Manifest rows of multisport groups that could not be placed on a leg.
+        failed_files: Base names of the failed files, in order.
 
     Raises:
         JobClaimLostError: When the caller no longer holds the job.
     """
     with core_database.SessionLocal() as db:
-        activity_ingestion_crud.record_bulk_progress(job_id, cursor, done, failed, db, claim_token=claim_token)
+        activity_ingestion_crud.record_bulk_progress(
+            job_id, cursor, done, failed, skipped, unmatched, failed_files, db, claim_token=claim_token
+        )
         db.commit()
     logger.debug("Bulk import progress saved", extra=core_logger.context(job_id=job_id, done=done, failed=failed))
 
 
-def _checkpoint(job_id: uuid.UUID, claim_token: uuid.UUID, cursor: str | None, done: int, failed: int) -> None:
+def _checkpoint(
+    job_id: uuid.UUID,
+    claim_token: uuid.UUID,
+    cursor: str | None,
+    done: int,
+    failed: int,
+    skipped: int,
+    unmatched: int,
+    failed_files: list[str],
+) -> None:
     """End a batch that left files over: record progress and release the job's claim.
 
     Releasing returns the job to ``pending`` so the next batch can claim it. Without
@@ -1013,15 +1438,18 @@ def _checkpoint(job_id: uuid.UUID, claim_token: uuid.UUID, cursor: str | None, d
         job_id: The job identifier.
         claim_token: The caller's claim on the job.
         cursor: The last member handled.
-        done: Files imported so far.
+        done: Files handled without error so far.
         failed: Files that failed.
+        skipped: Of ``done``, the files that added nothing.
+        unmatched: Manifest rows of multisport groups that could not be placed on a leg.
+        failed_files: Base names of the failed files, in order.
 
     Raises:
         JobClaimLostError: When the caller no longer holds the job.
     """
     with core_database.SessionLocal() as db:
         activity_ingestion_crud.record_bulk_progress(
-            job_id, cursor, done, failed, db, claim_token=claim_token, release=True
+            job_id, cursor, done, failed, skipped, unmatched, failed_files, db, claim_token=claim_token, release=True
         )
         db.commit()
     logger.debug("Bulk import batch finished; files left", extra=core_logger.context(job_id=job_id))

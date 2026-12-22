@@ -24,10 +24,9 @@ import dataclasses
 import gzip
 import os
 import uuid
-from collections.abc import Sized
+from collections.abc import Sequence, Sized
 from datetime import datetime
 from pathlib import Path
-from typing import Any
 
 import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
@@ -287,7 +286,7 @@ def store_activities_from_file(
     source: activity_ingestion_contracts.IngestionSource,
     storage: platform_providers.StorageProvider,
     isolation: platform_providers.IsolationProvider,
-) -> list[activity_schema.ActivityRead] | None:
+) -> activity_ingestion_contracts.StoredFile | None:
     """Parse a validated, on-disk activity file and persist its activities.
 
     The single ingestion core shared by every source. By the time it runs the file
@@ -313,10 +312,10 @@ def store_activities_from_file(
         isolation: The isolation provider the file is parsed on.
 
     Returns:
-        The top-level activities stored from the file: a multisport file's parent
+        The top-level activities stored from the file (a multisport file's parent
         rather than its legs, except a file whose legs were stored on their own
-        before groups existed, which returns those legs. ``None`` if the file
-        yielded no parseable activity.
+        before groups existed, which returns those legs) and whether the file added
+        anything. ``None`` if the file yielded no parseable activity.
 
     Raises:
         NotFoundError: When the user (or their privacy settings) cannot be found.
@@ -401,45 +400,69 @@ def store_activities_from_file(
 
     # What the athlete sees of the file: a multisport file's parent, not its legs.
     created_activities: list[activity_schema.ActivityRead] = []
+    # Whether any activity of the file was stored, regrouped or recomputed; the others were already there.
+    added = False
+    # Manifest rows of a multisport group that the source could not place on a leg.
+    unmatched_rows = 0
     if parsed_file.parent is not None:
         parent = parsed_file.parent
-        # Supplemental metadata from a bulk import's manifest, asked about the parent: the group is one entry.
-        activity_metadata = bulk_source.metadata_for(file_base_name, parent.activity) if bulk_source else {}
-        # A Strava export ships one copy of the file per leg, each listed at its leg's start. Asking about the parent
-        # imports the group from the one copy listed at the parent's start and skips the other copies.
-        if bulk_source is None or bulk_source.should_import(
-            parent.activity, activity_metadata, activities_in_file=len(parsed_file.activities)
-        ):
-            # Staging the file ends the transaction, so the gear is resolved after it, in the one that stores the group.
-            retained_file_id = retained.stage(db)
-            enrich(parent, activity_ingestion_contracts.LegGear())
-            leg_gear = _leg_gear(garmin_source, len(parsed_file.activities))
-            for leg, gear in zip(parsed_file.activities, leg_gear, strict=True):
-                enrich(leg, gear)
+        legs = parsed_file.activities
+        # A bulk import's manifest can list each leg as an activity of its own, with a copy of the file per listing.
+        # Every copy is ingested: the first stores the group and the others meet it by the file's hash and add what
+        # their rows say that it lacks, so which copy comes first does not matter.
+        group = (bulk_source or activity_ingestion_contracts.BulkImportSource()).group_metadata(
+            file_base_name, parent.activity, [leg.activity for leg in legs], file_sha256
+        )
+        unmatched_rows = group.unmatched
+        # Staging the file ends the transaction, so the gear is resolved after it, in the one that stores the group.
+        retained_file_id = retained.stage(db)
+        # The manifest's type is applied first, so the gear is resolved for the type the activity is stored as.
+        if bulk_source is not None:
+            bulk_source.apply_metadata(parent.activity, group.parent)
+        enrich(parent, activity_ingestion_contracts.LegGear())
+        leg_gear = _leg_gear(garmin_source, len(legs))
+        for leg, gear, leg_metadata in zip(legs, leg_gear, group.legs, strict=True):
             if bulk_source is not None:
-                bulk_source.apply_metadata(parent.activity, activity_metadata)
-            group_source = dataclasses.replace(
-                import_source,
+                bulk_source.apply_metadata(leg.activity, leg_metadata)
+            # The gear a row names is the leg's own gear, as a single activity's is.
+            manifest_gear_ids = activity_ingestion_contracts.bulk_import_gear_ids(leg_metadata)
+            enrich(leg, activity_ingestion_contracts.LegGear(manifest_gear_ids) if manifest_gear_ids else gear)
+        group_source = dataclasses.replace(
+            import_source,
+            linked_sources=_linked_sources(
+                group.parent,
+                session_start=None,
+                file_precedence=import_source.precedence,
+                leg_metadata=group.legs,
+            ),
+        )
+        parent.source = dataclasses.replace(group_source, retained_file_id=retained_file_id)
+        # A leg carries only the identities of its own row: the activity stored for it before groups existed takes them.
+        for leg, leg_metadata in zip(legs, group.legs, strict=True):
+            leg.source = dataclasses.replace(
+                group_source,
                 linked_sources=_linked_sources(
-                    activity_metadata, session_start=None, file_precedence=import_source.precedence
+                    leg_metadata,
+                    session_start=activity_integration.source_session_start(leg.activity.start_time),
+                    file_precedence=import_source.precedence,
                 ),
             )
-            parent.source = dataclasses.replace(group_source, retained_file_id=retained_file_id)
-            for leg in parsed_file.activities:
-                leg.source = group_source
-            result = activity_integration.ingest_parsed_group(parent, parsed_file.activities, db, allow_recompute=True)
-            if result.outcome is activity_contracts.IngestOutcome.BETTER_SOURCE:
-                result = _recompute_or_attach(result, parent, parsed_file, db)
-            # A stored activity the group took as a leg is recomputed from its leg when the leg is the better record.
-            leg_results = [
-                _recompute_or_attach(better.result, better.parsed, parsed_file, db) for better in result.better_legs
-            ]
-            created_activities = result.activities
-            retained.attach_if_referenced(db)
-            # One commit per group: the parent, its legs, the file's attachment and their events land together.
-            db.commit()
-            for replaced in (result, *leg_results):
-                _release_replaced_file(replaced, storage)
+        result = activity_integration.ingest_parsed_group(parent, legs, db, allow_recompute=True)
+        if result.outcome is activity_contracts.IngestOutcome.BETTER_SOURCE:
+            result = _recompute_or_attach(result, parent, parsed_file, db)
+            activity_integration.stage_linked_sources(parent, result, db)
+        # A stored activity the group took as a leg is recomputed from its leg when the leg is the better record.
+        leg_results = [
+            _recompute_or_attach(better.result, better.parsed, parsed_file, db) for better in result.better_legs
+        ]
+        _mark_strava_sources(group_source, result, db)
+        created_activities = result.activities
+        added = any(_added_something(replaced) for replaced in (result, *leg_results))
+        retained.attach_if_referenced(db)
+        # One commit per group: the parent, its legs, the file's attachment and their events land together.
+        db.commit()
+        for replaced in (result, *leg_results):
+            _release_replaced_file(replaced, storage)
     else:
         # Read through the narrowed source rather than a separate boolean: only ``GarminSource`` carries gear.
         activity_gear = (
@@ -449,7 +472,11 @@ def store_activities_from_file(
         )
         for parsed in parsed_file.activities:
             # Supplemental metadata from a bulk import's manifest, when there is one.
-            activity_metadata = bulk_source.metadata_for(file_base_name, parsed.activity) if bulk_source else {}
+            activity_metadata = (
+                bulk_source.metadata_for(file_base_name, parsed.activity)
+                if bulk_source
+                else activity_ingestion_contracts.BulkImportMetadata()
+            )
             if bulk_source is not None and not bulk_source.should_import(
                 parsed.activity,
                 activity_metadata,
@@ -458,13 +485,14 @@ def store_activities_from_file(
                 continue
             # Staging the file ends the transaction, so the gear is resolved after it, where the activity is stored.
             retained_file_id = retained.stage(db)
+            # The manifest's type is applied first, so the gear is resolved for the type the activity is stored as.
+            if bulk_source is not None:
+                bulk_source.apply_metadata(parsed.activity, activity_metadata)
             # The gear a manifest names is the import's own gear for the activity, as a provider's is.
             manifest_gear_ids = activity_ingestion_contracts.bulk_import_gear_ids(activity_metadata)
             enrich(
                 parsed, activity_ingestion_contracts.LegGear(manifest_gear_ids) if manifest_gear_ids else activity_gear
             )
-            if bulk_source is not None:
-                bulk_source.apply_metadata(parsed.activity, activity_metadata)
 
             linked_sources = _linked_sources(
                 activity_metadata,
@@ -477,7 +505,10 @@ def store_activities_from_file(
             result = activity_integration.ingest_parsed_activity(parsed, db, allow_recompute=True)
             if result.outcome is activity_contracts.IngestOutcome.BETTER_SOURCE:
                 result = _recompute_or_attach(result, parsed, parsed_file, db)
+                activity_integration.stage_linked_sources(parsed, result, db)
+            _mark_strava_sources(parsed.source, result, db)
             created_activities.append(result.activity)
+            added = added or _added_something(result)
             retained.attach_if_referenced(db)
             # One commit per activity: the row, its components, the file's attachment and the event
             # land together, and a later file failing does not undo this one.
@@ -494,11 +525,32 @@ def store_activities_from_file(
         "Stored the activities of a file",
         extra=core_logger.context(user_id=token_user_id, count=len(created_activities)),
     )
-    return created_activities
+    return activity_ingestion_contracts.StoredFile(created_activities, added, unmatched_rows)
+
+
+def _added_something(result: activity_contracts.IngestResult) -> bool:
+    """Say whether storing one activity added to the owner's data.
+
+    Args:
+        result: The outcome of the ingestion, after any recompute or attach of a better source.
+
+    Returns:
+        True for a stored activity, a regroup, or a better source recomputed into the stored activity; False for an
+        activity that already existed or whose source was only attached.
+    """
+    return result.outcome in (
+        activity_contracts.IngestOutcome.CREATED,
+        activity_contracts.IngestOutcome.REGROUPED,
+        activity_contracts.IngestOutcome.BETTER_SOURCE,
+    )
 
 
 def _linked_sources(
-    activity_metadata: dict[str, Any], *, session_start: datetime | None, file_precedence: int
+    activity_metadata: activity_ingestion_contracts.BulkImportMetadata,
+    *,
+    session_start: datetime | None,
+    file_precedence: int,
+    leg_metadata: Sequence[activity_ingestion_contracts.BulkImportMetadata] = (),
 ) -> tuple[activity_contracts.NewSource, ...]:
     """Name the identities a bulk import's metadata says the recording also has.
 
@@ -506,16 +558,24 @@ def _linked_sources(
         activity_metadata: Metadata from the source's ``metadata_for``.
         session_start: The recording's start in whole seconds, or ``None`` for a whole file (a multisport activity).
         file_precedence: The precedence of the imported file.
+        leg_metadata: The metadata of the legs of a multisport file, whose Strava activities are also the file's.
 
     Returns:
-        The Strava activity the export lists the recording under, as a Strava source of the bulk import's channel,
+        The Strava activities the export lists the recording under, each as a Strava source of the bulk import's
+        channel: those of its legs first, in leg order, then the recording's own (a multisport file's own row, when no
+        leg took it). The first leg's Strava activity is the one a multisport activity links to, as the activity reads
+        its first source of a kind,
         and the Garmin Connect activity, as a Garmin source with the start a Garmin Connect sync stores it at, so
         either recognises the activity by its id; empty when the metadata names neither. The Garmin source supplies
         no data of its own, so it ranks with the file, and a better file later still recomputes the activity.
     """
     linked: list[activity_contracts.NewSource] = []
-    strava_activity_id = activity_metadata.get("strava_activity_id")
-    if strava_activity_id is not None:
+    strava_activity_ids = dict.fromkeys(
+        strava_activity_id
+        for metadata in (*leg_metadata, activity_metadata)
+        if (strava_activity_id := metadata.strava_activity_id) is not None
+    )
+    for strava_activity_id in strava_activity_ids:
         linked.append(
             activity_contracts.NewSource(
                 kind=activity_constants.SOURCE_KIND_STRAVA,
@@ -526,7 +586,7 @@ def _linked_sources(
                 channel=activity_constants.SOURCE_CHANNEL_BULK_IMPORT,
             )
         )
-    garmin_activity_id = activity_metadata.get("garmin_activity_id")
+    garmin_activity_id = activity_metadata.garmin_activity_id
     if garmin_activity_id is not None:
         linked.append(
             activity_contracts.NewSource(
@@ -539,6 +599,36 @@ def _linked_sources(
             )
         )
     return tuple(linked)
+
+
+def _mark_strava_sources(
+    source: activity_contracts.ImportSource | None, result: activity_contracts.IngestResult, db: Session
+) -> None:
+    """Make the Strava activities of a bulk import's entry the owner's own once the entry is on its activity.
+
+    Runs after the entry is stored, recomputed from or attached, so unlinking Strava keeps the ids of Strava activities
+    a sync stored. It names each activity the result holds: the top-level one, or the stand-alone legs a file's
+    sessions were stored as before groups existed. Only a source an activity already holds changes.
+
+    Args:
+        source: The entry's source, whose linked sources are the Strava activities the export lists it under.
+        result: The final outcome of storing the entry, after any recompute or attach.
+        db: The ingestion's session; the caller commits.
+    """
+    if source is None:
+        return
+    external_ids = [
+        linked.external_id
+        for linked in source.linked_sources
+        if linked.kind == activity_constants.SOURCE_KIND_STRAVA
+        and linked.channel == activity_constants.SOURCE_CHANNEL_BULK_IMPORT
+        and linked.external_id is not None
+    ]
+    if not external_ids:
+        return
+    for activity in result.activities:
+        if activity.id is not None and activity.user_id is not None:
+            activity_integration.mark_strava_sources_bulk_imported(activity.id, activity.user_id, external_ids, db)
 
 
 def _recompute_or_attach(
@@ -659,6 +749,78 @@ def _finish_bulk_import_file(
     source.import_side_artifacts(created_activities, file_base_name, db)
 
 
+def store_fileless_entry(
+    token_user_id: uuid.UUID,
+    entry_id: str,
+    db: Session,
+    *,
+    source: activity_ingestion_contracts.BulkImportSource,
+) -> activity_ingestion_contracts.StoredFile:
+    """Store an activity a bulk import's manifest lists without a file, as a manual entry that links its identity.
+
+    The activity is built by the source from what the manifest says, given the owner's privacy defaults and the gear the
+    manifest names, and stored with the manual source, so a recording of the effort that arrives later replaces its
+    numbers. The identities the manifest gives it, such as a Strava activity id, are stored beside the manual source on
+    the bulk import's channel, and its ``activity.created`` event carries that channel.
+
+    An entry the owner has already (its identity, or an activity of its effort) is not stored again: the result names
+    that activity, gains the identities it lacked (none when it is live Strava data), has any Strava source a sync
+    stored for the entry's ids marked as the import's when the activity holds a file, and says nothing was added. The
+    activity is committed, and the source's side artifacts, such as photos, follow it, whether it was stored now or
+    before, so a rerun heals a photo import that failed.
+
+    Args:
+        token_user_id: ID of the importing user.
+        entry_id: The id of the entry, one of the source's ``fileless_entries``.
+        db: SQLAlchemy database session.
+        source: The bulk-import source that lists the entry.
+
+    Returns:
+        The stored activity, or the one the owner has already, and whether it was added.
+
+    Raises:
+        NotFoundError: When the user, their privacy settings or the entry cannot be found.
+        InvalidInputError: When the entry lacks what an activity needs, or has it invalid.
+        ProcessingError: On an internal persist failure.
+    """
+    user = users_integration.get_user(token_user_id, db)
+    if user is None:
+        raise core_exceptions.NotFoundError("User not found")
+    user_privacy_settings = users_privacy_settings_integration.get_privacy_settings(user.id, db)
+    if user_privacy_settings is None:
+        raise core_exceptions.NotFoundError("User privacy settings not found")
+
+    entry = source.build_fileless_activity(entry_id, user.timezone)
+    activity_ingestion_enrichment_service.enrich_parsed_activity(
+        entry.activity,
+        user_id=token_user_id,
+        user_privacy_settings=user_privacy_settings,
+        db=db,
+        provider_gear_ids=activity_ingestion_contracts.bulk_import_gear_ids(entry.metadata),
+    )
+    parsed = activity_contracts.ParsedActivity(
+        activity=entry.activity,
+        source=activity_contracts.ImportSource(
+            channel=source.channel,
+            precedence=activity_constants.SOURCE_PRECEDENCE_MANUAL,
+            linked_sources=_linked_sources(
+                entry.metadata, session_start=None, file_precedence=activity_constants.SOURCE_PRECEDENCE_MANUAL
+            ),
+        ),
+    )
+    result = activity_integration.ingest_unrecorded_activity(parsed, db)
+    _mark_strava_sources(parsed.source, result, db)
+    db.commit()
+    logger.debug(
+        "Bulk file-less import: entry stored",
+        extra=core_logger.context(entry=entry_id, outcome=result.outcome.value, activity_id=result.activity.id),
+    )
+    # The activity the owner has already is offered too, as a file's is: the media store skips what it has, so a photo
+    # a failed run missed is attached by the rerun.
+    source.import_side_artifacts(result.activities, entry_id, db)
+    return activity_ingestion_contracts.StoredFile(result.activities, _added_something(result))
+
+
 def validate_prepare_and_store_file(
     token_user_id: uuid.UUID,
     file_path: str,
@@ -667,7 +829,7 @@ def validate_prepare_and_store_file(
     source: activity_ingestion_contracts.IngestionSource,
     storage: platform_providers.StorageProvider,
     isolation: platform_providers.IsolationProvider,
-) -> list[activity_schema.ActivityRead] | None:
+) -> activity_ingestion_contracts.StoredFile | None:
     """Validate, decompress, and store one on-disk activity file — **raising** on failure.
 
     The shared raising core behind the provider entry
@@ -688,7 +850,8 @@ def validate_prepare_and_store_file(
         isolation: The isolation provider the file is parsed on.
 
     Returns:
-        List of created activity schema objects.
+        The activities stored from the file and whether it added anything; ``None`` if the file yielded no
+        parseable activity.
 
     Raises:
         UnsupportedFormatError: For an unsupported extension.

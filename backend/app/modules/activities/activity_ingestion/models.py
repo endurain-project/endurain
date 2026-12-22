@@ -60,8 +60,12 @@ class ActivityIngestionJob(Base):
         import_source: For a bulk import, the archive format it reads
             (``generic`` or a provider export such as ``strava``).
         files_total: For a bulk import, how many importable files its archive holds.
-        files_done: For a bulk import, files imported so far.
+        files_done: For a bulk import, files handled without error so far.
         files_failed: For a bulk import, files that could not be imported.
+        files_skipped: For a bulk import, of ``files_done`` the files that added nothing because everything they
+            hold was already stored.
+        rows_unmatched: For a bulk import, the manifest rows of multisport groups that could not be placed on a leg.
+        failed_files: For a bulk import, base names of the files that failed, in the order they failed, capped.
         cursor: Where the job resumes: for a bulk import, the last archive member handled, so the
             next batch resumes after it; for a refresh, the ISO datetime the next chunk of its window
             starts at, null before the first chunk is done.
@@ -169,6 +173,21 @@ class ActivityIngestionJob(Base):
         Integer,
         nullable=True,
         comment="Files a bulk import could not import",
+    )
+    files_skipped: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Of the files done, those that added nothing because everything in them was already stored",
+    )
+    rows_unmatched: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Manifest rows of multisport groups that could not be placed on a leg",
+    )
+    failed_files: Mapped[list[str] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+        comment="Base names of the files a bulk import could not import, in order, capped",
     )
     cursor: Mapped[str | None] = mapped_column(
         String(500),

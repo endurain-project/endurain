@@ -10,10 +10,11 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
+import jasil.audit.models as audit_models
 import jasil.runtime as platform_runtime
 import pytest
 from jasil.providers import StorageBackendUnavailableError
-from sqlalchemy import text, update
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import sessionmaker
 
 import core.config as core_config
@@ -72,6 +73,23 @@ class TestWhatACreatedJobRecords:
         assert job.status == core_job_status.JobState.QUEUED
         assert ingestion_crud.get_ingestion_job(job.id, user.id, db) is not None
         assert ingestion_crud.get_ingestion_job(job.id, stranger.id, db) is None
+
+    def test_a_bulk_import_is_created_with_nothing_skipped_and_no_failed_names(self, db):
+        user = make_user(db)
+        job = stage_job(db, user.id, kind=_Kind.BULK_IMPORT, staged_key="bulk-x.zip", import_source="generic")
+
+        assert (job.files_done, job.files_failed, job.files_skipped, job.failed_files) == (0, 0, 0, [])
+        state = ingestion_crud.get_bulk_import_state(job.id, db)
+        assert state is not None
+        assert (state.files_skipped, state.failed_files) == (0, [])
+
+    def test_a_job_that_is_not_a_bulk_import_reads_no_skipped_count_and_no_failed_names(self, db):
+        user = make_user(db)
+        job = stage_job(db, user.id, staged_key="a.gpx")
+
+        read = ingestion_crud.get_ingestion_job(job.id, user.id, db)
+        assert read is not None
+        assert (read.files_skipped, read.failed_files) == (None, None)
 
     def test_the_work_item_names_the_owner_and_key_the_row_holds(self, db):
         user = make_user(db)
@@ -152,9 +170,9 @@ class TestAskingAboutJobsThatAreNotThere:
         assert ingestion_crud.get_bulk_import_state(uuid.uuid4(), db) is None
         ingestion_crud.touch_job(uuid.uuid4(), db)
         with pytest.raises(core_exceptions.JobClaimLostError):
-            ingestion_crud.record_bulk_progress(uuid.uuid4(), "a.gpx", 1, 0, db, claim_token=uuid.uuid4())
+            ingestion_crud.record_bulk_progress(uuid.uuid4(), "a.gpx", 1, 0, 0, 0, [], db, claim_token=uuid.uuid4())
         with pytest.raises(core_exceptions.JobClaimLostError):
-            ingestion_crud.mark_bulk_completed(uuid.uuid4(), "a.gpx", 1, 0, db, claim_token=uuid.uuid4())
+            ingestion_crud.mark_bulk_completed(uuid.uuid4(), "a.gpx", 1, 0, 0, 0, [], db, claim_token=uuid.uuid4())
 
     def test_no_users_and_no_keys_ask_nothing(self, db):
         assert ingestion_crud.get_user_ids_with_open_default_refresh([], db) == set()
@@ -255,10 +273,10 @@ _BULK_JOB = {"kind": _Kind.BULK_IMPORT, "staged_key": "bulk-x.zip", "import_sour
 
 _STALE_WRITES = {
     "progress": lambda job_id, token, db: ingestion_crud.record_bulk_progress(
-        job_id, "e.gpx", 9, 9, db, claim_token=token
+        job_id, "e.gpx", 9, 9, 9, 9, ["x"], db, claim_token=token
     ),
     "checkpoint": lambda job_id, token, db: ingestion_crud.record_bulk_progress(
-        job_id, "e.gpx", 9, 9, db, claim_token=token, release=True
+        job_id, "e.gpx", 9, 9, 9, 9, ["x"], db, claim_token=token, release=True
     ),
     "touch": lambda job_id, token, db: ingestion_crud.touch_claimed_job(job_id, db, claim_token=token),
     "refresh-progress": lambda job_id, token, db: ingestion_crud.record_refresh_progress(
@@ -269,7 +287,7 @@ _STALE_WRITES = {
     ),
     "release": lambda job_id, token, db: ingestion_crud.release_job(job_id, db, claim_token=token),
     "bulk-complete": lambda job_id, token, db: ingestion_crud.mark_bulk_completed(
-        job_id, "e.gpx", 9, 9, db, claim_token=token
+        job_id, "e.gpx", 9, 9, 9, 9, ["x"], db, claim_token=token
     ),
     "complete": lambda job_id, token, db: ingestion_crud.mark_completed(job_id, [uuid.uuid4()], db, claim_token=token),
     "fail": lambda job_id, token, db: ingestion_crud.mark_failed(
@@ -291,7 +309,7 @@ class TestAClaimThatWasTakenOver:
     ):
         job_id, stale, current = _take_over(committed_sessions, owner.id, **_BULK_JOB)
         with committed_sessions() as db:
-            ingestion_crud.record_bulk_progress(job_id, "b.gpx", 2, 0, db, claim_token=current)
+            ingestion_crud.record_bulk_progress(job_id, "b.gpx", 2, 0, 1, 3, ["f.gpx"], db, claim_token=current)
             db.commit()
 
         with committed_sessions() as db, pytest.raises(core_exceptions.JobClaimLostError):
@@ -299,6 +317,7 @@ class TestAClaimThatWasTakenOver:
 
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.cursor, row.files_done, row.files_failed) == ("processing", "b.gpx", 2, 0)
+        assert (row.files_skipped, row.rows_unmatched, row.failed_files) == (1, 3, ["f.gpx"])
         assert (row.completed_at, row.error_code, row.retry_after, row.staged_key) == (None, None, None, "bulk-x.zip")
         assert row.claim_token == current
 
@@ -306,14 +325,15 @@ class TestAClaimThatWasTakenOver:
         job_id, _stale, current = _take_over(committed_sessions, owner.id, **_BULK_JOB)
 
         with committed_sessions() as db:
-            ingestion_crud.record_bulk_progress(job_id, "b.gpx", 2, 0, db, claim_token=current)
+            ingestion_crud.record_bulk_progress(job_id, "b.gpx", 2, 0, 1, 3, ["f.gpx"], db, claim_token=current)
             db.commit()
         with committed_sessions() as db:
-            ingestion_crud.mark_bulk_completed(job_id, "e.gpx", 4, 1, db, claim_token=current)
+            ingestion_crud.mark_bulk_completed(job_id, "e.gpx", 4, 1, 2, 5, ["f.gpx", "g.gpx"], db, claim_token=current)
             db.commit()
 
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.cursor, row.files_done, row.files_failed) == ("completed", "e.gpx", 4, 1)
+        assert (row.files_skipped, row.rows_unmatched, row.failed_files) == (2, 5, ["f.gpx", "g.gpx"])
 
     def test_the_new_owner_touches_the_job_and_records_a_refresh_checkpoint(self, committed_sessions, owner):
         job_id, _stale, current = _take_over(committed_sessions, owner.id, kind=_Kind.REFRESH)
@@ -688,6 +708,31 @@ class TestStaleJobs:
         scheduled_jobs.fail_stale_ingestion_jobs()
 
         assert read_job(committed_sessions, job.id).status == "failed"
+
+    def test_an_idle_bulk_import_is_audited_as_failed_and_an_idle_upload_is_not(self, committed_sessions, owner):
+        with committed_sessions() as db:
+            bulk_job = stage_job(
+                db,
+                owner.id,
+                kind=_Kind.BULK_IMPORT,
+                status="processing",
+                updated_at=_ago(hours=25),
+                import_source="generic",
+                files_total=5,
+            )
+            stage_job(db, owner.id, status="processing", updated_at=_ago(hours=25))
+            db.commit()
+
+        scheduled_jobs.fail_stale_ingestion_jobs()
+
+        with committed_sessions() as db:
+            rows = list(
+                db.scalars(
+                    select(audit_models.AuditLog).where(audit_models.AuditLog.action_id == "activities.import.complete")
+                )
+            )
+        (entry,) = rows
+        assert (entry.outcome, entry.target_id) == ("failure", str(bulk_job.id))
 
     def test_a_job_still_progressing_and_a_finished_job_are_left_alone(self, committed_sessions, owner):
         with committed_sessions() as db:

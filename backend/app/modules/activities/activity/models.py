@@ -535,7 +535,8 @@ class ActivitySource(Base):
     Re-importing a known identity is a no-op.
 
     Attributes:
-        id: Primary key, a random UUID.
+        id: Primary key, a time-ordered UUID (version 7), so sources staged in one transaction, which share a
+            ``received_at``, are read back in the order they were staged.
         activity_id: The activity the source belongs to; the row goes with it.
         user_id: Owner of the activity, so the unique indexes are per user.
         kind: ``file``, ``garmin``, ``strava``, ``unknown`` or ``manual``.
@@ -599,7 +600,7 @@ class ActivitySource(Base):
         CheckConstraint(f"channel IN {activity_constants.SOURCE_CHANNELS}", name="ck_activity_sources_channel"),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid7)
     activity_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("activities.id", ondelete="CASCADE"),
         nullable=False,

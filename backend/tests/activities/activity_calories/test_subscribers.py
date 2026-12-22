@@ -49,6 +49,22 @@ class TestBus:
 
         assert _calories(db, activity) == (735, _METHOD.MET.stored)
 
+    def test_a_bulk_imported_activity_still_gets_its_calories(self, db, events, created):
+        activity, _event = created
+        payload = activity_events.ActivityCreatedPayload(
+            activity_id=activity.id, user_id=activity.user_id, channel=activity_constants.SOURCE_CHANNEL_BULK_IMPORT
+        )
+        event = new_event(
+            activity_events.ACTIVITY_CREATED,
+            payload.model_dump(mode="json"),
+            source="test",
+            schema_version=payload.SCHEMA_VERSION,
+        )
+
+        calories_subscribers.settle_created_activity_for_event(event)
+
+        assert _calories(db, activity) == (735, _METHOD.MET.stored)
+
     def test_a_failure_in_the_handler_never_reaches_the_publisher(self, db):
         event = new_event(activity_events.ACTIVITY_CREATED, {"activity_id": "not-a-uuid"}, source="test")
 

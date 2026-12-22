@@ -15,6 +15,7 @@ from jasil.providers import StateProvider
 from sqlalchemy.orm import Session
 
 import core.job_status as core_job_status
+import core.logger as core_logger
 import core.pagination as core_pagination
 import core.sync as core_sync
 import modules.activities.activity.bulk_edit_job_service as activity_bulk_edit_job_service
@@ -35,6 +36,8 @@ import modules.gears.contracts as gears_contracts
 import modules.gears.gear.constants as gears_constants
 import modules.gears.gear.schema as gears_schema
 import modules.users.users_profile.contracts as users_profile_contracts
+
+logger = core_logger.get_logger(__name__)
 
 ChildCollection = activity_child_collection_service.ChildCollection
 
@@ -629,6 +632,46 @@ def lock_against_regrouping(activity_id: uuid.UUID, db: Session) -> None:
     activity_crud.lock_key_share(activity_id, db)
 
 
+def stage_linked_sources(
+    parsed: activity_contracts.ParsedActivity, result: activity_contracts.IngestResult, db: Session
+) -> None:
+    """Stage the identities the importer knows a recording also has, on the activity it ended in.
+
+    For a caller that recomputed the activity after a ``BETTER_SOURCE`` outcome, which stages none itself.
+
+    Args:
+        parsed: The recording; for a group, its parent.
+        result: The final outcome of storing the recording, after the recompute.
+        db: Database session; the caller commits.
+    """
+    activity_ingestion_service.stage_linked_sources(parsed, result, db)
+
+
+def mark_strava_sources_bulk_imported(
+    activity_id: uuid.UUID, user_id: uuid.UUID, external_ids: Collection[str], db: Session
+) -> None:
+    """Make the owner's Strava sources of an activity, or of its legs, the bulk import's once its file is on it.
+
+    Unlinking Strava then keeps the Strava ids. Only a source whose activity holds a source of another kind changes,
+    so the activity's visibility, recompute and deletion by an unlink are as they were. Each activity, the top-level one
+    or a leg, whose source changed is touched.
+
+    Args:
+        activity_id: The top-level activity the file is on.
+        user_id: The owner.
+        external_ids: The Strava activity ids the export lists the file under, as text.
+        db: Database session; the caller commits.
+    """
+    changed = activity_source_crud.mark_strava_sources_bulk_imported(activity_id, user_id, external_ids, db)
+    for changed_id in changed:
+        activity_crud.touch_activity(changed_id, db)
+    if changed:
+        logger.debug(
+            "Strava sources held by a sync marked as the export's, so unlinking Strava keeps the Strava ids",
+            extra=core_logger.context(activity_id=activity_id, user_id=user_id),
+        )
+
+
 def is_live_strava_activity(activity_id: uuid.UUID, db: Session) -> bool:
     """Return whether an activity's only sources are Strava's.
 
@@ -778,6 +821,29 @@ def store_manual_activity(
         ProcessingError: When the activity could not be created.
     """
     return activity_ingestion_service.ingest_manual(parsed, db)
+
+
+def ingest_unrecorded_activity(
+    parsed: activity_contracts.ParsedActivity, db: Session
+) -> activity_contracts.IngestResult:
+    """Stage an activity an import lists without a recording, or find the one the owner has; the caller commits.
+
+    Takes the owner's matching lock first, so the caller should commit promptly. An activity the owner holds already
+    (one of its linked identities, or its effort) is returned, not refused, so the caller can finish what the import
+    brings with it.
+
+    Args:
+        parsed: The canonical parsed activity, with no recording and no components.
+        db: Database session.
+
+    Returns:
+        The outcome and the activity it concerns: ``CREATED``, or ``EXISTING`` or ``ATTACHED`` for an activity the owner
+        has.
+
+    Raises:
+        ProcessingError: When the activity could not be created.
+    """
+    return activity_ingestion_service.ingest_unrecorded(parsed, db)
 
 
 def list_standalone_activities_starting_between(

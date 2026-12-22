@@ -44,9 +44,13 @@ UploadSource = activity_ingestion_contracts.UploadSource
 GarminSource = activity_ingestion_contracts.GarminSource
 LegGear = activity_ingestion_contracts.LegGear
 BulkImportSource = activity_ingestion_contracts.BulkImportSource
+BulkImportMetadata = activity_ingestion_contracts.BulkImportMetadata
+FilelessActivity = activity_ingestion_contracts.FilelessActivity
+GroupMetadata = activity_ingestion_contracts.GroupMetadata
 BulkImportFormat = activity_ingestion_contracts.BulkImportFormat
 ArchiveMemberReader = activity_ingestion_contracts.ArchiveMemberReader
 is_activity_file_member = activity_ingestion_bulk_import_service.is_activity_file_member
+UNREADABLE_MEMBER_ERRORS = activity_ingestion_bulk_import_service.UNREADABLE_MEMBER_ERRORS
 IngestionSource = activity_ingestion_contracts.IngestionSource
 WindowStoppedError = activity_ingestion_contracts.WindowStoppedError
 

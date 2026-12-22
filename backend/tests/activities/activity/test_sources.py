@@ -539,6 +539,22 @@ class TestTheChannelOfAProviderSource:
         assert activity_source_crud.to_orm(owner.id, bulk).channel == activity_constants.SOURCE_CHANNEL_BULK_IMPORT
 
 
+class TestTheOrderOfAnActivitysSources:
+    def test_sources_staged_in_one_transaction_are_read_back_in_staging_order(self, db, owner):
+        activity = make_activity(db, owner.id)
+        ids = [str(1000 + n) for n in range(8)]
+        for external_id in ids:
+            source = activity_contracts.NewSource(
+                "strava", external_id, None, None, activity_constants.SOURCE_PRECEDENCE_API, None
+            )
+            assert activity_source_crud.add_source_if_absent(activity.id, owner.id, source, db)
+        db.expire_all()
+
+        read = db.get(activity_models.Activity, activity.id)
+
+        assert [source.external_id for source in read.sources if source.kind == "strava"] == ids
+
+
 class TestAttachingASource:
     def test_another_users_activity_is_not_found_and_takes_no_source(self, db, owner, other):
         activity = make_activity(db, owner.id)

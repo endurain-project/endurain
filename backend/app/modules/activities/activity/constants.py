@@ -190,6 +190,10 @@ EFFORT_LOOKBACK = timedelta(days=7)
 #: The largest whole number an activity's integer columns (distance, elevation gain, calories) hold.
 MAX_WHOLE = 2**31 - 1
 
+#: The bound, exclusive, of what an activity's DECIMAL(20, 10) columns (elapsed and timer time, speed, pace) hold: ten
+#: digits before the point.
+DECIMAL_CEILING = 10**10
+
 
 def file_source_precedence(extension: str) -> int:
     """Return the precedence of a file source by its extension.

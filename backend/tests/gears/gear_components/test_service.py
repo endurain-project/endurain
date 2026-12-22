@@ -264,3 +264,81 @@ def test_component_types_are_grouped_by_gear_type():
 
     assert "chain" in types.bike
     assert "cleats" in types.shoes
+
+
+class TestStageImportedComponents:
+    @pytest.fixture
+    def user_and_bike(self, db):
+        user = make_user(db)
+        return user, make_gear(db, user.id)
+
+    def test_new_components_are_staged_active_without_committing_and_counted(self, db, user_and_bike):
+        user, bike = user_and_bike
+
+        staged = service.stage_imported_components(
+            [component_payload(bike.id, active=True), component_payload(bike.id, type="saddle", brand="", model="")],
+            user.id,
+            db,
+        )
+
+        assert staged == 2
+        stored = crud.get_gear_components_user(user.id, db)
+        assert sorted((c.type, c.brand, c.active) for c in stored) == [("chain", "Shimano", True), ("saddle", "", True)]
+
+    def test_a_component_without_a_purchase_date_is_dated_today(self, db, user_and_bike):
+        user, bike = user_and_bike
+
+        service.stage_imported_components([component_payload(bike.id)], user.id, db)
+
+        (stored,) = crud.get_gear_components_user(user.id, db)
+        assert stored.purchase_date == date.today()
+
+    def test_a_component_the_gear_has_is_skipped_whatever_its_case(self, db, user_and_bike):
+        user, bike = user_and_bike
+        crud.create_gear_component(component_payload(bike.id, brand="SHIMANO", model="xt"), user.id, db)
+
+        staged = service.stage_imported_components(
+            [component_payload(bike.id), component_payload(bike.id, model="XTR")], user.id, db
+        )
+
+        assert staged == 1
+        assert sorted(c.model for c in crud.get_gear_components_user(user.id, db)) == ["XTR", "xt"]
+
+    def test_a_component_repeated_in_the_batch_is_staged_once(self, db, user_and_bike):
+        user, bike = user_and_bike
+
+        staged = service.stage_imported_components(
+            [component_payload(bike.id), component_payload(bike.id, brand="shimano")], user.id, db
+        )
+
+        assert staged == 1
+
+    def test_the_same_component_on_another_gear_is_not_a_duplicate(self, db, user_and_bike):
+        user, bike = user_and_bike
+        other = make_gear(db, user.id, nickname="Gravel")
+        crud.create_gear_component(component_payload(bike.id), user.id, db)
+
+        staged = service.stage_imported_components([component_payload(other.id)], user.id, db)
+
+        assert staged == 1
+
+    def test_a_type_that_does_not_fit_the_gear_is_refused_and_nothing_is_staged(self, db):
+        user = make_user(db)
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+
+        with pytest.raises(core_exceptions.InvalidInputError):
+            service.stage_imported_components(
+                [component_payload(shoes.id, type="laces"), component_payload(shoes.id, type="chain")], user.id, db
+            )
+
+        assert crud.get_gear_components_user(user.id, db) == []
+
+    def test_a_gear_that_is_not_the_users_is_refused(self, db):
+        user = make_user(db)
+        stranger_gear = make_gear(db, make_user(db).id)
+
+        with pytest.raises(core_exceptions.NotFoundError):
+            service.stage_imported_components([component_payload(stranger_gear.id)], user.id, db)
+
+    def test_nothing_to_stage_stages_nothing(self, db):
+        assert service.stage_imported_components([], make_user(db).id, db) == 0

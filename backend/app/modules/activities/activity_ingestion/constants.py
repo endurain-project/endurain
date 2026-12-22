@@ -156,6 +156,7 @@ class IngestionJobErrorCode(StrEnum):
 
     UNSUPPORTED_FORMAT = "unsupported_format"
     INVALID_FILE = "invalid_file"
+    MISSING_MANIFEST = "missing_manifest"
     NO_ACTIVITIES_FOUND = "no_activities_found"
     PROCESSING_FAILED = "processing_failed"
     PROVIDER_UNAVAILABLE = "provider_unavailable"

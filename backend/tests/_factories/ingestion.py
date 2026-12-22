@@ -125,6 +125,8 @@ def fit_file(
     activities: int = 1,
     multisport: bool = False,
     workout_steps: tuple[int | None, ...] = (),
+    workout_rpe: int | None = None,
+    workout_feeling: int | None = None,
 ) -> bytes:
     """Build a small, valid FIT activity file: a running session with a record every 30 seconds.
 
@@ -138,6 +140,8 @@ def fit_file(
         multisport: Whether the file's activity message names it one multisport activity, whose sessions are legs.
         workout_steps: The FIT ``duration_type`` of each planned workout step the file holds, ``None`` for a step
             that does not name one.
+        workout_rpe: The perceived exertion each session records (10-100), ``None`` for a file that records none.
+        workout_feeling: The feeling each session records (0-100), ``None`` for a file that records none.
 
     Returns:
         The FIT file's bytes.
@@ -167,18 +171,19 @@ def fit_file(
             body += _message(1, 20, fields)
         elapsed_ms = int((last - first).total_seconds() * 1000)
         if with_session:
-            body += _message(
-                2,
-                18,
-                [
-                    (253, _UINT32, _fit_time(last)),
-                    (2, _UINT32, _fit_time(first)),
-                    (7, _UINT32, elapsed_ms),
-                    (8, _UINT32, elapsed_ms),
-                    (9, _UINT32, (points - 1) * 4000),
-                    (5, _ENUM, 1),
-                ],
-            )
+            session_fields: list[tuple[int, int, int | bytes]] = [
+                (253, _UINT32, _fit_time(last)),
+                (2, _UINT32, _fit_time(first)),
+                (7, _UINT32, elapsed_ms),
+                (8, _UINT32, elapsed_ms),
+                (9, _UINT32, (points - 1) * 4000),
+                (5, _ENUM, 1),
+            ]
+            if workout_rpe is not None:
+                session_fields.append((193, _UINT16, workout_rpe))
+            if workout_feeling is not None:
+                session_fields.append((192, _UINT8, workout_feeling))
+            body += _message(2, 18, session_fields)
     if multisport:
         body += _message(4, 34, [(253, _UINT32, _fit_time(last)), (1, _UINT16, activities), (2, _ENUM, 1)])
     header = struct.pack("<BBHI4s", 14, 0x20, 2100, len(body), b".FIT")

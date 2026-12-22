@@ -155,7 +155,7 @@ def create_gear(gear: gears_schema.GearCreateRequest, user_id: uuid.UUID, db: Se
     return created
 
 
-def stage_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session) -> None:
+def stage_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session) -> int:
     """Stage new gears for a user; the caller commits.
 
     Drops entries without a nickname; the database skips repeated nicknames and nicknames the user
@@ -166,15 +166,20 @@ def stage_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.U
         user_id: Owner user ID.
         db: Database session.
 
+    Returns:
+        How many gears were staged.
+
     Raises:
         ConflictError: If a Strava or Garmin Connect gear ID is already taken.
     """
     new_gears = [gear for gear in gears if gear is not None and gear.nickname.strip()]
-    if skipped := len(new_gears) - gears_crud.create_gears(new_gears, user_id, db):
+    created = gears_crud.create_gears(new_gears, user_id, db)
+    if skipped := len(new_gears) - created:
         logger.debug(
             "Skipped gears whose nickname the user already has",
             extra=core_logger.context(user_id=user_id, count=skipped),
         )
+    return created
 
 
 def restore_profile_gears(

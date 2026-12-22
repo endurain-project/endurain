@@ -121,6 +121,9 @@ def create_ingestion_job(
         files_total=files_total,
         files_done=0 if import_source is not None else None,
         files_failed=0 if import_source is not None else None,
+        files_skipped=0 if import_source is not None else None,
+        rows_unmatched=0 if import_source is not None else None,
+        failed_files=[] if import_source is not None else None,
         status=activity_ingestion_constants.IngestionJobStatus.PENDING.value,
         created_at=now,
         updated_at=now,
@@ -468,6 +471,9 @@ def get_bulk_import_state(job_id: uuid.UUID, db: Session) -> activity_ingestion_
         files_total=orm_job.files_total or 0,
         files_done=orm_job.files_done or 0,
         files_failed=orm_job.files_failed or 0,
+        files_skipped=orm_job.files_skipped or 0,
+        rows_unmatched=orm_job.rows_unmatched or 0,
+        failed_files=list(orm_job.failed_files or []),
         created_at=orm_job.created_at,
         finished=orm_job.completed_at is not None,
     )
@@ -568,6 +574,9 @@ def record_bulk_progress(
     cursor: str | None,
     files_done: int,
     files_failed: int,
+    files_skipped: int,
+    rows_unmatched: int,
+    failed_files: list[str],
     db: Session,
     *,
     claim_token: uuid.UUID,
@@ -578,8 +587,11 @@ def record_bulk_progress(
     Args:
         job_id: The job identifier.
         cursor: The last member handled.
-        files_done: Files imported so far.
+        files_done: Files handled without error so far.
         files_failed: Files that could not be imported.
+        files_skipped: Of ``files_done``, the files that added nothing because everything in them was already stored.
+        rows_unmatched: Manifest rows of multisport groups that could not be placed on a leg.
+        failed_files: Base names of the failed files, in order.
         db: Database session.
         claim_token: The caller's claim on the job.
         release: Leave the job ``pending`` instead of ``processing``, so the
@@ -597,6 +609,27 @@ def record_bulk_progress(
     orm_job.cursor = cursor
     orm_job.files_done = files_done
     orm_job.files_failed = files_failed
+    orm_job.files_skipped = files_skipped
+    orm_job.rows_unmatched = rows_unmatched
+    orm_job.failed_files = list(failed_files)
+    orm_job.updated_at = func.now()
+    db.flush()
+
+
+def record_bulk_total(job_id: uuid.UUID, files_total: int, db: Session, *, claim_token: uuid.UUID) -> None:
+    """Stage the number of files and entries a bulk import imports (not committed).
+
+    Args:
+        job_id: The job identifier.
+        files_total: The archive's files, and the manifest's entries without a file.
+        db: Database session.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
+    orm_job.files_total = files_total
     orm_job.updated_at = func.now()
     db.flush()
 
@@ -606,6 +639,9 @@ def mark_bulk_completed(
     cursor: str | None,
     files_done: int,
     files_failed: int,
+    files_skipped: int,
+    rows_unmatched: int,
+    failed_files: list[str],
     db: Session,
     *,
     claim_token: uuid.UUID,
@@ -618,8 +654,11 @@ def mark_bulk_completed(
     Args:
         job_id: The job identifier.
         cursor: The last member handled.
-        files_done: Files imported.
+        files_done: Files handled without error.
         files_failed: Files that could not be imported.
+        files_skipped: Of ``files_done``, the files that added nothing because everything in them was already stored.
+        rows_unmatched: Manifest rows of multisport groups that could not be placed on a leg.
+        failed_files: Base names of the failed files, in order.
         db: Database session.
         claim_token: The caller's claim on the job.
 
@@ -633,6 +672,9 @@ def mark_bulk_completed(
     orm_job.cursor = cursor
     orm_job.files_done = files_done
     orm_job.files_failed = files_failed
+    orm_job.files_skipped = files_skipped
+    orm_job.rows_unmatched = rows_unmatched
+    orm_job.failed_files = list(failed_files)
     orm_job.staged_key = None
     orm_job.updated_at = now
     orm_job.completed_at = now

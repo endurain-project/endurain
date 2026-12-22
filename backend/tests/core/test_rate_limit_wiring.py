@@ -283,6 +283,9 @@ _TIERED_ENDPOINTS = [
         id="activity-bulk-import-folder",
     ),
     pytest.param(strava_router.import_gear_from_strava_export, core_rate_limit.UPLOAD, id="strava-import-gear"),
+    pytest.param(
+        strava_router.import_components_from_strava_export, core_rate_limit.UPLOAD, id="strava-import-components"
+    ),
     pytest.param(strava_router.strava_link, core_rate_limit.WRITE, id="strava-link"),
     pytest.param(strava_router.strava_begin_state, core_rate_limit.WRITE, id="strava-begin-state"),
     pytest.param(strava_router.strava_retrieve_gear, core_rate_limit.PROVIDER_SYNC, id="strava-retrieve-gear"),

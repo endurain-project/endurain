@@ -22,6 +22,7 @@ from collections.abc import Callable, Collection, Generator, Iterable, Iterator
 from datetime import UTC, datetime, timedelta
 from itertools import batched
 
+import jasil.audit as jasil_audit
 import jasil.orm as jasil_orm
 import jasil.providers as platform_providers
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -38,6 +39,7 @@ import core.pagination as core_pagination
 import core.sync_range as core_sync_range
 import core.sync_runner as core_sync_runner
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity_ingestion.audit_actions as activity_ingestion_audit_actions
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.crud as activity_ingestion_crud
@@ -56,6 +58,8 @@ logger = core_logger.get_logger(__name__)
 # paths and parser internals, so only this closed set ever reaches a client.
 _ERROR_CODES: dict[type[Exception], activity_ingestion_constants.IngestionJobErrorCode] = {
     core_exceptions.UnsupportedFormatError: activity_ingestion_constants.IngestionJobErrorCode.UNSUPPORTED_FORMAT,
+    # Before its base class, which is matched in order.
+    core_exceptions.MissingManifestError: activity_ingestion_constants.IngestionJobErrorCode.MISSING_MANIFEST,
     core_exceptions.InvalidInputError: activity_ingestion_constants.IngestionJobErrorCode.INVALID_FILE,
 }
 
@@ -1245,6 +1249,72 @@ def _commit_ended_jobs(job_ids: Iterable[uuid.UUID], db: Session) -> None:
     logger.debug("Committed ended ingestion jobs", extra=core_logger.context(range_refreshes=len(ends)))
 
 
+def stage_bulk_import_end(
+    job_id: uuid.UUID,
+    user_id: uuid.UUID,
+    import_source: str,
+    outcome: jasil_audit.Outcome,
+    db: Session,
+    *,
+    files_total: int,
+    files_done: int,
+    files_skipped: int,
+    files_failed: int,
+) -> None:
+    """Stage the audit row of a bulk import job that ended, in the transaction that ends it.
+
+    The job runs without the request, so the row names the system as the actor and the user as the owner.
+
+    Args:
+        job_id: The bulk-import job.
+        user_id: The user who started it.
+        import_source: The job's format name.
+        outcome: ``SUCCESS`` for an import that ran to the end, ``FAILURE`` for one that failed as a whole.
+        db: The session holding the job's terminal write.
+        files_total: Importable files the job found.
+        files_done: Files handled without error.
+        files_skipped: Of ``files_done``, the files that added nothing.
+        files_failed: Files that could not be imported.
+    """
+    jasil_audit.stage(
+        db,
+        activity_ingestion_audit_actions.IMPORT_COMPLETE,
+        outcome=outcome,
+        target_type="activity_ingestion_job",
+        target_id=str(job_id),
+        target_owner_id=str(user_id),
+        details=activity_ingestion_audit_actions.ImportCompleteDetails(
+            format=activity_ingestion_audit_actions.format_name(import_source),
+            files_total=files_total,
+            files_done=files_done,
+            files_skipped=files_skipped,
+            files_failed=files_failed,
+        ),
+    )
+
+
+def _stage_failed_bulk_import(job_id: uuid.UUID, db: Session) -> None:
+    """Stage the failure row of a job that was just failed, when it is a bulk import.
+
+    Args:
+        job_id: The job that was failed on ``db``.
+        db: The session holding the failure.
+    """
+    state = activity_ingestion_crud.get_bulk_import_state(job_id, db)
+    if state is not None:
+        stage_bulk_import_end(
+            job_id,
+            state.user_id,
+            state.import_source,
+            jasil_audit.Outcome.FAILURE,
+            db,
+            files_total=state.files_total,
+            files_done=state.files_done,
+            files_skipped=state.files_skipped,
+            files_failed=state.files_failed,
+        )
+
+
 def fail_ingestion_job(
     job_id: uuid.UUID,
     error_code: activity_ingestion_constants.IngestionJobErrorCode,
@@ -1278,6 +1348,8 @@ def fail_ingestion_job(
                 work_item = activity_ingestion_crud.get_job_work_item(job_id, db)
                 staged_key = work_item[1] if work_item else None
             failed = activity_ingestion_crud.mark_failed(job_id, error_code, db, claim_token=claim_token)
+            if failed is not None:
+                _stage_failed_bulk_import(job_id, db)
             _commit_ended_jobs([job_id] if failed is not None else [], db)
     except SQLAlchemyError as err:
         # Never mask the original failure with a bookkeeping one. An unavailable database passes, and the lease
@@ -1418,6 +1490,8 @@ def fail_stale_ingestion_jobs(
                 db,
                 unstaged_bulk_cutoff=unstaged_bulk_cutoff,
             )
+            for job_id, _ in failed:
+                _stage_failed_bulk_import(job_id, db)
             _commit_ended_jobs([job_id for job_id, _ in failed], db)
 
         # After the rows are terminal, matching ``fail_ingestion_job``.

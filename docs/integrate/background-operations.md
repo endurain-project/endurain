@@ -80,9 +80,12 @@ These routes start a job of one shape, `ActivityIngestionJobRead`, whatever the 
 | ------ | ------- |
 | `kind` | `activity_upload`, `activity_bulk_import` or `activity_refresh` |
 | `status` | `queued`, `running`, `succeeded` or `failed` |
-| `error_code` | Set when `status` is `failed`: `unsupported_format`, `invalid_file`, `no_activities_found`, `processing_failed`, `provider_unavailable` or `too_many_requests` (a refresh that kept meeting a provider's rate limit without getting further) |
+| `error_code` | Set when `status` is `failed`: `unsupported_format`, `invalid_file`, `missing_manifest`, `no_activities_found`, `processing_failed`, `provider_unavailable` or `too_many_requests` (a refresh that kept meeting a provider's rate limit without getting further) |
 | `activity_ids` | The activities the job created, once it succeeds. Always `[]` for a refresh of a date range, whose list would grow without bound: read the activities with `GET /activities`. A refresh of the last day lists them |
-| `files_total`, `files_done`, `files_failed` | Bulk import progress. A finished import with failed files still ends `succeeded` |
+| `files_total`, `files_done`, `files_failed` | Bulk import progress. `files_done` counts the files handled without error, so `files_done + files_failed` against `files_total` is the progress. A finished import with failed files still ends `succeeded`. A Strava export's activities without a file count as files too: `files_total` is the number of activity files when the import is accepted and grows once, by the number of those activities, when the import first reads the manifest |
+| `files_skipped` | Of `files_done`, the files (and activities without a file) that added nothing because everything in them was already stored (or the export's format left it out). `files_done - files_skipped` files were imported. `null` for a job that is not a bulk import |
+| `rows_unmatched` | The manifest rows of multisport groups that could not be placed on a leg: a Strava `activities.csv` row dated at none of its file's legs' starts. That row gave nothing to a leg, so the leg keeps what its file says. `null` for a job that is not a bulk import |
+| `failed_files` | The base names of the files that failed (`manifest:` and the Strava activity id for an activity without a file), in the order they failed, at most the first 100 (each cut to 255 characters), so `files_failed` can be larger. `null` for a job that is not a bulk import |
 | `import_source` | The archive layout of a bulk import |
 | `provider` | The provider a refresh syncs. Empty when it syncs every linked provider |
 | `retry_after` | When a refresh that is waiting for a provider's rate limit runs again |
@@ -110,13 +113,18 @@ Send an [`Idempotency-Key`](idempotency.md) header, a quoted string of up to 255
 
 ### Bulk import
 
-`POST /activities/bulk-import?source=generic` takes a `.zip` archive in `file`. `source` is `generic` (the default, every supported activity file in the archive) or a provider export: `strava` (a Strava bulk export, named by its `activities.csv`) or `garmin` (a Garmin data export with its `UploadedFiles_*.zip` extracted, named by its `*_summarizedActivities.json`). `POST /activities/bulk-import/folder?source=...` imports the files that are in your own folder on the server instead, and removes them from the folder once they are safely staged.
+`POST /activities/bulk-import?source=generic` takes a `.zip` archive in `file`. `source` is `generic` (the default, every supported activity file in the archive) or a provider export: `strava` (a Strava bulk export, named by its `activities.csv`) or `garmin` (a Garmin data export with its `UploadedFiles_*.zip` extracted, named by its `*_summarizedActivities.json`). `POST /activities/bulk-import/folder?source=...` imports the files that are in your own folder on the server instead, and removes the activity files from the folder once they are safely staged. A provider export's manifest and photos stay in the folder, so a later import of the rest of its activity files still finds them.
 
-Poll `GET /jobs/{job_id}` and read `files_done` and `files_failed` against `files_total`. A file that cannot be read counts as failed and does not stop the import.
+Poll `GET /jobs/{job_id}` and read `files_done` and `files_failed` against `files_total`. A file that cannot be read counts as failed and does not stop the import. Running the same archive again counts every file in `files_skipped`. A Strava export's activities without a file are counted with the files, after them, and `files_total` grows once when the import first reads `activities.csv`.
 
 - `409` when you already have a bulk import running. One runs per user. The problem document carries `job_id`, the running import, and the response carries `Content-Location` naming it, so a client that lost the `202` picks the import up again from there.
-- `400` for an unknown `source`, a name that is not `.zip`, an archive with no importable files, or an empty folder.
-- The job fails with `error_code` `invalid_file` when a provider export lacks the file that lists its activities (`activities.csv`, `*_summarizedActivities.json`) or that file cannot be read.
+- `400` for an unknown `source`, a name that is not `.zip` or an archive the server refuses as unsafe or malformed (`urn:endurain:error:invalid-input`). The problem types below are also `400`, and a client branches on them:
+  - `urn:endurain:error:no-importable-files`: the archive, or your folder, has no activity file of the `source`'s layout.
+  - `urn:endurain:error:missing-manifest`: `source=strava` and the archive, or your folder, has no `activities.csv` at its top level.
+  - `urn:endurain:error:export-in-folder`: `source=strava` and the export is inside a folder (`activities.csv` or `activities/` one level down), because the folder was zipped instead of its contents. Zip the contents.
+
+  An archive over the size limits is `413` with `urn:endurain:error:payload-too-large`. None of these creates a job.
+- The job fails with `error_code` `missing_manifest` when a Strava export has no `activities.csv` (a job queued without the check above), and with `invalid_file` when a Garmin export lacks its `*_summarizedActivities.json` or a provider's manifest cannot be read.
 
 `POST /activities/bulk-import` also takes an `Idempotency-Key` header, with the same rules as the [upload](#upload-an-activity-file): a repeat with the same key, the same archive and the same `source` answers `202` with the original import, in whatever state it has now (including while it is the import that is running), and does not start another. The same key with a different archive or `source` is `422` with `urn:endurain:error:idempotency-key-reused`. A key is released only when its job record is removed. The folder import takes no key, because it has no request body to compare.
 
@@ -208,7 +216,7 @@ Every upload route declares its body limit in the OpenAPI document as `x-max-bod
 | `POST /activities/bulk-import` | A `.zip` of activity files (the same extensions, and `.fit.gz` entries). `source=strava` reads a Strava export, `source=garmin` a Garmin data export | 500 MiB |
 | `POST /profile/import` | A `.zip` made by `POST /profile/export` | 500 MiB |
 
-A bulk-import archive may also hold at most 2 GiB once unpacked and at most 2000 files of the same type; a profile archive may unpack to at most 8 GiB and hold at most 100000 entries. The upload routes in this table, and `POST /activities/bulk-import/folder`, are limited to 20 requests per minute. See [Supported types](supported-types.md) for the activity types a file can map to.
+A bulk-import archive may also hold at most 2 GiB once unpacked and at most 20,000 files, whatever their types, each at most 200 MiB; the folder import packs at most 20,000 files and 8 GiB; a profile archive may unpack to at most 8 GiB and hold at most 100000 entries. The upload routes in this table, and `POST /activities/bulk-import/folder`, are limited to 20 requests per minute. See [Supported types](supported-types.md) for the activity types a file can map to.
 
 ## Realtime hint
 

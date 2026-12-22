@@ -145,7 +145,7 @@ def create_activity_with_uploaded_file(
     responses=core_location.ACCEPTED_RESPONSE,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"])],
     openapi_extra=core_middleware_body_limit.upload_limit(
-        core_file_uploads.max_bytes_for(core_file_uploads.UploadKind.ZIP)
+        core_file_uploads.max_bytes_for(core_file_uploads.UploadKind.BULK_ARCHIVE)
     ),
 )
 @core_rate_limit.limiter.limit(core_rate_limit.UPLOAD)

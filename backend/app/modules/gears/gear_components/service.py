@@ -5,6 +5,7 @@ lives in :mod:`modules.gears.gear_components.integration_service`.
 """
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -200,6 +201,58 @@ def create_gear_component(
     db.commit()
     logger.info("Created a gear component", extra=core_logger.context(user_id=user_id, gear_component_id=created.id))
     return created
+
+
+def stage_imported_components(
+    components: Sequence[gear_components_schema.GearComponentCreate], user_id: uuid.UUID, db: Session
+) -> int:
+    """Stage components imported from a file, leaving out the ones a gear already has; the caller commits.
+
+    A component the gear already has, or an earlier one of the batch, is one of the same gear, type, brand and
+    model, whatever the case, so uploading a file again adds only what is new. Every type is checked before any
+    component is staged.
+
+    Args:
+        components: The components to create, each on one of the user's gears.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        How many components were staged.
+
+    Raises:
+        NotFoundError: If a gear is not the user's.
+        InvalidInputError: If a component type does not fit its gear's type.
+    """
+    gears: dict[uuid.UUID, gears_schema.GearRead] = {}
+    # Locked in one order, so two imports of the same gears cannot wait on each other, and before the existing
+    # components are read, so a concurrent import has committed its own by then.
+    for gear_id in sorted({component.gear_id for component in components}, key=str):
+        gears_integration.lock_gear(gear_id, user_id, db)
+        gear = gears_integration.get_gear_user_by_id(user_id, gear_id, db)
+        if gear is None:
+            raise core_exceptions.NotFoundError("Gear not found")
+        gears[gear_id] = gear
+    for component in components:
+        _require_type_for_gear(gears[component.gear_id], component.type)
+
+    def same_component(component: gear_components_schema.GearComponentCreate) -> tuple[uuid.UUID, str, str, str]:
+        return component.gear_id, component.type, component.brand.strip().casefold(), component.model.strip().casefold()
+
+    known = {same_component(existing) for existing in gear_components_crud.get_gear_components_user(user_id, db)}
+    staged = 0
+    imported_at = datetime.now(UTC)
+    for component in components:
+        if same_component(component) in known:
+            continue
+        known.add(same_component(component))
+        # Rising timestamps keep the file's order, as every component would otherwise share the transaction time.
+        gear_components_crud.create_gear_component(
+            component, user_id, db, created_at=imported_at + timedelta(microseconds=staged)
+        )
+        staged += 1
+    logger.debug("Staged imported gear components", extra=core_logger.context(user_id=user_id, count=staged))
+    return staged
 
 
 def restore_profile_gear_components(

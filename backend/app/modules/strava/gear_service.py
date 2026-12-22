@@ -1,4 +1,4 @@
-"""Strava gear: syncing the athlete's gear and importing a Strava export's gear CSVs."""
+"""Strava gear: syncing the athlete's gear and importing a Strava export's gear and component CSVs."""
 
 import csv
 import functools
@@ -8,6 +8,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 import jasil.audit as jasil_audit
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 from stravalib.client import Client
 from stravalib.strava_model import DetailedGear, SummaryGear
@@ -16,16 +17,21 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.text_imports as core_text_imports
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.gears.gear.integration_service as gears_integration
 import modules.gears.gear.schema as gears_schema
+import modules.gears.gear_components.integration_service as gear_components_integration
+import modules.gears.gear_components.schema as gear_components_schema
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
 import modules.strava.contracts as strava_contracts
 import modules.strava.crud as strava_crud
 import modules.strava.rate_limit_store as strava_rate_limit_store
+import modules.strava.schema as strava_schema
+import modules.users.users_default_gear.integration_service as users_default_gear_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -34,6 +40,15 @@ _CSV_COLUMNS = {
     gears_schema.GearType.BIKE: ("Bike Name", "Bike Brand", "Bike Model"),
     gears_schema.GearType.SHOES: ("Shoe Name", "Shoe Brand", "Shoe Model"),
 }
+
+# The column of each gear type's CSV listing the Strava sports the gear is the default for, ``|`` separated.
+_SPORT_TYPES_COLUMNS = {
+    gears_schema.GearType.BIKE: "Bike Default Sport Types",
+    gears_schema.GearType.SHOES: "Shoe Default Sport Types",
+}
+
+# The columns of the export's ``components.csv``: the bike, then the component's type, brand and model.
+_COMPONENT_COLUMNS = ("Bike Name", "Component Type", "Component Brand", "Component Model")
 
 # The export file each gear type is imported from, as the audit trail names it.
 _IMPORT_TYPES = {
@@ -263,6 +278,35 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Strav
     return True
 
 
+def _read_csv(path: str, required: tuple[str, ...], kind: str) -> list[dict[str, str]]:
+    """Read a Strava export CSV and check it has the columns it needs.
+
+    Args:
+        path: Path of the uploaded CSV.
+        required: The column headers the file must have.
+        kind: Which export file it is, for the log and the error.
+
+    Returns:
+        One dictionary per data row, keyed by column header.
+
+    Raises:
+        InvalidInputError: When the file cannot be parsed or lacks the required columns.
+    """
+    try:
+        csv_rows = list(core_text_imports.read_bounded_csv(path))
+    except (csv.Error, UnicodeDecodeError) as err:
+        logger.debug("Unreadable Strava CSV", extra=core_logger.context(kind=kind), exc_info=err)
+        raise core_exceptions.InvalidInputError(f"The Strava {kind} CSV could not be parsed") from err
+
+    if csv_rows and not set(required) <= set(csv_rows[0].headers):
+        logger.debug(
+            "Strava import refused: required columns missing", extra=core_logger.context(kind=kind, required=required)
+        )
+        raise core_exceptions.InvalidInputError(f"Invalid file. Required columns not found: {', '.join(required)}")
+    logger.info("Strava CSV parsed", extra=core_logger.context(kind=kind, row_count=len(csv_rows)))
+    return [row.to_dict() for row in csv_rows]
+
+
 def parse_gear_csv(path: str, gear_type: gears_schema.GearType) -> list[dict[str, str]]:
     """Read a Strava gear CSV and check it has the columns its gear type needs.
 
@@ -276,21 +320,27 @@ def parse_gear_csv(path: str, gear_type: gears_schema.GearType) -> list[dict[str
     Raises:
         InvalidInputError: When the file cannot be parsed or lacks the required columns.
     """
-    try:
-        rows = list(core_text_imports.read_bounded_csv(path))
-    except (csv.Error, UnicodeDecodeError) as err:
-        logger.debug("Unreadable Strava gear CSV", extra=core_logger.context(gear_type=gear_type), exc_info=err)
-        raise core_exceptions.InvalidInputError("The Strava gear CSV could not be parsed") from err
+    return _read_csv(path, _CSV_COLUMNS[gear_type], gear_type.name.lower())
 
-    required = _CSV_COLUMNS[gear_type]
-    if rows and not set(required) <= rows[0].keys():
-        logger.debug(
-            "Strava gear import refused: required columns missing",
-            extra=core_logger.context(gear_type=gear_type, required=required),
-        )
-        raise core_exceptions.InvalidInputError(f"Invalid file. Required columns not found: {', '.join(required)}")
-    logger.info("Strava gear CSV parsed", extra=core_logger.context(gear_type=gear_type, row_count=len(rows)))
-    return rows
+
+def parse_components_csv(path: str) -> list[dict[str, str]]:
+    """Read a Strava ``components.csv`` and check it has the columns the import needs.
+
+    Args:
+        path: Path of the uploaded CSV.
+
+    Returns:
+        One dictionary per data row, keyed by column header.
+
+    Raises:
+        InvalidInputError: When the file cannot be parsed or lacks the required columns.
+    """
+    return _read_csv(path, _COMPONENT_COLUMNS, "components")
+
+
+def name_key(value: str) -> str:
+    """Return a name as the import compares it: its whitespace collapsed and its case folded."""
+    return " ".join(value.split()).casefold()
 
 
 def _clean(value: str | None) -> str | None:
@@ -353,13 +403,32 @@ def is_unnamed_shoe(gear: gears_schema.GearRead) -> bool:
     )
 
 
+def _free_name(base: str, taken: set[str]) -> str:
+    """Return ``base``, or ``base`` with the first number from 2 that makes it a name nobody has.
+
+    Args:
+        base: The wanted name.
+        taken: The casefolded names that are not free.
+
+    Returns:
+        A name whose casefolded form is not in ``taken``.
+    """
+    name = base
+    number = 1
+    while name.casefold() in taken:
+        number += 1
+        name = f"{base} ({number})"
+    return name
+
+
 def transform_csv_shoe_gear_to_schema_gear(
     rows: list[dict[str, str]], user_id: uuid.UUID, db: Session
 ) -> list[gears_schema.GearCreate]:
     """Turn parsed shoes CSV rows into gear to create.
 
-    Strava allows nameless shoes and Endurain does not, so each one gets the default
-    name plus the next number not taken by the user's gear or an earlier shoe.
+    Strava allows nameless shoes and Endurain does not. A nameless shoe is named after its brand and model, with
+    " (2)", " (3)" and so on when the user's gear, a named shoe of the file or an earlier nameless one has that name
+    (whatever its case). One with neither brand nor model gets the default name plus the next number that is free.
 
     Args:
         rows: Parsed ``shoes.csv`` rows.
@@ -370,24 +439,30 @@ def transform_csv_shoe_gear_to_schema_gear(
         The shoes to create.
     """
     name_column, brand_column, model_column = _CSV_COLUMNS[gears_schema.GearType.SHOES]
-    taken = {gear.nickname for gear in gears_integration.get_gear_user(user_id, db)}
+    taken = {gear.nickname.casefold() for gear in gears_integration.get_gear_user(user_id, db)}
+    taken.update(name.casefold() for row in rows if (name := _clean(row[name_column])) is not None)
     next_number = 1
     renamed = 0
     shoes = []
     for row in rows:
         name = _clean(row[name_column])
+        brand = _clean(row[brand_column])
+        model = _clean(row[model_column])
         if name is None:
-            while f"{strava_constants.UNNAMED_SHOE_NICKNAME_PREFIX}{next_number}" in taken:
-                next_number += 1
-            name = f"{strava_constants.UNNAMED_SHOE_NICKNAME_PREFIX}{next_number}"
-            taken.add(name)
+            if base := " ".join(f"{brand or ''} {model or ''}".split()):
+                name = _free_name(base, taken)
+            else:
+                while f"{strava_constants.UNNAMED_SHOE_NICKNAME_PREFIX}{next_number}".casefold() in taken:
+                    next_number += 1
+                name = f"{strava_constants.UNNAMED_SHOE_NICKNAME_PREFIX}{next_number}"
+            taken.add(name.casefold())
             renamed += 1
             logger.debug("Shoe name was blank, it has been renamed", extra=core_logger.context(nickname=name))
         shoes.append(
             gears_schema.GearCreate(
                 user_id=user_id,
-                brand=_clean(row[brand_column]),
-                model=_clean(row[model_column]),
+                brand=brand,
+                model=model,
                 nickname=name,
                 gear_type=gears_schema.GearType.SHOES,
                 active=True,
@@ -397,6 +472,105 @@ def transform_csv_shoe_gear_to_schema_gear(
     if renamed:
         logger.info("Nameless Strava shoes were renamed", extra=core_logger.context(count=renamed))
     return shoes
+
+
+def _row_nicknames(
+    rows: list[dict[str, str]], gears: list[gears_schema.GearCreate], gear_type: gears_schema.GearType
+) -> list[str | None]:
+    """Return the nickname each CSV row's gear is stored under, as the transform of its gear type named it.
+
+    Args:
+        rows: Parsed gear CSV rows.
+        gears: The gear the transform made of the rows.
+        gear_type: Which export file the rows are from.
+
+    Returns:
+        One nickname per row; None for a bike row without a name, which has no gear.
+    """
+    if gear_type == gears_schema.GearType.BIKE:
+        return [_clean(row[_CSV_COLUMNS[gear_type][0]]) for row in rows]
+    # A shoe is made of every row, in order.
+    return [gear.nickname for gear in gears]
+
+
+def _sport_claims(
+    rows: list[dict[str, str]], nicknames: list[str | None], gear_type: gears_schema.GearType
+) -> dict[activity_constants.ActivityType, set[str]]:
+    """Collect the activity types each gear of a gear CSV claims as its default.
+
+    Rows naming one gear (whatever its case) pool their claims. A sport Endurain has no activity type for, and an
+    activity type that does not take the gear type, are left out and counted in the log.
+
+    Args:
+        rows: Parsed gear CSV rows.
+        nicknames: The nickname each row's gear is stored under.
+        gear_type: Which export file the rows are from.
+
+    Returns:
+        The casefolded nicknames of the gear claiming each activity type.
+    """
+    claims: dict[activity_constants.ActivityType, set[str]] = {}
+    unknown = 0
+    refused = 0
+    for row, nickname in zip(rows, nicknames, strict=True):
+        if nickname is None:
+            continue
+        for sport in (row.get(_SPORT_TYPES_COLUMNS[gear_type]) or "").split("|"):
+            if not sport.strip():
+                continue
+            activity_type = strava_constants.activity_type_for_sport_name(sport)
+            if activity_type is None:
+                unknown += 1
+            elif gear_type not in activity_constants.GEAR_TYPES_BY_ACTIVITY_TYPE.get(activity_type, frozenset()):
+                refused += 1
+            else:
+                claims.setdefault(activity_type, set()).add(nickname.casefold())
+    if unknown or refused:
+        logger.debug(
+            "Strava default sports left out", extra=core_logger.context(unknown=unknown, not_taking_gear=refused)
+        )
+    return claims
+
+
+def _stage_default_gear(
+    claims: dict[activity_constants.ActivityType, set[str]],
+    gear_type: gears_schema.GearType,
+    user_id: uuid.UUID,
+    db: Session,
+) -> int:
+    """Stage the claimed activity types' default gear where it is empty.
+
+    An activity type claimed by two gears is given to neither. The gear is the user's gear of the type the claim's
+    nickname names, whether the import created it or the user already had it.
+
+    Args:
+        claims: The casefolded nicknames of the gear claiming each activity type.
+        gear_type: The gear type of the claiming gear.
+        user_id: The user the gear belongs to.
+        db: Database session.
+
+    Returns:
+        How many default gear assignments were added.
+    """
+    gear_ids = {
+        gear.nickname.casefold(): gear.id
+        for gear in gears_integration.get_gear_user(user_id, db)
+        if gear.gear_type == gear_type
+    }
+    ambiguous = [activity_type for activity_type, nicknames in claims.items() if len(nicknames) > 1]
+    if ambiguous:
+        logger.info(
+            "Strava gear claimed one activity type twice, no default set",
+            extra=core_logger.context(
+                gear_type=gear_type, count=len(ambiguous), activity_types=sorted(t.value for t in ambiguous)
+            ),
+        )
+    proposed = [
+        (activity_type, gear_ids[next(iter(nicknames))])
+        for activity_type, nicknames in claims.items()
+        if len(nicknames) == 1 and next(iter(nicknames)) in gear_ids
+    ]
+    return users_default_gear_integration.fill_default_gear(proposed, user_id, db)
 
 
 class GearCsvSaver(Protocol):
@@ -436,8 +610,14 @@ def _save_gear_csv(save_csv: GearCsvSaver) -> tuple[tempfile.TemporaryDirectory[
     return work_dir, path
 
 
-def import_gear(save_csv: GearCsvSaver, user_id: uuid.UUID, gear_type: gears_schema.GearType, db: Session) -> int:
+def import_gear(
+    save_csv: GearCsvSaver, user_id: uuid.UUID, gear_type: gears_schema.GearType, db: Session
+) -> strava_schema.StravaGearImportResult:
     """Create the bikes or shoes listed in an uploaded Strava gear CSV.
+
+    The import is audited when it created gear. Each gear becomes the default gear of the activity types its row's
+    ``Default Sport Types`` lists, where that type has no default gear of the gear type yet; an activity type two
+    gears list is given to neither.
 
     Args:
         save_csv: Saves the uploaded CSV into the directory it is given.
@@ -446,7 +626,7 @@ def import_gear(save_csv: GearCsvSaver, user_id: uuid.UUID, gear_type: gears_sch
         db: Database session.
 
     Returns:
-        The number of gear entries handed to the gear module.
+        How many gear entries were created, and how many rows of the file created none.
 
     Raises:
         InvalidInputError: When the file cannot be parsed or lacks the required columns.
@@ -458,18 +638,119 @@ def import_gear(save_csv: GearCsvSaver, user_id: uuid.UUID, gear_type: gears_sch
             gears = transform_csv_bike_gear_to_schema_gear(rows, user_id)
         else:
             gears = transform_csv_shoe_gear_to_schema_gear(rows, user_id, db)
-        if gears:
-            gears_integration.create_multiple_gears(gears, user_id, db)
+        created = gears_integration.create_multiple_gears(gears, user_id, db)
+        defaults = _stage_default_gear(
+            _sport_claims(rows, _row_nicknames(rows, gears, gear_type), gear_type), gear_type, user_id, db
+        )
+        result = strava_schema.StravaGearImportResult(imported=created, skipped=len(rows) - created)
+        if result.imported:
             jasil_audit.stage(
                 db,
                 strava_audit_actions.GEAR_IMPORT,
                 target_type="user",
                 target_id=str(user_id),
                 target_owner_id=str(user_id),
-                details=strava_audit_actions.GearImportDetails(gear_type=_IMPORT_TYPES[gear_type], count=len(gears)),
+                details=strava_audit_actions.GearImportDetails(
+                    gear_type=_IMPORT_TYPES[gear_type], count=result.imported, skipped=result.skipped
+                ),
             )
-            db.commit()
-        logger.info("Strava gear import complete", extra=core_logger.context(gear_type=gear_type, count=len(gears)))
-        return len(gears)
+        db.commit()
+        logger.info(
+            "Strava gear import complete",
+            extra=core_logger.context(
+                gear_type=gear_type, count=result.imported, skipped=result.skipped, defaults=defaults
+            ),
+        )
+        return result
+    finally:
+        work_dir.cleanup()
+
+
+def transform_csv_components_to_schema_components(
+    rows: list[dict[str, str]], user_id: uuid.UUID, db: Session
+) -> list[gear_components_schema.GearComponentCreate]:
+    """Turn parsed components CSV rows into the components to create.
+
+    A row is left out when its bike is not one of the user's bikes (or two bikes answer to that name), when
+    Endurain has no equivalent of its component type, or when a value is too long to store.
+
+    Args:
+        rows: Parsed ``components.csv`` rows.
+        user_id: The user the components belong to.
+        db: Database session.
+
+    Returns:
+        The components to create, in the file's order.
+    """
+    bike_column, type_column, brand_column, model_column = _COMPONENT_COLUMNS
+    bikes: dict[str, list[uuid.UUID]] = {}
+    for gear in gears_integration.get_gear_user(user_id, db):
+        if gear.gear_type == gears_schema.GearType.BIKE:
+            bikes.setdefault(name_key(gear.nickname), []).append(gear.id)
+    components = []
+    for row in rows:
+        bike_ids = bikes.get(name_key(row[bike_column]), [])
+        component_type = strava_constants.COMPONENT_TYPES_BY_STRAVA_NAME.get(name_key(row[type_column]))
+        if len(bike_ids) != 1 or component_type is None:
+            logger.debug(
+                "Skipping a Strava component",
+                extra=core_logger.context(bikes_named=len(bike_ids), type_known=component_type is not None),
+            )
+            continue
+        try:
+            components.append(
+                gear_components_schema.GearComponentCreate(
+                    gear_id=bike_ids[0],
+                    type=component_type,
+                    brand=row[brand_column].strip(),
+                    model=row[model_column].strip(),
+                    active=True,
+                )
+            )
+        except ValidationError:
+            logger.debug("Skipping a Strava component with a value too long to store")
+    return components
+
+
+def import_components(
+    save_csv: GearCsvSaver, user_id: uuid.UUID, db: Session
+) -> strava_schema.StravaComponentImportResult:
+    """Create the bike components listed in an uploaded Strava ``components.csv``.
+
+    Each goes onto the user's bike its row names. The file has no purchase date, so a component is dated the day it
+    is imported. The import is audited when it created components.
+
+    Args:
+        save_csv: Saves the uploaded CSV into the directory it is given.
+        user_id: The user the components belong to.
+        db: Database session.
+
+    Returns:
+        How many components were created, and how many rows of the file created none.
+
+    Raises:
+        InvalidInputError: When the file cannot be parsed or lacks the required columns.
+    """
+    work_dir, path = _save_gear_csv(save_csv)
+    try:
+        rows = parse_components_csv(path)
+        components = transform_csv_components_to_schema_components(rows, user_id, db)
+        created = gear_components_integration.stage_imported_components(components, user_id, db)
+        result = strava_schema.StravaComponentImportResult(imported=created, skipped=len(rows) - created)
+        if result.imported:
+            jasil_audit.stage(
+                db,
+                strava_audit_actions.COMPONENTS_IMPORT,
+                target_type="user",
+                target_id=str(user_id),
+                target_owner_id=str(user_id),
+                details=strava_audit_actions.ComponentsImportDetails(count=result.imported, skipped=result.skipped),
+            )
+        db.commit()
+        logger.info(
+            "Strava components import complete",
+            extra=core_logger.context(count=result.imported, skipped=result.skipped),
+        )
+        return result
     finally:
         work_dir.cleanup()

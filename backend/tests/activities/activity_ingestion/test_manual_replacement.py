@@ -42,7 +42,7 @@ def _import(db: Session, user_id: uuid.UUID, path: Path, tmp_path: Path, storage
     )
     db.commit()
     assert created
-    return created
+    return created.activities
 
 
 def _row(db: Session, activity_id: uuid.UUID) -> activity_models.Activity:

@@ -82,7 +82,7 @@ def import_fixture(db: Session, user_id: uuid.UUID, source: Path, tmp_path: Path
     )
     db.commit()
     assert created
-    return [activity.id for activity in created]
+    return [activity.id for activity in created.activities]
 
 
 def degrade(db: Session, activity_id: uuid.UUID) -> None:

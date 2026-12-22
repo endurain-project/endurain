@@ -72,6 +72,23 @@ def get_user_default_gear_by_user_id(
     return users_default_gear_serializers.to_read_schema(db_default_gear) if db_default_gear else None
 
 
+def get_user_default_gear_for_update(
+    user_id: uuid.UUID,
+    db: Session,
+) -> users_default_gear_schema.UserDefaultGearRead | None:
+    """Retrieve a user's default gear settings, locked against another write until the transaction ends.
+
+    Args:
+        user_id: The ID of the user to fetch settings for.
+        db: Database session.
+
+    Returns:
+        The default gear settings, or None if not found.
+    """
+    db_default_gear = _select_by_user_id(user_id, db, for_update=True)
+    return users_default_gear_serializers.to_read_schema(db_default_gear) if db_default_gear else None
+
+
 def get_default_gear_ids(user_id: uuid.UUID, activity_type: int, db: Session) -> list[uuid.UUID]:
     """Return the gear a user's new activity of a type gets by default.
 
@@ -176,6 +193,38 @@ def edit_user_default_gear(
     db.refresh(db_default_gear)
 
     return users_default_gear_serializers.to_read_schema(db_default_gear)
+
+
+def add_assignments(user_id: uuid.UUID, additions: Collection[tuple[int, uuid.UUID]], db: Session) -> None:
+    """Stage adding gear to a user's default gear settings (flushed, not committed).
+
+    Performs no check on the gears: that is decided by :mod:`modules.users.users_default_gear.service`. The version
+    moves when anything is added, and only then.
+
+    Args:
+        user_id: The ID of the user.
+        additions: The ``(activity type, gear id)`` pairs to add, none already assigned.
+        db: Database session.
+
+    Raises:
+        NotFoundError: If the user has no default gear settings.
+    """
+    db_default_gear = _select_by_user_id(user_id, db, for_update=True)
+    if db_default_gear is None:
+        raise core_exceptions.NotFoundError("User default gear not found")
+    if not additions:
+        return
+    db_default_gear.assignments = [
+        *db_default_gear.assignments,
+        *(
+            users_default_gear_models.UsersDefaultGearAssignment(activity_type=activity_type, gear_id=gear_id)
+            for activity_type, gear_id in additions
+        ),
+    ]
+    db.flush()
+    _bump_version(db_default_gear.id, db)
+    db.flush()
+    db.refresh(db_default_gear)
 
 
 def count_assignments_refusing_gear_type(

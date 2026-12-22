@@ -270,7 +270,7 @@ def process_staged_upload(
 
         _, file_base_name = os.path.split(file_path)
 
-        created_activities = activity_ingestion_pipeline_service.store_activities_from_file(
+        stored = activity_ingestion_pipeline_service.store_activities_from_file(
             token_user_id,
             file_path,
             file_extension,
@@ -280,7 +280,7 @@ def process_staged_upload(
             storage=storage,
             isolation=isolation,
         )
-        return created_activities
+        return stored.activities if stored is not None else None
     except core_exceptions.DomainError:
         # Caught only so the partial artifacts are cleaned up before the error
         # propagates unchanged. The staged blob is deliberately kept:

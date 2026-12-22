@@ -3,7 +3,7 @@
 import contextlib
 import io
 import os
-from datetime import timedelta
+from datetime import date, timedelta
 from functools import partial
 
 import jasil.audit.models as audit_models
@@ -18,12 +18,15 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
 import modules.gears.gear.integration_service as gears_integration
 import modules.gears.gear.schema as gears_schema
+import modules.gears.gear_components.constants as gear_components_constants
+import modules.gears.gear_components.integration_service as gear_components_integration
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
 import modules.strava.crud as strava_crud
 import modules.strava.gear_service as strava_gear_service
 import modules.strava.service as strava_service
+import modules.users.users_default_gear.integration_service as users_default_gear_integration
 from tests._factories import strava as strava_factories
 from tests._factories.activities import DEFAULT_START, make_activity
 from tests._factories.gears import gear_payload
@@ -34,6 +37,45 @@ BIKE = gears_schema.GearType.BIKE
 SHOES = gears_schema.GearType.SHOES
 _RIDE = activity_constants.ActivityType.RIDE.stored
 _GEAR_IMPORT = strava_audit_actions.GEAR_IMPORT.id
+_COMPONENTS_IMPORT = strava_audit_actions.COMPONENTS_IMPORT.id
+
+#: Strava's component type names, as its components.csv writes them, and the Endurain type each becomes.
+STRAVA_COMPONENT_TYPES = {
+    "Chain": "chain",
+    "Front Wheel": "front_wheel",
+    "Rear Wheel": "back_wheel",
+    "Fork": "fork",
+    "Handlebar": "handlebar",
+    "Pedals": "pedals",
+    "Front Tire": "front_tire",
+    "Rear Tire": "back_tire",
+    "Bottom Bracket": "bottom_bracket",
+    "Front Brake Pads": "front_break_pads",
+    "Rear Brake Pads": "back_break_pads",
+    "Cassette": "cassette",
+    "Crankset": "crankset",
+    "Front Derailleur": "front_derailleur",
+    "Rear Derailleur": "rear_derailleur",
+    "Headset": "headset",
+    "Saddle": "saddle",
+    "Seatpost": "seatpost",
+    "Stem": "stem",
+    "Front Brake Rotor": "front_break_rotor",
+    "Rear Brake Rotor": "back_break_rotor",
+    "Frame": "frame",
+    "Front Brake": "front_break",
+    "Rear Brake": "back_break",
+    "Front Brake Lever": "front_break_lever",
+    "Rear Brake Lever": "back_break_lever",
+    "Chainrings": "chainrings",
+    "Front Brake Cable": "front_break_cable",
+    "Rear Brake Cable": "back_break_cable",
+    "Front Shifter Cable": "front_shifter_cable",
+    "Rear Shifter Cable": "rear_shifter_cable",
+    "Shift Levers": "shift_levers",
+    "Front Shock": "front_shock",
+    "Rear Shock": "rear_shock",
+}
 
 
 def _linked(db, **link):
@@ -73,6 +115,35 @@ def _bikes(*rows: str) -> bytes:
 
 def _shoes(*rows: str) -> bytes:
     return ("Shoe Name,Shoe Brand,Shoe Model\n" + "".join(f"{row}\n" for row in rows)).encode()
+
+
+def _bikes_with_sports(*rows: str) -> bytes:
+    return ("Bike Name,Bike Brand,Bike Model,Bike Default Sport Types\n" + "".join(f"{row}\n" for row in rows)).encode()
+
+
+def _shoes_with_sports(*rows: str) -> bytes:
+    return ("Shoe Name,Shoe Brand,Shoe Model,Shoe Default Sport Types\n" + "".join(f"{row}\n" for row in rows)).encode()
+
+
+def _defaults_of(user_id):
+    """Return the user's default gear as ``{activity type: {gear nickname}}`` and its version."""
+    with core_database.SessionLocal() as db:
+        settings = users_default_gear_integration.get_default_gear(user_id, db)
+        assert settings is not None
+        nicknames = {gear.id: gear.nickname for gear in gears_integration.get_gear_user(user_id, db)}
+        return {
+            assignment.activity_type: {nicknames[gear_id] for gear_id in assignment.gear_ids}
+            for assignment in settings.assignments
+        }, settings.version
+
+
+def _components(*rows: str) -> bytes:
+    return ("Bike Name,Component Type,Component Brand,Component Model\n" + "".join(f"{row}\n" for row in rows)).encode()
+
+
+def _components_of(user_id):
+    with core_database.SessionLocal() as db:
+        return gear_components_integration.get_gear_components_user(user_id, db)
 
 
 class TestGetUserGear:
@@ -322,7 +393,7 @@ class TestImportBikes:
             _csv_saver(_bikes("Commuter,Trek,Domane", "Gravel,Canyon,Grail")), user.id, BIKE, db
         )
 
-        assert count == 2
+        assert (count.imported, count.skipped) == (2, 0)
         assert sorted((g.nickname, g.brand, g.model, g.gear_type) for g in _gear_of(user.id)) == [
             ("Commuter", "Trek", "Domane", BIKE),
             ("Gravel", "Canyon", "Grail", BIKE),
@@ -331,7 +402,7 @@ class TestImportBikes:
         assert (row.actor_id, row.target_owner_id, row.details) == (
             None,
             str(user.id),
-            {"gear_type": "bikes", "count": 2},
+            {"gear_type": "bikes", "count": 2, "skipped": 0},
         )
 
     def test_names_are_stripped_blank_brands_are_none_and_the_last_of_two_rows_with_one_name_wins(self, user, db):
@@ -347,11 +418,36 @@ class TestImportBikes:
     def test_a_file_listing_no_gear_creates_and_audits_nothing(self, user, db):
         count = strava_gear_service.import_gear(_csv_saver(_bikes()), user.id, BIKE, db)
 
-        assert count == 0
+        assert (count.imported, count.skipped) == (0, 0)
         assert _gear_of(user.id) == []
         assert (
             db.scalars(select(audit_models.AuditLog).where(audit_models.AuditLog.action_id == _GEAR_IMPORT)).all() == []
         )
+
+    def test_a_re_upload_reports_the_bikes_it_did_not_create_as_skipped(self, user, db):
+        content = _bikes("Commuter,Trek,Domane", "Gravel,Canyon,Grail")
+        strava_gear_service.import_gear(_csv_saver(content), user.id, BIKE, db)
+
+        again = strava_gear_service.import_gear(_csv_saver(content), user.id, BIKE, db)
+
+        assert (again.imported, again.skipped) == (0, 2)
+        assert len(_gear_of(user.id)) == 2
+        rows = db.scalars(select(audit_models.AuditLog).where(audit_models.AuditLog.action_id == _GEAR_IMPORT)).all()
+        # The upload that created nothing changed nothing, so only the first is audited.
+        assert [(row.details["count"], row.details["skipped"]) for row in rows] == [(2, 0)]
+
+    def test_a_partly_new_file_counts_what_was_created_and_what_was_not(self, user, db):
+        gears_integration.create_multiple_gears([gear_payload("COMMUTER", user_id=user.id)], user.id, db)
+
+        result = strava_gear_service.import_gear(
+            _csv_saver(_bikes("Commuter,Trek,Domane", "Gravel,Canyon,Grail", "Gravel,Canyon,Other", ",Giant,Anthem")),
+            user.id,
+            BIKE,
+            db,
+        )
+
+        # Commuter exists, the two Gravel rows are one bike, and the unnamed row has no name to store.
+        assert (result.imported, result.skipped) == (1, 3)
 
     @pytest.mark.parametrize("content", [b"Name,Brand\nCommuter,Trek\n", _shoes("Pegasus,Nike,Peg")])
     def test_a_file_without_the_bike_columns_is_refused_and_not_audited(self, user, db, content):
@@ -368,6 +464,21 @@ class TestImportBikes:
             strava_gear_service.import_gear(
                 _csv_saver(b"Bike Name,Bike Brand,Bike Model\n\xff\xfe\x00\x81\n"), user.id, BIKE, db
             )
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            _bikes("Commuter,Trek"),
+            _bikes("Commuter,Trek,Domane,extra"),
+            ",".join(f"c{n}" for n in range(20_000)).encode() + b"\n" + b"x\n" * 100,
+        ],
+        ids=["short-row", "long-row", "wide-header"],
+    )
+    def test_a_file_whose_rows_do_not_match_its_header_is_refused_as_bad_input(self, user, db, content):
+        with pytest.raises(core_exceptions.InvalidInputError):
+            strava_gear_service.import_gear(_csv_saver(content), user.id, BIKE, db)
+
+        assert _gear_of(user.id) == []
 
     def test_an_oversized_upload_is_refused(self, user, db):
         big = _bikes() + b"x," * strava_constants.GEAR_CSV_MAX_BYTES
@@ -394,11 +505,11 @@ class TestImportShoes:
     def test_the_listed_shoes_are_created_and_audited_as_shoes(self, user, db):
         count = strava_gear_service.import_gear(_csv_saver(_shoes(" Pegasus ,Nike, Peg 40 ")), user.id, SHOES, db)
 
-        assert count == 1
+        assert (count.imported, count.skipped) == (1, 0)
         (shoe,) = _gear_of(user.id)
         assert (shoe.nickname, shoe.brand, shoe.model, shoe.gear_type) == ("Pegasus", "Nike", "Peg 40", SHOES)
         (row,) = db.scalars(select(audit_models.AuditLog).where(audit_models.AuditLog.action_id == _GEAR_IMPORT)).all()
-        assert row.details == {"gear_type": "shoes", "count": 1}
+        assert row.details == {"gear_type": "shoes", "count": 1, "skipped": 0}
 
     def test_a_trailing_plus_in_a_shoe_name_is_kept(self, user, db):
         strava_gear_service.import_gear(_csv_saver(_shoes("Pegasus+ ,Nike,Peg")), user.id, SHOES, db)
@@ -411,12 +522,45 @@ class TestImportShoes:
         assert [g.nickname for g in _gear_of(user.id)] == ["+ +"]
 
     @pytest.mark.parametrize("blank", ["", "  "])
-    def test_a_nameless_shoe_gets_the_default_name(self, user, db, blank):
-        strava_gear_service.import_gear(_csv_saver(_shoes(f'"{blank}",Nike,Peg')), user.id, SHOES, db)
+    def test_a_nameless_shoe_is_named_after_its_brand_and_model(self, user, db, blank):
+        strava_gear_service.import_gear(_csv_saver(_shoes(f'"{blank}", Nike ,  Pegasus   40 ')), user.id, SHOES, db)
 
-        assert [(g.nickname, g.brand) for g in _gear_of(user.id)] == [("Unnamed Shoe 1", "Nike")]
+        assert [(g.nickname, g.brand, g.model) for g in _gear_of(user.id)] == [
+            ("Nike Pegasus 40", "Nike", "Pegasus   40")
+        ]
 
-    def test_nameless_shoes_avoid_the_gear_the_user_has_and_each_other(self, user, db):
+    @pytest.mark.parametrize(("brand", "model", "expected"), [("Nike", "", "Nike"), ("", "Peg", "Peg")])
+    def test_a_nameless_shoe_with_only_a_brand_or_a_model_is_named_after_it(self, user, db, brand, model, expected):
+        strava_gear_service.import_gear(_csv_saver(_shoes(f",{brand},{model}")), user.id, SHOES, db)
+
+        assert [g.nickname for g in _gear_of(user.id)] == [expected]
+
+    def test_nameless_shoes_with_one_brand_and_model_are_numbered(self, user, db):
+        strava_gear_service.import_gear(
+            _csv_saver(_shoes(",Nike,Peg", ",NIKE,peg", ",Nike,Peg", "Speed,Nike,Peg")), user.id, SHOES, db
+        )
+
+        assert sorted(g.nickname for g in _gear_of(user.id)) == ["NIKE peg (2)", "Nike Peg", "Nike Peg (3)", "Speed"]
+
+    def test_a_nameless_shoe_avoids_the_gear_the_user_has_whatever_its_case(self, user, db):
+        gears_integration.create_multiple_gears([gear_payload("nike peg", user_id=user.id)], user.id, db)
+
+        strava_gear_service.import_gear(_csv_saver(_shoes(",Nike,Peg")), user.id, SHOES, db)
+
+        assert sorted(g.nickname for g in _gear_of(user.id)) == ["Nike Peg (2)", "nike peg"]
+
+    def test_a_named_shoe_that_takes_the_name_a_nameless_one_would_leaves_that_one_numbered(self, user, db):
+        strava_gear_service.import_gear(_csv_saver(_shoes(",Nike,Peg", "Nike Peg,Nike,Peg")), user.id, SHOES, db)
+
+        assert sorted(g.nickname for g in _gear_of(user.id)) == ["Nike Peg", "Nike Peg (2)"]
+
+    @pytest.mark.parametrize("blank", ["", "  "])
+    def test_a_nameless_shoe_without_brand_and_model_gets_the_default_name(self, user, db, blank):
+        strava_gear_service.import_gear(_csv_saver(_shoes(f'"{blank}",,')), user.id, SHOES, db)
+
+        assert [g.nickname for g in _gear_of(user.id)] == ["Unnamed Shoe 1"]
+
+    def test_default_names_avoid_the_gear_the_user_has_and_each_other(self, user, db):
         gears_integration.create_multiple_gears([gear_payload("Unnamed Shoe 1", user_id=user.id)], user.id, db)
 
         strava_gear_service.import_gear(_csv_saver(_shoes(",,", ",,", "Speed,,")), user.id, SHOES, db)
@@ -427,3 +571,344 @@ class TestImportShoes:
             "Unnamed Shoe 2",
             "Unnamed Shoe 3",
         ]
+
+
+_RUN = activity_constants.ActivityType.RUN
+_VIRTUAL_RUN = activity_constants.ActivityType.VIRTUAL_RUN
+_VIRTUAL_RIDE = activity_constants.ActivityType.VIRTUAL_RIDE
+_MTB = activity_constants.ActivityType.MTB_RIDE
+_GRAVEL = activity_constants.ActivityType.GRAVEL_RIDE
+
+
+class TestImportDefaultGear:
+    @pytest.fixture
+    def user(self, db):
+        return make_user(db)
+
+    def test_a_bike_becomes_the_default_of_the_activity_types_its_row_lists(self, user, db):
+        strava_gear_service.import_gear(
+            _csv_saver(_bikes_with_sports("Commuter,Trek,Domane,Ride|Virtual Ride", "Dirt,Canyon,Grail,Gravel Ride")),
+            user.id,
+            BIKE,
+            db,
+        )
+
+        defaults, _ = _defaults_of(user.id)
+        assert defaults == {
+            activity_constants.ActivityType.RIDE: {"Commuter"},
+            _VIRTUAL_RIDE: {"Commuter"},
+            _GRAVEL: {"Dirt"},
+        }
+
+    def test_shoes_become_the_default_of_the_run_types_their_row_lists(self, user, db):
+        strava_gear_service.import_gear(
+            _csv_saver(_shoes_with_sports("Pegasus,Nike,Peg,Run|Virtual Run|Trail Run")), user.id, SHOES, db
+        )
+
+        defaults, _ = _defaults_of(user.id)
+        assert defaults == {
+            _RUN: {"Pegasus"},
+            _VIRTUAL_RUN: {"Pegasus"},
+            activity_constants.ActivityType.TRAIL_RUN: {"Pegasus"},
+        }
+
+    def test_a_nameless_shoe_claims_under_the_name_it_was_given(self, user, db):
+        strava_gear_service.import_gear(_csv_saver(_shoes_with_sports(",Nike,Peg,Run")), user.id, SHOES, db)
+
+        assert _defaults_of(user.id)[0] == {_RUN: {"Nike Peg"}}
+
+    def test_a_file_without_the_sport_column_sets_no_default(self, user, db):
+        strava_gear_service.import_gear(_csv_saver(_bikes("Commuter,Trek,Domane")), user.id, BIKE, db)
+
+        assert _defaults_of(user.id)[0] == {}
+
+    def test_an_existing_default_of_the_gear_type_is_never_overwritten(self, user, db):
+        old = gears_integration.create_multiple_gears([gear_payload("Old", user_id=user.id)], user.id, db)
+        assert old == 1
+        (old_gear,) = gears_integration.get_gear_user(user.id, db)
+        with core_database.SessionLocal() as other_db:
+            users_default_gear_integration.fill_default_gear(
+                [(activity_constants.ActivityType.RIDE, old_gear.id)], user.id, other_db
+            )
+            other_db.commit()
+
+        strava_gear_service.import_gear(
+            _csv_saver(_bikes_with_sports("New,Trek,Domane,Ride|Virtual Ride")), user.id, BIKE, db
+        )
+
+        defaults, _ = _defaults_of(user.id)
+        assert defaults == {activity_constants.ActivityType.RIDE: {"Old"}, _VIRTUAL_RIDE: {"New"}}
+
+    def test_a_bike_already_in_the_account_gets_the_defaults_its_row_lists(self, user, db):
+        gears_integration.create_multiple_gears([gear_payload("COMMUTER", user_id=user.id)], user.id, db)
+
+        result = strava_gear_service.import_gear(
+            _csv_saver(_bikes_with_sports("Commuter,Trek,Domane,Ride")), user.id, BIKE, db
+        )
+
+        assert (result.imported, result.skipped) == (0, 1)
+        assert _defaults_of(user.id)[0] == {activity_constants.ActivityType.RIDE: {"COMMUTER"}}
+
+    def test_two_bikes_claiming_one_activity_type_leave_it_empty_and_the_rest_set(self, user, db):
+        strava_gear_service.import_gear(
+            _csv_saver(_bikes_with_sports("A,,,Ride|Virtual Ride", "B,,,Ride|Gravel Ride")), user.id, BIKE, db
+        )
+
+        defaults, _ = _defaults_of(user.id)
+        assert defaults == {_VIRTUAL_RIDE: {"A"}, _GRAVEL: {"B"}}
+
+    def test_two_rows_naming_one_bike_do_not_make_its_claim_ambiguous(self, user, db):
+        strava_gear_service.import_gear(
+            _csv_saver(_bikes_with_sports("A,,,Ride", "a,,,Ride|Gravel Ride")), user.id, BIKE, db
+        )
+
+        assert _defaults_of(user.id)[0] == {
+            activity_constants.ActivityType.RIDE: {"A"},
+            _GRAVEL: {"A"},
+        }
+
+    def test_an_unknown_sport_is_ignored_and_the_known_ones_still_set(self, user, db):
+        strava_gear_service.import_gear(
+            _csv_saver(_bikes_with_sports("A,,,Underwater Basket Weaving|Mountain Bike Ride||")), user.id, BIKE, db
+        )
+
+        assert _defaults_of(user.id)[0] == {_MTB: {"A"}}
+
+    def test_an_activity_type_that_does_not_take_the_gear_type_is_ignored(self, user, db):
+        strava_gear_service.import_gear(_csv_saver(_shoes_with_sports("Pegasus,Nike,Peg,Ride|Run")), user.id, SHOES, db)
+
+        assert _defaults_of(user.id)[0] == {_RUN: {"Pegasus"}}
+
+    def test_a_re_upload_adds_nothing_and_leaves_the_version(self, user, db):
+        content = _bikes_with_sports("Commuter,Trek,Domane,Ride|Virtual Ride")
+        strava_gear_service.import_gear(_csv_saver(content), user.id, BIKE, db)
+        before = _defaults_of(user.id)
+
+        strava_gear_service.import_gear(_csv_saver(content), user.id, BIKE, db)
+
+        assert _defaults_of(user.id) == before
+
+    def test_the_version_moves_once_when_defaults_are_added(self, user, db):
+        _, before = _defaults_of(user.id)
+
+        strava_gear_service.import_gear(_csv_saver(_bikes_with_sports("A,,,Ride|Gravel Ride")), user.id, BIKE, db)
+
+        assert _defaults_of(user.id)[1] == before + 1
+
+    def test_the_import_stages_no_audit_row_of_its_own_for_defaults(self, user, db):
+        strava_gear_service.import_gear(_csv_saver(_bikes_with_sports("A,,,Ride")), user.id, BIKE, db)
+
+        rows = db.scalars(select(audit_models.AuditLog)).all()
+        assert [row.action_id for row in rows] == [_GEAR_IMPORT]
+
+
+class TestIsUnnamedShoe:
+    def _shoe(self, nickname: str, gear_type=SHOES):
+        return gears_schema.GearRead.model_construct(nickname=nickname, gear_type=gear_type)
+
+    @pytest.mark.parametrize("nickname", ["Unnamed Shoe 1", "Unnamed Shoe 42"])
+    def test_a_shoe_already_named_with_the_default_name_is_still_recognised(self, nickname):
+        assert strava_gear_service.is_unnamed_shoe(self._shoe(nickname))
+
+    @pytest.mark.parametrize("nickname", ["Nike Peg", "Nike Peg (2)", "Unnamed Shoe", "Unnamed Shoe x"])
+    def test_a_shoe_named_after_its_brand_and_model_is_not_one(self, nickname):
+        assert not strava_gear_service.is_unnamed_shoe(self._shoe(nickname))
+
+    def test_a_bike_with_the_default_name_is_not_one(self):
+        assert not strava_gear_service.is_unnamed_shoe(self._shoe("Unnamed Shoe 1", BIKE))
+
+
+class TestImportComponents:
+    @pytest.fixture
+    def user(self, db):
+        return make_user(db)
+
+    @pytest.fixture
+    def bike(self, db, user):
+        gears_integration.create_multiple_gears([gear_payload("Road Bike", user_id=user.id)], user.id, db)
+        db.commit()
+        return _gear_of(user.id)[0]
+
+    def test_every_strava_type_maps_to_a_type_the_catalogue_has(self):
+        mapped = set(STRAVA_COMPONENT_TYPES.values())
+
+        assert mapped <= set(gear_components_constants.BIKE_COMPONENT_TYPES)
+        assert len(mapped) == len(STRAVA_COMPONENT_TYPES)
+
+    @pytest.mark.parametrize(("strava_name", "endurain_type"), STRAVA_COMPONENT_TYPES.items())
+    def test_each_strava_component_type_becomes_its_endurain_type(self, user, bike, db, strava_name, endurain_type):
+        result = strava_gear_service.import_components(
+            _csv_saver(_components(f"Road Bike,{strava_name},Shimano,XT")), user.id, db
+        )
+
+        assert (result.imported, result.skipped) == (1, 0)
+        (component,) = _components_of(user.id)
+        assert (component.gear_id, component.type, component.brand, component.model, component.active) == (
+            bike.id,
+            endurain_type,
+            "Shimano",
+            "XT",
+            True,
+        )
+
+    def test_types_are_matched_whatever_their_case_and_spacing_and_cells_are_stripped(self, user, bike, db):
+        result = strava_gear_service.import_components(
+            _csv_saver(_components("  road   BIKE ,  front  brake PADS , Shimano ,  Ultegra ")), user.id, db
+        )
+
+        assert result.imported == 1
+        (component,) = _components_of(user.id)
+        assert (component.type, component.brand, component.model) == ("front_break_pads", "Shimano", "Ultegra")
+
+    def test_a_component_without_brand_and_model_is_imported(self, user, bike, db):
+        result = strava_gear_service.import_components(_csv_saver(_components("Road Bike,Frame,,")), user.id, db)
+
+        assert result.imported == 1
+        assert [(c.type, c.brand, c.model) for c in _components_of(user.id)] == [("frame", "", "")]
+
+    def test_a_component_is_dated_today_as_the_file_has_no_purchase_date(self, user, bike, db):
+        strava_gear_service.import_components(_csv_saver(_components("Road Bike,Chain,KMC,X11")), user.id, db)
+
+        (component,) = _components_of(user.id)
+        assert (component.purchase_date, component.retired_date) == (date.today(), None)
+
+    def test_a_type_strava_has_and_endurain_does_not_is_skipped_and_counted(self, user, bike, db):
+        result = strava_gear_service.import_components(
+            _csv_saver(_components("Road Bike,Flux Capacitor,X,Y", "Road Bike,,X,Y", "Road Bike,Chain,KMC,X11")),
+            user.id,
+            db,
+        )
+
+        assert (result.imported, result.skipped) == (1, 2)
+        assert [c.type for c in _components_of(user.id)] == ["chain"]
+
+    def test_a_bike_the_user_does_not_have_is_skipped_and_counted(self, user, bike, db):
+        result = strava_gear_service.import_components(
+            _csv_saver(_components("Gravel,Chain,KMC,X11", ",Chain,KMC,X11", "Road Bike,Chain,KMC,X11")), user.id, db
+        )
+
+        assert (result.imported, result.skipped) == (1, 2)
+        assert [c.gear_id for c in _components_of(user.id)] == [bike.id]
+
+    def test_shoes_are_not_a_bike_for_a_component(self, user, db):
+        gears_integration.create_multiple_gears(
+            [gear_payload("Pegasus", user_id=user.id, gear_type=SHOES)], user.id, db
+        )
+
+        result = strava_gear_service.import_components(_csv_saver(_components("Pegasus,Chain,KMC,X11")), user.id, db)
+
+        assert (result.imported, result.skipped) == (0, 1)
+
+    def test_a_bike_name_two_bikes_answer_to_is_skipped_and_counted(self, user, db):
+        gears_integration.create_multiple_gears(
+            [gear_payload("Road Bike", user_id=user.id), gear_payload("Road  Bike", user_id=user.id)], user.id, db
+        )
+
+        result = strava_gear_service.import_components(_csv_saver(_components("road bike,Chain,KMC,X11")), user.id, db)
+
+        assert (result.imported, result.skipped) == (0, 1)
+        assert _components_of(user.id) == []
+
+    def test_components_go_to_the_bike_their_row_names(self, user, bike, db):
+        gears_integration.create_multiple_gears([gear_payload("Gravel", user_id=user.id)], user.id, db)
+
+        strava_gear_service.import_components(
+            _csv_saver(_components("Road Bike,Chain,KMC,X11", "Gravel,Chain,KMC,X11")), user.id, db
+        )
+
+        gravel = next(g for g in _gear_of(user.id) if g.nickname == "Gravel")
+        assert sorted(c.gear_id for c in _components_of(user.id)) == sorted([bike.id, gravel.id])
+
+    def test_a_second_upload_creates_nothing_and_skips_every_row(self, user, bike, db):
+        content = _components("Road Bike,Chain,KMC,X11", "Road Bike,Saddle,Fizik,Aliante")
+        strava_gear_service.import_components(_csv_saver(content), user.id, db)
+
+        again = strava_gear_service.import_components(_csv_saver(content), user.id, db)
+
+        assert (again.imported, again.skipped) == (0, 2)
+        assert len(_components_of(user.id)) == 2
+
+    def test_a_row_equal_to_an_existing_component_or_an_earlier_row_is_skipped_ignoring_case(self, user, bike, db):
+        strava_gear_service.import_components(_csv_saver(_components("Road Bike,Chain,KMC,X11")), user.id, db)
+
+        result = strava_gear_service.import_components(
+            _csv_saver(
+                _components(
+                    "Road Bike,Chain,kmc,x11",
+                    "Road Bike,Chain,KMC,X12",
+                    "Road Bike,Chain,KMC,x12",
+                    "Road Bike,Chain,A,B",
+                )
+            ),
+            user.id,
+            db,
+        )
+
+        assert (result.imported, result.skipped) == (2, 2)
+        assert len(_components_of(user.id)) == 3
+
+    def test_a_cell_too_long_to_store_skips_its_row(self, user, bike, db):
+        result = strava_gear_service.import_components(
+            _csv_saver(_components(f"Road Bike,Chain,{'x' * 251},X11", "Road Bike,Chain,KMC,X11")), user.id, db
+        )
+
+        assert (result.imported, result.skipped) == (1, 1)
+
+    def test_the_import_is_audited_with_the_counts_and_no_name(self, user, bike, db):
+        strava_gear_service.import_components(
+            _csv_saver(_components("Road Bike,Chain,KMC,X11", "Gravel,Chain,KMC,X11")), user.id, db
+        )
+
+        (row,) = db.scalars(
+            select(audit_models.AuditLog).where(audit_models.AuditLog.action_id == _COMPONENTS_IMPORT)
+        ).all()
+        assert (row.actor_id, row.target_owner_id, row.details) == (
+            None,
+            str(user.id),
+            {"count": 1, "skipped": 1},
+        )
+
+    def test_a_file_listing_nothing_creates_and_audits_nothing(self, user, db):
+        result = strava_gear_service.import_components(_csv_saver(_components()), user.id, db)
+
+        assert (result.imported, result.skipped) == (0, 0)
+        assert (
+            db.scalars(select(audit_models.AuditLog).where(audit_models.AuditLog.action_id == _COMPONENTS_IMPORT)).all()
+            == []
+        )
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            b"Bike Name,Component Type\nRoad Bike,Chain\n",
+            _bikes("Road Bike,Trek,Domane"),
+            b"Bike Name,Component Type,Component Brand,Component Model\nRoad Bike,Chain\n",
+            b"Bike Name,Component Type,Component Brand,Component Model\n\xff\xfe\x00\x81\n",
+        ],
+        ids=["missing-columns", "bikes-file", "short-row", "not-text"],
+    )
+    def test_a_file_that_is_not_a_components_file_is_refused_and_not_audited(self, user, bike, db, content):
+        with pytest.raises(core_exceptions.InvalidInputError):
+            strava_gear_service.import_components(_csv_saver(content), user.id, db)
+
+        assert _components_of(user.id) == []
+        assert (
+            db.scalars(select(audit_models.AuditLog).where(audit_models.AuditLog.action_id == _COMPONENTS_IMPORT)).all()
+            == []
+        )
+
+    def test_an_oversized_upload_is_refused(self, user, db):
+        big = _components() + b"x," * strava_constants.GEAR_CSV_MAX_BYTES
+
+        with pytest.raises(core_exceptions.PayloadTooLargeError):
+            strava_gear_service.import_components(_csv_saver(big), user.id, db)
+
+    @pytest.mark.parametrize("content", [_components("Road Bike,Chain,KMC,X11"), b"not a csv"])
+    def test_the_temporary_file_is_removed_whether_or_not_the_file_is_accepted(self, user, bike, db, content):
+        seen: list[str] = []
+
+        with contextlib.suppress(core_exceptions.InvalidInputError):
+            strava_gear_service.import_components(_csv_saver(content, seen), user.id, db)
+
+        assert len(seen) == 1
+        assert not os.path.exists(seen[0])

@@ -1,6 +1,7 @@
 """Reading a bulk-import archive member by member: listing, capped copy, text uploads."""
 
 import io
+import tracemalloc
 import zipfile
 from pathlib import Path
 
@@ -107,6 +108,36 @@ class TestCopyZipMember:
 
         with zipfile.ZipFile(archive) as zf, pytest.raises(core_exceptions.InvalidInputError):
             file_uploads.copy_zip_member(zf, "nope.fit", tmp_path / "out.bin")
+
+
+class TestReadZipMember:
+    def test_returns_the_members_bytes(self, tmp_path):
+        archive = _zip(tmp_path, {"a.jpg": b"data"})
+
+        with zipfile.ZipFile(archive) as zf:
+            assert file_uploads.read_zip_member(zf, "a.jpg", max_bytes=4) == b"data"
+
+    def test_a_member_beyond_the_cap_is_refused_without_inflating_it_all(self, tmp_path):
+        path = tmp_path / "big.zip"
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("big.bin", b"\0" * (40 * 1024 * 1024))
+
+        with zipfile.ZipFile(path) as zf:
+            tracemalloc.start()
+            try:
+                with pytest.raises(core_exceptions.PayloadTooLargeError):
+                    file_uploads.read_zip_member(zf, "big.bin", max_bytes=1024 * 1024)
+                peak = tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+
+        assert peak < 8 * 1024 * 1024
+
+    def test_a_missing_member_is_an_input_error(self, tmp_path):
+        archive = _zip(tmp_path, {"a.fit": b"x"})
+
+        with zipfile.ZipFile(archive) as zf, pytest.raises(core_exceptions.InvalidInputError):
+            file_uploads.read_zip_member(zf, "nope.fit", max_bytes=10)
 
 
 class TestSaveTextUpload:

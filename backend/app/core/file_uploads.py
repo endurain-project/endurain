@@ -81,6 +81,10 @@ _MAX_ZIP_BYTES = 500 * 1024 * 1024
 _MAX_UNCOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024
 _MAX_FILES_SAME_TYPE = 2000
 
+#: Most entries a bulk-import archive may hold, all of one extension if need be. The upload validator, the
+#: archive listing and the importer share the cap.
+MAX_ARCHIVE_MEMBERS = 20_000
+
 #: A profile archive holds one original file per activity plus media and the data entries, so it may hold this many
 #: entries, all of one extension if need be. The upload validator and the importer share the cap.
 MAX_PROFILE_ARCHIVE_ENTRIES = 100_000
@@ -94,9 +98,9 @@ MAX_PROFILE_ARCHIVE_UNCOMPRESSED_BYTES = 8 * 1024 * 1024 * 1024
 _PROFILE_ARCHIVE_ANALYSIS_SECONDS = 60.0
 _PROFILE_ARCHIVE_VALIDATION_SECONDS = 120.0
 
-# Default 20 MiB image cap from safeuploads is kept; explicitly
-# stated here so it appears alongside the other ceilings.
-_MAX_IMAGE_BYTES = 20 * 1024 * 1024
+#: Default 20 MiB image cap from safeuploads is kept; explicitly stated here so it appears alongside the other
+#: ceilings. The cap on one image, whether uploaded or read out of an archive.
+MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
 # A compressed image can be tiny on disk and still decode to gigabytes, so the byte cap is not enough.
 # 50 megapixels covers the 48 MP photos phones take.
@@ -134,7 +138,7 @@ def _build_security_config() -> FileSecurityConfig:
         Configured instance with Endurain-specific limits applied.
     """
     limits = SecurityLimits(
-        max_image_size=_MAX_IMAGE_BYTES,
+        max_image_size=MAX_IMAGE_BYTES,
         max_image_pixels=_MAX_IMAGE_PIXELS,
         max_zip_size=_MAX_ZIP_BYTES,
         max_activity_file_size=_MAX_ACTIVITY_BYTES,
@@ -177,6 +181,27 @@ def _build_profile_archive_config() -> FileSecurityConfig:
 #: Validator for a profile export archive.
 _profile_archive_validator: FileValidator = FileValidator(config=_build_profile_archive_config())
 
+
+def _build_bulk_archive_config() -> FileSecurityConfig:
+    """Build the limits of a bulk-import archive, which holds one activity file per activity.
+
+    Returns:
+        The shared limits with the entry caps the importer reads up to; the byte caps stay the shared ones, so the
+        archive may still unpack to at most 2 GiB.
+    """
+    config = _build_security_config()
+    config.limits = replace(
+        config.limits,
+        max_zip_entries=MAX_ARCHIVE_MEMBERS,
+        max_total_entries_recursive=MAX_ARCHIVE_MEMBERS,
+        max_number_files_same_type=MAX_ARCHIVE_MEMBERS,
+    )
+    return config
+
+
+#: Validator for a bulk-import archive.
+_bulk_archive_validator: FileValidator = FileValidator(config=_build_bulk_archive_config())
+
 #: Structured audit logger backing the ``safeuploads.audit`` Python
 #: logger. Records validation start/success/failure events with a
 #: per-request correlation ID.
@@ -190,6 +215,7 @@ class UploadKind(StrEnum):
 
     IMAGE = "image"
     ZIP = "zip"
+    BULK_ARCHIVE = "bulk_archive"
     PROFILE_ARCHIVE = "profile_archive"
     ACTIVITY = "activity"
     GZIP = "gzip"
@@ -203,6 +229,8 @@ def _validator_for(
         return file_validator.validate_image_file_sync
     if kind is UploadKind.ZIP:
         return file_validator.validate_zip_file_sync
+    if kind is UploadKind.BULK_ARCHIVE:
+        return _bulk_archive_validator.validate_zip_file_sync
     if kind is UploadKind.PROFILE_ARCHIVE:
         return _profile_archive_validator.validate_zip_file_sync
     if kind is UploadKind.ACTIVITY:
@@ -219,6 +247,8 @@ def max_bytes_for(kind: UploadKind) -> int:
         return limits.max_image_size
     if kind is UploadKind.ZIP:
         return limits.max_zip_size
+    if kind is UploadKind.BULK_ARCHIVE:
+        return _bulk_archive_validator.config.limits.max_zip_size
     if kind is UploadKind.PROFILE_ARCHIVE:
         return _profile_archive_validator.config.limits.max_zip_size
     if kind is UploadKind.ACTIVITY:
@@ -1292,6 +1322,40 @@ def decompress_gzip(file_path: str | os.PathLike[str]) -> tuple[str, str]:
         raise core_exceptions.InvalidInputError("Invalid gzip file") from err
 
 
+def sha256_activity_bytes(data: bytes, *, gzipped: bool) -> str:
+    """Return the hex SHA-256 of an activity file held in memory, decompressing it first when it is gzipped.
+
+    The digest is the one :func:`sha256_file` gives the decompressed file, so a ``.gz`` member and the file it holds
+    compare equal. The decompressed size is capped as :func:`decompress_gzip` caps it, so a decompression bomb is
+    refused without being inflated whole.
+
+    Args:
+        data: The file's bytes, as stored.
+        gzipped: Whether the bytes are a gzip stream of the file.
+
+    Returns:
+        The lowercase hex digest of the file's content.
+
+    Raises:
+        PayloadTooLargeError: When the decompressed content exceeds the size an activity file may have.
+        InvalidInputError: When the bytes are not valid gzip.
+    """
+    if not gzipped:
+        return hashlib.sha256(data).hexdigest()
+    digest = hashlib.sha256()
+    written = 0
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as stream:
+            while chunk := stream.read(_STREAM_CHUNK_BYTES):
+                written += len(chunk)
+                if written > _MAX_ACTIVITY_BYTES:
+                    raise core_exceptions.PayloadTooLargeError("Decompressed file exceeds maximum allowed size")
+                digest.update(chunk)
+    except (OSError, EOFError, gzip.BadGzipFile) as err:
+        raise core_exceptions.InvalidInputError("Invalid gzip file") from err
+    return digest.hexdigest()
+
+
 def extract_validated_zip_sync(
     zip_path: str | os.PathLike[str],
     *,
@@ -1371,8 +1435,6 @@ def extract_validated_zip_sync(
 #: Caps for a bulk-import archive, which is read member by member and never
 #: extracted to disk wholesale, so they are looser than the extraction caps: a
 #: Strava export holds thousands of activity files.
-MAX_ARCHIVE_MEMBERS = 20_000
-
 #: Largest archive member read into memory (a manifest or a photo); activity files
 #: are streamed to disk instead.
 MAX_READ_MEMBER_BYTES = 50 * 1024 * 1024
@@ -1506,21 +1568,63 @@ def copy_zip_member(
             file is removed.
     """
     cap = _MAX_ACTIVITY_BYTES if max_bytes is None else max_bytes
-    try:
-        source = zip_ref.open(member_name, "r")
-    except KeyError as err:
-        raise core_exceptions.InvalidInputError("Archive entry not found") from err
-
     written = 0
     try:
-        with source, open(destination, "wb") as out:
-            while chunk := source.read(_STREAM_CHUNK_BYTES):
+        with open(destination, "wb") as out:
+            for chunk in _iter_zip_member(zip_ref, member_name, cap):
                 written += len(chunk)
-                if written > cap:
-                    raise core_exceptions.PayloadTooLargeError("Archive entry exceeds the allowed size")
                 out.write(chunk)
     except BaseException:
         with contextlib.suppress(OSError):
             os.remove(destination)
         raise
     return written
+
+
+def read_zip_member(zip_ref: zipfile.ZipFile, member_name: str, *, max_bytes: int) -> bytes:
+    """Read one archive member into memory, inflating no more than the cap.
+
+    The cap is on bytes actually inflated, not on the size the archive header claims, so a member whose
+    header lies cannot grow memory beyond it.
+
+    Args:
+        zip_ref: An open archive.
+        member_name: The member to read, as its ``stored_name`` from :func:`list_zip_members`.
+        max_bytes: Cap on bytes read.
+
+    Returns:
+        The member's bytes.
+
+    Raises:
+        InvalidInputError: When the member does not exist.
+        PayloadTooLargeError: When the member inflates beyond the cap.
+    """
+    return b"".join(_iter_zip_member(zip_ref, member_name, max_bytes))
+
+
+def _iter_zip_member(zip_ref: zipfile.ZipFile, member_name: str, cap: int) -> Generator[bytes]:
+    """Yield an archive member in chunks, refusing it once it has inflated beyond the cap.
+
+    Args:
+        zip_ref: An open archive.
+        member_name: The member to read.
+        cap: Cap on bytes yielded in all.
+
+    Yields:
+        The member's content, one chunk at a time.
+
+    Raises:
+        InvalidInputError: When the member does not exist.
+        PayloadTooLargeError: When the member inflates beyond the cap.
+    """
+    try:
+        source = zip_ref.open(member_name, "r")
+    except KeyError as err:
+        raise core_exceptions.InvalidInputError("Archive entry not found") from err
+    total = 0
+    with source:
+        while chunk := source.read(_STREAM_CHUNK_BYTES):
+            total += len(chunk)
+            if total > cap:
+                raise core_exceptions.PayloadTooLargeError("Archive entry exceeds the allowed size")
+            yield chunk
