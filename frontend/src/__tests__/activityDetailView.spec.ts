@@ -6,11 +6,18 @@ import { ref } from 'vue'
 
 import type { ActivityDetail } from '@/features/activities/types'
 import { fetchActivityDetail, fetchActivityLegs } from '@/features/activities/services/activities'
-import { makeActivity, makeActivitySummary, activityUuid, NO_PRIVACY } from './fixtures/activity'
+import {
+  makeActivity,
+  makeActivitySummary,
+  activityUuid,
+  userUuid,
+  NO_PRIVACY,
+} from './fixtures/activity'
 
 import { fetchComments } from '@/features/activitySocial/services/activitySocial'
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
+import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
 import ActivityDetailView from '@/features/activities/views/ActivityDetailView.vue'
 
 const { route } = vi.hoisted(() => ({
@@ -40,8 +47,11 @@ vi.mock('pinia', async (importOriginal) => ({
   storeToRefs: () => ({ isAuthenticated: ref(true) }),
 }))
 vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({}) }))
+const { currentUser } = vi.hoisted(() => ({
+  currentUser: { value: null as { id: string } | null },
+}))
 vi.mock('@/features/auth/composables/useCurrentUser', () => ({
-  useCurrentUser: () => ({ data: ref(null) }),
+  useCurrentUser: () => ({ data: ref(currentUser.value) }),
 }))
 
 async function mountView() {
@@ -97,6 +107,92 @@ describe('ActivityDetailView', () => {
 
     expect(fetchActivityLegs).not.toHaveBeenCalled()
   })
+  describe('how it felt card', () => {
+    const owner = { id: userUuid(7) }
+
+    async function mountRated(
+      activity: Parameters<typeof makeActivity>[0],
+      viewer: { id: string } | null = owner,
+    ) {
+      const id = activityUuid(1)
+      currentUser.value = viewer
+      vi.mocked(fetchActivityDetail).mockResolvedValue({
+        activity: makeActivity({ id, ...activity }),
+        laps: [],
+        sets: [],
+        workoutSteps: [],
+        legs: null,
+        owner: null,
+        originalFileFormat: null,
+      })
+      // The owner also asks for the training load, which this card has nothing to do with: it has none.
+      vi.mocked(apiFetch).mockImplementation((async (path: string) =>
+        path.includes('training') ? null : []) as never)
+      route.params = { id }
+      return mountView()
+    }
+
+    afterEach(() => {
+      currentUser.value = null
+    })
+
+    it('shows the perceived effort and the feeling in a card of their own, not under the metrics', async () => {
+      const wrapper = await mountRated({ workoutRpe: 70, workoutFeeling: 0 })
+
+      const card = wrapper.find('[data-testid="activity-ratings"]')
+      expect(card.text()).toContain(i18n.global.t('activities.ratings.title'))
+      expect(card.text()).toContain(i18n.global.t('activities.ratings.rpe'))
+      expect(card.text()).toContain('70')
+      expect(card.text()).toContain(i18n.global.t('activities.ratings.feeling'))
+      expect(card.text()).toContain('0')
+      const summary =
+        wrapper.findComponent(ActivityMetricsGrid).element.parentElement!.parentElement!
+      expect(summary.querySelector('[data-testid="activity-ratings"]')).toBeNull()
+    })
+
+    it('shows only the rating that is set', async () => {
+      const wrapper = await mountRated({ workoutRpe: null, workoutFeeling: 40 })
+
+      const card = wrapper.find('[data-testid="activity-ratings"]')
+      expect(card.text()).not.toContain(i18n.global.t('activities.ratings.rpe'))
+      expect(card.text()).toContain(i18n.global.t('activities.ratings.feeling'))
+    })
+
+    it('shows nothing when neither is set', async () => {
+      const wrapper = await mountRated({ workoutRpe: null, workoutFeeling: null })
+
+      expect(wrapper.find('[data-testid="activity-ratings"]').exists()).toBe(false)
+    })
+
+    it('shows nothing to anyone but the owner', async () => {
+      const wrapper = await mountRated({ workoutRpe: 70, workoutFeeling: 40 }, null)
+
+      expect(wrapper.find('[data-testid="activity-ratings"]').exists()).toBe(false)
+    })
+
+    it('sits in a row with the gear card from the large breakpoint', async () => {
+      const wrapper = await mountRated({ workoutRpe: 70, workoutFeeling: 40 })
+
+      const row = wrapper.find('[data-testid="activity-ratings"]').element.parentElement!
+      expect(row.className).toContain('lg:flex-row')
+      expect(row.className).toContain('flex-col')
+      expect(row.querySelector('[data-testid="activity-gear-card"]')).not.toBeNull()
+    })
+
+    it('takes the whole row when it is the only card', async () => {
+      const wrapper = await mountRated({
+        workoutRpe: 70,
+        workoutFeeling: 40,
+        activityType: 'multisport',
+      })
+
+      const card = wrapper.find('[data-testid="activity-ratings"]')
+      const row = card.element.parentElement!
+      expect(row.querySelector('[data-testid="activity-gear-card"]')).toBeNull()
+      expect(card.classes()).toContain('lg:flex-1')
+    })
+  })
+
   describe('chart axis', () => {
     /** The streams answer: a heart rate over three samples, with the distance channel given. */
     function streams(distance: (number | null)[] | null) {

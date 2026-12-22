@@ -369,13 +369,16 @@
     "error": "Etkinlik eklenemedi",
     "invalid": "Sunucu değerlerden birini reddetti. Değerleri kontrol edip tekrar deneyin.",
     "visibilityDefault": "Varsayılan gizlilik ayarım",
+    "useDefaultGear": "Bu sporun varsayılan ekipmanını kullan"
+  },
+  "ratings": {
+    "title": "Nasıl hissettirdi",
     "rpe": "Algılanan efor (RPE)",
     "rpeHint": "{min} (çok kolay) ile {max} (maksimum efor) arasında",
     "rpeInvalid": "{min} ile {max} arasında bir tam sayı girin",
     "feeling": "Hissiyat",
     "feelingHint": "{min} (çok zayıf) ile {max} (çok güçlü) arasında",
-    "feelingInvalid": "{min} ile {max} arasında bir tam sayı girin",
-    "useDefaultGear": "Bu sporun varsayılan ekipmanını kullan"
+    "feelingInvalid": "{min} ile {max} arasında bir tam sayı girin"
   },
   "measured": {
     "start": "Başlangıç",

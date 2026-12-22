@@ -86,6 +86,12 @@ describe('mapActivity', () => {
     expect(activity.privacy.hideMap).toBe(false)
   })
 
+  it('maps the perceived effort and the feeling, which are null when the server sends none', () => {
+    const rated = mapActivity({ ...activityDto, workout_rpe: 60, workout_feeling: 0 })
+    expect(rated).toMatchObject({ workoutRpe: 60, workoutFeeling: 0 })
+    expect(mapActivity(activityDto)).toMatchObject({ workoutRpe: null, workoutFeeling: null })
+  })
+
   it('maps the embedded media, and defaults it to none', () => {
     const media = [
       {
@@ -756,6 +762,19 @@ describe('editActivity', () => {
       }),
     })
     expect(updated.name).toBe('Evening run')
+  })
+
+  it('sends a rating as a number, null to clear it, and leaves it out when undefined', async () => {
+    vi.mocked(apiFetch).mockResolvedValue(activityDto)
+    const base = { name: 'Run', description: 'd', privateNotes: '' }
+
+    await editActivity(ACTIVITY_ID, { ...base, workoutRpe: 60, workoutFeeling: null }, 3)
+    await editActivity(ACTIVITY_ID, { ...base, workoutRpe: undefined }, 3)
+
+    const bodies = vi.mocked(apiFetch).mock.calls.map(([, init]) => JSON.parse(String(init?.body)))
+    expect(bodies[0]).toMatchObject({ workout_rpe: 60, workout_feeling: null })
+    expect(bodies[1]).not.toHaveProperty('workout_rpe')
+    expect(bodies[1]).not.toHaveProperty('workout_feeling')
   })
 
   it('leaves out the type and the privacy fields an edit does not carry', async () => {

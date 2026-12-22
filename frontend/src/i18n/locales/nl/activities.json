@@ -369,13 +369,16 @@
     "error": "De activiteit kon niet worden toegevoegd",
     "invalid": "De server heeft een van de waarden geweigerd. Controleer ze en probeer het opnieuw.",
     "visibilityDefault": "Mijn standaardprivacy",
+    "useDefaultGear": "De standaarduitrusting van deze sport gebruiken"
+  },
+  "ratings": {
+    "title": "Hoe het voelde",
     "rpe": "Ervaren inspanning (RPE)",
     "rpeHint": "Van {min} (heel makkelijk) tot {max} (maximale inspanning)",
     "rpeInvalid": "Voer een geheel getal in van {min} tot {max}",
     "feeling": "Gevoel",
     "feelingHint": "Van {min} (heel zwak) tot {max} (heel sterk)",
-    "feelingInvalid": "Voer een geheel getal in van {min} tot {max}",
-    "useDefaultGear": "De standaarduitrusting van deze sport gebruiken"
+    "feelingInvalid": "Voer een geheel getal in van {min} tot {max}"
   },
   "measured": {
     "start": "Start",

@@ -369,13 +369,16 @@
     "error": "Kunne ikke legge til aktiviteten",
     "invalid": "Serveren avviste en av verdiene. Sjekk dem og prøv igjen.",
     "visibilityDefault": "Mitt personvernstandardvalg",
+    "useDefaultGear": "Bruk standardutstyret for denne idretten"
+  },
+  "ratings": {
+    "title": "Hvordan det føltes",
     "rpe": "Opplevd anstrengelse (RPE)",
     "rpeHint": "Fra {min} (veldig lett) til {max} (maksimal innsats)",
     "rpeInvalid": "Skriv inn et heltall fra {min} til {max}",
     "feeling": "Følelse",
     "feelingHint": "Fra {min} (veldig svak) til {max} (veldig sterk)",
-    "feelingInvalid": "Skriv inn et heltall fra {min} til {max}",
-    "useDefaultGear": "Bruk standardutstyret for denne idretten"
+    "feelingInvalid": "Skriv inn et heltall fra {min} til {max}"
   },
   "measured": {
     "start": "Start",

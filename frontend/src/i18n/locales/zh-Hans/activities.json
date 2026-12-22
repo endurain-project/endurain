@@ -369,13 +369,16 @@
     "error": "无法添加活动",
     "invalid": "服务器拒绝了其中一个值。请检查后重试。",
     "visibilityDefault": "我的隐私默认设置",
+    "useDefaultGear": "使用此运动的默认装备"
+  },
+  "ratings": {
+    "title": "感受如何",
     "rpe": "主观用力程度（RPE）",
     "rpeHint": "从 {min}（非常轻松）到 {max}（最大努力）",
     "rpeInvalid": "请输入 {min} 到 {max} 之间的整数",
     "feeling": "感受",
     "feelingHint": "从 {min}（非常弱）到 {max}（非常强）",
-    "feelingInvalid": "请输入 {min} 到 {max} 之间的整数",
-    "useDefaultGear": "使用此运动的默认装备"
+    "feelingInvalid": "请输入 {min} 到 {max} 之间的整数"
   },
   "measured": {
     "start": "开始",

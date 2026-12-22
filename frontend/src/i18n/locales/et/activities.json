@@ -369,13 +369,16 @@
     "error": "Tegevust ei õnnestunud lisada",
     "invalid": "Server lükkas ühe väärtuse tagasi. Kontrolli neid ja proovi uuesti.",
     "visibilityDefault": "Minu privaatsuse vaikeseade",
+    "useDefaultGear": "Kasuta selle spordiala vaikevarustust"
+  },
+  "ratings": {
+    "title": "Kuidas tundus",
     "rpe": "Tajutud pingutus (RPE)",
     "rpeHint": "Vahemikus {min} (väga kerge) kuni {max} (maksimaalne pingutus)",
     "rpeInvalid": "Sisesta täisarv vahemikus {min} kuni {max}",
     "feeling": "Enesetunne",
     "feelingHint": "Vahemikus {min} (väga nõrk) kuni {max} (väga tugev)",
-    "feelingInvalid": "Sisesta täisarv vahemikus {min} kuni {max}",
-    "useDefaultGear": "Kasuta selle spordiala vaikevarustust"
+    "feelingInvalid": "Sisesta täisarv vahemikus {min} kuni {max}"
   },
   "measured": {
     "start": "Algus",

@@ -369,13 +369,16 @@
     "error": "無法新增活動",
     "invalid": "伺服器拒絕了其中一個值。請檢查後再試一次。",
     "visibilityDefault": "我的隱私預設值",
+    "useDefaultGear": "使用此運動的預設裝備"
+  },
+  "ratings": {
+    "title": "感受如何",
     "rpe": "主觀用力程度（RPE）",
     "rpeHint": "從 {min}（非常輕鬆）到 {max}（最大努力）",
     "rpeInvalid": "請輸入 {min} 到 {max} 之間的整數",
     "feeling": "感受",
     "feelingHint": "從 {min}（非常弱）到 {max}（非常強）",
-    "feelingInvalid": "請輸入 {min} 到 {max} 之間的整數",
-    "useDefaultGear": "使用此運動的預設裝備"
+    "feelingInvalid": "請輸入 {min} 到 {max} 之間的整數"
   },
   "measured": {
     "start": "開始",

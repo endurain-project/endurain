@@ -295,6 +295,11 @@ export interface ActivitySummary {
   stravaActivityId: number | null
   garminActivityId: number | null
 
+  /** The athlete's perceived exertion (10 to 100); `null` when unset and for anyone but the owner. */
+  workoutRpe: number | null
+  /** The athlete's feeling (0 to 100); `null` when unset and for anyone but the owner. */
+  workoutFeeling: number | null
+
   /**
    * Servable URL of the pre-rendered static map thumbnail, when one exists and
    * the viewer may see the map. The home
@@ -389,6 +394,10 @@ export interface ActivityEditInput {
   elevationGain?: number
   /** Calories in kilocalories; set only for an activity entered by hand. */
   calories?: number
+  /** Perceived exertion (10 to 100); `null` clears it, `undefined` leaves it as it is. */
+  workoutRpe?: number | null
+  /** Feeling (0 to 100); `null` clears it, `undefined` leaves it as it is. */
+  workoutFeeling?: number | null
 }
 
 /**

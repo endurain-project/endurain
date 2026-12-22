@@ -230,6 +230,31 @@ export function parseRating(
     : amount
 }
 
+/** The lowest and highest perceived effort the server takes. */
+export const RPE_RANGE = { min: 10, max: 100 } as const
+/** The lowest and highest feeling the server takes. */
+export const FEELING_RANGE = { min: 0, max: 100 } as const
+
+/**
+ * Reads the perceived effort out of an input that may be empty.
+ *
+ * @param text - The input's text.
+ * @returns The effort (`null` for an empty input), or `null` itself when the text is not a whole number in range.
+ */
+export function parseRpe(text: string): { value: number | null } | null {
+  return parseRating(text, RPE_RANGE.min, RPE_RANGE.max)
+}
+
+/**
+ * Reads the feeling out of an input that may be empty.
+ *
+ * @param text - The input's text.
+ * @returns The feeling (`null` for an empty input), or `null` itself when the text is not a whole number in range.
+ */
+export function parseFeeling(text: string): { value: number | null } | null {
+  return parseRating(text, FEELING_RANGE.min, FEELING_RANGE.max)
+}
+
 /**
  * Reads the measured fields of the form into what the server takes, or says which fields fail.
  *

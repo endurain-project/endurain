@@ -600,3 +600,113 @@ describe('ActivityEditDialog measured fields', () => {
     expect(toastMessages()).toEqual([i18n.global.t('activities.edit.error')])
   })
 })
+
+describe('ActivityEditDialog ratings', () => {
+  const rpeLabel = () => i18n.global.t('activities.ratings.rpe')
+
+  /** The perceived effort and feeling inputs, in that order. */
+  function ratingInputs(wrapper: Awaited<ReturnType<typeof openDialog>>) {
+    const [rpe, feeling] = wrapper.findAll('input[type="number"][max="100"]')
+    return { rpe: rpe!, feeling: feeling! }
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(apiFetch).mockResolvedValue({})
+  })
+
+  it('seeds both from the activity, for any activity', async () => {
+    const wrapper = await openDialog(makeActivity({ workoutRpe: 60, workoutFeeling: 0 }))
+
+    const { rpe, feeling } = ratingInputs(wrapper)
+    expect((rpe.element as HTMLInputElement).value).toBe('60')
+    expect((feeling.element as HTMLInputElement).value).toBe('0')
+    expect(wrapper.text()).toContain(rpeLabel())
+  })
+
+  it('seeds them from the full read when given a list row', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      id: activityUuid(1),
+      user_id: userUuid(7),
+      version: 6,
+      name: 'Morning run',
+      activity_type: 'run',
+      distance: 10000,
+      is_hidden: false,
+      visibility: 'public',
+      workout_rpe: 45,
+      workout_feeling: 80,
+    })
+    const wrapper = await openDialog(makeActivitySummary({ id: activityUuid(1) }))
+    await flushPromises()
+
+    const { rpe, feeling } = ratingInputs(wrapper)
+    expect((rpe.element as HTMLInputElement).value).toBe('45')
+    expect((feeling.element as HTMLInputElement).value).toBe('80')
+  })
+
+  it('sends neither when neither changed, so a value filled in meanwhile is not overwritten', async () => {
+    const wrapper = await openDialog(makeActivity({ workoutRpe: 60, workoutFeeling: null }))
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const body = patchBody()
+    expect(body).not.toHaveProperty('workout_rpe')
+    expect(body).not.toHaveProperty('workout_feeling')
+  })
+
+  it('sends only the one that changed, as an integer', async () => {
+    const wrapper = await openDialog(makeActivity({ workoutRpe: 60, workoutFeeling: 30 }))
+    await ratingInputs(wrapper).rpe.setValue('75')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const body = patchBody()
+    expect(body).toMatchObject({ workout_rpe: 75 })
+    expect(body).not.toHaveProperty('workout_feeling')
+  })
+
+  it('sends a rating the athlete set on an unrated activity', async () => {
+    const wrapper = await openDialog(makeActivity())
+    await ratingInputs(wrapper).feeling.setValue('0')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(patchBody()).toMatchObject({ workout_feeling: 0 })
+  })
+
+  it('sends null for a rating the athlete cleared', async () => {
+    const wrapper = await openDialog(makeActivity({ workoutRpe: 60, workoutFeeling: 30 }))
+    await ratingInputs(wrapper).rpe.setValue('')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const body = patchBody()
+    expect(body).toMatchObject({ workout_rpe: null })
+    expect(body).not.toHaveProperty('workout_feeling')
+  })
+
+  it('refuses a rating out of range without sending a request', async () => {
+    const wrapper = await openDialog(makeActivity())
+    const { rpe, feeling } = ratingInputs(wrapper)
+    await rpe.setValue('5')
+    await feeling.setValue('101')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Enter a whole number from 10 to 100')
+    expect(wrapper.text()).toContain('Enter a whole number from 0 to 100')
+    expect(apiFetch).not.toHaveBeenCalled()
+  })
+
+  it('edits the ratings of a recorded activity, not only a manual one', async () => {
+    const wrapper = await openDialog(makeActivity({ sourceKinds: ['file'] }))
+
+    expect(wrapper.findAll('input[type="number"][max="100"]')).toHaveLength(2)
+  })
+})

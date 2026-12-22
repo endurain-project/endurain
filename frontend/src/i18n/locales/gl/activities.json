@@ -369,13 +369,16 @@
     "error": "Non se puido engadir a actividade",
     "invalid": "O servidor rexeitou un dos valores. Revísaos e téntao de novo.",
     "visibilityDefault": "A miña privacidade predeterminada",
+    "useDefaultGear": "Usar o equipamento predeterminado deste deporte"
+  },
+  "ratings": {
+    "title": "Como me sentín",
     "rpe": "Esforzo percibido (RPE)",
     "rpeHint": "De {min} (moi doado) a {max} (esforzo máximo)",
     "rpeInvalid": "Introduce un número enteiro de {min} a {max}",
     "feeling": "Sensación",
     "feelingHint": "De {min} (moi débil) a {max} (moi forte)",
-    "feelingInvalid": "Introduce un número enteiro de {min} a {max}",
-    "useDefaultGear": "Usar o equipamento predeterminado deste deporte"
+    "feelingInvalid": "Introduce un número enteiro de {min} a {max}"
   },
   "measured": {
     "start": "Inicio",

@@ -369,13 +369,16 @@
     "error": "Aktivität konnte nicht hinzugefügt werden",
     "invalid": "Der Server hat einen der Werte abgelehnt. Prüfe sie und versuche es erneut.",
     "visibilityDefault": "Meine Datenschutz-Voreinstellung",
+    "useDefaultGear": "Standardausrüstung dieser Sportart verwenden"
+  },
+  "ratings": {
+    "title": "Wie es sich anfühlte",
     "rpe": "Empfundene Anstrengung (RPE)",
     "rpeHint": "Von {min} (sehr leicht) bis {max} (maximale Anstrengung)",
     "rpeInvalid": "Gib eine ganze Zahl von {min} bis {max} ein",
     "feeling": "Befinden",
     "feelingHint": "Von {min} (sehr schwach) bis {max} (sehr stark)",
-    "feelingInvalid": "Gib eine ganze Zahl von {min} bis {max} ein",
-    "useDefaultGear": "Standardausrüstung dieser Sportart verwenden"
+    "feelingInvalid": "Gib eine ganze Zahl von {min} bis {max} ein"
   },
   "measured": {
     "start": "Start",

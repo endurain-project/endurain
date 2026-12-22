@@ -369,13 +369,16 @@
     "error": "No se pudo añadir la actividad",
     "invalid": "El servidor rechazó uno de los valores. Revísalos e inténtalo de nuevo.",
     "visibilityDefault": "Mi privacidad predeterminada",
+    "useDefaultGear": "Usar el equipamiento predeterminado de este deporte"
+  },
+  "ratings": {
+    "title": "Cómo me sentí",
     "rpe": "Esfuerzo percibido (RPE)",
     "rpeHint": "De {min} (muy fácil) a {max} (esfuerzo máximo)",
     "rpeInvalid": "Introduce un número entero de {min} a {max}",
     "feeling": "Sensación",
     "feelingHint": "De {min} (muy débil) a {max} (muy fuerte)",
-    "feelingInvalid": "Introduce un número entero de {min} a {max}",
-    "useDefaultGear": "Usar el equipamiento predeterminado de este deporte"
+    "feelingInvalid": "Introduce un número entero de {min} a {max}"
   },
   "measured": {
     "start": "Inicio",

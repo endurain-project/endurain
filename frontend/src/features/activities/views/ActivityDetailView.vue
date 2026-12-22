@@ -29,6 +29,7 @@ import ActivityLegSwitcher from '@/features/activities/components/ActivityLegSwi
 import ActivityLegsTable from '@/features/activities/components/ActivityLegsTable.vue'
 import ActivityLapsTable from '@/features/activities/components/ActivityLapsTable.vue'
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
+import ActivityRatingsCard from '@/features/activities/components/ActivityRatingsCard.vue'
 import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPrivacyAlerts.vue'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
@@ -487,7 +488,11 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         <ActivityLegsTable v-else :legs="legs" :units="units" :current-user-id="currentUserId" />
       </Card>
 
-      <ActivityGearCard v-if="isOwner && !isMultisport" :activity="activity" />
+      <!-- Each card grows to share the row; one alone takes all of it. -->
+      <div v-if="isOwner" class="flex flex-col gap-3 empty:hidden lg:flex-row">
+        <ActivityRatingsCard :activity="activity" />
+        <ActivityGearCard v-if="!isMultisport" :activity="activity" />
+      </div>
 
       <!-- A multisport activity shows the sum of its legs, with no method or threshold of its own. -->
       <ActivityTrainingLoadCard

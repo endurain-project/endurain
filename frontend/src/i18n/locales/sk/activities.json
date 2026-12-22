@@ -369,13 +369,16 @@
     "error": "Aktivitu sa nepodarilo pridať",
     "invalid": "Server odmietol jednu z hodnôt. Skontrolujte ich a skúste to znova.",
     "visibilityDefault": "Moje predvolené nastavenie súkromia",
+    "useDefaultGear": "Použiť predvolené vybavenie tohto športu"
+  },
+  "ratings": {
+    "title": "Ako mi bolo",
     "rpe": "Vnímaná námaha (RPE)",
     "rpeHint": "Od {min} (veľmi ľahké) do {max} (maximálna námaha)",
     "rpeInvalid": "Zadajte celé číslo od {min} do {max}",
     "feeling": "Pocit",
     "feelingHint": "Od {min} (veľmi slabý) do {max} (veľmi silný)",
-    "feelingInvalid": "Zadajte celé číslo od {min} do {max}",
-    "useDefaultGear": "Použiť predvolené vybavenie tohto športu"
+    "feelingInvalid": "Zadajte celé číslo od {min} do {max}"
   },
   "measured": {
     "start": "Štart",

@@ -369,13 +369,16 @@
     "error": "Aktiviteettia ei voitu lisätä",
     "invalid": "Palvelin hylkäsi yhden arvoista. Tarkista arvot ja yritä uudelleen.",
     "visibilityDefault": "Oma yksityisyyden oletukseni",
+    "useDefaultGear": "Käytä tämän lajin oletusvarusteita"
+  },
+  "ratings": {
+    "title": "Miltä tuntui",
     "rpe": "Koettu rasitus (RPE)",
     "rpeHint": "Arvosta {min} (hyvin kevyt) arvoon {max} (maksimaalinen rasitus)",
     "rpeInvalid": "Anna kokonaisluku väliltä {min}–{max}",
     "feeling": "Olo",
     "feelingHint": "Arvosta {min} (hyvin heikko) arvoon {max} (hyvin vahva)",
-    "feelingInvalid": "Anna kokonaisluku väliltä {min}–{max}",
-    "useDefaultGear": "Käytä tämän lajin oletusvarusteita"
+    "feelingInvalid": "Anna kokonaisluku väliltä {min}–{max}"
   },
   "measured": {
     "start": "Alku",

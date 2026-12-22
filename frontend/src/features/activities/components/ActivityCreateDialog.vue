@@ -6,12 +6,13 @@ import { useRouter } from 'vue-router'
 import type { ActivityType, ActivityVisibility } from '@/features/activities/types'
 import type { GearType } from '@/features/gears/types'
 
+import ActivityRatingFields from '@/features/activities/components/ActivityRatingFields.vue'
 import ActivityGearFields from '@/features/activities/components/ActivityGearFields.vue'
 import ActivityMeasuredFields from '@/features/activities/components/ActivityMeasuredFields.vue'
 import ActivitySameEffortAlert from '@/features/activities/components/ActivitySameEffortAlert.vue'
 import { FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
-import { inputFieldClass, Input } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { MarkdownEditor } from '@/components/ui/markdown-editor'
 import { Select } from '@/components/ui/select'
@@ -37,7 +38,8 @@ import {
   convertDistanceText,
   emptyMeasuredValues,
   parseMeasured,
-  parseRating,
+  parseFeeling,
+  parseRpe,
   resolveEntryTimeZone,
   type MeasuredFormValues,
 } from '@/features/activities/utils/manualEntry'
@@ -56,21 +58,6 @@ const isSaving = computed(() => createMutation.isPending.value)
 const profile = useProfileQuery()
 const isLoading = computed(() => profile.isPending.value)
 const timeZone = computed(() => resolveEntryTimeZone(profile.data.value?.timezone))
-
-/**
- * Reads the text of an input, which stays a string whatever the input type (`v-model` turns a number input's into a number).
- *
- * @param event - The input event.
- * @returns The input's text.
- */
-function inputText(event: Event): string {
-  return (event.target as HTMLInputElement).value
-}
-
-/** The lowest and highest perceived effort the server takes. */
-const RPE_RANGE = { min: 10, max: 100 } as const
-/** The lowest and highest feeling the server takes. */
-const FEELING_RANGE = { min: 0, max: 100 } as const
 
 /** The form's own fields; what an activity measured is in {@link measured}. */
 interface CreateFormValues {
@@ -196,18 +183,8 @@ const measuredResult = computed(() =>
 )
 const measuredErrors = computed(() => (attempted.value ? measuredResult.value.errors : {}))
 
-const rpe = computed(() => parseRating(form.workoutRpe, RPE_RANGE.min, RPE_RANGE.max))
-const feeling = computed(() =>
-  parseRating(form.workoutFeeling, FEELING_RANGE.min, FEELING_RANGE.max),
-)
-const rpeError = computed(() =>
-  attempted.value && rpe.value === null ? t('activities.create.rpeInvalid', RPE_RANGE) : undefined,
-)
-const feelingError = computed(() =>
-  attempted.value && feeling.value === null
-    ? t('activities.create.feelingInvalid', FEELING_RANGE)
-    : undefined,
-)
+const rpe = computed(() => parseRpe(form.workoutRpe))
+const feeling = computed(() => parseFeeling(form.workoutFeeling))
 
 const canSubmit = computed(() => !isLoading.value && gearReady.value)
 
@@ -325,53 +302,12 @@ async function submit(): Promise<void> {
         :disabled="isSaving"
       />
 
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <FormField
-          :label="t('activities.create.rpe')"
-          :hint="t('activities.create.rpeHint', RPE_RANGE)"
-          :error="rpeError"
-        >
-          <template #default="{ fieldId, describedBy, invalid }">
-            <input
-              :id="fieldId"
-              :value="form.workoutRpe"
-              @input="form.workoutRpe = inputText($event)"
-              type="number"
-              :min="RPE_RANGE.min"
-              :max="RPE_RANGE.max"
-              step="1"
-              inputmode="numeric"
-              :class="inputFieldClass"
-              :aria-describedby="describedBy"
-              :aria-invalid="invalid"
-              :disabled="isSaving"
-            />
-          </template>
-        </FormField>
-
-        <FormField
-          :label="t('activities.create.feeling')"
-          :hint="t('activities.create.feelingHint', FEELING_RANGE)"
-          :error="feelingError"
-        >
-          <template #default="{ fieldId, describedBy, invalid }">
-            <input
-              :id="fieldId"
-              :value="form.workoutFeeling"
-              @input="form.workoutFeeling = inputText($event)"
-              type="number"
-              :min="FEELING_RANGE.min"
-              :max="FEELING_RANGE.max"
-              step="1"
-              inputmode="numeric"
-              :class="inputFieldClass"
-              :aria-describedby="describedBy"
-              :aria-invalid="invalid"
-              :disabled="isSaving"
-            />
-          </template>
-        </FormField>
-      </div>
+      <ActivityRatingFields
+        v-model:rpe="form.workoutRpe"
+        v-model:feeling="form.workoutFeeling"
+        :attempted="attempted"
+        :disabled="isSaving"
+      />
 
       <FormField :label="t('activities.edit.description')">
         <template #default="{ fieldId }">

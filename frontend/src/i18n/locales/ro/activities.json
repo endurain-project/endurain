@@ -369,13 +369,16 @@
     "error": "Nu s-a putut adăuga activitatea",
     "invalid": "Serverul a refuzat una dintre valori. Verifică-le și încearcă din nou.",
     "visibilityDefault": "Setarea mea implicită de confidențialitate",
+    "useDefaultGear": "Folosește echipamentul implicit al acestui sport"
+  },
+  "ratings": {
+    "title": "Cum m-am simțit",
     "rpe": "Efort perceput (RPE)",
     "rpeHint": "De la {min} (foarte ușor) până la {max} (efort maxim)",
     "rpeInvalid": "Introdu un număr întreg de la {min} la {max}",
     "feeling": "Starea de bine",
     "feelingHint": "De la {min} (foarte slabă) până la {max} (foarte puternică)",
-    "feelingInvalid": "Introdu un număr întreg de la {min} la {max}",
-    "useDefaultGear": "Folosește echipamentul implicit al acestui sport"
+    "feelingInvalid": "Introdu un număr întreg de la {min} la {max}"
   },
   "measured": {
     "start": "Start",

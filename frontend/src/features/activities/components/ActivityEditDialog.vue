@@ -10,6 +10,7 @@ import type {
   ActivityVisibility,
 } from '@/features/activities/types'
 
+import ActivityRatingFields from '@/features/activities/components/ActivityRatingFields.vue'
 import ActivityMeasuredFields from '@/features/activities/components/ActivityMeasuredFields.vue'
 import ActivitySameEffortAlert from '@/features/activities/components/ActivitySameEffortAlert.vue'
 import { Button } from '@/components/ui/button'
@@ -43,14 +44,18 @@ import {
   isManualEntry,
   measuredChanges,
   measuredValuesFromActivity,
+  parseFeeling,
   parseMeasured,
+  parseRpe,
   resolveEntryTimeZone,
   type MeasuredEdit,
   type MeasuredFormValues,
 } from '@/features/activities/utils/manualEntry'
 
 /** The fields the form holds directly; the measured ones have their own form values. */
-type EditFormValues = Required<Omit<ActivityEditInput, keyof MeasuredEdit>>
+type EditFormValues = Required<
+  Omit<ActivityEditInput, keyof MeasuredEdit | 'workoutRpe' | 'workoutFeeling'>
+>
 
 const props = defineProps<{
   /**
@@ -128,6 +133,10 @@ const timeZone = computed(() => resolveEntryTimeZone(source.value?.timezone))
 const measured = ref<MeasuredFormValues>(seededMeasuredValues(props.activity))
 /** The measured fields as they were filled in, to tell which ones the athlete changed. */
 const seededMeasured = shallowRef<MeasuredFormValues>({ ...measured.value })
+/** The perceived effort and the feeling as the inputs hold them; empty for none. */
+const ratings = reactive({ rpe: '', feeling: '' })
+/** The ratings as they were filled in, to tell which ones the athlete changed. */
+const seededRatings = shallowRef({ rpe: '', feeling: '' })
 /** Whether a save was tried, which is when the measured fields that fail show it. */
 const attempted = ref(false)
 /** The activity the server found to be the same effort as the new time, or `null`. */
@@ -151,6 +160,20 @@ function seedMeasured(activity: ActivitySummary): void {
 }
 
 /**
+ * Fills the ratings from the activity.
+ *
+ * @param activity - The activity the form is filled from.
+ */
+function seedRatings(activity: ActivitySummary): void {
+  const values = {
+    rpe: activity.workoutRpe?.toString() ?? '',
+    feeling: activity.workoutFeeling?.toString() ?? '',
+  }
+  Object.assign(ratings, values)
+  seededRatings.value = values
+}
+
+/**
  * Fills the form from the full activity: the one the dialog was given, or the one it reads for a
  * list row. Runs each time the dialog opens, so reopening after a cache update (or cancel) starts
  * from the server-authoritative values.
@@ -164,6 +187,7 @@ async function loadAndSeed(): Promise<void> {
     source.value = props.activity
     Object.assign(form, toFormValues(props.activity))
     seedMeasured(props.activity)
+    seedRatings(props.activity)
     return
   }
   try {
@@ -178,6 +202,7 @@ async function loadAndSeed(): Promise<void> {
     source.value = full
     Object.assign(form, toFormValues(full))
     seedMeasured(full)
+    seedRatings(full)
   } catch {
     if (token === loadToken) {
       loadFailed.value = true
@@ -313,6 +338,18 @@ const measuredErrors = computed(() =>
     : {},
 )
 
+const rpeResult = computed(() => parseRpe(ratings.rpe))
+const feelingResult = computed(() => parseFeeling(ratings.feeling))
+/**
+ * The ratings the athlete changed: the integer they typed, or `null` for one they cleared. One they
+ * left as it was is `undefined`, so a value a reprocess filled in meanwhile is never overwritten.
+ */
+const ratingChanges = computed(() => ({
+  workoutRpe: ratings.rpe === seededRatings.value.rpe ? undefined : rpeResult.value?.value,
+  workoutFeeling:
+    ratings.feeling === seededRatings.value.feeling ? undefined : feelingResult.value?.value,
+}))
+
 const validateName = required<string>(t('activities.edit.nameRequired'))
 const nameTouched = ref(false)
 const nameError = computed(() =>
@@ -332,10 +369,17 @@ async function submit(): Promise<void> {
   if (isManual.value && Object.keys(measuredErrors.value).length > 0) {
     return
   }
+  if (rpeResult.value === null || feelingResult.value === null) {
+    return
+  }
   try {
     await editMutation.mutateAsync({
       id: current.id,
-      input: { ...editInput(), ...(isManual.value ? measuredChange.value?.changes : {}) },
+      input: {
+        ...editInput(),
+        ...(isManual.value ? measuredChange.value?.changes : {}),
+        ...ratingChanges.value,
+      },
       version: current.version,
     })
     open.value = false
@@ -434,6 +478,13 @@ async function submit(): Promise<void> {
           :disabled="isSaving"
         />
       </div>
+
+      <ActivityRatingFields
+        v-model:rpe="ratings.rpe"
+        v-model:feeling="ratings.feeling"
+        :attempted="attempted"
+        :disabled="isSaving"
+      />
 
       <FormField :label="t('activities.edit.description')">
         <template #default="{ fieldId }">

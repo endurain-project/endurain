@@ -369,13 +369,16 @@
     "error": "Nije moguće dodati aktivnost",
     "invalid": "Server je odbio jednu od vrednosti. Proverite ih i pokušajte ponovo.",
     "visibilityDefault": "Moje podrazumevano podešavanje privatnosti",
+    "useDefaultGear": "Koristi podrazumevanu opremu za ovaj sport"
+  },
+  "ratings": {
+    "title": "Kako je bilo",
     "rpe": "Doživljeni napor (RPE)",
     "rpeHint": "Od {min} (veoma lako) do {max} (maksimalan napor)",
     "rpeInvalid": "Unesite ceo broj od {min} do {max}",
     "feeling": "Osećaj",
     "feelingHint": "Od {min} (veoma slabo) do {max} (veoma jako)",
-    "feelingInvalid": "Unesite ceo broj od {min} do {max}",
-    "useDefaultGear": "Koristi podrazumevanu opremu za ovaj sport"
+    "feelingInvalid": "Unesite ceo broj od {min} do {max}"
   },
   "measured": {
     "start": "Početak",

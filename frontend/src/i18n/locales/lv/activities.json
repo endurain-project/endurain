@@ -369,13 +369,16 @@
     "error": "Neizdevās pievienot aktivitāti",
     "invalid": "Serveris noraidīja vienu no vērtībām. Pārbaudiet tās un mēģiniet vēlreiz.",
     "visibilityDefault": "Mans privātuma noklusējums",
+    "useDefaultGear": "Izmantot šī sporta veida noklusējuma inventāru"
+  },
+  "ratings": {
+    "title": "Kā justies",
     "rpe": "Uztvertā piepūle (RPE)",
     "rpeHint": "No {min} (ļoti viegli) līdz {max} (maksimāla piepūle)",
     "rpeInvalid": "Ievadiet veselu skaitli no {min} līdz {max}",
     "feeling": "Pašsajūta",
     "feelingHint": "No {min} (ļoti vāja) līdz {max} (ļoti spēcīga)",
-    "feelingInvalid": "Ievadiet veselu skaitli no {min} līdz {max}",
-    "useDefaultGear": "Izmantot šī sporta veida noklusējuma inventāru"
+    "feelingInvalid": "Ievadiet veselu skaitli no {min} līdz {max}"
   },
   "measured": {
     "start": "Sākums",

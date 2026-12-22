@@ -369,13 +369,16 @@
     "error": "Nem sikerült hozzáadni a tevékenységet",
     "invalid": "A szerver elutasította az egyik értéket. Ellenőrizd őket, és próbáld újra.",
     "visibilityDefault": "Az alapértelmezett adatvédelmi beállításom",
+    "useDefaultGear": "A sportág alapértelmezett felszerelésének használata"
+  },
+  "ratings": {
+    "title": "Hogyan esett",
     "rpe": "Észlelt erőfeszítés (RPE)",
     "rpeHint": "{min} (nagyon könnyű) és {max} (maximális erőfeszítés) között",
     "rpeInvalid": "Adj meg egy egész számot {min} és {max} között",
     "feeling": "Közérzet",
     "feelingHint": "{min} (nagyon gyenge) és {max} (nagyon erős) között",
-    "feelingInvalid": "Adj meg egy egész számot {min} és {max} között",
-    "useDefaultGear": "A sportág alapértelmezett felszerelésének használata"
+    "feelingInvalid": "Adj meg egy egész számot {min} és {max} között"
   },
   "measured": {
     "start": "Kezdés",
