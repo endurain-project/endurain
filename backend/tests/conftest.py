@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 import core.database as core_database
 import modules.auth.access_tokens.service as auth_token_manager
 import modules.auth.credentials.integration_service as auth_password_hasher
+import modules.auth.credentials.password_breach as credentials_password_breach
 import modules.auth.credentials.password_hasher as credentials_password_hasher
 import modules.server_settings.contracts as server_settings_contracts
 import modules.users.contributor_registry as users_contributor_registry
@@ -63,10 +64,13 @@ def _low_cost_password_hashing() -> Iterator[None]:
 def _no_breach_range_requests(monkeypatch):
     """Keep a test from reaching the real breach range API: every range request answers with no matches.
 
-    A test of the breached-password check patches ``httpx2.get`` itself.
+    A request to any other address is sent. A test of the breached-password check patches ``httpx2.get`` itself.
     """
+    send = httpx2.get
 
-    def no_matches(url, *_args, **_kwargs):
+    def no_matches(url, *args, **kwargs):
+        if not str(url).startswith(credentials_password_breach.RANGE_API_URL):
+            return send(url, *args, **kwargs)
         return httpx2.Response(200, text="", request=httpx2.Request("GET", url))
 
     monkeypatch.setattr(httpx2, "get", no_matches)

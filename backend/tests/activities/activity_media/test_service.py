@@ -490,6 +490,7 @@ class TestSweep:
         old = (datetime.now(UTC) - timedelta(days=2)).timestamp()
         os.utime(tmp_path / "plain" / _AREA / key, (old, old))
 
+    @pytest.mark.usefixtures("db")
     def test_an_old_blob_of_a_deleted_activity_is_swept_and_a_young_one_is_kept(self, tmp_path, plain_storage):
         gone = uuid.uuid4()
         plain_storage.save(_AREA, f"{gone}_old.png", b"x")
@@ -517,6 +518,7 @@ class TestSweep:
         assert not plain_storage.exists(_AREA, stray)
         assert plain_storage.exists(_AREA, named.media_path)
 
+    @pytest.mark.usefixtures("db")
     def test_a_key_outside_the_uuid_layout_is_left_alone_by_the_activity_sweep_and_swept_when_no_row_names_it(
         self, tmp_path, plain_storage
     ):
