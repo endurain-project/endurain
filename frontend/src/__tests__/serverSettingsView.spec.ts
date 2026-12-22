@@ -81,6 +81,8 @@ function resetStored(): void {
     activity_file_retention_days: 365,
     audit_retention_days: 90,
     audit_legal_hold: false,
+    event_log_retention_days: 90,
+    jobs_retention_days: 90,
     geocoding_api_key_set: false,
     step_up_fields: [],
     logs_viewer_enabled: false,

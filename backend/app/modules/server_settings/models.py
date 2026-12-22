@@ -56,6 +56,9 @@ class ServerSettings(Base):
         activity_file_retention_days: Days after which an original activity file is removed, when retention is days.
         audit_retention_days: Days after which the audit trail is pruned (0 - never).
         audit_legal_hold: Suspend all pruning of the audit trail.
+        event_log_retention_days: Days after which event log records are pruned (0 - never).
+        jobs_retention_days: Days after which finished job records, ingestion job records included, and failed
+            bulk-import files are deleted (0 - never).
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
     """
 
@@ -287,6 +290,18 @@ class ServerSettings(Base):
         nullable=False,
         comment="Suspend all pruning of the audit trail (true - yes, false - no)",
     )
+    event_log_retention_days: Mapped[int] = mapped_column(
+        default=server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
+        server_default=text(str(server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS)),
+        nullable=False,
+        comment="Days after which event log records are pruned (0 - never)",
+    )
+    jobs_retention_days: Mapped[int] = mapped_column(
+        default=server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
+        server_default=text(str(server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS)),
+        nullable=False,
+        comment="Days after which finished job records and failed bulk-import files are deleted (0 - never)",
+    )
 
     version: Mapped[int] = mapped_column(
         nullable=False,
@@ -321,6 +336,8 @@ class ServerSettings(Base):
         CheckConstraint(
             "audit_retention_days = 0 OR audit_retention_days BETWEEN 30 AND 3650", name="audit_retention_days_check"
         ),
+        CheckConstraint("event_log_retention_days BETWEEN 0 AND 36500", name="event_log_retention_days_check"),
+        CheckConstraint("jobs_retention_days BETWEEN 0 AND 36500", name="jobs_retention_days_check"),
         CheckConstraint("require_mfa IN ('off', 'administrators', 'everyone')", name="require_mfa_check"),
     )
 

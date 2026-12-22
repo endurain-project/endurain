@@ -76,6 +76,10 @@ class TestConstraints:
             ("audit_retention_days", 1, "audit_retention_days_check"),
             ("audit_retention_days", 29, "audit_retention_days_check"),
             ("audit_retention_days", 3651, "audit_retention_days_check"),
+            ("event_log_retention_days", -1, "event_log_retention_days_check"),
+            ("event_log_retention_days", 36501, "event_log_retention_days_check"),
+            ("jobs_retention_days", -1, "jobs_retention_days_check"),
+            ("jobs_retention_days", 36501, "jobs_retention_days_check"),
         ],
     )
     def test_the_database_refuses_a_value_out_of_range(self, db, column, value, constraint):

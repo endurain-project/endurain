@@ -7,6 +7,7 @@ module's admin routes.
 """
 
 import jasil.audit as jasil_audit
+import jasil.retention as jasil_retention
 from sqlalchemy.orm import Session
 
 import core.geocoding as core_geocoding
@@ -202,6 +203,24 @@ def get_audit_retention(db: Session) -> jasil_audit.AuditRetention:
     settings = server_settings_service.get_server_settings(db)
     return jasil_audit.AuditRetention(
         retention_days=settings.audit_retention_days, legal_hold=settings.audit_legal_hold
+    )
+
+
+def get_record_retention(db: Session) -> jasil_retention.RecordRetention:
+    """Return how long the event log and the job history are kept.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        Both retentions in days; 0 disables that pruning.
+
+    Raises:
+        ServiceUnavailableError: If the settings row does not exist.
+    """
+    settings = server_settings_service.get_server_settings(db)
+    return jasil_retention.RecordRetention(
+        event_log_days=settings.event_log_retention_days, jobs_days=settings.jobs_retention_days
     )
 
 

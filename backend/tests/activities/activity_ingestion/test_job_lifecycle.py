@@ -43,6 +43,7 @@ from tests._factories.ingestion import (
     staged_keys,
 )
 from tests._factories.profile import FaultyStorage
+from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 from tests._helpers import database as test_database
 
@@ -579,11 +580,15 @@ class TestErrorCodeFor:
         assert code == _ErrorCode.PROCESSING_FAILED
 
 
+def _keep_job_history(committed_sessions, *, days: int) -> None:
+    with committed_sessions() as db:
+        edit_server_settings(db, jobs_retention_days=days)
+        db.commit()
+
+
 class TestRetention:
-    def test_prunes_finished_jobs_past_the_window_and_keeps_the_rest(
-        self, committed_sessions, owner, platform, monkeypatch
-    ):
-        monkeypatch.setattr(core_config.settings, "JOBS_RETENTION_DAYS", 90)
+    def test_prunes_finished_jobs_past_the_window_and_keeps_the_rest(self, committed_sessions, owner, platform):
+        _keep_job_history(committed_sessions, days=90)
         with committed_sessions() as db:
             old = stage_job(db, owner.id, status="completed", completed_at=_ago(days=400))
             recent = stage_job(db, owner.id, status="completed", completed_at=_ago(days=5))
@@ -596,8 +601,8 @@ class TestRetention:
         assert find_job(committed_sessions, recent.id) is not None
         assert find_job(committed_sessions, open_job.id) is not None
 
-    def test_keeps_everything_when_retention_is_disabled(self, committed_sessions, owner, monkeypatch):
-        monkeypatch.setattr(core_config.settings, "JOBS_RETENTION_DAYS", 0)
+    def test_keeps_everything_when_retention_is_disabled(self, committed_sessions, owner):
+        _keep_job_history(committed_sessions, days=0)
         with committed_sessions() as db:
             old = stage_job(db, owner.id, status="completed", completed_at=_ago(days=4000))
             db.commit()
@@ -606,8 +611,8 @@ class TestRetention:
 
         assert find_job(committed_sessions, old.id) is not None
 
-    def test_removes_failed_bulk_import_files_past_the_window_only(self, owner, storage, tmp_path, monkeypatch):
-        monkeypatch.setattr(core_config.settings, "JOBS_RETENTION_DAYS", 5)
+    def test_removes_failed_bulk_import_files_past_the_window_only(self, committed_sessions, owner, storage, tmp_path):
+        _keep_job_history(committed_sessions, days=5)
         prefix = ingestion_constants.bulk_import_error_prefix(owner.id)
         storage.save(_AREA, f"{prefix}job/old.gpx", b"old")
         age_stored_objects(tmp_path, 10 * 86400)
@@ -617,11 +622,10 @@ class TestRetention:
 
         assert list(storage.list_keys(_AREA, "")) == [f"{prefix}job/new.gpx"]
 
-    @pytest.mark.parametrize("retention_days", [0, -1])
     def test_keeps_failed_bulk_import_files_when_retention_is_disabled(
-        self, owner, storage, tmp_path, monkeypatch, retention_days
+        self, committed_sessions, owner, storage, tmp_path
     ):
-        monkeypatch.setattr(core_config.settings, "JOBS_RETENTION_DAYS", retention_days)
+        _keep_job_history(committed_sessions, days=0)
         key = f"{ingestion_constants.bulk_import_error_prefix(owner.id)}job/old.gpx"
         storage.save(_AREA, key, b"old")
         age_stored_objects(tmp_path, 3650 * 86400)
@@ -630,12 +634,33 @@ class TestRetention:
 
         assert list(storage.list_keys(_AREA, "")) == [key]
 
+    def test_a_shorter_retention_saved_between_two_runs_applies_to_the_jobs_and_the_files(
+        self, committed_sessions, owner, storage, tmp_path
+    ):
+        with committed_sessions() as db:
+            old = stage_job(db, owner.id, status="completed", completed_at=_ago(days=45))
+            db.commit()
+        key = f"{ingestion_constants.bulk_import_error_prefix(owner.id)}job/old.gpx"
+        storage.save(_AREA, key, b"old")
+        age_stored_objects(tmp_path, 45 * 86400)
+        scheduled_jobs.prune_expired_ingestion_jobs()
+        scheduled_jobs.sweep_stale_bulk_import_errors()
+        assert find_job(committed_sessions, old.id) is not None
+        assert list(storage.list_keys(_AREA, "")) == [key]
+
+        _keep_job_history(committed_sessions, days=30)
+        scheduled_jobs.prune_expired_ingestion_jobs()
+        scheduled_jobs.sweep_stale_bulk_import_errors()
+
+        assert find_job(committed_sessions, old.id) is None
+        assert list(storage.list_keys(_AREA, "")) == []
+
 
 class TestPassesWithNothingToDo:
     def test_a_prune_a_blob_sweep_and_an_error_sweep_with_nothing_stale_remove_nothing(
-        self, committed_sessions, owner, platform, storage, monkeypatch
+        self, committed_sessions, owner, platform, storage
     ):
-        monkeypatch.setattr(core_config.settings, "JOBS_RETENTION_DAYS", 90)
+        _keep_job_history(committed_sessions, days=90)
 
         ingestion_service.prune_expired_ingestion_jobs(platform.clock)
 

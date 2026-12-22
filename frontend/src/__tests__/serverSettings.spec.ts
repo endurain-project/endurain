@@ -69,6 +69,8 @@ function makeSettingsDto(overrides: Partial<ServerSettingsDto> = {}): ServerSett
     activity_file_retention_days: 365,
     audit_retention_days: 90,
     audit_legal_hold: false,
+    event_log_retention_days: 90,
+    jobs_retention_days: 90,
     geocoding_api_key_set: false,
     step_up_fields: ['sso_enabled'],
     logs_viewer_enabled: true,
@@ -211,6 +213,8 @@ describe('toServerSettingsWire', () => {
       logs_viewer_enabled: _logsViewerEnabled,
       audit_retention_days: _auditRetentionDays,
       audit_legal_hold: _auditLegalHold,
+      event_log_retention_days: _eventLogRetentionDays,
+      jobs_retention_days: _jobsRetentionDays,
       ...editable
     } = makeSettingsDto()
     expect(toServerSettingsWire(settings, null)).toEqual({ ...editable, step_up: null })
@@ -269,6 +273,15 @@ describe('toServerSettingsWire', () => {
     )
     expect(wire).not.toHaveProperty('audit_retention_days')
     expect(wire).not.toHaveProperty('audit_legal_hold')
+  })
+
+  it('leaves out the event log and job retentions, which the server then keeps', () => {
+    const wire = toServerSettingsWire(
+      mapServerSettings(makeSettingsDto({ event_log_retention_days: 0, jobs_retention_days: 365 })),
+      null,
+    )
+    expect(wire).not.toHaveProperty('event_log_retention_days')
+    expect(wire).not.toHaveProperty('jobs_retention_days')
   })
 
   it('sends the breached-password check switch', () => {

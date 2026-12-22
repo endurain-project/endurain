@@ -52,12 +52,10 @@ Table below shows supported environment variables. Variables marked with optiona
 | WEB_WORKERS | 1 | Yes | Number of web-server worker processes. When `> 1`, shared state (Redis) is required even under the `local` profile. |
 | STATE_URI | No default set | Yes | Explicit override for the shared ephemeral-state backend (rate-limit counters, login/step-up lockout, pending-MFA, MFA setup secrets, Garmin MFA codes, websocket tickets). Takes precedence over `REDIS_URL`. `memory://` or `redis://…`. |
 | REDIS_URL | No default set | Yes | Shared Redis DSN for every Redis capability with no explicit URI. Required for `distributed` or `WEB_WORKERS > 1`. |
-| EVENT_LOG_RETENTION_DAYS | 90 | Yes | Age in days after which event-log observability rows are pruned by a scheduled cleanup (runs daily and once at startup). The `jasil_event_log` table records every background event's lifecycle for diagnostics; it is best-effort and safe to lose, so every row older than this is removed. Accepts up to 36500. Set to `0` (or negative) to disable pruning and keep rows forever. |
 | EVENT_LOG_ENABLED | true | Yes | Record every background event's lifecycle in the `jasil_event_log` table. Set to `false` to skip those writes. See [Troubleshooting](troubleshooting.md#follow-one-event). |
 | AUDIT_SIGNING_KEY | No default set | Yes | Optional Ed25519 private key that signs the audit trail's checkpoints, so a changed row can be told from a resealed one. See [Audit trail](#audit-trail) to generate one. Alternatively, use `AUDIT_SIGNING_KEY_FILE` for Docker secrets |
 | AUDIT_EXTERNAL_SINK_URI | No default set | Yes | Optional write-once copy of every audit checkpoint, kept outside the database: `file:///absolute/directory` or `s3://bucket/prefix`. See [Audit trail](#audit-trail) |
 | STORAGE_URI, EVENTS_URI, LOCK_URI, JOBS_ENABLED, JOBS_*, APP_ROLE, MIGRATE_ON_STARTUP, SCHEDULER_ENABLED | see page | Yes | Blob storage, event bus, coordination lock, the durable job queue and what each container runs. Documented in [Scaling and background jobs](scaling-and-background-jobs.md). |
-| JOBS_RETENTION_DAYS | 90 | Yes | Age in days after which completed durable-job bookkeeping is pruned by the same scheduled cleanup: relayed outbox rows and completed background-job rows. In-flight work (pending/running jobs, unrelayed outbox rows) and dead-lettered jobs (kept for review) are never pruned. The durable-job part is only relevant when the durable job queue is enabled. The same age also prunes ingestion job records and the failed bulk-import files in `bulk_import_errors`, with or without the queue. Accepts up to 36500; set to `0` (or a negative value) to disable pruning. |
 | ALLOW_API_KEY_QUERY_PARAM | false | Yes | Allow API keys to be passed as a `?api_key=` query parameter. Disabled by default because query-string credentials appear in server access logs, reverse-proxy logs, and browser history. Enable only for integrations that cannot set custom request headers (e.g. some webhook senders). The `X-API-Key` header is always preferred. When enabled, every request that uses the query parameter emits a warning in the application log. |
 
 ### TRUSTED_PROXIES Examples
@@ -253,6 +251,23 @@ Keep the public key for whoever verifies the trail, and the private key with you
 
 !!! warning "What the audit trail does not prevent"
     Endurain connects to PostgreSQL with one role, which owns the audit table. Anyone with that role or superuser access can disable the protection and rewrite rows. The signature and, above all, the external copy are what reveal it. Restoring a database backup also rolls the trail back to the backup.
+
+## Event log and job history retention
+
+Two server settings say how long Endurain keeps the records of its background work:
+
+| Setting | Default | What it deletes once it is that many days old |
+| ------- | ------- | --------------------------------------------- |
+| `event_log_retention_days` | `90` | The rows of `jasil_event_log`, which record each background event for [diagnostics](troubleshooting.md#follow-one-event) |
+| `jobs_retention_days` | `90` | Completed background jobs and relayed events of the durable job queue, finished ingestion job records, and the files that failed in a bulk import (`bulk_import_errors`), for good. The last two apply with or without the durable job queue |
+
+Both take 0 to 36500, and `0` keeps everything. Jobs still pending or running, events not yet relayed and dead-lettered jobs are never deleted.
+
+The deletion runs daily and reads the settings each time, so a change applies without a restart. The records of the event log and of the job queue are also cleaned up when Endurain starts.
+
+Like the audit retention, both are changed through the API only: use the commands under [Audit trail](#audit-trail) with these names. Changing `jobs_retention_days` needs the administrator's password (and MFA code), because it deletes users' files; `event_log_retention_days` does not.
+
+They replace the `EVENT_LOG_RETENTION_DAYS` and `JOBS_RETENTION_DAYS` environment variables, whose values the upgrade to v0.23 saves. See [Changes from v0.22 to v0.23](../integrate/changes-v0.22-to-v0.23.md#before-you-upgrade).
 
 ## Volumes
 

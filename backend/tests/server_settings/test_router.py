@@ -43,6 +43,7 @@ _SECURITY_CHANGES: dict[str, object] = {
     "activity_file_retention_days": 30,
     "audit_retention_days": 30,
     "audit_legal_hold": True,
+    "jobs_retention_days": 30,
 }
 
 
@@ -261,6 +262,40 @@ class TestAuditRetention:
         assert (stored.num_records_per_page, stored.audit_retention_days, stored.audit_legal_hold) == (50, 365, True)
 
     @pytest.mark.parametrize(("field", "value"), [("audit_retention_days", 29), ("audit_retention_days", None)])
+    def test_a_refused_value_is_a_422_and_writes_nothing(self, admin_client, committed_sessions, field, value):
+        response = put_settings(admin_client, step_up=STEP_UP, **{field: value})
+
+        assert response.status_code == 422
+        assert _stored(committed_sessions).version == 1
+
+
+class TestRecordRetention:
+    def test_a_body_without_the_fields_keeps_the_stored_values_and_needs_no_step_up(
+        self, admin_client, committed_sessions
+    ):
+        put_settings(admin_client, step_up=STEP_UP, event_log_retention_days=0, jobs_retention_days=365)
+        body = editable_settings(admin_client, num_records_per_page=50)
+        del body["event_log_retention_days"], body["jobs_retention_days"]
+
+        response = admin_client.put(SETTINGS_URL, json=body, headers={"If-Match": '"2"'})
+
+        assert response.status_code == 200
+        assert (response.json()["event_log_retention_days"], response.json()["jobs_retention_days"]) == (0, 365)
+        stored = _stored(committed_sessions)
+        assert (stored.num_records_per_page, stored.event_log_retention_days, stored.jobs_retention_days) == (
+            50,
+            0,
+            365,
+        )
+
+    def test_the_event_log_retention_changes_without_a_step_up(self, admin_client, committed_sessions):
+        response = put_settings(admin_client, event_log_retention_days=7)
+
+        assert response.status_code == 200
+        assert _stored(committed_sessions).event_log_retention_days == 7
+
+    @pytest.mark.parametrize("field", ["event_log_retention_days", "jobs_retention_days"])
+    @pytest.mark.parametrize("value", [-1, None])
     def test_a_refused_value_is_a_422_and_writes_nothing(self, admin_client, committed_sessions, field, value):
         response = put_settings(admin_client, step_up=STEP_UP, **{field: value})
 

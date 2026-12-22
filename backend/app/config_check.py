@@ -92,6 +92,7 @@ def _startup_problems() -> list[str]:
             check()
         except (OSError, RuntimeError, ValueError) as err:
             problems.append(str(err))
+    core_config.warn_imported_env_vars()
     core_config.warn_unsafe_settings()
     return problems
 

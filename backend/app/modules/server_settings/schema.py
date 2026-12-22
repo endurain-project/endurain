@@ -349,6 +349,17 @@ _AUDIT_RETENTION_DAYS_DESCRIPTION = (
 )
 _AUDIT_LEGAL_HOLD_DESCRIPTION = "Suspend all pruning of the audit trail (true - yes, false - no)"
 
+#: How long the event log or the job history is kept, in days: 0 keeps everything, up to the platform's own limit.
+RecordRetentionDays = Annotated[StrictInt, Field(ge=0, le=36500)]
+
+_EVENT_LOG_RETENTION_DAYS_DESCRIPTION = (
+    "Days after which the records of the event log, kept for diagnostics, are pruned: 0 keeps everything"
+)
+_JOBS_RETENTION_DAYS_DESCRIPTION = (
+    "Days after which the records of finished background jobs are pruned: 0 keeps everything. It also decides when "
+    "finished import job records and the files that failed in a bulk import are deleted, for good"
+)
+
 
 class ServerSettingsRetention(BaseModel):
     """The data retention fields, kept off the public settings model.
@@ -360,6 +371,9 @@ class ServerSettingsRetention(BaseModel):
             when ``activity_file_retention`` is ``days``.
         audit_retention_days: Days after which the audit trail is pruned (0 keeps everything, otherwise 30-3650).
         audit_legal_hold: Suspend all pruning of the audit trail.
+        event_log_retention_days: Days after which event log records are pruned (0-36500, 0 keeps everything).
+        jobs_retention_days: Days after which finished job records, ingestion job records included, and failed
+            bulk-import files are deleted (0-36500, 0 keeps everything).
     """
 
     read_notification_retention_days: StrictInt = Field(
@@ -382,6 +396,8 @@ class ServerSettingsRetention(BaseModel):
     )
     audit_retention_days: AuditRetentionDays = Field(..., description=_AUDIT_RETENTION_DAYS_DESCRIPTION)
     audit_legal_hold: StrictBool = Field(..., description=_AUDIT_LEGAL_HOLD_DESCRIPTION)
+    event_log_retention_days: RecordRetentionDays = Field(..., description=_EVENT_LOG_RETENTION_DAYS_DESCRIPTION)
+    jobs_retention_days: RecordRetentionDays = Field(..., description=_JOBS_RETENTION_DAYS_DESCRIPTION)
 
 
 class ServerSettingsEdit(
@@ -390,10 +406,10 @@ class ServerSettingsEdit(
     """Request body for editing the server settings.
 
     A full replacement: every setting is required except the API keys, which are never returned, and the audit
-    retention and legal hold, which a client written for v0.22 does not know. Omitting one of those keeps its stored
-    value, because a write applies only the fields that were set. The row id and the login-photo flag are not here:
-    the id is fixed (singleton) and the flag is set only by the login-photo upload and delete routes, so a stale form
-    can never reset it.
+    retention, legal hold, event log retention and job retention, which a client written for v0.22 does not know.
+    Omitting one of those keeps its stored value, because a write applies only the fields that were set. The row id and
+    the login-photo flag are not here: the id is fixed (singleton) and the flag is set only by the login-photo upload
+    and delete routes, so a stale form can never reset it.
 
     Attributes:
         tileserver_api_key: Plain-text API key for the tile server; stored encrypted
@@ -412,6 +428,9 @@ class ServerSettingsEdit(
             write-only semantics as ``tileserver_api_key``.
         audit_retention_days: Days after which the audit trail is pruned; omit it to keep the stored value.
         audit_legal_hold: Suspend all pruning of the audit trail; omit it to keep the stored value.
+        event_log_retention_days: Days after which event log records are pruned; omit it to keep the stored value.
+        jobs_retention_days: Days after which finished job records and failed bulk-import files are deleted; omit it
+            to keep the stored value.
     """
 
     # Capped so the Fernet token (about 1.37x the plain length) fits the 512-char column.
@@ -461,6 +480,14 @@ class ServerSettingsEdit(
     )
     audit_legal_hold: StrictBool = Field(
         default_factory=bool, description=f"{_AUDIT_LEGAL_HOLD_DESCRIPTION}. Omit to keep the stored value"
+    )
+    event_log_retention_days: RecordRetentionDays = Field(
+        default_factory=lambda: server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
+        description=f"{_EVENT_LOG_RETENTION_DAYS_DESCRIPTION}. Omit to keep the stored value",
+    )
+    jobs_retention_days: RecordRetentionDays = Field(
+        default_factory=lambda: server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
+        description=f"{_JOBS_RETENTION_DAYS_DESCRIPTION}. Omit to keep the stored value",
     )
 
 

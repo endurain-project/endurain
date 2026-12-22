@@ -113,9 +113,7 @@ The `custom` profile is held to the same rule: if it declares more than one proc
 | `JOBS_LEASE_SECONDS` | `300` | How long a worker may go silent before its jobs are requeued. A running worker renews the lease every 15 seconds, so this is not a limit on how long a job may run. Must be between 45 and 1800. |
 | `JOBS_BATCH_SIZE` | `10` | Jobs claimed (and outbox rows relayed) per pass. |
 | `JOBS_POLL_INTERVAL_SECONDS` | `2.0` | Idle wait between empty polls. |
-| `JOBS_RETENTION_DAYS` | `90` | Pruning age for completed job bookkeeping and for finished activity ingestion job records. Dead-lettered and in-flight rows are kept. `0` disables pruning. |
 | `EVENT_LOG_ENABLED` | `true` | Record each event's lifecycle in the `jasil_event_log` table for diagnostics. |
-| `EVENT_LOG_RETENTION_DAYS` | `90` | Pruning age for `jasil_event_log`. `0` disables pruning. |
 | `APP_ROLE` | `api` | What the container runs: `api`, `worker`, `scheduler` or `migrate`. See [Container roles](#container-roles). |
 | `MIGRATE_ON_STARTUP` | `true` | Whether the API migrates the database when it starts. With `false` it waits until the [migration step](#deploying-with-a-migration-step) has. |
 | `SCHEDULER_ENABLED` | `true` | Whether the API runs the scheduler, the outbox relay, the lease reaper and the startup tasks. With `false` it only serves HTTP and WebSockets, and [a scheduler of its own](#a-scheduler-of-its-own) must run. |

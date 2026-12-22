@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import jasil.audit as jasil_audit
+import jasil.retention as jasil_retention
 import jasil.settings as jasil_settings
 from jasil.events import Event
 from jasil.jobs.reconciliation import DurableSubscriberNet
@@ -807,10 +808,10 @@ def configure_followers_contributors() -> None:
 def configure_application() -> None:
     """Install everything the API and the standalone worker both need before they run work.
 
-    The contributors and erasers the namespaces ask composition for, the activity providers
-    ingestion pulls from, and the audit catalog with its context provider. A job claimed by the
-    worker resolves the same seams a request does, so a registration made by one entrypoint and not
-    the other would silently do nothing wherever it runs; one call from both is what keeps them from
+    The contributors and erasers the namespaces ask composition for, the activity providers ingestion pulls
+    from, the audit catalog with its context provider, and the retention of the platform's records. A job
+    claimed by the worker resolves the same seams a request does, so a registration made by one entrypoint and
+    not the other would silently do nothing wherever it runs; one call from both is what keeps them from
     drifting.
     """
     configure_activity_contributors()
@@ -820,6 +821,8 @@ def configure_application() -> None:
     strava_integration.register_activity_provider()
     garmin_integration.register_activity_provider()
     configure_audit()
+    # Read at each prune, so a saved change applies without a restart.
+    jasil_retention.configure_retention_source(_load_record_retention)
 
 
 def configure_audit() -> None:
@@ -969,6 +972,19 @@ def _load_audit_retention() -> jasil_audit.AuditRetention:
     """
     with core_database.SessionLocal() as db:
         return server_settings_integration.get_audit_retention(db)
+
+
+def _load_record_retention() -> jasil_retention.RecordRetention:
+    """Read the operator-edited retention of the event log and the job history for the platform's prune to apply.
+
+    Returns:
+        The stored retentions.
+
+    Raises:
+        ServiceUnavailableError: If the settings row does not exist; the prune then deletes nothing.
+    """
+    with core_database.SessionLocal() as db:
+        return server_settings_integration.get_record_retention(db)
 
 
 def _load_geocoding_settings() -> jasil_settings.GeocodingSettings:

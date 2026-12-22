@@ -1070,6 +1070,31 @@ class TestCheckDeprecatedEnvVars:
             assert "REDIS_URL" in DEPRECATED_ENV_VARS[retired]
 
 
+class TestWarnImportedEnvVars:
+    """warn_imported_env_vars: a variable the v0.23 upgrade moved to the server settings warns while it is set."""
+
+    @patch.dict(os.environ, {"SOME_CURRENT_VAR": "value"}, clear=True)
+    def test_is_silent_when_none_is_set(self):
+        with _config_log() as mock_log:
+            core_config.warn_imported_env_vars()
+
+        assert mock_log.records == []
+
+    @pytest.mark.parametrize("name", ["EVENT_LOG_RETENTION_DAYS", "JOBS_RETENTION_DAYS"])
+    def test_a_leftover_variable_starts_with_a_warning_naming_its_setting(self, name):
+        with patch.dict(os.environ, {name: "30"}, clear=True), _config_log() as mock_log:
+            core_config.check_deprecated_env_vars()
+            core_config.warn_imported_env_vars()
+
+        (record,) = mock_log.records
+        assert record.levelname == "WARNING"
+        assert name in record.getMessage()
+        assert name.lower() in record.getMessage()
+
+    def test_the_settings_no_longer_read_them(self):
+        assert not {"EVENT_LOG_RETENTION_DAYS", "JOBS_RETENTION_DAYS"} & set(core_config.Settings.model_fields)
+
+
 class TestBulkImportDirectoriesArePerUser:
     def test_each_user_gets_their_own_directory_under_the_base(self):
         with patch("core.config.FILES_BULK_IMPORT_DIR", "/data/bulk_import"):

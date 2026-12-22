@@ -156,7 +156,6 @@ class TestJobSettings:
         assert result.batch_size == 10
         assert result.poll_interval_seconds == 2.0
         assert result.max_attempts == 5
-        assert result.retention_days == 90
 
     def test_overrides_mapped(self):
         settings = core_config.Settings(
@@ -166,7 +165,6 @@ class TestJobSettings:
             JOBS_BATCH_SIZE=25,
             JOBS_MAX_ATTEMPTS=8,
             JOBS_POLL_INTERVAL_SECONDS=0.5,
-            JOBS_RETENTION_DAYS=14,
         )
 
         result = _build(settings).jobs
@@ -176,7 +174,6 @@ class TestJobSettings:
         assert result.batch_size == 25
         assert result.max_attempts == 8
         assert result.poll_interval_seconds == 0.5
-        assert result.retention_days == 14
 
     def test_backoff_bounds_mapped_without_coercion(self):
         settings = core_config.Settings(
@@ -204,19 +201,16 @@ class TestEventLogSettings:
         result = _build(core_config.Settings(_env_file=None)).event_log
 
         assert result.enabled is True
-        assert result.retention_days == 90
 
     def test_overrides_mapped(self):
         settings = core_config.Settings(
             _env_file=None,
             EVENT_LOG_ENABLED=False,
-            EVENT_LOG_RETENTION_DAYS=0,
         )
 
         result = _build(settings).event_log
 
         assert result.enabled is False
-        assert result.retention_days == 0
 
 
 class TestNetworkSettings:

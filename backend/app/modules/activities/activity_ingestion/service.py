@@ -29,7 +29,6 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 import core.blob_sweep as core_blob_sweep
-import core.config as core_config
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.job_status as core_job_status
@@ -49,6 +48,7 @@ import modules.activities.activity_ingestion.provider_registry as activity_inges
 import modules.activities.activity_ingestion.refresh_entry_service as activity_ingestion_refresh_entry_service
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.activities.activity_ingestion.upload_entry_service as activity_ingestion_upload_entry_service
+import modules.server_settings.integration_service as server_settings_integration
 import modules.websocket.integration_service as websocket_integration
 
 logger = core_logger.get_logger(__name__)
@@ -1385,7 +1385,7 @@ def prune_expired_ingestion_jobs(
     """Prune finished upload jobs older than the durable-job retention window.
 
     Mirrors :func:`jasil.retention.prune_expired_records`: same schedule, same
-    ``JOBS_RETENTION_DAYS`` window, same platform lock so only one replica does
+    ``jobs_retention_days`` server setting, read at each run, same platform lock so only one replica does
     the work. It cannot live in that module because ``activity_upload_jobs`` is
     a domain table and the substrate must not import a domain module.
 
@@ -1399,13 +1399,15 @@ def prune_expired_ingestion_jobs(
 
     Args:
         clock: The platform clock provider.
-    """
-    retention_days = core_config.settings.JOBS_RETENTION_DAYS
-    if retention_days <= 0:
-        return
 
-    cutoff = clock.now() - timedelta(days=retention_days)
+    Raises:
+        ServiceUnavailableError: If the server settings do not exist; nothing is deleted.
+    """
     with core_database.SessionLocal() as db:
+        retention_days = server_settings_integration.get_record_retention(db).jobs_days
+        if retention_days == 0:
+            return
+        cutoff = clock.now() - timedelta(days=retention_days)
         deleted = activity_ingestion_crud.delete_jobs_before(cutoff, db)
         db.commit()
 
@@ -1421,17 +1423,21 @@ def prune_expired_ingestion_jobs(
 def sweep_stale_bulk_import_errors(storage: platform_providers.StorageProvider) -> int:
     """Delete failed bulk-import files kept past the job retention window.
 
-    The files are kept for the user to inspect, so they follow ``JOBS_RETENTION_DAYS``
-    like the job history they belong to. A non-positive setting keeps them.
+    The files are kept for the user to inspect, so they follow the ``jobs_retention_days`` server setting,
+    read at each run, like the job history they belong to. 0 keeps them.
 
     Args:
         storage: The platform storage provider.
 
     Returns:
         How many files were removed.
+
+    Raises:
+        ServiceUnavailableError: If the server settings do not exist; nothing is deleted.
     """
-    retention_days = core_config.settings.JOBS_RETENTION_DAYS
-    if retention_days <= 0:
+    with core_database.SessionLocal() as db:
+        retention_days = server_settings_integration.get_record_retention(db).jobs_days
+    if retention_days == 0:
         return 0
 
     removed = core_blob_sweep.sweep_aged_blobs(

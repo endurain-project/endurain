@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "6d1e9a4c7f25"
+_HEAD_REVISION = "3c7a5e9d1b48"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -96,8 +96,14 @@ _SERVER_SETTINGS_SEED = {
     "activity_file_retention": "forever",
     "activity_file_retention_days": 365,
 }
-#: v0.23 adds the audit retention and the legal hold.
-_HEAD_SERVER_SETTINGS_SEED = {**_SERVER_SETTINGS_SEED, "audit_retention_days": 90, "audit_legal_hold": False}
+#: v0.23 adds the audit retention, the legal hold and the retention of the event log and the job history.
+_HEAD_SERVER_SETTINGS_SEED = {
+    **_SERVER_SETTINGS_SEED,
+    "audit_retention_days": 90,
+    "audit_legal_hold": False,
+    "event_log_retention_days": 90,
+    "jobs_retention_days": 90,
+}
 _MAIL_SETTINGS_SEED = {
     "id": 1,
     "host": None,
@@ -225,7 +231,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         *(("remove_fk", f"users_default_gear_{column}_fkey") for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
     }
     # v0.23 adds the list of Garmin gear ids, the deferral count of an ingestion job, the track overview, when the
-    # samples were stored, the heart-rate source and the audit retention with its legal hold.
+    # samples were stored, the heart-rate source, the audit retention with its legal hold and the retention of the event
+    # log and the job history.
     assert added == {
         ("add_column", "activities", "garminconnect_gear_ids"),
         ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
@@ -241,6 +248,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "activities", "heart_rate_source"),
         ("add_column", "server_settings", "audit_retention_days"),
         ("add_column", "server_settings", "audit_legal_hold"),
+        ("add_column", "server_settings", "event_log_retention_days"),
+        ("add_column", "server_settings", "jobs_retention_days"),
     }
     # v0.23 drops the gear columns, the max heart rate, the legacy idempotency key and the legacy provider id columns.
     assert removed == {

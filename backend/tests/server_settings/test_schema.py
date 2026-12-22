@@ -638,6 +638,43 @@ class TestAuditRetentionFields:
         assert not {"audit_retention_days", "audit_legal_hold"} & set(public)
 
 
+@pytest.mark.parametrize("field", ["event_log_retention_days", "jobs_retention_days"])
+class TestRecordRetentionFields:
+    @pytest.mark.parametrize("value", [-1, 36501, True, "90", None])
+    def test_days_out_of_range_or_not_a_number_are_rejected(self, field, value):
+        with pytest.raises(ValidationError) as exc_info:
+            server_settings_schema.ServerSettingsEdit(**TestServerSettingsEdit._values(**{field: value}))
+        assert [error["loc"] for error in exc_info.value.errors()] == [(field,)]
+
+    @pytest.mark.parametrize("value", [0, 1, 36500])
+    def test_the_bounds_are_accepted(self, field, value):
+        edit = server_settings_schema.ServerSettingsEdit(**TestServerSettingsEdit._values(**{field: value}))
+        assert getattr(edit, field) == value
+
+    def test_a_body_may_omit_it_and_the_edit_then_leaves_it_unset(self, field):
+        edit = server_settings_schema.ServerSettingsEditRequest(
+            **TestServerSettingsEdit._values(), step_up=None
+        ).to_edit()
+        assert field not in edit.model_fields_set
+
+    def test_the_request_schema_promises_no_default_for_an_omitted_field(self, field):
+        properties = server_settings_schema.ServerSettingsEditRequest.model_json_schema()["properties"]
+        assert "default" not in properties[field]
+
+    def test_the_admin_read_always_carries_it_and_the_public_read_never_does(self, field):
+        assert field in server_settings_schema.ServerSettingsAdminRead.model_json_schema()["required"]
+        assert field not in server_settings_schema.ServerSettingsReadPublic.model_fields
+
+
+@pytest.mark.parametrize(
+    "model", [server_settings_schema.ServerSettingsAdminRead, server_settings_schema.ServerSettingsEditRequest]
+)
+def test_the_job_retention_says_it_also_deletes_import_records_and_failed_files(model):
+    description = model.model_json_schema()["properties"]["jobs_retention_days"]["description"]
+    assert "import job records" in description
+    assert "files that failed in a bulk import" in description
+
+
 class TestPublicSignUpFlag:
     def test_the_public_settings_carry_the_email_verification_flag_but_not_admin_approval(self):
         public = server_settings_schema.ServerSettingsReadPublic.model_fields

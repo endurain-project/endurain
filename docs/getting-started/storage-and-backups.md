@@ -36,7 +36,7 @@ The blob store is `local://` by default, which means subfolders of `DATA_DIR` (`
 | `identity_provider_icons` | The icons uploaded for identity providers, one per provider id | No, but an admin can upload them again |
 | `activity_thumbnails` | Map previews | Yes. A job re-renders any that are missing |
 | `profile_import_staging`, `profile_export_staging` | Archives waiting to be imported or downloaded | Temporary |
-| `bulk_import_errors` | Files that failed in a bulk import, under `<user id>/<import id>/` | Kept for you to inspect, then removed after `JOBS_RETENTION_DAYS` (90 days by default) or when the account is deleted |
+| `bulk_import_errors` | Files that failed in a bulk import, under `<user id>/<import id>/` | Kept for you to inspect, then removed after the [job retention](advanced-setup.md#event-log-and-job-history-retention) (90 days by default) or when the account is deleted |
 
 The activity data itself (route, streams, laps, heart rate and so on) is in the database. The original file is retained alongside it and is what a profile export includes, unless an administrator chose to keep original files for a limited time or not at all (see [Data retention](../features/server-settings.md#data-retention)); an activity whose file was removed keeps all its data. The database also holds one `activity_files` row per retained file (owner, content hash, storage key, size and state), which is how Endurain finds the file again. An activity from the same bytes, or the activities of one multi-activity file, share one file.
 
@@ -107,10 +107,10 @@ Leftovers do not pile up forever. Scheduled sweeps remove:
 | Profile export archives past their download window | A sweep every 6 hours (the download itself is available for 2 hours) |
 | Identity provider icons whose provider is gone or has no icon | Daily |
 | Ingestion job records past their retention | Daily |
-| Failed bulk-import files past the job retention (`JOBS_RETENTION_DAYS`) | Daily |
+| Failed bulk-import files past the [job retention](advanced-setup.md#event-log-and-job-history-retention) (90 days by default) | Daily |
 | Audit trail days past the [audit retention](advanced-setup.md#audit-trail) (90 days by default) | Checked every 5 minutes. Nothing is removed while a legal hold is set or the retention is `0` |
 
-Failed bulk-import files in `bulk_import_errors` are removed after `JOBS_RETENTION_DAYS` (90 days by default), so copy out any you still need before then. Setting `JOBS_RETENTION_DAYS` to `0` keeps them until the account is deleted.
+Failed bulk-import files in `bulk_import_errors` are removed after the [job retention](advanced-setup.md#event-log-and-job-history-retention) (90 days by default), so copy out any you still need before then. Setting `jobs_retention_days` to `0` keeps them until the account is deleted.
 
 Deleting an activity or an account removes its blobs too, so you rarely need to touch the folders by hand. Do not delete files from `activity_files` or `activity_media` directly: the database would still point to them.
 

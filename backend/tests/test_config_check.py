@@ -179,6 +179,13 @@ def test_the_role_is_held_to_the_rules_of_the_start_script(variables, problems):
     assert config_check.role_problems(variables) == problems
 
 
+def test_a_variable_the_upgrade_imports_passes_with_a_warning(check):
+    result = check(JOBS_RETENTION_DAYS="30")
+
+    assert result.returncode == 0, result.stderr
+    assert "JOBS_RETENTION_DAYS" in result.stderr
+
+
 def test_the_role_messages_are_the_ones_the_start_script_prints():
     script = _START_SH.read_text()
 

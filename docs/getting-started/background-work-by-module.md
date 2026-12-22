@@ -55,7 +55,7 @@ Handlers must therefore be idempotent (delivery is at least once on the durable 
 | A job claimed by a worker that goes silent | Requeued once its lease (`JOBS_LEASE_SECONDS`, 300 s) lapses. A running worker renews it every 15 s. The reaper runs every minute |
 | A single job that runs too long | Abandoned after 30 minutes and handed to the reaper, even if its worker is healthy |
 | A dead-lettered job | Kept for review. Never pruned automatically |
-| Completed jobs and relayed outbox rows | Pruned after `JOBS_RETENTION_DAYS`, 90 days |
+| Completed jobs and relayed outbox rows | Pruned after the [job retention](advanced-setup.md#event-log-and-job-history-retention), 90 days by default |
 
 ```mermaid
 stateDiagram-v2
@@ -152,7 +152,7 @@ What each part does:
 | Worker | The API process (`JOBS_RUN_IN_PROCESS_WORKER=true`) or a dedicated `APP_ROLE=worker` container | Claims jobs with a lease and runs the handlers. Workers compete for jobs, so adding workers adds throughput |
 | Reaper | Every process that runs the scheduler, every minute | Requeues jobs whose lease lapsed, and abandons a job that has run for 30 minutes |
 | Scheduler | Every API process by default, or an `APP_ROLE=scheduler` container when the API has `SCHEDULER_ENABLED=false` | Runs the [scheduled jobs](#scheduled-jobs). Jobs with a lock run on one replica per interval |
-| Event log | PostgreSQL | One row per event and subscriber for diagnostics, pruned after `EVENT_LOG_RETENTION_DAYS` |
+| Event log | PostgreSQL | One row per event and subscriber for diagnostics, pruned after the [event log retention](advanced-setup.md#event-log-and-job-history-retention) |
 
 Workers do not run the scheduler, the relay or the reaper, so with `JOBS_RUN_IN_PROCESS_WORKER=false` at least one process that does, an API or a [scheduler](scaling-and-background-jobs.md#a-scheduler-of-its-own), must stay up for jobs to be relayed. Workers do not apply database migrations either; one started before the API or the [migration step](scaling-and-background-jobs.md#deploying-with-a-migration-step) has waits until the schema is current before it claims jobs.
 
@@ -221,7 +221,7 @@ Recurring jobs are declared by each module and run by the scheduler, in the API 
 | Fail ingestion jobs that stopped progressing | 60 min | yes | Closes jobs stuck in processing |
 | Prune ingestion job records | 24 h | yes | Retention |
 | Remove staged ingestion blobs nothing reads | 24 h | yes | Cleanup |
-| Remove failed bulk-import files past `JOBS_RETENTION_DAYS` | 24 h | yes | Retention |
+| Remove failed bulk-import files past the [job retention](advanced-setup.md#event-log-and-job-history-retention) | 24 h | yes | Retention |
 | Pull the last day of Garmin Connect health data | 4 h | yes | One sync per linked user |
 | Queue again Garmin Connect health syncs whose rate limit cleared | 5 min | yes | Releases the health range syncs a rate limit deferred |
 | Delete the Strava data of users who revoked access on Strava | 60 min | yes | Deletes it once the 7-day grace period has passed without a relink |

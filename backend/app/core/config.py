@@ -230,11 +230,6 @@ class Settings(BaseSettings):
     # it can be queried for diagnostics. Disable to skip the
     # per-event database writes if the extra import-path latency ever matters.
     EVENT_LOG_ENABLED: bool = True
-    # Age in days after which ``event_log`` rows are pruned by a scheduled cleanup
-    # (daily, plus once at startup). event_log is a best-effort, safe-to-lose
-    # observability trail, so every row past this age is removed regardless of
-    # status. Set to 0 (or negative) to disable pruning and keep rows forever.
-    EVENT_LOG_RETENTION_DAYS: int = 90
 
     # --- Audit trail (jasil_audit_log) ---
     # Append-only record of security-relevant actions, written in the same
@@ -282,13 +277,6 @@ class Settings(BaseSettings):
     # ``enrichment``); unset, it serves them all. A worker per queue keeps the work a user
     # waits on from queueing behind thumbnails, geocoding, imports and exports (``core.job_queues``).
     JOBS_QUEUES: Annotated[tuple[str, ...] | None, NoDecode] = None
-    # Age in days after which completed durable-job bookkeeping is pruned by a
-    # scheduled cleanup (daily, plus once at startup): relayed ``event_outbox``
-    # rows and ``completed`` ``processing_jobs`` rows. In-flight and
-    # human-actionable rows are never pruned — unrelayed outbox rows (pending
-    # relay), pending/claimed jobs (in-flight work), and dead-lettered jobs (kept
-    # for operator review). Set to 0 (or negative) to disable pruning.
-    JOBS_RETENTION_DAYS: int = 90
 
     # --- API key delivery ---
     # Allow API keys to be passed as a ``?api_key=`` query parameter.
@@ -1274,6 +1262,30 @@ def warn_unsafe_settings() -> None:
         )
 
 
+#: Variables the v0.23 upgrade stores in the server settings, and that nothing reads afterwards, by the setting that
+#: replaces each.
+IMPORTED_ENV_VARS: dict[str, str] = {
+    "EVENT_LOG_RETENTION_DAYS": "event_log_retention_days",
+    "JOBS_RETENTION_DAYS": "jobs_retention_days",
+}
+
+
+def warn_imported_env_vars() -> None:
+    """Warn about each variable of ``IMPORTED_ENV_VARS`` that is still set.
+
+    It does not refuse to start, as :func:`check_deprecated_env_vars` does: the upgrade needs the variable set to
+    import it.
+    """
+    for name, setting in IMPORTED_ENV_VARS.items():
+        if name in os.environ:
+            logger.warning(
+                f"{name} is deprecated. The upgrade to v0.23 saves its value to the server setting {setting}, and "
+                "changing the variable afterwards does nothing. Remove it once the upgrade has finished: from v0.24 "
+                "Endurain refuses to start while it is set.",
+                extra=core_logger.context(console=True),
+            )
+
+
 # Environment variables retired in v0.19.x, v0.20.0, v0.21.0 and v0.22.0. Maps the removed variable
 # name to a short, actionable remediation string. These are validated by
 # ``check_deprecated_env_vars`` at startup: because ``Settings`` uses
@@ -1451,14 +1463,15 @@ def check_scheduler_role() -> None:
 def check_environment() -> None:
     """Validate the environment any process starts in, the command line included.
 
-    Refuses retired and missing environment variables, warns about unsafe settings and ensures the required
-    directories. Logging is set up after it, so log routing reflects the validated settings.
+    Refuses retired and missing environment variables, warns about imported variables and unsafe settings, and
+    ensures the required directories. Logging is set up after it, so log routing reflects the validated settings.
 
     Raises:
         EnvironmentError: If a retired variable is set, a required one is missing or a directory is not valid.
     """
     check_deprecated_env_vars()
     check_required_env_vars()
+    warn_imported_env_vars()
     warn_unsafe_settings()
     check_required_dirs()
 
