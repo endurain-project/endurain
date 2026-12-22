@@ -68,8 +68,10 @@ jobs:
             tests: tests/distributed/test_startup_across_processes.py
           - name: configuration check
             tests: tests/distributed/test_config_check.py
-          # Every test again, with the migrations and the scheduler in processes of their own.
           - name: split roles
+            tests: tests/distributed/test_split_roles.py
+          # Every test again, with the migrations and the scheduler in processes of their own.
+          - name: every test with split roles
             tests: tests/distributed
             split_roles: "true"
     # Disposable infrastructure shared by every process the tests start. The
