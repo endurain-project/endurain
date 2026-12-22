@@ -209,6 +209,16 @@ def settle_effort(activity_id: uuid.UUID, db: Session) -> bool:
     return effort is not None
 
 
+def announce_efforts_caught_up(db: Session) -> None:
+    """Publish that the efforts a bulk import may have lost have been settled, and commit.
+
+    Args:
+        db: Database session with nothing staged.
+    """
+    training_load_event_publishers.publish_efforts_caught_up(db, commit=db.commit)
+    logger.debug("Announced that the training efforts are caught up")
+
+
 def activity_load(user_id: uuid.UUID, activity_id: uuid.UUID, db: Session) -> training_load_contracts.ActivityLoad:
     """Compute the training load of one of a user's activities.
 

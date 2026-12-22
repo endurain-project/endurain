@@ -28,13 +28,21 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
 
 # The effort subscribers also recompute the loads, which the effort sweep's settles request and the load sweep
 # drains.
-DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = tuple(
-    DurableSubscriberNet(subscriber_id, training_load_scheduled_jobs.run_effort_sweep)
-    for subscriber_id in (
-        training_load_subscribers.CREATED_SUBSCRIBER_ID,
-        training_load_subscribers.UPDATED_SUBSCRIBER_ID,
+DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
+    tuple(
+        DurableSubscriberNet(subscriber_id, training_load_scheduled_jobs.run_effort_sweep)
+        for subscriber_id in (
+            training_load_subscribers.CREATED_SUBSCRIBER_ID,
+            training_load_subscribers.UPDATED_SUBSCRIBER_ID,
+        )
     )
-) + tuple(
-    DurableSubscriberNet(subscriber_id, training_load_scheduled_jobs.run_load_sweep)
-    for subscriber_id in training_load_subscribers.RECOMPUTE_SUBSCRIBER_IDS
+    + tuple(
+        DurableSubscriberNet(subscriber_id, training_load_scheduled_jobs.run_load_sweep)
+        for subscriber_id in training_load_subscribers.RECOMPUTE_SUBSCRIBER_IDS
+    )
+    + (
+        DurableSubscriberNet(
+            training_load_subscribers.CATCH_UP_SUBSCRIBER_ID, training_load_scheduled_jobs.run_effort_sweep
+        ),
+    )
 )

@@ -70,7 +70,7 @@ Messages worth alerting on:
 
 | Message | Level | Meaning |
 | ------- | ----- | ------- |
-| `Dropped an event subscriber: the subscriber pool is full` | WARNING | The in-process queue was full and a thumbnail, notification or cleanup was skipped. A scheduled job repairs it. See [Background work](background-work-by-module.md#when-something-is-dropped) |
+| `Dropped an event subscriber: the event-subscriber pool is full` (or `enrichment-subscriber`) | WARNING | An in-process queue was full and a thumbnail, notification or cleanup was skipped. A scheduled job repairs it. See [Background work](background-work-by-module.md#when-something-is-dropped) |
 | `Job <label> of pool <pool> failed` | ERROR | A job on a local pool raised. The traceback follows |
 | `Too many <pool> jobs in progress` | (503 to the client) | A bounded local pool is full, and the request was refused up front |
 | `Inconsistent deployment configuration` | Startup error | Startup stops. The message names the setting |

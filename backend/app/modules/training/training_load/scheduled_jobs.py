@@ -1,5 +1,7 @@
 """Scheduled work owned by the training-load package."""
 
+import time
+
 import jasil.runtime as platform_runtime
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -28,17 +30,17 @@ def run_effort_sweep() -> None:
 
     A current effort is of the current ``EFFORT_VERSION`` and of the samples as they are stored now. It reaches an
     activity whose event was missed, whether it never had an effort or its samples were replaced after it, and one
-    restored from an archive, which publishes none. A pass
-    attempts at most ``SWEEP_MAX_SETTLES`` activities, failed ones included, in id order from the first, and the next
-    pass takes the rest; the backfill after an upgrade is the data migration's walk, not this net. A failure on one
-    activity is logged and the pass goes on.
+    restored from an archive, which publishes none. A pass goes through the activities in id order from the first, for
+    at most ``EFFORT_SWEEP_TIME_BUDGET_SECONDS``, the activity it is on finished, and the next pass takes the rest; the
+    backfill after an upgrade is the data migration's walk, not this net. A failure on one activity is logged and the
+    pass goes on to the next, so each is attempted at most once in a pass.
 
     Scheduler-invoked, with no request to carry a session, so this entry point opens it; the scheduler's lock keeps
     it to one replica.
     """
+    deadline = time.monotonic() + training_load_constants.EFFORT_SWEEP_TIME_BUDGET_SECONDS
     settled = 0
     failed = 0
-    attempted = 0
     with core_database.SessionLocal() as db:
         for page in core_pagination.iter_keyset_pages(
             lambda after_id: activity_streams_integration.list_samples_stamps(db, after_id=after_id),
@@ -49,9 +51,6 @@ def run_effort_sweep() -> None:
             for activity_id, _ in page:
                 if activity_id in current:
                     continue
-                if attempted >= training_load_constants.SWEEP_MAX_SETTLES:
-                    break
-                attempted += 1
                 try:
                     settled += training_load_service.settle_effort(activity_id, db)
                 except core_exceptions.ProcessingError, SQLAlchemyError:
@@ -62,9 +61,10 @@ def run_effort_sweep() -> None:
                         "Could not settle the training effort of an activity; the sweep moves on",
                         extra=core_logger.context(activity_id=activity_id),
                     )
-            else:
-                continue
-            break
+                if time.monotonic() >= deadline:
+                    break
+            if time.monotonic() >= deadline:
+                break
     extra = core_logger.context(settled=settled, failed=failed)
     if settled or failed:
         logger.info("Training effort sweep complete", extra=extra)
@@ -91,6 +91,28 @@ def run_load_sweep() -> None:
         logger.info("Training load sweep complete", extra=extra)
     else:
         logger.debug("Training load sweep complete", extra=extra)
+
+
+def run_bulk_import_catch_up() -> None:
+    """Settle the efforts and recompute the daily loads a bulk import may have lost, then announce the efforts.
+
+    Each sweep runs under its own scheduler lock, so it never runs beside the scheduled pass: a lock another pass holds
+    leaves the work to that pass. The loads follow the efforts, whose settling requests their recompute, and so does
+    whatever reads the efforts, which ``training_load.efforts_caught_up`` tells.
+    """
+    core_scheduler.run_locked_job(SWEEP_LOCK_NAME, run_effort_sweep)
+    core_scheduler.run_locked_job(LOAD_SWEEP_LOCK_NAME, run_load_sweep)
+    with core_database.SessionLocal() as db:
+        training_load_service.announce_efforts_caught_up(db)
+
+
+def schedule_bulk_import_catch_up() -> None:
+    """Queue one catch-up on the scheduler, shared by the imports that end before it starts."""
+    core_scheduler.run_once(
+        run_bulk_import_catch_up,
+        job_id="endurain_training_load_catch_up_oneshot",
+        description="training load catch-up after a bulk import",
+    )
 
 
 def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:

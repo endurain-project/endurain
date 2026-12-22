@@ -492,7 +492,8 @@ process and across replicas alike. Tests do not enforce them yet, so review does
   `pending` before re-raising, so the retry can claim it
   (`activity_ingestion.crud.mark_processing`, `followers.crud.accept_follower`).
 - **Subscribers are cheap, idempotent and run off the request.** On the in-process bus they run
-  on a small background pool (`app/module_registry.py`); on Redis, on the consumer thread. Either
+  on a small background pool (`app/module_registry.py`), one for the subscribers that wait on an outside provider and
+  one for the rest; on Redis, on the consumer thread. Either
   way a subscriber opens its own session, assumes it may run twice or not at all, and relies on
   its reconciliation net. Nothing may assume a subscriber finished before the response.
 - **In-process work is bounded.** Without a durable worker, background work runs on a `core.local_pool.BoundedPool`,

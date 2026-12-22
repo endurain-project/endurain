@@ -7,12 +7,12 @@ from typing import Final
 import modules.training.training_thresholds.constants as training_thresholds_constants
 
 #: Version of the algorithm that derives a training effort from an activity's samples. An effort below it is not
-#: current, so a settle recomputes it; the scheduled net only tops up a bounded number per pass, so raising it needs a
+#: current, so a settle recomputes it; a pass of the scheduled net is bounded in time, so raising it needs a
 #: data migration that walks the efforts again, as migration 25 does.
 EFFORT_VERSION: Final[int] = 5
 
-#: Most activities one pass of the scheduled effort net attempts, failed ones included.
-SWEEP_MAX_SETTLES: Final[int] = 200
+#: Seconds one pass of the scheduled effort net settles activities for, the activity it is on finished.
+EFFORT_SWEEP_TIME_BUDGET_SECONDS: Final[float] = 600.0
 
 #: The activity columns a load reads, directly or through the local date and the leaf condition; an update that writes
 #: one of them recomputes the owner's stored daily loads.

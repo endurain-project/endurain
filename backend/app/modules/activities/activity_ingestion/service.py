@@ -1261,9 +1261,10 @@ def stage_bulk_import_end(
     files_skipped: int,
     files_failed: int,
 ) -> None:
-    """Stage the audit row of a bulk import job that ended, in the transaction that ends it.
+    """Stage the audit row and the end event of a bulk import job that ended, in the transaction that ends it.
 
-    The job runs without the request, so the row names the system as the actor and the user as the owner.
+    The job runs without the request, so the row names the system as the actor and the user as the owner. An import
+    that added nothing publishes no ``activity.bulk_import_finished``: it left no derived work behind.
 
     Args:
         job_id: The bulk-import job.
@@ -1291,6 +1292,8 @@ def stage_bulk_import_end(
             files_failed=files_failed,
         ),
     )
+    if files_done > files_skipped:
+        activity_ingestion_event_publishers.publish_bulk_import_finished(job_id, user_id, db)
 
 
 def _stage_failed_bulk_import(job_id: uuid.UUID, db: Session) -> None:

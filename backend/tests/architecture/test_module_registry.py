@@ -54,7 +54,12 @@ _ENRICHMENT_SUBSCRIBERS = {
     "activity_thumbnail.settings_changed",
     "activity_thumbnail.backfill",
     "activity_thumbnail.sport_changed",
+    "activity_thumbnail.catch_up_bulk_import",
     "activity_geocoding.reverse_geocode",
+    "activity_geocoding.catch_up_bulk_import",
+    "activity_calories.catch_up_bulk_import",
+    "training_load.catch_up_bulk_import",
+    "training_threshold_detection.catch_up_efforts",
     "migrations.activity_reprocess",
     "migrations.activity_file_compression",
     "migrations.activity_peaks",
@@ -388,7 +393,7 @@ class TestDeferredSubscriptions:
 
     def test_publish_start_and_stop_reach_the_wrapped_bus(self):
         bus = MagicMock()
-        facade = runtime_module_registry._DeferredSubscriptions(bus)
+        facade = runtime_module_registry._DeferredSubscriptions(bus, MagicMock())
         event = MagicMock()
 
         facade.publish(event)
@@ -405,7 +410,7 @@ class TestDeferredSubscriptions:
         def handler(event):
             return None
 
-        runtime_module_registry._DeferredSubscriptions(bus).subscribe("x.y", handler)
+        runtime_module_registry._DeferredSubscriptions(bus, MagicMock()).subscribe("x.y", handler)
 
         event_type, deferred = bus.subscribe.call_args.args
         assert event_type == "x.y"

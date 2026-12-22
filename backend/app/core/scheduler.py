@@ -9,6 +9,8 @@ The only jobs declared here are core's and the substrate's own.
 """
 
 import inspect
+import threading
+from collections import defaultdict
 from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -41,6 +43,11 @@ _DUE_MARK_FRACTION = 0.9
 FIRST_RUN_DELAY_MINUTES = 5
 
 
+#: One lock per locked job for the threads of this process, which the ``noop://`` lock of a single-process deployment
+#: does not keep apart. Exclusion between replicas is the ``LockProvider``'s.
+_running_here: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
+
+
 @dataclass(frozen=True)
 class ScheduledJob:
     """One recurring job a module asks the scheduler to run.
@@ -62,22 +69,51 @@ class ScheduledJob:
 
 
 @contextmanager
+def sole_run(name: str) -> Generator[bool]:
+    """Take a named piece of work for this thread, unless another thread of this process is on it.
+
+    Args:
+        name: Stable name of the work.
+
+    Yields:
+        ``True`` while this thread holds it, ``False`` when another one does.
+    """
+    lock = _running_here[name]
+    if not lock.acquire(blocking=False):
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        lock.release()
+
+
+@contextmanager
 def _held_lock(lock_name: str) -> Generator[bool]:
-    """Try to take a distributed lock, logging when another replica holds it.
+    """Try to take a distributed lock no thread of this process is under, logging when it is held.
 
     Args:
         lock_name: Stable coordination-lock name.
 
     Yields:
-        ``True`` when the lock is held for the duration of the block, ``False`` when another replica holds it.
+        ``True`` when the lock is held for the duration of the block, ``False`` when another replica or another thread
+        of this process holds it.
     """
-    with platform_runtime.get_active_platform().lock.try_acquire(lock_name) as acquired:
-        if not acquired:
+    with sole_run(lock_name) as alone:
+        if not alone:
             logger.debug(
-                "Scheduler job skipped because another replica holds its lock",
+                "Scheduler job skipped because this process is already running it",
                 extra=core_logger.context(lock_name=lock_name),
             )
-        yield acquired
+            yield False
+            return
+        with platform_runtime.get_active_platform().lock.try_acquire(lock_name) as acquired:
+            if not acquired:
+                logger.debug(
+                    "Scheduler job skipped because another replica holds its lock",
+                    extra=core_logger.context(lock_name=lock_name),
+                )
+            yield acquired
 
 
 @contextmanager

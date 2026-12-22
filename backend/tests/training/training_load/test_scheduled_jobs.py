@@ -107,21 +107,30 @@ def test_the_recurring_jobs_run_hourly_each_under_its_lock():
     assert (loads.func, loads.minutes, loads.lock_name) == (jobs.run_load_sweep, 60, jobs.LOAD_SWEEP_LOCK_NAME)
 
 
-def test_a_pass_settles_at_most_the_cap_and_the_next_pass_takes_the_rest(db, user, monkeypatch):
-    monkeypatch.setattr(constants, "SWEEP_MAX_SETTLES", 2)
-    activities = [_with_samples(db, user) for _ in range(5)]
+def test_a_pass_settles_more_than_two_hundred(db, user):
+    activities = [make_activity(db, user.id) for _ in range(201)]
+    for activity in activities:
+        make_samples(db, activity, [0, 1000], heart_rate=[150.0] * 2)
 
     jobs.run_effort_sweep()
-    assert sum(_effort(db, activity) is not None for activity in activities) == 2
+
+    assert len(crud.get_efforts([activity.id for activity in activities], db)) == 201
+
+
+def test_a_pass_stops_once_its_time_budget_is_spent_and_the_next_pass_goes_on(db, user, monkeypatch):
+    monkeypatch.setattr(constants, "EFFORT_SWEEP_TIME_BUDGET_SECONDS", 0.0)
+    activities = [_with_samples(db, user) for _ in range(3)]
+
+    jobs.run_effort_sweep()
+    assert sum(_effort(db, activity) is not None for activity in activities) == 1
 
     jobs.run_effort_sweep()
     jobs.run_effort_sweep()
     assert all(_effort(db, activity) is not None for activity in activities)
 
 
-def test_failures_count_toward_the_cap(db, user, monkeypatch):
-    monkeypatch.setattr(constants, "SWEEP_MAX_SETTLES", 2)
-    activities = [_with_samples(db, user) for _ in range(4)]
+def test_a_failing_activity_is_attempted_once_in_a_pass(db, user, monkeypatch):
+    activities = [_with_samples(db, user) for _ in range(3)]
     attempted = []
 
     def failing(activity_id, session):
@@ -132,8 +141,7 @@ def test_failures_count_toward_the_cap(db, user, monkeypatch):
 
     jobs.run_effort_sweep()
 
-    assert len(attempted) == 2
-    assert all(_effort(db, activity) is None for activity in activities)
+    assert sorted(attempted) == sorted(activity.id for activity in activities)
 
 
 @pytest.mark.parametrize(

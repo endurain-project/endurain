@@ -97,12 +97,12 @@ sequenceDiagram
     Note over API,S: Local: JOBS_ENABLED=false, one process
     API->>DB: Commit the activity
     API->>Q: Publish activity.created on the in-process bus
-    Q->>W: Queue it on the 2-thread pool, 500 waiting at most
+    Q->>W: Queue it on the 2-thread network pool, 500 waiting at most
     W->>DB: Render and record the thumbnail
     Note over Q,W: If the queue is full, the handler is skipped and a warning is logged
     S->>Q: Hourly: publish a thumbnail backfill request
-    Q->>W: Queue it on the subscriber pool
-    W->>DB: Render up to 200 activities that have no thumbnail
+    Q->>W: Queue it on the network pool
+    W->>DB: Render activities that have no thumbnail, for up to 10 minutes
     end
 
     rect rgb(240, 255, 240)
@@ -115,7 +115,7 @@ sequenceDiagram
     S->>DB: Reaper, every minute: requeue jobs whose lease lapsed
     S->>DB: Hourly, under a lock: only one replica publishes the backfill request
     Q->>W: Relay it as a job on an enrichment worker
-    W->>DB: Render up to 200 activities that have no thumbnail
+    W->>DB: Render activities that have no thumbnail, for up to 10 minutes
     end
 ```
 
@@ -124,7 +124,7 @@ The processes involved differ too:
 ```mermaid
 flowchart LR
     subgraph L[Local, one container]
-      LA[API process] --- LP[In-process pools: subscribers, ingestion, Garmin sync, profile transfer]
+      LA[API process] --- LP[In-process pools: subscribers, network subscribers, ingestion, Garmin sync, profile transfer]
       LA --- LS[Scheduler, no lock needed]
     end
     subgraph D[Distributed]
@@ -160,7 +160,7 @@ Workers do not run the scheduler, the relay or the reaper, so with `JOBS_RUN_IN_
 
 | Situation | What happens | How it is repaired | How you see it |
 | --------- | ------------ | ------------------ | -------------- |
-| The in-process subscriber queue is full (500 waiting) | The subscriber is skipped | The reconciliation net of that module | WARNING `Dropped an event subscriber: the subscriber pool is full` |
+| A queue of an in-process subscriber pool is full (500 waiting on each) | The subscriber is skipped. The end of a bulk import, and the efforts it catches up, wait up to a minute for a place instead | The reconciliation net of that module, at once after a bulk import | WARNING `Dropped an event subscriber: the event-subscriber pool is full`, or `enrichment-subscriber` |
 | A best-effort handler raises | Logged and ignored. No retry | The reconciliation net, or the user retries a command | ERROR with the traceback |
 | The process stops with work queued on an in-process pool | The queued work is lost | Derived work: the nets. Commands: the user retries | Nothing is logged for work that never started |
 | A bounded local pool for a command is full (uploads, imports, syncs, Garmin Connect and Strava links, profile import and export, gear and account deletion, bulk edit) | The request is refused **before** anything is staged, with `503` and a message to try again shortly | The client retries | `503 Too many <name> jobs in progress; try again shortly` |
@@ -172,15 +172,34 @@ Workers do not run the scheduler, the relay or the reaper, so with `JOBS_RUN_IN_
 
 Notifications are the one derived item without a repair, on purpose: the activity or follow row is the source of truth and the notification is a transient signal.
 
+## Subscriber pools
+
+Without durable jobs, bus subscribers run on two small pools inside the API process, each of 2 threads holding at most 500 jobs, running and waiting:
+
+| Pool | What runs on it |
+| ---- | --------------- |
+| `event-subscriber` | Everything that does not wait on a map tile server or a geocoder: training data, calories, notifications, emails, cleanup |
+| `enrichment-subscriber` | Map thumbnails and reverse geocoding, the work the `enrichment` queue holds when durable jobs are on. A slow provider fills this pool and drops only its own work |
+
+## After a bulk import
+
+A large import publishes events faster than they are handled, so some are dropped. When a bulk import that added something ends, succeeded or failed, `activity.bulk_import_finished` runs the nets of the derived work at once, each under the lock of its scheduled job, so a pass never runs twice side by side:
+
+- The training effort net, then the training load net. When they are done, `training_load.efforts_caught_up` runs the threshold detection sweep, which reads the efforts.
+- The calorie sweep.
+- The location backfill and a thumbnail backfill pass, behind the lookups and renders already waiting.
+
+Without durable jobs the training and calorie sweeps run on the scheduler, and the two backfills on the `enrichment-subscriber` pool. With durable jobs they are jobs on the `enrichment` queue. A net whose lock another pass holds is skipped, and the next scheduled pass covers what that one did not. Notifications have no net and are not repaired.
+
 ## Scheduled jobs
 
 Recurring jobs are declared by each module and run by the scheduler of the API process. Most hold a named lock, so only one replica runs them.
 
 | Job | Every | Lock | What it does |
 | --- | ----- | ---- | ------------ |
-| Request a thumbnail backfill | 60 min | yes | Net for thumbnail generation; a subscriber renders up to 200 missing thumbnails. Requests made in the same hour, by the tick or by replicas starting, share one pass |
+| Request a thumbnail backfill | 60 min | yes | Net for thumbnail generation; a subscriber renders missing thumbnails for up to 10 minutes per pass. Requests made in the same hour, by the tick or by replicas starting, share one pass |
 | Reconcile the thumbnail storage | 24 h | yes | Net for thumbnail cleanup: removes thumbnails whose activity is gone and clears the reference of an activity whose thumbnail is missing, so the next backfill pass renders it again |
-| Backfill missing locations | 60 min | yes | Net for reverse geocoding |
+| Backfill missing locations | 60 min | yes | Net for reverse geocoding: looks up activities without a location, one at a time under the rate limit, for up to 10 minutes per pass |
 | Request the activity reprocess | 60 min | yes | Net for the reprocess: while any activity is below the current analysis version (one restored from a profile archive, one a stopped or dead-lettered pass left), requests a pass, which recomputes it from its original file. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
 | Request the track overviews | 60 min | yes | Net for the track overviews of the samples v0.22 stored before the global map: while that data migration is not executed, requests a pass, which computes the overview of the samples that have none, one activity at a time, each committed on its own. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
 | Request the thumbnail colours | 60 min | yes | Net for drawing the thumbnails stored before v0.23 again in the colours of their sports: while that data migration is not executed, requests a pass, which draws the thumbnail of each activity that has one again, one activity at a time, each replacing the stored image in place. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
@@ -190,7 +209,7 @@ Recurring jobs are declared by each module and run by the scheduler of the API p
 | Detect training thresholds | 24 h | yes | Net for the threshold detection subscribers: settles the detected thresholds of every user who has activities, which reaches an activity whose event was missed and the effects of a reprocess, a better source, a profile restore, a merge, a delete or a training effort stored after its activity was settled, none of which publish an event the detection listens to. A user whose detection fails is logged and left for the next sweep, and a database out of reach stops the sweep |
 | Request the training efforts | 60 min | yes | Net for the training efforts of the activities stored before v0.23: while that data migration is not executed, requests a pass, which computes the effort of each activity with samples that has none or a stale one, one activity at a time, each committed on its own, and requests the threshold detection when it ends. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
 | Request the activity heart-rate sources | 60 min | yes | Net for the heart-rate source of the activities stored before v0.23: while that data migration is not executed, requests a pass, which reads the original FIT file of each activity that has one and no source, and stores the source the file names, one file at a time, each committed on its own, and requests the threshold detection when it ends. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
-| Settle training efforts | 60 min | yes | Net for the training effort of new activities: settles at most 200 activities per pass, in id order, among those with samples whose effort is missing, was computed by an older version of the algorithm, or was computed from samples that have since been replaced; the data migration, not this net, fills the activities stored before v0.23 |
+| Settle training efforts | 60 min | yes | Net for the training effort of new activities: settles, for up to 10 minutes per pass and in id order, the activities with samples whose effort is missing, was computed by an older version of the algorithm, or was computed from samples that have since been replaced; the data migration, not this net, fills the activities stored before v0.23 |
 | Recompute daily training loads | 60 min | yes | Net for the daily load subscribers, and the first computation of the daily loads of the users who had activities before v0.23: for up to 10 minutes per pass, recomputes each user whose daily loads are pending (never computed first), then each user whose daily loads were computed more than a day ago, which reaches a change no event announced (a profile restore, a reprocess, an activity dated after the day it was stored on). A user whose recompute fails is logged and left for the next pass, and a database or shared state out of reach stops the pass |
 | Settle activity calories | 24 h | yes | Net for the calorie subscribers: settles the calories of every user's activities, which estimates those stored before estimates existed and reaches an activity whose event was missed, one restored from an archive, one a better source or a reprocess left without calories, and one whose owner's body changed while no event said so. A user whose settling fails is logged and left for the next sweep, and a database out of reach stops the sweep |
 | Report an upgrade no worker can finish | 60 min | yes | With dedicated workers, while a walk that closes the API is pending and no running worker serves the `enrichment` queue its passes run on, logs an error naming the queue |
@@ -223,7 +242,7 @@ Recurring jobs are declared by each module and run by the scheduler of the API p
 | Prune event log, outbox and job bookkeeping | 24 h | platform's own | Retention |
 | Maintain the audit trail | 5 min | platform's own | Keeps the audit partitions a week ahead, seals checkpoints and applies the audit retention |
 
-A job with a lock uses the platform's coordination lock. With the default `noop://` lock on one process it always runs. With several processes the default is `postgres-advisory://`, and a replica that does not get the lock skips that run and logs it at DEBUG. A replica also skips a run when another replica already completed that job in the same interval, so a locked job runs once per interval across replicas. A locked job first runs five minutes after the process starts (or one interval after, when its interval is shorter), not one whole interval later, so a daily job still runs on a host that restarts every night. A job without a lock runs on every scheduler process, so it is written to be safe to repeat.
+A job with a lock uses the platform's coordination lock. With the default `noop://` lock on one process it runs unless that process is already running it: the scheduler never runs a locked job twice side by side, whether the scheduled pass or one queued on demand. With several processes the default is `postgres-advisory://`, and a replica that does not get the lock skips that run and logs it at DEBUG. A replica also skips a run when another replica already completed that job in the same interval, so a locked job runs once per interval across replicas. A locked job first runs five minutes after the process starts (or one interval after, when its interval is shorter), not one whole interval later, so a daily job still runs on a host that restarts every night. A job without a lock runs on every scheduler process, so it is written to be safe to repeat.
 
 The two platform jobs run on every replica's scheduler each interval. Each takes a lock of its own, which only keeps two runs from overlapping: a replica that finds it held skips that run, and the next replica to tick runs the job again.
 
@@ -240,9 +259,9 @@ Each section says what triggers the work, what happens locally and when distribu
 | | |
 | --- | --- |
 | Triggers | `activity.created` (render), `activity.deleted` (remove), `activity.sport_changed` (re-render the activity's thumbnail and its multisport activity's, in place), and a change of the tile server (re-render everything, when that option is on) |
-| Local | The handler runs on the 2-thread subscriber pool, after the request has returned. A map needs tiles, so a slow tile server delays only thumbnails |
+| Local | The handler runs on the 2-thread network pool, after the request has returned. A map needs tiles, so a slow tile server delays only thumbnails and geocoding |
 | Distributed | One durable job per subscriber on a worker, with retries. Thumbnails are written to the bucket |
-| If dropped | The hourly net asks for a backfill pass, which renders up to 200 activities that still have no thumbnail, and the next hour's pass takes the rest. The pass runs on the subscriber pool, or on an enrichment worker when durable jobs are on, never on the scheduler. The daily sweep removes thumbnails whose activity is gone, and clears the reference of an activity whose thumbnail file is lost, so the next hourly pass renders it again (within a day, not within the hour). The tile-change re-render has no net: it is an admin command, so repeat the settings save. A lost re-render after a sport change has no net either: the previous thumbnail stays, correct apart from the colour of the line, until the next sport change or tile re-render |
+| If dropped | The hourly net asks for a backfill pass, which renders activities that still have no thumbnail for up to 10 minutes, and the next hour's pass takes the rest; the end of a bulk import runs one too. The pass runs on the network pool, or on an enrichment worker when durable jobs are on, never on the scheduler. The daily sweep removes thumbnails whose activity is gone, and clears the reference of an activity whose thumbnail file is lost, so the next hourly pass renders it again (within a day, not within the hour). The tile-change re-render has no net: it is an admin command, so repeat the settings save. A lost re-render after a sport change has no net either: the previous thumbnail stays, correct apart from the colour of the line, until the next sport change or tile re-render |
 
 ### Training load
 
@@ -251,9 +270,9 @@ Each section says what triggers the work, what happens locally and when distribu
 | Triggers | `activity.created` (settle the activity's effort), and `activity.updated` when `analysis_version` is among its changed fields, which a reprocess or a recompute from a better source writes (settle it again). Every change of what a load reads then recomputes the owner's stored daily loads: those two, `activity.updated` naming a column a load reads (type, start, timezone, timer time, distance, normalized power, average heart rate, perceived exertion, multisport parent), `activity.deleted`, `training_thresholds.entered_changed`, `training_thresholds.detected_changed`, `health_sleep.changed` (the nights give the resting heart rate), `users.body_profile_changed` (the gender and birthdate) and `training_load.settings_changed`. Other updates are ignored |
 | Local | The handler runs on the 2-thread subscriber pool, after the request has returned. It reads the activity's samples and stores the effort: the seconds held at each heart rate, the recorded time, the normalized grade-adjusted speed with the moving time it covers and, for an activity on foot, the grade-adjusted meters covered at each heart rate with the moving seconds they took. The threshold detection deduces the running threshold pace from those meters and seconds. A recompute replays the user's whole history into one stored load per local day, which the daily series reads; the load of one activity is computed when read. Each change adds one to the user's requested version in the database, and a recompute stores the days of the version it read, so a change during a recompute is seen by the next. One recompute per user runs at a time, under a claim in the platform state: a handler that finds it held leaves the change to the holder, which recomputes again before it ends. Until the days are stored, the series answers the days from before the change with `updating: true` |
 | Distributed | One durable job per subscriber on a worker, with retries. The claim in the shared state coalesces the jobs of a burst of changes, such as an import, that run on several workers at once |
-| If dropped | The hourly effort net settles up to 200 activities per pass, in id order, among those with samples whose effort is missing, from an older version of the algorithm, or computed from samples that have since been replaced (every write of samples is stamped, and an effort keeps the stamp of the samples it read), so a lost job is filled within the hour or, when more than 200 wait, in the passes that follow. Until then the activity's load comes from its summary alone: the heart-rate method uses its average heart rate and the pace method its distance over time. Storing an effort publishes nothing, so a run whose effort is stored after the threshold detection ran counts towards the threshold pace from the next daily sweep. Every settle requests a recompute of the daily loads, and the hourly load net recomputes what is left pending, along with the daily loads computed more than a day ago |
+| If dropped | The hourly effort net settles, for up to 10 minutes per pass and in id order, the activities with samples whose effort is missing, from an older version of the algorithm, or computed from samples that have since been replaced (every write of samples is stamped, and an effort keeps the stamp of the samples it read), so a lost job is filled within the hour or, when more wait than a pass settles, in the passes that follow, and at once when a bulk import ends. Until then the activity's load comes from its summary alone: the heart-rate method uses its average heart rate and the pace method its distance over time. Storing an effort publishes nothing, so a run whose effort is stored after the threshold detection ran counts towards the threshold pace from the next daily sweep. Every settle requests a recompute of the daily loads, and the hourly load net recomputes what is left pending, along with the daily loads computed more than a day ago |
 
-After the v0.23 upgrade, data migration 25 settles the effort of the activities stored before it, in bounded passes on the `enrichment` queue, with the API open. It does not close the API: an activity it has not reached has a load computed from its summary, which the walk then refines. The threshold detection of data migration 23 reads the efforts, so it waits for this walk, which requests it when it ends. The walk resumes where it stopped after a restart, and the hourly request is its net. The hourly effort net only tops up: raising the algorithm version needs a data migration that walks the efforts again, as this one does.
+After the v0.23 upgrade, data migration 25 settles the effort of the activities stored before it, in bounded passes on the `enrichment` queue, with the API open. It does not close the API: an activity it has not reached has a load computed from its summary, which the walk then refines. The threshold detection of data migration 23 reads the efforts, so it waits for this walk, which requests it when it ends. The walk resumes where it stopped after a restart, and the hourly request is its net. The hourly effort net is bounded per pass: raising the algorithm version needs a data migration that walks the efforts again, as this one does.
 
 The daily loads of a user who had activities before v0.23 start never computed, and their series is computed from the activities when read until the hourly load net, which takes such users first, stores them. The efforts this walk settles request recomputes, which the net drains in the passes that follow.
 
@@ -264,16 +283,16 @@ The daily loads of a user who had activities before v0.23 start never computed, 
 | Triggers | `activity.created` (estimate the activity, then add up the multisport activity it is a leg of), `users.body_profile_changed`, which a change of the owner's birthdate or gender publishes (estimate every activity of the owner again), and `health_weight.changed` (estimate again the activities whose weight the change moved: those from the changed day up to the next weight record, and every earlier one when no record is earlier) |
 | Local | The handler runs on the 2-thread subscriber pool, after the request has returned. Only an activity whose calories were not recorded is estimated: recorded calories never change. A user's activities are estimated a page at a time, each page committed on its own, and only the estimates that changed are written |
 | Distributed | One durable job per subscriber on a worker, with retries |
-| If dropped | The daily sweep estimates again every activity of every user whose calories were not recorded, and writes the estimates that changed, so a lost estimate, or one a lost profile or weight change left stale, is corrected within a day. Startup also queues one sweep |
+| If dropped | The daily sweep estimates again every activity of every user whose calories were not recorded, and writes the estimates that changed, so a lost estimate, or one a lost profile or weight change left stale, is corrected within a day. Startup and the end of a bulk import also queue one sweep |
 
 ### Reverse geocoding
 
 | | |
 | --- | --- |
 | Trigger | `activity.created` |
-| Local | Runs on the subscriber pool, throttled by the geocoding rate limit. A lookup that would wait more than a few seconds for its turn, or that the service refuses or fails, is left to the backfill |
+| Local | Runs on the network pool, throttled by the geocoding rate limit. A lookup that would wait more than a few seconds for its turn, or that the service refuses or fails, is left to the backfill |
 | Distributed | Durable job with retries. A lookup books its turn under the rate limit instead of waiting for it, and a lookup that the service refuses or fails also runs again when the service allows, without using up a retry. The rate limit holds for every replica and worker together |
-| If dropped | The hourly backfill fills in activities that still have no location, in batches that respect the rate limit |
+| If dropped | The hourly backfill, and one at the end of a bulk import, fills in activities that still have no location, at the pace of the rate limit for up to 10 minutes per pass |
 
 ### Retained files
 
@@ -386,9 +405,9 @@ A revoked session (sign-out, revocation, password change or reset, a deactivated
 
 Every durable job is one subscriber reacting to one event. The **subscriber id** is what you see in `jasil_processing_jobs.subscriber_id` and `jasil_event_log.handler_name`, and it is stable across refactors, so you can filter on it. See [Troubleshooting](troubleshooting.md#inspect-background-jobs-durable-jobs-only) for the queries, and [Events and subscribers](../developer-guide/events-and-subscribers.md#register-it) for how an id is chosen.
 
-"Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on the 2-thread subscriber pool and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5. The reprocess, merge, activity peaks, threshold detection, file compression, track overview, thumbnail colour, training effort and heart-rate source pools, which the startup and hourly requests submit to, run one pass at a time and hold 2.
+"Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on one of the two 2-thread [subscriber pools](#subscriber-pools) and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5. The reprocess, merge, activity peaks, threshold detection, file compression, track overview, thumbnail colour, training effort and heart-rate source pools, which the startup and hourly requests submit to, run one pass at a time and hold 2.
 
-Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_import`, `users.profile_export_requested`, `users.profile_import_requested`, `gears.deletion_requested` and `users.deletion_requested` are on `background`: a user asked for them and they can take minutes. `activity_thumbnail.generate`, `activity_thumbnail.settings_changed`, `activity_thumbnail.backfill`, `activity_thumbnail.sport_changed`, `activity_geocoding.reverse_geocode`, `migrations.activity_reprocess`, `migrations.activity_peaks`, `migrations.threshold_detection`, `migrations.activity_file_compression`, `migrations.track_overviews`, `migrations.thumbnail_colors`, `migrations.training_efforts` and `migrations.activity_heart_rate_sources` are on `enrichment`: nobody waits on them, the first five call outside servers at their pace, and the reprocess and merge after the v0.22 upgrade, the backfills of the heatmap tracks a v0.22 beta left out, of the track overviews v0.22 left out and of the peaks of the samples stored before v0.23, the detection of the training thresholds from them, the compression of the retained activity files stored before v0.23, the recolouring of the thumbnails stored before v0.23 and the training efforts and heart-rate sources of the activities stored before it walk every activity and every user in bounded passes. See [Separate workers for background work](scaling-and-background-jobs.md#separate-workers-for-background-work).
+Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_import`, `users.profile_export_requested`, `users.profile_import_requested`, `gears.deletion_requested` and `users.deletion_requested` are on `background`: a user asked for them and they can take minutes. `activity_thumbnail.generate`, `activity_thumbnail.settings_changed`, `activity_thumbnail.backfill`, `activity_thumbnail.sport_changed`, `activity_thumbnail.catch_up_bulk_import`, `activity_geocoding.reverse_geocode`, `activity_geocoding.catch_up_bulk_import`, `activity_calories.catch_up_bulk_import`, `training_load.catch_up_bulk_import`, `training_threshold_detection.catch_up_efforts`, `migrations.activity_reprocess`, `migrations.activity_peaks`, `migrations.threshold_detection`, `migrations.activity_file_compression`, `migrations.track_overviews`, `migrations.thumbnail_colors`, `migrations.training_efforts` and `migrations.activity_heart_rate_sources` are on `enrichment`: nobody waits on them, the thumbnail and geocoding ones call outside servers at their pace, the catch-ups repair what a bulk import may have lost, and the reprocess and merge after the v0.22 upgrade, the backfills of the heatmap tracks a v0.22 beta left out, of the track overviews v0.22 left out and of the peaks of the samples stored before v0.23, the detection of the training thresholds from them, the compression of the retained activity files stored before v0.23, the recolouring of the thumbnails stored before v0.23 and the training efforts and heart-rate sources of the activities stored before it walk every activity and every user in bounded passes. See [Separate workers for background work](scaling-and-background-jobs.md#separate-workers-for-background-work).
 
 | Subscriber id | Event | Runs without durable jobs | Repaired by | On dead-letter |
 | ------------- | ----- | ------------------------- | ----------- | -------------- |
@@ -496,3 +515,8 @@ The realtime hint to the browser is not a job. It is delivered over the WebSocke
 | Distributed | The above on several hosts, with locks so each scheduled job runs once and a bucket so any replica can serve any file |
 
 If something did not appear, look in this order: the logs for the module's warning, the [job tables](troubleshooting.md#inspect-background-jobs-durable-jobs-only) on the durable path, and then wait for the next run of the module's scheduled net.
+| `activity_thumbnail.catch_up_bulk_import` | `activity.bulk_import_finished` | Bus | [Hourly thumbnail backfill request](#scheduled-jobs) | Net fills the gap |
+| `activity_geocoding.catch_up_bulk_import` | `activity.bulk_import_finished` | Bus | Hourly location backfill | Net fills the gap |
+| `activity_calories.catch_up_bulk_import` | `activity.bulk_import_finished` | Bus, then the scheduler | [Daily calorie sweep](#scheduled-jobs) | Net fills the gap |
+| `training_load.catch_up_bulk_import` | `activity.bulk_import_finished` | Bus, then the scheduler | Hourly training effort and load nets | Net fills the gap |
+| `training_threshold_detection.catch_up_efforts` | `training_load.efforts_caught_up` | Bus, then the scheduler | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |
