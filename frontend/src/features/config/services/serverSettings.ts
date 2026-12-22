@@ -22,6 +22,7 @@ export const DEFAULT_PUBLIC_SERVER_SETTINGS: PublicServerSettings = {
   tileserver_attribution: DEFAULT_MAP_CONFIG.attribution,
   allowed_redirect_uris: [],
   mail_configured: false,
+  account_portal_links: [],
 }
 
 /**

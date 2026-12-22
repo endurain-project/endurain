@@ -1,8 +1,10 @@
 """The unauthenticated server-settings routes on the production application."""
 
+import jasil.profile as platform_profile
 from sqlalchemy import delete
 
 import core.config as core_config
+import core.portal_links as core_portal_links
 import modules.server_settings.constants as server_settings_constants
 import modules.server_settings.models as server_settings_models
 from tests._factories.mail import configure_mail
@@ -36,6 +38,16 @@ class TestReadPublicServerSettings:
         assert (body["signup_enabled"], body["sso_enabled"], body["units"]) == (True, True, "imperial")
         assert body["login_photo_set"] is False
         assert body["allowed_redirect_uris"] == sorted(core_config.settings.ALLOWED_REDIRECT_URIS)
+
+    def test_without_account_portal_links_the_list_is_empty(self, client):
+        assert client.get(_PUBLIC_URL).json()["account_portal_links"] == []
+
+    def test_a_distributed_deployment_serves_the_account_portal_links(self, client, monkeypatch):
+        link = {"url": "/billing/", "label": "Manage account", "translations": {"de": "Konto verwalten"}}
+        monkeypatch.setattr(core_config.settings, "ACCOUNT_PORTAL_LINKS", [core_portal_links.AccountPortalLink(**link)])
+        monkeypatch.setattr(core_config.settings, "DEPLOYMENT_PROFILE", platform_profile.DeploymentProfile.DISTRIBUTED)
+
+        assert client.get(_PUBLIC_URL).json()["account_portal_links"] == [link]
 
     def test_no_admin_only_setting_or_secret_is_exposed(self, client, committed_sessions):
         with committed_sessions() as db:

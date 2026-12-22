@@ -18,6 +18,7 @@ from pydantic import (
 
 import core.geocoding as core_geocoding
 import core.mail as core_mail
+import core.portal_links as core_portal_links
 import core.sanitization as core_sanitization
 import modules.auth.schema as auth_schema
 import modules.server_settings.constants as server_settings_constants
@@ -646,6 +647,8 @@ class ServerSettingsReadPublic(ServerSettingsBase):
             as the backend.
         mail_configured: Whether a mail server is set, so the sign-in page offers a
             password reset only when one can be sent.
+        account_portal_links: External links for the settings menu (ACCOUNT_PORTAL_LINKS);
+            empty outside the distributed profile.
     """
 
     login_photo_set: StrictBool = Field(..., description="Is login photo set (true - yes, false - no)")
@@ -660,6 +663,10 @@ class ServerSettingsReadPublic(ServerSettingsBase):
     mail_configured: StrictBool = Field(
         ...,
         description="Is a mail server set, so password reset emails can be sent (true - yes, false - no)",
+    )
+    account_portal_links: list[core_portal_links.AccountPortalLink] = Field(
+        ...,
+        description="External links to show in the settings menu, in order",
     )
 
 

@@ -130,7 +130,7 @@ def get_server_settings_for_public(db: Session) -> server_settings_schema.Server
         db: Database session.
 
     Returns:
-        The public settings, with the configured SSO redirect schemes and whether mail is configured.
+        The public settings, with the configured SSO redirect schemes, account links and whether mail is configured.
 
     Raises:
         ServiceUnavailableError: If the settings row does not exist.
@@ -143,6 +143,7 @@ def get_server_settings_for_public(db: Session) -> server_settings_schema.Server
         **public_fields,
         allowed_redirect_uris=sorted(core_config.settings.ALLOWED_REDIRECT_URIS),
         mail_configured=server_settings_mail_service.is_mail_configured(db),
+        account_portal_links=core_config.settings.resolved_account_portal_links,
     )
 
 

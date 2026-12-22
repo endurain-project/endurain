@@ -56,7 +56,31 @@ Table below shows supported environment variables. Variables marked with optiona
 | AUDIT_SIGNING_KEY | No default set | Yes | Optional Ed25519 private key that signs the audit trail's checkpoints, so a changed row can be told from a resealed one. See [Audit trail](#audit-trail) to generate one. Alternatively, use `AUDIT_SIGNING_KEY_FILE` for Docker secrets |
 | AUDIT_EXTERNAL_SINK_URI | No default set | Yes | Optional write-once copy of every audit checkpoint, kept outside the database: `file:///absolute/directory` or `s3://bucket/prefix`. See [Audit trail](#audit-trail) |
 | STORAGE_URI, EVENTS_URI, LOCK_URI, JOBS_ENABLED, JOBS_*, APP_ROLE, MIGRATE_ON_STARTUP, SCHEDULER_ENABLED, SHUTDOWN_DRAIN_SECONDS, HEALTH_PORT | see page | Yes | Blob storage, event bus, coordination lock, the durable job queue, what each container runs, how it stops and where it answers health probes. Documented in [Scaling and background jobs](scaling-and-background-jobs.md). |
+| ACCOUNT_PORTAL_LINKS | No default set | Yes | Links every user sees in the settings menu, such as a billing portal. Used only with `DEPLOYMENT_PROFILE=distributed`; other profiles show none. See [Account links](#account-links) |
 | ALLOW_API_KEY_QUERY_PARAM | false | Yes | Allow API keys to be passed as a `?api_key=` query parameter. Disabled by default because query-string credentials appear in server access logs, reverse-proxy logs, and browser history. Enable only for integrations that cannot set custom request headers (e.g. some webhook senders). The `X-API-Key` header is always preferred. When enabled, every request that uses the query parameter emits a warning in the application log. |
+
+### Account links
+
+`ACCOUNT_PORTAL_LINKS` adds external links to every user's settings menu, under **Account**, in the order written. It applies only with `DEPLOYMENT_PROFILE=distributed`. It is a JSON list:
+
+```env
+ACCOUNT_PORTAL_LINKS='[{"url":"/billing/","label":"Manage account","translations":{"pt-PT":"Gerir conta","de":"Konto verwalten"}},{"url":"https://help.example.com","label":"Help centre"}]'
+```
+
+In a Compose `environment:` list, quote the whole entry, not the value after `=`, which would keep the quotes and stop startup:
+
+```yaml
+environment:
+  - 'ACCOUNT_PORTAL_LINKS=[{"url":"/billing/","label":"Manage account"}]'
+```
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `url` | Yes | An `https://` address, or a path on the same origin such as `/other/`. Other schemes and `//host` values are refused |
+| `label` | Yes | The link text, shown when there is no translation for the user's language |
+| `translations` | No | The link text per language, keyed by the language code Endurain uses, such as `pt-PT` or `zh-Hans` |
+
+A value that breaks these rules, an unknown language code or an unknown key stops startup, on every profile. The links are part of the public server settings, so do not put a secret in them.
 
 ### TRUSTED_PROXIES Examples
 

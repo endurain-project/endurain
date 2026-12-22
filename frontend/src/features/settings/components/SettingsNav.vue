@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { Check, ChevronDown, Menu } from '@lucide/vue'
+import { Check, ChevronDown, ExternalLink, Menu } from '@lucide/vue'
 
 import type { SettingsZone } from '@/features/settings/settingsNav'
 
@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useIsAdmin } from '@/features/auth/composables/useCurrentUser'
+import { usePublicServerSettings } from '@/features/config/composables/usePublicServerSettings'
 import { accessibleSettingsZones } from '@/features/settings/settingsNav'
 
 /**
@@ -26,9 +27,9 @@ import { accessibleSettingsZones } from '@/features/settings/settingsNav'
  * from admin settings, with group headings shown
  * only when both groups are present (i.e. for admins). The list is driven by
  * the shared {@link accessibleSettingsZones} config so it stays in sync with
- * the route table.
+ * the route table. The account group ends with the operator's external links, if any.
  */
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const isAdmin = useIsAdmin()
@@ -47,6 +48,16 @@ const groups = computed<{ key: string; labelKey: string; zones: SettingsZone[] }
   }
   return result
 })
+
+const { serverSettings } = usePublicServerSettings()
+
+/** The operator's account links, each named in the user's language when it has that translation. */
+const accountLinks = computed(() =>
+  serverSettings.value.account_portal_links.map(({ url, label, translations }) => ({
+    url,
+    text: translations?.[locale.value] ?? label,
+  })),
+)
 
 /** Headings only earn their place once there is more than one group to separate. */
 const showGroupHeadings = computed(() => groups.value.length > 1)
@@ -110,6 +121,14 @@ const activeZone = computed(() => zones.value.find((zone) => isZoneActive(zone.n
                 />
               </RouterLink>
             </DropdownMenuItem>
+            <template v-if="group.key === 'account'">
+              <DropdownMenuItem v-for="(link, linkIndex) in accountLinks" :key="linkIndex" as-child>
+                <a :href="link.url" target="_blank" rel="noopener noreferrer">
+                  <ExternalLink class="size-4 shrink-0" aria-hidden="true" />
+                  <span class="truncate">{{ link.text }}</span>
+                </a>
+              </DropdownMenuItem>
+            </template>
           </template>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -134,6 +153,19 @@ const activeZone = computed(() => zones.value.find((zone) => isZoneActive(zone.n
             <component :is="zone.icon" class="size-4 shrink-0" aria-hidden="true" />
             {{ t(zone.labelKey) }}
           </RouterLink>
+          <template v-if="group.key === 'account'">
+            <a
+              v-for="(link, linkIndex) in accountLinks"
+              :key="linkIndex"
+              :href="link.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center gap-3 rounded-input px-3 py-2 text-body transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              <ExternalLink class="size-4 shrink-0" aria-hidden="true" />
+              {{ link.text }}
+            </a>
+          </template>
         </template>
       </nav>
     </Card>

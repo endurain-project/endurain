@@ -15,6 +15,7 @@ working unchanged.
 """
 
 import ipaddress
+import json
 import os
 import stat
 import uuid
@@ -35,6 +36,7 @@ import core.environment as core_environment
 import core.job_queues as core_job_queues
 import core.logger as core_logger
 import core.network as core_network
+import core.portal_links as core_portal_links
 import core.redirect_schemes as core_redirect_schemes
 
 logger = core_logger.get_logger(__name__)
@@ -184,6 +186,12 @@ class Settings(BaseSettings):
     # deployed environments. It only matters once the operator submits the
     # domain to hstspreload.org, and removal from the list is slow.
     HSTS_PRELOAD: bool = False
+
+    # --- External account links ---
+    # A JSON list of links every user sees in their settings, such as a billing portal:
+    # [{"url": "/billing/", "label": "Manage account", "translations": {"de": "Konto verwalten"}}].
+    # Shown only under the distributed profile (``resolved_account_portal_links``).
+    ACCOUNT_PORTAL_LINKS: Annotated[list[core_portal_links.AccountPortalLink], NoDecode] = []
 
     # --- Internal caches (populated at startup) ---
     # Hostnames from TRUSTED_PROXIES, resolved to IPs at startup and cached.
@@ -379,7 +387,7 @@ class Settings(BaseSettings):
             if scheme in core_redirect_schemes.UNSAFE_REDIRECT_SCHEMES:
                 raise ValueError(f"ALLOWED_REDIRECT_URIS must not contain unsafe schemes: {scheme}")
             address = core_redirect_schemes.normalise_redirect_uri(entry)
-            if scheme == "https" and not cls._is_https_address_with_host(address):
+            if scheme == "https" and not core_redirect_schemes.is_https_address_with_host(address):
                 raise ValueError(
                     f"ALLOWED_REDIRECT_URIS https entry '{entry}' must look like https://host/path, "
                     "with a host, no user info and a valid port"
@@ -387,24 +395,22 @@ class Settings(BaseSettings):
             uris.add(address)
         return uris
 
-    @staticmethod
-    def _is_https_address_with_host(address: str) -> bool:
-        """Report whether an ``https`` address is ``https://host...`` without userinfo and with a valid port.
+    @field_validator("ACCOUNT_PORTAL_LINKS", mode="before")
+    @classmethod
+    def _parse_account_portal_links(cls, v: object) -> object:
+        """Read the env value as JSON; blank means no link.
 
-        Args:
-            address: The address, its scheme already lower-cased.
-
-        Returns:
-            True when the address has an authority with a host, no ``@``, no whitespace or backslash, and a parsable
-            port.
+        Raises:
+            ValueError: If the text is not JSON.
         """
-        if not address.startswith("https://") or any(char.isspace() or char == "\\" for char in address):
-            return False
+        if not isinstance(v, str):
+            return v
+        if not v.strip():
+            return []
         try:
-            parts = urlsplit(address)
-            return bool(parts.hostname) and "@" not in parts.netloc and (parts.port is None or parts.port > 0)
-        except ValueError:
-            return False
+            return json.loads(v)
+        except json.JSONDecodeError as err:
+            raise ValueError(f"ACCOUNT_PORTAL_LINKS must be a JSON list: {err.msg} at position {err.pos}") from err
 
     @field_validator("JOBS_QUEUES", mode="before")
     @classmethod
@@ -658,6 +664,12 @@ class Settings(BaseSettings):
         if not self.FILES_DIR:
             self.FILES_DIR = f"{self.DATA_DIR}/activity_files"
         return self
+
+    @property
+    def resolved_account_portal_links(self) -> list[core_portal_links.AccountPortalLink]:
+        """The account links to show: ``ACCOUNT_PORTAL_LINKS`` under the ``distributed`` profile, else none."""
+        distributed = self.DEPLOYMENT_PROFILE is platform_profile.DeploymentProfile.DISTRIBUTED
+        return self.ACCOUNT_PORTAL_LINKS if distributed else []
 
     @property
     def resolved_state_uri(self) -> str:

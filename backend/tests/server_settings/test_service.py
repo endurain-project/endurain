@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+import jasil.profile as platform_profile
 import pytest
 from cryptography.fernet import Fernet
 from sqlalchemy import delete, update
@@ -10,6 +11,7 @@ import core.config as core_config
 import core.cryptography as core_cryptography
 import core.exceptions as core_exceptions
 import core.geocoding as core_geocoding
+import core.portal_links as core_portal_links
 import modules.server_settings.contracts as server_settings_contracts
 import modules.server_settings.crud as server_settings_crud
 import modules.server_settings.integration_service as server_settings_integration
@@ -212,6 +214,19 @@ class TestPublicSettings:
         public = server_settings_service.get_server_settings_for_public(db)
 
         assert public.allowed_redirect_uris == ["https://a.example.org/cb", "https://b.example.org/cb"]
+
+    @pytest.mark.parametrize(
+        ("profile", "shown"),
+        [("distributed", True), ("local", False), ("custom", False)],
+    )
+    def test_the_account_portal_links_show_only_on_a_distributed_deployment(self, db, monkeypatch, profile, shown):
+        links = [core_portal_links.AccountPortalLink(url="/billing/", label="Manage account")]
+        monkeypatch.setattr(core_config.settings, "ACCOUNT_PORTAL_LINKS", links)
+        monkeypatch.setattr(core_config.settings, "DEPLOYMENT_PROFILE", platform_profile.DeploymentProfile(profile))
+
+        public = server_settings_service.get_server_settings_for_public(db)
+
+        assert public.account_portal_links == (links if shown else [])
 
     def test_the_public_settings_exclude_the_admin_only_ones(self, db):
         public = server_settings_service.get_server_settings_for_public(db).model_dump()

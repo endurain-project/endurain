@@ -5335,6 +5335,34 @@ export interface components {
             user_id: string;
         };
         /**
+         * AccountPortalLink
+         * @description One external link every user sees in their settings.
+         *
+         *     Attributes:
+         *         url: An ``https://`` address, or a path on the same origin.
+         *         label: The link text, used when there is no translation for the user's language.
+         *         translations: The link text per language, keyed by language code.
+         */
+        AccountPortalLink: {
+            /**
+             * Label
+             * @description Link text when there is no translation for the user's language
+             */
+            label: string;
+            /**
+             * Translations
+             * @description Link text per language code, such as `pt-PT`
+             */
+            translations?: {
+                [key: string]: string;
+            };
+            /**
+             * Url
+             * @description An `https://` address, or a path on the same origin
+             */
+            url: string;
+        };
+        /**
          * AccountSecurityChangedNotificationOptions
          * @description Options of the notification that a security setting of the account changed.
          *
@@ -14053,8 +14081,15 @@ export interface components {
          *             as the backend.
          *         mail_configured: Whether a mail server is set, so the sign-in page offers a
          *             password reset only when one can be sent.
+         *         account_portal_links: External links for the settings menu (ACCOUNT_PORTAL_LINKS);
+         *             empty outside the distributed profile.
          */
         ServerSettingsReadPublic: {
+            /**
+             * Account Portal Links
+             * @description External links to show in the settings menu, in order
+             */
+            account_portal_links: components["schemas"]["AccountPortalLink"][];
             /**
              * Allowed Redirect Uris
              * @description Exact addresses SSO redirects may target

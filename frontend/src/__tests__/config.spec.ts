@@ -22,6 +22,7 @@ const publicSettings: PublicServerSettings = {
   tileserver_attribution: '&copy; Test tiles',
   allowed_redirect_uris: [],
   mail_configured: false,
+  account_portal_links: [],
 }
 
 describe('default map configuration', () => {
