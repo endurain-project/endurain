@@ -26,7 +26,8 @@ TREADMILL = FIXTURES / "treadmill_run" / "24280055123_ACTIVITY.fit"
 
 OLD = datetime(2020, 1, 1, tzinfo=UTC)
 
-#: Derived values no analysis would compute for the fixtures, so a reprocess that rewrites them shows.
+#: Derived values no analysis would compute for the fixtures, so a reprocess that rewrites them shows. Perceived
+#: exertion and feeling are the athlete's, kept whatever a file records, so they are not here.
 BOGUS_DERIVED = {
     "distance": 1,
     "end_time": OLD,
@@ -45,8 +46,6 @@ BOGUS_DERIVED = {
     "max_hr": 99,
     "average_cad": 99,
     "max_cad": 99,
-    "workout_feeling": 1,
-    "workout_rpe": 10,
     "calories": 1,
     "tracker_manufacturer": "old",
     "tracker_model": "old",

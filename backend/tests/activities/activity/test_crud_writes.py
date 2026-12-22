@@ -395,6 +395,68 @@ class TestDerivedValues:
         assert written is True
         assert _stored(db, activity.id).analysis_version == 5
 
+    def test_a_reprocess_keeps_a_rating_the_owner_cleared_when_the_file_records_one(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, workout_rpe=None, workout_feeling=None)
+        parsed = _core(owner.id, distance=1, workout_rpe=50, workout_feeling=20)
+
+        assert _write_derived("walk", activity.id, parsed, db)
+
+        stored = _stored(db, activity.id)
+        assert (stored.workout_rpe, stored.workout_feeling) == (None, None)
+        assert stored.distance == 1
+
+    def test_a_reprocess_keeps_a_rating_that_is_set(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, workout_rpe=70, workout_feeling=60)
+        parsed = _core(owner.id, workout_rpe=50, workout_feeling=20)
+
+        assert _write_derived("walk", activity.id, parsed, db)
+
+        stored = _stored(db, activity.id)
+        assert (stored.workout_rpe, stored.workout_feeling) == (70, 60)
+
+    def test_a_better_source_fills_the_ratings_the_activity_has_not(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, workout_rpe=None, workout_feeling=None)
+        parsed = _core(owner.id, workout_rpe=50, workout_feeling=20)
+
+        assert _write_derived("recompute", activity.id, parsed, db)
+
+        stored = _stored(db, activity.id)
+        assert (stored.workout_rpe, stored.workout_feeling) == (50, 20)
+
+    def test_a_better_source_fills_the_rating_that_is_empty_and_keeps_the_one_that_is_set(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, workout_rpe=70, workout_feeling=None)
+        parsed = _core(owner.id, workout_rpe=50, workout_feeling=20)
+
+        assert _write_derived("recompute", activity.id, parsed, db)
+
+        stored = _stored(db, activity.id)
+        assert (stored.workout_rpe, stored.workout_feeling) == (70, 20)
+
+    def test_a_better_source_without_ratings_leaves_the_stored_ones(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, workout_rpe=70, workout_feeling=None)
+        parsed = _core(owner.id, distance=1, workout_rpe=None, workout_feeling=None)
+
+        assert _write_derived("recompute", activity.id, parsed, db)
+
+        stored = _stored(db, activity.id)
+        assert (stored.workout_rpe, stored.workout_feeling) == (70, None)
+        assert stored.distance == 1
+
+    def test_the_other_derived_values_are_written_even_when_the_file_lacks_them(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, max_hr=170, average_hr=150)
+        parsed = _core(owner.id, max_hr=None, average_hr=None)
+
+        assert _write_derived("recompute", activity.id, parsed, db)
+
+        assert _stored(db, activity.id).max_hr is None
+        assert _stored(db, activity.id).average_hr is None
+
+
+def _write_derived(writer: str, activity_id, parsed, db) -> bool:
+    if writer == "walk":
+        return activity_crud.update_derived_values(activity_id, parsed, 5, None, db)
+    return activity_crud.update_recomputed_values(activity_id, parsed, 5, take_text=False, db=db)
+
 
 class TestBulkWrites:
     def test_a_visibility_batch_changes_only_the_activities_that_differ_and_moves_their_version(self, db, owner, other):

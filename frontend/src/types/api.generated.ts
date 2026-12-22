@@ -5557,6 +5557,8 @@ export interface components {
          *         elevation_gain: Total elevation gain in meters. Only an activity entered by hand takes it.
          *         calories: Energy burned in kilocalories; the activity then keeps them instead of an estimate. Only an
          *             activity entered by hand takes it.
+         *         workout_rpe: The athlete's perceived exertion, from 10 to 100; ``null`` clears it. Any activity takes it.
+         *         workout_feeling: The athlete's feeling, from 0 to 100; ``null`` clears it. Any activity takes it.
          */
         ActivityEdit: {
             activity_type?: components["schemas"]["ActivityType"] | null;
@@ -5622,6 +5624,16 @@ export interface components {
             /** Start Time */
             start_time?: string | null;
             visibility?: components["schemas"]["ActivityVisibility"] | null;
+            /**
+             * Workout Feeling
+             * @description Subjective feeling score from 0 to 100; null clears it
+             */
+            workout_feeling?: number | null;
+            /**
+             * Workout Rpe
+             * @description Rate of perceived exertion score from 10 to 100; null clears it
+             */
+            workout_rpe?: number | null;
         };
         /**
          * ActivityFeedPage

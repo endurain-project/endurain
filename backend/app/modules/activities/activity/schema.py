@@ -604,6 +604,8 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         elevation_gain: Total elevation gain in meters. Only an activity entered by hand takes it.
         calories: Energy burned in kilocalories; the activity then keeps them instead of an estimate. Only an
             activity entered by hand takes it.
+        workout_rpe: The athlete's perceived exertion, from 10 to 100; ``null`` clears it. Any activity takes it.
+        workout_feeling: The athlete's feeling, from 0 to 100; ``null`` clears it. Any activity takes it.
     """
 
     not_clearable = (
@@ -677,6 +679,15 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     )
     calories: int | None = Field(
         default=None, ge=0, le=activity_constants.MAX_WHOLE, description="Energy burned in kilocalories"
+    )
+    workout_rpe: int | None = Field(
+        default=None,
+        ge=10,
+        le=100,
+        description="Rate of perceived exertion score from 10 to 100; null clears it",
+    )
+    workout_feeling: int | None = Field(
+        default=None, ge=0, le=100, description="Subjective feeling score from 0 to 100; null clears it"
     )
 
     @field_validator("activity_type")

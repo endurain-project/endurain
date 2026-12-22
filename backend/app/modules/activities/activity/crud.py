@@ -1473,6 +1473,9 @@ def update_derived_values(
 ) -> bool:
     """Stage the columns a reprocess of the activity's file computed and the version of that analysis.
 
+    The athlete's perceived exertion and feeling are not written: the stored value is already the file's or the
+    owner's, and a rating the owner cleared stays cleared.
+
     Derived values, so they are written with a Core ``UPDATE`` that leaves ``version`` alone: a client mid-edit
     keeps a valid ``ETag``. ``updated_at`` is stamped, so a syncing client refetches.
 
@@ -1520,7 +1523,9 @@ def update_recomputed_values(
     """Stage what a better source of an activity computed: its derived columns and its start.
 
     Every derived column is written, a value the source lacks included, and so is ``start_time``, which the next
-    reprocess of the new file matches. ``version`` stays unless ``take_text``: the name and the description are
+    reprocess of the new file matches. The exceptions are the athlete's perceived exertion and feeling: the source
+    only fills one the activity has none of, and the stored one stays otherwise; a rating the source does not record
+    leaves its column alone. ``version`` stays unless ``take_text``: the name and the description are
     client-editable, so taking the source's bumps it and a stale client write is refused.
 
     Args:
@@ -1535,6 +1540,7 @@ def update_recomputed_values(
     """
     values: dict[str, object] = {
         **activity_serializers.to_derived_values(parsed),
+        **activity_serializers.to_athlete_rating_fills(parsed),
         "start_time": core_timezone.to_utc_aware(parsed.start_time),
         "analysis_version": analysis_version,
     }
