@@ -9,6 +9,11 @@ import { Select } from '@/components/ui/select'
 import LoginPhotoCard from '@/features/serverSettings/components/LoginPhotoCard.vue'
 import { useServerSettingsFormContext } from '@/features/serverSettings/composables/useServerSettingsForm'
 
+const emit = defineEmits<{
+  /** The login photo was replaced or removed. */
+  photoChanged: []
+}>()
+
 const { t } = useI18n()
 const { values, errors, isSubmitting, handleSubmit, handleBlur, settings } =
   useServerSettingsFormContext()
@@ -127,6 +132,10 @@ const NUM_RECORDS_OPTIONS = [5, 10, 25, 50, 100] as const
       </Alert>
     </Card>
 
-    <LoginPhotoCard data-setting="section-photo" :login-photo-set="settings.loginPhotoSet" />
+    <LoginPhotoCard
+      data-setting="section-photo"
+      :login-photo-set="settings.loginPhotoSet"
+      @changed="emit('photoChanged')"
+    />
   </form>
 </template>

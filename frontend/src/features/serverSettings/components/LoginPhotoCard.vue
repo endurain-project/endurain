@@ -20,6 +20,11 @@ const props = defineProps<{
   loginPhotoSet: boolean
 }>()
 
+const emit = defineEmits<{
+  /** The stored photo was replaced or removed, which raised the settings version by one. */
+  changed: []
+}>()
+
 /** Side, in pixels, of the stored login photo; a photo must be at least this large on each side. */
 const LOGIN_PHOTO_SIZE = 1000
 
@@ -74,6 +79,7 @@ function onFileChange(event: Event): void {
 function uploadCroppedPhoto(file: File): void {
   uploadMutation.mutate(file, {
     onSuccess: (photo) => {
+      emit('changed')
       previewVersion.value = photo.version
       isCropOpen.value = false
       toasts.success(t('settings.server.photo.uploadSuccess'))
@@ -86,6 +92,7 @@ function uploadCroppedPhoto(file: File): void {
 function confirmDelete(): void {
   deleteMutation.mutate(undefined, {
     onSuccess: () => {
+      emit('changed')
       isDeleteOpen.value = false
       toasts.success(t('settings.server.photo.deleteSuccess'))
     },

@@ -41,6 +41,11 @@ const props = defineProps<{
   templates: TileMapsTemplate[]
 }>()
 
+const emit = defineEmits<{
+  /** The login photo was replaced or removed. */
+  photoChanged: []
+}>()
+
 /**
  * The server settings page body: a search box, the tabs, and one form shared
  * across the General, Access and Maps tabs so a single save and a single
@@ -214,7 +219,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
 
       <!-- Every panel stays mounted so the Email form keeps its edits while another tab is open. -->
       <TabsContent value="general" force-mount class="mt-0 data-[state=inactive]:hidden">
-        <GeneralTab />
+        <GeneralTab @photo-changed="emit('photoChanged')" />
       </TabsContent>
       <TabsContent value="access" force-mount class="mt-0 data-[state=inactive]:hidden">
         <AccessTab />
