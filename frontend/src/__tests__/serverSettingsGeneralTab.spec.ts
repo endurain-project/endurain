@@ -74,6 +74,7 @@ function makeSettings(overrides: Partial<ServerSettings> = {}): ServerSettings {
     geocodingApiKeySet: false,
     stepUpFields: ['publicShareableLinksUserInfo', 'requireMfa'],
     logsViewerEnabled: false,
+    adminConsoleUrl: null,
     ...overrides,
   }
 }

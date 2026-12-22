@@ -12,7 +12,8 @@
     "import": "İçe aktar",
     "users": "Kullanıcılar",
     "idp": "Kimlik sağlayıcıları",
-    "server": "Sunucu ayarları"
+    "server": "Sunucu ayarları",
+    "adminConsole": "Yönetim konsolu"
   },
   "users": {
     "title": "Kullanıcılar",

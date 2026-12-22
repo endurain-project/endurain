@@ -12,7 +12,8 @@
     "import": "Import",
     "users": "Uživatelé",
     "idp": "Poskytovatelé identity",
-    "server": "Nastavení serveru"
+    "server": "Nastavení serveru",
+    "adminConsole": "Administrátorská konzole"
   },
   "users": {
     "title": "Uživatelé",

@@ -12,7 +12,8 @@
     "import": "Importavimas",
     "users": "Naudotojai",
     "idp": "Tapatybės teikėjai",
-    "server": "Serverio nustatymai"
+    "server": "Serverio nustatymai",
+    "adminConsole": "Administravimo konsolė"
   },
   "users": {
     "title": "Naudotojai",

@@ -69,6 +69,7 @@ export function mapServerSettings(dto: ServerSettingsDto): ServerSettings {
     activityFileRetentionDays: dto.activity_file_retention_days,
     geocodingApiKeySet: dto.geocoding_api_key_set,
     logsViewerEnabled: dto.logs_viewer_enabled,
+    adminConsoleUrl: dto.admin_console_url,
   }
   // A name the settings do not have cannot change from the form, so it is dropped.
   const stepUpFields = dto.step_up_fields

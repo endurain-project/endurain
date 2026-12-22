@@ -192,6 +192,9 @@ class Settings(BaseSettings):
     # [{"url": "/billing/", "label": "Manage account", "translations": {"de": "Konto verwalten"}}].
     # Shown only under the distributed profile (``resolved_account_portal_links``).
     ACCOUNT_PORTAL_LINKS: Annotated[list[core_portal_links.AccountPortalLink], NoDecode] = []
+    # The address of the hosting provider's admin console, ``https://`` or a same-origin path such as ``/admin/``.
+    # Only administrators read it, and only under the distributed profile (``resolved_admin_console_url``).
+    ADMIN_CONSOLE_URL: str | None = None
 
     # --- Internal caches (populated at startup) ---
     # Hostnames from TRUSTED_PROXIES, resolved to IPs at startup and cached.
@@ -411,6 +414,18 @@ class Settings(BaseSettings):
             return json.loads(v)
         except json.JSONDecodeError as err:
             raise ValueError(f"ACCOUNT_PORTAL_LINKS must be a JSON list: {err.msg} at position {err.pos}") from err
+
+    @field_validator("ADMIN_CONSOLE_URL")
+    @classmethod
+    def _validate_admin_console_url(cls, v: str | None) -> str | None:
+        """Read blank as unset and apply the address rule of an operator's link.
+
+        Raises:
+            ValueError: If the address is neither ``https://host/...`` nor a same-origin path.
+        """
+        if v is None or not v.strip():
+            return None
+        return core_portal_links.require_link_address(v.strip())
 
     @field_validator("JOBS_QUEUES", mode="before")
     @classmethod
@@ -666,10 +681,19 @@ class Settings(BaseSettings):
         return self
 
     @property
+    def _shows_operator_links(self) -> bool:
+        """Whether the operator's links are shown: only under the ``distributed`` profile."""
+        return self.DEPLOYMENT_PROFILE is platform_profile.DeploymentProfile.DISTRIBUTED
+
+    @property
     def resolved_account_portal_links(self) -> list[core_portal_links.AccountPortalLink]:
         """The account links to show: ``ACCOUNT_PORTAL_LINKS`` under the ``distributed`` profile, else none."""
-        distributed = self.DEPLOYMENT_PROFILE is platform_profile.DeploymentProfile.DISTRIBUTED
-        return self.ACCOUNT_PORTAL_LINKS if distributed else []
+        return self.ACCOUNT_PORTAL_LINKS if self._shows_operator_links else []
+
+    @property
+    def resolved_admin_console_url(self) -> str | None:
+        """The admin console link to show: ``ADMIN_CONSOLE_URL`` under the ``distributed`` profile, else None."""
+        return self.ADMIN_CONSOLE_URL if self._shows_operator_links else None
 
     @property
     def resolved_state_uri(self) -> str:

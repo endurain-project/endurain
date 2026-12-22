@@ -581,6 +581,8 @@ class ServerSettingsAdminRead(
         require_mfa: Which accounts must have MFA (off, administrators, everyone).
         step_up_fields: The settings whose change needs the administrator's step-up; read-only.
         logs_viewer_enabled: Whether the server log can be read through the API on this deployment; read-only.
+        admin_console_url: Admin console to link to (ADMIN_CONSOLE_URL), empty outside the distributed profile;
+            read-only.
     """
 
     id: StrictInt = Field(..., description="Unique identifier for server settings (always 1)")
@@ -624,6 +626,11 @@ class ServerSettingsAdminRead(
     )
     logs_viewer_enabled: StrictBool = Field(
         ..., description="Can the server log be read through the API (true - yes, false - no)"
+    )
+    admin_console_url: str | None = Field(
+        ...,
+        description="Admin console to link to in the settings menu; null when unset or when the profile is not "
+        "`distributed`",
     )
 
 

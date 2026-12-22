@@ -12,7 +12,8 @@
     "import": "Tuonti",
     "users": "Käyttäjät",
     "idp": "Identiteetintarjoajat",
-    "server": "Palvelimen asetukset"
+    "server": "Palvelimen asetukset",
+    "adminConsole": "Hallintakonsoli"
   },
   "users": {
     "title": "Käyttäjät",

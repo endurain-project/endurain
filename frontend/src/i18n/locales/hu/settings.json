@@ -12,7 +12,8 @@
     "import": "Importálás",
     "users": "Felhasználók",
     "idp": "Identitásszolgáltatók",
-    "server": "Kiszolgálóbeállítások"
+    "server": "Kiszolgálóbeállítások",
+    "adminConsole": "Adminisztrációs konzol"
   },
   "users": {
     "title": "Felhasználók",

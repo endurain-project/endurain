@@ -12,7 +12,8 @@
     "import": "Import",
     "users": "Benutzer",
     "idp": "Identitätsanbieter",
-    "server": "Servereinstellungen"
+    "server": "Servereinstellungen",
+    "adminConsole": "Administrationskonsole"
   },
   "users": {
     "title": "Benutzer",

@@ -12,7 +12,8 @@
     "import": "Import",
     "users": "Użytkownicy",
     "idp": "Dostawcy tożsamości",
-    "server": "Ustawienia serwera"
+    "server": "Ustawienia serwera",
+    "adminConsole": "Konsola administracyjna"
   },
   "users": {
     "title": "Użytkownicy",

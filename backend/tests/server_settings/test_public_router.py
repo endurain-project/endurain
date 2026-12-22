@@ -39,6 +39,14 @@ class TestReadPublicServerSettings:
         assert body["login_photo_set"] is False
         assert body["allowed_redirect_uris"] == sorted(core_config.settings.ALLOWED_REDIRECT_URIS)
 
+    def test_the_admin_console_address_is_never_public(self, client, monkeypatch):
+        monkeypatch.setattr(core_config.settings, "ADMIN_CONSOLE_URL", "https://console.example.org/")
+        monkeypatch.setattr(core_config.settings, "DEPLOYMENT_PROFILE", platform_profile.DeploymentProfile.DISTRIBUTED)
+
+        response = client.get(_PUBLIC_URL)
+
+        assert "console.example.org" not in response.text
+
     def test_without_account_portal_links_the_list_is_empty(self, client):
         assert client.get(_PUBLIC_URL).json()["account_portal_links"] == []
 

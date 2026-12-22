@@ -249,6 +249,23 @@ class TestPublicSettings:
 
 
 class TestAdminRead:
+    @pytest.mark.parametrize(
+        ("profile", "address", "shown"),
+        [
+            ("distributed", "/admin/", "/admin/"),
+            ("distributed", None, None),
+            ("local", "/admin/", None),
+            ("custom", "/admin/", None),
+        ],
+    )
+    def test_the_admin_console_link_shows_only_on_a_distributed_deployment(
+        self, db, monkeypatch, profile, address, shown
+    ):
+        monkeypatch.setattr(core_config.settings, "ADMIN_CONSOLE_URL", address)
+        monkeypatch.setattr(core_config.settings, "DEPLOYMENT_PROFILE", platform_profile.DeploymentProfile(profile))
+
+        assert server_settings_service.get_server_settings_for_admin(db).admin_console_url == shown
+
     def test_the_admin_read_says_whether_the_log_viewer_is_available(self, db, monkeypatch):
         assert server_settings_service.get_server_settings_for_admin(db).logs_viewer_enabled is True
 

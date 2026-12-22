@@ -12,7 +12,8 @@
     "import": "Importera",
     "users": "Användare",
     "idp": "Identitetsleverantörer",
-    "server": "Serverinställningar"
+    "server": "Serverinställningar",
+    "adminConsole": "Administratörskonsol"
   },
   "users": {
     "title": "Användare",

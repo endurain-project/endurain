@@ -12,7 +12,8 @@
     "import": "Import",
     "users": "Kasutajad",
     "idp": "Identiteedipakkujad",
-    "server": "Serveri seaded"
+    "server": "Serveri seaded",
+    "adminConsole": "Halduskonsool"
   },
   "users": {
     "title": "Kasutajad",

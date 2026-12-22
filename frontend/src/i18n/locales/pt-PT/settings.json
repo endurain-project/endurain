@@ -12,7 +12,8 @@
     "import": "Importar",
     "users": "Utilizadores",
     "idp": "Fornecedores de identidade",
-    "server": "Definições do servidor"
+    "server": "Definições do servidor",
+    "adminConsole": "Consola de administração"
   },
   "users": {
     "title": "Utilizadores",

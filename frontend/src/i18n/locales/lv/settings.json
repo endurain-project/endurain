@@ -12,7 +12,8 @@
     "import": "Imports",
     "users": "Lietotāji",
     "idp": "Identitātes pakalpojumu sniedzēji",
-    "server": "Servera iestatījumi"
+    "server": "Servera iestatījumi",
+    "adminConsole": "Administrēšanas konsole"
   },
   "users": {
     "title": "Lietotāji",

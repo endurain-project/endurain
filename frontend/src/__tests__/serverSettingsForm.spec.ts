@@ -75,6 +75,7 @@ function makeSettings(overrides: Partial<ServerSettingsDto>) {
     geocoding_api_key_set: false,
     step_up_fields: [],
     logs_viewer_enabled: true,
+    admin_console_url: null,
     ...overrides,
   })
 }

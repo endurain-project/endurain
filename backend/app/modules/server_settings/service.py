@@ -38,7 +38,8 @@ def _to_admin_read(
 
     Returns:
         The settings with a flag per API key saying whether one is stored, and the
-        settings whose change needs the administrator's step-up, and whether the log viewer is available.
+        settings whose change needs the administrator's step-up, whether the log viewer is available and the admin
+        console to link to.
     """
     return server_settings_schema.ServerSettingsAdminRead(
         **server_settings.model_dump(exclude=set(server_settings_constants.SECRET_FIELDS)),
@@ -46,6 +47,7 @@ def _to_admin_read(
         geocoding_api_key_set=bool(server_settings.geocoding_api_key),
         step_up_fields=sorted(server_settings_constants.SECURITY_FIELDS),
         logs_viewer_enabled=core_config.settings.logs_viewer_enabled,
+        admin_console_url=core_config.settings.resolved_admin_console_url,
     )
 
 

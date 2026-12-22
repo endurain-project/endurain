@@ -12,7 +12,8 @@
     "import": "Uvoz",
     "users": "Korisnici",
     "idp": "Provajderi identiteta",
-    "server": "Podešavanja servera"
+    "server": "Podešavanja servera",
+    "adminConsole": "Administratorska konzola"
   },
   "users": {
     "title": "Korisnici",

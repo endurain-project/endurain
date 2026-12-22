@@ -74,6 +74,7 @@ function makeSettingsDto(overrides: Partial<ServerSettingsDto> = {}): ServerSett
     geocoding_api_key_set: false,
     step_up_fields: ['sso_enabled'],
     logs_viewer_enabled: true,
+    admin_console_url: null,
     ...overrides,
   }
 }
@@ -151,6 +152,7 @@ describe('mapServerSettings', () => {
       geocodingApiKeySet: false,
       stepUpFields: ['ssoEnabled'],
       logsViewerEnabled: true,
+      adminConsoleUrl: null,
     })
   })
 
@@ -211,6 +213,7 @@ describe('toServerSettingsWire', () => {
       geocoding_api_key_set: _geoKeySet,
       step_up_fields: _stepUpFields,
       logs_viewer_enabled: _logsViewerEnabled,
+      admin_console_url: _adminConsoleUrl,
       audit_retention_days: _auditRetentionDays,
       audit_legal_hold: _auditLegalHold,
       event_log_retention_days: _eventLogRetentionDays,

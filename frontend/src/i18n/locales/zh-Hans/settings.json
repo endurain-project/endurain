@@ -12,7 +12,8 @@
     "import": "导入",
     "users": "用户",
     "idp": "身份提供者",
-    "server": "服务器设置"
+    "server": "服务器设置",
+    "adminConsole": "管理控制台"
   },
   "users": {
     "title": "用户",

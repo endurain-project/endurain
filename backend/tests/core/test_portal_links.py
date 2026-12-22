@@ -1,4 +1,4 @@
-"""Tests for the ``ACCOUNT_PORTAL_LINKS`` setting."""
+"""Tests for the ``ACCOUNT_PORTAL_LINKS`` and ``ADMIN_CONSOLE_URL`` settings."""
 
 import json
 
@@ -7,6 +7,35 @@ import pytest
 from pydantic import ValidationError
 
 import core.config as core_config
+
+_ACCEPTED_ADDRESSES = [
+    "/",
+    "/billing/",
+    "/billing/?plan=a#invoices",
+    "https://billing.example.org",
+    "https://billing.example.org:8443/account?from=endurain",
+]
+_REFUSED_ADDRESSES = [
+    "",
+    "billing/",
+    "billing.example.org",
+    "http://billing.example.org/",
+    "javascript:alert(1)",
+    "data:text/html,x",
+    "mailto:billing@example.org",
+    "ftp://billing.example.org/",
+    "//billing.example.org/",
+    "/\\billing.example.org",
+    "https:\\\\billing.example.org",
+    "/\t/billing.example.org",
+    "/bill ing/",
+    "/billing\x00",
+    "https://",
+    "https:/billing.example.org",
+    "https://user:password@billing.example.org/",
+    "https://billing.example.org:0/",
+    "https://billing.example.org:99999/",
+]
 
 
 def _settings(value: object, **overrides: object) -> core_config.Settings:
@@ -22,6 +51,7 @@ def _link(url: str = "/billing/", **fields: object) -> dict[str, object]:
 @pytest.fixture(autouse=True)
 def _no_ambient_links(monkeypatch) -> None:
     monkeypatch.delenv("ACCOUNT_PORTAL_LINKS", raising=False)
+    monkeypatch.delenv("ADMIN_CONSOLE_URL", raising=False)
 
 
 class TestAccountPortalLinks:
@@ -32,16 +62,7 @@ class TestAccountPortalLinks:
     def test_the_default_is_no_link(self):
         assert core_config.Settings(_env_file=None).ACCOUNT_PORTAL_LINKS == []
 
-    @pytest.mark.parametrize(
-        "url",
-        [
-            "/",
-            "/billing/",
-            "/billing/?plan=a#invoices",
-            "https://billing.example.org",
-            "https://billing.example.org:8443/account?from=endurain",
-        ],
-    )
+    @pytest.mark.parametrize("url", _ACCEPTED_ADDRESSES)
     def test_a_same_origin_path_and_an_https_address_are_accepted(self, url):
         assert [link.url for link in _settings([_link(url)]).ACCOUNT_PORTAL_LINKS] == [url]
 
@@ -50,30 +71,7 @@ class TestAccountPortalLinks:
             "https://billing.example.org/"
         )
 
-    @pytest.mark.parametrize(
-        "url",
-        [
-            "",
-            "billing/",
-            "billing.example.org",
-            "http://billing.example.org/",
-            "javascript:alert(1)",
-            "data:text/html,x",
-            "mailto:billing@example.org",
-            "ftp://billing.example.org/",
-            "//billing.example.org/",
-            "/\\billing.example.org",
-            "https:\\\\billing.example.org",
-            "/\t/billing.example.org",
-            "/bill ing/",
-            "/billing\x00",
-            "https://",
-            "https:/billing.example.org",
-            "https://user:password@billing.example.org/",
-            "https://billing.example.org:0/",
-            "https://billing.example.org:99999/",
-        ],
-    )
+    @pytest.mark.parametrize("url", _REFUSED_ADDRESSES)
     def test_any_other_address_stops_startup(self, url):
         with pytest.raises(ValidationError, match="ACCOUNT_PORTAL_LINKS"):
             _settings([_link(url)])
@@ -129,3 +127,34 @@ class TestResolvedAccountPortalLinks:
         settings = _settings([_link()], DEPLOYMENT_PROFILE=profile, ENVIRONMENT="development")
 
         assert settings.resolved_account_portal_links == []
+
+
+class TestAdminConsoleUrl:
+    @staticmethod
+    def _settings(url: str, **overrides: object) -> core_config.Settings:
+        return core_config.Settings(_env_file=None, ADMIN_CONSOLE_URL=url, **overrides)
+
+    def test_the_default_is_no_link(self):
+        assert core_config.Settings(_env_file=None).ADMIN_CONSOLE_URL is None
+
+    @pytest.mark.parametrize("url", ["", "   "])
+    def test_a_blank_value_means_no_link(self, url):
+        assert self._settings(url).ADMIN_CONSOLE_URL is None
+
+    @pytest.mark.parametrize("url", _ACCEPTED_ADDRESSES)
+    def test_a_same_origin_path_and_an_https_address_are_accepted(self, url):
+        assert url == self._settings(f" {url} ").ADMIN_CONSOLE_URL
+
+    @pytest.mark.parametrize("url", [url for url in _REFUSED_ADDRESSES if url])
+    def test_any_other_address_stops_startup(self, url):
+        with pytest.raises(ValidationError, match="ADMIN_CONSOLE_URL"):
+            self._settings(url)
+
+    @pytest.mark.parametrize(
+        ("profile", "shown"),
+        [("distributed", "/admin/"), ("local", None), ("custom", None)],
+    )
+    def test_only_a_distributed_deployment_shows_it(self, profile, shown):
+        settings = self._settings("/admin/", DEPLOYMENT_PROFILE=profile, ENVIRONMENT="development")
+
+        assert settings.resolved_admin_console_url == shown

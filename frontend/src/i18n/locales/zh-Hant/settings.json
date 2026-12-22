@@ -12,7 +12,8 @@
     "import": "匯入",
     "users": "使用者",
     "idp": "身分提供者",
-    "server": "伺服器設定"
+    "server": "伺服器設定",
+    "adminConsole": "管理主控台"
   },
   "users": {
     "title": "使用者",

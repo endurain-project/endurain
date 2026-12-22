@@ -13660,6 +13660,8 @@ export interface components {
          *         require_mfa: Which accounts must have MFA (off, administrators, everyone).
          *         step_up_fields: The settings whose change needs the administrator's step-up; read-only.
          *         logs_viewer_enabled: Whether the server log can be read through the API on this deployment; read-only.
+         *         admin_console_url: Admin console to link to (ADMIN_CONSOLE_URL), empty outside the distributed profile;
+         *             read-only.
          */
         ServerSettingsAdminRead: {
             /**
@@ -13674,6 +13676,11 @@ export interface components {
              * @description Days after which an original activity file is removed, counted from when it was stored; applies when the retention is days
              */
             activity_file_retention_days: number;
+            /**
+             * Admin Console Url
+             * @description Admin console to link to in the settings menu; null when unset or when the profile is not `distributed`
+             */
+            admin_console_url: string | null;
             /**
              * Api Key Max Lifetime Days
              * @description Longest lifetime of a new API key, and its default, in days

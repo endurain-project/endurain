@@ -27,6 +27,10 @@ vi.mock('pinia', async (importOriginal) => ({
   storeToRefs: () => ({ isAuthenticated: ref(true) }),
 }))
 vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({}) }))
+vi.mock('@/features/auth/composables/useCurrentUser', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/auth/composables/useCurrentUser')>()),
+  useIsAdmin: () => ref(true),
+}))
 vi.mock('@/features/security/composables/useAdminStepUp', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/security/composables/useAdminStepUp')>()),
   useAdminStepUp: () => ({ requirePassword: ref(true), requireMfa: ref(false) }),
@@ -86,6 +90,7 @@ function resetStored(): void {
     geocoding_api_key_set: false,
     step_up_fields: [],
     logs_viewer_enabled: false,
+    admin_console_url: null,
   }
 }
 

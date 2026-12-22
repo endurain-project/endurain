@@ -12,7 +12,8 @@
     "import": "Importeren",
     "users": "Gebruikers",
     "idp": "Identiteitsproviders",
-    "server": "Serverinstellingen"
+    "server": "Serverinstellingen",
+    "adminConsole": "Beheerconsole"
   },
   "users": {
     "title": "Gebruikers",

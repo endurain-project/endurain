@@ -94,6 +94,7 @@ export type GeocodingService = Schemas['GeocodingService']
  * @property geocodingApiKeySet - Whether a geocoding API key is stored (the key itself is never returned).
  * @property stepUpFields - Keys (camelCase) of the settings whose change needs the administrator's step-up.
  * @property logsViewerEnabled - Whether the server log can be read through the API on this deployment (read-only).
+ * @property adminConsoleUrl - The admin console the settings menu links to, when there is one (read-only).
  */
 export interface ServerSettings {
   id: number
@@ -136,6 +137,7 @@ export interface ServerSettings {
   geocodingApiKeySet: boolean
   stepUpFields: (keyof ServerSettings)[]
   logsViewerEnabled: boolean
+  adminConsoleUrl: string | null
 }
 
 /**
@@ -180,6 +182,7 @@ export type ServerSettingsFormValues = Omit<
   | 'geocodingApiKeySet'
   | 'stepUpFields'
   | 'logsViewerEnabled'
+  | 'adminConsoleUrl'
   | 'geocodingHost'
   | 'geocodingRateLimit'
   | 'sessionIdleTimeoutHours'
@@ -211,7 +214,11 @@ export type ServerSettingsFormValues = Omit<
  */
 export type ServerSettingsUpdate = Omit<
   ServerSettings,
-  'tileserverApiKeySet' | 'geocodingApiKeySet' | 'stepUpFields' | 'logsViewerEnabled'
+  | 'tileserverApiKeySet'
+  | 'geocodingApiKeySet'
+  | 'stepUpFields'
+  | 'logsViewerEnabled'
+  | 'adminConsoleUrl'
 > & {
   tileserverApiKey?: string | null
   geocodingApiKey?: string | null

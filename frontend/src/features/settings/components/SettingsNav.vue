@@ -18,7 +18,22 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useIsAdmin } from '@/features/auth/composables/useCurrentUser'
 import { usePublicServerSettings } from '@/features/config/composables/usePublicServerSettings'
+import { useServerSettingsQuery } from '@/features/serverSettings/composables/useServerSettings'
 import { accessibleSettingsZones } from '@/features/settings/settingsNav'
+
+/** A link out of the application, listed after the zones of its group. */
+interface ExternalNavLink {
+  url: string
+  text: string
+}
+
+/** One labelled group of the sidebar. */
+interface NavGroup {
+  key: string
+  labelKey: string
+  zones: SettingsZone[]
+  links: ExternalNavLink[]
+}
 
 /**
  * Settings sidebar. Lists the zones the current user can open (admin-only zones
@@ -27,7 +42,8 @@ import { accessibleSettingsZones } from '@/features/settings/settingsNav'
  * from admin settings, with group headings shown
  * only when both groups are present (i.e. for admins). The list is driven by
  * the shared {@link accessibleSettingsZones} config so it stays in sync with
- * the route table. The account group ends with the operator's external links, if any.
+ * the route table. A group ends with the operator's external links for it, if any: the admin console
+ * under administration, the account links under account.
  */
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -35,29 +51,46 @@ const router = useRouter()
 const isAdmin = useIsAdmin()
 const zones = computed(() => accessibleSettingsZones(isAdmin.value))
 
-/** The accessible zones split into labelled groups, omitting empty groups. */
-const groups = computed<{ key: string; labelKey: string; zones: SettingsZone[] }[]>(() => {
-  const account = zones.value.filter((zone) => !zone.adminOnly)
-  const admin = zones.value.filter((zone) => zone.adminOnly)
-  const result: { key: string; labelKey: string; zones: SettingsZone[] }[] = []
-  if (admin.length > 0) {
-    result.push({ key: 'admin', labelKey: 'settings.nav.administration', zones: admin })
-  }
-  if (account.length > 0) {
-    result.push({ key: 'account', labelKey: 'settings.nav.account', zones: account })
-  }
-  return result
-})
-
 const { serverSettings } = usePublicServerSettings()
+const serverSettingsQuery = useServerSettingsQuery()
 
 /** The operator's account links, each named in the user's language when it has that translation. */
-const accountLinks = computed(() =>
+const accountLinks = computed<ExternalNavLink[]>(() =>
   serverSettings.value.account_portal_links.map(({ url, label, translations }) => ({
     url,
     text: translations?.[locale.value] ?? label,
   })),
 )
+
+/** The link to the operator's admin console, when this deployment has one. */
+const adminLinks = computed<ExternalNavLink[]>(() => {
+  const url = serverSettingsQuery.data.value?.adminConsoleUrl
+  return url ? [{ url, text: t('settings.nav.adminConsole') }] : []
+})
+
+/** The accessible zones split into labelled groups, omitting empty groups. */
+const groups = computed<NavGroup[]>(() => {
+  const account = zones.value.filter((zone) => !zone.adminOnly)
+  const admin = zones.value.filter((zone) => zone.adminOnly)
+  const result: NavGroup[] = []
+  if (admin.length > 0) {
+    result.push({
+      key: 'admin',
+      labelKey: 'settings.nav.administration',
+      zones: admin,
+      links: adminLinks.value,
+    })
+  }
+  if (account.length > 0) {
+    result.push({
+      key: 'account',
+      labelKey: 'settings.nav.account',
+      zones: account,
+      links: accountLinks.value,
+    })
+  }
+  return result
+})
 
 /** Headings only earn their place once there is more than one group to separate. */
 const showGroupHeadings = computed(() => groups.value.length > 1)
@@ -121,14 +154,12 @@ const activeZone = computed(() => zones.value.find((zone) => isZoneActive(zone.n
                 />
               </RouterLink>
             </DropdownMenuItem>
-            <template v-if="group.key === 'account'">
-              <DropdownMenuItem v-for="(link, linkIndex) in accountLinks" :key="linkIndex" as-child>
-                <a :href="link.url" target="_blank" rel="noopener noreferrer">
-                  <ExternalLink class="size-4 shrink-0" aria-hidden="true" />
-                  <span class="truncate">{{ link.text }}</span>
-                </a>
-              </DropdownMenuItem>
-            </template>
+            <DropdownMenuItem v-for="(link, linkIndex) in group.links" :key="linkIndex" as-child>
+              <a :href="link.url" target="_blank" rel="noopener noreferrer">
+                <ExternalLink class="size-4 shrink-0" aria-hidden="true" />
+                <span class="truncate">{{ link.text }}</span>
+              </a>
+            </DropdownMenuItem>
           </template>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -153,19 +184,17 @@ const activeZone = computed(() => zones.value.find((zone) => isZoneActive(zone.n
             <component :is="zone.icon" class="size-4 shrink-0" aria-hidden="true" />
             {{ t(zone.labelKey) }}
           </RouterLink>
-          <template v-if="group.key === 'account'">
-            <a
-              v-for="(link, linkIndex) in accountLinks"
-              :key="linkIndex"
-              :href="link.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="flex items-center gap-3 rounded-input px-3 py-2 text-body transition-colors hover:bg-accent hover:text-accent-foreground"
-            >
-              <ExternalLink class="size-4 shrink-0" aria-hidden="true" />
-              {{ link.text }}
-            </a>
-          </template>
+          <a
+            v-for="(link, linkIndex) in group.links"
+            :key="linkIndex"
+            :href="link.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center gap-3 rounded-input px-3 py-2 text-body transition-colors hover:bg-accent hover:text-accent-foreground"
+          >
+            <ExternalLink class="size-4 shrink-0" aria-hidden="true" />
+            {{ link.text }}
+          </a>
         </template>
       </nav>
     </Card>

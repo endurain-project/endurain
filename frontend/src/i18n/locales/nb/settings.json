@@ -12,7 +12,8 @@
     "import": "Importer",
     "users": "Brukere",
     "idp": "Identitetsleverandører",
-    "server": "Serverinnstillinger"
+    "server": "Serverinnstillinger",
+    "adminConsole": "Administrasjonskonsoll"
   },
   "users": {
     "title": "Brukere",

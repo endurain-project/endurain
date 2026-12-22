@@ -12,7 +12,8 @@
     "import": "Import",
     "users": "Utilizatori",
     "idp": "Furnizori de identitate",
-    "server": "Setări server"
+    "server": "Setări server",
+    "adminConsole": "Consolă de administrare"
   },
   "users": {
     "title": "Utilizatori",
