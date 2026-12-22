@@ -75,7 +75,13 @@ A file is also refused when reading it takes longer than 5 minutes or needs more
 
 ## Importing data from a Strava bulk export (BETA)
 
-Strava lets you request a bulk export of your history from its website. The export is a ZIP with `activities.csv`, an `activities` folder of GPS files, and a `media` folder of photos. The import only works with English `.csv` files; if your Strava profile uses another language, switch it to English before exporting.
+Strava lets you request a bulk export of your history from its website. The export is a ZIP with `activities.csv`, an `activities` folder of GPS files, and a `media` folder of photos. Strava writes the export in the language of your account, and Endurain reads it in any language, as long as its columns are in Strava's usual order. The dates are read in every language Strava offers. Sport names, gear sports and component types are only known in English, so in an export in another language:
+
+- an activity with a file has the sport of its file, and an activity without one has the sport of the export's files that Strava gives the same sport name, or Workout when there is none,
+- your gear does not become the default gear of the sports its file lists, and
+- a component whose type is not in English is skipped.
+
+An activity without a file fails when its date cannot be read, because nothing else says when it took place.
 
 Recommended procedure:
 
@@ -85,7 +91,7 @@ Recommended procedure:
 
 ### Gear (bikes and shoes)
 
-In the settings "Import" page, choose "Import bikes" or "Import shoes" and upload the `bikes.csv` or `shoes.csv` from your export. The file needs a header row with `Bike Name`, `Bike Brand`, `Bike Model` (bikes) or `Shoe Name`, `Shoe Brand`, `Shoe Model` (shoes). When it is done, Endurain tells you how many were imported and how many rows were skipped.
+In the settings "Import" page, choose "Import bikes" or "Import shoes" and upload the `bikes.csv` or `shoes.csv` from your export. The file needs a header row with `Bike Name`, `Bike Brand`, `Bike Model` (bikes) or `Shoe Name`, `Shoe Brand`, `Shoe Model` (shoes). In another language, the same columns in the same order are read. When it is done, Endurain tells you how many were imported and how many rows were skipped.
 
 - Gear is screened for duplicates by nickname, case-insensitively and across bikes and shoes, so existing gear with the same nickname prevents the import of that item, and uploading the same file again imports nothing and skips every row.
 - All gear is imported as active.
@@ -97,7 +103,7 @@ In the settings "Import" page, choose "Import bikes" or "Import shoes" and uploa
 
 ### Components
 
-Choose "Import components" and upload the `components.csv` from your export, after importing or creating your bikes. The file needs a header row with `Bike Name`, `Component Type`, `Component Brand` and `Component Model`. Each row becomes a component of the bike it names, active, with the brand and model of the row.
+Choose "Import components" and upload the `components.csv` from your export, after importing or creating your bikes. The file needs a header row with `Bike Name`, `Component Type`, `Component Brand` and `Component Model`. In another language, the same columns in the same order are read. Each row becomes a component of the bike it names, active, with the brand and model of the row.
 
 Strava's component types become these Endurain types:
 

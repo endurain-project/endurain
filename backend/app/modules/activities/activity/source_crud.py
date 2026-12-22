@@ -124,6 +124,32 @@ def provider_source_exists(user_id: uuid.UUID, kind: str, external_id: str, db: 
     )
 
 
+def list_provider_activity_types(
+    user_id: uuid.UUID, kind: str, external_ids: Collection[str], db: Session
+) -> list[activity_constants.ActivityType]:
+    """Return the types of a user's activities that have a source of the given provider activities.
+
+    Args:
+        user_id: The owner.
+        kind: ``garmin`` or ``strava``.
+        external_ids: The provider's activity ids as text.
+        db: Database session.
+
+    Returns:
+        One type per source found.
+    """
+    stmt = (
+        select(activity_models.Activity.activity_type)
+        .join(activity_models.ActivitySource, activity_models.ActivitySource.activity_id == activity_models.Activity.id)
+        .where(
+            activity_models.ActivitySource.user_id == user_id,
+            activity_models.ActivitySource.kind == kind,
+            activity_models.ActivitySource.external_id.in_(external_ids),
+        )
+    )
+    return [activity_constants.ActivityType.from_stored(stored) for stored in db.scalars(stmt)]
+
+
 def delete_unknown_source(activity_id: uuid.UUID, db: Session) -> None:
     """Stage the deletion of an activity's unknown source, once another source says where its recording came from.
 

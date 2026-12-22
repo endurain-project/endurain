@@ -58,8 +58,9 @@ logger = core_logger.get_logger(__name__)
 # paths and parser internals, so only this closed set ever reaches a client.
 _ERROR_CODES: dict[type[Exception], activity_ingestion_constants.IngestionJobErrorCode] = {
     core_exceptions.UnsupportedFormatError: activity_ingestion_constants.IngestionJobErrorCode.UNSUPPORTED_FORMAT,
-    # Before its base class, which is matched in order.
+    # Before their base class, which is matched in order.
     core_exceptions.MissingManifestError: activity_ingestion_constants.IngestionJobErrorCode.MISSING_MANIFEST,
+    core_exceptions.UnknownExportLayoutError: activity_ingestion_constants.IngestionJobErrorCode.UNKNOWN_EXPORT_LAYOUT,
     core_exceptions.InvalidInputError: activity_ingestion_constants.IngestionJobErrorCode.INVALID_FILE,
 }
 

@@ -27,6 +27,12 @@ BULK_IMPORT_COMPONENTS_FILE = "components.csv"
 #: hostile or corrupt.
 BULK_IMPORT_MAX_PHOTOS_PER_ACTIVITY = 50
 
+#: The languages Strava is offered in, as CLDR locales, with the regional ones that write dates differently.
+EXPORT_LANGUAGES = (
+    "en", "en_GB", "cs", "da", "de", "es", "es_419", "fr", "id", "it", "ja", "ms", "nb", "nl", "pl", "pt", "pt_BR",
+    "ru", "sv", "th", "tr", "vi", "zh_Hans", "zh_Hant",
+)  # fmt: skip
+
 #: The directory under ``FILES_DIR`` each user's Strava export is dropped in, one subdirectory per user.
 BULK_IMPORT_DIR_NAME = "strava_import"
 
@@ -139,8 +145,8 @@ def job_kind(kind: SyncKind) -> str:
 def activity_type_for_sport_name(name: str) -> activity_constants.ActivityType | None:
     """Map a Strava sport's display name, as its export writes it, to the activity type it is.
 
-    The name is matched ignoring case, spaces and hyphens. A name Endurain has no type for is not made a workout,
-    unlike :func:`~modules.activities.activity.constants.define_activity_type`.
+    The name is English and matched ignoring case, spaces and hyphens. A name Endurain has no type for is not made a
+    workout, unlike :func:`~modules.activities.activity.constants.define_activity_type`.
 
     Args:
         name: The sport's display name, such as ``Mountain Bike Ride`` or ``E-Bike Ride``.

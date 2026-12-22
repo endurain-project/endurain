@@ -57,6 +57,23 @@ def is_provider_activity_stored(user_id: uuid.UUID, kind: str, external_id: str,
     return activity_source_crud.provider_source_exists(user_id, kind, external_id, db)
 
 
+def list_provider_activity_types(
+    user_id: uuid.UUID, kind: str, external_ids: Collection[str], db: Session
+) -> list[activity_constants.ActivityType]:
+    """Return the types of a user's activities that came from the given provider activities.
+
+    Args:
+        user_id: The owning user id.
+        kind: The provider, ``strava`` or ``garmin``.
+        external_ids: The provider's activity ids as text.
+        db: Database session.
+
+    Returns:
+        One type per provider activity stored.
+    """
+    return activity_source_crud.list_provider_activity_types(user_id, kind, external_ids, db)
+
+
 def source_session_start(start: datetime) -> datetime:
     """Return the start a source keeps for one recording of a file or provider activity.
 

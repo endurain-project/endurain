@@ -4,6 +4,8 @@ Strava is a third party: :class:`FakeStrava` answers at the HTTP layer the clien
 adapter), so ``stravalib`` parses the payloads, and everything of ours runs for real.
 """
 
+import csv
+import io
 import json
 import uuid
 from collections.abc import Callable
@@ -450,3 +452,52 @@ def revoke_strava_access(db: Session, user_id: uuid.UUID, *, revoked_ago: timede
         user_id, stored.refresh_token, db, revoked_at=datetime.now(UTC) - revoked_ago
     )
     db.flush()
+
+
+#: The header of a French export, as reported in issue 645.
+FRENCH_HEADER = [
+    "ID de l'activité", "Date de l'activité", "Nom de l'activité", "Type d'activité", "Description de l'activité",
+    "Temps écoulé", "Distance", "Fréquence cardiaque max.", "Effort relatif", "Déplacement-transport",
+    "Note privée sur les activités", "Matériel utilisé pour l'activité", "Nom du fichier", "Poids de l'athlète",
+    "Poids du vélo", "Temps écoulé", "Durée de déplacement", "Distance", "Vitesse max.", "Vitesse moyenne",
+    "Dénivelé positif", "Dénivelé négatif", "Altitude min.", "Altitude max.", "Pente max.", "Pente moyenne",
+    "Pente positive moyenne", "Pente négative moyenne", "Cadence max.", "Cadence moyenne",
+    "Fréquence cardiaque max.", "Fréquence cardiaque moyenne", "Puissance max.", "Puissance moyenne", "Calories",
+    "Température max.", "Température moyenne", "Effort relatif", "Effort total", "Nombre de sorties course à pied",
+    "Temps de montée", "Temps de descente", "Autres temps", "Effort ressenti", "Type", "Heure de début",
+    "Puissance moyenne pondérée", "Nombre d'échantillons de puissance", "Utiliser l'Effort ressenti",
+    "Effort relatif ressenti", "Déplacement-transport", "Poids total soulevé", "À partir du téléchargement",
+    "Distance ajustée selon la pente", "Heure d'observation de la météo", "Conditions météo",
+    "Température selon les prévisions météo", "Température ressentie", "Point de rosée", "Humidité",
+    "Pression atmosphérique", "Vitesse du vent", "Rafale de vent", "Direction du vent",
+    "Intensité des précipitations", "Heure de lever du soleil", "Heure de coucher du soleil", "Phase de la lune",
+    "Vélo", "Matériel", "Probabilité de précipitations", "Type de précipitations", "Couverture nuageuse",
+    "Visibilité selon les prévisions météo", "Indice UV", "Ozone selon les prévisions météo", "Nombre de sauts",
+    "Grit total", "Flow moyen", "Signalé", "Vitesse moyenne (temps écoulé)", "Distance sur chemin",
+    "Distance récemment découverte", "Distance sur chemin récemment découverte", "Nombre d'activités",
+    "Nombre total de pas", "CO2 économisé", "Longueur de piscine", "Charge d'entraînement", "Intensité",
+    "Vitesse moyenne ajustée selon la pente", "Temps enregistré par le chronomètre", "Nombre total de cycles",
+    "Récupération", "Avec mon animal de compagnie", "Compétition", "Sortie longue", "Pour la bonne cause",
+    "Avec enfant", "Distance en descente", "Nombre total de séries", "Nombre total de répétitions", "Support",
+]  # fmt: skip
+
+
+def french_manifest(*rows: dict[int, str], header: list[str] = FRENCH_HEADER) -> bytes:
+    """Build an ``activities.csv`` as a French export writes it.
+
+    Args:
+        *rows: The cells of each activity by the position of their column; the others are empty.
+        header: The header, to leave out or add columns.
+
+    Returns:
+        The file.
+    """
+    out = io.StringIO(newline="")
+    writer = csv.writer(out)
+    writer.writerow(header)
+    for row in rows:
+        cells = [""] * len(header)
+        for position, value in row.items():
+            cells[position] = value
+        writer.writerow(cells)
+    return out.getvalue().encode()

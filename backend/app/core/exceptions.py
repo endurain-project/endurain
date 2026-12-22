@@ -255,6 +255,16 @@ class MissingManifestError(InvalidInputError):
     default_detail = "The export has no manifest"
 
 
+class UnknownExportLayoutError(InvalidInputError):
+    """The file of a provider export that lists its activities does not have the columns the import knows.
+
+    A job that meets it fails with the ``unknown_export_layout`` error code.
+    """
+
+    code = "unknown-export-layout"
+    default_detail = "The layout of the export is not known"
+
+
 class ExportInFolderError(InvalidInputError):
     """A provider export was zipped inside a folder, so its files are not at the archive's top level.
 

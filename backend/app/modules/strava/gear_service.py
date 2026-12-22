@@ -52,6 +52,11 @@ _SPORT_TYPES_COLUMNS = {
 # The columns of the export's ``components.csv``: the bike, then the component's type, brand and model.
 _COMPONENT_COLUMNS = ("Bike Name", "Component Type", "Component Brand", "Component Model")
 
+# Every header above. A file with one of them is in English, so it is never read by the position of its columns.
+_ENGLISH_HEADERS = frozenset(
+    (*(name for names in _CSV_COLUMNS.values() for name in names), *_SPORT_TYPES_COLUMNS.values(), *_COMPONENT_COLUMNS)
+)
+
 # The export file each gear type is imported from, as the audit trail names it.
 _IMPORT_TYPES = {
     gears_schema.GearType.BIKE: strava_audit_actions.GearImportType.BIKES,
@@ -280,12 +285,34 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Strav
     return True
 
 
-def _read_csv(path: str, required: tuple[str, ...], kind: str) -> list[dict[str, str]]:
+def _columns_by_position(
+    header: tuple[str, ...], width: int, required: tuple[str, ...], optional: tuple[str, ...]
+) -> dict[str, tuple[int, ...]] | None:
+    """Name the columns of a gear file in another language, whose headers Strava translates and whose order it keeps.
+
+    Args:
+        header: The file's distinct headers.
+        width: How many columns the file has.
+        required: The English headers of the columns such a file has.
+        optional: The English headers of the columns that can follow them.
+
+    Returns:
+        The position of each column by its English header, or ``None`` when the file has another number of columns, a
+        repeated one or an English header of any gear file.
+    """
+    names = (*required, *optional)[:width]
+    if width < len(required) or not len(header) == len(names) == width or not _ENGLISH_HEADERS.isdisjoint(header):
+        return None
+    return {name: (position,) for position, name in enumerate(names)}
+
+
+def _read_csv(path: str, required: tuple[str, ...], kind: str, optional: tuple[str, ...] = ()) -> list[dict[str, str]]:
     """Read a Strava export CSV and check it has the columns it needs.
 
     Args:
         path: Path of the uploaded CSV.
-        required: The column headers the file must have.
+        required: The column headers the file must have, in the order Strava writes the columns.
+        optional: The headers of the columns that can follow them, in order.
         kind: Which export file it is, for the log and the error.
 
     Returns:
@@ -301,10 +328,14 @@ def _read_csv(path: str, required: tuple[str, ...], kind: str) -> list[dict[str,
         raise core_exceptions.InvalidInputError(f"The Strava {kind} CSV could not be parsed") from err
 
     if csv_rows and not set(required) <= set(csv_rows[0].headers):
-        logger.debug(
-            "Strava import refused: required columns missing", extra=core_logger.context(kind=kind, required=required)
-        )
-        raise core_exceptions.InvalidInputError(f"Invalid file. Required columns not found: {', '.join(required)}")
+        columns = _columns_by_position(csv_rows[0].headers, len(csv_rows[0].values), required, optional)
+        if columns is None:
+            logger.debug(
+                "Strava import refused: required columns missing",
+                extra=core_logger.context(kind=kind, required=required),
+            )
+            raise core_exceptions.InvalidInputError(f"Invalid file. Required columns not found: {', '.join(required)}")
+        csv_rows = [core_text_imports.CsvRow(columns, row.values) for row in csv_rows]
     logger.info("Strava CSV parsed", extra=core_logger.context(kind=kind, row_count=len(csv_rows)))
     return [row.to_dict() for row in csv_rows]
 
@@ -322,7 +353,7 @@ def parse_gear_csv(path: str, gear_type: gears_schema.GearType) -> list[dict[str
     Raises:
         InvalidInputError: When the file cannot be parsed or lacks the required columns.
     """
-    return _read_csv(path, _CSV_COLUMNS[gear_type], gear_type.name.lower())
+    return _read_csv(path, _CSV_COLUMNS[gear_type], gear_type.name.lower(), (_SPORT_TYPES_COLUMNS[gear_type],))
 
 
 def parse_components_csv(path: str) -> list[dict[str, str]]:

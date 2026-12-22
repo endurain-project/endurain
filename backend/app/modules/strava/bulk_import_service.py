@@ -23,8 +23,9 @@ import os
 import re
 import tempfile
 import uuid
+from collections import Counter
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
 from pydantic import TypeAdapter, ValidationError
@@ -34,6 +35,7 @@ import core.config as core_config
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.file_uploads as file_uploads
+import core.localized_datetime as core_localized_datetime
 import core.logger as core_logger
 import core.text_imports as core_text_imports
 import core.timezone as core_timezone
@@ -186,10 +188,41 @@ _STRAVA_ACTIVITIES_HEADERS = {
     "Activity Type",
 }
 
+#: Where an export has the columns the import uses. Strava translates the headers to the athlete's language and keeps
+#: the order, so an export in another language is read by position. ``Media`` is not here: it is the last column of
+#: exports with more or fewer columns before it.
+_COLUMN_POSITIONS: dict[str, tuple[int, ...]] = {
+    "Activity ID": (0,),
+    "Activity Date": (1,),
+    "Activity Name": (2,),
+    "Activity Type": (3,),
+    "Activity Description": (4,),
+    "Elapsed Time": (5, 15),
+    "Distance": (6, 17),
+    "Max Heart Rate": (7, 30),
+    "Activity Private Note": (10,),
+    "Activity Gear": (11,),
+    "Filename": (12,),
+    "Moving Time": (16,),
+    "Max Speed": (18,),
+    "Average Speed": (19,),
+    "Elevation Gain": (20,),
+    "Elevation Loss": (21,),
+    "Average Heart Rate": (31,),
+    "Perceived Exertion": (43,),
+}
+
+#: The columns whose header a later column repeats (the elapsed time, distance, maximum heart rate, relative effort and
+#: commute), whatever the language. A column added or dropped before the last of them moves a pair apart.
+_REPEATED_COLUMNS = ((5, 15), (6, 17), (7, 30), (8, 37), (9, 50))
+
 #: Strava's scale of perceived exertion, and the factor to Endurain's 10 to 100 ``workout_rpe``.
 _MIN_EXERTION = 1
 _MAX_EXERTION = 10
 _EXERTION_FACTOR = 10
+
+#: The most activities whose type is read to tell what a sport is.
+_SPORT_SAMPLE = 200
 
 #: What an entry id of a row without a file starts with; the rest is the row's Strava activity id.
 _FILELESS_ENTRY_PREFIX = "manifest:"
@@ -208,7 +241,10 @@ def parse_activities_manifest(manifest_path: str) -> StravaActivitiesManifest | 
         manifest_path: Path of the manifest file.
 
     Returns:
-        The manifest's rows, or ``None`` when the file cannot be parsed or lacks the required headers.
+        The manifest's rows, or ``None`` when the file cannot be parsed.
+
+    Raises:
+        UnknownExportLayoutError: When the file lacks the required headers and is not an export in another language.
     """
     strava_activities_file_name = os.path.basename(manifest_path)
     try:
@@ -217,18 +253,10 @@ def parse_activities_manifest(manifest_path: str) -> StravaActivitiesManifest | 
         without_file: list[StravaManifestRow] = []
         tally = _ManifestTally()
         listed_media: set[str] = set()
+        rows: list[StravaManifestRow] = []
         for csv_row in core_text_imports.read_bounded_csv(manifest_path):
-            # Check to see if file has headers that will be used during parsing of the file.
-            missing_headers = _STRAVA_ACTIVITIES_HEADERS - set(csv_row.headers)
-            if missing_headers:
-                logger.warning(
-                    "Aborting Strava bulk activities import: required headers missing",
-                    extra=core_logger.context(
-                        console=True, file_name=strava_activities_file_name, missing=sorted(missing_headers)
-                    ),
-                )
-                return None
-            row = _manifest_row(csv_row, tally, listed_media)
+            rows.append(_manifest_row(_with_english_headers(csv_row), tally, listed_media))
+        for row in _with_translated_starts(rows):
             if not row.filename:
                 without_file.append(row)
                 continue
@@ -238,12 +266,17 @@ def parse_activities_manifest(manifest_path: str) -> StravaActivitiesManifest | 
             if row.start is not None:
                 by_date.setdefault(row.start, []).append(row)
         _log_tally(tally, strava_activities_file_name)
-        row_count = sum(len(rows) for rows in by_filename.values()) + len(without_file)
         logger.info(
             "Strava bulk import: activities.csv parsed",
-            extra=core_logger.context(console=True, row_count=row_count, without_file=len(without_file)),
+            extra=core_logger.context(console=True, row_count=len(rows), without_file=len(without_file)),
         )
         return StravaActivitiesManifest(by_filename, by_date, without_file)
+    except core_exceptions.UnknownExportLayoutError:
+        logger.warning(
+            "Aborting Strava bulk activities import: the columns are not those of a Strava export",
+            extra=core_logger.context(console=True, file_name=strava_activities_file_name),
+        )
+        raise
     except (
         core_exceptions.PayloadTooLargeError,
         core_exceptions.InvalidInputError,
@@ -262,6 +295,39 @@ def parse_activities_manifest(manifest_path: str) -> StravaActivitiesManifest | 
             "Strava activities CSV parsing aborted", extra=core_logger.context(console=True, detail=err.detail)
         )
         return None
+
+
+def _with_english_headers(csv_row: core_text_imports.CsvRow) -> core_text_imports.CsvRow:
+    """Return a manifest line whose columns the import can read by their English header.
+
+    Args:
+        csv_row: The line, of an export in any language.
+
+    Returns:
+        The line itself when it has the headers the import needs, otherwise one that names its columns by position.
+
+    Raises:
+        UnknownExportLayoutError: When the headers are not English and either the columns that repeat are not where an
+            export has them, or the line does not hold an activity id, a file and photos where it should.
+    """
+    if set(csv_row.headers) >= _STRAVA_ACTIVITIES_HEADERS:
+        return csv_row
+    repeated = [set(positions) for positions in csv_row.columns.values() if len(positions) > 1]
+    if not all(any(positions >= set(pair) for positions in repeated) for pair in _REPEATED_COLUMNS):
+        raise core_exceptions.UnknownExportLayoutError("The columns of activities.csv are not those of a Strava export")
+    named = core_text_imports.CsvRow({**_COLUMN_POSITIONS, "Media": (len(csv_row.values) - 1,)}, csv_row.values)
+    if (
+        not named["Activity ID"].strip().isdecimal()
+        or not _is_inside(_ACTIVITIES_FOLDER, named["Filename"])
+        or not all(_is_inside(MEDIA_FOLDER, photo) for photo in named["Media"].split("|"))
+    ):
+        raise core_exceptions.UnknownExportLayoutError("A row of activities.csv is not laid out as Strava's are")
+    return named
+
+
+def _is_inside(folder: str, listed: str) -> bool:
+    """Return whether a file the manifest lists is in a folder of the export; an empty cell lists none."""
+    return not listed.strip() or listed.strip().startswith(f"{folder}/")
 
 
 def _log_tally(tally: _ManifestTally, file_name: str) -> None:
@@ -394,7 +460,7 @@ def _number(
 
 
 def _parse_start(activity_date: str) -> datetime | None:
-    """Read an ``Activity Date`` as an aware UTC instant.
+    """Read an ``Activity Date`` of an English export as an aware UTC instant.
 
     Args:
         activity_date: The date as the export writes it.
@@ -406,6 +472,22 @@ def _parse_start(activity_date: str) -> datetime | None:
         return core_timezone.to_utc_aware(datetime.strptime(activity_date, _STRAVA_CSV_DATE_FORMAT))
     except ValueError:
         return None
+
+
+def _with_translated_starts(rows: list[StravaManifestRow]) -> list[StravaManifestRow]:
+    """Read the starts an export in another language than English writes in its own.
+
+    Args:
+        rows: Every row of the manifest.
+
+    Returns:
+        The rows, those with an unread start given the one their date says, if it can be read.
+    """
+    unread = list(dict.fromkeys(row.activity_date for row in rows if row.start is None and row.activity_date))
+    starts = dict(
+        zip(unread, core_localized_datetime.read_datetimes(unread, strava_constants.EXPORT_LANGUAGES), strict=True)
+    )
+    return [row if row.start else replace(row, start=starts.get(row.activity_date)) for row in rows] if starts else rows
 
 
 def _own_media(media_string: str, listed_media: set[str]) -> tuple[tuple[str, ...], int, int]:
@@ -756,6 +838,9 @@ class StravaBulkImportSource(activity_ingestion_integration.BulkImportSource):
     read_member: activity_ingestion_integration.ArchiveMemberReader | None = None
     _member_hashes: dict[str, str | None] = field(default_factory=dict, init=False, repr=False, compare=False)
     _fileless: dict[str, StravaManifestRow] = field(default_factory=dict, init=False, repr=False, compare=False)
+    _sports: dict[str, activity_constants.ActivityType | None] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
 
     def _fileless_rows(self) -> dict[str, StravaManifestRow]:
         """Name the manifest's rows without a file by their entry ids, read from the manifest once per batch.
@@ -785,14 +870,45 @@ class StravaBulkImportSource(activity_ingestion_integration.BulkImportSource):
         """
         return sorted(self._fileless_rows())
 
+    def _sport_of_the_files(self, sport: str) -> activity_constants.ActivityType | None:
+        """Return what a sport Endurain does not know by name is, from the export's files of that sport.
+
+        The export names sports in the athlete's language, and its files, which are stored before the activities
+        without one, say what they are.
+
+        Args:
+            sport: The ``Activity Type`` as written.
+
+        Returns:
+            The type most of those activities have, or ``None`` when the export has no stored file of that sport.
+        """
+        if self.strava_activities is None or self.user_id is None or not sport.strip():
+            return None
+        if sport not in self._sports:
+            ids = [
+                str(row.strava_activity_id)
+                for rows in self.strava_activities.by_filename.values()
+                for row in rows
+                if row.activity_type == sport and row.strava_activity_id is not None
+            ]
+            with core_database.SessionLocal() as db:
+                types = activity_integration.list_provider_activity_types(
+                    self.user_id, activity_constants.SOURCE_KIND_STRAVA, ids[:_SPORT_SAMPLE], db
+                )
+            # A multisport activity carries the id of its first leg, so its type says nothing about the leg's sport.
+            counted = Counter(kind for kind in types if kind is not activity_constants.ActivityType.MULTISPORT)
+            self._sports[sport] = counted.most_common(1)[0][0] if counted else None
+        return self._sports[sport]
+
     def build_fileless_activity(
         self, entry_id: str, timezone: str | None
     ) -> activity_ingestion_integration.FilelessActivity:
         """Build the activity a manifest row without a file describes.
 
-        The row's name, type (Workout for a sport Endurain has no type for), start, elapsed and moving time, distance,
-        heart rate, speed, pace, elevation, description, notes, perceived exertion and gear. Calories are left for
-        Endurain to estimate, and the activity has no streams or components, as no file records them.
+        The row's name, type (for a sport Endurain does not know by name, the one the files of that sport have, or
+        Workout), start, elapsed and moving time, distance, heart rate, speed, pace, elevation, description, notes,
+        perceived exertion and gear. Calories are left for Endurain to estimate, and the activity has no streams or
+        components, as no file records them.
 
         Args:
             entry_id: The entry id, one of :meth:`fileless_entries`.
@@ -818,7 +934,11 @@ class StravaBulkImportSource(activity_ingestion_integration.BulkImportSource):
             raise core_exceptions.InvalidInputError("The distance of the activity is missing or invalid")
         _refuse_unstorable_row(row)
         metadata = _row_metadata(row, self.gear_nickname_to_id)
-        activity_type = metadata.activity_type or activity_constants.ActivityType.WORKOUT
+        activity_type = (
+            metadata.activity_type
+            or self._sport_of_the_files(row.activity_type)
+            or activity_constants.ActivityType.WORKOUT
+        )
         average_speed = row.average_speed
         try:
             activity = activity_contracts.ActivityCore.model_validate(
@@ -1219,6 +1339,7 @@ def _build_source(
 
     Raises:
         MissingManifestError: When the archive has no ``activities.csv``.
+        UnknownExportLayoutError: When the columns of its ``activities.csv`` are not those of a Strava export.
         InvalidInputError: When its ``activities.csv`` cannot be read.
     """
     manifest = read_member(strava_constants.BULK_IMPORT_ACTIVITIES_FILE, core_text_imports.DEFAULT_MAX_BYTES)

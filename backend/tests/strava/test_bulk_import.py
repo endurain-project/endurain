@@ -44,6 +44,7 @@ import modules.strava.integration_service as strava_integration
 from tests._factories.activities import make_activity
 from tests._factories.gears import gear_payload, make_gear
 from tests._factories.ingestion import fit_file, set_default_gear, stage_job
+from tests._factories.strava import french_manifest
 from tests._factories.users import make_user
 
 _API = core_config.ROOT_PATH
@@ -537,6 +538,44 @@ class TestAStravaExportsGear:
         assert sorted(audited) == sorted(
             [strava_audit_actions.GEAR_IMPORT.id] * 2 + [strava_audit_actions.COMPONENTS_IMPORT.id]
         )
+
+    def test_an_export_in_french_imports_its_gear_and_its_activities_with_and_without_a_file(
+        self, sign_in, committed_sessions, owner
+    ):
+        cells = {1: "21 oct. 2023, 07:41:47", 2: "Sortie", 3: "Vélo", 11: "Roadie", 15: "1800.0", 17: "9000.0"}
+        with_file = {**cells, 0: "1", 12: "activities/1.gpx"}
+        without_file = {**cells, 0: "2", 1: "22 oct. 2023, 07:41:47", 2: "Sans fichier"}
+        no_such_file = {
+            **without_file,
+            0: "3",
+            1: "23 oct. 2023, 07:41:47",
+            2: "Yoga du soir",
+            3: "Sport inconnu",
+            11: "",
+        }
+        members = {
+            "activities.csv": french_manifest(with_file, without_file, no_such_file),
+            "activities/1.gpx": _gpx(datetime(2023, 10, 21, 7, 41, 47, tzinfo=UTC)).replace(b"running", b"cycling"),
+            "bikes.csv": "Nom,Marque,Modèle,Sports par défaut\nRoadie,Acme,R1,Vélo\n".encode(),
+        }
+
+        job = self._import(sign_in(owner).client, members)
+
+        assert (job["status"], job["files_done"], job["files_failed"]) == ("succeeded", 3, 0)
+        with committed_sessions() as db:
+            stored = db.scalars(
+                select(activity_models.Activity)
+                .where(activity_models.Activity.user_id == owner.id)
+                .order_by(activity_models.Activity.start_time)
+            ).all()
+            [bike] = gears_integration.get_gear_user(owner.id, db)
+            # The files of the export say what "Vélo" is; no file says what the last sport is.
+            ride, workout = activity_constants.ActivityType.RIDE.stored, activity_constants.ActivityType.WORKOUT.stored
+            assert [(a.name, a.activity_type, a.start_time, a.strava_activity_id, a.gear_ids) for a in stored] == [
+                ("Sortie", ride, datetime(2023, 10, 21, 7, 41, 47, tzinfo=UTC), 1, [bike.id]),
+                ("Sans fichier", ride, datetime(2023, 10, 22, 7, 41, 47, tzinfo=UTC), 2, [bike.id]),
+                ("Yoga du soir", workout, datetime(2023, 10, 23, 7, 41, 47, tzinfo=UTC), 3, []),
+            ]
 
     def test_importing_the_export_again_creates_no_gear(self, sign_in, committed_sessions, owner):
         client = sign_in(owner).client
@@ -1137,14 +1176,17 @@ class TestManifest:
     @pytest.mark.parametrize(
         "content",
         [
-            b"Activity ID,Filename\n1,activities/1.fit\n",
             _HEADER.encode() + b"1,Oct 21 2023,Ride\n",
             b"\xff\xfe\x00\x81 not utf-8\n",
         ],
-        ids=["missing-headers", "truncated-row", "not-text"],
+        ids=["truncated-row", "not-text"],
     )
     def test_a_manifest_that_cannot_be_used_is_refused_not_raised(self, tmp_path, content):
         assert strava_bulk.parse_activities_manifest(self._write(tmp_path, content)) is None
+
+    def test_a_manifest_without_the_columns_of_a_strava_export_is_refused(self, tmp_path):
+        with pytest.raises(core_exceptions.UnknownExportLayoutError):
+            strava_bulk.parse_activities_manifest(self._write(tmp_path, b"Activity ID,Filename\n1,activities/1.fit\n"))
 
     def test_a_manifest_with_a_row_longer_than_its_header_or_a_wider_header_is_refused_not_raised(self, tmp_path):
         long_row = _HEADER.encode() + b"1,Oct 21 2023,Ride," + b"x," * 400 + b"\n"
