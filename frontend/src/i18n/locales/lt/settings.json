@@ -191,6 +191,7 @@
       "notFoundDescription": "Ši paskyra galėjo būti ištrinta",
       "securityTitle": "Saugumas",
       "securitySubtitle": "Tvarkykite šios paskyros prisijungimą",
+      "ownSecurityManagedIn": "Jūsų slaptažodis ir dviejų veiksnių autentifikavimas keičiami saugumo nustatymuose.",
       "error": {
         "title": "Nepavyko įkelti naudotojo",
         "description": "Įkeliant šį naudotoją kažkas nepavyko. Galite bandyti dar kartą.",

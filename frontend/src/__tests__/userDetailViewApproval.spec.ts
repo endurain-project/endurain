@@ -13,6 +13,7 @@ import { userUuid } from './fixtures/activity'
 const state = vi.hoisted(() => ({
   requireVerification: false,
   user: null as unknown,
+  currentUser: null as { id: string } | null,
   uploadPhoto:
     vi.fn<
       (variables: { userId: string; file: File }, options: { onSuccess: () => void }) => void
@@ -20,7 +21,7 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('vue-router', () => ({
-  RouterLink: { template: '<a><slot /></a>' },
+  RouterLink: { props: ['to'], template: '<a :data-to="to.name"><slot /></a>' },
   useRoute: () => ({ params: { id: '00000000-0000-4000-8000-000000000002' }, path: '' }),
   useRouter: () => ({ push: vi.fn<(to: unknown) => Promise<void>>() }),
 }))
@@ -32,7 +33,7 @@ vi.mock('@/features/config/composables/usePublicServerSettings', () => ({
   }),
 }))
 vi.mock('@/features/auth/composables/useCurrentUser', () => ({
-  useCurrentUser: () => ({ data: ref(null) }),
+  useCurrentUser: () => ({ data: ref(state.currentUser) }),
 }))
 vi.mock('@/features/security/composables/useIdpStepUp', () => ({
   consumeIdpStepUpReturn: () => null,
@@ -136,6 +137,32 @@ describe('UserDetailView pending sign-up actions', () => {
     ).toBeUndefined()
     expect(wrapper.text()).not.toContain(
       i18n.global.t('settings.users.approval.emailUnverifiedHint'),
+    )
+  })
+})
+
+describe('UserDetailView password reset', () => {
+  beforeEach(() => {
+    state.user = pendingUser(true)
+    state.currentUser = null
+  })
+
+  it('offers the reset for another user, without pointing to the own security settings', () => {
+    state.currentUser = { id: userUuid(1) }
+    const wrapper = mountView()
+
+    expect(actionButton(wrapper, 'settings.users.password.button')).toBeDefined()
+    expect(wrapper.find('[data-to="settings-security"]').exists()).toBe(false)
+  })
+
+  it("points to the security settings instead on the administrator's own page", () => {
+    state.currentUser = { id: userUuid(2) }
+    const wrapper = mountView()
+
+    expect(actionButton(wrapper, 'settings.users.password.button')).toBeUndefined()
+    expect(wrapper.text()).toContain(i18n.global.t('settings.users.detail.ownSecurityManagedIn'))
+    expect(wrapper.get('[data-to="settings-security"]').text()).toBe(
+      i18n.global.t('settings.profile.securitySettingsLink'),
     )
   })
 })

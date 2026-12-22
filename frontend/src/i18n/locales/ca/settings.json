@@ -191,6 +191,7 @@
       "notFoundDescription": "Aquest compte pot haver estat eliminat",
       "securityTitle": "Seguretat",
       "securitySubtitle": "Gestiona l'inici de sessió d'aquest compte",
+      "ownSecurityManagedIn": "La teva contrasenya i l'autenticació de dos factors es canvien a la configuració de Seguretat.",
       "error": {
         "title": "No s'ha pogut carregar l'usuari",
         "description": "S'ha produït un error en carregar aquest usuari. Pots tornar-ho a intentar.",

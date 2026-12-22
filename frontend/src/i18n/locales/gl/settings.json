@@ -191,6 +191,7 @@
       "notFoundDescription": "Esta conta pode ter sido eliminada",
       "securityTitle": "Seguridade",
       "securitySubtitle": "Xestiona o inicio de sesión desta conta",
+      "ownSecurityManagedIn": "O teu contrasinal e a autenticación en dous pasos cámbianse na configuración de Seguridade.",
       "error": {
         "title": "Non se puido cargar o usuario",
         "description": "Produciuse un erro ao cargar este usuario. Podes tentar de novo.",

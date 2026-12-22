@@ -191,6 +191,7 @@
       "notFoundDescription": "此帳戶可能已被刪除",
       "securityTitle": "安全性",
       "securitySubtitle": "管理此帳戶的登入方式",
+      "ownSecurityManagedIn": "您的密碼和雙重驗證需在安全性設定中變更。",
       "error": {
         "title": "無法載入使用者",
         "description": "載入此使用者時發生錯誤，請再試一次。",

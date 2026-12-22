@@ -191,6 +191,7 @@
       "notFoundDescription": "Tämä tili on saatettu poistaa",
       "securityTitle": "Tietoturva",
       "securitySubtitle": "Hallitse tämän tilin kirjautumista",
+      "ownSecurityManagedIn": "Salasanasi ja kaksivaiheinen todennus vaihdetaan turvallisuusasetuksissa.",
       "error": {
         "title": "Käyttäjää ei voitu ladata",
         "description": "Tämän käyttäjän lataamisessa tapahtui virhe. Voit yrittää uudelleen.",

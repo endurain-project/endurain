@@ -191,6 +191,7 @@
       "notFoundDescription": "Šis konts, iespējams, ir dzēsts",
       "securityTitle": "Drošība",
       "securitySubtitle": "Pārvaldiet šī konta pieteikšanos",
+      "ownSecurityManagedIn": "Jūsu parole un divfaktoru autentifikācija tiek mainīta drošības iestatījumos.",
       "error": {
         "title": "Neizdevās ielādēt lietotāju",
         "description": "Ielādējot šo lietotāju, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",

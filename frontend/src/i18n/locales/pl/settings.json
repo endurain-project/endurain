@@ -191,6 +191,7 @@
       "notFoundDescription": "To konto mogło zostać usunięte",
       "securityTitle": "Bezpieczeństwo",
       "securitySubtitle": "Zarządzaj logowaniem tego konta",
+      "ownSecurityManagedIn": "Swoje hasło i uwierzytelnianie dwuskładnikowe zmieniasz w ustawieniach zabezpieczeń.",
       "error": {
         "title": "Nie udało się wczytać użytkownika",
         "description": "Coś poszło nie tak podczas wczytywania tego użytkownika. Możesz spróbować ponownie.",

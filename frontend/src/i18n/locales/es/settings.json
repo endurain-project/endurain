@@ -191,6 +191,7 @@
       "notFoundDescription": "Es posible que esta cuenta haya sido eliminada",
       "securityTitle": "Seguridad",
       "securitySubtitle": "Gestiona el inicio de sesión de esta cuenta",
+      "ownSecurityManagedIn": "Tu contraseña y la autenticación en dos pasos se cambian en los ajustes de seguridad.",
       "error": {
         "title": "No se pudo cargar el usuario",
         "description": "Algo salió mal al cargar este usuario. Puedes intentarlo de nuevo.",

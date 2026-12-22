@@ -13,8 +13,8 @@ import { usePublicServerSettings } from '@/features/config/composables/usePublic
 
 /**
  * One row in the admin users list: avatar, identity, status badges, and the
- * reset-password / edit / delete actions. Deleting the current user is
- * disallowed, so the delete action is hidden for the signed-in admin's own row.
+ * reset-password / edit / delete actions. The server refuses to reset the password of
+ * or delete the current user, so both are hidden for the signed-in admin's own row.
  * A sign-up awaiting approval also gets approve / reject actions; approve is disabled
  * until the user's email is verified when the server requires that for sign-ups.
  */
@@ -87,6 +87,7 @@ const approveBlocked = computed(
         </Button>
       </template>
       <Button
+        v-if="!isSelf"
         variant="ghost"
         size="icon-sm"
         :aria-label="t('settings.users.actions.resetPassword')"

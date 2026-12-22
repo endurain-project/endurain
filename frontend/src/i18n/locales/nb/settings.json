@@ -191,6 +191,7 @@
       "notFoundDescription": "Denne kontoen kan ha blitt slettet",
       "securityTitle": "Sikkerhet",
       "securitySubtitle": "Administrer innloggingen til denne kontoen",
+      "ownSecurityManagedIn": "Passordet ditt og tofaktorautentiseringen endres i sikkerhetsinnstillingene.",
       "error": {
         "title": "Kunne ikke laste bruker",
         "description": "Noe gikk galt under lasting av denne brukeren. Du kan prøve igjen.",

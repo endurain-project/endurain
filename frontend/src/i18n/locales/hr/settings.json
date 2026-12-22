@@ -191,6 +191,7 @@
       "notFoundDescription": "Ovaj je račun možda izbrisan",
       "securityTitle": "Sigurnost",
       "securitySubtitle": "Upravljajte prijavom ovog računa",
+      "ownSecurityManagedIn": "Vaša lozinka i dvofaktorska autentifikacija mijenjaju se u sigurnosnim postavkama.",
       "error": {
         "title": "Korisnik se nije mogao učitati",
         "description": "Nešto je pošlo po zlu prilikom učitavanja ovog korisnika. Možete pokušati ponovno.",

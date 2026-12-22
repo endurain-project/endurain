@@ -191,6 +191,7 @@
       "notFoundDescription": "Ta račun je morda bil izbrisan",
       "securityTitle": "Varnost",
       "securitySubtitle": "Upravljaj prijavo za ta račun",
+      "ownSecurityManagedIn": "Tvoje geslo in dvostopenjska avtentikacija se spreminjata v varnostnih nastavitvah.",
       "error": {
         "title": "Uporabnika ni bilo mogoče naložiti",
         "description": "Med nalaganjem tega uporabnika je prišlo do napake. Poskusi znova.",

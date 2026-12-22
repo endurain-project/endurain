@@ -378,20 +378,23 @@ function approve(): void {
           <h2 class="text-card-heading">{{ t('settings.users.detail.securityTitle') }}</h2>
           <p class="text-hint">{{ t('settings.users.detail.securitySubtitle') }}</p>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <!-- The server refuses these on the administrator's own account, whose settings verify the current password. -->
+        <p v-if="isSelf" class="text-hint">
+          {{ t('settings.users.detail.ownSecurityManagedIn') }}
+          <RouterLink :to="{ name: 'settings-security' }" class="underline">
+            {{ t('settings.profile.securitySettingsLink') }}
+          </RouterLink>
+        </p>
+        <div v-else class="flex flex-wrap gap-2">
           <Button variant="outline" @click="isPasswordOpen = true">
             <KeyRound class="size-4" aria-hidden="true" />
             {{ t('settings.users.password.button') }}
           </Button>
-          <Button v-if="!isSelf" variant="outline" @click="isRequirePasswordChangeOpen = true">
+          <Button variant="outline" @click="isRequirePasswordChangeOpen = true">
             <RotateCcwKey class="size-4" aria-hidden="true" />
             {{ t('settings.users.requirePasswordChange.button') }}
           </Button>
-          <Button
-            v-if="!isSelf && user.mfaEnabled"
-            variant="outline"
-            @click="isMfaResetOpen = true"
-          >
+          <Button v-if="user.mfaEnabled" variant="outline" @click="isMfaResetOpen = true">
             <ShieldOff class="size-4" aria-hidden="true" />
             {{ t('settings.users.mfaReset.button') }}
           </Button>

@@ -191,6 +191,7 @@
       "notFoundDescription": "Acest cont poate să fi fost șters",
       "securityTitle": "Securitate",
       "securitySubtitle": "Gestionează autentificarea acestui cont",
+      "ownSecurityManagedIn": "Parola și autentificarea în doi pași se schimbă din setările de Securitate.",
       "error": {
         "title": "Nu am putut încărca utilizatorul",
         "description": "Ceva nu a mers bine la încărcarea acestui utilizator. Poți încerca din nou.",

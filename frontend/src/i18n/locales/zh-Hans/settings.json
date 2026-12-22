@@ -191,6 +191,7 @@
       "notFoundDescription": "此账户可能已被删除",
       "securityTitle": "安全",
       "securitySubtitle": "管理此账户的登录",
+      "ownSecurityManagedIn": "您的密码和双重验证需在安全设置中更改。",
       "error": {
         "title": "无法加载用户",
         "description": "加载此用户时出现错误，请重试。",

@@ -191,6 +191,7 @@
       "notFoundDescription": "Lehet, hogy ezt a fiókot törölték",
       "securityTitle": "Biztonság",
       "securitySubtitle": "Kezeld ennek a fióknak a bejelentkezését",
+      "ownSecurityManagedIn": "A jelszavadat és a kétfaktoros hitelesítést a Biztonság beállításokban módosíthatod.",
       "error": {
         "title": "Nem sikerült betölteni a felhasználót",
         "description": "Valami hiba történt ennek a felhasználónak a betöltése közben. Megpróbálhatod újra.",

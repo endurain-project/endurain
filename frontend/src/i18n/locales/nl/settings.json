@@ -191,6 +191,7 @@
       "notFoundDescription": "Dit account is mogelijk verwijderd",
       "securityTitle": "Beveiliging",
       "securitySubtitle": "Beheer het aanmelden voor dit account",
+      "ownSecurityManagedIn": "Je wachtwoord en tweefactorauthenticatie wijzig je in de beveiligingsinstellingen.",
       "error": {
         "title": "Gebruiker kon niet worden geladen",
         "description": "Er is iets misgegaan bij het laden van deze gebruiker. Je kunt het opnieuw proberen.",

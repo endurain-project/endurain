@@ -191,6 +191,7 @@
       "notFoundDescription": "Questo account potrebbe essere stato eliminato",
       "securityTitle": "Sicurezza",
       "securitySubtitle": "Gestisci l'accesso di questo account",
+      "ownSecurityManagedIn": "La tua password e l'autenticazione a due fattori si cambiano nelle impostazioni di sicurezza.",
       "error": {
         "title": "Impossibile caricare l'utente",
         "description": "Si è verificato un errore durante il caricamento di questo utente. Puoi riprovare.",

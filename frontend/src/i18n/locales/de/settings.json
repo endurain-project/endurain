@@ -191,6 +191,7 @@
       "notFoundDescription": "Dieses Konto wurde möglicherweise gelöscht",
       "securityTitle": "Sicherheit",
       "securitySubtitle": "Anmeldung dieses Kontos verwalten",
+      "ownSecurityManagedIn": "Dein Passwort und die Zwei-Faktor-Authentifizierung änderst du in den Sicherheitseinstellungen.",
       "error": {
         "title": "Benutzer konnte nicht geladen werden",
         "description": "Beim Laden dieses Benutzers ist etwas schiefgelaufen. Du kannst es erneut versuchen.",

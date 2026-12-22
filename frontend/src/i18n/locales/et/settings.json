@@ -191,6 +191,7 @@
       "notFoundDescription": "See konto võib olla kustutatud",
       "securityTitle": "Turvalisus",
       "securitySubtitle": "Halda selle konto sisselogimist",
+      "ownSecurityManagedIn": "Sinu parooli ja kaheastmelist autentimist muudetakse turvaseadetes.",
       "error": {
         "title": "Kasutajat ei õnnestunud laadida",
         "description": "Selle kasutaja laadimisel läks midagi valesti. Võid uuesti proovida.",

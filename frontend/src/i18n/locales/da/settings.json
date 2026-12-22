@@ -191,6 +191,7 @@
       "notFoundDescription": "Denne konto er muligvis blevet slettet",
       "securityTitle": "Sikkerhed",
       "securitySubtitle": "Administrér denne kontos login",
+      "ownSecurityManagedIn": "Din adgangskode og tofaktorgodkendelse ændres i sikkerhedsindstillingerne.",
       "error": {
         "title": "Kunne ikke indlæse bruger",
         "description": "Noget gik galt under indlæsningen af denne bruger. Du kan prøve igen.",

@@ -191,6 +191,7 @@
       "notFoundDescription": "Esta conta pode ter sido eliminada",
       "securityTitle": "Segurança",
       "securitySubtitle": "Gere o início de sessão desta conta",
+      "ownSecurityManagedIn": "A tua palavra-passe e a autenticação de dois fatores são alteradas nas definições de Segurança.",
       "error": {
         "title": "Não foi possível carregar o utilizador",
         "description": "Ocorreu um erro ao carregar este utilizador. Podes tentar novamente.",

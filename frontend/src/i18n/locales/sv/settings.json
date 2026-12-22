@@ -191,6 +191,7 @@
       "notFoundDescription": "Det här kontot kan ha tagits bort",
       "securityTitle": "Säkerhet",
       "securitySubtitle": "Hantera det här kontots inloggning",
+      "ownSecurityManagedIn": "Ditt lösenord och din tvåfaktorsautentisering ändras i säkerhetsinställningarna.",
       "error": {
         "title": "Kunde inte ladda användare",
         "description": "Något gick fel när den här användaren laddades. Du kan försöka igen.",

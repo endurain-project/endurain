@@ -191,6 +191,7 @@
       "notFoundDescription": "This account may have been deleted",
       "securityTitle": "Security",
       "securitySubtitle": "Manage this account's sign-in",
+      "ownSecurityManagedIn": "Your password and two-factor authentication are changed in Security settings.",
       "error": {
         "title": "Couldn't load user",
         "description": "Something went wrong while loading this user. You can try again.",

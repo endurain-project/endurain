@@ -46,9 +46,9 @@ const base: ManagedUser = {
   avatarUrl: null,
 }
 
-function mountItem(user: ManagedUser) {
+function mountItem(user: ManagedUser, isSelf = false) {
   return mount(UserListItem, {
-    props: { user, isSelf: false },
+    props: { user, isSelf },
     global: {
       plugins: [i18n],
       stubs: { RouterLink: { template: '<a><slot /></a>' }, UserDeletionBadge: true },
@@ -95,6 +95,24 @@ describe('UserListItem approval actions', () => {
 
     expect(button(wrapper, 'Approve').exists()).toBe(false)
     expect(button(wrapper, 'Reject').exists()).toBe(false)
+  })
+})
+
+describe('UserListItem password reset', () => {
+  const label = i18n.global.t('settings.users.actions.resetPassword')
+
+  it('offers the reset on the row of another user', async () => {
+    const wrapper = mountItem(base)
+
+    await button(wrapper, label).trigger('click')
+
+    expect(wrapper.emitted('password')).toEqual([[base]])
+  })
+
+  it("leaves the reset off the administrator's own row", () => {
+    const wrapper = mountItem(base, true)
+
+    expect(button(wrapper, label).exists()).toBe(false)
   })
 })
 

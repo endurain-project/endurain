@@ -191,6 +191,7 @@
       "notFoundDescription": "Tento účet mohl být smazán",
       "securityTitle": "Zabezpečení",
       "securitySubtitle": "Spravujte přihlašování tohoto účtu",
+      "ownSecurityManagedIn": "Vaše heslo a dvoufaktorové ověřování se mění v nastavení zabezpečení.",
       "error": {
         "title": "Nepodařilo se načíst uživatele",
         "description": "Při načítání tohoto uživatele se něco pokazilo. Můžete to zkusit znovu.",

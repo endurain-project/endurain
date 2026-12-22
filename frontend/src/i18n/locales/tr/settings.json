@@ -191,6 +191,7 @@
       "notFoundDescription": "Bu hesap silinmiş olabilir",
       "securityTitle": "Güvenlik",
       "securitySubtitle": "Bu hesabın girişini yönetin",
+      "ownSecurityManagedIn": "Parolanız ve iki adımlı kimlik doğrulamanız Güvenlik ayarlarından değiştirilir.",
       "error": {
         "title": "Kullanıcı yüklenemedi",
         "description": "Bu kullanıcı yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz.",

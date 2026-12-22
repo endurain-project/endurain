@@ -191,6 +191,7 @@
       "notFoundDescription": "Ce compte a peut-être été supprimé",
       "securityTitle": "Sécurité",
       "securitySubtitle": "Gérez la connexion de ce compte",
+      "ownSecurityManagedIn": "Votre mot de passe et l'authentification à deux facteurs se modifient dans les paramètres de sécurité.",
       "error": {
         "title": "Impossible de charger l'utilisateur",
         "description": "Une erreur s'est produite lors du chargement de cet utilisateur. Vous pouvez réessayer.",

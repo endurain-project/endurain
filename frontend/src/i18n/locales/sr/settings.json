@@ -191,6 +191,7 @@
       "notFoundDescription": "Ovaj nalog je možda obrisan",
       "securityTitle": "Bezbednost",
       "securitySubtitle": "Upravljajte prijavom ovog naloga",
+      "ownSecurityManagedIn": "Vaša lozinka i dvofaktorska autentifikacija se menjaju u bezbednosnim podešavanjima.",
       "error": {
         "title": "Nije moguće učitati korisnika",
         "description": "Nešto je pošlo naopako prilikom učitavanja ovog korisnika. Možete pokušati ponovo.",

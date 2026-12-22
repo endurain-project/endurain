@@ -191,6 +191,7 @@
       "notFoundDescription": "Tento účet mohol byť odstránený",
       "securityTitle": "Zabezpečenie",
       "securitySubtitle": "Spravujte prihlásenie tohto účtu",
+      "ownSecurityManagedIn": "Vaše heslo a dvojfaktorové overovanie sa menia v nastaveniach zabezpečenia.",
       "error": {
         "title": "Používateľa sa nepodarilo načítať",
         "description": "Pri načítavaní tohto používateľa sa niečo pokazilo. Môžete to skúsiť znova.",
