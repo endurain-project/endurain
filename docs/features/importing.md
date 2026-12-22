@@ -152,6 +152,39 @@ A multisport file, a triathlon for example, is one activity with its legs in End
 
 To do a small test import, put only a few files into `activities/`, together with the full `activities.csv` and `media/`. When you import from your folder, only the activity files are removed afterwards: `activities.csv`, the gear files and `media/` stay, so you can add more files to `activities/` and import again until you have imported them all.
 
+### Editing the CSV files
+
+You can correct the CSV files before you import them, for example to rename activities, name their gear or give a sport in English. Endurain reads these columns of `activities.csv` and ignores the rest:
+
+| Column | Position | What it holds |
+|--------|----------|---------------|
+| `Activity ID` | 1 | Strava's number of the activity. Do not change it: it is how a later import or sync recognises the activity |
+| `Activity Date` | 2 | The start in UTC, such as `Oct 21, 2023, 8:13:28 PM`. An activity with a file starts when its file says; the date only matches the legs of a multisport file |
+| `Activity Name` | 3 | The name, cut at 250 characters |
+| `Activity Type` | 4 | The sport in English, such as `Ride`, `Trail Run` or `Weight Training` |
+| `Activity Description` | 5 | The description |
+| `Activity Private Note` | 11 | The private note |
+| `Activity Gear` | 12 | The name of one bike or shoe, as `bikes.csv`, `shoes.csv` or your gear in Endurain has it |
+| `Filename` | 13 | The activity's file, such as `activities/123.fit.gz`; empty for an activity without one |
+| `Elapsed Time` (second) | 16 | Seconds |
+| `Moving Time` | 17 | Seconds, at most the elapsed time |
+| `Distance` (second) | 18 | Metres |
+| `Max Speed`, `Average Speed` | 19, 20 | Metres per second |
+| `Elevation Gain`, `Elevation Loss` | 21, 22 | Metres |
+| `Max Heart Rate` (second) | 31 | Beats per minute; the first is used when this one is empty |
+| `Average Heart Rate` | 32 | Beats per minute |
+| `Perceived Exertion` | 44 | 1 to 10 |
+| `Media` | Last | The photos, such as `media/1.jpg`, separated by a vertical bar; at most 50 per activity |
+
+- The times, distance, speeds, elevation and heart rates are used only for an activity without a file. Otherwise they come from the file.
+- Strava writes `Elapsed Time`, `Distance` and `Max Heart Rate` twice. Change the second: the first is a copy for display.
+- Write numbers with a point for decimals and no thousands separator or unit, such as `12500.5`. Any other number is ignored.
+- With English headers, columns are found by header. They can be in any order and you can delete those not in the table, but `Activity ID`, `Activity Date`, `Activity Name`, `Activity Type`, `Activity Description`, `Activity Gear`, `Filename` and `Media` have to be there. Keep both copies of a column that is there twice, or its second copy is not found.
+- With headers in another language, columns are found by position, so do not add, delete, move or rename any. Values can still be changed: a sport written in English in `Activity Type`, in the default sports of `bikes.csv` and `shoes.csv`, or a component type in English in `components.csv`, is recognised.
+- Save the file as UTF-8 with commas between the columns. A spreadsheet application can change dates and long numbers when it opens the file, or save it with semicolons, so import the columns as text or use a text editor, and keep a copy of the original.
+
+Importing again does not change the name, sport, gear or other values of an activity you already have, so edit the files before you import.
+
 ### Limitations
 
 **There is no mechanism to undo an import.**
