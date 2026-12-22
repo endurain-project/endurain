@@ -1155,7 +1155,6 @@
   "import": {
     "title": "Import",
     "subtitle": "Impordi tegevusi ja varustust failidest, Strava hulgiekspordist või Garmini andmeekspordist",
-    "beta": "Beeta",
     "menu": "Impordi",
     "activitiesUpload": "Impordi tegevused (laadi ZIP üles)",
     "activitiesFolder": "Impordi tegevused (serveri kaust)",

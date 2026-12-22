@@ -1155,7 +1155,6 @@
   "import": {
     "title": "Import",
     "subtitle": "Importă activități și echipament din fișiere, dintr-un export în masă Strava sau dintr-un export de date Garmin",
-    "beta": "Beta",
     "menu": "Importă",
     "activitiesUpload": "Importă activități (încarcă ZIP)",
     "activitiesFolder": "Importă activități (folder de pe server)",

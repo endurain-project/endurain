@@ -1155,7 +1155,6 @@
   "import": {
     "title": "İçe aktar",
     "subtitle": "Etkinlikleri ve ekipmanı dosyalardan, bir Strava toplu dışa aktarımından veya bir Garmin veri dışa aktarımından içe aktarın",
-    "beta": "Beta",
     "menu": "İçe aktar",
     "activitiesUpload": "Etkinlikleri içe aktar (ZIP yükle)",
     "activitiesFolder": "Etkinlikleri içe aktar (sunucu klasörü)",

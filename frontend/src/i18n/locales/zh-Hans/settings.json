@@ -1155,7 +1155,6 @@
   "import": {
     "title": "导入",
     "subtitle": "从文件、Strava 批量导出或 Garmin 数据导出导入活动和装备",
-    "beta": "测试版",
     "menu": "导入",
     "activitiesUpload": "导入活动（上传 ZIP）",
     "activitiesFolder": "导入活动（服务器文件夹）",

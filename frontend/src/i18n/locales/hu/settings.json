@@ -1155,7 +1155,6 @@
   "import": {
     "title": "Importálás",
     "subtitle": "Tevékenységek és felszerelés importálása fájlokból, egy Strava tömeges exportból vagy egy Garmin adatexportból",
-    "beta": "Béta",
     "menu": "Importálás",
     "activitiesUpload": "Tevékenységek importálása (ZIP feltöltése)",
     "activitiesFolder": "Tevékenységek importálása (szervermappa)",

@@ -1155,7 +1155,6 @@
   "import": {
     "title": "Importavimas",
     "subtitle": "Importuokite veiklas ir įrangą iš failų, Strava masinio eksporto arba Garmin duomenų eksporto",
-    "beta": "Beta",
     "menu": "Importuoti",
     "activitiesUpload": "Importuoti veiklas (įkelti ZIP)",
     "activitiesFolder": "Importuoti veiklas (serverio aplankas)",

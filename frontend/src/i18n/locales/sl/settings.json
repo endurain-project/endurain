@@ -1155,7 +1155,6 @@
   "import": {
     "title": "Uvoz",
     "subtitle": "Uvozi aktivnosti in opremo iz datotek, Strava množičnega izvoza ali Garminovega izvoza podatkov",
-    "beta": "Beta",
     "menu": "Uvozi",
     "activitiesUpload": "Uvozi aktivnosti (naloži ZIP)",
     "activitiesFolder": "Uvozi aktivnosti (mapa na strežniku)",

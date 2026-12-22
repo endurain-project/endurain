@@ -1155,7 +1155,6 @@
   "import": {
     "title": "Imports",
     "subtitle": "Importējiet aktivitātes un inventāru no failiem, Strava lielapjoma eksporta vai Garmin datu eksporta",
-    "beta": "Beta",
     "menu": "Importēt",
     "activitiesUpload": "Importēt aktivitātes (augšupielādēt ZIP)",
     "activitiesFolder": "Importēt aktivitātes (servera mape)",

@@ -1155,7 +1155,6 @@
   "import": {
     "title": "Tuonti",
     "subtitle": "Tuo aktiviteetteja ja varusteita tiedostoista, Stravan joukkoviennistä tai Garminin tietoviennistä",
-    "beta": "Beta",
     "menu": "Tuo",
     "activitiesUpload": "Tuo aktiviteetit (lähetä ZIP)",
     "activitiesFolder": "Tuo aktiviteetit (palvelimen kansio)",

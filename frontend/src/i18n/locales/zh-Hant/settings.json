@@ -1155,7 +1155,6 @@
   "import": {
     "title": "匯入",
     "subtitle": "從檔案、Strava 批量匯出或 Garmin 資料匯出匯入活動和裝備",
-    "beta": "測試版",
     "menu": "匯入",
     "activitiesUpload": "匯入活動（上傳 ZIP）",
     "activitiesFolder": "匯入活動（伺服器資料夾）",

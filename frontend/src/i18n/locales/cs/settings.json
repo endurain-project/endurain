@@ -1155,7 +1155,6 @@
   "import": {
     "title": "Import",
     "subtitle": "Importujte aktivity a vybavení ze souborů, hromadného exportu ze služby Strava nebo exportu dat z Garminu",
-    "beta": "Beta",
     "menu": "Importovat",
     "activitiesUpload": "Importovat aktivity (nahrát ZIP)",
     "activitiesFolder": "Importovat aktivity (složka na serveru)",

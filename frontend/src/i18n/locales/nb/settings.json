@@ -1155,7 +1155,6 @@
   "import": {
     "title": "Importer",
     "subtitle": "Importer aktiviteter og utstyr fra filer, en Strava-masseeksport eller en Garmin-dataeksport",
-    "beta": "Beta",
     "menu": "Importer",
     "activitiesUpload": "Importer aktiviteter (last opp ZIP)",
     "activitiesFolder": "Importer aktiviteter (servermappe)",
