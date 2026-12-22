@@ -3974,6 +3974,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/server-settings/deployment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Deployment
+         * @description Get the configuration the server was started with.
+         *
+         *     Requires admin authentication with server-settings:read scope. These values come from the environment of the
+         *     API process that answers and change only with a restart; a dedicated job worker has an environment of its own.
+         *     A secret or a connection address is never returned, only whether it is set and the kind of backend it selects.
+         */
+        get: operations["read_deployment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/server-settings/email/settings": {
         parameters: {
             query?: never;
@@ -7092,6 +7116,25 @@ export interface components {
          * @enum {string}
          */
         ApiKeyScope: "account" | "activities:read" | "activities:write" | "activities:upload" | "activity-interactions:write" | "followers:read" | "followers:write" | "gears:read" | "gears:write" | "health:read" | "health:write" | "health-targets:read" | "health-targets:write" | "notifications:read" | "notifications:write" | "training:read" | "training:write" | "users:read";
+        /**
+         * BackendKind
+         * @description What serves a capability of the platform.
+         * @enum {string}
+         */
+        BackendKind: "memory" | "redis" | "local" | "s3" | "file" | "noop" | "postgres-advisory" | "none";
+        /**
+         * BackendRead
+         * @description The backend of one capability, without its address.
+         */
+        BackendRead: {
+            /**
+             * Is Set
+             * @description Whether an address is configured, rather than the default of the deployment
+             */
+            is_set: boolean;
+            /** @description Kind of backend in use */
+            kind: components["schemas"]["BackendKind"];
+        };
         /** Body_backchannel_logout */
         Body_backchannel_logout: {
             /**
@@ -7361,6 +7404,170 @@ export interface components {
              * @description The gear a new activity of the type gets, at most one of each gear type it may use; an empty list in an edit removes the type's default gear
              */
             gear_ids: string[];
+        };
+        /**
+         * DeploymentAuditRead
+         * @description How the checkpoints of the audit trail are protected.
+         */
+        DeploymentAuditRead: {
+            /**
+             * Checkpoints Signed
+             * @description Whether a signing key is set (`AUDIT_SIGNING_KEY`)
+             */
+            checkpoints_signed: boolean;
+            /** @description Kind of storage outside the database that gets a copy of every checkpoint (`AUDIT_EXTERNAL_SINK_URI`); null when there is none */
+            external_copy: components["schemas"]["BackendKind"] | null;
+        };
+        /**
+         * DeploymentBackendsRead
+         * @description The backend of each capability the processes of a deployment share.
+         */
+        DeploymentBackendsRead: {
+            /** @description Event bus (`EVENTS_URI`, else `REDIS_URL`) */
+            events: components["schemas"]["BackendRead"];
+            /** @description Lock that lets one process run a scheduled job (`LOCK_URI`) */
+            lock: components["schemas"]["BackendRead"];
+            /** @description Shared short-lived state (`STATE_URI`, else `REDIS_URL`) */
+            state: components["schemas"]["BackendRead"];
+            /** @description File storage (`STORAGE_URI`) */
+            storage: components["schemas"]["BackendRead"];
+        };
+        /**
+         * DeploymentJobsRead
+         * @description The durable-job settings; they have no effect while ``enabled`` is false.
+         */
+        DeploymentJobsRead: {
+            /**
+             * Backoff Base Seconds
+             * @description First retry delay (`JOBS_BACKOFF_BASE_SECONDS`)
+             */
+            backoff_base_seconds: number;
+            /**
+             * Backoff Max Seconds
+             * @description Longest retry delay (`JOBS_BACKOFF_MAX_SECONDS`)
+             */
+            backoff_max_seconds: number;
+            /**
+             * Batch Size
+             * @description Most jobs a worker takes at once (`JOBS_BATCH_SIZE`)
+             */
+            batch_size: number;
+            /**
+             * Enabled
+             * @description Whether background work runs as durable jobs (`JOBS_ENABLED`)
+             */
+            enabled: boolean;
+            /**
+             * In Process Worker
+             * @description Whether the API process also runs jobs (`JOBS_RUN_IN_PROCESS_WORKER`); when false, a dedicated worker must run
+             */
+            in_process_worker: boolean;
+            /**
+             * Lease Seconds
+             * @description How long a silent worker keeps a job (`JOBS_LEASE_SECONDS`)
+             */
+            lease_seconds: number;
+            /**
+             * Max Attempts
+             * @description Attempts before a job is given up (`JOBS_MAX_ATTEMPTS`)
+             */
+            max_attempts: number;
+            /**
+             * Poll Interval Seconds
+             * @description Wait between two looks at an empty queue (`JOBS_POLL_INTERVAL_SECONDS`)
+             */
+            poll_interval_seconds: number;
+            /**
+             * Queues
+             * @description Queues a dedicated worker with this configuration serves (`JOBS_QUEUES`); null for every queue
+             */
+            queues: string[] | null;
+        };
+        /**
+         * DeploymentNetworkRead
+         * @description What the deployment trusts, allows and limits on the network.
+         */
+        DeploymentNetworkRead: {
+            /**
+             * Allowed Redirect Uris
+             * @description Redirect addresses native apps may use, sorted (`ALLOWED_REDIRECT_URIS`)
+             */
+            allowed_redirect_uris: string[];
+            /**
+             * Api Key Query Param Allowed
+             * @description Whether an API key may travel in the query string (`ALLOW_API_KEY_QUERY_PARAM`)
+             */
+            api_key_query_param_allowed: boolean;
+            /**
+             * Csp Additional Connect Src
+             * @description Extra `connect-src` sources of the Content-Security-Policy; refused entries are left out (`CSP_ADDITIONAL_CONNECT_SRC`)
+             */
+            csp_additional_connect_src: string[];
+            /**
+             * Hsts Preload
+             * @description Whether the HSTS header carries `preload` (`HSTS_PRELOAD`)
+             */
+            hsts_preload: boolean;
+            /**
+             * Rate Limit Enabled
+             * @description Whether requests are rate limited (`RATE_LIMIT_ENABLED`)
+             */
+            rate_limit_enabled: boolean;
+            /**
+             * Ssrf Allowed Hosts
+             * @description Private hosts and ranges the server may call; refused entries are left out (`SSRF_ALLOWED_HOSTS`)
+             */
+            ssrf_allowed_hosts: string[];
+            /**
+             * Trusted Proxies
+             * @description Proxies whose `X-Forwarded-For` is believed, as configured (`TRUSTED_PROXIES`)
+             */
+            trusted_proxies: string[];
+        };
+        /**
+         * DeploymentProfile
+         * @description How a deployment is shaped.
+         *
+         *     Attributes:
+         *         LOCAL: Single process/node — in-memory state, local disk, in-process
+         *             events. The default; requires no extra infrastructure.
+         *         DISTRIBUTED: Multi-node — requires shared state (Redis), object storage,
+         *             and cross-process coordination.
+         *         CUSTOM: No profile defaults; every capability must be set explicitly.
+         * @enum {string}
+         */
+        DeploymentProfile: "local" | "distributed" | "custom";
+        /**
+         * DeploymentRead
+         * @description The configuration the answering API process started with.
+         */
+        DeploymentRead: {
+            audit: components["schemas"]["DeploymentAuditRead"];
+            backends: components["schemas"]["DeploymentBackendsRead"];
+            jobs: components["schemas"]["DeploymentJobsRead"];
+            /**
+             * Log Level
+             * @description Lowest severity that is logged (`LOG_LEVEL`)
+             */
+            log_level: string;
+            network: components["schemas"]["DeploymentNetworkRead"];
+            /** @description Deployment profile (`DEPLOYMENT_PROFILE`) */
+            profile: components["schemas"]["DeploymentProfile"];
+            /**
+             * Public Address
+             * @description Address users reach the server at (`ENDURAIN_HOST`)
+             */
+            public_address: string;
+            /**
+             * Timezone
+             * @description Time zone of the server (`TZ`)
+             */
+            timezone: string;
+            /**
+             * Web Workers
+             * @description Web server processes of one API instance (`WEB_WORKERS`)
+             */
+            web_workers: number;
         };
         /**
          * EffectiveThresholdRead
@@ -37875,6 +38082,81 @@ export interface operations {
             };
             /** @description The `If-Match` header is missing. */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_deployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeploymentRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

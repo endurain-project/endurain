@@ -30,6 +30,7 @@ These values are open: a release can add one. Handle a value you do not know as 
 | `require_mfa` of the server settings | `off`, `administrators`, `everyone` | Treat the account as one that may be required to have MFA, and send the user to the web app to set it up. |
 | `access_type` of a user | `regular`, `admin` | Treat the user as a regular user and rely on the scopes of the token for what it may do. |
 | `security` of the mail settings | `starttls`, `ssl`, `none` | Show the value as it is and do not assume how the connection is secured. |
+| The `kind` of a backend and the `external_copy` of the audit checkpoints in `GET /server-settings/deployment` | `memory`, `redis`, `local`, `s3`, `file`, `noop`, `postgres-advisory`, `none` | Show the value as it is. |
 | The `X-Client-Type` header | `web`, `mobile` | Send one of the documented values. A value the server does not know is refused with `422`. |
 
 The `action` a step-up request body names is a request value, and a release can add an operation to it.

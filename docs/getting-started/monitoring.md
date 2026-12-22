@@ -37,6 +37,26 @@ flowchart TD
 
 Neither endpoint says anything about background work. A worker that has stopped, or a queue that is backing up, shows only in the [job tables](troubleshooting.md#inspect-background-jobs-durable-jobs-only) and the logs.
 
+## Checking the running configuration
+
+`GET /api/v1/server-settings/deployment` shows an administrator what a running instance was started with, without shell access to the server. With `$TOKEN` an administrator's [access token](../integrate/authentication.md#sign-in-steps):
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" https://endurain.example.com/api/v1/server-settings/deployment | jq
+```
+
+| Part of the answer | What it shows |
+| ------------------ | ------------- |
+| Top level | Deployment profile, web processes, public address, time zone and log level |
+| `jobs` | Whether durable jobs are on, whether the API process runs them, and the queues, attempts, backoff, lease, batch and poll values |
+| `network` | Trusted proxies, allowed redirect addresses, `SSRF_ALLOWED_HOSTS` and `CSP_ADDITIONAL_CONNECT_SRC`, HSTS preload, rate limiting, and whether API keys are accepted in the query string |
+| `backends` | The kind of backend behind the shared state, events, file storage and lock (`redis`, `s3` or `local`, for example), and whether you set its address (`is_set`) or it is the default |
+| `audit` | Whether the audit checkpoints are signed, and the kind of storage that gets a copy of them outside the database |
+
+Passwords, keys and connection addresses are never shown. An entry of `SSRF_ALLOWED_HOSTS` or `CSP_ADDITIONAL_CONNECT_SRC` that is missing from the answer was refused at startup, and the log says why.
+
+The answer describes the API process that served the request. A dedicated worker (`APP_ROLE=worker`) and any other replica read their own environment, so give all of them the same variables.
+
 ## Logs
 
 | Where | What |
