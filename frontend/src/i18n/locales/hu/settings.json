@@ -1211,6 +1211,7 @@
         "unsupported_format": "Az importálás nem sikerült: a fájlok formátuma nem támogatott.",
         "invalid_file": "Az importálás nem sikerült: a fájl érvénytelen.",
         "missing_manifest": "Az importálás sikertelen: az exportban nincs activities.csv.",
+        "unknown_export_layout": "Az importálás sikertelen: az Endurain nem ismeri fel az export activities.csv fájljának oszlopait.",
         "invalid_gear_file": "Az importálás sikertelen: az export bikes.csv, shoes.csv vagy components.csv fájlja nem olvasható, ezért semmi sem lett importálva.",
         "no_activities_found": "Az importálás nem sikerült: nem található tevékenység.",
         "processing_failed": "Az importálás nem sikerült a fájlok feldolgozása közben.",

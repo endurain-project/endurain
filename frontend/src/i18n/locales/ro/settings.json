@@ -1211,6 +1211,7 @@
         "unsupported_format": "Importul a eșuat: fișierele au un format neacceptat.",
         "invalid_file": "Importul a eșuat: fișierul nu este valid.",
         "missing_manifest": "Importul a eșuat: exportul nu conține activities.csv.",
+        "unknown_export_layout": "Importul a eșuat: Endurain nu recunoaște coloanele fișierului activities.csv din export.",
         "invalid_gear_file": "Importul a eșuat: fișierul bikes.csv, shoes.csv sau components.csv din export nu a putut fi citit, așa că nu s-a importat nimic.",
         "no_activities_found": "Importul a eșuat: nu au fost găsite activități.",
         "processing_failed": "Importul a eșuat în timpul procesării fișierelor.",

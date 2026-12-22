@@ -1211,6 +1211,7 @@
         "unsupported_format": "İçe aktarma başarısız oldu: dosyaların biçimi desteklenmiyor.",
         "invalid_file": "İçe aktarma başarısız oldu: dosya geçerli değil.",
         "missing_manifest": "İçe aktarma başarısız oldu: dışa aktarımda activities.csv yok.",
+        "unknown_export_layout": "İçe aktarma başarısız oldu: Endurain, dışa aktarımdaki activities.csv dosyasının sütunlarını tanımıyor.",
         "invalid_gear_file": "İçe aktarma başarısız oldu: dışa aktarımdaki bikes.csv, shoes.csv veya components.csv okunamadı, bu nedenle hiçbir şey içe aktarılmadı.",
         "no_activities_found": "İçe aktarma başarısız oldu: hiç etkinlik bulunamadı.",
         "processing_failed": "İçe aktarma, dosyalar işlenirken başarısız oldu.",

@@ -1211,6 +1211,7 @@
         "unsupported_format": "Importen misslyckades: filerna har ett format som inte stöds.",
         "invalid_file": "Importen misslyckades: filen är ogiltig.",
         "missing_manifest": "Importen misslyckades: exporten har ingen activities.csv.",
+        "unknown_export_layout": "Importen misslyckades: Endurain känner inte igen kolumnerna i exportens activities.csv.",
         "invalid_gear_file": "Importen misslyckades: exportens bikes.csv, shoes.csv eller components.csv kunde inte läsas, så ingenting importerades.",
         "no_activities_found": "Importen misslyckades: inga aktiviteter hittades.",
         "processing_failed": "Importen misslyckades vid bearbetningen av filerna.",

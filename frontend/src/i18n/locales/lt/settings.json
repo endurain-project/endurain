@@ -1211,6 +1211,7 @@
         "unsupported_format": "Importas nepavyko: failų formatas nepalaikomas.",
         "invalid_file": "Importas nepavyko: failas netinkamas.",
         "missing_manifest": "Importas nepavyko: eksporte nėra activities.csv.",
+        "unknown_export_layout": "Importas nepavyko: „Endurain“ neatpažįsta eksporto failo activities.csv stulpelių.",
         "invalid_gear_file": "Importas nepavyko: nepavyko perskaityti eksporto failo bikes.csv, shoes.csv arba components.csv, todėl niekas nebuvo importuota.",
         "no_activities_found": "Importas nepavyko: veiklų nerasta.",
         "processing_failed": "Importas nepavyko apdorojant failus.",

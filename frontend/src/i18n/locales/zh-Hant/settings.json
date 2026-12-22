@@ -1211,6 +1211,7 @@
         "unsupported_format": "匯入失敗：檔案格式不受支援。",
         "invalid_file": "匯入失敗：檔案無效。",
         "missing_manifest": "匯入失敗：匯出中沒有 activities.csv。",
+        "unknown_export_layout": "匯入失敗：Endurain 無法識別匯出中 activities.csv 的欄位。",
         "invalid_gear_file": "匯入失敗：無法讀取匯出中的 bikes.csv、shoes.csv 或 components.csv，因此未匯入任何內容。",
         "no_activities_found": "匯入失敗：找不到任何活動。",
         "processing_failed": "匯入失敗：處理檔案時發生錯誤。",

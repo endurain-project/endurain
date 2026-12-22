@@ -1211,6 +1211,7 @@
         "unsupported_format": "The import failed: the files are in an unsupported format.",
         "invalid_file": "The import failed: the file is not valid.",
         "missing_manifest": "The import failed: the export has no activities.csv.",
+        "unknown_export_layout": "The import failed: Endurain doesn't recognize the columns of the export's activities.csv.",
         "invalid_gear_file": "The import failed: the export's bikes.csv, shoes.csv or components.csv could not be read, so nothing was imported.",
         "no_activities_found": "The import failed: no activities were found.",
         "processing_failed": "The import failed while processing the files.",

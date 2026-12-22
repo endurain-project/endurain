@@ -178,6 +178,7 @@ describe('BulkImportProgress', () => {
       [
         'unsupported_format',
         'invalid_file',
+        'unknown_export_layout',
         'invalid_gear_file',
         'no_activities_found',
         'processing_failed',

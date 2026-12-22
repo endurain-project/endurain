@@ -1211,6 +1211,7 @@
         "unsupported_format": "Uvoz nije uspeo: datoteke su u formatu koji nije podržan.",
         "invalid_file": "Uvoz nije uspeo: datoteka nije ispravna.",
         "missing_manifest": "Uvoz nije uspeo: izvoz nema activities.csv.",
+        "unknown_export_layout": "Uvoz nije uspeo: Endurain ne prepoznaje kolone datoteke activities.csv iz izvoza.",
         "invalid_gear_file": "Uvoz nije uspeo: datoteku bikes.csv, shoes.csv ili components.csv iz izvoza nije bilo moguće pročitati, pa ništa nije uvezeno.",
         "no_activities_found": "Uvoz nije uspeo: nijedna aktivnost nije pronađena.",
         "processing_failed": "Uvoz nije uspeo tokom obrade datoteka.",

@@ -1211,6 +1211,7 @@
         "unsupported_format": "A importación fallou: os ficheiros teñen un formato non compatible.",
         "invalid_file": "A importación fallou: o ficheiro non é válido.",
         "missing_manifest": "A importación fallou: a exportación non ten activities.csv.",
+        "unknown_export_layout": "A importación fallou: Endurain non recoñece as columnas do activities.csv da exportación.",
         "invalid_gear_file": "A importación fallou: non se puido ler bikes.csv, shoes.csv ou components.csv da exportación, polo que non se importou nada.",
         "no_activities_found": "A importación fallou: non se atopou ningunha actividade.",
         "processing_failed": "A importación fallou ao procesar os ficheiros.",

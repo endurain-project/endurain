@@ -1211,6 +1211,7 @@
         "unsupported_format": "Imports neizdevās: failu formāts netiek atbalstīts.",
         "invalid_file": "Imports neizdevās: fails nav derīgs.",
         "missing_manifest": "Imports neizdevās: eksportā nav activities.csv.",
+        "unknown_export_layout": "Imports neizdevās: Endurain neatpazīst eksporta faila activities.csv kolonnas.",
         "invalid_gear_file": "Imports neizdevās: eksporta failu bikes.csv, shoes.csv vai components.csv neizdevās nolasīt, tāpēc nekas netika importēts.",
         "no_activities_found": "Imports neizdevās: aktivitātes netika atrastas.",
         "processing_failed": "Imports neizdevās failu apstrādes laikā.",

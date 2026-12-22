@@ -1211,6 +1211,7 @@
         "unsupported_format": "Import selhal: soubory mají nepodporovaný formát.",
         "invalid_file": "Import selhal: soubor není platný.",
         "missing_manifest": "Import selhal: export neobsahuje activities.csv.",
+        "unknown_export_layout": "Import selhal: Endurain nerozpoznal sloupce souboru activities.csv z exportu.",
         "invalid_gear_file": "Import selhal: soubor bikes.csv, shoes.csv nebo components.csv z exportu se nepodařilo přečíst, takže se nic neimportovalo.",
         "no_activities_found": "Import selhal: nebyly nalezeny žádné aktivity.",
         "processing_failed": "Import selhal při zpracování souborů.",

@@ -1211,6 +1211,7 @@
         "unsupported_format": "De import is mislukt: de bestanden hebben een niet-ondersteund formaat.",
         "invalid_file": "De import is mislukt: het bestand is ongeldig.",
         "missing_manifest": "De import is mislukt: de export bevat geen activities.csv.",
+        "unknown_export_layout": "De import is mislukt: Endurain herkent de kolommen van activities.csv uit de export niet.",
         "invalid_gear_file": "De import is mislukt: bikes.csv, shoes.csv of components.csv uit de export kon niet worden gelezen, dus er is niets geïmporteerd.",
         "no_activities_found": "De import is mislukt: er zijn geen activiteiten gevonden.",
         "processing_failed": "De import is mislukt tijdens het verwerken van de bestanden.",

@@ -1211,6 +1211,7 @@
         "unsupported_format": "导入失败：文件格式不受支持。",
         "invalid_file": "导入失败：文件无效。",
         "missing_manifest": "导入失败：导出中没有 activities.csv。",
+        "unknown_export_layout": "导入失败：Endurain 无法识别导出中 activities.csv 的列。",
         "invalid_gear_file": "导入失败：无法读取导出中的 bikes.csv、shoes.csv 或 components.csv，因此未导入任何内容。",
         "no_activities_found": "导入失败：未找到任何活动。",
         "processing_failed": "导入失败：处理文件时出错。",

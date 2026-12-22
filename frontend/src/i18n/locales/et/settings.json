@@ -1211,6 +1211,7 @@
         "unsupported_format": "Import ebaõnnestus: failid on toetamata vormingus.",
         "invalid_file": "Import ebaõnnestus: fail ei ole kehtiv.",
         "missing_manifest": "Import ebaõnnestus: eksportimisel puudub activities.csv.",
+        "unknown_export_layout": "Import ebaõnnestus: Endurain ei tunne ära ekspordi faili activities.csv veerge.",
         "invalid_gear_file": "Import ebaõnnestus: ekspordi faili bikes.csv, shoes.csv või components.csv ei saanud lugeda, seega ei imporditud midagi.",
         "no_activities_found": "Import ebaõnnestus: tegevusi ei leitud.",
         "processing_failed": "Import ebaõnnestus failide töötlemisel.",

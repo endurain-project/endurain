@@ -1211,6 +1211,7 @@
         "unsupported_format": "Імпорт не вдався: файли мають непідтримуваний формат.",
         "invalid_file": "Імпорт не вдався: файл недійсний.",
         "missing_manifest": "Імпорт не вдався: в експорті немає activities.csv.",
+        "unknown_export_layout": "Імпорт не вдався: Endurain не розпізнає стовпці файлу activities.csv з експорту.",
         "invalid_gear_file": "Імпорт не вдався: не вдалося прочитати bikes.csv, shoes.csv або components.csv з експорту, тому нічого не імпортовано.",
         "no_activities_found": "Імпорт не вдався: активностей не знайдено.",
         "processing_failed": "Імпорт не вдався під час обробки файлів.",

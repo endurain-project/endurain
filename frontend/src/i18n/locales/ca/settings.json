@@ -1211,6 +1211,7 @@
         "unsupported_format": "La importació ha fallat: els fitxers tenen un format no compatible.",
         "invalid_file": "La importació ha fallat: el fitxer no és vàlid.",
         "missing_manifest": "La importació ha fallat: l'exportació no té activities.csv.",
+        "unknown_export_layout": "La importació ha fallat: Endurain no reconeix les columnes de l'activities.csv de l'exportació.",
         "invalid_gear_file": "La importació ha fallat: no s'ha pogut llegir bikes.csv, shoes.csv o components.csv de l'exportació, de manera que no s'ha importat res.",
         "no_activities_found": "La importació ha fallat: no s'ha trobat cap activitat.",
         "processing_failed": "La importació ha fallat mentre es processaven els fitxers.",

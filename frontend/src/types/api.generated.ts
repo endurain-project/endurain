@@ -11381,7 +11381,7 @@ export interface components {
          *     produce.
          * @enum {string}
          */
-        IngestionJobErrorCode: "unsupported_format" | "invalid_file" | "missing_manifest" | "invalid_gear_file" | "no_activities_found" | "processing_failed" | "provider_unavailable" | "too_many_requests";
+        IngestionJobErrorCode: "unsupported_format" | "invalid_file" | "missing_manifest" | "unknown_export_layout" | "invalid_gear_file" | "no_activities_found" | "processing_failed" | "provider_unavailable" | "too_many_requests";
         /**
          * Interval
          * @description Recurrence intervals for user goals.

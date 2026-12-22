@@ -1211,6 +1211,7 @@
         "unsupported_format": "Tuonti epäonnistui: tiedostojen muotoa ei tueta.",
         "invalid_file": "Tuonti epäonnistui: tiedosto ei ole kelvollinen.",
         "missing_manifest": "Tuonti epäonnistui: viennissä ei ole activities.csv-tiedostoa.",
+        "unknown_export_layout": "Tuonti epäonnistui: Endurain ei tunnista viennin activities.csv-tiedoston sarakkeita.",
         "invalid_gear_file": "Tuonti epäonnistui: viennin tiedostoa bikes.csv, shoes.csv tai components.csv ei voitu lukea, joten mitään ei tuotu.",
         "no_activities_found": "Tuonti epäonnistui: aktiviteetteja ei löytynyt.",
         "processing_failed": "Tuonti epäonnistui tiedostoja käsiteltäessä.",
