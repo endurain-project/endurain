@@ -63,7 +63,7 @@ So `run`, `bike`, `swim` and `walk` mean a group of types in the stats and in th
 
 ## Activity text
 
-An activity's `description` and `private_notes` are stored sanitized: HTML outside a small set of formatting tags is removed and text is escaped, so `&` is stored as `&amp;`. Each holds at most 2500 characters after sanitizing. A `PATCH /activities/{activity_id}` whose `description` or `private_notes` is longer than that once sanitized is refused with `422`, even when the text sent is within 2500 characters.
+An activity's `description` and `private_notes` are stored sanitized: HTML outside a small set of formatting tags is removed and the rest is kept as written, so `->`, `&` and a Markdown quote's `>` come back as they were sent. A `<` or `&` that an HTML parser would read as markup stays escaped (`&lt;`, `&amp;`). The text is Markdown that can hold HTML, so a client that turns it into HTML must sanitize the result. Each holds at most 2500 characters after sanitizing. A `PATCH /activities/{activity_id}` whose `description` or `private_notes` is longer than that once sanitized is refused with `422`, even when the text sent is within 2500 characters.
 
 ## Multisport activities
 

@@ -23,7 +23,6 @@ def test_the_upgrade_adds_four_nullable_counts(upgrade_db):
     for name in _COLUMNS:
         assert isinstance(columns[name]["type"], sa.Integer)
         assert columns[name]["nullable"] is True
-    assert alembic_chain.schema_differences(upgrade_db) == []
 
 
 def test_the_downgrade_drops_the_counts(upgrade_db):

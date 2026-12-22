@@ -54,8 +54,8 @@ StoredHeartRateSource = Annotated[
 def _fits_once_sanitized(text: str) -> str:
     """Refuse text whose sanitized form is longer than storage keeps.
 
-    Sanitizing escapes text (``&`` becomes ``&amp;``), so text within the length limit can outgrow it; storing it
-    would cut the end off without telling the client.
+    Sanitizing can lengthen text (each link gains a ``rel``), so text within the length limit can outgrow it; storing
+    it would cut the end off without telling the client.
 
     Args:
         text: The client-sent text.
@@ -68,8 +68,7 @@ def _fits_once_sanitized(text: str) -> str:
     """
     if len(core_sanitization.clean_markdown(text)) > core_sanitization.MAX_MARKDOWN_LENGTH:
         raise ValueError(
-            f"Text must be at most {core_sanitization.MAX_MARKDOWN_LENGTH} characters once HTML special characters "
-            "are escaped"
+            f"Text must be at most {core_sanitization.MAX_MARKDOWN_LENGTH} characters once its HTML is sanitized"
         )
     return text
 

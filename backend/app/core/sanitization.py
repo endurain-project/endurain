@@ -12,6 +12,9 @@ only their names: ``bleach`` let ``<a href="javascript:...">`` through, because
 :data:`ALLOWED_URL_SCHEMES` is the explicit allowlist that replaces it.
 """
 
+import html
+import re
+
 import nh3
 from sqlalchemy import ColumnElement, SQLColumnExpression, String, func, literal, literal_column
 
@@ -66,6 +69,16 @@ _ICU_ROOT_COLLATION = "und-x-icu"
 # Maximum length for markdown fields
 MAX_MARKDOWN_LENGTH = 2500
 
+#: A Markdown autolink, which an HTML parser reads as an unknown tag. Its bare address is a link in Markdown too.
+_AUTOLINK = re.compile(r"<((?:https?://|mailto:)[^\s<>]+)>", re.IGNORECASE)
+
+#: A tag of cleaned HTML: the only place it holds an unescaped ``<``. A quoted attribute value may hold any ``>``.
+_CLEANED_TAG = re.compile(r"""(<(?:[^>"]|"[^"]*")*>)""")
+
+#: The characters ``nh3`` escapes in text. A ``<`` is left out where an HTML parser would open a tag, a comment or a
+#: declaration with it, and an ``&`` is matched with what follows it, for :func:`_unescaped` to judge.
+_ESCAPED = re.compile(r"&(?:gt|nbsp);|&lt;(?![A-Za-z/!?])|&amp;(?=(#?\w*;?))", re.ASCII)
+
 
 def sanitize_markdown(content: str | None) -> str | None:
     """Sanitize markdown content to prevent XSS attacks.
@@ -86,7 +99,7 @@ def sanitize_markdown(content: str | None) -> str | None:
     if not isinstance(content, str):
         return None
 
-    # Cleaning drops markup but escapes text (``&`` becomes ``&amp;``), so the
+    # Cleaning drops markup but can lengthen what it keeps (``rel`` on a link), so the
     # cleaned length is not the input length. Double a prefix from the limit
     # until its cleaned form no longer fits, then binary search below it: only
     # prefixes up to about twice the kept length are cleaned, however long the
@@ -110,8 +123,28 @@ def sanitize_markdown(content: str | None) -> str | None:
     return clean_markdown(content[:fits])
 
 
+def _unescaped(match: re.Match[str]) -> str:
+    """Return the character an escape found by :data:`_ESCAPED` stands for.
+
+    Args:
+        match: The escape.
+
+    Returns:
+        The character, or the escape itself for an ``&`` that would start a character reference with what follows it.
+    """
+    following = match[1]
+    if following is not None and html.unescape(f"&{following}") != f"&{following}":
+        return match[0]
+    return html.unescape(match[0])
+
+
 def clean_markdown(content: str) -> str:
     """Return markdown content with only the allowed tags, attributes and URL schemes.
+
+    The text is kept as written: ``nh3`` returns HTML, in which ``>``, ``&``, ``<`` and a no-break space are escaped,
+    and that would undo the Markdown they are part of (a quote's ``>``) and show in an editor. They are given back
+    wherever an HTML parser still reads them as text, so the content is as safe to render as the escaped one.
+    Cleaning it again gives no other character back.
 
     Args:
         content: The raw markdown/HTML content.
@@ -119,13 +152,17 @@ def clean_markdown(content: str) -> str:
     Returns:
         The cleaned content.
     """
-    return nh3.clean(
-        content,
+    cleaned = nh3.clean(
+        _AUTOLINK.sub(r"\1", content),
         tags=ALLOWED_TAGS,
         attributes=ALLOWED_ATTRIBUTES,
         url_schemes=ALLOWED_URL_SCHEMES,
         link_rel="noopener noreferrer",
     )
+    # Split on a capturing group, so the tags are the odd parts.
+    parts = _CLEANED_TAG.split(cleaned)
+    parts[::2] = [_ESCAPED.sub(_unescaped, text) for text in parts[::2]]
+    return "".join(parts)
 
 
 def sanitize_attribution(content: str | None) -> str | None:
