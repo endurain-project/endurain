@@ -7,6 +7,8 @@ import tailwindcss from '@tailwindcss/vite'
 import vueI18n from '@intlify/unplugin-vue-i18n/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+import { APP_PATH_PATTERNS } from './src/router/appPaths.ts'
+
 /**
  * Fallback Content-Security-Policy for production builds. Injected as a meta
  * tag at build time only, so the Vite dev server (which relies on inline HMR
@@ -107,10 +109,11 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
-        // SPA navigations fall back to the app shell, except runtime config
-        // and API/WebSocket calls which must always hit the network.
+        // Page loads of the application's own routes fall back to the app shell. Every
+        // other path goes to the network: runtime config, API and WebSocket calls, and
+        // paths another app on the same origin may serve.
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/env\.js$/, /^\/api\//, /^\/ws(?:\/|$)/],
+        navigateFallbackAllowlist: APP_PATH_PATTERNS,
         // Deliberately no runtimeCaching for the API: responses are
         // authenticated (and the backend may be a different origin), so
         // caching them in CacheStorage would persist user data on disk past

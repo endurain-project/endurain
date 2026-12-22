@@ -185,12 +185,17 @@ export function useSafeRedirect() {
 
   /**
    * Navigates to the post-login destination, honouring a safe `redirect`
-   * query and supporting native-app addresses.
+   * query and supporting native-app addresses. A path that no route of the application
+   * serves is loaded as a page, so that another app on the same origin can answer it.
    */
   async function navigateAfterLogin(): Promise<void> {
     const redirect = getSafeRedirect(route.query.redirect)
     if (isNativeRedirect(redirect)) {
       window.location.href = redirect
+      return
+    }
+    if (router.resolve(redirect).name === 'not-found') {
+      window.location.replace(redirect)
       return
     }
     await router.replace(redirect)
