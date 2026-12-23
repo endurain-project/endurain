@@ -1203,6 +1203,7 @@
       "progress": "Uvezeno {done} od {total} datoteke ({failed} neuspešno)… | Uvezeno {done} od {total} datoteke ({failed} neuspešno)… | Uvezeno {done} od {total} datoteka ({failed} neuspešno)…",
       "finished": "Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspešno. | Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspešno. | Uvoz je završen: uvezeno {done} od {total} datoteka, {failed} neuspešno.",
       "alreadyPresent": "Već postoji: {skipped}.",
+      "leftOut": "Izostavljene datoteke bez aktivnosti, poput podataka o spavanju i praćenju: {count}.",
       "rowsUnmatched": "Redovi koji nisu povezani sa deonicom multisport aktivnosti: {count}.",
       "gear": "Oprema: kreirano {created}, preskočeno {skipped}.",
       "components": "Komponente: kreirano {created}, preskočeno {skipped}.",

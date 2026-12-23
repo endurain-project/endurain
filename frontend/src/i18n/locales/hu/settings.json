@@ -1203,6 +1203,7 @@
       "progress": "{total} fájlból {done} importálva ({failed} sikertelen)… | {total} fájlból {done} importálva ({failed} sikertelen)…",
       "finished": "Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen. | Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen.",
       "alreadyPresent": "Már megvolt: {skipped}.",
+      "leftOut": "Kihagyott fájlok, amelyekben nincs tevékenység, például alvási és megfigyelési adatok: {count}.",
       "rowsUnmatched": "Többsportos tevékenység egyik szakaszához sem rendelhető sorok: {count}.",
       "gear": "Felszerelés: {created} létrehozva, {skipped} kihagyva.",
       "components": "Alkatrészek: {created} létrehozva, {skipped} kihagyva.",

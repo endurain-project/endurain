@@ -1203,6 +1203,7 @@
       "progress": "Uvoženih {done} od {total} datoteke ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)…",
       "finished": "Uvoz je končan: uvoženih {done} od {total} datoteke, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih.",
       "alreadyPresent": "Že obstaja: {skipped}.",
+      "leftOut": "Izpuščene datoteke brez dejavnosti, na primer podatki o spanju in spremljanju: {count}.",
       "rowsUnmatched": "Vrstice, ki jih ni bilo mogoče povezati z odsekom večšportne dejavnosti: {count}.",
       "gear": "Oprema: ustvarjeno {created}, preskočeno {skipped}.",
       "components": "Komponente: ustvarjeno {created}, preskočeno {skipped}.",

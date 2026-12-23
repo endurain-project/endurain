@@ -59,6 +59,7 @@ from tests._factories.ingestion import (
     staged_keys,
 )
 from tests._factories.profile import FaultyStorage
+from tests.activities.activity_file_import import fit_files
 
 _API = core_config.ROOT_PATH
 _BULK = f"{_API}/activities/bulk-import"
@@ -1452,6 +1453,13 @@ def _parts_format(**changes) -> ingestion_contracts.BulkImportFormat:
     return replace(bulk.resolve_format("generic"), name="acme", nested_archives=_PARTS, **changes)
 
 
+def _monitoring(day: int = 1) -> bytes:
+    """A FIT file a watch writes of a day's monitoring: a valid one that holds no activity."""
+    return fit_files.fit_file(
+        fit_files.message("file_id", type=32, manufacturer=1, time_created=_START + timedelta(days=day))
+    )
+
+
 class TestAnExportWithZipsInsideIt:
     @pytest.fixture(autouse=True)
     def _acme(self, providers):
@@ -1474,6 +1482,7 @@ class TestAnExportWithZipsInsideIt:
 
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
         assert (row.status, row.files_total, row.files_done, row.files_failed) == ("completed", 5, 5, 0)
+        assert row.files_left_out == 0
         assert len(activities_of(committed_sessions, me.user.id)) == 5
         assert staged_keys(storage) == []
 
@@ -1524,7 +1533,7 @@ class TestAnExportWithZipsInsideIt:
         monkeypatch.setattr(bulk, "_BATCH_MAX_FILES", 2)
         parts = {
             "uploads/part_1.zip": archive_of({"a.gpx": _ride(1), "b.gpx": _ride(2), "c.gpx": _ride(3)}),
-            "uploads/part_2.zip": archive_of({"a.gpx": _ride(4)}),
+            "uploads/part_2.zip": archive_of({"a.gpx": _ride(4), "day.fit": _monitoring()}),
         }
         accepted = _import(me, parts, source="acme").json()
         assert accepted["files_total"] is None, "the files are counted once a worker opens the ZIPs"
@@ -1539,6 +1548,7 @@ class TestAnExportWithZipsInsideIt:
 
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.files_total, row.files_done, row.files_failed) == ("completed", 4, 4, 0)
+        assert row.files_left_out == 1
         assert len(activities_of(committed_sessions, me.user.id)) == 4
 
     def test_a_folder_is_imported_with_its_zips_or_with_the_files_taken_out_of_them(self, me, pool, committed_sessions):
@@ -1566,6 +1576,43 @@ class TestAnExportWithZipsInsideIt:
         assert not (folder / "uploads" / "part_1.zip").exists()
         assert not (folder / "uploads" / "part_2" / "c.gpx").exists()
         assert (folder / "devices" / "backup.zip").exists()
+
+
+class TestFilesWithoutAnActivity:
+    def _job(self, me, pool, committed_sessions, members):
+        response = _import(me, members)
+        assert response.status_code == 202, response.text
+        pool.drain()
+        job = me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
+        return job, read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+
+    def test_are_left_out_and_counted_but_neither_failed_nor_kept(self, me, pool, committed_sessions, storage):
+        job, row = self._job(
+            me,
+            pool,
+            committed_sessions,
+            {"run.fit": fit_file(start=_START), "day.fit": _monitoring(), "b.gpx": _ride(1)},
+        )
+
+        assert (job["files_total"], job["files_done"], job["files_failed"], job["files_left_out"]) == (2, 2, 0, 1)
+        assert row.failed_files == []
+        prefix = f"{ingestion_constants.bulk_import_error_prefix(me.user.id)}{row.id}"
+        assert not storage.exists(_ERRORS, f"{prefix}/day.fit")
+
+    def test_a_damaged_file_still_fails(self, me, pool, committed_sessions):
+        _job, row = self._job(
+            me, pool, committed_sessions, {"run.fit": fit_file(start=_START), "bad.fit": b"not a FIT file" * 9}
+        )
+
+        assert (row.files_total, row.files_done, row.failed_files) == (2, 1, ["bad.fit"])
+        assert row.files_left_out == 0
+
+    def test_an_archive_of_nothing_else_fails_as_holding_no_activities(self, me, pool, committed_sessions, storage):
+        job, row = self._job(me, pool, committed_sessions, {"a.fit": _monitoring(1), "b.fit": _monitoring(2)})
+
+        assert (job["status"], job["error_code"]) == ("failed", "no_activities_found")
+        assert row.staged_key is None
+        assert staged_keys(storage) == []
 
 
 class TestTheMemberReader:

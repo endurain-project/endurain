@@ -1203,6 +1203,7 @@
       "progress": "Importēti {done} no {total} failiem (neizdevās {failed})… | Importēts {done} no {total} faila (neizdevās {failed})… | Importēti {done} no {total} failiem (neizdevās {failed})…",
       "finished": "Imports pabeigts: importēti {done} no {total} failiem, neizdevās {failed}. | Imports pabeigts: importēts {done} no {total} faila, neizdevās {failed}. | Imports pabeigts: importēti {done} no {total} failiem, neizdevās {failed}.",
       "alreadyPresent": "Jau esošie: {skipped}.",
+      "leftOut": "Izlaistie faili bez aktivitātes, piemēram, miega un novērošanas dati: {count}.",
       "rowsUnmatched": "Rindas, kuras neizdevās piesaistīt multisporta aktivitātes posmam: {count}.",
       "gear": "Inventārs: izveidots {created}, izlaists {skipped}.",
       "components": "Komponenti: izveidots {created}, izlaists {skipped}.",

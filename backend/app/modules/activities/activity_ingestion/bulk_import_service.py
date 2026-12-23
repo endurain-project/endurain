@@ -32,6 +32,7 @@ import zipfile
 from collections.abc import Callable, Collection, Generator
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import partial
 
 import jasil.audit as jasil_audit
 import jasil.providers as platform_providers
@@ -1066,9 +1067,14 @@ def _run_batch(
                 return False
 
             members = sorted(filter(bulk_format.is_activity_member, archive.members))
-            if not members and not bulk_format.entries_without_files:
+            # The first batch looks at every file, as the total leaves out those without an activity; a later one only
+            # at the files it can still import.
+            first_look = state.files_left_out is None
+            left_out = _without_activity(archive, members if first_look else _pending(members, [], state.cursor))
+            if first_look and len(left_out) == len(members) and not bulk_format.entries_without_files:
                 fail(activity_ingestion_constants.IngestionJobErrorCode.NO_ACTIVITIES_FOUND)
                 return False
+            members = [name for name in members if name not in left_out]
 
             if (
                 bulk_format.import_gear is not None
@@ -1099,10 +1105,11 @@ def _run_batch(
             entries = source.fileless_entries()
             entry_ids = set(entries)
             pending = _pending(members, entries, state.cursor)
-            files_total = len(members) + len(entries)
-            if files_total != state.files_total:
-                # The accepted total counts the archive's own files; the ZIPs inside it and the manifest are read here.
-                _save_total(job_id, claim_token, files_total)
+            files_total = state.files_total
+            if first_look:
+                # The accepted total counts files by their name; what they hold and the manifest are read here.
+                files_total = len(members) + len(entries)
+                _save_total(job_id, claim_token, files_total, len(left_out))
 
             done, failed, skipped = state.files_done, state.files_failed, state.files_skipped
             unmatched = state.rows_unmatched
@@ -1252,21 +1259,47 @@ def _pending(members: list[str], entries: list[str], cursor: str | None) -> list
     return [name for name in members if cursor is None or name > cursor] + entries
 
 
-def _save_total(job_id: uuid.UUID, claim_token: uuid.UUID, files_total: int) -> None:
-    """Record the number of files and entries a bulk import has, in its own short transaction.
+def _without_activity(archive: core_file_uploads.ZipArchive, names: list[str]) -> set[str]:
+    """Find the files that hold no activity: the FIT files a watch writes of its monitoring, sleep and the like.
+
+    Only the first bytes of each are read. A file that cannot be read stays in, so its import reports it.
+
+    Args:
+        archive: The open archive.
+        names: The names to look at.
+
+    Returns:
+        The names of the files that are known to hold something else than an activity.
+    """
+    found = set()
+    for name in names:
+        try:
+            if activity_ingestion_pipeline_service.is_without_activity(name, partial(archive.read_head, name)):
+                found.add(name)
+        except core_file_uploads.UNREADABLE_MEMBER_ERRORS:
+            continue
+    return found
+
+
+def _save_total(job_id: uuid.UUID, claim_token: uuid.UUID, files_total: int, files_left_out: int) -> None:
+    """Record the number of files and entries a bulk import has and leaves out, in its own short transaction.
 
     Args:
         job_id: The job identifier.
         claim_token: The caller's claim on the job.
         files_total: Files and entries without a file the import imports.
+        files_left_out: Files that hold no activity.
 
     Raises:
         JobClaimLostError: When the caller no longer holds the job.
     """
     with core_database.SessionLocal() as db:
-        activity_ingestion_crud.record_bulk_total(job_id, files_total, db, claim_token=claim_token)
+        activity_ingestion_crud.record_bulk_total(job_id, files_total, files_left_out, db, claim_token=claim_token)
         db.commit()
-    logger.debug("Bulk import total saved", extra=core_logger.context(job_id=job_id, total=files_total))
+    logger.debug(
+        "Bulk import total saved",
+        extra=core_logger.context(job_id=job_id, total=files_total, left_out=files_left_out),
+    )
 
 
 def _member_reader(archive: core_file_uploads.ZipArchive) -> activity_ingestion_contracts.ArchiveMemberReader:

@@ -1203,6 +1203,7 @@
       "progress": "Imported {done} of {total} file ({failed} failed)… | Imported {done} of {total} files ({failed} failed)…",
       "finished": "Import finished: {done} of {total} file imported, {failed} failed. | Import finished: {done} of {total} files imported, {failed} failed.",
       "alreadyPresent": "Already present: {skipped}.",
+      "leftOut": "Files without an activity, such as sleep and monitoring data, left out: {count}.",
       "rowsUnmatched": "Rows not matched to a leg of a multisport activity: {count}.",
       "gear": "Gear: {created} created, {skipped} skipped.",
       "components": "Components: {created} created, {skipped} skipped.",

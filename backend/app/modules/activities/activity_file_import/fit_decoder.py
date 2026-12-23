@@ -10,6 +10,7 @@ frame-level readers the decoder needs sit at the top of the module.
 """
 
 import bisect
+import io
 import math
 import struct
 from collections.abc import Iterator, Mapping
@@ -1194,6 +1195,27 @@ def _frames(source: BinaryIO) -> Iterator[fitdecode.FitChunk]:
         # that ends inside a header it unpacks. The uploader's file is the problem either way, so a retry reaches the
         # same verdict.
         raise core_exceptions.InvalidInputError("Can't parse FIT file") from err
+
+
+def read_file_type(head: bytes) -> FitEnum | None:
+    """Read what kind of FIT file the first bytes of one say it is, without reading the file.
+
+    The file-id message comes first, or after a few others in some of the files a watch writes about itself.
+
+    Args:
+        head: The first bytes of the file.
+
+    Returns:
+        The type: ``"activity"``, another name of the FIT profile, or the number of a type the profile does not name.
+        ``None`` when the bytes are not a readable FIT file or do not say.
+    """
+    try:
+        for frame in _frames(io.BytesIO(head)):
+            if isinstance(frame, fitdecode.FitDataMessage) and frame.name == "file_id":
+                return parse_frame_file_id(frame)["type"]
+    except core_exceptions.InvalidInputError:
+        return None
+    return None
 
 
 def decode_fit(path: str) -> activity_file_import_recording.Recording:

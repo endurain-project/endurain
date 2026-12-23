@@ -24,7 +24,7 @@ import dataclasses
 import gzip
 import os
 import uuid
-from collections.abc import Sequence, Sized
+from collections.abc import Callable, Sequence, Sized
 from datetime import datetime
 from pathlib import Path
 
@@ -61,6 +61,21 @@ _PARSE_TIMEOUT_SECONDS = 2.0 * _PARSE_CPU_SECONDS
 
 #: How much data one file's parse may allocate. A file at the sample cap peaks at about 715 MB.
 _PARSE_MEMORY_LIMIT_BYTES = 1536 * 1024 * 1024
+
+
+def is_without_activity(filename: str, read_head: Callable[[int], bytes]) -> bool:
+    """Say whether a file holds something else than an activity, such as a watch's monitoring, without parsing it.
+
+    Args:
+        filename: The file's name, which tells its format.
+        read_head: Reads up to a number of bytes from the start of the file.
+
+    Returns:
+        True when the file says so itself; False when it may hold an activity, also when it is damaged.
+    """
+    return activity_file_import_integration.is_fit_without_activity(
+        filename, read_head(activity_file_import_integration.FILE_HEAD_BYTES)
+    )
 
 
 def parse_file(

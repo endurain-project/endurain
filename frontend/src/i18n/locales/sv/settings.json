@@ -1203,6 +1203,7 @@
       "progress": "{done} av {total} fil importerad ({failed} misslyckades)… | {done} av {total} filer importerade ({failed} misslyckades)…",
       "finished": "Importen är klar: {done} av {total} fil importerad, {failed} misslyckades. | Importen är klar: {done} av {total} filer importerade, {failed} misslyckades.",
       "alreadyPresent": "Fanns redan: {skipped}.",
+      "leftOut": "Filer utan aktivitet, till exempel sömn- och övervakningsdata, som utelämnades: {count}.",
       "rowsUnmatched": "Rader som inte kunde kopplas till en etapp i en multisportaktivitet: {count}.",
       "gear": "Utrustning: {created} skapade, {skipped} hoppades över.",
       "components": "Komponenter: {created} skapade, {skipped} hoppades över.",

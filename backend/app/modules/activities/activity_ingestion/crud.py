@@ -473,6 +473,7 @@ def get_bulk_import_state(job_id: uuid.UUID, db: Session) -> activity_ingestion_
         files_failed=orm_job.files_failed or 0,
         files_skipped=orm_job.files_skipped or 0,
         rows_unmatched=orm_job.rows_unmatched or 0,
+        files_left_out=orm_job.files_left_out,
         gear_created=orm_job.gear_created,
         gear_skipped=orm_job.gear_skipped,
         components_created=orm_job.components_created,
@@ -647,12 +648,15 @@ def record_bulk_gear(
     db.flush()
 
 
-def record_bulk_total(job_id: uuid.UUID, files_total: int, db: Session, *, claim_token: uuid.UUID) -> None:
-    """Stage the number of files and entries a bulk import imports (not committed).
+def record_bulk_total(
+    job_id: uuid.UUID, files_total: int, files_left_out: int, db: Session, *, claim_token: uuid.UUID
+) -> None:
+    """Stage the number of files and entries a bulk import imports and leaves out (not committed).
 
     Args:
         job_id: The job identifier.
-        files_total: The archive's files, and the manifest's entries without a file.
+        files_total: The archive's activity files, and the manifest's entries without a file.
+        files_left_out: The archive's files that hold no activity.
         db: Database session.
         claim_token: The caller's claim on the job.
 
@@ -661,6 +665,7 @@ def record_bulk_total(job_id: uuid.UUID, files_total: int, db: Session, *, claim
     """
     orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
     orm_job.files_total = files_total
+    orm_job.files_left_out = files_left_out
     orm_job.updated_at = func.now()
     db.flush()
 

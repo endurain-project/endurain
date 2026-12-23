@@ -275,6 +275,14 @@ describe('BulkImportProgress', () => {
     )
   })
 
+  it('says how many files without an activity it left out', () => {
+    for (const status of ['running', 'succeeded'] as const) {
+      expect(textFor({ status, files_left_out: 31 })).toContain('left out: 31.')
+    }
+    expect(textFor({ files_left_out: 0 })).not.toContain('left out')
+    expect(textFor({ files_left_out: null })).not.toContain('left out')
+  })
+
   it('says how much gear and how many components the import created and skipped', () => {
     const counts = {
       gear_created: 2,

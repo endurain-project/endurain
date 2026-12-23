@@ -456,13 +456,15 @@ class BulkImportState:
         staged_key: Key of the staged archive, or ``None`` while it is still being
             assembled (or once the job is finished).
         cursor: Last member handled, or ``None`` at the start.
-        files_total: Importable files in the archive, and the manifest's entries without a file once the first batch
-            has read the manifest.
+        files_total: Importable files in the archive. The first batch corrects what the request counted: it leaves out
+            the files that are not activities and adds the manifest's entries without a file.
         files_done: Files and file-less entries handled without error so far, those that added nothing included.
         files_failed: Files that could not be imported.
         files_skipped: Of ``files_done``, the files that added nothing because everything they hold was already
             stored.
         rows_unmatched: Manifest rows of multisport groups that could not be placed on a leg.
+        files_left_out: Files with an activity file's name that hold no activity, which ``files_total`` does not
+            count; ``None`` until the first batch has looked.
         gear_created: Gear the job's gear step created; ``None`` until the step has run, and for a format that
             imports no gear. The three counts below are ``None`` under the same conditions.
         gear_skipped: Rows of the export's gear files that created no gear.
@@ -483,6 +485,7 @@ class BulkImportState:
     files_failed: int
     files_skipped: int
     rows_unmatched: int
+    files_left_out: int | None
     gear_created: int | None
     gear_skipped: int | None
     components_created: int | None

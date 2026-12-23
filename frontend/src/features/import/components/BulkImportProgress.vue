@@ -14,6 +14,8 @@ const failed = computed(() => props.job.files_failed ?? 0)
 const skipped = computed(() => props.job.files_skipped ?? 0)
 /** Manifest rows of multisport groups that could not be placed on a leg. */
 const unmatchedRows = computed(() => props.job.rows_unmatched ?? 0)
+/** Files that hold no activity, such as the sleep and monitoring data of a Garmin export. */
+const leftOut = computed(() => props.job.files_left_out ?? 0)
 /** Files that added something: the done files minus those whose content was already stored. */
 const imported = computed(() => done.value - skipped.value)
 /** The gear and components a Strava export added; a kind with no row in the export is left out. */
@@ -60,6 +62,9 @@ const failureText = computed(() => {
           t('settings.import.job.alreadyPresent', { skipped })
         }}</template>
       </template>
+    </p>
+    <p v-if="!stagingFailed && leftOut > 0" class="text-hint mt-2">
+      {{ t('settings.import.job.leftOut', { count: leftOut }) }}
     </p>
     <p v-for="line in gearCounts" :key="line.key" class="text-hint mt-2">
       {{ t(line.key, { created: line.created, skipped: line.skipped }) }}

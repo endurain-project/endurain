@@ -1203,6 +1203,7 @@
       "progress": "Importati {done} file su {total} ({failed} non riusciti)… | Importati {done} file su {total} ({failed} non riusciti)…",
       "finished": "Importazione terminata: {done} file su {total} importati, {failed} non riusciti. | Importazione terminata: {done} file su {total} importati, {failed} non riusciti.",
       "alreadyPresent": "Già presenti: {skipped}.",
+      "leftOut": "File senza attività, come i dati di sonno e monitoraggio, tralasciati: {count}.",
       "rowsUnmatched": "Righe non associate a una tappa di un'attività multisport: {count}.",
       "gear": "Attrezzatura: creati: {created}, saltati: {skipped}.",
       "components": "Componenti: creati: {created}, saltati: {skipped}.",

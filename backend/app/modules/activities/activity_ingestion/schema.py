@@ -35,6 +35,9 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
             hold was already stored.
         rows_unmatched: For a bulk import, the manifest rows of multisport groups that could not be placed on a leg,
             so that leg took nothing from the manifest.
+        files_left_out: For a bulk import, files of its archive that hold no activity (a watch's daily monitoring or
+            sleep files, for example) and were left out; ``files_total`` does not count them. ``None`` until the
+            import has looked, and for any other job.
         gear_created: For a bulk import of an export that holds gear, the gear imported before the activities;
             ``None`` until that step has run, and for any other job. The three counts below are ``None`` under the
             same conditions.
@@ -72,6 +75,10 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
     rows_unmatched: int | None = Field(
         default=None,
         description="Count of manifest rows of multisport groups that could not be placed on a leg of the group",
+    )
+    files_left_out: int | None = Field(
+        default=None,
+        description="Count of files left out because they hold no activity, not in files_total; null until looked at",
     )
     gear_created: int | None = Field(
         default=None,

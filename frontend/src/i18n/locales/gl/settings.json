@@ -1203,6 +1203,7 @@
       "progress": "Importados {done} de {total} ficheiro ({failed} con erro)… | Importados {done} de {total} ficheiros ({failed} con erro)…",
       "finished": "Importación rematada: {done} de {total} ficheiro importado, {failed} con erro. | Importación rematada: {done} de {total} ficheiros importados, {failed} con erro.",
       "alreadyPresent": "Xa existentes: {skipped}.",
+      "leftOut": "Ficheiros sen actividade, como datos de sono e monitorización, omitidos: {count}.",
       "rowsUnmatched": "Filas sen asociar a ningún treito dunha actividade multideporte: {count}.",
       "gear": "Equipamento: creados: {created}, omitidos: {skipped}.",
       "components": "Compoñentes: creados: {created}, omitidos: {skipped}.",

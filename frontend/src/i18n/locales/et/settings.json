@@ -1203,6 +1203,7 @@
       "progress": "Imporditud {done} faili {total}-st ({failed} ebaõnnestus)… | Imporditud {done} faili {total}-st ({failed} ebaõnnestus)…",
       "finished": "Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus. | Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus.",
       "alreadyPresent": "Juba olemas: {skipped}.",
+      "leftOut": "Välja jäetud failid, milles pole tegevust, näiteks une- ja jälgimisandmed: {count}.",
       "rowsUnmatched": "Read, mida ei saanud mitmealase tegevuse lõiguga seostada: {count}.",
       "gear": "Varustus: loodud {created}, vahele jäetud {skipped}.",
       "components": "Komponendid: loodud {created}, vahele jäetud {skipped}.",

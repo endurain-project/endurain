@@ -1203,6 +1203,7 @@
       "progress": "Tuotu {done} / {total} tiedosto ({failed} epäonnistui)… | Tuotu {done} / {total} tiedostoa ({failed} epäonnistui)…",
       "finished": "Tuonti valmis: {done} / {total} tiedosto tuotu, {failed} epäonnistui. | Tuonti valmis: {done} / {total} tiedostoa tuotu, {failed} epäonnistui.",
       "alreadyPresent": "Jo olemassa: {skipped}.",
+      "leftOut": "Pois jätetyt tiedostot, joissa ei ole suoritusta, kuten uni- ja seurantatiedot: {count}.",
       "rowsUnmatched": "Rivit, joita ei voitu yhdistää moniurheilusuorituksen osuuteen: {count}.",
       "gear": "Varusteet: luotu {created}, ohitettu {skipped}.",
       "components": "Komponentit: luotu {created}, ohitettu {skipped}.",

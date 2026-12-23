@@ -1203,6 +1203,7 @@
       "progress": "{total} dosyadan {done} tanesi içe aktarıldı ({failed} başarısız)… | {total} dosyadan {done} tanesi içe aktarıldı ({failed} başarısız)…",
       "finished": "İçe aktarma tamamlandı: {total} dosyadan {done} tanesi içe aktarıldı, {failed} başarısız. | İçe aktarma tamamlandı: {total} dosyadan {done} tanesi içe aktarıldı, {failed} başarısız.",
       "alreadyPresent": "Zaten mevcut: {skipped}.",
+      "leftOut": "Uyku ve izleme verileri gibi etkinlik içermeyen ve dışarıda bırakılan dosyalar: {count}.",
       "rowsUnmatched": "Çok sporlu bir etkinliğin hiçbir bölümüyle eşleştirilemeyen satırlar: {count}.",
       "gear": "Ekipman: {created} oluşturuldu, {skipped} atlandı.",
       "components": "Bileşenler: {created} oluşturuldu, {skipped} atlandı.",

@@ -1203,6 +1203,7 @@
       "progress": "已导入 {done}/{total} 个文件（{failed} 个失败）…",
       "finished": "导入完成：共 {total} 个文件，已导入 {done} 个，{failed} 个失败。",
       "alreadyPresent": "已存在：{skipped} 个。",
+      "leftOut": "已略过不含活动的文件（例如睡眠和监测数据）：{count}。",
       "rowsUnmatched": "无法匹配到多项运动活动某一段的行数：{count}。",
       "gear": "装备：已创建 {created} 个，已跳过 {skipped} 个。",
       "components": "零件：已创建 {created} 个，已跳过 {skipped} 个。",

@@ -31,6 +31,7 @@ def to_read_schema(
         files_failed=orm_job.files_failed,
         files_skipped=orm_job.files_skipped,
         rows_unmatched=orm_job.rows_unmatched,
+        files_left_out=orm_job.files_left_out,
         gear_created=orm_job.gear_created,
         gear_skipped=orm_job.gear_skipped,
         components_created=orm_job.components_created,

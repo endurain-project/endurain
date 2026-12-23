@@ -1203,6 +1203,7 @@
       "progress": "S'han importat {done} de {total} fitxer ({failed} amb error)… | S'han importat {done} de {total} fitxers ({failed} amb error)…",
       "finished": "Importació acabada: {done} de {total} fitxer importat, {failed} amb error. | Importació acabada: {done} de {total} fitxers importats, {failed} amb error.",
       "alreadyPresent": "Ja existents: {skipped}.",
+      "leftOut": "Fitxers sense cap activitat, com ara dades de son i monitoratge, que s'han omès: {count}.",
       "rowsUnmatched": "Files no associades a cap tram d'una activitat multiesport: {count}.",
       "gear": "Equipament: creats: {created}, omesos: {skipped}.",
       "components": "Components: creats: {created}, omesos: {skipped}.",
