@@ -36,7 +36,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import MappingProxyType
-from typing import BinaryIO
+from typing import BinaryIO, ClassVar
 
 from fastapi import UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -131,6 +131,16 @@ def _is_webp(data: bytes) -> bool:
     return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
 
 
+class _SecurityConfig(FileSecurityConfig):
+    """The library's settings, without the image formats the server cannot decode, such as HEIC."""
+
+    ALLOWED_IMAGE_TYPES: ClassVar[Mapping[str, frozenset[str]]] = {
+        media_type: extensions
+        for media_type, extensions in FileSecurityConfig.ALLOWED_IMAGE_TYPES.items()
+        if media_type in IMAGE_CONTENT_TYPES.values()
+    }
+
+
 def _build_security_config() -> FileSecurityConfig:
     """Build a :class:`FileSecurityConfig` with the Endurain-specific limits.
 
@@ -149,7 +159,7 @@ def _build_security_config() -> FileSecurityConfig:
         allow_nested_archives=True,
         enable_audit_logging=True,
     )
-    config = FileSecurityConfig()
+    config = _SecurityConfig()
     config.limits = limits
     return config
 

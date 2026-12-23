@@ -708,7 +708,7 @@ requires-dist = [
     { name = "qrcode", extras = ["pil"], specifier = ">=8.2" },
     { name = "redis", marker = "extra == 'distributed'", specifier = ">=8.2.0" },
     { name = "requests", specifier = ">=2.34.2" },
-    { name = "safeuploads", extras = ["fastapi"], specifier = ">=4.0.1" },
+    { name = "safeuploads", extras = ["fastapi"], specifier = ">=5.0.0" },
     { name = "slowapi", specifier = ">=0.1.10" },
     { name = "sqlalchemy", specifier = ">=2.1.9" },
     { name = "staticmap", specifier = ">=0.5.7" },
@@ -2269,15 +2269,15 @@ wheels = [
 
 [[package]]
 name = "safeuploads"
-version = "4.0.1"
+version = "5.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "defusedxml" },
     { name = "python-magic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/37/0c/6500a40f4bbf16f5a43a0c78a914cfd282b152f5b866ddf466ffa4fa08a7/safeuploads-4.0.1.tar.gz", hash = "sha256:fa9b28f174a3f2e2947c89445df61afaf278bfbca85f0ae6f89aeb94186bf368", size = 367558, upload-time = "2026-11-15T16:23:16.218Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3f/15/eacf147ef8f158c245a9f48b164ee45265dbfeb45bcf0a001ec0dc060461/safeuploads-5.0.0.tar.gz", hash = "sha256:b52ea529f17d8ca8e1166cd89d76cc6cdca7e5f3c92439d6bb96fc25804f2e79", size = 418847, upload-time = "2026-12-22T16:40:56.863Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/60/35/818efc9f684676efe96a098e556ef39a11c2e9e4f2ce8ff83344c17c708f/safeuploads-4.0.1-py3-none-any.whl", hash = "sha256:07366f31752ed6c2eef8d232566bcf2e69ef19314b876cc39ce00a1c752b74e9", size = 87802, upload-time = "2026-11-15T16:23:14.929Z" },
+    { url = "https://files.pythonhosted.org/packages/a5/82/a241c2dd3c2f49bfe10f0e9bb5663aec70b7451bc312f9f9cf2f670ce95d/safeuploads-5.0.0-py3-none-any.whl", hash = "sha256:7022ae8d295cd2fdac1b126aa90710574990af176673f239826e62c3d38afb6a", size = 109576, upload-time = "2026-12-22T16:40:55.696Z" },
 ]
 
 [package.optional-dependencies]
