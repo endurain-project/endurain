@@ -31,20 +31,6 @@ def get_resolved_health_steps(user_id: uuid.UUID, day: date, db: Session) -> hea
     return health_steps_service.get_resolved_health_steps(user_id, day, db)
 
 
-def get_health_steps_by_date(user_id: uuid.UUID, day: str, db: Session) -> health_steps_schema.HealthStepsRead | None:
-    """Return the steps record that gives a day's value, or ``None``.
-
-    Args:
-        user_id: The record's owner.
-        day: The day, as ``YYYY-MM-DD``.
-        db: Database session.
-
-    Returns:
-        The record of the first data source, in the user's order, that has one for the day.
-    """
-    return health_steps_service.get_resolved_health_steps(user_id, date.fromisoformat(day), db)
-
-
 def upsert_health_steps(
     user_id: uuid.UUID, health_steps: health_steps_contracts.HealthStepsImport, db: Session
 ) -> health_steps_schema.HealthStepsRead:

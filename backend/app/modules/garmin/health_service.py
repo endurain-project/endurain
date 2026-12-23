@@ -211,7 +211,7 @@ def fetch_and_process_ds_by_dates(
         user_id: The records' owner.
 
     Returns:
-        Number of daily steps records stored; a day whose record another source wrote is skipped.
+        Number of daily steps records stored.
     """
     garmin_ds = garminconnect_client.get_daily_steps(start_date.date(), end_date.date())
 
@@ -222,9 +222,6 @@ def fetch_and_process_ds_by_dates(
         )
         return 0
 
-    keep_existing = _keep_other_source(
-        health_steps_integration.get_health_steps_by_date, health_steps_schema.Source.GARMIN
-    )
     count_processed = 0
     for ds in garmin_ds:
         if ds["totalSteps"] is None:
@@ -240,7 +237,6 @@ def fetch_and_process_ds_by_dates(
             health_steps,
             label="Daily steps",
             upsert=health_steps_integration.upsert_health_steps,
-            keep_existing=keep_existing,
         )
         count_processed += stored
     return count_processed

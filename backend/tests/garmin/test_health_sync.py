@@ -18,6 +18,7 @@ import core.sync_runner as core_sync_runner
 import modules.garmin.constants as garmin_constants
 import modules.garmin.health_service as garmin_health_service
 import modules.health.health_sleep.models as sleep_models
+import modules.health.health_steps.integration_service as steps_integration
 import modules.health.health_steps.models as steps_models
 import modules.health.health_weight.models as weight_models
 from tests._factories import garmin as garmin_factories
@@ -295,7 +296,9 @@ class TestDailySteps:
 
         assert _rows(committed_sessions, steps_models.HealthSteps, linked) == []
 
-    def test_a_manual_record_is_kept(self, account, linked, rate_limits, committed_sessions):
+    def test_a_day_with_a_manual_record_keeps_it_as_the_days_value_and_gains_a_garmin_one(
+        self, account, linked, rate_limits, committed_sessions
+    ):
         with committed_sessions() as db:
             make_health_steps(db, linked.id, date=_DAY, steps=100)
             db.commit()
@@ -303,8 +306,10 @@ class TestDailySteps:
 
         _sync(linked, rate_limits)
 
-        [steps] = _rows(committed_sessions, steps_models.HealthSteps, linked)
-        assert (steps.source, steps.steps) == ("manual", 100)
+        stored = _rows(committed_sessions, steps_models.HealthSteps, linked)
+        assert {(steps.source, steps.steps) for steps in stored} == {("manual", 100), ("garmin", 9000)}
+        with committed_sessions() as db:
+            assert steps_integration.get_resolved_health_steps(linked.id, _DAY, db).steps == 100
 
     def test_a_garmin_record_is_updated(self, account, linked, rate_limits, committed_sessions):
         account.daily_steps = [garmin_factories.steps_entry("2026-09-29", 100)]
