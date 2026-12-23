@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Rânduri care nu au putut fi asociate unei etape a unei activități multisport: {count}.",
       "gear": "Echipament: create: {created}, omise: {skipped}.",
       "components": "Componente: create: {created}, omise: {skipped}.",
+      "health": "{kind} – zile adăugate: {created}, completate: {updated}, deja existente: {unchanged}, omise: {skipped}.",
+      "healthFilesFailed": "Fișiere de sănătate care nu au putut fi citite: {count}.",
       "failedFiles": "Fișiere eșuate:",
       "failedReason": {
         "unsupported_format": "Acest tip de fișier nu este acceptat",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Activitate",
         "gear": "Echipament",
-        "component": "Componentă"
+        "component": "Componentă",
+        "steps": "Pași",
+        "weight": "Greutate",
+        "sleep": "Somn"
       },
       "none": "Nu a mai rămas nimic din acest import. Endurain nu are o listă nici pentru importurile făcute înainte de versiunea 0.23.",
       "changed": "Modificată după import",
@@ -1277,15 +1282,15 @@
       "until": "Poate fi anulat până la {date}.",
       "nothing": "Nimic de anulat: tot ce a rămas se păstrează.",
       "title": "Anulezi acest import?",
-      "deletes": "Se vor șterge – activități: {activities}, echipament: {gear}, componente: {components}.",
+      "deletes": "Se vor șterge – activități: {activities}, echipament: {gear}, componente: {components}, înregistrări de sănătate: {health_records}.",
       "changed": "Activități dintre acestea modificate după import: {changed}.",
-      "keeps": "Se vor păstra – activități: {activities}, echipament: {gear}, componente: {components}.",
+      "keeps": "Se vor păstra – activități: {activities}, echipament: {gear}, componente: {components}, înregistrări de sănătate: {health_records}.",
       "final": "Această acțiune este ireversibilă.",
       "confirm": "Șterge",
       "cancel": "Anulează",
       "close": "Închide",
       "progress": "Se anulează importul… Activități șterse: {activities}.",
-      "done": "Import anulat. Șterse – activități: {activities}, echipament: {gear}, componente: {components}.",
+      "done": "Import anulat. Șterse – activități: {activities}, echipament: {gear}, componente: {components}, înregistrări de sănătate: {health_records}.",
       "failed": "Anularea s-a oprit înainte de final. Poți încerca din nou.",
       "error": "Nu am putut anula importul. Te rugăm să încerci din nou."
     }

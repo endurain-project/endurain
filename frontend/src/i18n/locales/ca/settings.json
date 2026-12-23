@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Files no associades a cap tram d'una activitat multiesport: {count}.",
       "gear": "Equipament: creats: {created}, omesos: {skipped}.",
       "components": "Components: creats: {created}, omesos: {skipped}.",
+      "health": "{kind} – dies afegits: {created}, completats: {updated}, ja existents: {unchanged}, omesos: {skipped}.",
+      "healthFilesFailed": "Fitxers de salut que no s'han pogut llegir: {count}.",
       "failedFiles": "Fitxers amb error:",
       "failedReason": {
         "unsupported_format": "Aquest tipus de fitxer no és compatible",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Activitat",
         "gear": "Equipament",
-        "component": "Component"
+        "component": "Component",
+        "steps": "Passos",
+        "weight": "Pes",
+        "sleep": "Son"
       },
       "none": "No queda res d'aquesta importació. Endurain tampoc té cap llista de les importacions fetes abans de la versió 0.23.",
       "changed": "Modificada després de la importació",
@@ -1277,15 +1282,15 @@
       "until": "Es pot desfer fins al {date}.",
       "nothing": "No hi ha res a desfer: tot el que queda es conserva.",
       "title": "Vols desfer aquesta importació?",
-      "deletes": "Se suprimirà – activitats: {activities}, equipament: {gear}, components: {components}.",
+      "deletes": "Se suprimirà – activitats: {activities}, equipament: {gear}, components: {components}, registres de salut: {health_records}.",
       "changed": "Activitats d'aquestes modificades després de la importació: {changed}.",
-      "keeps": "Es conservarà – activitats: {activities}, equipament: {gear}, components: {components}.",
+      "keeps": "Es conservarà – activitats: {activities}, equipament: {gear}, components: {components}, registres de salut: {health_records}.",
       "final": "Aquesta acció no es pot revertir.",
       "confirm": "Elimina",
       "cancel": "Cancel·la",
       "close": "Tanca",
       "progress": "S'està desfent la importació… Activitats suprimides: {activities}.",
-      "done": "S'ha desfet la importació. Suprimit – activitats: {activities}, equipament: {gear}, components: {components}.",
+      "done": "S'ha desfet la importació. Suprimit – activitats: {activities}, equipament: {gear}, components: {components}, registres de salut: {health_records}.",
       "failed": "El procés s'ha aturat abans d'acabar. Pots tornar-ho a intentar.",
       "error": "No s'ha pogut desfer la importació. Torna-ho a intentar."
     }

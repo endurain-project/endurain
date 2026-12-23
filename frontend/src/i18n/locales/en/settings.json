@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Rows not matched to a leg of a multisport activity: {count}.",
       "gear": "Gear: {created} created, {skipped} skipped.",
       "components": "Components: {created} created, {skipped} skipped.",
+      "health": "{kind} – days added: {created}, completed: {updated}, already present: {unchanged}, skipped: {skipped}.",
+      "healthFilesFailed": "Health files that could not be read: {count}.",
       "failedFiles": "Files that failed:",
       "failedReason": {
         "unsupported_format": "This file type isn't supported",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Activity",
         "gear": "Gear",
-        "component": "Gear component"
+        "component": "Gear component",
+        "steps": "Steps",
+        "weight": "Weight",
+        "sleep": "Sleep"
       },
       "none": "Nothing from this import is left. Endurain also has no list for imports made before version 0.23.",
       "changed": "Changed since the import",
@@ -1277,15 +1282,15 @@
       "until": "Can be undone until {date}.",
       "nothing": "Nothing to undo: everything left is kept.",
       "title": "Undo this import?",
-      "deletes": "Will be deleted – activities: {activities}, gear: {gear}, components: {components}.",
+      "deletes": "Will be deleted – activities: {activities}, gear: {gear}, components: {components}, health records: {health_records}.",
       "changed": "Activities among them changed since the import: {changed}.",
-      "keeps": "Will be kept – activities: {activities}, gear: {gear}, components: {components}.",
+      "keeps": "Will be kept – activities: {activities}, gear: {gear}, components: {components}, health records: {health_records}.",
       "final": "This can't be reversed.",
       "confirm": "Delete",
       "cancel": "Cancel",
       "close": "Close",
       "progress": "Undoing the import… Activities deleted: {activities}.",
-      "done": "Import undone. Deleted – activities: {activities}, gear: {gear}, components: {components}.",
+      "done": "Import undone. Deleted – activities: {activities}, gear: {gear}, components: {components}, health records: {health_records}.",
       "failed": "The undo stopped before it finished. You can try again.",
       "error": "Couldn't undo the import. Please try again."
     }

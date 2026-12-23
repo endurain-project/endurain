@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "无法匹配到多项运动活动某一段的行数：{count}。",
       "gear": "装备：已创建 {created} 个，已跳过 {skipped} 个。",
       "components": "零件：已创建 {created} 个，已跳过 {skipped} 个。",
+      "health": "{kind}：新增 {created} 天，补全 {updated} 天，已存在 {unchanged} 天，跳过 {skipped} 条。",
+      "healthFilesFailed": "无法读取的健康文件：{count}。",
       "failedFiles": "失败的文件：",
       "failedReason": {
         "unsupported_format": "不支持该文件类型",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "活动",
         "gear": "装备",
-        "component": "零件"
+        "component": "零件",
+        "steps": "步数",
+        "weight": "体重",
+        "sleep": "睡眠"
       },
       "none": "此次导入的内容已全部不在。Endurain 也没有 0.23 版本之前导入的明细。",
       "changed": "导入后有改动",
@@ -1277,15 +1282,15 @@
       "until": "可在 {date} 之前撤销。",
       "nothing": "没有可撤销的内容：剩余内容都会保留。",
       "title": "撤销此次导入？",
-      "deletes": "将删除：活动 {activities}，装备 {gear}，零件 {components}。",
+      "deletes": "将删除：活动 {activities}，装备 {gear}，零件 {components}，健康记录 {health_records}。",
       "changed": "其中导入后有改动的活动：{changed}。",
-      "keeps": "将保留：活动 {activities}，装备 {gear}，零件 {components}。",
+      "keeps": "将保留：活动 {activities}，装备 {gear}，零件 {components}，健康记录 {health_records}。",
       "final": "此操作无法恢复。",
       "confirm": "删除",
       "cancel": "取消",
       "close": "关闭",
       "progress": "正在撤销导入… 已删除活动：{activities}。",
-      "done": "导入已撤销。已删除：活动 {activities}，装备 {gear}，零件 {components}。",
+      "done": "导入已撤销。已删除：活动 {activities}，装备 {gear}，零件 {components}，健康记录 {health_records}。",
       "failed": "撤销在完成前停止了，你可以重试。",
       "error": "无法撤销导入，请重试。"
     }

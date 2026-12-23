@@ -4,11 +4,13 @@ The writes stage; the caller owns the unit of work and commits.
 """
 
 import uuid
+from collections.abc import Collection
 from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
+import modules.health.contracts as health_contracts
 import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_steps.crud as health_steps_crud
 import modules.health.health_steps.schema as health_steps_schema
@@ -48,6 +50,34 @@ def upsert_health_steps(
         ConflictError: If the date's record cannot be created or found.
     """
     return health_steps_service.stage_upsert_health_steps(user_id, health_steps, db)
+
+
+def list_stored_health_steps(
+    record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session, *, lock: bool
+) -> list[health_contracts.StoredRecord]:
+    """List the day of some of a user's steps records and whether each was changed, oldest day first.
+
+    Args:
+        record_ids: The records to look for.
+        user_id: The records' owner.
+        db: Database session.
+        lock: Whether to keep other writers from the records until the transaction ends.
+
+    Returns:
+        The records that exist.
+    """
+    return health_steps_service.list_stored_health_steps(record_ids, user_id, db, lock=lock)
+
+
+def delete_stored_health_steps(record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session) -> None:
+    """Stage the deletion of some of a user's steps records; one the user does not have is ignored.
+
+    Args:
+        record_ids: The records to delete.
+        user_id: The records' owner.
+        db: Database session.
+    """
+    health_steps_service.stage_delete_stored_health_steps(record_ids, user_id, db)
 
 
 def profile_section() -> users_profile_contracts.ProfileRecordsSection:

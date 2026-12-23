@@ -145,6 +145,7 @@ export function useBulkImportUndo(importId: string) {
       if (status !== undefined && isTerminalJobState(status)) {
         void invalidateActivityData(client)
         void client.invalidateQueries({ queryKey: queryKeys.gears.all() })
+        void client.invalidateQueries({ queryKey: queryKeys.health.all() })
         void client.invalidateQueries({ queryKey: queryKeys.bulkImports.all() })
       }
     },

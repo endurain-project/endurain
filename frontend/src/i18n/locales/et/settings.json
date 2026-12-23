@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Read, mida ei saanud mitmealase tegevuse lõiguga seostada: {count}.",
       "gear": "Varustus: loodud {created}, vahele jäetud {skipped}.",
       "components": "Komponendid: loodud {created}, vahele jäetud {skipped}.",
+      "health": "{kind} – lisatud päevi: {created}, täiendatud: {updated}, juba olemas: {unchanged}, vahele jäetud: {skipped}.",
+      "healthFilesFailed": "Terviseandmete failid, mida ei saanud lugeda: {count}.",
       "failedFiles": "Ebaõnnestunud failid:",
       "failedReason": {
         "unsupported_format": "Seda failitüüpi ei toetata",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Tegevus",
         "gear": "Varustus",
-        "component": "Komponent"
+        "component": "Komponent",
+        "steps": "Sammud",
+        "weight": "Kaal",
+        "sleep": "Uni"
       },
       "none": "Sellest impordist pole midagi alles. Endurainil pole loendit ka enne versiooni 0.23 tehtud importide kohta.",
       "changed": "Muudetud pärast importi",
@@ -1277,15 +1282,15 @@
       "until": "Saab tagasi võtta kuni {date}.",
       "nothing": "Pole midagi tagasi võtta: kõik allesolev säilib.",
       "title": "Kas võtta see import tagasi?",
-      "deletes": "Kustutatakse – tegevused: {activities}, varustus: {gear}, komponendid: {components}.",
+      "deletes": "Kustutatakse – tegevused: {activities}, varustus: {gear}, komponendid: {components}, tervisekirjed: {health_records}.",
       "changed": "Neist pärast importi muudetud tegevused: {changed}.",
-      "keeps": "Jääb alles – tegevused: {activities}, varustus: {gear}, komponendid: {components}.",
+      "keeps": "Jääb alles – tegevused: {activities}, varustus: {gear}, komponendid: {components}, tervisekirjed: {health_records}.",
       "final": "Seda ei saa tagasi pöörata.",
       "confirm": "Kustuta",
       "cancel": "Tühista",
       "close": "Sulge",
       "progress": "Importi võetakse tagasi… Kustutatud tegevusi: {activities}.",
-      "done": "Import on tagasi võetud. Kustutatud – tegevused: {activities}, varustus: {gear}, komponendid: {components}.",
+      "done": "Import on tagasi võetud. Kustutatud – tegevused: {activities}, varustus: {gear}, komponendid: {components}, tervisekirjed: {health_records}.",
       "failed": "Tagasivõtmine peatus enne lõppu. Võid uuesti proovida.",
       "error": "Importi ei õnnestunud tagasi võtta. Palun proovi uuesti."
     }

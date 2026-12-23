@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Řádky nepřiřazené k žádné části multisportovní aktivity: {count}.",
       "gear": "Vybavení: vytvořeno {created}, přeskočeno {skipped}.",
       "components": "Komponenty: vytvořeno {created}, přeskočeno {skipped}.",
+      "health": "{kind} – přidané dny: {created}, doplněné: {updated}, již přítomné: {unchanged}, přeskočené: {skipped}.",
+      "healthFilesFailed": "Zdravotní soubory, které se nepodařilo přečíst: {count}.",
       "failedFiles": "Soubory, které se nezdařily:",
       "failedReason": {
         "unsupported_format": "Tento typ souboru není podporován",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Aktivita",
         "gear": "Vybavení",
-        "component": "Komponenta"
+        "component": "Komponenta",
+        "steps": "Kroky",
+        "weight": "Hmotnost",
+        "sleep": "Spánek"
       },
       "none": "Z tohoto importu nic nezbylo. Endurain také nemá seznam pro importy provedené před verzí 0.23.",
       "changed": "Změněno po importu",
@@ -1277,15 +1282,15 @@
       "until": "Lze vrátit zpět do {date}.",
       "nothing": "Není co vracet: vše, co zbývá, zůstane.",
       "title": "Vrátit tento import zpět?",
-      "deletes": "Bude smazáno – aktivity: {activities}, vybavení: {gear}, komponenty: {components}.",
+      "deletes": "Bude smazáno – aktivity: {activities}, vybavení: {gear}, komponenty: {components}, zdravotní záznamy: {health_records}.",
       "changed": "Aktivity z nich změněné po importu: {changed}.",
-      "keeps": "Zůstane – aktivity: {activities}, vybavení: {gear}, komponenty: {components}.",
+      "keeps": "Zůstane – aktivity: {activities}, vybavení: {gear}, komponenty: {components}, zdravotní záznamy: {health_records}.",
       "final": "Tuto akci nelze vzít zpět.",
       "confirm": "Smazat",
       "cancel": "Zrušit",
       "close": "Zavřít",
       "progress": "Import se vrací zpět… Smazané aktivity: {activities}.",
-      "done": "Import byl vrácen zpět. Smazáno – aktivity: {activities}, vybavení: {gear}, komponenty: {components}.",
+      "done": "Import byl vrácen zpět. Smazáno – aktivity: {activities}, vybavení: {gear}, komponenty: {components}, zdravotní záznamy: {health_records}.",
       "failed": "Vracení se zastavilo před dokončením. Můžete to zkusit znovu.",
       "error": "Import se nepodařilo vrátit zpět. Zkuste to prosím znovu."
     }

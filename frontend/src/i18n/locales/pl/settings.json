@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Wiersze, których nie przypisano do odcinka aktywności wielosportowej: {count}.",
       "gear": "Sprzęt: utworzono {created}, pominięto {skipped}.",
       "components": "Komponenty: utworzono {created}, pominięto {skipped}.",
+      "health": "{kind} – dodane dni: {created}, uzupełnione: {updated}, już obecne: {unchanged}, pominięte: {skipped}.",
+      "healthFilesFailed": "Pliki zdrowotne, których nie udało się odczytać: {count}.",
       "failedFiles": "Pliki, które się nie powiodły:",
       "failedReason": {
         "unsupported_format": "Ten typ pliku nie jest obsługiwany",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Aktywność",
         "gear": "Sprzęt",
-        "component": "Komponent"
+        "component": "Komponent",
+        "steps": "Kroki",
+        "weight": "Waga",
+        "sleep": "Sen"
       },
       "none": "Z tego importu nic nie zostało. Endurain nie ma też listy dla importów wykonanych przed wersją 0.23.",
       "changed": "Zmieniona po imporcie",
@@ -1277,15 +1282,15 @@
       "until": "Można cofnąć do {date}.",
       "nothing": "Nie ma czego cofać: wszystko, co zostało, jest zachowywane.",
       "title": "Cofnąć ten import?",
-      "deletes": "Zostanie usunięte – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}.",
+      "deletes": "Zostanie usunięte – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}, wpisy zdrowotne: {health_records}.",
       "changed": "Aktywności z tej listy zmienione po imporcie: {changed}.",
-      "keeps": "Zostanie zachowane – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}.",
+      "keeps": "Zostanie zachowane – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}, wpisy zdrowotne: {health_records}.",
       "final": "Tej operacji nie można odwrócić.",
       "confirm": "Usuń",
       "cancel": "Anuluj",
       "close": "Zamknij",
       "progress": "Cofanie importu… Usunięte aktywności: {activities}.",
-      "done": "Import cofnięty. Usunięto – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}.",
+      "done": "Import cofnięty. Usunięto – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}, wpisy zdrowotne: {health_records}.",
       "failed": "Cofanie zatrzymało się przed końcem. Możesz spróbować ponownie.",
       "error": "Nie udało się cofnąć importu. Spróbuj ponownie."
     }

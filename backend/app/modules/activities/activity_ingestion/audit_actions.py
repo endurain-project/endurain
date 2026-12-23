@@ -115,6 +115,7 @@ class ImportUndoDetails(VersionedPayload):
         activities: Activities the import created: those left when the undo was asked for, or those it deleted.
         gear: The same for gear.
         components: The same for gear components.
+        health_records: The same for steps, weight and sleep records.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -124,6 +125,7 @@ class ImportUndoDetails(VersionedPayload):
     activities: int
     gear: int
     components: int
+    health_records: int
 
 
 def format_name(import_source: str) -> BulkImportFormatName | None:

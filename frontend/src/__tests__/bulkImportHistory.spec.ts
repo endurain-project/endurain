@@ -33,7 +33,7 @@ vi.mock('@/services/jobStatus', async (importOriginal) => ({
 
 const IMPORT_ID = '00000000-0000-4000-8000-0000000000b1'
 const UNDO_ID = '00000000-0000-4000-8000-0000000000c1'
-const NOTHING = { activities: 0, gear: 0, components: 0 }
+const NOTHING = { activities: 0, gear: 0, components: 0, health_records: 0 }
 
 const imported: ActivityIngestionJob = {
   id: IMPORT_ID,
@@ -49,9 +49,9 @@ const imported: ActivityIngestionJob = {
 }
 const summary: BulkImport = {
   id: IMPORT_ID,
-  total: { activities: 3, gear: 1, components: 0 },
-  undo_deletes: { activities: 2, gear: 1, components: 0 },
-  undo_keeps: { activities: 1, gear: 0, components: 0 },
+  total: { activities: 3, gear: 1, components: 0, health_records: 1 },
+  undo_deletes: { activities: 2, gear: 1, components: 0, health_records: 1 },
+  undo_keeps: { activities: 1, gear: 0, components: 0, health_records: 0 },
   undo_deletes_changed: 1,
   undo_until: '2026-04-01T00:00:00Z',
 }
@@ -77,6 +77,15 @@ const items: BulkImportItem[] = [
     kind: 'gear',
     id: 'g1',
     name: 'Road bike',
+    outcome: 'created',
+    changed: false,
+    kept_reason: null,
+  },
+  {
+    kind: 'sleep',
+    id: 's1',
+    name: null,
+    date: '2025-12-02',
     outcome: 'created',
     changed: false,
     kept_reason: null,
@@ -212,6 +221,7 @@ describe('BulkImportHistory', () => {
     expect(mounted.text()).toContain('Kept: it was there before this import')
     expect(mounted.text()).toContain('Changed since the import')
     expect(mounted.text()).toContain('Can be undone until')
+    expect(mounted.text()).toMatch(/Sleep\s*Dec 2, 2025/)
   })
 
   it('has nothing to undo when nothing is left', async () => {
@@ -240,6 +250,16 @@ describe('BulkImportHistory', () => {
     expect(button('Undo import').disabled).toBe(true)
   })
 
+  it('undoes an import of which only health records are left', async () => {
+    vi.mocked(fetchBulkImport).mockResolvedValue({
+      ...summary,
+      undo_deletes: { ...NOTHING, health_records: 4 },
+    })
+    await mountHistory()
+
+    expect(button('Undo import').disabled).toBe(false)
+  })
+
   it('does not offer to undo an import that still runs', async () => {
     vi.mocked(listJobs).mockResolvedValue({
       items: [{ ...imported, status: 'running' }],
@@ -258,7 +278,9 @@ describe('undoing an import', () => {
     await flushPromises()
 
     const dialog = document.querySelector('[role="dialog"]')?.textContent
-    expect(dialog).toContain('Will be deleted – activities: 2, gear: 1, components: 0.')
+    expect(dialog).toContain(
+      'Will be deleted – activities: 2, gear: 1, components: 0, health records: 1.',
+    )
     expect(dialog).toContain('changed since the import: 1.')
     expect(dialog).toContain('Will be kept – activities: 1')
     expect(undoBulkImport).not.toHaveBeenCalled()
@@ -269,7 +291,7 @@ describe('undoing an import', () => {
     vi.mocked(fetchJob).mockResolvedValue({
       ...undo,
       status: 'succeeded',
-      deleted: { activities: 2, gear: 1, components: 0 },
+      deleted: { activities: 2, gear: 1, components: 0, health_records: 1 },
     } as never)
     const { mounted, client } = await mountHistory()
     const invalidate = vi.spyOn(client, 'invalidateQueries')
@@ -279,6 +301,7 @@ describe('undoing an import', () => {
     expect(undoBulkImport).toHaveBeenCalledWith(IMPORT_ID)
     expect(mounted.text()).toContain('Import undone. Deleted – activities: 2, gear: 1')
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.gears.all() })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.health.all() })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.bulkImports.all() })
     expect(invalidate).toHaveBeenCalledWith(
       expect.objectContaining({ queryKey: queryKeys.activities.all() }),

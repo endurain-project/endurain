@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Zeilen, die keiner Etappe einer Multisport-Aktivität zugeordnet werden konnten: {count}.",
       "gear": "Ausrüstung: {created} erstellt, {skipped} übersprungen.",
       "components": "Komponenten: {created} erstellt, {skipped} übersprungen.",
+      "health": "{kind} – Tage hinzugefügt: {created}, ergänzt: {updated}, bereits vorhanden: {unchanged}, übersprungen: {skipped}.",
+      "healthFilesFailed": "Gesundheitsdateien, die nicht gelesen werden konnten: {count}.",
       "failedFiles": "Fehlgeschlagene Dateien:",
       "failedReason": {
         "unsupported_format": "Dieser Dateityp wird nicht unterstützt",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Aktivität",
         "gear": "Ausrüstung",
-        "component": "Komponente"
+        "component": "Komponente",
+        "steps": "Schritte",
+        "weight": "Gewicht",
+        "sleep": "Schlaf"
       },
       "none": "Von diesem Import ist nichts mehr übrig. Für Importe vor Version 0.23 hat Endurain ebenfalls keine Liste.",
       "changed": "Seit dem Import geändert",
@@ -1277,15 +1282,15 @@
       "until": "Kann bis {date} rückgängig gemacht werden.",
       "nothing": "Nichts rückgängig zu machen: Alles Übrige bleibt erhalten.",
       "title": "Diesen Import rückgängig machen?",
-      "deletes": "Wird gelöscht – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}.",
+      "deletes": "Wird gelöscht – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}, Gesundheitseinträge: {health_records}.",
       "changed": "Davon seit dem Import geänderte Aktivitäten: {changed}.",
-      "keeps": "Bleibt erhalten – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}.",
+      "keeps": "Bleibt erhalten – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}, Gesundheitseinträge: {health_records}.",
       "final": "Das lässt sich nicht widerrufen.",
       "confirm": "Löschen",
       "cancel": "Abbrechen",
       "close": "Schließen",
       "progress": "Import wird rückgängig gemacht… Gelöschte Aktivitäten: {activities}.",
-      "done": "Import rückgängig gemacht. Gelöscht – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}.",
+      "done": "Import rückgängig gemacht. Gelöscht – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}, Gesundheitseinträge: {health_records}.",
       "failed": "Der Vorgang wurde vor dem Ende abgebrochen. Du kannst es erneut versuchen.",
       "error": "Import konnte nicht rückgängig gemacht werden. Bitte versuche es erneut."
     }

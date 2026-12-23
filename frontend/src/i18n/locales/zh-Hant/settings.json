@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "無法對應到多項運動活動某一段的列數：{count}。",
       "gear": "裝備：已建立 {created} 個，已略過 {skipped} 個。",
       "components": "零件：已建立 {created} 個，已略過 {skipped} 個。",
+      "health": "{kind}：新增 {created} 天，補全 {updated} 天，已存在 {unchanged} 天，略過 {skipped} 筆。",
+      "healthFilesFailed": "無法讀取的健康檔案：{count}。",
       "failedFiles": "失敗的檔案：",
       "failedReason": {
         "unsupported_format": "不支援此檔案類型",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "活動",
         "gear": "裝備",
-        "component": "零件"
+        "component": "零件",
+        "steps": "步數",
+        "weight": "體重",
+        "sleep": "睡眠"
       },
       "none": "此次匯入的內容已全部不在。Endurain 也沒有 0.23 版本之前匯入的明細。",
       "changed": "匯入後有變更",
@@ -1277,15 +1282,15 @@
       "until": "可在 {date} 之前復原。",
       "nothing": "沒有可復原的內容：剩餘內容都會保留。",
       "title": "要復原此次匯入嗎？",
-      "deletes": "將刪除：活動 {activities}，裝備 {gear}，零件 {components}。",
+      "deletes": "將刪除：活動 {activities}，裝備 {gear}，零件 {components}，健康紀錄 {health_records}。",
       "changed": "其中匯入後有變更的活動：{changed}。",
-      "keeps": "將保留：活動 {activities}，裝備 {gear}，零件 {components}。",
+      "keeps": "將保留：活動 {activities}，裝備 {gear}，零件 {components}，健康紀錄 {health_records}。",
       "final": "此操作無法還原。",
       "confirm": "刪除",
       "cancel": "取消",
       "close": "關閉",
       "progress": "正在復原匯入… 已刪除活動：{activities}。",
-      "done": "匯入已復原。已刪除：活動 {activities}，裝備 {gear}，零件 {components}。",
+      "done": "匯入已復原。已刪除：活動 {activities}，裝備 {gear}，零件 {components}，健康紀錄 {health_records}。",
       "failed": "復原在完成前停止了，你可以重試。",
       "error": "無法復原匯入，請再試一次。"
     }

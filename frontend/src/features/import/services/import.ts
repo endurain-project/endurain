@@ -68,7 +68,10 @@ export async function bulkImportFromArchive(
 /** What is left of a bulk import and what undoing it would do, from the generated API client. */
 export type BulkImport = Schemas['BulkImportRead']
 
-/** One activity, gear or component a bulk import created or added to, from the generated API client. */
+/** How much of each kind a bulk import's summary or undo counts, from the generated API client. */
+export type BulkImportItemCounts = Schemas['BulkImportItemCounts']
+
+/** One activity, gear, component or health record a bulk import created or added to, from the generated API client. */
 export type BulkImportItem = Schemas['BulkImportItemRead']
 
 /** One page of a bulk import's items, from the generated API client. */

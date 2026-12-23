@@ -31,7 +31,7 @@ import time
 import uuid
 import zipfile
 import zlib
-from collections.abc import Callable, Collection, Generator
+from collections.abc import Callable, Collection, Generator, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -1446,6 +1446,18 @@ def _run_batch(
                 if handled % _PROGRESS_EVERY_FILES == 0:
                     _save_progress(job_id, claim_token, cursor, done, failed, skipped, unmatched, failed_files)
 
+            if handled == len(pending) and bulk_format.import_health is not None and not state.health_imported:
+                # Saved first, so a run that dies in the health step does not import the last files again.
+                _save_progress(job_id, claim_token, cursor, done, failed, skipped, unmatched, failed_files)
+                _import_health(
+                    job_id,
+                    state.user_id,
+                    bulk_format.import_health,
+                    _member_reader(archive),
+                    archive.members,
+                    claim_token,
+                )
+
     if handled < len(pending):
         _checkpoint(job_id, claim_token, cursor, done, failed, skipped, unmatched, failed_files)
         return True
@@ -1545,6 +1557,46 @@ def _import_gear(
         ),
     )
     return True
+
+
+def _import_health(
+    job_id: uuid.UUID,
+    user_id: uuid.UUID,
+    import_health: Callable[
+        [uuid.UUID, activity_ingestion_contracts.ArchiveMemberReader, Collection[str], Session],
+        Sequence[activity_ingestion_contracts.ImportedHealth],
+    ],
+    read_member: activity_ingestion_contracts.ArchiveMemberReader,
+    member_names: Collection[str],
+    claim_token: uuid.UUID,
+) -> None:
+    """Import the export's health records and record on the job what that did, in one transaction.
+
+    Args:
+        job_id: The job identifier.
+        user_id: The importing user.
+        import_health: The format's import of health records.
+        read_member: Reads a member of the archive by name.
+        member_names: The archive's member names.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    with core_database.SessionLocal() as db:
+        imported = import_health(user_id, read_member, member_names, db)
+        activity_ingestion_crud.record_bulk_health(job_id, imported, db, claim_token=claim_token)
+        activity_ingestion_import_item_crud.record_health(job_id, imported, db)
+        db.commit()
+    logger.info(
+        "Bulk import health records imported",
+        extra=core_logger.context(
+            {f"{health.kind.value}_created": len(health.created) for health in imported},
+            console=True,
+            user_id=user_id,
+            job_id=job_id,
+        ),
+    )
 
 
 def _pending(members: list[str], entries: list[str], cursor: str | None) -> list[str]:

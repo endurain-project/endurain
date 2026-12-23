@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Filas sen asociar a ningún treito dunha actividade multideporte: {count}.",
       "gear": "Equipamento: creados: {created}, omitidos: {skipped}.",
       "components": "Compoñentes: creados: {created}, omitidos: {skipped}.",
+      "health": "{kind} – días engadidos: {created}, completados: {updated}, xa existentes: {unchanged}, omitidos: {skipped}.",
+      "healthFilesFailed": "Ficheiros de saúde que non se puideron ler: {count}.",
       "failedFiles": "Ficheiros con erro:",
       "failedReason": {
         "unsupported_format": "Este tipo de ficheiro non é compatible",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Actividade",
         "gear": "Equipamento",
-        "component": "Compoñente"
+        "component": "Compoñente",
+        "steps": "Pasos",
+        "weight": "Peso",
+        "sleep": "Sono"
       },
       "none": "Non queda nada desta importación. Endurain tampouco ten unha lista das importacións feitas antes da versión 0.23.",
       "changed": "Modificada desde a importación",
@@ -1277,15 +1282,15 @@
       "until": "Pódese desfacer ata o {date}.",
       "nothing": "Non hai nada que desfacer: todo o que queda consérvase.",
       "title": "Desfacer esta importación?",
-      "deletes": "Eliminarase – actividades: {activities}, equipamento: {gear}, compoñentes: {components}.",
+      "deletes": "Eliminarase – actividades: {activities}, equipamento: {gear}, compoñentes: {components}, rexistros de saúde: {health_records}.",
       "changed": "Actividades destas modificadas desde a importación: {changed}.",
-      "keeps": "Conservarase – actividades: {activities}, equipamento: {gear}, compoñentes: {components}.",
+      "keeps": "Conservarase – actividades: {activities}, equipamento: {gear}, compoñentes: {components}, rexistros de saúde: {health_records}.",
       "final": "Esta acción non se pode reverter.",
       "confirm": "Eliminar",
       "cancel": "Cancelar",
       "close": "Pechar",
       "progress": "Desfacendo a importación… Actividades eliminadas: {activities}.",
-      "done": "Importación desfeita. Eliminado – actividades: {activities}, equipamento: {gear}, compoñentes: {components}.",
+      "done": "Importación desfeita. Eliminado – actividades: {activities}, equipamento: {gear}, compoñentes: {components}, rexistros de saúde: {health_records}.",
       "failed": "O proceso detívose antes de rematar. Podes tentalo de novo.",
       "error": "Non se puido desfacer a importación. Por favor, téntao de novo."
     }

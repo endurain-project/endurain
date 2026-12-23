@@ -16,7 +16,7 @@ import modules.activities.activity_ingestion.constants as activity_ingestion_con
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.websocket.integration_service as websocket_integration
 
-_NOTHING = activity_ingestion_contracts.ImportItemCounts(0, 0, 0)
+_NOTHING = activity_ingestion_contracts.ImportItemCounts()
 
 
 class ImportUndoState(BaseModel):

@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Rader som inte kunde kopplas till en etapp i en multisportaktivitet: {count}.",
       "gear": "Utrustning: {created} skapade, {skipped} hoppades över.",
       "components": "Komponenter: {created} skapade, {skipped} hoppades över.",
+      "health": "{kind} – dagar tillagda: {created}, kompletterade: {updated}, finns redan: {unchanged}, överhoppade: {skipped}.",
+      "healthFilesFailed": "Hälsofiler som inte kunde läsas: {count}.",
       "failedFiles": "Filer som misslyckades:",
       "failedReason": {
         "unsupported_format": "Den här filtypen stöds inte",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Aktivitet",
         "gear": "Utrustning",
-        "component": "Komponent"
+        "component": "Komponent",
+        "steps": "Steg",
+        "weight": "Vikt",
+        "sleep": "Sömn"
       },
       "none": "Inget finns kvar från den här importen. Endurain har inte heller någon lista för importer gjorda före version 0.23.",
       "changed": "Ändrad sedan importen",
@@ -1277,15 +1282,15 @@
       "until": "Kan ångras till och med {date}.",
       "nothing": "Inget att ångra: allt som finns kvar behålls.",
       "title": "Ångra den här importen?",
-      "deletes": "Tas bort – aktiviteter: {activities}, utrustning: {gear}, komponenter: {components}.",
+      "deletes": "Tas bort – aktiviteter: {activities}, utrustning: {gear}, komponenter: {components}, hälsoposter: {health_records}.",
       "changed": "Aktiviteter bland dem som ändrats sedan importen: {changed}.",
-      "keeps": "Behålls – aktiviteter: {activities}, utrustning: {gear}, komponenter: {components}.",
+      "keeps": "Behålls – aktiviteter: {activities}, utrustning: {gear}, komponenter: {components}, hälsoposter: {health_records}.",
       "final": "Det här går inte att återställa.",
       "confirm": "Ta bort",
       "cancel": "Avbryt",
       "close": "Stäng",
       "progress": "Ångrar importen… Borttagna aktiviteter: {activities}.",
-      "done": "Importen har ångrats. Borttaget – aktiviteter: {activities}, utrustning: {gear}, komponenter: {components}.",
+      "done": "Importen har ångrats. Borttaget – aktiviteter: {activities}, utrustning: {gear}, komponenter: {components}, hälsoposter: {health_records}.",
       "failed": "Ångrandet avbröts innan det var klart. Du kan försöka igen.",
       "error": "Kunde inte ångra importen. Försök igen."
     }

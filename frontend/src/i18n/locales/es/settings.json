@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Filas sin asociar a ningún tramo de una actividad multideporte: {count}.",
       "gear": "Equipamiento: creados: {created}, omitidos: {skipped}.",
       "components": "Componentes: creados: {created}, omitidos: {skipped}.",
+      "health": "{kind} – días añadidos: {created}, completados: {updated}, ya existentes: {unchanged}, omitidos: {skipped}.",
+      "healthFilesFailed": "Archivos de salud que no se pudieron leer: {count}.",
       "failedFiles": "Archivos con error:",
       "failedReason": {
         "unsupported_format": "Este tipo de archivo no es compatible",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Actividad",
         "gear": "Equipamiento",
-        "component": "Componente"
+        "component": "Componente",
+        "steps": "Pasos",
+        "weight": "Peso",
+        "sleep": "Sueño"
       },
       "none": "No queda nada de esta importación. Endurain tampoco tiene una lista de las importaciones hechas antes de la versión 0.23.",
       "changed": "Modificada desde la importación",
@@ -1277,15 +1282,15 @@
       "until": "Se puede deshacer hasta el {date}.",
       "nothing": "No hay nada que deshacer: todo lo que queda se conserva.",
       "title": "¿Deshacer esta importación?",
-      "deletes": "Se eliminará – actividades: {activities}, equipamiento: {gear}, componentes: {components}.",
+      "deletes": "Se eliminará – actividades: {activities}, equipamiento: {gear}, componentes: {components}, registros de salud: {health_records}.",
       "changed": "Actividades de estas modificadas desde la importación: {changed}.",
-      "keeps": "Se conservará – actividades: {activities}, equipamiento: {gear}, componentes: {components}.",
+      "keeps": "Se conservará – actividades: {activities}, equipamiento: {gear}, componentes: {components}, registros de salud: {health_records}.",
       "final": "Esta acción no se puede revertir.",
       "confirm": "Eliminar",
       "cancel": "Cancelar",
       "close": "Cerrar",
       "progress": "Deshaciendo la importación… Actividades eliminadas: {activities}.",
-      "done": "Importación deshecha. Eliminado – actividades: {activities}, equipamiento: {gear}, componentes: {components}.",
+      "done": "Importación deshecha. Eliminado – actividades: {activities}, equipamiento: {gear}, componentes: {components}, registros de salud: {health_records}.",
       "failed": "El proceso se detuvo antes de terminar. Puedes intentarlo de nuevo.",
       "error": "No se pudo deshacer la importación. Inténtalo de nuevo."
     }

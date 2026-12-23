@@ -1,18 +1,19 @@
 """Show what a bulk import did, and undo it.
 
-An import records each activity, gear and component it touched (:mod:`.import_item_crud`). Undoing it deletes what it
-created and nothing else depends on; :func:`_review` decides that, for the preview a client reads and again for the
-job, which rechecks each batch in the transaction that deletes it.
+An import records each activity, gear, component and health record it touched (:mod:`.import_item_crud`). Undoing it
+deletes what it created and nothing else depends on; :func:`_review` decides that, for the preview a client reads and
+again for the job, which rechecks each batch in the transaction that deletes it.
 
 The undo never runs on an API thread. On the durable profile (``JOBS_ENABLED``) a worker runs it, surviving a
 restart; otherwise the ingestion pool does. It deletes the activities a batch per transaction, each under the owner's
 matching lock so no import or sync adds to an activity between the check and the delete. One last transaction deletes
-the components and the gear, frees the import's ``Idempotency-Key`` so the same archive can be imported again, and
-writes the audit row. What is deleted loses its item, so a job a worker died in is simply run again.
+the components, the gear and the health records, frees the import's ``Idempotency-Key`` so the same archive can be
+imported again, and writes the audit row. What is deleted loses its item, so a job a worker died in is simply run again.
 """
 
 import contextlib
 import itertools
+import operator
 import uuid
 from collections.abc import Sequence
 from datetime import datetime, timedelta
@@ -38,6 +39,9 @@ import modules.activities.activity_ingestion.import_undo_state_store as import_u
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.gears.gear.integration_service as gears_integration
 import modules.gears.gear_components.integration_service as gear_components_integration
+import modules.health.health_sleep.integration_service as health_sleep_integration
+import modules.health.health_steps.integration_service as health_steps_integration
+import modules.health.health_weight.integration_service as health_weight_integration
 import modules.server_settings.integration_service as server_settings_integration
 
 logger = core_logger.get_logger(__name__)
@@ -47,6 +51,28 @@ _Kind = activity_ingestion_constants.ImportItemKind
 _Reason = activity_ingestion_constants.ImportItemKeptReason
 _Counts = activity_ingestion_contracts.ImportItemCounts
 _Item = activity_ingestion_schema.BulkImportItemRead
+
+#: How the health records of each kind are named by an item, read and deleted.
+_HEALTH = (
+    (
+        _Kind.STEPS,
+        operator.attrgetter("health_steps_id"),
+        health_steps_integration.list_stored_health_steps,
+        health_steps_integration.delete_stored_health_steps,
+    ),
+    (
+        _Kind.WEIGHT,
+        operator.attrgetter("health_weight_id"),
+        health_weight_integration.list_stored_health_weight,
+        health_weight_integration.delete_stored_health_weight,
+    ),
+    (
+        _Kind.SLEEP,
+        operator.attrgetter("health_sleep_id"),
+        health_sleep_integration.list_stored_health_sleep,
+        health_sleep_integration.delete_stored_health_sleep,
+    ),
+)
 
 
 def _get_import(
@@ -146,11 +172,42 @@ def _review_gear(
     return reviewed
 
 
+def _review_health(
+    items: Sequence[activity_ingestion_contracts.ImportItem], user_id: uuid.UUID, db: Session, *, lock: bool = False
+) -> list[_Item]:
+    """Describe the health records among an import's items, each with why an undo keeps it.
+
+    Args:
+        items: The import's items.
+        user_id: The records' owner.
+        db: Database session.
+        lock: Whether to keep a sync from the records until the transaction ends.
+    """
+    reviewed = []
+    for kind, record_id_of, list_stored, _ in _HEALTH:
+        of_record = {record_id_of(item): item for item in items if record_id_of(item) is not None}
+        for record in list_stored(of_record, user_id, db, lock=lock) if of_record else []:
+            item = of_record[record.id]
+            reason = None
+            if item.outcome != activity_ingestion_constants.ImportItemOutcome.CREATED:
+                reason = _Reason.NOT_CREATED
+            elif item.in_other_import:
+                reason = _Reason.LATER_IMPORT
+            elif record.changed:
+                # Only a sync changes the record of a provider's source: the user cannot edit it.
+                reason = _Reason.OTHER_SOURCE
+            reviewed.append(
+                _Item(kind=kind, id=record.id, name=None, date=record.date, outcome=item.outcome, kept_reason=reason)
+            )
+    return reviewed
+
+
 def _review(import_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> list[_Item]:
     """Describe what is left of an import, the activities first, each with why an undo keeps it."""
     items = import_item_crud.list_items(import_id, db)
     activities = _review_activities(items, user_id, db)
-    return activities + _review_gear(items, _deletable(activities, _Kind.ACTIVITY), user_id, db)
+    gear = _review_gear(items, _deletable(activities, _Kind.ACTIVITY), user_id, db)
+    return activities + gear + _review_health(items, user_id, db)
 
 
 def _deletable(items: Sequence[_Item], kind: activity_ingestion_constants.ImportItemKind) -> list[uuid.UUID]:
@@ -160,7 +217,10 @@ def _deletable(items: Sequence[_Item], kind: activity_ingestion_constants.Import
 def _count(items: Sequence[_Item]) -> activity_ingestion_schema.BulkImportItemCounts:
     kinds = [item.kind for item in items]
     return activity_ingestion_schema.BulkImportItemCounts(
-        activities=kinds.count(_Kind.ACTIVITY), gear=kinds.count(_Kind.GEAR), components=kinds.count(_Kind.COMPONENT)
+        activities=kinds.count(_Kind.ACTIVITY),
+        gear=kinds.count(_Kind.GEAR),
+        components=kinds.count(_Kind.COMPONENT),
+        health_records=sum(kinds.count(kind) for kind, *_ in _HEALTH),
     )
 
 
@@ -200,7 +260,7 @@ def read_import(import_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> activi
 def list_import_items(
     import_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, page_number: int, num_records: int
 ) -> core_pagination.Page[activity_ingestion_schema.BulkImportItemRead]:
-    """Read a page of what is left of a user's bulk import: the activities, then the gear and components.
+    """Read a page of what is left of a user's bulk import: activities, then gear, components and health records.
 
     Args:
         import_id: The bulk import.
@@ -372,7 +432,7 @@ def _delete_activities(
 
 
 def _finish(payload: activity_ingestion_events.BulkImportUndoRequestedPayload, created: _Counts) -> _Counts:
-    """Delete the components and gear an undo may, free the import's idempotency key and write the audit row.
+    """Delete the components, gear and health records an undo may, free the import's key and write the audit row.
 
     Returns:
         What the undo deleted in all.
@@ -388,6 +448,9 @@ def _finish(payload: activity_ingestion_events.BulkImportUndoRequestedPayload, c
         gear_components_integration.delete_gear_components(_deletable(reviewed, _Kind.COMPONENT), user_id, db)
         for gear_id in _deletable(reviewed, _Kind.GEAR):
             gears_integration.delete_unused_gear(gear_id, user_id, db)
+        health = _review_health(items, user_id, db, lock=True)
+        for kind, _, _, delete_stored in _HEALTH:
+            delete_stored(_deletable(health, kind), user_id, db)
         activity_ingestion_crud.release_idempotency_key(import_id, db)
         deleted = _deleted_so_far(import_id, created, db)
         _stage_end(payload, jasil_audit.Outcome.SUCCESS, deleted, db)

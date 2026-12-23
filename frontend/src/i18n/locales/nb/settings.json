@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Rader som ikke kunne knyttes til en etappe i en multisportaktivitet: {count}.",
       "gear": "Utstyr: {created} opprettet, {skipped} hoppet over.",
       "components": "Komponenter: {created} opprettet, {skipped} hoppet over.",
+      "health": "{kind} – dager lagt til: {created}, utfylt: {updated}, finnes allerede: {unchanged}, hoppet over: {skipped}.",
+      "healthFilesFailed": "Helsefiler som ikke kunne leses: {count}.",
       "failedFiles": "Filer som mislyktes:",
       "failedReason": {
         "unsupported_format": "Denne filtypen støttes ikke",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Aktivitet",
         "gear": "Utstyr",
-        "component": "Komponent"
+        "component": "Komponent",
+        "steps": "Skritt",
+        "weight": "Vekt",
+        "sleep": "Søvn"
       },
       "none": "Det er ingenting igjen fra denne importen. Endurain har heller ingen liste for importer gjort før versjon 0.23.",
       "changed": "Endret siden importen",
@@ -1277,15 +1282,15 @@
       "until": "Kan angres til {date}.",
       "nothing": "Ingenting å angre: alt som er igjen, beholdes.",
       "title": "Angre denne importen?",
-      "deletes": "Slettes – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}.",
+      "deletes": "Slettes – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}, helseoppføringer: {health_records}.",
       "changed": "Aktiviteter blant dem som er endret siden importen: {changed}.",
-      "keeps": "Beholdes – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}.",
+      "keeps": "Beholdes – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}, helseoppføringer: {health_records}.",
       "final": "Dette kan ikke reverseres.",
       "confirm": "Slett",
       "cancel": "Avbryt",
       "close": "Lukk",
       "progress": "Angrer importen… Slettede aktiviteter: {activities}.",
-      "done": "Importen er angret. Slettet – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}.",
+      "done": "Importen er angret. Slettet – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}, helseoppføringer: {health_records}.",
       "failed": "Angringen stoppet før den var ferdig. Du kan prøve igjen.",
       "error": "Kunne ikke angre importen. Vennligst prøv igjen."
     }

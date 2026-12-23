@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Righe non associate a una tappa di un'attività multisport: {count}.",
       "gear": "Attrezzatura: creati: {created}, saltati: {skipped}.",
       "components": "Componenti: creati: {created}, saltati: {skipped}.",
+      "health": "{kind} – giorni aggiunti: {created}, completati: {updated}, già presenti: {unchanged}, saltati: {skipped}.",
+      "healthFilesFailed": "File sulla salute che non è stato possibile leggere: {count}.",
       "failedFiles": "File non riusciti:",
       "failedReason": {
         "unsupported_format": "Questo tipo di file non è supportato",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Attività",
         "gear": "Attrezzatura",
-        "component": "Componente"
+        "component": "Componente",
+        "steps": "Passi",
+        "weight": "Peso",
+        "sleep": "Sonno"
       },
       "none": "Non resta nulla di questa importazione. Endurain non ha un elenco nemmeno per le importazioni precedenti alla versione 0.23.",
       "changed": "Modificata dopo l'importazione",
@@ -1277,15 +1282,15 @@
       "until": "Può essere annullata fino al {date}.",
       "nothing": "Niente da annullare: tutto ciò che resta viene conservato.",
       "title": "Annullare questa importazione?",
-      "deletes": "Verranno eliminati – attività: {activities}, attrezzatura: {gear}, componenti: {components}.",
+      "deletes": "Verranno eliminati – attività: {activities}, attrezzatura: {gear}, componenti: {components}, dati sulla salute: {health_records}.",
       "changed": "Attività tra queste modificate dopo l'importazione: {changed}.",
-      "keeps": "Verranno conservati – attività: {activities}, attrezzatura: {gear}, componenti: {components}.",
+      "keeps": "Verranno conservati – attività: {activities}, attrezzatura: {gear}, componenti: {components}, dati sulla salute: {health_records}.",
       "final": "Questa azione è irreversibile.",
       "confirm": "Elimina",
       "cancel": "Annulla",
       "close": "Chiudi",
       "progress": "Annullamento dell'importazione… Attività eliminate: {activities}.",
-      "done": "Importazione annullata. Eliminati – attività: {activities}, attrezzatura: {gear}, componenti: {components}.",
+      "done": "Importazione annullata. Eliminati – attività: {activities}, attrezzatura: {gear}, componenti: {components}, dati sulla salute: {health_records}.",
       "failed": "L'annullamento si è interrotto prima della fine. Puoi riprovare.",
       "error": "Impossibile annullare l'importazione. Riprova."
     }

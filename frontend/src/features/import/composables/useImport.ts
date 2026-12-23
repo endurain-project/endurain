@@ -74,8 +74,8 @@ export function useBulkImportFromArchiveMutation(
  *
  * A bulk import is worked through in batches over minutes or hours, so unlike a
  * single upload it is followed by a query that stops on its own, and the caller
- * keeps only the job id. A finished import has created activities, so the
- * activity queries are refreshed once it ends.
+ * keeps only the job id. A finished import has created activities and may have
+ * brought in health records, so both are refreshed once it ends.
  *
  * @param jobId - The accepted import's job id, or `null` when none is running.
  * @returns The query; `data` is the job's current progress.
@@ -88,6 +88,7 @@ export function useBulkImportJobQuery(jobId: Ref<string | null>) {
     (status) => {
       if (status !== undefined && isTerminalJobState(status)) {
         void invalidateActivityData(client)
+        void client.invalidateQueries({ queryKey: queryKeys.health.all() })
         void client.invalidateQueries({ queryKey: queryKeys.jobs.list('activity_bulk_import') })
         void client.invalidateQueries({ queryKey: queryKeys.bulkImports.all() })
       }

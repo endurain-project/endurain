@@ -16,7 +16,7 @@ import {
   useBulkImportQuery,
   useBulkImportUndo,
 } from '@/features/import/composables/useImportHistory'
-import type { BulkImportItem } from '@/features/import/services/import'
+import type { BulkImportItem, BulkImportItemCounts } from '@/features/import/services/import'
 import { type ActivityIngestionJob, isTerminalIngestionJob } from '@/features/upload/types'
 import { runningJobId } from '@/services/jobStatus'
 import { formatMediumDate, formatMediumDateTime } from '@/utils/datetime'
@@ -47,10 +47,12 @@ const isError = computed(() => summaryQuery.isError.value || itemsQuery.isError.
 const { start, job: undo, running: undoing } = useBulkImportUndo(props.job.id)
 const isConfirmOpen = ref(false)
 
-const deletesNothing = computed(() => {
-  const counts = summary.value?.undo_deletes
-  return !counts || counts.activities + counts.gear + counts.components === 0
-})
+/** Whether the counts name nothing at all. */
+function isNothing(counts: BulkImportItemCounts): boolean {
+  return Object.values(counts).every((count) => count === 0)
+}
+
+const deletesNothing = computed(() => !summary.value || isNothing(summary.value.undo_deletes))
 const canUndo = computed(() => isTerminalIngestionJob(props.job) && items.value.length > 0)
 
 /** What the undo deletes, how much of it the user changed since, and what it leaves. */
@@ -63,15 +65,18 @@ const confirmation = computed(() => {
   if (undo_deletes_changed > 0) {
     parts.push(t('settings.import.undo.changed', { changed: undo_deletes_changed }))
   }
-  if (undo_keeps.activities + undo_keeps.gear + undo_keeps.components > 0) {
+  if (!isNothing(undo_keeps)) {
     parts.push(t('settings.import.undo.keeps', { ...undo_keeps }))
   }
   parts.push(t('settings.import.undo.final'))
   return parts.join(' ')
 })
 
-/** The line under an item's name: when an activity started, or what else the item is. */
+/** The line under an item's name: when an activity started, a health record's day, or what else the item is. */
 function itemHint(item: BulkImportItem): string {
+  if (item.date) {
+    return formatMediumDate(item.date, locale.value, 'UTC')
+  }
   return item.kind === 'activity' && item.start_time
     ? formatMediumDateTime(item.start_time, locale.value)
     : t(`settings.import.history.kind.${item.kind}`)
@@ -118,13 +123,15 @@ function confirmUndo(): void {
       <ul v-else class="divide-y divide-border">
         <li v-for="item in items" :key="item.id" class="py-2">
           <RouterLink
-            v-if="item.kind !== 'component'"
+            v-if="item.kind === 'activity' || item.kind === 'gear'"
             :to="{ name: item.kind, params: { id: item.id } }"
             class="text-item-title hover:underline"
           >
             {{ item.name || t(`settings.import.history.kind.${item.kind}`) }}
           </RouterLink>
-          <p v-else class="text-item-title">{{ item.name }}</p>
+          <p v-else class="text-item-title">
+            {{ item.name || t(`settings.import.history.kind.${item.kind}`) }}
+          </p>
           <p class="text-hint">{{ itemHint(item) }}</p>
           <p v-if="item.kept_reason" class="text-hint">
             {{ t(`settings.import.history.reason.${item.kept_reason}`) }}

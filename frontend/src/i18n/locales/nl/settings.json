@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Rijen die niet aan een onderdeel van een multisportactiviteit konden worden gekoppeld: {count}.",
       "gear": "Uitrusting: {created} aangemaakt, {skipped} overgeslagen.",
       "components": "Onderdelen: {created} aangemaakt, {skipped} overgeslagen.",
+      "health": "{kind} – dagen toegevoegd: {created}, aangevuld: {updated}, al aanwezig: {unchanged}, overgeslagen: {skipped}.",
+      "healthFilesFailed": "Gezondheidsbestanden die niet gelezen konden worden: {count}.",
       "failedFiles": "Mislukte bestanden:",
       "failedReason": {
         "unsupported_format": "Dit bestandstype wordt niet ondersteund",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Activiteit",
         "gear": "Uitrusting",
-        "component": "Onderdeel"
+        "component": "Onderdeel",
+        "steps": "Stappen",
+        "weight": "Gewicht",
+        "sleep": "Slaap"
       },
       "none": "Van deze import is niets meer over. Endurain heeft ook geen lijst voor imports van vóór versie 0.23.",
       "changed": "Gewijzigd sinds de import",
@@ -1277,15 +1282,15 @@
       "until": "Kan ongedaan worden gemaakt tot {date}.",
       "nothing": "Niets ongedaan te maken: alles wat over is, blijft.",
       "title": "Deze import ongedaan maken?",
-      "deletes": "Wordt verwijderd – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}.",
+      "deletes": "Wordt verwijderd – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}, gezondheidsgegevens: {health_records}.",
       "changed": "Activiteiten hiervan die sinds de import zijn gewijzigd: {changed}.",
-      "keeps": "Blijft behouden – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}.",
+      "keeps": "Blijft behouden – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}, gezondheidsgegevens: {health_records}.",
       "final": "Dit kan niet worden teruggedraaid.",
       "confirm": "Verwijderen",
       "cancel": "Annuleren",
       "close": "Sluiten",
       "progress": "Import wordt ongedaan gemaakt… Verwijderde activiteiten: {activities}.",
-      "done": "Import ongedaan gemaakt. Verwijderd – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}.",
+      "done": "Import ongedaan gemaakt. Verwijderd – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}, gezondheidsgegevens: {health_records}.",
       "failed": "Het ongedaan maken is voortijdig gestopt. Je kunt het opnieuw proberen.",
       "error": "Import kon niet ongedaan worden gemaakt. Probeer het opnieuw."
     }

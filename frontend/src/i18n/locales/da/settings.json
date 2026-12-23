@@ -1220,6 +1220,8 @@
       "rowsUnmatched": "Rækker, der ikke er knyttet til en etape af en multisportsaktivitet: {count}.",
       "gear": "Udstyr: {created} oprettet, {skipped} sprunget over.",
       "components": "Komponenter: {created} oprettet, {skipped} sprunget over.",
+      "health": "{kind} – dage tilføjet: {created}, udfyldt: {updated}, findes allerede: {unchanged}, sprunget over: {skipped}.",
+      "healthFilesFailed": "Sundhedsfiler, der ikke kunne læses: {count}.",
       "failedFiles": "Filer der mislykkedes:",
       "failedReason": {
         "unsupported_format": "Denne filtype understøttes ikke",
@@ -1258,7 +1260,10 @@
       "kind": {
         "activity": "Aktivitet",
         "gear": "Udstyr",
-        "component": "Komponent"
+        "component": "Komponent",
+        "steps": "Skridt",
+        "weight": "Vægt",
+        "sleep": "Søvn"
       },
       "none": "Der er intet tilbage fra denne import. Endurain har heller ingen liste for importer lavet før version 0.23.",
       "changed": "Ændret siden importen",
@@ -1277,15 +1282,15 @@
       "until": "Kan fortrydes indtil {date}.",
       "nothing": "Intet at fortryde: alt, der er tilbage, beholdes.",
       "title": "Fortryd denne import?",
-      "deletes": "Slettes – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}.",
+      "deletes": "Slettes – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}, sundhedsposter: {health_records}.",
       "changed": "Aktiviteter blandt dem, der er ændret siden importen: {changed}.",
-      "keeps": "Beholdes – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}.",
+      "keeps": "Beholdes – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}, sundhedsposter: {health_records}.",
       "final": "Dette kan ikke gøres om.",
       "confirm": "Slet",
       "cancel": "Annullér",
       "close": "Luk",
       "progress": "Fortryder importen… Slettede aktiviteter: {activities}.",
-      "done": "Importen er fortrudt. Slettet – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}.",
+      "done": "Importen er fortrudt. Slettet – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}, sundhedsposter: {health_records}.",
       "failed": "Fortrydelsen stoppede, før den var færdig. Du kan prøve igen.",
       "error": "Kunne ikke fortryde importen. Prøv venligst igen."
     }
