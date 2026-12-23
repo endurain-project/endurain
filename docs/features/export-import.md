@@ -31,7 +31,7 @@ Choose **Import data** and select a `.zip` archive created by an export. An arch
 - **adds** the data to your current account. It does not replace or delete what you already have.
 - creates new gear and activities, and relinks activities to the imported gear.
 - adds the sources of your health data. An app's source arrives without an API key, so choose one under **Health → Sources** if the app goes on writing. The order of the sources is not in the archive: a new account starts with the default one.
-- adds health records. Weight, sleep and water replace your record for the same date, and steps the record of the same source and date; fasting sessions and bowel movements you already have at the same time are skipped.
+- adds health records. Weight, steps, sleep and water replace the record of the same source and date; fasting sessions and bowel movements you already have at the same time are skipped.
 - updates your profile fields, goals and privacy settings from the archive.
 - adds your training thresholds. One you already have for the same threshold, sport and start date is skipped. Detected thresholds in the archive are not imported: they are detected again from the activities. A threshold you enter replaces the detected ones it overrides.
 - replaces the sports you measure by heart rate first with those of the archive, when it has them.
