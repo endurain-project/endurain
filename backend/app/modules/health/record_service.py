@@ -6,12 +6,13 @@ version-race guard, and charting a metric over an interval. A package passes the
 """
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
 from typing import Any, Protocol
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ValidationError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 import core.date_range as core_date_range
@@ -22,6 +23,8 @@ import core.pagination as core_pagination
 import core.sync as core_sync
 import modules.health.computation as health_computation
 import modules.health.constants as health_constants
+import modules.health.contracts as health_contracts
+import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_data_sources.integration_service as health_data_sources_integration
 import modules.health.record_crud as health_record_crud
@@ -282,6 +285,44 @@ def upsert_dated[RecordT: _DatedRecord, CreateT: _DatedInput, UpdateT: BaseModel
         edit=lambda record_id: edit(record_id, update),
         db=db,
     )
+
+
+def fill_days[ModelT: health_record_crud.SourcedRow, ReadT: BaseModel](
+    spec: health_record_crud.RecordSpec[ModelT, ReadT],
+    user_id: uuid.UUID,
+    kind: health_data_sources_constants.DataSourceKind,
+    records: Mapping[date, BaseModel],
+    db: Session,
+) -> health_contracts.FilledRecords:
+    """Stage the records of many days from a user's manual or Garmin Connect source, as an import has them.
+
+    A day the source has already keeps its values and only gains the ones it lacks, unlike :func:`upsert_dated`. A
+    writer that creates one of the days first, on this replica or another, is not an error: the days are read again
+    and its record is filled.
+
+    Args:
+        spec: The record type.
+        user_id: The records' owner.
+        kind: ``manual`` or ``garmin``.
+        records: The record of each day.
+        db: Database session.
+
+    Returns:
+        What was created and updated.
+
+    Raises:
+        IntegrityError: If other writers keep creating the days first under every attempt.
+    """
+    if not records:
+        return health_contracts.FilledRecords(created=(), updated=(), changed_days=(), unchanged=0)
+    data_source = health_data_sources_integration.ensure_kind_source(user_id, kind, db)
+    for _ in range(health_constants.UPSERT_ATTEMPTS - 1):
+        try:
+            with db.begin_nested():
+                return health_record_crud.fill_days(spec, user_id, data_source, records, db)
+        except IntegrityError:
+            logger.debug("A day was stored while it was filled", extra=core_logger.context(user_id=user_id))
+    return health_record_crud.fill_days(spec, user_id, data_source, records, db)
 
 
 def restore_archived_records[CreateT: BaseModel](

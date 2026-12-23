@@ -7,7 +7,7 @@ stages writes with ``flush`` and never commits.
 """
 
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
@@ -17,6 +17,7 @@ from typing import Protocol
 
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement, SQLColumnExpression, func, select
+from sqlalchemy import delete as sql_delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import InstrumentedAttribute, Mapped, QueryableAttribute, Session, declared_attr
 
@@ -27,6 +28,7 @@ import core.stored_enum as core_stored_enum
 import core.sync as core_sync
 import modules.health.computation as health_computation
 import modules.health.constants as health_constants
+import modules.health.contracts as health_contracts
 import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.models as health_models
 import modules.health.schema as health_schema
@@ -45,7 +47,7 @@ class Row(health_computation.OwnedRecord, Protocol):
         ...
 
 
-class _SourcedRow(health_computation.SourcedRecord, Row, Protocol):
+class SourcedRow(health_computation.SourcedRecord, Row, Protocol):
     """The ORM class of a record a user has at most one of per day and data source."""
 
 
@@ -139,7 +141,7 @@ def find_by_id[ModelT: Row, ReadT: BaseModel](
     return health_computation.to_read_schema(spec.read_schema, row) if row else None
 
 
-def find_by_date_and_source[ModelT: _SourcedRow, ReadT: BaseModel](
+def find_by_date_and_source[ModelT: SourcedRow, ReadT: BaseModel](
     spec: RecordSpec[ModelT, ReadT], user_id: uuid.UUID, day: str, data_source_id: uuid.UUID, db: Session
 ) -> ReadT | None:
     """Retrieve a data source's record for a date, for a record type that has one per day and source.
@@ -163,7 +165,7 @@ def find_by_date_and_source[ModelT: _SourcedRow, ReadT: BaseModel](
     return health_computation.to_read_schema(spec.read_schema, row) if row else None
 
 
-def find_resolved_day[ModelT: _SourcedRow, ReadT: BaseModel](
+def find_resolved_day[ModelT: SourcedRow, ReadT: BaseModel](
     spec: RecordSpec[ModelT, ReadT], user_id: uuid.UUID, day: date_type, order: Sequence[uuid.UUID], db: Session
 ) -> ReadT | None:
     """Retrieve the record that gives a day's value.
@@ -182,7 +184,7 @@ def find_resolved_day[ModelT: _SourcedRow, ReadT: BaseModel](
     return health_computation.to_read_schema(spec.read_schema, row) if row else None
 
 
-def count_days[ModelT: _SourcedRow, ReadT: BaseModel](
+def count_days[ModelT: SourcedRow, ReadT: BaseModel](
     spec: RecordSpec[ModelT, ReadT],
     user_id: uuid.UUID,
     since: date_type | None,
@@ -209,7 +211,7 @@ def count_days[ModelT: _SourcedRow, ReadT: BaseModel](
     return db.execute(stmt).scalar_one()
 
 
-def list_days[ModelT: _SourcedRow, ReadT: BaseModel](
+def list_days[ModelT: SourcedRow, ReadT: BaseModel](
     spec: RecordSpec[ModelT, ReadT],
     user_id: uuid.UUID,
     order: Sequence[uuid.UUID],
@@ -256,7 +258,7 @@ def list_days[ModelT: _SourcedRow, ReadT: BaseModel](
     ]
 
 
-def resolved_average_chart[ModelT: _SourcedRow, ReadT: BaseModel](
+def resolved_average_chart[ModelT: SourcedRow, ReadT: BaseModel](
     spec: RecordSpec[ModelT, ReadT],
     column: QueryableAttribute[object],
     user_id: uuid.UUID,
@@ -407,7 +409,7 @@ def create[ModelT: Row, ReadT: BaseModel](
     return add(spec, spec.model(**values, user_id=user_id), db, conflict=conflict)
 
 
-def create_for_source[ModelT: _SourcedRow, ReadT: BaseModel](
+def create_for_source[ModelT: SourcedRow, ReadT: BaseModel](
     spec: RecordSpec[ModelT, ReadT],
     user_id: uuid.UUID,
     data_source: health_data_sources_contracts.DataSourceRef,
@@ -572,6 +574,115 @@ def delete[ModelT: Row, ReadT: BaseModel](
     db.delete(row)
     core_sync.record_deletions(db, health_models.HealthRecordDeletion, user_id, [record_id], record_type=spec.sync_type)
     db.flush()
+
+
+def fill_days[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT],
+    user_id: uuid.UUID,
+    data_source: health_data_sources_contracts.DataSourceRef,
+    records: Mapping[date_type, BaseModel],
+    db: Session,
+) -> health_contracts.FilledRecords:
+    """Stage a data source's records of many days, writing only what the days it has already lack.
+
+    Args:
+        spec: The record type.
+        user_id: The records' owner.
+        data_source: The data source that writes the records.
+        records: The record of each day.
+        db: Database session.
+
+    Returns:
+        What was created and updated.
+
+    Raises:
+        IntegrityError: If another writer created one of the days first.
+    """
+    model = spec.model
+    rows = db.scalars(
+        select(model)
+        .where(model.user_id == user_id, model.data_source_id == data_source.id, model.date.in_(records))
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    stored = {row.date: row for row in rows}
+    created, updated = [], []
+    for day, record in records.items():
+        dumped = core_stored_enum.to_stored(record.model_dump())
+        values = {name: value for name, value in dumped.items() if value is not None and name != "source"}
+        row = stored.get(day)
+        if row is None:
+            created.append(
+                model(**values, user_id=user_id, source=data_source.kind.value, data_source_id=data_source.id)
+            )
+            continue
+        missing = {name: value for name, value in values.items() if getattr(row, name) is None}
+        for name, value in missing.items():
+            setattr(row, name, value)
+        if missing:
+            updated.append(row)
+    db.add_all(created)
+    db.flush()
+    return health_contracts.FilledRecords(
+        created=[row.id for row in created],
+        updated=[row.id for row in updated],
+        changed_days=[row.date for row in (*created, *updated)],
+        unchanged=len(records) - len(created) - len(updated),
+    )
+
+
+def list_stored[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT], record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session, *, lock: bool
+) -> list[health_contracts.StoredRecord]:
+    """Retrieve the day of some of a user's records and whether each was changed, oldest day first.
+
+    Args:
+        spec: The record type.
+        record_ids: The records to look for.
+        user_id: The records' owner.
+        db: Database session.
+        lock: Whether to keep other writers from the records until the transaction ends.
+
+    Returns:
+        The records that exist.
+    """
+    model = spec.model
+    stmt = (
+        select(model.id, model.date, model.version)
+        .where(model.user_id == user_id, model.id.in_(record_ids))
+        .order_by(model.date, model.id)
+    )
+    if lock:
+        stmt = stmt.with_for_update()
+    # The version starts at 1 and every change raises it.
+    return [
+        health_contracts.StoredRecord(id=record_id, date=day, changed=version > 1)
+        for record_id, day, version in db.execute(stmt)
+    ]
+
+
+def delete_stored[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT], record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session
+) -> list[date_type]:
+    """Stage the deletion of some of a user's records.
+
+    Args:
+        spec: The record type.
+        record_ids: The records to delete.
+        user_id: The records' owner.
+        db: Database session.
+
+    Returns:
+        The days of the records deleted.
+    """
+    model = spec.model
+    deleted = db.execute(
+        sql_delete(model).where(model.user_id == user_id, model.id.in_(record_ids)).returning(model.id, model.date)
+    ).all()
+    core_sync.record_deletions(
+        db, health_models.HealthRecordDeletion, user_id, [row_id for row_id, _ in deleted], record_type=spec.sync_type
+    )
+    return [day for _, day in deleted]
 
 
 def list_changed[RowT: core_sync.UpdatedAtMixin, ReadT: BaseModel](
