@@ -142,10 +142,10 @@ class TestAveragedCharts:
             health_factories.make_health_weight(db, user.id, date=date(2026, 3, day), weight_kg=kg)
             health_factories.make_health_water(db, user.id, date=date(2026, 3, day), amount_ml=ml)
 
-        assert _points(weight_crud.get_health_weight_chart(user.id, _SINCE, None, _BUCKET.WEEK, db)) == [
+        assert _points(weight_crud.get_health_weight_chart(user.id, [], _SINCE, None, _BUCKET.WEEK, db)) == [
             (date(2026, 3, 2), 70.5)
         ]
-        assert _points(water_crud.get_health_water_chart(user.id, _SINCE, None, _BUCKET.WEEK, db)) == [
+        assert _points(water_crud.get_health_water_chart(user.id, [], _SINCE, None, _BUCKET.WEEK, db)) == [
             (date(2026, 3, 2), 2000.0)
         ]
 
@@ -155,11 +155,11 @@ class TestAveragedCharts:
                 db, user.id, date=date(2026, 3, day), total_sleep_seconds=seconds, resting_heart_rate=rate
             )
 
-        assert _points(sleep_crud.get_health_sleep_chart(user.id, _SINCE, None, _BUCKET.WEEK, db)) == [
+        assert _points(sleep_crud.get_health_sleep_chart(user.id, [], _SINCE, None, _BUCKET.WEEK, db)) == [
             (date(2026, 3, 2), 25200.0)
         ]
         assert _points(
-            sleep_crud.get_health_sleep_resting_heart_rate_chart(user.id, _SINCE, None, _BUCKET.WEEK, db)
+            sleep_crud.get_health_sleep_resting_heart_rate_chart(user.id, [], _SINCE, None, _BUCKET.WEEK, db)
         ) == [(date(2026, 3, 2), 52.0)]
 
 

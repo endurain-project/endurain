@@ -74,13 +74,16 @@ class TestRead:
 
         assert health_record_crud.find_by_id(_SPEC, theirs.id, user.id, db) is None
 
-    def test_a_record_is_found_by_its_date_for_its_owner_only(self, db, user, other):
+    def test_a_record_is_found_by_its_date_and_source_for_its_owner_only(self, db, user, other):
         mine = make_health_steps(db, user.id, date=_DAY)
+        make_health_steps(db, user.id, date=_DAY, source="garmin")
+        source = mine.data_source_id
         make_health_steps(db, user.id, date=_DAY - timedelta(days=1))
         make_health_steps(db, other.id, date=_DAY + timedelta(days=1))
 
-        assert health_record_crud.find_by_date(_SPEC, user.id, _DAY.isoformat(), db) == mine
-        assert health_record_crud.find_by_date(_SPEC, user.id, (_DAY + timedelta(days=1)).isoformat(), db) is None
+        assert health_record_crud.find_by_date_and_source(_SPEC, user.id, _DAY.isoformat(), source, db) == mine
+        next_day = (_DAY + timedelta(days=1)).isoformat()
+        assert health_record_crud.find_by_date_and_source(_SPEC, user.id, next_day, source, db) is None
 
 
 class TestList:
@@ -171,8 +174,8 @@ class TestCreate:
         with pytest.raises(IntegrityError, match="uq_health_steps_user_date_source"):
             health_record_crud.save(_SPEC, row, db)
 
-    def test_the_duplicate_date_message_names_the_day(self):
-        assert health_record_crud.duplicate_date_message(_DAY).endswith("created for 2025-03-10")
+    def test_the_date_taken_message_names_the_day(self):
+        assert health_record_crud.source_date_taken_message(_DAY).endswith("a record for 2025-03-10")
 
 
 class TestEditRow:

@@ -30,10 +30,12 @@ class Source(Enum):
     Attributes:
         MANUAL: Manually entered data.
         GARMIN: Garmin fitness tracking platform as a data source.
+        CLIENT: Data an API key wrote.
     """
 
     MANUAL = "manual"
     GARMIN = "garmin"
+    CLIENT = "client"
 
 
 class HealthWeightBase(BaseModel):
@@ -117,13 +119,15 @@ class HealthWeightRead(HealthWeightBase):
 
     Attributes:
         date (datetime_date): The date of the measurement; every stored record has one.
-        source (Source | None): The source or device from which the weight data was obtained.
+        source (Source): Kind of the data source: manual entry, Garmin Connect or an API key.
+        data_source_id (uuid.UUID): The data source that wrote the record.
         id (uuid.UUID): Unique identifier for the weight record to update.
         user_id (uuid.UUID): Foreign key reference to the user.
     """
 
     date: datetime_date = Field(..., description="Health weight date (date)")
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the weight data")
+    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Kind of the data source")
+    data_source_id: uuid.UUID = Field(..., description="Data source that wrote the record, set by the server")
     id: uuid.UUID = Field(..., description="Unique identifier for the weight record to update")
     weight_kg: WeightKg | None = Field(default=None, description="Weight in kilograms")
     user_id: uuid.UUID = Field(..., description="Foreign key reference to the user")

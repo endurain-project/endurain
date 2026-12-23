@@ -22,6 +22,8 @@ import core.pagination as core_pagination
 import core.sync as core_sync
 import modules.health.computation as health_computation
 import modules.health.constants as health_constants
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
+import modules.health.health_data_sources.integration_service as health_data_sources_integration
 import modules.health.record_crud as health_record_crud
 import modules.health.schema as health_schema
 import modules.users.users.integration_service as users_integration
@@ -31,13 +33,13 @@ logger = core_logger.get_logger(__name__)
 
 
 class _DatedRecord(Protocol):
-    """A record that is stored once per day; only its id is read."""
+    """A record that is stored once per day and data source; only its id is read."""
 
     id: uuid.UUID
 
 
 class _DatedInput(Protocol):
-    """A record to store once per day; without a date it is stored for the user's local today."""
+    """A record to store once per day and data source; without a date it is stored for the user's local today."""
 
     date: date | None
 
@@ -69,6 +71,38 @@ def require_not_future(user_id: uuid.UUID, when: date | datetime | None, db: Ses
     )
     if day > users_integration.local_today(user_id, db):
         raise core_exceptions.InvalidInputError(f"{what} cannot be dated in the future")
+
+
+def require_own_source(
+    writer: health_data_sources_contracts.Writer,
+    record_id: uuid.UUID,
+    data_source_id: uuid.UUID,
+    db: Session,
+    *,
+    kind: str,
+) -> None:
+    """Refuse a change to a record that another data source than the writer's wrote.
+
+    Args:
+        writer: Who is writing.
+        record_id: The record to change.
+        data_source_id: The data source that wrote it.
+        db: Database session.
+        kind: The record kind, for the log.
+
+    Raises:
+        PermissionDeniedError: If another data source wrote the record.
+    """
+    data_source = health_data_sources_integration.find_writer_source(writer, db)
+    if data_source is not None and data_source.id == data_source_id:
+        return
+    logger.warning(
+        "Refused an edit of another data source's record",
+        extra=core_logger.context(user_id=writer.user_id, record_id=record_id, kind=kind),
+    )
+    raise core_exceptions.PermissionDeniedError(
+        "This record belongs to another data source. Add a record of your own for the day instead."
+    )
 
 
 def commit_write[ModelT: health_record_crud.Row, ReadT: BaseModel, ResultT](
@@ -215,7 +249,7 @@ def upsert_dated[RecordT: _DatedRecord, CreateT: _DatedInput, UpdateT: BaseModel
     edit: Callable[[uuid.UUID, UpdateT], RecordT],
     db: Session,
 ) -> RecordT:
-    """Stage a day's record, or an update to the record the user already has for that day.
+    """Stage a data source's record for a day, or an update to the record it already has for that day.
 
     A record without a date is stored for the user's own local today. A writer that creates the day first,
     on this replica or another, is not an error: the record it created is updated instead.
@@ -224,7 +258,7 @@ def upsert_dated[RecordT: _DatedRecord, CreateT: _DatedInput, UpdateT: BaseModel
         user_id: The record's owner.
         record: The record to store; a missing date is set to the user's local today.
         to_update: The update schema the record is converted to when the day already has a record.
-        find: Reads the user's record for the given ISO date, or ``None``.
+        find: Reads the data source's record for the given ISO date, or ``None``.
         create: Stages a new record.
         edit: Stages an update to the record with the given id, overwriting whatever version it holds.
         db: Database session.
@@ -295,6 +329,43 @@ def restore_archived_records[CreateT: BaseModel](
             staged += 1
     logger.debug("Imported health records", extra=core_logger.context(kind=kind, count=staged, skipped=skipped))
     return staged
+
+
+def restore_sourced_records[CreateT: health_data_sources_contracts.SourcedImport](
+    records: list[dict[str, Any]],
+    schema: type[CreateT],
+    upsert: Callable[[uuid.UUID, health_data_sources_contracts.DataSourceRef, CreateT, Session], BaseModel],
+    user_id: uuid.UUID,
+    ids: users_profile_contracts.ProfileIdMaps,
+    db: Session,
+    *,
+    kind: str,
+) -> int:
+    """Stage the records of one kind from a profile archive for a user, each with the data source it had.
+
+    A record whose data source is not in the archive goes to the user's source of the kind its ``source`` names; one
+    an API key wrote has no such source, and is skipped.
+
+    Args:
+        records: The archived rows of the kind.
+        schema: The schema an archived row is validated as.
+        upsert: Stages a data source's record for a user, or an update to the one it has for the day.
+        user_id: The importing user.
+        ids: The ids restored by earlier sections, which hold those of the data sources.
+        db: Database session.
+        kind: The record kind, for the log.
+
+    Returns:
+        The number of records staged.
+    """
+    resolve = health_data_sources_integration.archived_source_resolver(user_id, ids, db)
+
+    def stage(owner_id: uuid.UUID, record: CreateT, session: Session) -> bool | BaseModel:
+        """Stage an archived record, or return ``False`` when its data source is not in the archive."""
+        data_source = resolve(record.data_source_id, record.source)
+        return False if data_source is None else upsert(owner_id, data_source, record, session)
+
+    return restore_archived_records(records, schema, stage, user_id, db, kind=kind)
 
 
 def prune_deletions(db: Session) -> int:

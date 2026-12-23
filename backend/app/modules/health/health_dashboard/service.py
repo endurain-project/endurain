@@ -36,14 +36,13 @@ def get_daily_stats(
         the targets when ``include_targets`` is false.
     """
     local_today = users_integration.local_today(user_id, db)
-    today = str(local_today)
 
-    today_sleep = health_sleep_integration.get_health_sleep_by_date(user_id, today, db)
+    today_sleep = health_sleep_integration.get_resolved_health_sleep(user_id, local_today, db)
     latest_weight = health_weight_integration.get_latest_health_weight(user_id, local_today, db)
     today_steps = health_steps_integration.get_resolved_health_steps(user_id, local_today, db)
     active_fasting = health_fasting_integration.get_active_fasting(user_id, db)
-    today_water = health_water_integration.get_health_water_by_date(user_id, today, db)
-    today_poop_records = health_poop_integration.list_health_poop_by_date(user_id, today, db)
+    today_water = health_water_integration.get_resolved_health_water(user_id, local_today, db)
+    today_poop_records = health_poop_integration.list_health_poop_by_date(user_id, str(local_today), db)
     targets = health_targets_integration.get_health_targets(user_id, db) if include_targets else None
 
     sleep_data = None

@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "5d2f8b6a1c74"
+_HEAD_REVISION = "7a3e9c5d2b86"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -232,14 +232,17 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         # v0.23 adds the training efforts of activities and the training load settings.
         ("add_index", "ix_training_activity_efforts_user_id"),
         ("add_index", "ix_training_load_settings_user_id"),
-        # v0.23 adds the sources of a user's health data and gives each steps row one.
+        # v0.23 adds the sources of a user's health data and gives each steps, weight, water and sleep row one.
         ("add_index", "ix_health_data_sources_user_id"),
         ("add_index", "ix_health_data_sources_user_updated_at_id"),
         ("add_index", "uq_health_data_sources_user_kind"),
         ("add_index", "ix_health_source_priorities_user_updated_at_id"),
         ("add_index", "ix_health_steps_data_source_id"),
+        ("add_index", "ix_health_weight_data_source_id"),
+        ("add_index", "ix_health_water_data_source_id"),
+        ("add_index", "ix_health_sleep_data_source_id"),
     }
-    # The gear columns that v0.23 replaces with tables reference ``gear``; a steps row references its data source.
+    # The gear columns that v0.23 replaces with tables reference ``gear``; a health row references its data source.
     assert foreign_keys == {
         ("add_fk", None),
         ("remove_fk", "activities_gear_id_fkey"),
@@ -247,7 +250,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
     }
     # v0.23 adds the list of Garmin gear ids, the deferral count of an ingestion job, the track overview, when the
     # samples were stored, the heart-rate source, the audit retention with its legal hold, the retention of the event
-    # log and the job history, and the data source of a steps row.
+    # log and the job history, and the data source of a steps, weight, water or sleep row.
     assert added == {
         ("add_column", "activities", "garminconnect_gear_ids"),
         ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
@@ -268,6 +271,9 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "server_settings", "jobs_retention_days"),
         ("add_column", "server_settings", "bulk_import_folder_scan_enabled"),
         ("add_column", "health_steps", "data_source_id"),
+        ("add_column", "health_weight", "data_source_id"),
+        ("add_column", "health_water", "data_source_id"),
+        ("add_column", "health_sleep", "data_source_id"),
     }
     # v0.23 drops the gear columns, the max heart rate, the legacy idempotency key and the legacy provider id columns.
     assert removed == {

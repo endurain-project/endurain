@@ -1,16 +1,18 @@
 """CRUD operations for health weight records."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import date as date_type
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import case, desc, func, select, update
+from sqlalchemy import case, desc, select, update
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
 import modules.health.computation as health_computation
 import modules.health.constants as health_constants
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_weight.models as health_weight_models
 import modules.health.health_weight.schema as health_weight_schema
 import modules.health.record_crud as health_record_crud
@@ -96,62 +98,128 @@ def get_health_weight_by_user_id(
     )
 
 
-def get_health_weight_by_date_and_user_id(
-    user_id: uuid.UUID, date: str, db: Session
+def get_health_weight_by_date_and_source(
+    user_id: uuid.UUID, date: str, data_source_id: uuid.UUID, db: Session
 ) -> health_weight_schema.HealthWeightRead | None:
-    """Retrieve a user's weight record for a date.
+    """Retrieve a data source's weight record for a date.
 
     Args:
         user_id: The record's owner.
         date: The record's date.
+        data_source_id: The data source that wrote the record.
         db: Database session.
 
     Returns:
         The record, or ``None``.
     """
-    return health_record_crud.find_by_date(SPEC, user_id, date, db)
+    return health_record_crud.find_by_date_and_source(SPEC, user_id, date, data_source_id, db)
 
 
-def get_latest_weight_by_user_id(
-    user_id: uuid.UUID, on_or_before: date_type, db: Session
+def count_days(
+    user_id: uuid.UUID,
+    db: Session,
+    since: date_type | None = None,
+    until: date_type | None = None,
+) -> int:
+    """Count the days a user has a weight record for.
+
+    Args:
+        user_id: The records' owner.
+        db: Database session.
+        since: Count only days on or after this date.
+        until: Count only days on or before this date.
+
+    Returns:
+        The number of days.
+    """
+    return health_record_crud.count_days(SPEC, user_id, since, until, db)
+
+
+def list_days(
+    user_id: uuid.UUID,
+    order: Sequence[uuid.UUID],
+    page_number: int,
+    num_records: int,
+    db: Session,
+    since: date_type | None = None,
+    until: date_type | None = None,
+) -> list[health_schema.HealthDayRead[health_weight_schema.HealthWeightRead]]:
+    """Retrieve one page of a user's days, newest first, each with every data source's weight record.
+
+    Args:
+        user_id: The records' owner.
+        order: The user's data sources, first wins.
+        page_number: 1-based page.
+        num_records: Days per page.
+        db: Database session.
+        since: Return only days on or after this date.
+        until: Return only days on or before this date.
+
+    Returns:
+        The days; the first record of each gives its value.
+    """
+    days = health_record_crud.list_days(SPEC, user_id, order, since, until, page_number, num_records, db)
+    return [
+        health_schema.HealthDayRead[health_weight_schema.HealthWeightRead](date=day, records=records)
+        for day, records in days
+    ]
+
+
+def get_latest_resolved_weight(
+    user_id: uuid.UUID, on_or_before: date_type, order: Sequence[uuid.UUID], db: Session
 ) -> health_weight_schema.HealthWeightRead | None:
-    """Retrieve a user's most recent weight record dated no later than a day.
+    """Retrieve the record that gives the value of a user's most recent day with a weight.
 
-    A record dated after the day is not current, so it never shows as the latest weight.
+    A record dated after ``on_or_before`` is not current, so it never shows as the latest weight.
 
     Args:
         user_id: The record's owner.
         on_or_before: The last day a record may be dated, the user's today.
+        order: The user's data sources, first wins.
         db: Database session.
 
     Returns:
-        The latest record, or ``None``.
+        The record of the first data source that has one for that day, or ``None``.
     """
+    model = health_weight_models.HealthWeight
     stmt = (
-        select(health_weight_models.HealthWeight)
-        .where(
-            health_weight_models.HealthWeight.user_id == user_id,
-            health_weight_models.HealthWeight.date <= on_or_before,
-        )
-        .order_by(desc(health_weight_models.HealthWeight.date))
+        select(model)
+        .where(model.user_id == user_id, model.date <= on_or_before)
+        .order_by(desc(model.date), health_computation.source_rank_expression(model, order), model.data_source_id)
         .limit(1)
     )
-    db_health_weight = db.execute(stmt).scalar_one_or_none()
+    row = db.execute(stmt).scalar_one_or_none()
+    return health_computation.to_read_schema(SPEC.read_schema, row) if row else None
 
-    return (
-        health_computation.to_read_schema(health_weight_schema.HealthWeightRead, db_health_weight)
-        if db_health_weight
-        else None
-    )
+
+def list_resolved_health_weight(
+    user_id: uuid.UUID, order: Sequence[uuid.UUID], db: Session
+) -> list[health_weight_schema.HealthWeightRead]:
+    """Retrieve the record that gives the value of each of a user's days with a weight.
+
+    Args:
+        user_id: The records' owner.
+        order: The user's data sources, first wins.
+        db: Database session.
+
+    Returns:
+        One record per day, oldest first.
+    """
+    stmt = health_computation.resolved_rows(health_weight_models.HealthWeight, user_id, order, None, None)
+    return health_computation.to_read_schemas(SPEC.read_schema, list(db.execute(stmt).scalars()))
 
 
 def create_health_weight(
-    user_id: uuid.UUID, health_weight: health_weight_schema.HealthWeightCreate, db: Session
+    user_id: uuid.UUID,
+    data_source: health_data_sources_contracts.DataSourceRef,
+    health_weight: health_weight_schema.HealthWeightCreate,
+    db: Session,
 ) -> health_weight_schema.HealthWeightRead:
-    """Stage a new weight record for a user.
+    """Stage a new weight record of one of a user's data sources.
 
     Args:
         user_id: The record's owner.
+        data_source: The data source that writes the record.
         health_weight: The record to create.
         db: Database session.
 
@@ -159,11 +227,9 @@ def create_health_weight(
         The staged record.
 
     Raises:
-        ConflictError: If the user already has a record for that date.
+        ConflictError: If the data source already has a record for that date.
     """
-    return health_record_crud.create(
-        SPEC, user_id, health_weight, db, conflict=health_record_crud.duplicate_date_message(health_weight.date)
-    )
+    return health_record_crud.create_for_source(SPEC, user_id, data_source, health_weight, db, day=health_weight.date)
 
 
 def edit_health_weight(
@@ -188,7 +254,7 @@ def edit_health_weight(
 
     Raises:
         NotFoundError: If the user has no such record.
-        ConflictError: If the new date already has a record.
+        ConflictError: If the record's data source already has a record for the new date.
         PreconditionFailedError: When ``if_match`` does not name the row's version.
     """
     return health_record_crud.edit(
@@ -198,15 +264,15 @@ def edit_health_weight(
         health_weight,
         db,
         if_match=if_match,
-        conflict=health_record_crud.DATE_TAKEN_MESSAGE,
+        conflict=health_record_crud.source_date_taken_message(health_weight.date),
     )
 
 
 def recalculate_bmi_for_user(user_id: uuid.UUID, height_cm: float | None, db: Session) -> None:
-    """Stage a BMI recalculation for a user's manually entered weight records in one statement.
+    """Stage a BMI recalculation for the weight records a user or their API keys wrote, in one statement.
 
     A single bulk UPDATE keeps the work to a constant number of round trips
-    regardless of how many records exist. Records from a provider (``source`` not ``manual``)
+    regardless of how many records exist. Records from a provider (``source`` ``garmin``)
     keep the BMI the provider reported. A result outside ``0`` to ``MAX_BMI`` is
     stored as ``NULL``, as :func:`modules.health.health_weight.bmi.calculate_bmi` does.
 
@@ -227,7 +293,7 @@ def recalculate_bmi_for_user(user_id: uuid.UUID, height_cm: float | None, db: Se
 
     stmt = (
         update(model)
-        .where(model.user_id == user_id, model.source == health_weight_schema.Source.MANUAL.value)
+        .where(model.user_id == user_id, model.source != health_weight_schema.Source.GARMIN.value)
         .values(bmi=new_bmi, version=model.version + 1)
     )
     db.execute(stmt)
@@ -251,12 +317,18 @@ def delete_health_weight(user_id: uuid.UUID, health_weight_id: uuid.UUID, db: Se
 
 
 def get_health_weight_chart(
-    user_id: uuid.UUID, since: date_type, until: date_type | None, bucket: health_constants.ChartBucket, db: Session
+    user_id: uuid.UUID,
+    order: Sequence[uuid.UUID],
+    since: date_type,
+    until: date_type | None,
+    bucket: health_constants.ChartBucket,
+    db: Session,
 ) -> list[health_schema.HealthChartPoint]:
-    """Average a user's weight per chart bucket.
+    """Average a user's weight per chart bucket, each day counted once with its value.
 
     Args:
         user_id: The records' owner.
+        order: The user's data sources; a day's value is the first one's that has a record.
         since: First day of the charted window.
         until: Last day of the charted window, or ``None`` for no upper bound.
         bucket: The span each point aggregates.
@@ -265,19 +337,9 @@ def get_health_weight_chart(
     Returns:
         The buckets that hold a value, oldest first.
     """
-    model = health_weight_models.HealthWeight
-    day = health_computation.chart_bucket_expression(model.date, bucket, since)
-    stmt = (
-        select(day, func.avg(model.weight_kg))
-        .where(
-            model.user_id == user_id,
-            model.weight_kg.is_not(None),
-            *health_computation.date_bounds(model.date, since, until),
-        )
-        .group_by(day)
-        .order_by(day)
+    return health_record_crud.resolved_average_chart(
+        SPEC, health_weight_models.HealthWeight.weight_kg, user_id, order, since, until, bucket, db
     )
-    return [health_schema.HealthChartPoint(date=d, value=float(value)) for d, value in db.execute(stmt).all()]
 
 
 def list_changed(

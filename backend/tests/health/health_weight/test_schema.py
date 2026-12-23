@@ -32,6 +32,7 @@ def _read(**fields: object) -> health_weight_schema.HealthWeightRead:
         **{
             "id": "00000000-0000-4000-8000-000000000001",
             "user_id": "00000000-0000-4000-8000-000000000002",
+            "data_source_id": "00000000-0000-4000-8000-000000000003",
             "updated_at": datetime.now(UTC),
             "weight_kg": 70.0,
             **fields,

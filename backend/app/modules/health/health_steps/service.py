@@ -12,7 +12,6 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 import core.date_range as core_date_range
-import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.health.constants as health_constants
@@ -174,7 +173,7 @@ def _stage_upsert(
     Raises:
         ConflictError: If the date's record cannot be created or found.
     """
-    health_steps.source = health_steps_schema.Source(data_source.kind.value)
+    health_steps.source = data_source.kind
     return health_record_service.upsert_dated(
         user_id,
         health_steps,
@@ -203,7 +202,7 @@ def stage_upsert_health_steps(
         ConflictError: If the date's record cannot be created or found.
     """
     data_source = health_data_sources_integration.ensure_kind_source(
-        user_id, health_data_sources_constants.DataSourceKind(health_steps_schema.Source(health_steps.source).value), db
+        user_id, health_data_sources_constants.DataSourceKind(health_steps.source), db
     )
     return _stage_upsert(user_id, data_source, health_steps, db)
 
@@ -266,15 +265,7 @@ def edit_health_steps(
     """
     user_id = writer.user_id
     stored = get_health_steps(user_id, health_steps_id, db)
-    data_source = health_data_sources_integration.find_writer_source(writer, db)
-    if data_source is None or data_source.id != stored.data_source_id:
-        logger.warning(
-            "Refused an edit of another data source's steps record",
-            extra=core_logger.context(user_id=user_id, record_id=health_steps_id),
-        )
-        raise core_exceptions.PermissionDeniedError(
-            "This record belongs to another data source. Add a record of your own for the day instead."
-        )
+    health_record_service.require_own_source(writer, stored.id, stored.data_source_id, db, kind="health_steps")
     health_record_service.require_not_future(user_id, health_steps.date, db, what="A steps record")
     updated = health_record_service.commit_write(
         health_steps_crud.SPEC,
@@ -362,9 +353,6 @@ def restore_profile_records(
 ) -> int:
     """Stage the steps records of a profile archive for a user, each with the data source it had.
 
-    A record whose data source is not in the archive goes to the user's source of the kind its ``source`` names; one
-    an API key wrote has no such source, and is skipped.
-
     Args:
         records: The archived rows.
         user_id: The importing user.
@@ -374,20 +362,6 @@ def restore_profile_records(
     Returns:
         The number of records staged.
     """
-    resolve = health_data_sources_integration.archived_source_resolver(user_id, ids, db)
-
-    def stage(
-        owner_id: uuid.UUID, record: health_steps_contracts.HealthStepsImport, session: Session
-    ) -> bool | health_steps_schema.HealthStepsRead:
-        """Stage an archived record, or return ``False`` when its data source is not in the archive."""
-        data_source = resolve(record.data_source_id, health_steps_schema.Source(record.source).value)
-        return False if data_source is None else _stage_upsert(owner_id, data_source, record, session)
-
-    return health_record_service.restore_archived_records(
-        records,
-        health_steps_contracts.HealthStepsImport,
-        stage,
-        user_id,
-        db,
-        kind="health_steps",
+    return health_record_service.restore_sourced_records(
+        records, health_steps_contracts.HealthStepsImport, _stage_upsert, user_id, ids, db, kind="health_steps"
     )

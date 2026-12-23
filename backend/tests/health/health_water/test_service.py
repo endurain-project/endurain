@@ -16,7 +16,7 @@ import modules.health.health_water.crud as health_water_crud
 import modules.health.health_water.models as health_water_models
 import modules.health.health_water.schema as health_water_schema
 import modules.health.health_water.service as health_water_service
-from tests._factories.health import make_health_water
+from tests._factories.health import make_health_water, writer
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -33,13 +33,13 @@ def _stored(db, record_id):
 
 def _create(db, user, **fields):
     return health_water_service.create_health_water(
-        user.id, health_water_schema.HealthWaterCreate(**{"date": _DAY, "amount_ml": 500.0, **fields}), db
+        writer(user.id), health_water_schema.HealthWaterCreate(**{"date": _DAY, "amount_ml": 500.0, **fields}), db
     )
 
 
 def _edit(db, user, record, *, if_match=None, **changes):
     return health_water_service.edit_health_water(
-        user.id,
+        writer(user.id),
         record.id,
         health_water_schema.HealthWaterUpdate(**changes),
         db,

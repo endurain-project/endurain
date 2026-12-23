@@ -3,6 +3,8 @@
 import uuid
 from dataclasses import dataclass
 
+from pydantic import BaseModel, Field
+
 import modules.health.health_data_sources.constants as health_data_sources_constants
 
 
@@ -30,6 +32,25 @@ class DataSourceRef:
 
     id: uuid.UUID
     kind: health_data_sources_constants.DataSourceKind
+
+
+class SourcedImport(BaseModel):
+    """The provenance of a record the server writes itself, for the kinds a user has one of per day and source.
+
+    Attributes:
+        source: The kind of the data source the record came from; ``manual`` when none is given.
+        data_source_id: The data source an archived record had in the exporting account. Only a profile import reads
+            it, to find the source to store the record with, so a dump leaves it out.
+    """
+
+    source: health_data_sources_constants.DataSourceKind = Field(
+        default=health_data_sources_constants.DataSourceKind.MANUAL,
+        validate_default=True,
+        description="Kind of the data source the record came from",
+    )
+    data_source_id: uuid.UUID | None = Field(
+        default=None, exclude=True, description="Data source of an archived record, in the exporting account"
+    )
 
 
 @dataclass(frozen=True)

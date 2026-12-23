@@ -19,7 +19,7 @@ import modules.health.health_weight.events as health_weight_events
 import modules.health.health_weight.models as health_weight_models
 import modules.health.health_weight.schema as health_weight_schema
 import modules.health.health_weight.service as health_weight_service
-from tests._factories.health import make_health_weight
+from tests._factories.health import make_health_weight, writer
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -36,13 +36,13 @@ def _stored(db, record_id):
 
 def _create(db, user, **fields):
     return health_weight_service.create_health_weight(
-        user.id, health_weight_schema.HealthWeightCreate(**{"date": _DAY, "weight_kg": 75.0, **fields}), db
+        writer(user.id), health_weight_schema.HealthWeightCreate(**{"date": _DAY, "weight_kg": 75.0, **fields}), db
     )
 
 
 def _edit(db, user, record, *, if_match=None, **changes):
     return health_weight_service.edit_health_weight(
-        user.id,
+        writer(user.id),
         record.id,
         health_weight_schema.HealthWeightUpdate(**changes),
         db,
@@ -160,7 +160,11 @@ class TestEdit:
     def test_a_record_that_does_not_exist_is_not_found(self, db, user):
         with pytest.raises(core_exceptions.NotFoundError):
             health_weight_service.edit_health_weight(
-                user.id, uuid.uuid4(), health_weight_schema.HealthWeightUpdate(weight_kg=1.0), db, if_match='"1"'
+                writer(user.id),
+                uuid.uuid4(),
+                health_weight_schema.HealthWeightUpdate(weight_kg=1.0),
+                db,
+                if_match='"1"',
             )
 
 

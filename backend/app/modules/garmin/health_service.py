@@ -3,8 +3,7 @@
 import uuid
 from collections.abc import Callable
 from datetime import UTC, date, datetime
-from enum import Enum
-from typing import Any, Protocol
+from typing import Any
 
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -18,15 +17,14 @@ import modules.garmin.constants as garmin_constants
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.service as garmin_service
 import modules.garmin.sync_state_store as garmin_sync_state_store
+import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.integration_service as health_sleep_integration
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_steps.integration_service as health_steps_integration
-import modules.health.health_steps.schema as health_steps_schema
 import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.integration_service as health_weight_integration
-import modules.health.health_weight.schema as health_weight_schema
 
 logger = core_logger.get_logger(__name__)
 
@@ -54,83 +52,28 @@ def _sleep_score(score: dict[str, Any] | None) -> health_sleep_schema.SleepScore
     return health_sleep_schema.SleepScore(key) if key in health_sleep_schema.SleepScore._value2member_map_ else None
 
 
-class _SourcedRecord(Protocol):
-    """A stored health record that names the source that wrote it."""
-
-    @property
-    def source(self) -> object:
-        """The source that wrote the record."""
-        ...
-
-
 def _store[RecordT: BaseModel](
     user_id: uuid.UUID,
     record: RecordT,
     *,
     label: str,
     upsert: Callable[[uuid.UUID, RecordT, Session], object],
-    keep_existing: Callable[[uuid.UUID, str, Session], bool] | None = None,
-) -> bool:
+) -> None:
     """Store a health record in a short session of its own: create the day's record, or update it.
 
     Args:
         user_id: The record's owner.
         record: The record built from Garmin Connect, carrying its ``date``.
         label: The kind of record, for the log.
-        upsert: Stages the record, or an update to the owner's record for its date.
-        keep_existing: Tells whether the owner's record for a date must be left as it is.
-
-    Returns:
-        True when the record was stored, False when an existing one was kept.
+        upsert: Stages the record, or an update to the one the owner's Garmin Connect source has for its date.
     """
-    fields = record.model_dump()
     with core_database.SessionLocal() as db:
-        if keep_existing is not None and keep_existing(user_id, str(fields["date"]), db):
-            logger.debug(
-                "Keeping existing non-Garmin health record",
-                extra=core_logger.context(user_id=user_id, record=label, date=fields["date"]),
-            )
-            return False
         upsert(user_id, record, db)
         db.commit()
     logger.debug(
         "Garmin Connect health record stored",
-        extra=core_logger.context(user_id=user_id, record=label, date=fields["date"]),
+        extra=core_logger.context(user_id=user_id, record=label, date=record.model_dump(include={"date"})["date"]),
     )
-    return True
-
-
-def _keep_other_source(
-    get_by_date: Callable[[uuid.UUID, str, Session], _SourcedRecord | None], garmin_source: Enum
-) -> Callable[[uuid.UUID, str, Session], bool]:
-    """Build the check that leaves a day's record alone unless Garmin Connect wrote it.
-
-    A record the user entered, or another source wrote, is theirs: a sync neither replaces it nor
-    blanks its fields.
-
-    Args:
-        get_by_date: Returns the owner's record for a date, or ``None``.
-        garmin_source: The record type's Garmin Connect ``Source``.
-
-    Returns:
-        A ``keep_existing`` callable for :func:`_store`.
-    """
-
-    def keep(user_id: uuid.UUID, date: str, db: Session) -> bool:
-        """Tell whether the owner's record for a date came from another source.
-
-        Args:
-            user_id: The record's owner.
-            date: The record's date.
-            db: Database session.
-
-        Returns:
-            True when a record exists and was not written by this Garmin Connect source.
-        """
-        existing = get_by_date(user_id, date, db)
-        return existing is not None and existing.source != garmin_source.value
-
-    return keep
 
 
 def fetch_and_process_bc_by_dates(
@@ -148,7 +91,7 @@ def fetch_and_process_bc_by_dates(
         user_id: The records' owner.
 
     Returns:
-        Number of body composition records stored; a day whose record another source wrote is skipped.
+        Number of body composition records stored.
     """
     garmin_bc = garminconnect_client.get_body_composition(start_date.date(), end_date.date())
 
@@ -159,9 +102,6 @@ def fetch_and_process_bc_by_dates(
         )
         return 0
 
-    keep_existing = _keep_other_source(
-        health_weight_integration.get_health_weight_by_date, health_weight_schema.Source.GARMIN
-    )
     count_processed = 0
     for bc in garmin_bc["dateWeightList"]:
         if bc["weight"] is None:
@@ -183,16 +123,15 @@ def fetch_and_process_bc_by_dates(
             physique_rating=bc["physiqueRating"],
             visceral_fat=bc["visceralFat"],
             metabolic_age=metabolic_age,
-            source=health_weight_schema.Source.GARMIN,
+            source=health_data_sources_constants.DataSourceKind.GARMIN,
         )
-        stored = _store(
+        _store(
             user_id,
             health_weight,
             label="Body composition",
             upsert=health_weight_integration.upsert_health_weight,
-            keep_existing=keep_existing,
         )
-        count_processed += stored
+        count_processed += 1
     return count_processed
 
 
@@ -230,15 +169,15 @@ def fetch_and_process_ds_by_dates(
         health_steps = health_steps_contracts.HealthStepsImport(
             date=ds["calendarDate"],
             steps=ds["totalSteps"],
-            source=health_steps_schema.Source.GARMIN,
+            source=health_data_sources_constants.DataSourceKind.GARMIN,
         )
-        stored = _store(
+        _store(
             user_id,
             health_steps,
             label="Daily steps",
             upsert=health_steps_integration.upsert_health_steps,
         )
-        count_processed += stored
+        count_processed += 1
     return count_processed
 
 
@@ -336,7 +275,7 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
         sleep_score_quality=sleep_scores.get("overall", {}).get("qualifierKey"),
         garminconnect_sleep_id=str(sleep_dto.get("id")),
         sleep_stages=_parse_sleep_stages(garmin_sleep.get("sleepLevels")) or None,
-        source=health_sleep_schema.Source.GARMIN,
+        source=health_data_sources_constants.DataSourceKind.GARMIN,
         hrv_status=(
             health_sleep_schema.HRVStatus(hrv_status)
             if hrv_status and hrv_status in health_sleep_schema.HRVStatus._value2member_map_
@@ -350,19 +289,6 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
         light_percentage_score=_sleep_score(sleep_scores.get("lightPercentage", {})),
         avg_sleep_stress=_to_int(sleep_dto.get("avgSleepStress")),
         sleep_stress_score=_sleep_score(sleep_scores.get("stress", {})),
-    )
-
-
-def _is_other_source_sleep(user_id: uuid.UUID, date: str, db: Session) -> bool:
-    """Tell whether the stored sleep record of a date came from another source than Garmin Connect.
-
-    Rows created before ``source`` was stored are recognised by their Garmin sleep id.
-    """
-    existing = health_sleep_integration.get_health_sleep_by_date(user_id, date, db)
-    return (
-        existing is not None
-        and existing.source != health_sleep_schema.Source.GARMIN
-        and not existing.garminconnect_sleep_id
     )
 
 
@@ -395,14 +321,13 @@ def fetch_and_process_sleep_by_dates(
             )
             continue
 
-        stored = _store(
+        _store(
             user_id,
             _build_sleep(garmin_sleep, sleep_dto),
             label="Sleep data",
             upsert=health_sleep_integration.upsert_health_sleep,
-            keep_existing=_is_other_source_sleep,
         )
-        count_processed += stored
+        count_processed += 1
 
     return count_processed
 

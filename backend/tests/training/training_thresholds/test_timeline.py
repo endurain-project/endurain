@@ -314,7 +314,14 @@ class TestLoading:
         assert _value_on(timeline, date(2025, 1, 3), metric="resting_hr") == 51.0
         assert _value_on(timeline, date(2025, 1, 6), metric="resting_hr") == 66.0
 
-    def test_a_user_without_a_record_has_an_empty_timeline(self, db):
+    def test_a_user_without_a_record_has_no_values_or_nights(self, db):
+        user = make_user(db, birthdate=date(1990, 6, 15))
+
+        timeline = service.load_timeline(user.id, None, _ON, db)
+
+        assert (timeline.recorded, timeline.birthdate, timeline.resting_nights) == ((), date(1990, 6, 15), ())
+
+    def test_a_user_who_no_longer_exists_has_an_empty_timeline(self, db):
         timeline = service.load_timeline(uuid.uuid4(), None, _ON, db)
 
         assert (timeline.recorded, timeline.birthdate, timeline.resting_nights) == ((), None, ())

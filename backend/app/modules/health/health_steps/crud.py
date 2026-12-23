@@ -5,11 +5,9 @@ from collections.abc import Sequence
 from datetime import date as date_type
 from datetime import datetime
 
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
-import modules.health.computation as health_computation
 import modules.health.constants as health_constants
 import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_steps.models as health_steps_models
@@ -176,14 +174,7 @@ def create_health_steps(
     Raises:
         ConflictError: If the data source already has a record for that date.
     """
-    return health_record_crud.create(
-        SPEC,
-        user_id,
-        health_steps,
-        db,
-        conflict=health_record_crud.source_date_taken_message(health_steps.date),
-        server_values={"source": data_source.kind.value, "data_source_id": data_source.id},
-    )
+    return health_record_crud.create_for_source(SPEC, user_id, data_source, health_steps, db, day=health_steps.date)
 
 
 def edit_health_steps(
@@ -259,12 +250,9 @@ def get_health_steps_chart(
     Returns:
         The buckets that hold a value, oldest first.
     """
-    resolved = health_computation.resolved_rows(
-        health_steps_models.HealthSteps, user_id, order, since, until
-    ).subquery()
-    day = health_computation.chart_bucket_expression(resolved.c.date, bucket, since)
-    stmt = select(day, func.avg(resolved.c.steps)).group_by(day).order_by(day)
-    return [health_schema.HealthChartPoint(date=d, value=float(value)) for d, value in db.execute(stmt).all()]
+    return health_record_crud.resolved_average_chart(
+        SPEC, health_steps_models.HealthSteps.steps, user_id, order, since, until, bucket, db
+    )
 
 
 def list_changed(

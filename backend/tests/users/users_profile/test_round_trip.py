@@ -77,9 +77,16 @@ import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.export_service as profile_export_service
 import modules.users.users_profile.import_service as profile_import_service
 import modules.users.users_profile.service as profile_service
+from modules.health.health_weight.bmi import calculate_bmi
 from tests._factories import garmin as garmin_factories
 from tests._factories import strava as strava_factories
-from tests._factories.health import make_client_source, make_health_steps
+from tests._factories.health import (
+    make_client_source,
+    make_health_sleep,
+    make_health_steps,
+    make_health_water,
+    make_health_weight,
+)
 from tests._factories.ingestion import retain_file
 from tests._factories.users import make_user
 
@@ -120,6 +127,8 @@ _PRIVACY_FLAGS = (
     "hide_gear",
 )
 
+#: The entries that hold one record per date and data source.
+_PER_SOURCE_ENTRIES = {f"data/health_{kind}.json" for kind in ("steps", "weight", "water", "sleep")}
 #: Keys that name another row; the normaliser re-keys them onto the position of the row they name.
 _GEAR_KEYS = re.compile(r"(^|_)gear_id$")
 
@@ -335,7 +344,11 @@ def _seed_health(db: Session, user_id: uuid.UUID) -> None:
         steps_health_integration.upsert_health_steps(
             user_id, steps_health_contracts.HealthStepsImport(date=date(2026, 7, day), steps=8_000 + day), db
         )
-        make_health_steps(db, user_id, data_source=watch, date=date(2026, 7, day), steps=9_000 + day, source="client")
+        from_watch = {"data_source": watch, "date": date(2026, 7, day), "source": "client"}
+        make_health_steps(db, user_id, steps=9_000 + day, **from_watch)
+        make_health_weight(db, user_id, weight_kg=71.0 + day, bmi=calculate_bmi(71.0 + day, 178), **from_watch)
+        make_health_water(db, user_id, amount_ml=1_000.0 + day, **from_watch)
+        make_health_sleep(db, user_id, total_sleep_seconds=26_000 + day, **from_watch)
         water_service.stage_upsert_health_water(
             user_id, water_contracts.HealthWaterImport(date=date(2026, 7, day), amount_ml=1_500.0 + day), db
         )
@@ -495,7 +508,7 @@ class _Normaliser:
             # The new account's own manual source is younger than the one it stands for.
             return [{"id": source} for source in sorted(self.data_sources[row["id"]] for row in rows)]
         rekeyed = [self._row(name, row) for row in rows]
-        if name == "data/health_steps.json":
+        if name in _PER_SOURCE_ENTRIES:
             # The records of one day are listed by id, which the import assigns anew.
             rekeyed.sort(key=lambda row: (row["date"], row["data_source_id"]))
         return rekeyed

@@ -47,10 +47,12 @@ class Source(Enum):
     Attributes:
         MANUAL: Sleep data entered manually.
         GARMIN: Sleep data sourced from Garmin devices or services.
+        CLIENT: Data an API key wrote.
     """
 
     MANUAL = "manual"
     GARMIN = "garmin"
+    CLIENT = "client"
 
 
 class SleepStageType(StoredStrEnum):
@@ -396,7 +398,8 @@ class HealthSleepIdentity(HealthSleepCore):
 
     Attributes:
         garminconnect_sleep_id (StrictStr | None): Garmin Connect sleep record ID.
-        source (Source | None): Source of the sleep data.
+        source (Source): Kind of the data source: manual entry, Garmin Connect or an API key.
+        data_source_id (uuid.UUID): The data source that wrote the record.
         user_id (uuid.UUID): Foreign key reference to the user.
         id (uuid.UUID): Unique identifier for the sleep record to update or retrieve.
         version (StrictInt): Optimistic-concurrency counter, also sent as the ETag.
@@ -405,7 +408,8 @@ class HealthSleepIdentity(HealthSleepCore):
     garminconnect_sleep_id: StrictStr | None = Field(
         default=None, min_length=1, description="Garmin Connect sleep record ID"
     )
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the sleep data")
+    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Kind of the data source")
+    data_source_id: uuid.UUID = Field(..., description="Data source that wrote the record, set by the server")
     id: uuid.UUID = Field(..., description="Unique identifier for the sleep record to update")
     user_id: uuid.UUID = Field(..., description="Foreign key reference to the user")
     version: StrictInt = Field(default=1, ge=1, description="Optimistic-concurrency counter, also sent as the ETag")
