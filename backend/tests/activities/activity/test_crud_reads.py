@@ -13,6 +13,7 @@ from tests._factories.users import make_user
 
 _Visibility = activity_constants.ActivityVisibility
 _Type = activity_constants.ActivityType
+_Method = activity_constants.CaloriesMethod
 _DAY = datetime(2026, 7, 15, 9, tzinfo=UTC)
 
 
@@ -298,6 +299,39 @@ class TestOrderAndPaging:
         )
 
         assert [item.id for item in as_reader] == [shown.id, hidden.id]
+        assert [item.id for item in as_owner] == [hidden.id, shown.id]
+
+    @pytest.mark.parametrize(
+        ("activity_type", "method", "flag"),
+        [
+            (_Type.RIDE, _Method.POWER, "hide_power"),
+            (_Type.RIDE, _Method.HEART_RATE, "hide_hr"),
+            (_Type.MULTISPORT, _Method.MET, "hide_power"),
+        ],
+    )
+    def test_a_reader_cannot_learn_calories_estimated_from_a_hidden_metric_from_the_order(
+        self, db, owner, activity_type, method, flag
+    ):
+        flags = {"visibility": _Visibility.PUBLIC, flag: True}
+        shown = make_activity_at(db, owner.id, _DAY, calories=100, **flags)
+        hidden = make_activity_at(
+            db,
+            owner.id,
+            _DAY + timedelta(days=1),
+            activity_type=activity_type.stored,
+            calories=5000,
+            calories_method=method,
+            **flags,
+        )
+
+        as_reader = activity_crud.get_user_activities_with_pagination(
+            owner.id, db, sort_by="calories", sort_order="desc", user_is_owner=False
+        )
+        as_owner = activity_crud.get_user_activities_with_pagination(
+            owner.id, db, sort_by="calories", sort_order="desc", user_is_owner=True
+        )
+
+        assert [(item.id, item.calories) for item in as_reader] == [(shown.id, 100), (hidden.id, None)]
         assert [item.id for item in as_owner] == [hidden.id, shown.id]
 
     def test_activities_with_equal_values_keep_a_stable_order_across_pages(self, db, owner):

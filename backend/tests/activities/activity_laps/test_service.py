@@ -40,6 +40,10 @@ _FIELDS = {
     "enhanced_min_altitude": 40.0,
     "enhanced_max_altitude": 52.0,
     "total_calories": 80,
+    "avg_step_length": 1100.0,
+    "avg_vertical_oscillation": 88.0,
+    "avg_vertical_ratio": 8.0,
+    "avg_stance_time": 240.0,
 }
 
 _FLAG_FIELDS = {
@@ -47,7 +51,16 @@ _FLAG_FIELDS = {
     "hide_map": ["start_position_lat", "start_position_long", "end_position_lat", "end_position_long"],
     "hide_hr": ["avg_heart_rate", "max_heart_rate"],
     "hide_power": ["avg_power", "max_power", "normalized_power", "total_work"],
-    "hide_cadence": ["avg_cadence", "max_cadence", "avg_fractional_cadence", "max_fractional_cadence", "total_cycles"],
+    "hide_cadence": [
+        "avg_cadence",
+        "max_cadence",
+        "avg_fractional_cadence",
+        "max_fractional_cadence",
+        "total_cycles",
+        "avg_step_length",
+        "avg_vertical_oscillation",
+        "avg_vertical_ratio",
+    ],
     "hide_speed": ["enhanced_avg_speed", "enhanced_max_speed", "enhanced_avg_pace", "enhanced_max_pace"],
     "hide_pace": ["enhanced_avg_speed", "enhanced_max_speed", "enhanced_avg_pace", "enhanced_max_pace"],
     "hide_elevation": ["total_ascent", "total_descent", "enhanced_min_altitude", "enhanced_max_altitude"],

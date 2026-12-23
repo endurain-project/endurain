@@ -73,7 +73,7 @@ _NUMERIC_SORT_COLUMNS = {
     activity_models.Activity.average_hr,
 }
 
-# Columns whose value an owner may hide from other readers, each with the ``hide_*`` flags that hide it.
+# Columns whose value an owner may hide from other readers, each with the ``hide_*`` flags or conditions that hide it.
 # Pace answers to speed too, because the speed left visible would give it away.
 _HIDEABLE_SORT_COLUMNS = {
     activity_models.Activity.start_time: (activity_models.Activity.hide_start_time,),
@@ -84,7 +84,7 @@ _HIDEABLE_SORT_COLUMNS = {
     activity_models.Activity.pace: (activity_models.Activity.hide_speed, activity_models.Activity.hide_pace),
     activity_models.Activity.elevation_gain: (activity_models.Activity.hide_elevation,),
     activity_models.Activity.average_hr: (activity_models.Activity.hide_hr,),
-    activity_models.Activity.calories: (activity_models.Activity.hide_calories,),
+    activity_models.Activity.calories: (activity_query.hides_calories(),),
 }
 
 # Text columns coalesced to "" so an unset place name orders with the empty ones
@@ -452,7 +452,7 @@ def sum_user_activities_per_timeframe_by_type(
     """
     activity = activity_models.Activity
     calories = (
-        activity.calories if user_is_owner else case((activity.hide_calories.is_(True), None), else_=activity.calories)
+        activity.calories if user_is_owner else case((activity_query.hides_calories(), None), else_=activity.calories)
     )
     stmt = (
         select(

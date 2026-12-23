@@ -44,6 +44,8 @@ The activity lists (`GET /activities`, `GET /users/{user_id}/activities` and `GE
 
 An exercise in a workout step or set is a pair of FIT codes, and the server names it for you. A workout step (`workout-steps`, the public variant and the detail read) carries `exercise_category` and `exercise_name` with their keys `exercise_category_key` (`bench_press`) and `exercise_name_key` (`barbell_bench_press`). A workout set carries `category` and `category_subtype` with `category_key` and `category_subtype_key`: the set's `category` is the exercise category and its `category_subtype` the exercise within it, as the step's two codes are. The keys are the names the FIT profile gives the codes, lowercase with underscores. An exercise code means something only within its category, so its key is looked up under the category. A key is `null` when its code is `null` or the FIT profile has no name for it; keep the code to tell a client which exercise it was. A workout step also carries `name`, the text the workout's author typed for the step (at most 250 characters, or `null`). It is plain text: show it as text, never as markup. The labels follow the steps and sets: when the activity hides its workout sets and steps (`hide_workout_sets_steps`) or is not visible to the caller, no step, set or name is served.
 
+What a step's `target_value` and `duration_value` measure is named by its `target_type` and `duration_type`; a step that repeats until a metric is reached (`repeat_until_hr_greater_than`) carries the threshold in `target_value`. For anyone but the owner, a value that measures something the activity hides is `null`, and its type stays: heart rate (`hide_hr`), power (`hide_power`), cadence (`hide_cadence`), speed (`hide_speed` or `hide_pace`) and calories (`hide_calories`).
+
 ## Activity files
 
 The owner of an activity can download its files. For anyone else, a viewer who may see the activity included, both routes answer `404`, as for an activity that does not exist. Both need `activities:read`, send the file as an attachment named `activity_{activity_id}.{format}` with `Cache-Control: no-store`, and are recorded in the audit trail.
@@ -83,7 +85,11 @@ An upload, a Garmin Connect sync or a bulk import of a FIT file the device recor
 
 An activity's `calories` are kilocalories, and `calories_method` says where they came from: `recorded` (the file or Strava), or an estimate the server made because the source recorded none, from `power`, `heart_rate` or `met` (the activity type's metabolic equivalent). Both are `null` when the activity has no calories. An estimate uses the owner's weight, birthdate and sex, so it changes when they change: the server writes it again, `updated_at` moves and `version` stays, as for any value the server computes. A multisport activity's calories are the sum of its legs', and its `calories_method` is the least direct of theirs (`recorded`, then `power`, `heart_rate` and `met`). Show an estimate as one, for example with "≈". Neither field can be set by a client.
 
-`hide_calories` hides `calories` and `calories_method` from everyone but the owner, in the activity, its laps (`total_calories`), the list sort and the stats of the owner's profile. The owner's default for new activities is `hide_activity_calories` in `/profile/privacy`; it is `false`.
+`hide_calories` hides `calories` and `calories_method` from everyone but the owner, in the activity, its laps (`total_calories`), the list sort and the stats of the owner's profile. An estimate gives away what it was worked out from, so `hide_power` hides one made from `power` and `hide_hr` one made from `heart_rate` in the same places. A multisport activity's sum is hidden when any of its legs' calories could be such an estimate: with `hide_power` unless its `calories_method` is `recorded`, and with `hide_hr` when it is `heart_rate` or `met`. The owner's default for new activities is `hide_activity_calories` in `/profile/privacy`; it is `false`.
+
+## Cadence
+
+`hide_cadence` hides more than the cadence itself from everyone but the owner, because these give it away: `total_cycles` in the activity and its laps, and a lap's `avg_step_length`, `avg_vertical_oscillation` and `avg_vertical_ratio`.
 
 ## Units and money
 

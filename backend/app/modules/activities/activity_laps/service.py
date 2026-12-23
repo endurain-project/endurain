@@ -40,6 +40,10 @@ _FIELDS_BY_HIDE_FLAG: dict[str, tuple[str, ...]] = {
         "avg_fractional_cadence",
         "max_fractional_cadence",
         "total_cycles",
+        # A lap's speed over its step length is its cadence, and the vertical pair gives the step length.
+        "avg_step_length",
+        "avg_vertical_oscillation",
+        "avg_vertical_ratio",
     ),
     "hide_speed": _SPEED_AND_PACE,
     "hide_pace": _SPEED_AND_PACE,

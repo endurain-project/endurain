@@ -460,7 +460,7 @@ operation lives once in its owning module and peers consume its public behavior.
 `activity/child_collection_service.py` is the worked example: the root activity package
 owns the parent access rule and publishes `ChildCollection` through
 `activity.integration_service`. Laps, sets and workout steps state their hide
-flag, CRUD calls and page type without importing the private helper file.
+flag, CRUD calls, page type and the fields the other hide flags clear without importing the private helper file.
 
 The test for whether something belongs in such a seam is not "is this repeated?"
 but "would a divergence here be a bug?". Three copies of a docstring are

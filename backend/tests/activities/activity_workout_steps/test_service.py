@@ -1,5 +1,8 @@
 """Who reads an activity's workout steps, on the real database."""
 
+import re
+
+import fitdecode
 import pytest
 
 import core.exceptions as core_exceptions
@@ -114,6 +117,188 @@ class TestPublicRead:
 
         with pytest.raises(core_exceptions.NotFoundError):
             steps_service.list_public_activity_workout_steps(activity.id, db)
+
+
+#: Each metric's parent flags, with a step's target types, the durations that end on the metric and the repeats that do.
+_METRICS = [
+    (
+        ["hide_hr"],
+        ["heart_rate", "heart_rate_lap"],
+        ["hr_less_than", "hr_greater_than"],
+        ["repeat_until_hr_less_than", "repeat_until_hr_greater_than"],
+    ),
+    (
+        ["hide_power"],
+        ["power", "power_3s", "power_10s", "power_30s", "power_lap"],
+        [
+            "power_less_than",
+            "power_greater_than",
+            "power_3s_less_than",
+            "power_10s_less_than",
+            "power_30s_less_than",
+            "power_3s_greater_than",
+            "power_10s_greater_than",
+            "power_30s_greater_than",
+            "power_lap_less_than",
+            "power_lap_greater_than",
+        ],
+        [
+            "repeat_until_power_less_than",
+            "repeat_until_power_greater_than",
+            "repeat_until_power_last_lap_less_than",
+            "repeat_until_max_power_last_lap_less_than",
+        ],
+    ),
+    (["hide_cadence"], ["cadence"], [], []),
+    (["hide_speed", "hide_pace"], ["speed", "speed_lap"], [], []),
+    (["hide_calories"], [], ["calories"], ["repeat_until_calories"]),
+]
+_METRIC_FLAGS = [flag for flags, *_ in _METRICS for flag in flags]
+
+
+class TestMetricFlags:
+    """A step's target and duration follow the flag of the metric their types name."""
+
+    def _read(self, db, activity, viewer_id):
+        return steps_service.list_for_activity(activity, viewer_id, db).items
+
+    def _planned(self, db, owner, steps, **flags):
+        activity = make_activity(db, owner.id, visibility=_VISIBILITY.PUBLIC, **flags)
+        make_workout_steps(db, activity, [{"message_index": index, **step} for index, step in enumerate(steps)])
+        return activity
+
+    @pytest.mark.parametrize(
+        ("flag", "targets", "durations", "repeats"),
+        [
+            pytest.param(flag, targets, durations, repeats, id=flag)
+            for flags, targets, durations, repeats in _METRICS
+            for flag in flags
+        ],
+    )
+    def test_a_flag_clears_the_values_of_its_metric_and_keeps_the_rest_of_the_step(
+        self, db, owner, follower, flag, targets, durations, repeats
+    ):
+        activity = self._planned(
+            db,
+            owner,
+            [
+                *(
+                    {"duration_type": "time", "duration_value": 300.0, "target_type": t, "target_value": 4}
+                    for t in targets
+                ),
+                *({"duration_type": d, "duration_value": 250.0, "target_type": "open"} for d in durations),
+                *({"duration_type": r, "duration_value": 1.0, "target_value": 250} for r in repeats),
+            ],
+            **{flag: True},
+        )
+
+        for viewer_id in (follower.id, None):
+            assert [
+                (s.duration_type, s.duration_value, s.target_type, s.target_value)
+                for s in self._read(db, activity, viewer_id)
+            ] == [
+                *(("time", 300.0, t, None) for t in targets),
+                *((d, None, "open", None) for d in durations),
+                *((r, 1.0, None, None) for r in repeats),
+            ]
+
+    def test_a_flag_leaves_the_values_of_the_other_metrics(self, db, owner, follower):
+        activity = self._planned(
+            db,
+            owner,
+            [
+                {"target_type": "heart_rate", "target_value": 4},
+                {"target_type": "power", "target_value": 5},
+                {"duration_type": "calories", "duration_value": 200.0},
+            ],
+            hide_hr=True,
+        )
+
+        assert [(s.target_value, s.duration_value) for s in self._read(db, activity, follower.id)] == [
+            (None, None),
+            (5, None),
+            (None, 200.0),
+        ]
+
+    def test_a_step_whose_duration_and_target_are_two_metrics_answers_to_both_flags(self, db, owner, follower):
+        step = {
+            "duration_type": "hr_greater_than",
+            "duration_value": 250.0,
+            "target_type": "power",
+            "target_value": 5,
+        }
+        both = self._planned(db, owner, [step], hide_hr=True, hide_power=True)
+        power = self._planned(db, owner, [step], hide_power=True)
+
+        [masked] = self._read(db, both, follower.id)
+        [half_masked] = self._read(db, power, follower.id)
+
+        assert (masked.duration_value, masked.target_value) == (None, None)
+        assert (half_masked.duration_value, half_masked.target_value) == (250.0, None)
+
+    def test_a_flag_clears_both_values_of_a_step_when_both_are_its_metric(self, db, owner, follower):
+        step = {
+            "duration_type": "hr_greater_than",
+            "duration_value": 250.0,
+            "target_type": "heart_rate",
+            "target_value": 4,
+        }
+        activity = self._planned(db, owner, [step], hide_hr=True)
+
+        [masked] = self._read(db, activity, follower.id)
+
+        assert (masked.duration_value, masked.target_value) == (None, None)
+
+    def test_what_no_metric_flag_covers_is_served_with_every_flag_set(self, db, owner, follower):
+        activity = self._planned(
+            db,
+            owner,
+            [
+                {"duration_type": "time", "duration_value": 300.0, "target_type": "swim_stroke", "target_value": 9},
+                {"duration_type": "reps", "duration_value": 12.0},
+                {"duration_type": "repeat_until_steps_cmplt", "duration_value": 0.0, "target_value": 3},
+                {"duration_type": None, "duration_value": 5.0, "target_type": None, "target_value": 7},
+            ],
+            **dict.fromkeys(_METRIC_FLAGS, True),
+        )
+
+        assert [(s.duration_value, s.target_value) for s in self._read(db, activity, follower.id)] == [
+            (300.0, 9),
+            (12.0, None),
+            (0.0, 3),
+            (5.0, 7),
+        ]
+
+    def test_the_owner_reads_every_value_whatever_the_flags_say(self, db, owner):
+        activity = self._planned(
+            db,
+            owner,
+            [
+                {"target_type": "heart_rate", "target_value": 4},
+                {"duration_type": "power_greater_than", "duration_value": 1250.0},
+            ],
+            **dict.fromkeys(_METRIC_FLAGS, True),
+        )
+
+        [target, duration] = self._read(db, activity, owner.id)
+
+        assert (target.target_value, duration.duration_value) == (4, 1250.0)
+
+    def test_every_metric_type_of_the_fit_profile_is_covered(self):
+        [message] = [m for m in fitdecode.profile.MESSAGE_TYPES.values() if m.name == "workout_step"]
+        types = {
+            field.name: set(field.type.enum.values())
+            for field in message.fields.values()
+            if field.name.endswith("_type")
+        }
+        metric = re.compile(r"(^|_)(hr|heart_rate|power|cadence|speed|calories)(_|$)")
+
+        assert {name for name in types["target_type"] if metric.search(name)} == {
+            t for _, ts, _, _ in _METRICS for t in ts
+        }
+        assert {name for name in types["duration_type"] if metric.search(name)} == {
+            name for _, _, durations, repeats in _METRICS for name in (*durations, *repeats)
+        }
 
 
 class TestExerciseLabels:
