@@ -1204,10 +1204,10 @@
       "upload": "Importar atividades, equipamento e histórico de saúde (carregar ZIP)",
       "folder": "Importar atividades, equipamento e histórico de saúde (pasta do servidor)",
       "startError": {
-        "missingManifest": "Esta não é uma exportação completa de dados do Garmin: falta o summarizedActivities.json."
+        "missingManifest": "Esta não é uma exportação de dados do Garmin: não tem summarizedActivities.json nem ficheiros de saúde."
       },
       "failure": {
-        "missing_manifest": "A importação falhou: a exportação não tem summarizedActivities.json.",
+        "missing_manifest": "A importação falhou: a exportação não tem summarizedActivities.json nem ficheiros de saúde.",
         "invalid_gear_file": "A importação falhou: não foi possível ler gear.json da exportação, pelo que nada foi importado."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "A preparar a importação…",
       "progress": "Importados {done} de {total} ficheiro ({failed} com falha)… | Importados {done} de {total} ficheiros ({failed} com falha)…",
       "finished": "Importação concluída: {done} de {total} ficheiro importado, {failed} com falha. | Importação concluída: {done} de {total} ficheiros importados, {failed} com falha.",
+      "finishedWithoutActivities": "Importação concluída. Não continha atividades.",
       "alreadyPresent": "Já existentes: {skipped}.",
       "leftOut": "Ficheiros sem atividade, como dados de monitorização, deixados de fora: {count}.",
       "rowsUnmatched": "Linhas não associadas a uma etapa de uma atividade multidesporto: {count}.",

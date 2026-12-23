@@ -1204,10 +1204,10 @@
       "upload": "Etkinlikleri, ekipmanı ve sağlık geçmişini içe aktar (ZIP yükle)",
       "folder": "Etkinlikleri, ekipmanı ve sağlık geçmişini içe aktar (sunucu klasörü)",
       "startError": {
-        "missingManifest": "Bu eksiksiz bir Garmin veri dışa aktarımı değil: summarizedActivities.json eksik."
+        "missingManifest": "Bu bir Garmin veri dışa aktarımı değil: summarizedActivities.json ve sağlık dosyaları yok."
       },
       "failure": {
-        "missing_manifest": "İçe aktarma başarısız oldu: dışa aktarımda summarizedActivities.json yok.",
+        "missing_manifest": "İçe aktarma başarısız oldu: dışa aktarımda summarizedActivities.json ve sağlık dosyaları yok.",
         "invalid_gear_file": "İçe aktarma başarısız oldu: dışa aktarımdaki gear.json okunamadı, bu nedenle hiçbir şey içe aktarılmadı."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "İçe aktarma hazırlanıyor…",
       "progress": "{total} dosyadan {done} tanesi içe aktarıldı ({failed} başarısız)… | {total} dosyadan {done} tanesi içe aktarıldı ({failed} başarısız)…",
       "finished": "İçe aktarma tamamlandı: {total} dosyadan {done} tanesi içe aktarıldı, {failed} başarısız. | İçe aktarma tamamlandı: {total} dosyadan {done} tanesi içe aktarıldı, {failed} başarısız.",
+      "finishedWithoutActivities": "İçe aktarma tamamlandı. İçinde etkinlik yoktu.",
       "alreadyPresent": "Zaten mevcut: {skipped}.",
       "leftOut": "İzleme verileri gibi etkinlik içermeyen ve dışarıda bırakılan dosyalar: {count}.",
       "rowsUnmatched": "Çok sporlu bir etkinliğin hiçbir bölümüyle eşleştirilemeyen satırlar: {count}.",

@@ -1204,10 +1204,10 @@
       "upload": "Importă activități, echipament și istoric de sănătate (încarcă ZIP)",
       "folder": "Importă activități, echipament și istoric de sănătate (folder de pe server)",
       "startError": {
-        "missingManifest": "Acesta nu este un export de date Garmin complet: lipsește summarizedActivities.json."
+        "missingManifest": "Acesta nu este un export de date Garmin: nu conține nici summarizedActivities.json, nici fișiere de sănătate."
       },
       "failure": {
-        "missing_manifest": "Importul a eșuat: exportul nu conține summarizedActivities.json.",
+        "missing_manifest": "Importul a eșuat: exportul nu conține nici summarizedActivities.json, nici fișiere de sănătate.",
         "invalid_gear_file": "Importul a eșuat: fișierul gear.json din export nu a putut fi citit, așa că nu s-a importat nimic."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "Se pregătește importul…",
       "progress": "Importate {done} din {total} fișier ({failed} eșuate)… | Importate {done} din {total} fișiere ({failed} eșuate)… | Importate {done} din {total} de fișiere ({failed} eșuate)…",
       "finished": "Import finalizat: {done} din {total} fișier importate, {failed} eșuate. | Import finalizat: {done} din {total} fișiere importate, {failed} eșuate. | Import finalizat: {done} din {total} de fișiere importate, {failed} eșuate.",
+      "finishedWithoutActivities": "Import finalizat. Nu conținea activități.",
       "alreadyPresent": "Existau deja: {skipped}.",
       "leftOut": "Fișiere fără activitate, cum ar fi datele de monitorizare, lăsate deoparte: {count}.",
       "rowsUnmatched": "Rânduri care nu au putut fi asociate unei etape a unei activități multisport: {count}.",

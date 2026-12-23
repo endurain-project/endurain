@@ -1204,10 +1204,10 @@
       "upload": "匯入活動、裝備和健康歷史（上傳 ZIP）",
       "folder": "匯入活動、裝備和健康歷史（伺服器資料夾）",
       "startError": {
-        "missingManifest": "這不是完整的 Garmin 資料匯出：缺少 summarizedActivities.json。"
+        "missingManifest": "這不是 Garmin 資料匯出：其中沒有 summarizedActivities.json，也沒有健康檔案。"
       },
       "failure": {
-        "missing_manifest": "匯入失敗：匯出中沒有 summarizedActivities.json。",
+        "missing_manifest": "匯入失敗：匯出中沒有 summarizedActivities.json，也沒有健康檔案。",
         "invalid_gear_file": "匯入失敗：無法讀取匯出中的 gear.json，因此未匯入任何內容。"
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "正在準備匯入…",
       "progress": "已匯入 {done}/{total} 個檔案（{failed} 個失敗）…",
       "finished": "匯入完成：共 {total} 個檔案，已匯入 {done} 個，{failed} 個失敗。",
+      "finishedWithoutActivities": "匯入完成。其中沒有活動。",
       "alreadyPresent": "已存在：{skipped} 個。",
       "leftOut": "已略過不含活動的檔案（例如監測資料）：{count}。",
       "rowsUnmatched": "無法對應到多項運動活動某一段的列數：{count}。",

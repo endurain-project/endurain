@@ -457,6 +457,8 @@ class BulkImportFormat:
             once every activity is imported, and returns one result per kind the export has files of. It stages the
             records in the session it is given and never commits, and reports a file it cannot read instead of
             raising. ``None`` for a format whose export holds none.
+        is_health_member: Whether an archive member is one of the files ``import_health`` reads. An archive or folder
+            that holds one is accepted with no activity in it. Set together with ``import_health``.
     """
 
     name: str
@@ -471,6 +473,7 @@ class BulkImportFormat:
     import_health: (
         Callable[[uuid.UUID, ArchiveMemberReader, Collection[str], Session], Sequence[ImportedHealth]] | None
     ) = None
+    is_health_member: Callable[[str], bool] | None = None
 
 
 @dataclass(frozen=True)

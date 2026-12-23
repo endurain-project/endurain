@@ -1204,10 +1204,10 @@
       "upload": "Impordi tegevused, varustus ja terviseajalugu (laadi ZIP üles)",
       "folder": "Impordi tegevused, varustus ja terviseajalugu (serveri kaust)",
       "startError": {
-        "missingManifest": "See ei ole täielik Garmini andmeeksport: summarizedActivities.json puudub."
+        "missingManifest": "See ei ole Garmini andmeeksport: selles pole faili summarizedActivities.json ega terviseandmete faile."
       },
       "failure": {
-        "missing_manifest": "Import ebaõnnestus: eksportimisel puudub summarizedActivities.json.",
+        "missing_manifest": "Import ebaõnnestus: ekspordis pole faili summarizedActivities.json ega terviseandmete faile.",
         "invalid_gear_file": "Import ebaõnnestus: ekspordi faili gear.json ei saanud lugeda, seega ei imporditud midagi."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "Impordi ettevalmistamine…",
       "progress": "Imporditud {done} faili {total}-st ({failed} ebaõnnestus)… | Imporditud {done} faili {total}-st ({failed} ebaõnnestus)…",
       "finished": "Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus. | Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus.",
+      "finishedWithoutActivities": "Import lõppes. Selles polnud tegevusi.",
       "alreadyPresent": "Juba olemas: {skipped}.",
       "leftOut": "Välja jäetud failid, milles pole tegevust, näiteks jälgimisandmed: {count}.",
       "rowsUnmatched": "Read, mida ei saanud mitmealase tegevuse lõiguga seostada: {count}.",

@@ -212,6 +212,23 @@ def _is_importable(member_name: str, bulk_format: activity_ingestion_contracts.B
     )
 
 
+def _is_accepted_without_activities(
+    member_names: Collection[str], bulk_format: activity_ingestion_contracts.BulkImportFormat
+) -> bool:
+    """Whether an archive or folder that passed the layout check has something to import besides activity files.
+
+    Args:
+        member_names: Every file of the archive or folder, ``/``-separated.
+        bulk_format: The format it is read as.
+
+    Returns:
+        True when the format's manifest can list activities without a file, or a file holds health records.
+    """
+    if bulk_format.entries_without_files and member_names:
+        return True
+    return bulk_format.is_health_member is not None and any(map(bulk_format.is_health_member, member_names))
+
+
 def _generic_format() -> activity_ingestion_contracts.BulkImportFormat:
     """Build the built-in format: every supported file, no manifest.
 
@@ -515,12 +532,13 @@ def accept_archive(
             members = core_file_uploads.list_zip_members(
                 incoming_path, nested_archive_patterns=bulk_format.nested_archives
             )
+            names = [member.name for member in members]
             if bulk_format.check_layout is not None:
-                bulk_format.check_layout([member.name for member in members])
-            importable = [member.name for member in members if _is_importable(member.name, bulk_format)]
+                bulk_format.check_layout(names)
+            importable = [name for name in names if _is_importable(name, bulk_format)]
             # How many files the ZIPs inside the archive hold is known once a worker opens them.
             files_total = len(importable) if all(map(bulk_format.is_activity_member, importable)) else None
-            if not importable and not bulk_format.entries_without_files:
+            if not importable and not _is_accepted_without_activities(names, bulk_format):
                 raise core_exceptions.NoImportableFilesError("The archive contains no importable files")
             with open(incoming_path, "rb") as handle:
                 storage.save_stream(
@@ -619,9 +637,8 @@ def start_from_directory(
         names = _folder_file_names(directory)
         if bulk_format.check_layout is not None and names:
             bulk_format.check_layout(names)
-        # A folder of a format that takes entries from its manifest has passed the layout check once it holds a file.
-        if not any(_is_importable(name, bulk_format) for name in names) and not (
-            bulk_format.entries_without_files and names
+        if not any(_is_importable(name, bulk_format) for name in names) and not _is_accepted_without_activities(
+            names, bulk_format
         ):
             raise core_exceptions.NoImportableFilesError("There is nothing to import in your import folder")
 
@@ -1392,7 +1409,11 @@ def _run_batch(
             # at the files it can still import.
             first_look = state.files_left_out is None
             left_out = _without_activity(archive, members if first_look else _pending(members, [], state.cursor))
-            if first_look and len(left_out) == len(members) and not bulk_format.entries_without_files:
+            if (
+                first_look
+                and len(left_out) == len(members)
+                and not _is_accepted_without_activities(archive.members, bulk_format)
+            ):
                 fail(activity_ingestion_constants.IngestionJobErrorCode.NO_ACTIVITIES_FOUND)
                 return False
             members = [name for name in members if name not in left_out]

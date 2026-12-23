@@ -211,6 +211,14 @@ export function presentNotification(
           to,
         }
       }
+      if (files_imported + files_skipped + files_failed === 0) {
+        return {
+          icon: FolderInput,
+          titleKey: `${base}.bulkImportFinished.succeeded.title`,
+          bodyKey: 'settings.import.job.finishedWithoutActivities',
+          to,
+        }
+      }
       return {
         icon: FolderInput,
         titleKey: `${base}.bulkImportFinished.succeeded.title`,

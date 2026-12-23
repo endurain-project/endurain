@@ -1204,10 +1204,10 @@
       "upload": "Импортиране на активности, екипировка и здравна история (качване на ZIP)",
       "folder": "Импортиране на активности, екипировка и здравна история (папка на сървъра)",
       "startError": {
-        "missingManifest": "Това не е пълен експорт на данни от Garmin: липсва summarizedActivities.json."
+        "missingManifest": "Това не е експорт на данни от Garmin: няма summarizedActivities.json и здравни файлове."
       },
       "failure": {
-        "missing_manifest": "Импортът не успя: в експорта няма summarizedActivities.json.",
+        "missing_manifest": "Импортът не успя: в експорта няма summarizedActivities.json и здравни файлове.",
         "invalid_gear_file": "Импортът не успя: gear.json от експорта не може да бъде прочетен, затова нищо не е импортирано."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "Подготовка на импорта…",
       "progress": "Импортирани {done} от {total} файл ({failed} неуспешни)… | Импортирани {done} от {total} файла ({failed} неуспешни)…",
       "finished": "Импортът приключи: {done} от {total} файл са импортирани, {failed} неуспешни. | Импортът приключи: {done} от {total} файла са импортирани, {failed} неуспешни.",
+      "finishedWithoutActivities": "Импортът приключи. В него нямаше активности.",
       "alreadyPresent": "Вече налични: {skipped}.",
       "leftOut": "Пропуснати файлове без активност, например данни за наблюдение: {count}.",
       "rowsUnmatched": "Редове, които не са съпоставени с част от мултиспорт активност: {count}.",

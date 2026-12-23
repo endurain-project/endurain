@@ -284,17 +284,21 @@ def _is_export_member(member_name: str) -> bool:
 
 
 def _check_layout(member_names: Collection[str]) -> None:
-    """Refuse an archive or folder without the summary that lists its activities.
+    """Refuse an archive or folder with neither the summary that lists its activities nor a file of health history.
+
+    An export of somebody who records no activities has the health files alone.
 
     Args:
         member_names: Every member name of the archive, ``/``-separated.
 
     Raises:
-        MissingManifestError: When no member is a part of the summary.
+        MissingManifestError: When no member is either.
     """
-    if not any(map(_is_summary_member, member_names)):
+    if not any(
+        _is_summary_member(name) or garmin_export_health_service.is_export_health_file(name) for name in member_names
+    ):
         raise core_exceptions.MissingManifestError(
-            "The export has no summarizedActivities.json: it is not a complete Garmin data export"
+            "The export has no summarizedActivities.json and no health files: it is not a Garmin data export"
         )
 
 
@@ -457,11 +461,11 @@ def _build_source(
         The source applied to every file of the batch.
 
     Raises:
-        MissingManifestError: When the archive has no summary.
+        MissingManifestError: When the archive has neither a summary nor health files.
         InvalidInputError: When a part of the summary or the list of gear is not readable.
     """
+    _check_layout(member_names)
     summary_names = sorted(name for name in member_names if _is_summary_member(name))
-    _check_layout(summary_names)
     entries: list[Any] = []
     for name in summary_names:
         content = read_member(name, core_file_uploads.MAX_READ_MEMBER_BYTES)
@@ -504,5 +508,6 @@ def register_bulk_import_format() -> None:
             nested_archives=garmin_constants.BULK_IMPORT_NESTED_ARCHIVES,
             import_gear=garmin_gear_service.import_export_gear,
             import_health=garmin_export_health_service.import_export_health,
+            is_health_member=garmin_export_health_service.is_export_health_file,
         )
     )

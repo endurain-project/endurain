@@ -1204,10 +1204,10 @@
       "upload": "Importovat aktivity, vybavení a zdravotní historii (nahrát ZIP)",
       "folder": "Importovat aktivity, vybavení a zdravotní historii (složka na serveru)",
       "startError": {
-        "missingManifest": "Toto není úplný export dat z Garminu: chybí summarizedActivities.json."
+        "missingManifest": "Toto není export dat z Garminu: neobsahuje summarizedActivities.json ani zdravotní soubory."
       },
       "failure": {
-        "missing_manifest": "Import selhal: export neobsahuje summarizedActivities.json.",
+        "missing_manifest": "Import selhal: export neobsahuje summarizedActivities.json ani zdravotní soubory.",
         "invalid_gear_file": "Import selhal: soubor gear.json z exportu se nepodařilo přečíst, takže se nic neimportovalo."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "Příprava importu…",
       "progress": "Importováno {done} z {total} souboru ({failed} se nezdařilo)… | Importováno {done} z {total} souborů ({failed} se nezdařilo)… | Importováno {done} z {total} souborů ({failed} se nezdařilo)…",
       "finished": "Import dokončen: importováno {done} z {total} souboru, {failed} se nezdařilo. | Import dokončen: importováno {done} z {total} souborů, {failed} se nezdařilo. | Import dokončen: importováno {done} z {total} souborů, {failed} se nezdařilo.",
+      "finishedWithoutActivities": "Import dokončen. Neobsahoval žádné aktivity.",
       "alreadyPresent": "Již existuje: {skipped}.",
       "leftOut": "Vynechané soubory bez aktivity, například data z monitorování: {count}.",
       "rowsUnmatched": "Řádky nepřiřazené k žádné části multisportovní aktivity: {count}.",

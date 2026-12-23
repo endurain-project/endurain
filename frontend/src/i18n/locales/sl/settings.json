@@ -1204,10 +1204,10 @@
       "upload": "Uvozi aktivnosti, opremo in zdravstveno zgodovino (naloži ZIP)",
       "folder": "Uvozi aktivnosti, opremo in zdravstveno zgodovino (mapa na strežniku)",
       "startError": {
-        "missingManifest": "To ni popoln Garminov izvoz podatkov: manjka summarizedActivities.json."
+        "missingManifest": "To ni Garminov izvoz podatkov: nima ne datoteke summarizedActivities.json ne zdravstvenih datotek."
       },
       "failure": {
-        "missing_manifest": "Uvoz ni uspel: izvoz nima datoteke summarizedActivities.json.",
+        "missing_manifest": "Uvoz ni uspel: izvoz nima ne datoteke summarizedActivities.json ne zdravstvenih datotek.",
         "invalid_gear_file": "Uvoz ni uspel: datoteke gear.json iz izvoza ni bilo mogoče prebrati, zato ni bilo uvoženo nič."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "Priprava uvoza …",
       "progress": "Uvoženih {done} od {total} datoteke ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)…",
       "finished": "Uvoz je končan: uvoženih {done} od {total} datoteke, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih.",
+      "finishedWithoutActivities": "Uvoz je končan. Ni vseboval dejavnosti.",
       "alreadyPresent": "Že obstaja: {skipped}.",
       "leftOut": "Izpuščene datoteke brez dejavnosti, na primer podatki o spremljanju: {count}.",
       "rowsUnmatched": "Vrstice, ki jih ni bilo mogoče povezati z odsekom večšportne dejavnosti: {count}.",

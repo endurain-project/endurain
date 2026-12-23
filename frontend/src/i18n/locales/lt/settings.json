@@ -1204,10 +1204,10 @@
       "upload": "Importuoti veiklas, įrangą ir sveikatos istoriją (įkelti ZIP)",
       "folder": "Importuoti veiklas, įrangą ir sveikatos istoriją (serverio aplankas)",
       "startError": {
-        "missingManifest": "Tai nėra pilnas Garmin duomenų eksportas: trūksta summarizedActivities.json."
+        "missingManifest": "Tai nėra Garmin duomenų eksportas: jame nėra nei summarizedActivities.json, nei sveikatos failų."
       },
       "failure": {
-        "missing_manifest": "Importas nepavyko: eksporte nėra summarizedActivities.json.",
+        "missing_manifest": "Importas nepavyko: eksporte nėra nei summarizedActivities.json, nei sveikatos failų.",
         "invalid_gear_file": "Importas nepavyko: nepavyko perskaityti eksporto failo gear.json, todėl niekas nebuvo importuota."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "Ruošiamas importavimas…",
       "progress": "Importuota {done} iš {total} failo (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})…",
       "finished": "Importavimas baigtas: importuota {done} iš {total} failo, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}.",
+      "finishedWithoutActivities": "Importavimas baigtas. Jame nebuvo veiklų.",
       "alreadyPresent": "Jau yra: {skipped}.",
       "leftOut": "Praleisti failai be veiklos, pavyzdžiui, stebėjimo duomenys: {count}.",
       "rowsUnmatched": "Eilutės, kurių nepavyko priskirti kelių sporto šakų veiklos daliai: {count}.",

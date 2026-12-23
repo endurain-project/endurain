@@ -4,6 +4,8 @@ import contextlib
 import dataclasses
 import io
 import json
+import pathlib
+import time
 import uuid
 import zipfile
 from datetime import UTC, date, datetime, timedelta
@@ -116,6 +118,9 @@ def _source(members: dict[str, bytes]) -> garmin_bulk.GarminBulkImportSource:
 def _metadata(members: dict[str, bytes], start: datetime, **file: Any) -> ingestion_integration.BulkImportMetadata:
     activity = make_parsed_activity(uuid.uuid4(), start=start, **file).activity
     return _source(members).metadata_for("a.fit", activity)
+
+
+_MONITORING = fit_files.fit_file(fit_files.message("file_id", type=32, manufacturer=1, time_created=_START))
 
 
 def _die(*_args: Any, **_kwargs: Any) -> None:
@@ -465,6 +470,68 @@ class TestAGarminExportImport:
         assert job["status"] == "succeeded"
         assert [activity.name for activity in activities] == ["Ride Workout"]
         assert sources == [("file", None, "bulk_import", 1)]
+
+    @pytest.mark.parametrize(
+        "others",
+        [
+            pytest.param({}, id="health files alone"),
+            pytest.param({_SUMMARY: _summary()}, id="a summary that lists nothing"),
+            pytest.param({f"{_UPLOADED}.zip": _zip({"1.fit": _MONITORING})}, id="the watch's monitoring files"),
+            pytest.param({f"{_UPLOADED}/1.fit": _MONITORING}, id="the same, extracted"),
+        ],
+    )
+    @pytest.mark.parametrize("from_folder", [False, True])
+    def test_an_export_without_activities_brings_in_its_health_history(
+        self, sign_in, committed_sessions, owner, others, from_folder
+    ):
+        days = [garmin_factories.export_summary_day(_DAY, totalSteps=9000)]
+        members = {_DAYS: json.dumps(days).encode(), **others}
+        client = sign_in(owner).client
+        if from_folder:
+            for name, content in members.items():
+                path = pathlib.Path(garmin_bulk.drop_directory_for(owner.id), name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            accepted = client.post(f"{_API}/activities/bulk-import/folder", params={"source": "garmin"})
+        else:
+            accepted = self._send(client, members)
+        assert accepted.status_code == 202, accepted.text
+
+        job_id = accepted.json()["id"]
+        for _ in range(200):
+            platform = platform_runtime.get_active_platform()
+            ingestion_bulk_import.run_bulk_import_job(uuid.UUID(job_id), platform.storage, platform.isolation)
+            job = client.get(f"{_API}/jobs/{job_id}").json()
+            if job["status"] in ("succeeded", "failed"):
+                break
+            time.sleep(0.05)
+
+        assert (job["status"], job["error_code"]) == ("succeeded", None)
+        assert (job["files_total"], job["files_done"], job["files_failed"]) == (0, 0, 0)
+        assert [(health["kind"], health["created"]) for health in job["health_records"]] == [("steps", 1)]
+
+    def test_activities_next_to_health_files_without_a_summary_keep_what_their_files_say(
+        self, sign_in, committed_sessions
+    ):
+        days = [garmin_factories.export_summary_day(_DAY, totalSteps=9000)]
+        _user, job, activities, _sources = self._import(
+            sign_in,
+            committed_sessions,
+            {
+                _DAYS: json.dumps(days).encode(),
+                f"{_UPLOADED}/ride.gpx": activity_gpx(start=_START, name="Ride Workout"),
+            },
+        )
+
+        assert job["status"] == "succeeded"
+        assert [activity.name for activity in activities] == ["Ride Workout"]
+
+    def test_an_export_without_activities_or_health_files_fails(self, sign_in, committed_sessions):
+        _user, job, _activities, _sources = self._import(
+            sign_in, committed_sessions, {_SUMMARY: _summary(), f"{_UPLOADED}.zip": _zip({"1.fit": _MONITORING})}
+        )
+
+        assert (job["status"], job["error_code"]) == ("failed", "no_activities_found")
 
     def test_an_export_without_a_summary_is_refused_and_stages_nothing(self, sign_in, committed_sessions, owner):
         response = self._send(sign_in(owner).client, {f"{_UPLOADED}/ride.gpx": activity_gpx(start=_START)})

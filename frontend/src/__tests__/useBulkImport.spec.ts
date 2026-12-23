@@ -207,6 +207,23 @@ describe('BulkImportProgress', () => {
     expect(text).toContain('Already present: 4.')
   })
 
+  it('says that an import of health history alone had no activities, next to what it added', () => {
+    const text = textFor({
+      status: 'succeeded',
+      files_total: 0,
+      files_done: 0,
+      files_skipped: 0,
+      files_failed: 0,
+      health_records: [
+        { kind: 'steps', created: 12, updated: 0, unchanged: 0, skipped: 0, files_failed: 0 },
+      ],
+    })
+
+    expect(text).toContain('Import finished. It had no activities.')
+    expect(text).toContain('Steps – days added: 12')
+    expect(text).not.toContain('0 of 0')
+  })
+
   it('does not mention already present files when none were', () => {
     const text = textFor({ status: 'succeeded', files_done: 10, files_skipped: 0, files_failed: 0 })
 

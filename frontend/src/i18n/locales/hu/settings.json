@@ -1204,10 +1204,10 @@
       "upload": "Tevékenységek, felszerelés és egészségügyi előzmények importálása (ZIP feltöltése)",
       "folder": "Tevékenységek, felszerelés és egészségügyi előzmények importálása (szervermappa)",
       "startError": {
-        "missingManifest": "Ez nem teljes Garmin adatexport: hiányzik a summarizedActivities.json."
+        "missingManifest": "Ez nem Garmin adatexport: nincs benne sem summarizedActivities.json, sem egészségügyi fájl."
       },
       "failure": {
-        "missing_manifest": "Az importálás sikertelen: az exportban nincs summarizedActivities.json.",
+        "missing_manifest": "Az importálás sikertelen: az exportban nincs sem summarizedActivities.json, sem egészségügyi fájl.",
         "invalid_gear_file": "Az importálás sikertelen: az export gear.json fájlja nem olvasható, ezért semmi sem lett importálva."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "Az importálás előkészítése…",
       "progress": "{total} fájlból {done} importálva ({failed} sikertelen)… | {total} fájlból {done} importálva ({failed} sikertelen)…",
       "finished": "Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen. | Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen.",
+      "finishedWithoutActivities": "Az importálás befejeződött. Nem tartalmazott tevékenységet.",
       "alreadyPresent": "Már megvolt: {skipped}.",
       "leftOut": "Kihagyott fájlok, amelyekben nincs tevékenység, például megfigyelési adatok: {count}.",
       "rowsUnmatched": "Többsportos tevékenység egyik szakaszához sem rendelhető sorok: {count}.",

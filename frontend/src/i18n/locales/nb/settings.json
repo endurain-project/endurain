@@ -1204,10 +1204,10 @@
       "upload": "Importer aktiviteter, utstyr og helsehistorikk (last opp ZIP)",
       "folder": "Importer aktiviteter, utstyr og helsehistorikk (servermappe)",
       "startError": {
-        "missingManifest": "Dette er ikke en komplett Garmin-dataeksport: summarizedActivities.json mangler."
+        "missingManifest": "Dette er ikke en Garmin-dataeksport: den har verken summarizedActivities.json eller helsefiler."
       },
       "failure": {
-        "missing_manifest": "Importen mislyktes: eksporten har ingen summarizedActivities.json.",
+        "missing_manifest": "Importen mislyktes: eksporten har verken summarizedActivities.json eller helsefiler.",
         "invalid_gear_file": "Importen mislyktes: eksportens gear.json kunne ikke leses, så ingenting ble importert."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "Forbereder importen…",
       "progress": "Importert {done} av {total} fil ({failed} mislyktes)… | Importert {done} av {total} filer ({failed} mislyktes)…",
       "finished": "Importen er ferdig: {done} av {total} fil importert, {failed} mislyktes. | Importen er ferdig: {done} av {total} filer importert, {failed} mislyktes.",
+      "finishedWithoutActivities": "Importen er ferdig. Den inneholdt ingen aktiviteter.",
       "alreadyPresent": "Fantes allerede: {skipped}.",
       "leftOut": "Filer uten en aktivitet, for eksempel overvåkingsdata, som ble utelatt: {count}.",
       "rowsUnmatched": "Rader som ikke kunne knyttes til en etappe i en multisportaktivitet: {count}.",

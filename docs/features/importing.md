@@ -243,11 +243,11 @@ The import:
 - adds the health history once the activities are in: see [Health history](#health-history),
 - applies the type the activity has in Garmin Connect, such as trail running for a run you corrected there. A general type (running, cycling, swimming, walking) does not replace a more exact one of the same sport in the file, and a type Endurain does not have leaves the file's.
 
-An activity no entry matches, or that two entries could both be, keeps what its file says and has no Garmin Connect id. A multisport activity takes its own entry, and each of its legs the entry of the leg that starts in the same second, with that leg's name and gear. An archive without a `*_summarizedActivities.json` is refused before anything is imported.
+An activity no entry matches, or that two entries could both be, keeps what its file says and has no Garmin Connect id. A multisport activity takes its own entry, and each of its legs the entry of the leg that starts in the same second, with that leg's name and gear. An export with neither a `*_summarizedActivities.json` nor a file of [health history](#health-history) is refused before anything is imported. With health files but no `*_summarizedActivities.json`, any activity files are imported too and keep what they say.
 
 ### Health history
 
-The import reads your health history from the export too, whether or not your account is linked to Garmin Connect:
+The import reads your health history from the export too, whether or not your account is linked to Garmin Connect. An export with health history and no activities, from a watch you use for health only, is imported the same way:
 
 | Data | From | What is stored |
 | ---- | ---- | -------------- |
@@ -264,7 +264,7 @@ When it ends, the page shows for each kind how many days were added, completed o
 
 An import can be [undone](#undoing-an-import), but values it changed on an activity you already had stay changed.
 
-The export has less about a night than Garmin Connect does: no timeline of the sleep stages, no skin temperature and no heart rate other than the resting one. If you link your account, **Retrieve health data** adds them for the days it covers. The export's other health data (body battery, stress through the day, hydration and the like), courses, workouts and personal records are not imported. An export without any activity is refused, also when it holds health data.
+The export has less about a night than Garmin Connect does: no timeline of the sleep stages, no skin temperature and no heart rate other than the resting one. If you link your account, **Retrieve health data** adds them for the days it covers. The export's other health data (body battery, stress through the day, hydration and the like), courses, workouts and personal records are not imported.
 
 Activities you already imported, from the files or from an earlier import, keep what they have.
 

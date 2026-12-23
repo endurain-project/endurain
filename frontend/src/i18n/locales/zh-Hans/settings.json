@@ -1204,10 +1204,10 @@
       "upload": "导入活动、装备和健康历史（上传 ZIP）",
       "folder": "导入活动、装备和健康历史（服务器文件夹）",
       "startError": {
-        "missingManifest": "这不是完整的 Garmin 数据导出：缺少 summarizedActivities.json。"
+        "missingManifest": "这不是 Garmin 数据导出：其中没有 summarizedActivities.json，也没有健康文件。"
       },
       "failure": {
-        "missing_manifest": "导入失败：导出中没有 summarizedActivities.json。",
+        "missing_manifest": "导入失败：导出中没有 summarizedActivities.json，也没有健康文件。",
         "invalid_gear_file": "导入失败：无法读取导出中的 gear.json，因此未导入任何内容。"
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "正在准备导入…",
       "progress": "已导入 {done}/{total} 个文件（{failed} 个失败）…",
       "finished": "导入完成：共 {total} 个文件，已导入 {done} 个，{failed} 个失败。",
+      "finishedWithoutActivities": "导入完成。其中没有活动。",
       "alreadyPresent": "已存在：{skipped} 个。",
       "leftOut": "已略过不含活动的文件（例如监测数据）：{count}。",
       "rowsUnmatched": "无法匹配到多项运动活动某一段的行数：{count}。",

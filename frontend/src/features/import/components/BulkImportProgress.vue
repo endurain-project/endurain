@@ -68,6 +68,9 @@ const failureText = computed(() =>
   <div role="status" aria-live="polite">
     <p class="text-hint">
       <template v-if="stagingFailed">{{ failureText }}</template>
+      <template v-else-if="finished && total === 0">{{
+        t('settings.import.job.finishedWithoutActivities')
+      }}</template>
       <template v-else-if="finished">
         {{ t('settings.import.job.finished', { done: imported, failed, total, count: total }) }}
         <template v-if="skipped > 0">{{

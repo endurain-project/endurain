@@ -1204,10 +1204,10 @@
       "upload": "Importa activitats, equipament i historial de salut (puja un ZIP)",
       "folder": "Importa activitats, equipament i historial de salut (carpeta del servidor)",
       "startError": {
-        "missingManifest": "Aquesta no és una exportació completa de dades de Garmin: falta summarizedActivities.json."
+        "missingManifest": "Aquesta no és una exportació de dades de Garmin: no té summarizedActivities.json ni fitxers de salut."
       },
       "failure": {
-        "missing_manifest": "La importació ha fallat: l'exportació no té summarizedActivities.json.",
+        "missing_manifest": "La importació ha fallat: l'exportació no té summarizedActivities.json ni fitxers de salut.",
         "invalid_gear_file": "La importació ha fallat: no s'ha pogut llegir gear.json de l'exportació, de manera que no s'ha importat res."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "Preparant la importació…",
       "progress": "S'han importat {done} de {total} fitxer ({failed} amb error)… | S'han importat {done} de {total} fitxers ({failed} amb error)…",
       "finished": "Importació acabada: {done} de {total} fitxer importat, {failed} amb error. | Importació acabada: {done} de {total} fitxers importats, {failed} amb error.",
+      "finishedWithoutActivities": "Importació acabada. No contenia cap activitat.",
       "alreadyPresent": "Ja existents: {skipped}.",
       "leftOut": "Fitxers sense cap activitat, com ara dades de monitoratge, que s'han omès: {count}.",
       "rowsUnmatched": "Files no associades a cap tram d'una activitat multiesport: {count}.",

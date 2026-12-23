@@ -165,12 +165,28 @@ describe('presentNotification', () => {
     )
   })
 
+  it('says that an import of health history alone had no activities', () => {
+    const result = presentNotification(
+      make('bulk_import_finished', {
+        import_source: 'garmin',
+        outcome: 'succeeded',
+        error_code: null,
+        files_imported: 0,
+        files_skipped: 0,
+        files_failed: 0,
+      }),
+    )
+
+    expect(i18n.global.t(result.titleKey)).toBe('Import finished')
+    expect(i18n.global.t(result.bodyKey)).toBe('Import finished. It had no activities.')
+  })
+
   it.each([
     ['generic', 'no_activities_found', 'The import failed: no activities were found.'],
     [
       'garmin',
       'missing_manifest',
-      'The import failed: the export has no summarizedActivities.json.',
+      'The import failed: the export has no summarizedActivities.json and no health files.',
     ],
     ['strava', 'missing_manifest', 'The import failed: the export has no activities.csv.'],
     ['generic', 'a_code_of_a_newer_server', 'The import could not be completed.'],

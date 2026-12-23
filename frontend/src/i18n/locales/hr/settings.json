@@ -1204,10 +1204,10 @@
       "upload": "Uvezi aktivnosti, opremu i zdravstvenu povijest (učitaj ZIP)",
       "folder": "Uvezi aktivnosti, opremu i zdravstvenu povijest (mapa na poslužitelju)",
       "startError": {
-        "missingManifest": "Ovo nije potpun Garmin izvoz podataka: nedostaje summarizedActivities.json."
+        "missingManifest": "Ovo nije Garmin izvoz podataka: nema ni summarizedActivities.json ni zdravstvenih datoteka."
       },
       "failure": {
-        "missing_manifest": "Uvoz nije uspio: izvoz nema summarizedActivities.json.",
+        "missing_manifest": "Uvoz nije uspio: izvoz nema ni summarizedActivities.json ni zdravstvenih datoteka.",
         "invalid_gear_file": "Uvoz nije uspio: datoteku gear.json iz izvoza nije bilo moguće pročitati, stoga ništa nije uvezeno."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "Priprema uvoza…",
       "progress": "Uvezeno {done} od {total} datoteke ({failed} neuspješno)… | Uvezeno {done} od {total} datoteke ({failed} neuspješno)… | Uvezeno {done} od {total} datoteka ({failed} neuspješno)…",
       "finished": "Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspješno. | Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspješno. | Uvoz je završen: uvezeno {done} od {total} datoteka, {failed} neuspješno.",
+      "finishedWithoutActivities": "Uvoz je završen. Nije sadržavao aktivnosti.",
       "alreadyPresent": "Već postoji: {skipped}.",
       "leftOut": "Izostavljene datoteke bez aktivnosti, poput podataka o praćenju: {count}.",
       "rowsUnmatched": "Retci koji nisu povezani s dionicom multisport aktivnosti: {count}.",

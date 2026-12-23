@@ -1204,10 +1204,10 @@
       "upload": "Importēt aktivitātes, inventāru un veselības vēsturi (augšupielādēt ZIP)",
       "folder": "Importēt aktivitātes, inventāru un veselības vēsturi (servera mape)",
       "startError": {
-        "missingManifest": "Tas nav pilns Garmin datu eksports: trūkst summarizedActivities.json."
+        "missingManifest": "Tas nav Garmin datu eksports: tajā nav ne summarizedActivities.json, ne veselības failu."
       },
       "failure": {
-        "missing_manifest": "Imports neizdevās: eksportā nav summarizedActivities.json.",
+        "missing_manifest": "Imports neizdevās: eksportā nav ne summarizedActivities.json, ne veselības failu.",
         "invalid_gear_file": "Imports neizdevās: eksporta failu gear.json neizdevās nolasīt, tāpēc nekas netika importēts."
       }
     },
@@ -1215,6 +1215,7 @@
       "preparing": "Tiek sagatavots imports…",
       "progress": "Importēti {done} no {total} failiem (neizdevās {failed})… | Importēts {done} no {total} faila (neizdevās {failed})… | Importēti {done} no {total} failiem (neizdevās {failed})…",
       "finished": "Imports pabeigts: importēti {done} no {total} failiem, neizdevās {failed}. | Imports pabeigts: importēts {done} no {total} faila, neizdevās {failed}. | Imports pabeigts: importēti {done} no {total} failiem, neizdevās {failed}.",
+      "finishedWithoutActivities": "Imports pabeigts. Tajā nebija aktivitāšu.",
       "alreadyPresent": "Jau esošie: {skipped}.",
       "leftOut": "Izlaistie faili bez aktivitātes, piemēram, novērošanas dati: {count}.",
       "rowsUnmatched": "Rindas, kuras neizdevās piesaistīt multisporta aktivitātes posmam: {count}.",
