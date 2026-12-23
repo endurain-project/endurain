@@ -72,8 +72,7 @@ class BulkImportMetadata:
         private_notes: The owner-only notes, or ``None``.
         activity_type: The sport the manifest says, or ``None`` when it names none Endurain has. A source decides
             whether it replaces the type the file parsed to.
-        workout_rpe: The perceived exertion on the scale Endurain stores, or ``None``; a source that supplies it
-            applies it itself.
+        workout_rpe: The perceived exertion on the scale Endurain stores, or ``None``.
         gear_ids: The gear the manifest names, resolved to the user's gear; empty when it names none.
         strava_activity_id: The Strava activity id as text, or ``None``.
         garmin_activity_id: The Garmin Connect activity id as text, or ``None``.
@@ -126,12 +125,13 @@ def apply_bulk_import_metadata(
     activity: activity_contracts.ActivityCore,
     activity_metadata: BulkImportMetadata,
 ) -> None:
-    """Apply a bulk import's supplemental name, description and private notes to a parsed activity, in place.
+    """Apply a bulk import's supplemental name, texts and exertion to a parsed activity, in place.
 
     Anything the manifest supplies wins over what the file itself parsed to: an export's manifest generally
-    carries the name the athlete actually curated, while the file holds whatever the device wrote. The manifest's
+    carries the name the athlete actually curated, while the file holds whatever the device wrote. The exertion is
+    the athlete's own input wherever it is, so a file that records one keeps it. The manifest's
     gear is the import's own gear for the activity (:func:`bulk_import_gear_ids`), which ingestion resolves with
-    the default gear. The type and exertion are left to the source, which knows what they mean.
+    the default gear. The type is left to the source, which knows what it means.
 
     Args:
         activity: The parsed activity to enrich (mutated in place).
@@ -143,6 +143,8 @@ def apply_bulk_import_metadata(
         activity.description = activity_metadata.description
     if activity_metadata.private_notes:
         activity.private_notes = activity_metadata.private_notes
+    if activity.workout_rpe is None:
+        activity.workout_rpe = activity_metadata.workout_rpe
 
 
 def bulk_import_gear_ids(activity_metadata: BulkImportMetadata) -> tuple[uuid.UUID, ...]:

@@ -28,7 +28,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import core.config as core_config
@@ -39,7 +39,6 @@ import core.localized_datetime as core_localized_datetime
 import core.logger as core_logger
 import core.text_imports as core_text_imports
 import core.timezone as core_timezone
-import core.types as core_types
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
@@ -61,13 +60,6 @@ _UNREADABLE_PHOTO_ERRORS = (
     *activity_ingestion_integration.UNREADABLE_MEMBER_ERRORS,
 )
 
-#: Longest activity name the activities table stores.
-_MAX_NAME_LENGTH = 250
-
-#: The rule every name a client sends for an activity follows.
-_DISPLAY_NAME = TypeAdapter(core_types.DisplayName)
-
-
 #: The folder of an export holding the activity photos.
 MEDIA_FOLDER = "media"
 
@@ -87,7 +79,7 @@ class StravaManifestRow:
         strava_activity_id: The Strava activity id, or ``None`` when the row has none or an invalid one.
         activity_date: The ``Activity Date`` as written.
         start: ``activity_date`` as an aware UTC instant, or ``None`` when it cannot be read.
-        name: The activity name, cut or emptied as :func:`_fit_name` says.
+        name: The activity name, cut or emptied as :func:`core.text_imports.fit_display_name` says.
         activity_type: The ``Activity Type`` as written, such as ``Virtual Ride``.
         description: The activity description.
         private_note: The athlete's private note.
@@ -395,7 +387,7 @@ def _manifest_row(
         strava_activity_id=strava_activity_id,
         activity_date=activity_date,
         start=_parse_start(activity_date),
-        name=_fit_name(csv_row["Activity Name"], filename),
+        name=core_text_imports.fit_display_name(csv_row["Activity Name"], filename),
         activity_type=csv_row["Activity Type"],
         description=csv_row["Activity Description"],
         private_note=csv_row.get("Activity Private Note") or "",
@@ -609,46 +601,6 @@ def _row_metadata(
         strava_activity_id=None if row.strava_activity_id is None else str(row.strava_activity_id),
         match_start=row.start,
     )
-
-
-def _fit_name(name: str, file_base_name: str) -> str:
-    """Cut an activity name the activities table cannot hold, at a word boundary where there is one.
-
-    A name that is blank, holds a text direction control or a NUL, which the table cannot store, is not applied, so
-    the activity keeps the name of its file.
-
-    Args:
-        name: The name from the manifest row.
-        file_base_name: The base filename being processed, named in the log of a cut or refused name.
-
-    Returns:
-        The name unchanged when it fits, otherwise at most 250 characters, stripped; an empty string when the name
-        is empty or refused.
-    """
-    if not name:
-        return name
-    if len(name) > _MAX_NAME_LENGTH:
-        head = name[:_MAX_NAME_LENGTH]
-        # A cut that lands exactly before a space already ends on a word; otherwise drop the partial last word.
-        cut = head if name[_MAX_NAME_LENGTH].isspace() else head.rpartition(" ")[0] or head
-        logger.warning(
-            "Bulk file import: activity name in activities.csv is too long, truncating it",
-            extra=core_logger.context(console=True, file_name=file_base_name, length=len(name)),
-        )
-        name = cut.strip()
-    reason: str | None = "nul_character" if "\x00" in name else None
-    if reason is None:
-        try:
-            _DISPLAY_NAME.validate_python(name)
-        except ValidationError as err:
-            reason = err.errors()[0]["type"]
-    if reason is not None:
-        logger.warning(
-            "Bulk file import: activity name in activities.csv is refused, keeping the file's own name",
-            extra=core_logger.context(console=True, file_name=file_base_name, reason=reason),
-        )
-        return ""
-    return name
 
 
 def _strava_activity_id(activity_id_value: str) -> int | None:
@@ -992,8 +944,6 @@ class StravaBulkImportSource(activity_ingestion_integration.BulkImportSource):
     ) -> None:
         """Apply the row's name, description, notes and exertion, and its activity type where it adds information.
 
-        The exertion is applied only where the file records none.
-
         The file's type is finer than Strava's (lap or open water swimming, mountain bike or road), and Strava's
         Workout is its catch-all, so neither replaces it. A sport the file's type is not (a walk Strava records as
         a run, Crossfit for a workout) is the athlete's correction on Strava and replaces it. A multisport
@@ -1004,9 +954,6 @@ class StravaBulkImportSource(activity_ingestion_integration.BulkImportSource):
             activity_metadata: Metadata from :meth:`metadata_for`.
         """
         super().apply_metadata(activity, activity_metadata)
-        # Perceived exertion is the athlete's own input, so a file that records one keeps it.
-        if activity.workout_rpe is None and activity_metadata.workout_rpe is not None:
-            activity.workout_rpe = activity_metadata.workout_rpe
         csv_type = activity_metadata.activity_type
         if csv_type is None or csv_type is activity_constants.ActivityType.WORKOUT:
             return
