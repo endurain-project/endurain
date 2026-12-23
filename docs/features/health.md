@@ -13,15 +13,31 @@ Health records belong to your account. Unlike activities, they have no visibilit
 | Metric | What a record holds | Records per day |
 | ------ | ------------------- | --------------- |
 | Weight | Weight in kilograms or pounds, and optionally body fat, body water, bone mass, muscle mass, visceral fat, physique rating and metabolic age | One |
-| Steps | Step count | One |
+| Steps | Step count | One per [source](#data-sources) |
 | Sleep | Start and end, total, deep, light, REM and awake time, awakenings, stress, heart rate, SpO2, respiration, HRV status and the [sleep scores](sleep-scoring.md) | One |
 | Water | A total, stored in millilitres; an account set to imperial units enters and sees it in fluid ounces | One per day |
 | Bowel movements | Date and time, [Bristol stool type](#bowel-movements) 1–7, colour and notes | Any number |
 | Fasting | Start, end, protocol, target duration, status and notes | One running fast at a time |
 
-For weight, steps and sleep, adding a second record for a date that already has one is refused with a conflict. Edit the existing record instead.
+For weight, steps and sleep, adding a second record for a date you already have one for is refused with a conflict. Edit the existing record instead.
 
-Records come from you or, for weight, steps and sleep, from a [Garmin Connect sync](integrations.md#garmin-connect). The record keeps its source.
+Records come from you, from an app that writes with an [API key](../integrate/api-keys.md) or, for weight, steps and sleep, from a [Garmin Connect sync](integrations.md#garmin-connect). The record keeps its source.
+
+## Data sources
+
+Your steps for a day can come from more than one place: you, Garmin Connect, and each app you gave an API key. Endurain keeps the record of every source, so one never overwrites another, and uses one of them for the day.
+
+The steps page lists one row per day with the steps used. When another source than you supplied them, the row names it. A day with several sources has a button that shows the record of each. You can edit the records you entered in Endurain; a record from another source can only be deleted. To correct a day, log your own steps for it.
+
+**Health → Sources** lists your sources and decides which one is used:
+
+- **Order.** When a day has steps from more than one source, the first source in the list that has some is used, on the dashboard, in the history and in the chart. Move a source with the arrows and choose **Save**. The order applies to past days too. It starts with what you entered, then Garmin Connect, then your apps.
+- **Rename** gives an app's source a name. Without one it shows the start of its API key.
+- **Change key** picks the API key that writes with a source. When you replace an app's key, choose the new one here before the app uses it, so its records stay together. Deleting a key keeps the source and its records.
+
+If an app sent steps with an API key before v0.23, those records count as entered by you. They come before the app's new records on the same day, so move the app above **Entered in Endurain**, or delete the old records.
+
+Weight, sleep and water hold one record per day, whichever source wrote it.
 
 ## The dashboard
 
@@ -59,7 +75,7 @@ For a weight you add or edit yourself, BMI is always worked out from the weight 
 
 ## Water
 
-Water is one total per day, like weight, steps and sleep. Logging water for a day that already has an entry is refused: edit that day's entry to change the total.
+Water is one total per day, like weight and sleep. Logging water for a day that already has an entry is refused: edit that day's entry to change the total.
 
 ## Bowel movements
 
@@ -98,7 +114,7 @@ Set a target for any metric under the metric's page: weight (kg or lb), daily st
 
 ## History
 
-Every metric page lists records newest first and filters them to the last 7, 30 or 90 days, the last year or all time. The page size is the server's **Records per page** setting.
+Every metric page lists records newest first (steps, one row per day) and filters them to the last 7, 30 or 90 days, the last year or all time. The page size is the server's **Records per page** setting.
 
 ## Editing at the same time on two devices
 
