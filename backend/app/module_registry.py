@@ -111,6 +111,8 @@ import modules.gears.gear.subscriber_registry as gear_subscriber_registry
 import modules.gears.gear_components.constants as gear_components_constants
 import modules.gears.gear_components.integration_service as gear_components_integration
 import modules.gears.gear_components.scheduled_jobs as gear_components_scheduled_jobs
+import modules.health.health_data_sources.audit_actions as health_data_sources_audit_actions
+import modules.health.health_data_sources.integration_service as health_data_sources_integration
 import modules.health.health_fasting.integration_service as health_fasting_integration
 import modules.health.health_poop.integration_service as health_poop_integration
 import modules.health.health_sleep.integration_service as health_sleep_integration
@@ -457,7 +459,11 @@ MODULES: tuple[RuntimeModule, ...] = (
         shutdown=gear_integration.shutdown_deletion_pool,
     ),
     RuntimeModule(name="gear_components", recurring_jobs=gear_components_scheduled_jobs.recurring_jobs),
-    RuntimeModule(name="health", recurring_jobs=health_scheduled_jobs.recurring_jobs),
+    RuntimeModule(
+        name="health",
+        recurring_jobs=health_scheduled_jobs.recurring_jobs,
+        audit_actions=health_data_sources_audit_actions.ACTIONS,
+    ),
     RuntimeModule(name="lockout", audit_actions=lockout_audit_actions.ACTIONS),
     RuntimeModule(name="login_audit", audit_actions=login_audit_actions.ACTIONS),
     RuntimeModule(name="mfa_backup_codes", audit_actions=mfa_backup_codes_audit_actions.ACTIONS),
@@ -855,6 +861,7 @@ def configure_user_contributors() -> None:
     users_contributor_registry.register_lifecycle_hooks(
         users_contributors.UserLifecycleHooks(
             new_user_stagers=(
+                health_data_sources_integration.stage_new_user,
                 health_targets_integration.create_health_targets,
                 strava_integration.create_strava_rows,
                 garmin_integration.create_garmin_link,
@@ -889,6 +896,7 @@ def configure_user_contributors() -> None:
     users_contributor_registry.register_profile_section(activity_profile_transfer_integration.profile_section())
     users_contributor_registry.register_profile_section(activity_social_integration.profile_comments_section())
     users_contributor_registry.register_profile_section(activity_social_integration.profile_likes_section())
+    users_contributor_registry.register_profile_section(health_data_sources_integration.profile_section())
     users_contributor_registry.register_profile_section(health_weight_integration.profile_section())
     users_contributor_registry.register_profile_section(health_targets_integration.profile_section())
     users_contributor_registry.register_profile_section(health_sleep_integration.profile_section())

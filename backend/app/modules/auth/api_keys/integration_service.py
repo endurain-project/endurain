@@ -22,6 +22,11 @@ def update_last_used(api_key_id: uuid.UUID, db: Session) -> None:
     api_keys_service.update_last_used(api_key_id, db)
 
 
+def get_api_key_by_id(api_key_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> api_keys_schema.UserApiKeyRead | None:
+    """Return one of a user's API keys, or ``None`` when it is not theirs."""
+    return api_keys_crud.get_api_key_by_id(api_key_id, user_id, db)
+
+
 def hash_api_key(raw_key: str) -> str:
     """Hash a raw API key."""
     return api_keys_utils.hash_api_key(raw_key)

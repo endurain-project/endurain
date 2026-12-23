@@ -35,6 +35,8 @@ def test_a_record_written_by_the_server_without_a_source_is_manual(kind):
 def test_a_record_read_without_a_source_is_manual(kind):
     read = getattr(_schema(kind), f"Health{kind.capitalize()}Read")
     fields = {"id": uuid.uuid4(), "user_id": uuid.uuid4(), "updated_at": "2026-01-01T00:00:00Z", **_REQUIRED[kind]}
+    if kind == "steps":
+        fields["data_source_id"] = uuid.uuid4()
     if kind == "poop":
         fields["date_time"] = "2026-01-01T07:00:00Z"
     if kind == "fasting":

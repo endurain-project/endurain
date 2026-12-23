@@ -3,6 +3,7 @@
 Every server-side writer of ``source`` takes one of these shapes; none is a request or response body.
 """
 
+import uuid
 from typing import ClassVar
 
 from pydantic import Field
@@ -18,10 +19,15 @@ class HealthStepsImport(health_steps_schema.HealthStepsCreate):
 
     Attributes:
         source (Source): The source the record came from; ``manual`` when none is given.
+        data_source_id (uuid.UUID | None): The data source an archived record had in the exporting account. Only a
+            profile import reads it, to find the source to store the record with, so a dump leaves it out.
     """
 
     source: health_steps_schema.Source = Field(
         default=health_steps_schema.Source.MANUAL, validate_default=True, description="Source of the steps data"
+    )
+    data_source_id: uuid.UUID | None = Field(
+        default=None, exclude=True, description="Data source of an archived record, in the exporting account"
     )
 
 

@@ -79,6 +79,7 @@ import modules.users.users_profile.import_service as profile_import_service
 import modules.users.users_profile.service as profile_service
 from tests._factories import garmin as garmin_factories
 from tests._factories import strava as strava_factories
+from tests._factories.health import make_client_source, make_health_steps
 from tests._factories.ingestion import retain_file
 from tests._factories.users import make_user
 
@@ -310,6 +311,7 @@ def _seed_activities(
 
 
 def _seed_health(db: Session, user_id: uuid.UUID) -> None:
+    watch = make_client_source(db, user_id, name="Watch")
     for day in range(1, 4):
         weight_integration.upsert_health_weight(
             user_id,
@@ -333,6 +335,7 @@ def _seed_health(db: Session, user_id: uuid.UUID) -> None:
         steps_health_integration.upsert_health_steps(
             user_id, steps_health_contracts.HealthStepsImport(date=date(2026, 7, day), steps=8_000 + day), db
         )
+        make_health_steps(db, user_id, data_source=watch, date=date(2026, 7, day), steps=9_000 + day, source="client")
         water_service.stage_upsert_health_water(
             user_id, water_contracts.HealthWaterImport(date=date(2026, 7, day), amount_ml=1_500.0 + day), db
         )
@@ -457,12 +460,12 @@ def _json_entries(entries: dict[str, bytes]) -> dict[str, Any]:
 class _Normaliser:
     """Re-key an archive's ids onto the position of the row they name.
 
-    The import gives every row a new id, so two archives of the same data differ in every id. A
-    gear or an activity is identified by its position in the archive's own list, and each key that
-    names one (``activity_id``, ``gear_id``, ``*_gear_id``, ``gear_ids``, the id inside a media key or a file
-    name) is rewritten to that position. A link that points at the wrong row, or at none, shows up
-    as a difference. The ids of every other row, the owner, the version counter and the ``updated_at`` stamp, which
-    the import renews, are dropped.
+    The import gives every row a new id, so two archives of the same data differ in every id. A gear or an activity is
+    identified by its position in the archive's own list, and a health data source by its kind and name. Each key that
+    names one (``activity_id``, ``gear_id``, ``*_gear_id``, ``gear_ids``, ``data_source_id``, the id inside a media key
+    or a file name) is rewritten to that. A link that points at the wrong row, or at none, shows up as a difference. The
+    ids of every other row, the owner, the version counter and the ``updated_at`` stamp, which the import renews, are
+    dropped.
     """
 
     #: ``activity_files/{activity_id}.gpx`` and ``activity_media/{activity_id}_{suffix}``.
@@ -476,6 +479,10 @@ class _Normaliser:
             row["id"]: f"activity-{position}" for position, row in enumerate(entries["data/activities.json"])
         }
 
+        self.data_sources = {
+            row["id"]: f"{row['kind']}-{row['name']}" for row in entries["data/health_data_sources.json"]
+        }
+
     def name(self, entry: str) -> str:
         if match := self._USER_IMAGE.match(entry):
             return f"user_images/user{match['ext']}"
@@ -484,7 +491,14 @@ class _Normaliser:
         return entry
 
     def entry(self, name: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        return [self._row(name, row) for row in rows]
+        if name == "data/health_data_sources.json":
+            # The new account's own manual source is younger than the one it stands for.
+            return [{"id": source} for source in sorted(self.data_sources[row["id"]] for row in rows)]
+        rekeyed = [self._row(name, row) for row in rows]
+        if name == "data/health_steps.json":
+            # The records of one day are listed by id, which the import assigns anew.
+            rekeyed.sort(key=lambda row: (row["date"], row["data_source_id"]))
+        return rekeyed
 
     def _row(self, name: str, row: dict[str, Any]) -> dict[str, Any]:
         keep_id = {"data/gears.json": self.gears, "data/activities.json": self.activities}.get(name)
@@ -497,6 +511,8 @@ class _Normaliser:
                 continue
             elif key == "activity_id":
                 out[key] = self.activities[value]
+            elif key == "data_source_id":
+                out[key] = self.data_sources[value]
             elif _GEAR_KEYS.search(key):
                 out[key] = None if value is None else self.gears[value]
             elif key == "gear_ids":

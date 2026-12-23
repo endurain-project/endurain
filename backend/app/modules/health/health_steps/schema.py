@@ -21,10 +21,12 @@ class Source(Enum):
     Members:
         MANUAL: Manually entered data
         GARMIN: Garmin health data source
+        CLIENT: Data an API key wrote
     """
 
     MANUAL = "manual"
     GARMIN = "garmin"
+    CLIENT = "client"
 
 
 class HealthStepsBase(BaseModel):
@@ -76,12 +78,14 @@ class HealthStepsRead(HealthStepsBase):
     or referencing existing steps records in the database.
 
     Attributes:
-        source (Source | None): Source of the steps data (e.g., device, API, manual entry). Optional field.
+        source (Source): Kind of the data source: manual entry, Garmin Connect or an API key.
+        data_source_id (uuid.UUID): The data source that wrote the record. Required field.
         id (uuid.UUID): Unique identifier for the steps record to update. Required field.
         user_id (uuid.UUID): Foreign key reference to the user. Required field.
     """
 
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the steps data")
+    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Kind of the data source")
+    data_source_id: uuid.UUID = Field(..., description="Data source that wrote the record, set by the server")
     id: uuid.UUID = Field(..., description="Unique identifier for the steps record to update")
     steps: StepsCount | None = Field(default=None, description="Number of steps taken")
     user_id: uuid.UUID = Field(..., description="Foreign key reference to the user")

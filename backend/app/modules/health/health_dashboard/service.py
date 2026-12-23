@@ -40,7 +40,7 @@ def get_daily_stats(
 
     today_sleep = health_sleep_integration.get_health_sleep_by_date(user_id, today, db)
     latest_weight = health_weight_integration.get_latest_health_weight(user_id, local_today, db)
-    today_steps = health_steps_integration.get_health_steps_by_date(user_id, today, db)
+    today_steps = health_steps_integration.get_resolved_health_steps(user_id, local_today, db)
     active_fasting = health_fasting_integration.get_active_fasting(user_id, db)
     today_water = health_water_integration.get_health_water_by_date(user_id, today, db)
     today_poop_records = health_poop_integration.list_health_poop_by_date(user_id, today, db)

@@ -7,11 +7,12 @@ stages writes with ``flush`` and never commits.
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
 from decimal import Decimal
+from itertools import groupby
 from typing import Protocol
 
 from pydantic import BaseModel
@@ -21,6 +22,7 @@ from sqlalchemy.orm import InstrumentedAttribute, Mapped, QueryableAttribute, Se
 
 import core.etag as core_etag
 import core.exceptions as core_exceptions
+import core.pagination as core_pagination
 import core.stored_enum as core_stored_enum
 import core.sync as core_sync
 import modules.health.computation as health_computation
@@ -52,6 +54,10 @@ class _DatedRow(Row, Protocol):
         ...
 
 
+class _SourcedRow(health_computation.SourcedRecord, Row, Protocol):
+    """The ORM class of a record a user has at most one of per day and data source."""
+
+
 @dataclass(frozen=True)
 class RecordSpec[ModelT: Row, ReadT: BaseModel]:
     """What the shared steps need to know about one record type.
@@ -81,6 +87,18 @@ def duplicate_date_message(day: date_type | None) -> str:
         The error detail.
     """
     return f"Duplicate entry error. Check if there is already an entry created for {day}"
+
+
+def source_date_taken_message(day: date_type | None) -> str:
+    """Build the detail of the error for a data source's second record on a day.
+
+    Args:
+        day: The day the data source already has a record for.
+
+    Returns:
+        The error detail.
+    """
+    return f"This source already has a record for {day}"
 
 
 def get_owned[ModelT: Row, ReadT: BaseModel](
@@ -159,6 +177,115 @@ def find_by_date[ModelT: _DatedRow, ReadT: BaseModel](
     stmt = select(spec.model).where(spec.model.date == func.date(day), spec.model.user_id == user_id)
     row = db.execute(stmt).scalar_one_or_none()
     return health_computation.to_read_schema(spec.read_schema, row) if row else None
+
+
+def find_by_date_and_source[ModelT: _SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT], user_id: uuid.UUID, day: str, data_source_id: uuid.UUID, db: Session
+) -> ReadT | None:
+    """Retrieve a data source's record for a date, for a record type that has one per day and source.
+
+    Args:
+        spec: The record type.
+        user_id: The record's owner.
+        day: The record's date.
+        data_source_id: The data source that wrote the record.
+        db: Database session.
+
+    Returns:
+        The record, or ``None``.
+    """
+    stmt = select(spec.model).where(
+        spec.model.date == func.date(day),
+        spec.model.user_id == user_id,
+        spec.model.data_source_id == data_source_id,
+    )
+    row = db.execute(stmt).scalar_one_or_none()
+    return health_computation.to_read_schema(spec.read_schema, row) if row else None
+
+
+def find_resolved_day[ModelT: _SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT], user_id: uuid.UUID, day: date_type, order: Sequence[uuid.UUID], db: Session
+) -> ReadT | None:
+    """Retrieve the record that gives a day's value.
+
+    Args:
+        spec: The record type.
+        user_id: The record's owner.
+        day: The day.
+        order: The user's data sources, first wins.
+        db: Database session.
+
+    Returns:
+        The record of the first data source that has one, or ``None``.
+    """
+    row = db.execute(health_computation.resolved_rows(spec.model, user_id, order, day, day)).scalar_one_or_none()
+    return health_computation.to_read_schema(spec.read_schema, row) if row else None
+
+
+def count_days[ModelT: _SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT], user_id: uuid.UUID, since: date_type | None, until: date_type | None, db: Session
+) -> int:
+    """Count the days a user has a record for, from any data source.
+
+    Args:
+        spec: The record type.
+        user_id: The records' owner.
+        since: Count only days on or after this date.
+        until: Count only days on or before this date.
+        db: Database session.
+
+    Returns:
+        The number of days.
+    """
+    stmt = select(func.count(spec.model.date.distinct())).where(
+        spec.model.user_id == user_id, *health_computation.date_bounds(spec.model.date, since, until)
+    )
+    return db.execute(stmt).scalar_one()
+
+
+def list_days[ModelT: _SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT],
+    user_id: uuid.UUID,
+    order: Sequence[uuid.UUID],
+    since: date_type | None,
+    until: date_type | None,
+    page_number: int,
+    num_records: int,
+    db: Session,
+) -> list[tuple[date_type, list[ReadT]]]:
+    """Retrieve one page of a user's days, newest first, each with every data source's record.
+
+    Args:
+        spec: The record type.
+        user_id: The records' owner.
+        order: The user's data sources, first wins.
+        since: Return only days on or after this date.
+        until: Return only days on or before this date.
+        page_number: 1-based page.
+        num_records: Days per page.
+        db: Database session.
+
+    Returns:
+        Each day with its records in ``order``; the first gives the day's value.
+    """
+    model = spec.model
+    days = (
+        select(model.date)
+        .where(model.user_id == user_id, *health_computation.date_bounds(model.date, since, until))
+        .distinct()
+        .order_by(model.date.desc())
+        .offset(core_pagination.page_offset(page_number, num_records))
+        .limit(num_records)
+    )
+    stmt = (
+        select(model)
+        .where(model.user_id == user_id, model.date.in_(days))
+        .order_by(model.date.desc(), health_computation.source_rank_expression(model, order), model.data_source_id)
+    )
+    return [
+        (day, health_computation.to_read_schemas(spec.read_schema, list(rows)))
+        for day, rows in groupby(db.execute(stmt).scalars(), key=lambda row: row.date)
+    ]
 
 
 def count[ModelT: Row, ReadT: BaseModel](
@@ -252,7 +379,13 @@ def save[ModelT: Row, ReadT: BaseModel](
 
 
 def create[ModelT: Row, ReadT: BaseModel](
-    spec: RecordSpec[ModelT, ReadT], user_id: uuid.UUID, record: BaseModel, db: Session, *, conflict: str
+    spec: RecordSpec[ModelT, ReadT],
+    user_id: uuid.UUID,
+    record: BaseModel,
+    db: Session,
+    *,
+    conflict: str,
+    server_values: Mapping[str, object] | None = None,
 ) -> ReadT:
     """Stage a new record for a user.
 
@@ -262,6 +395,7 @@ def create[ModelT: Row, ReadT: BaseModel](
         record: The record to create.
         db: Database session.
         conflict: The detail of the error raised when the insert violates a constraint.
+        server_values: Column values the server sets, which replace the record's own.
 
     Returns:
         The staged record.
@@ -269,12 +403,8 @@ def create[ModelT: Row, ReadT: BaseModel](
     Raises:
         ConflictError: If the insert violates a constraint.
     """
-    return add(
-        spec,
-        spec.model(**core_stored_enum.to_stored(record.model_dump(exclude_none=False)), user_id=user_id),
-        db,
-        conflict=conflict,
-    )
+    values = {**core_stored_enum.to_stored(record.model_dump(exclude_none=False)), **(server_values or {})}
+    return add(spec, spec.model(**values, user_id=user_id), db, conflict=conflict)
 
 
 def add[ModelT: Row, ReadT: BaseModel](

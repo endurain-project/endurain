@@ -82,9 +82,15 @@ def _weight(db, user):
 def _steps(db, user):
     record = health_factories.make_health_steps(db, user.id, date=_TODAY)
     return (
-        lambda: steps_service.create_health_steps(user.id, steps_schema.HealthStepsCreate(date=_TOMORROW, steps=5), db),
+        lambda: steps_service.create_health_steps(
+            health_factories.writer(user.id), steps_schema.HealthStepsCreate(date=_TOMORROW, steps=5), db
+        ),
         lambda: steps_service.edit_health_steps(
-            user.id, record.id, steps_schema.HealthStepsUpdate(date=_TOMORROW), db, if_match='"1"'
+            health_factories.writer(user.id),
+            record.id,
+            steps_schema.HealthStepsUpdate(date=_TOMORROW),
+            db,
+            if_match='"1"',
         ),
     )
 

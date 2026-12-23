@@ -9,10 +9,12 @@ import calendar
 import uuid
 from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta
+from datetime import date as date_type
 from typing import Protocol
 
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, Date, Select, SQLColumnExpression, cast, desc, func, select
+from sqlalchemy import ColumnElement, Date, Select, SQLColumnExpression, Uuid, cast, desc, func, literal, select
+from sqlalchemy.dialects.postgresql import ARRAY, distinct_on
 from sqlalchemy.orm import Mapped, QueryableAttribute, Session, declared_attr
 from sqlalchemy.orm.exc import StaleDataError
 
@@ -43,6 +45,20 @@ class OwnedRecord(Protocol):
     @declared_attr
     def user_id(cls) -> Mapped[uuid.UUID]:
         """The record's owner."""
+        ...
+
+
+class SourcedRecord(OwnedRecord, Protocol):
+    """The ORM class of a record a user has at most one of per day and data source."""
+
+    @declared_attr
+    def date(cls) -> Mapped[date_type]:
+        """The record's day."""
+        ...
+
+    @declared_attr
+    def data_source_id(cls) -> Mapped[uuid.UUID]:
+        """The data source that wrote the record."""
         ...
 
 
@@ -251,10 +267,49 @@ def user_records_statement[ModelT: OwnedRecord](
         The unexecuted ``select``.
     """
     stmt = select(model).where(model.user_id == user_id, *date_bounds(since_column, since, until), *conditions)
-    stmt = stmt.order_by(desc(order_column))
+    # Records may share a day: the id keeps each on one page.
+    stmt = stmt.order_by(desc(order_column), model.id)
     if page_number is not None and num_records is not None:
         stmt = stmt.offset(core_pagination.page_offset(page_number, num_records)).limit(num_records)
     return stmt
+
+
+def source_rank_expression[ModelT: SourcedRecord](
+    model: type[ModelT], order: Sequence[uuid.UUID]
+) -> SQLColumnExpression[int | None]:
+    """Return the place of a record's data source in the user's order.
+
+    Args:
+        model: The record's ORM class.
+        order: The user's data sources, first wins.
+
+    Returns:
+        A SQL expression that sorts ascending into the order; a source outside it is ``NULL``, which sorts last.
+    """
+    return func.array_position(literal(list(order), ARRAY(Uuid)), model.data_source_id)
+
+
+def resolved_rows[ModelT: SourcedRecord](
+    model: type[ModelT], user_id: uuid.UUID, order: Sequence[uuid.UUID], since: date | None, until: date | None
+) -> Select[ModelT]:
+    """Build the query for the one record per day that gives the day's value.
+
+    Args:
+        model: The record's ORM class.
+        user_id: The records' owner.
+        order: The user's data sources; a day's record is the first one's that has any.
+        since: First day to include, or ``None`` for no lower bound.
+        until: Last day to include, or ``None`` for no upper bound.
+
+    Returns:
+        The unexecuted ``select``, oldest day first.
+    """
+    return (
+        select(model)
+        .where(model.user_id == user_id, *date_bounds(model.date, since, until))
+        .ext(distinct_on(model.date))
+        .order_by(model.date, source_rank_expression(model, order), model.data_source_id)
+    )
 
 
 def local_date_expression(column: SQLColumnExpression[datetime], tz_name: str) -> SQLColumnExpression[date]:

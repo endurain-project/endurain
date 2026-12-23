@@ -49,6 +49,7 @@ import modules.gears.gear.router as gears_router
 import modules.gears.gear_components.gear_router as gear_components_gear_router
 import modules.gears.gear_components.router as gear_components_router
 import modules.health.health_dashboard.router as health_dashboard_router
+import modules.health.health_data_sources.router as health_data_sources_router
 import modules.health.health_fasting.router as health_fasting_router
 import modules.health.health_poop.router as health_poop_router
 import modules.health.health_sleep.router as health_sleep_router
@@ -115,6 +116,7 @@ OPENAPI_TAGS = [
     {"name": "gear_components", "description": "Components of a gear item, such as a chain or tyres."},
     {"name": "gears", "description": "Bikes, shoes and other gear."},
     {"name": "health", "description": "The health dashboard."},
+    {"name": "health_data_sources", "description": "Where health data comes from, and which source comes first."},
     {"name": "health_fasting", "description": "Fasting records."},
     {"name": "health_poop", "description": "Bowel movement records."},
     {"name": "health_sleep", "description": "Sleep records."},
@@ -337,6 +339,12 @@ router.include_router(
     health_dashboard_router.router,
     prefix=core_config.ROOT_PATH + "/health",
     tags=["health"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    health_data_sources_router.router,
+    prefix=core_config.ROOT_PATH + "/health/data-sources",
+    tags=["health_data_sources"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(

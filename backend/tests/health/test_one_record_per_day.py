@@ -1,8 +1,8 @@
-"""One health record per user and day.
+"""One health record per user and day, and of steps one per user, day and data source.
 
 The services look for the day's record before creating one, which is read-then-write: two requests, or a request and
-a Garmin Connect sync on another replica, can both see "not found". The unique ``(user_id, date)`` constraint is what
-holds, and the loser is told, or the service updates the row the other writer created.
+a Garmin Connect sync on another replica, can both see "not found". The unique constraint is what holds, and the loser
+is told, or the service updates the row the other writer created.
 """
 
 import threading
@@ -23,6 +23,7 @@ import modules.health.health_water.models as water_models
 import modules.health.health_water.schema as water_schema
 import modules.health.health_water.service as water_service
 import modules.health.health_weight.models as weight_models
+from tests._factories.health import make_health_steps, manual_source, writer
 from tests._factories.users import make_user
 
 _THREADS = 6
@@ -67,7 +68,7 @@ def test_concurrent_steps_creates_for_one_day_leave_one_record_and_conflict_the_
     outcomes = _run_concurrently(
         committed_sessions,
         lambda index, db: steps_service.create_health_steps(
-            user.id, steps_schema.HealthStepsCreate(date=_DAY, steps=1000 + index), db
+            writer(user.id), steps_schema.HealthStepsCreate(date=_DAY, steps=1000 + index), db
         ),
     )
 
@@ -112,12 +113,11 @@ def test_concurrent_water_creates_for_one_day_leave_one_record_and_conflict_the_
 @pytest.mark.parametrize(
     ("model", "values"),
     [
-        (steps_models.HealthSteps, {"steps": 1}),
         (weight_models.HealthWeight, {"weight_kg": Decimal(70)}),
         (sleep_models.HealthSleep, {}),
         (water_models.HealthWater, {"amount_ml": Decimal(100)}),
     ],
-    ids=["steps", "weight", "sleep", "water"],
+    ids=["weight", "sleep", "water"],
 )
 def test_the_database_refuses_a_second_record_for_a_day_and_allows_one_per_user(db, model, values):
     first, second = make_user(db), make_user(db)
@@ -127,4 +127,16 @@ def test_the_database_refuses_a_second_record_for_a_day_and_allows_one_per_user(
     db.add(model(user_id=first.id, date=_DAY, **values))
 
     with pytest.raises(IntegrityError):
+        db.flush()
+
+
+def test_the_database_refuses_a_sources_second_steps_for_a_day_and_allows_one_per_source_and_user(db):
+    first, second = make_user(db), make_user(db)
+    for owner, source in ((first, "manual"), (first, "garmin"), (second, "manual")):
+        make_health_steps(db, owner.id, date=_DAY, source=source)
+    db.add(
+        steps_models.HealthSteps(user_id=first.id, date=_DAY, steps=1, data_source_id=manual_source(db, first.id).id)
+    )
+
+    with pytest.raises(IntegrityError, match="uq_health_steps_user_date_source"):
         db.flush()

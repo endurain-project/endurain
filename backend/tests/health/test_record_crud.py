@@ -19,7 +19,7 @@ import modules.health.health_weight.models as health_weight_models
 import modules.health.health_weight.schema as health_weight_schema
 import modules.health.models as health_models
 import modules.health.record_crud as health_record_crud
-from tests._factories.health import make_health_steps, make_health_weight
+from tests._factories.health import make_health_steps, make_health_weight, manual_source
 from tests._factories.users import make_user
 
 _SPEC = health_steps_crud.SPEC
@@ -163,10 +163,12 @@ class TestCreate:
 
     def test_without_a_conflict_the_integrity_error_is_not_translated(self, db, user):
         make_health_steps(db, user.id, date=_DAY)
-        row = health_steps_models.HealthSteps(user_id=user.id, date=_DAY, steps=1)
+        row = health_steps_models.HealthSteps(
+            user_id=user.id, date=_DAY, steps=1, data_source_id=manual_source(db, user.id).id
+        )
         db.add(row)
 
-        with pytest.raises(IntegrityError, match="uq_health_steps_user_date"):
+        with pytest.raises(IntegrityError, match="uq_health_steps_user_date_source"):
             health_record_crud.save(_SPEC, row, db)
 
     def test_the_duplicate_date_message_names_the_day(self):
