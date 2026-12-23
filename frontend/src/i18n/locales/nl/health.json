@@ -276,6 +276,7 @@
       "quality": "Kwaliteit",
       "duration": "Duur",
       "restingHeartRate": "Rusthartslag",
+      "overnightHrv": "Nachtelijke HRV",
       "avgHeartRate": "Gem. hartslag",
       "minHeartRate": "Min. hartslag",
       "maxHeartRate": "Max. hartslag",

@@ -276,6 +276,7 @@
       "quality": "Kokybė",
       "duration": "Trukmė",
       "restingHeartRate": "Ramybės pulsas",
+      "overnightHrv": "Nakties HRV",
       "avgHeartRate": "Vid. pulsas",
       "minHeartRate": "Min. pulsas",
       "maxHeartRate": "Maks. pulsas",

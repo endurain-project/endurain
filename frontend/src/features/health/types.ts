@@ -447,6 +447,8 @@ export interface SleepListEntry extends HealthSourcedEntry {
   avgSkinTempDeviation: number | null
   /** Heart-rate-variability status string, or `null`. */
   hrvStatus: string | null
+  /** Average heart-rate variability during sleep in milliseconds, or `null`. */
+  overnightHrv: number | null
   /** Average blood-oxygen saturation as a percentage, or `null`. */
   avgSpo2: number | null
   /** Lowest blood-oxygen saturation as a percentage, or `null`. */

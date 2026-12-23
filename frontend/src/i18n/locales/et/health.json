@@ -276,6 +276,7 @@
       "quality": "Kvaliteet",
       "duration": "Kestus",
       "restingHeartRate": "Puhke-pulss",
+      "overnightHrv": "Öine HRV",
       "avgHeartRate": "Keskmine pulss",
       "minHeartRate": "Min pulss",
       "maxHeartRate": "Max pulss",

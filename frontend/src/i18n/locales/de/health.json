@@ -276,6 +276,7 @@
       "quality": "Qualität",
       "duration": "Dauer",
       "restingHeartRate": "Ruhe-HF",
+      "overnightHrv": "Nächtliche HRV",
       "avgHeartRate": "Ø HF",
       "minHeartRate": "Min. HF",
       "maxHeartRate": "Max. HF",

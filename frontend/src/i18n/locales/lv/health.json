@@ -276,6 +276,7 @@
       "quality": "Kvalitāte",
       "duration": "Ilgums",
       "restingHeartRate": "Miera SD",
+      "overnightHrv": "Nakts HRV",
       "avgHeartRate": "Vid. SD",
       "minHeartRate": "Min. SD",
       "maxHeartRate": "Maks. SD",

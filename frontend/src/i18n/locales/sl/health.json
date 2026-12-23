@@ -276,6 +276,7 @@
       "quality": "Kakovost",
       "duration": "Trajanje",
       "restingHeartRate": "Srčni utrip v mir.",
+      "overnightHrv": "Nočni HRV",
       "avgHeartRate": "Povp. srčni utrip",
       "minHeartRate": "Min. srčni utrip",
       "maxHeartRate": "Maks. srčni utrip",

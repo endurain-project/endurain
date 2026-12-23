@@ -276,6 +276,7 @@
       "quality": "Kvalitet",
       "duration": "Varighed",
       "restingHeartRate": "Hvilepuls",
+      "overnightHrv": "HRV om natten",
       "avgHeartRate": "Gns. puls",
       "minHeartRate": "Min. puls",
       "maxHeartRate": "Maks. puls",

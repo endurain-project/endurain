@@ -276,6 +276,7 @@
       "quality": "Ποιότητα",
       "duration": "Διάρκεια",
       "restingHeartRate": "Παλμός ηρεμίας",
+      "overnightHrv": "Νυχτερινό HRV",
       "avgHeartRate": "Μέσος παλμός",
       "minHeartRate": "Ελάχ. παλμός",
       "maxHeartRate": "Μέγ. παλμός",

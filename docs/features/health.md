@@ -14,7 +14,7 @@ Health records belong to your account. Unlike activities, they have no visibilit
 | ------ | ------------------- | --------------- |
 | Weight | Weight in kilograms or pounds, and optionally body fat, body water, bone mass, muscle mass, visceral fat, physique rating and metabolic age | One per [source](#data-sources) |
 | Steps | Step count | One per [source](#data-sources) |
-| Sleep | Start and end, total, deep, light, REM and awake time, awakenings, stress, heart rate, SpO2, respiration, HRV status and the [sleep scores](sleep-scoring.md) | One per [source](#data-sources) |
+| Sleep | Start and end, total, deep, light, REM and awake time, awakenings, stress, heart rate, SpO2, respiration, HRV status, average overnight HRV in milliseconds and the [sleep scores](sleep-scoring.md) | One per [source](#data-sources) |
 | Water | A total, stored in millilitres; an account set to imperial units enters and sees it in fluid ounces | One per [source](#data-sources) |
 | Bowel movements | Date and time, [Bristol stool type](#bowel-movements) 1–7, colour and notes | Any number |
 | Fasting | Start, end, protocol, target duration, status and notes | One running fast at a time |

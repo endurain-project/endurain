@@ -758,6 +758,7 @@ function mapSleepFields(
     maxHeartRate: dto.max_heart_rate ?? null,
     avgSkinTempDeviation: dto.avg_skin_temp_deviation ?? null,
     hrvStatus: dto.hrv_status ?? null,
+    overnightHrv: dto.overnight_hrv_ms ?? null,
     avgSpo2: dto.avg_spo2_percent ?? null,
     lowestSpo2: dto.lowest_spo2_percent ?? null,
     highestSpo2: dto.highest_spo2_percent ?? null,

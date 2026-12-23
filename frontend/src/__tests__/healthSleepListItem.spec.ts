@@ -44,6 +44,7 @@ function makeRow(overrides: Partial<SleepListEntry> = {}): SleepListEntry {
     maxHeartRate: null,
     avgSkinTempDeviation: null,
     hrvStatus: null,
+    overnightHrv: null,
     avgSpo2: null,
     lowestSpo2: null,
     highestSpo2: null,
@@ -101,6 +102,36 @@ function mountNights(entries: SleepListEntry[], retry = true) {
 
 const toggle = (wrapper: ReturnType<typeof mountRow>) =>
   wrapper.get(`button[aria-label="${i18n.global.t('health.sleep.toggleDetails')}"]`)
+
+describe('HealthSleepListItem overnight HRV', () => {
+  const bare = { sleepScoreOverall: null, hasSleepStages: false }
+
+  async function openDetails(entry: SleepListEntry) {
+    const wrapper = mountRow(entry)
+    await toggle(wrapper).trigger('click')
+    const tabs = wrapper.findAll('[role="tab"]')
+    await tabs[1]!.trigger('mousedown', { button: 0 })
+    await flushPromises()
+    return wrapper
+  }
+
+  it.each([
+    [47, '47 ms'],
+    [47.5, '47.5 ms'],
+  ])('shows %s in the details of a night that has nothing else', async (overnightHrv, shown) => {
+    const wrapper = await openDetails(makeRow({ ...bare, overnightHrv }))
+
+    expect(wrapper.text()).toContain('Overnight HRV')
+    expect(wrapper.text()).toContain(shown)
+  })
+
+  it('leaves it out of a night without one', async () => {
+    const wrapper = await openDetails(makeRow({ ...bare, restingHeartRate: 50 }))
+
+    expect(wrapper.text()).toContain('50 bpm')
+    expect(wrapper.text()).not.toContain('Overnight HRV')
+  })
+})
 
 describe('HealthSleepListItem stage timeline', () => {
   beforeEach(() => {

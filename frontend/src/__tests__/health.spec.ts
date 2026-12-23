@@ -1115,6 +1115,7 @@ function makeFullSleepDto(
     max_heart_rate: 72,
     avg_skin_temp_deviation: 0.3,
     hrv_status: 'BALANCED',
+    overnight_hrv_ms: 47.5,
     avg_spo2_percent: 96,
     lowest_spo2_percent: 92,
     highest_spo2_percent: 99,
@@ -1200,6 +1201,7 @@ describe('sleep service requests', () => {
               id: '00000000-0000-4000-8000-000000000006',
               source: 'manual',
               hrv_status: null,
+              overnight_hrv_ms: null,
               has_sleep_stages: false,
             }),
           ],
@@ -1240,6 +1242,7 @@ describe('sleep service requests', () => {
       maxHeartRate: 72,
       avgSkinTempDeviation: 0.3,
       hrvStatus: 'BALANCED',
+      overnightHrv: 47.5,
       avgSpo2: 96,
       lowestSpo2: 92,
       highestSpo2: 99,
@@ -1257,6 +1260,7 @@ describe('sleep service requests', () => {
       id: '00000000-0000-4000-8000-000000000006',
       source: 'manual',
       hrvStatus: null,
+      overnightHrv: null,
       hasSleepStages: false,
     })
   })

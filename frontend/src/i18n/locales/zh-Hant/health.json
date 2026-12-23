@@ -276,6 +276,7 @@
       "quality": "品質",
       "duration": "時長",
       "restingHeartRate": "靜止心率",
+      "overnightHrv": "夜間 HRV",
       "avgHeartRate": "平均心率",
       "minHeartRate": "最低心率",
       "maxHeartRate": "最高心率",
