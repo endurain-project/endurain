@@ -4,10 +4,30 @@
 """
 
 import uuid
+from collections.abc import Iterable, Mapping
 
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
+import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.models as activity_ingestion_models
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
+
+
+def to_failed_files(stored: Iterable[Mapping[str, str | None]]) -> list[activity_ingestion_contracts.FailedFile]:
+    """Convert the failed files a job row holds.
+
+    Args:
+        stored: The row's ``failed_files``.
+
+    Returns:
+        The failed files, in the same order.
+    """
+    return [
+        activity_ingestion_contracts.FailedFile(
+            name=entry["name"] or "",
+            reason=activity_ingestion_constants.FailedFileReason(entry["reason"]) if entry["reason"] else None,
+        )
+        for entry in stored
+    ]
 
 
 def to_read_schema(
@@ -36,7 +56,14 @@ def to_read_schema(
         gear_skipped=orm_job.gear_skipped,
         components_created=orm_job.components_created,
         components_skipped=orm_job.components_skipped,
-        failed_files=orm_job.failed_files,
+        failed_files=(
+            None
+            if orm_job.failed_files is None
+            else [
+                activity_ingestion_schema.FailedFileRead(name=failed.name, reason=failed.reason)
+                for failed in to_failed_files(orm_job.failed_files)
+            ]
+        ),
         provider=orm_job.provider,
         window_start=orm_job.window_start,
         window_end=orm_job.window_end,

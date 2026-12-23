@@ -5,6 +5,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -17,6 +18,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
+import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 from core.database import Base
 
 
@@ -72,7 +74,8 @@ class ActivityIngestionJob(Base):
         gear_skipped: The rows of the export's gear files that created no gear.
         components_created: The gear components the step created.
         components_skipped: The rows of the export's components file that created no component.
-        failed_files: For a bulk import, base names of the files that failed, in the order they failed, capped.
+        failed_files: For a bulk import, the ``name`` and ``reason`` of the files that failed, in the order they failed,
+            capped; ``reason`` is null for a failure recorded before reasons were.
         cursor: Where the job resumes: for a bulk import, the last archive member handled, so the
             next batch resumes after it; for a refresh, the ISO datetime the next chunk of its window
             starts at, null before the first chunk is done.
@@ -216,10 +219,10 @@ class ActivityIngestionJob(Base):
         nullable=True,
         comment="Rows of the export's components file that created no component",
     )
-    failed_files: Mapped[list[str] | None] = mapped_column(
+    failed_files: Mapped[list[dict[str, str | None]] | None] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"),
         nullable=True,
-        comment="Base names of the files a bulk import could not import, in order, capped",
+        comment="Name and reason of the files a bulk import could not import, in order, capped",
     )
     cursor: Mapped[str | None] = mapped_column(
         String(500),
@@ -293,4 +296,63 @@ class ActivityIngestionJob(Base):
         DateTime(timezone=True),
         nullable=True,
         comment="When the job reached a terminal state (completed/failed)",
+    )
+
+
+class ActivityIngestionJobItem(Base):
+    """One activity, gear or gear component a bulk import touched, and what it did to it.
+
+    Written in the transaction that stores what it names, so an import that crashed and ran again still knows what it
+    created. An import names a thing once, by the first thing it did to it. The row goes with the thing it names, so
+    the rows of an import are what is left of it, and with the job, so an import can be undone for as long as its job
+    is kept.
+
+    Attributes:
+        id: Primary key, a time-ordered UUID (version 7), so items are listed in the order they were imported.
+        job_id: The bulk import.
+        outcome: What the import did: ``created``, ``attached``, ``replaced`` or ``regrouped``.
+        activity_id: The activity, a multisport activity rather than its legs; one of the three ids is set.
+        gear_id: The gear.
+        component_id: The gear component.
+    """
+
+    __tablename__ = "activity_ingestion_job_items"
+    __table_args__ = (
+        # The thing comes first, so the constraint also serves the cascade that deletes the row with it.
+        UniqueConstraint("activity_id", "job_id", name="uq_activity_ingestion_job_items_activity_job"),
+        UniqueConstraint("gear_id", "job_id", name="uq_activity_ingestion_job_items_gear_job"),
+        UniqueConstraint("component_id", "job_id", name="uq_activity_ingestion_job_items_component_job"),
+        Index("ix_activity_ingestion_job_items_job_id_id", "job_id", "id"),
+        CheckConstraint(
+            "num_nonnulls(activity_id, gear_id, component_id) = 1", name="ck_activity_ingestion_job_items_one_target"
+        ),
+        CheckConstraint(
+            f"outcome IN {tuple(outcome.value for outcome in activity_ingestion_constants.ImportItemOutcome)}",
+            name="ck_activity_ingestion_job_items_outcome",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid7)
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("activity_ingestion_jobs.id", ondelete="CASCADE"),
+        nullable=False,
+        comment="Bulk import that touched the item",
+    )
+    outcome: Mapped[str] = mapped_column(
+        String(16), nullable=False, comment="created | attached | replaced | regrouped"
+    )
+    activity_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("activities.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Activity the item names; one of the three ids is set",
+    )
+    gear_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("gear.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Gear the item names",
+    )
+    component_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("gear_components.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Gear component the item names",
     )

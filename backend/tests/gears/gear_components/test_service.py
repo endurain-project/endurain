@@ -281,8 +281,8 @@ class TestStageImportedComponents:
             db,
         )
 
-        assert staged == 2
         stored = crud.get_gear_components_user(user.id, db)
+        assert staged == [component.id for component in stored]
         assert sorted((c.type, c.brand, c.active) for c in stored) == [("chain", "Shimano", True), ("saddle", "", True)]
 
     def test_a_component_without_a_purchase_date_is_dated_today(self, db, user_and_bike):
@@ -301,7 +301,7 @@ class TestStageImportedComponents:
             [component_payload(bike.id), component_payload(bike.id, model="XTR")], user.id, db
         )
 
-        assert staged == 1
+        assert len(staged) == 1
         assert sorted(c.model for c in crud.get_gear_components_user(user.id, db)) == ["XTR", "xt"]
 
     def test_a_component_repeated_in_the_batch_is_staged_once(self, db, user_and_bike):
@@ -311,7 +311,7 @@ class TestStageImportedComponents:
             [component_payload(bike.id), component_payload(bike.id, brand="shimano")], user.id, db
         )
 
-        assert staged == 1
+        assert len(staged) == 1
 
     def test_the_same_component_on_another_gear_is_not_a_duplicate(self, db, user_and_bike):
         user, bike = user_and_bike
@@ -320,7 +320,7 @@ class TestStageImportedComponents:
 
         staged = service.stage_imported_components([component_payload(other.id)], user.id, db)
 
-        assert staged == 1
+        assert len(staged) == 1
 
     def test_a_type_that_does_not_fit_the_gear_is_refused_and_nothing_is_staged(self, db):
         user = make_user(db)
@@ -341,4 +341,4 @@ class TestStageImportedComponents:
             service.stage_imported_components([component_payload(stranger_gear.id)], user.id, db)
 
     def test_nothing_to_stage_stages_nothing(self, db):
-        assert service.stage_imported_components([], make_user(db).id, db) == 0
+        assert service.stage_imported_components([], make_user(db).id, db) == []

@@ -1219,6 +1219,12 @@
       "gear": "Echipament: create: {created}, omise: {skipped}.",
       "components": "Componente: create: {created}, omise: {skipped}.",
       "failedFiles": "Fișiere eșuate:",
+      "failedReason": {
+        "unsupported_format": "Acest tip de fișier nu este acceptat",
+        "invalid_file": "Deteriorat sau cu valori nevalide",
+        "no_activities_found": "Nicio activitate înregistrată în acest fișier",
+        "processing_failed": "Ceva nu a mers bine la import"
+      },
       "failedFilesMore": "…și încă {count}",
       "failed": "Importul nu a putut fi finalizat.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Importul a eșuat în timpul procesării fișierelor.",
         "provider_unavailable": "Importul a eșuat: furnizorul nu este disponibil. Încearcă din nou mai târziu."
       }
+    },
+    "history": {
+      "title": "Importuri anterioare",
+      "subtitle": "Vezi ce a adăugat fiecare import și anulează-l.",
+      "empty": "Niciun import încă",
+      "error": "Nu am putut încărca importurile tale.",
+      "retry": "Încearcă din nou",
+      "loadMore": "Încarcă mai multe",
+      "running": "În curs",
+      "failed": "Eșuat",
+      "filesFailed": "{count} eșuate",
+      "source": {
+        "generic": "Fișiere de activitate",
+        "strava": "Export Strava",
+        "garmin": "Export Garmin"
+      },
+      "kind": {
+        "activity": "Activitate",
+        "gear": "Echipament",
+        "component": "Componentă"
+      },
+      "none": "Nu a mai rămas nimic din acest import. Endurain nu are o listă nici pentru importurile făcute înainte de versiunea 0.23.",
+      "changed": "Modificată după import",
+      "reason": {
+        "not_created": "Se păstrează: exista înainte de acest import",
+        "multisport_leg": "Se păstrează: face acum parte dintr-o activitate multisport",
+        "later_import": "Se păstrează: un import ulterior i-a adăugat date",
+        "other_source": "Se păstrează: a venit și din altă sursă",
+        "gear_in_use": "Se păstrează: îl folosește altă activitate",
+        "gear_has_other_components": "Se păstrează: are alte componente",
+        "gear_kept": "Se păstrează: echipamentul ei se păstrează"
+      }
+    },
+    "undo": {
+      "button": "Anulează importul",
+      "until": "Poate fi anulat până la {date}.",
+      "nothing": "Nimic de anulat: tot ce a rămas se păstrează.",
+      "title": "Anulezi acest import?",
+      "deletes": "Se vor șterge – activități: {activities}, echipament: {gear}, componente: {components}.",
+      "changed": "Activități dintre acestea modificate după import: {changed}.",
+      "keeps": "Se vor păstra – activități: {activities}, echipament: {gear}, componente: {components}.",
+      "final": "Această acțiune este ireversibilă.",
+      "confirm": "Șterge",
+      "cancel": "Anulează",
+      "close": "Închide",
+      "progress": "Se anulează importul… Activități șterse: {activities}.",
+      "done": "Import anulat. Șterse – activități: {activities}, echipament: {gear}, componente: {components}.",
+      "failed": "Anularea s-a oprit înainte de final. Poți încerca din nou.",
+      "error": "Nu am putut anula importul. Te rugăm să încerci din nou."
     }
   },
   "profile": {

@@ -353,7 +353,7 @@ def get_gear_by_garminconnect_id_from_user_id(
     return gears_serializers.to_read_schema(db_gear) if db_gear else None
 
 
-def create_gears(gears: list[gears_schema.GearCreate], user_id: uuid.UUID, db: Session) -> int:
+def create_gears(gears: list[gears_schema.GearCreate], user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
     """Stage new gears for a user, leaving out nicknames the user already has.
 
     Each gear is one ``INSERT ... ON CONFLICT DO NOTHING`` on the unique nickname index, so PostgreSQL decides,
@@ -367,12 +367,12 @@ def create_gears(gears: list[gears_schema.GearCreate], user_id: uuid.UUID, db: S
         db: Database session.
 
     Returns:
-        How many gears were staged.
+        The ids of the gears staged, in the order given.
 
     Raises:
         ConflictError: If a Strava or Garmin Connect gear ID is already taken.
     """
-    created = 0
+    created: list[uuid.UUID] = []
     try:
         with db.begin_nested():
             for gear in gears:
@@ -384,7 +384,7 @@ def create_gears(gears: list[gears_schema.GearCreate], user_id: uuid.UUID, db: S
                     )
                     .returning(gears_models.Gear.id)
                 )
-                created += len(db.execute(stmt).scalars().all())
+                created.extend(db.execute(stmt).scalars().all())
     except IntegrityError as err:
         raise _conflict(err) from err
     return created

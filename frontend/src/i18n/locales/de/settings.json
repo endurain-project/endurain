@@ -1219,6 +1219,12 @@
       "gear": "Ausrüstung: {created} erstellt, {skipped} übersprungen.",
       "components": "Komponenten: {created} erstellt, {skipped} übersprungen.",
       "failedFiles": "Fehlgeschlagene Dateien:",
+      "failedReason": {
+        "unsupported_format": "Dieser Dateityp wird nicht unterstützt",
+        "invalid_file": "Beschädigt oder mit ungültigen Werten",
+        "no_activities_found": "Keine aufgezeichnete Aktivität in dieser Datei",
+        "processing_failed": "Beim Importieren ist etwas schiefgelaufen"
+      },
       "failedFilesMore": "…und {count} weitere",
       "failed": "Der Import konnte nicht abgeschlossen werden.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Der Import ist bei der Verarbeitung der Dateien fehlgeschlagen.",
         "provider_unavailable": "Der Import ist fehlgeschlagen: Der Anbieter ist nicht erreichbar. Versuche es später erneut."
       }
+    },
+    "history": {
+      "title": "Frühere Importe",
+      "subtitle": "Sieh dir an, was jeder Import hinzugefügt hat, und mach ihn rückgängig.",
+      "empty": "Noch keine Importe",
+      "error": "Deine Importe konnten nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "loadMore": "Mehr laden",
+      "running": "Läuft",
+      "failed": "Fehlgeschlagen",
+      "filesFailed": "{count} fehlgeschlagen",
+      "source": {
+        "generic": "Aktivitätsdateien",
+        "strava": "Strava-Export",
+        "garmin": "Garmin-Export"
+      },
+      "kind": {
+        "activity": "Aktivität",
+        "gear": "Ausrüstung",
+        "component": "Komponente"
+      },
+      "none": "Von diesem Import ist nichts mehr übrig. Für Importe vor Version 0.23 hat Endurain ebenfalls keine Liste.",
+      "changed": "Seit dem Import geändert",
+      "reason": {
+        "not_created": "Bleibt: war schon vor diesem Import vorhanden",
+        "multisport_leg": "Bleibt: ist jetzt Teil einer Multisport-Aktivität",
+        "later_import": "Bleibt: ein späterer Import hat sie ergänzt",
+        "other_source": "Bleibt: stammt auch aus einer anderen Quelle",
+        "gear_in_use": "Bleibt: wird von einer anderen Aktivität verwendet",
+        "gear_has_other_components": "Bleibt: hat weitere Komponenten",
+        "gear_kept": "Bleibt: ihre Ausrüstung bleibt erhalten"
+      }
+    },
+    "undo": {
+      "button": "Import rückgängig machen",
+      "until": "Kann bis {date} rückgängig gemacht werden.",
+      "nothing": "Nichts rückgängig zu machen: Alles Übrige bleibt erhalten.",
+      "title": "Diesen Import rückgängig machen?",
+      "deletes": "Wird gelöscht – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}.",
+      "changed": "Davon seit dem Import geänderte Aktivitäten: {changed}.",
+      "keeps": "Bleibt erhalten – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}.",
+      "final": "Das lässt sich nicht widerrufen.",
+      "confirm": "Löschen",
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "progress": "Import wird rückgängig gemacht… Gelöschte Aktivitäten: {activities}.",
+      "done": "Import rückgängig gemacht. Gelöscht – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}.",
+      "failed": "Der Vorgang wurde vor dem Ende abgebrochen. Du kannst es erneut versuchen.",
+      "error": "Import konnte nicht rückgängig gemacht werden. Bitte versuche es erneut."
     }
   },
   "profile": {

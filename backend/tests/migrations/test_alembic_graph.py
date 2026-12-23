@@ -34,13 +34,15 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v0_23_bulk_import_folder_scan_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["4b9d1f6c2e85"]
+def test_the_head_is_the_v0_23_ingestion_job_failed_file_reasons_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["1e8c5a7f3d92"]
 
 
-def test_the_history_is_the_v0_22_baseline_and_the_thirty_three_v0_23_revisions() -> None:
+def test_the_history_is_the_v0_22_baseline_and_the_thirty_five_v0_23_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "1e8c5a7f3d92",
+        "9a6e3d0b7c41",
         "4b9d1f6c2e85",
         "7e2f4b8d6a13",
         "3c7a5e9d1b48",
@@ -231,12 +233,24 @@ def test_the_bulk_import_folder_scan_revision_follows_the_ingestion_job_files_le
     assert script.get_revision("4b9d1f6c2e85").down_revision == "7e2f4b8d6a13"
 
 
+def test_the_ingestion_job_items_revision_follows_the_bulk_import_folder_scan_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("9a6e3d0b7c41").down_revision == "4b9d1f6c2e85"
+
+
+def test_the_ingestion_job_failed_file_reasons_revision_follows_the_ingestion_job_items_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("1e8c5a7f3d92").down_revision == "9a6e3d0b7c41"
+
+
 def test_every_revision_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {revision.revision: Path(revision.path).parent.name for revision in script.walk_revisions()}
     assert directories.pop(alembic_chain.V0_22_HEAD) == "v0_22_0"
     assert set(directories.values()) == {"v0_23_0"}
     assert [revision for revision, directory in directories.items() if directory == "v0_23_0"] == [
+        "1e8c5a7f3d92",
+        "9a6e3d0b7c41",
         "4b9d1f6c2e85",
         "7e2f4b8d6a13",
         "3c7a5e9d1b48",

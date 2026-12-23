@@ -9,7 +9,10 @@ from typing import Any
 from sqlalchemy import (
     Row,
     Select,
+    Uuid,
+    all_,
     and_,
+    any_,
     case,
     exists,
     func,
@@ -2754,13 +2757,51 @@ def delete_activities_batch_for_user(
     Returns:
         The deleted activities and legs; empty once the user has none.
     """
+    return _delete_top_level(
+        select(activity_models.Activity.id).order_by(activity_models.Activity.id).limit(limit), user_id, db
+    )
+
+
+def delete_activities(
+    activity_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session
+) -> list[activity_contracts.DeletedActivity]:
+    """Stage the deletion of some of a user's listed activities, with the legs of the multisport ones.
+
+    An id that is another user's, a leg's or gone is left out.
+
+    Args:
+        activity_ids: The activities to delete.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        The deleted activities and legs.
+    """
+    return _delete_top_level(
+        select(activity_models.Activity.id)
+        .where(activity_models.Activity.id.in_(activity_ids))
+        .order_by(activity_models.Activity.id),
+        user_id,
+        db,
+    )
+
+
+def _delete_top_level(
+    chosen: Select[uuid.UUID], user_id: uuid.UUID, db: Session
+) -> list[activity_contracts.DeletedActivity]:
+    """Stage the deletion of the listed activities a statement chooses, with their legs and a tombstone for each.
+
+    Args:
+        chosen: Selects the ids to delete, in id order; it is narrowed to the user's listed activities and locked.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        The deleted activities, then the legs the database deletes with them.
+    """
     top_level_ids = list(
         db.scalars(
-            select(activity_models.Activity.id)
-            .where(activity_models.Activity.user_id == user_id, activity_query.is_top_level())
-            .order_by(activity_models.Activity.id)
-            .limit(limit)
-            .with_for_update()
+            chosen.where(activity_models.Activity.user_id == user_id, activity_query.is_top_level()).with_for_update()
         ).all()
     )
     if not top_level_ids:
@@ -3291,3 +3332,82 @@ def _track_legs_by_parent(
         if parent_id is not None:
             legs.setdefault(parent_id, []).append(activity_contracts.ActivityTrackLeg(leg_id, activity_type))
     return {parent_id: tuple(found) for parent_id, found in legs.items()}
+
+
+def _id_array(ids: Collection[uuid.UUID]) -> ColumnElement[Sequence[uuid.UUID]]:
+    """Bind ids as one array, as an import can name more activities than a statement takes parameters."""
+    return literal(list(ids), postgresql.ARRAY(Uuid()))
+
+
+def list_imported_activities(
+    activity_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session
+) -> list[activity_contracts.ImportedActivity]:
+    """List what the review of a bulk import needs to know of some of a user's activities.
+
+    Args:
+        activity_ids: The activities; one that is another user's or gone is left out.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        The activities found, in no particular order.
+    """
+    activity = activity_models.Activity
+    source = activity_models.ActivitySource
+    member = aliased(activity)
+    in_group = or_(member.id == activity.id, member.parent_activity_id == activity.id)
+    has_other_source = exists(
+        select(source.id)
+        .join(member, member.id == source.activity_id)
+        .where(in_group, source.channel.is_distinct_from(activity_constants.SOURCE_CHANNEL_BULK_IMPORT))
+    )
+    changed = exists(select(member.id).where(in_group, member.version > 1))
+    rows = db.execute(
+        select(
+            activity.id,
+            activity.name,
+            activity.activity_type,
+            activity.start_time,
+            activity.parent_activity_id.is_not(None),
+            has_other_source,
+            changed,
+        ).where(activity.id == any_(_id_array(activity_ids)), activity.user_id == user_id)
+    ).all()
+    return [
+        activity_contracts.ImportedActivity(
+            activity_id,
+            name,
+            activity_constants.ActivityType.from_stored(activity_type),
+            start_time,
+            is_leg,
+            other_source,
+            was_changed,
+        )
+        for activity_id, name, activity_type, start_time, is_leg, other_source, was_changed in rows
+    ]
+
+
+def list_gear_used_outside(
+    gear_ids: Collection[uuid.UUID], activity_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session
+) -> set[uuid.UUID]:
+    """Return which gear is carried by an activity other than the given ones and their legs.
+
+    Args:
+        gear_ids: The gear to look for.
+        activity_ids: The activities that do not count, however many.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        The gear another activity of the user carries.
+    """
+    activity = activity_models.Activity
+    link = activity_models.ActivityGear
+    listed = func.coalesce(activity.parent_activity_id, activity.id)
+    stmt = (
+        select(link.gear_id)
+        .join(activity, activity.id == link.activity_id)
+        .where(link.gear_id.in_(gear_ids), activity.user_id == user_id, listed != all_(_id_array(activity_ids)))
+        .distinct()
+    )
+    return set(db.scalars(stmt))

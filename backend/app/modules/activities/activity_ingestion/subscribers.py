@@ -1,4 +1,4 @@
-"""Durable-job subscribers for activity ingestion: uploads, refreshes and bulk imports.
+"""Durable-job subscribers for activity ingestion: uploads, refreshes, bulk imports and their undo.
 
 The upload and refresh routes answer 202 and hand the work here, because parsing
 a file is seconds of pure CPU and a provider refresh is a chain of third-party
@@ -32,6 +32,8 @@ import core.logger as core_logger
 import modules.activities.activity_ingestion.bulk_import_service as activity_ingestion_bulk_import_service
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.events as activity_ingestion_events
+import modules.activities.activity_ingestion.import_undo_service as import_undo_service
+import modules.activities.activity_ingestion.import_undo_state_store as import_undo_state_store
 import modules.activities.activity_ingestion.service as activity_ingestion_service
 
 logger = core_logger.get_logger(__name__)
@@ -41,6 +43,7 @@ logger = core_logger.get_logger(__name__)
 UPLOADED_FILE_SUBSCRIBER_ID = "activity_ingestion.uploaded_file"
 REFRESH_REQUESTED_SUBSCRIBER_ID = "activity_ingestion.refresh_requested"
 BULK_IMPORT_SUBSCRIBER_ID = "activity_ingestion.bulk_import"
+BULK_IMPORT_UNDO_SUBSCRIBER_ID = "activity_ingestion.bulk_import_undo"
 
 
 @contextlib.contextmanager
@@ -115,6 +118,38 @@ def process_bulk_import_for_event(event: Event) -> None:
     if files_left:
         raise ContinueJob(reason="bulk import batch finished with files left")
     logger.debug("Bulk import finished", extra=core_logger.context(job_id=payload.job_id))
+
+
+def process_bulk_import_undo_for_event(event: Event) -> None:
+    """Durable handler: undo one bulk import; raises on a failure so the runner retries.
+
+    Args:
+        event: The ``activity.bulk_import_undo_requested`` event.
+    """
+    payload = platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportUndoRequestedPayload, event)
+    import_undo_service.run_undo(
+        payload,
+        import_undo_state_store.ImportUndoStateStore(platform_runtime.get_active_platform().state),
+        will_retry=not event.is_last_attempt,
+    )
+    logger.debug("Bulk import undo job finished", extra=core_logger.context(import_id=payload.import_id))
+
+
+def on_bulk_import_undo_dead_letter(event: Event, error: str | None) -> None:
+    """Close an undo the runner gave up on.
+
+    Args:
+        event: The ``activity.bulk_import_undo_requested`` event.
+        error: What the runner recorded.
+    """
+    payload = platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportUndoRequestedPayload, event)
+    import_undo_service.close_undo(
+        payload, import_undo_state_store.ImportUndoStateStore(platform_runtime.get_active_platform().state)
+    )
+    logger.error(
+        "A bulk import undo was dead-lettered",
+        extra=core_logger.context(user_id=payload.user_id, import_id=payload.import_id, error=error),
+    )
 
 
 def _close_dead_lettered_job(
@@ -215,5 +250,12 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         BULK_IMPORT_SUBSCRIBER_ID,
         process_bulk_import_for_event,
         on_dead_letter=on_bulk_import_dead_letter,
+        queue=core_job_queues.BACKGROUND,
+    )
+    registry.register(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_UNDO_REQUESTED,
+        BULK_IMPORT_UNDO_SUBSCRIBER_ID,
+        process_bulk_import_undo_for_event,
+        on_dead_letter=on_bulk_import_undo_dead_letter,
         queue=core_job_queues.BACKGROUND,
     )

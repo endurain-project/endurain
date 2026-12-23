@@ -1397,6 +1397,54 @@ def delete_activities_batch_for_user(user_id: uuid.UUID, limit: int, db: Session
     return activity_service.delete_activities_batch_for_user(user_id, limit, db, source="api:delete_user")
 
 
+def delete_activities(activity_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session, *, source: str) -> int:
+    """Delete some of a user's activities, emitting cleanup events. The caller commits.
+
+    Args:
+        activity_ids: The activities to delete; a multisport activity takes its legs with it.
+        user_id: The owning user id.
+        db: Database session.
+        source: The caller recorded on the published events.
+
+    Returns:
+        The number of the given activities deleted, legs not counted.
+    """
+    return activity_service.delete_activities(activity_ids, user_id, db, source=source)
+
+
+def list_imported_activities(
+    activity_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session
+) -> list[activity_contracts.ImportedActivity]:
+    """List what the review of a bulk import needs to know of some of a user's activities.
+
+    Args:
+        activity_ids: The activities; one that is another user's or gone is left out.
+        user_id: The owning user id.
+        db: Database session.
+
+    Returns:
+        The activities found, in no particular order.
+    """
+    return activity_crud.list_imported_activities(activity_ids, user_id, db)
+
+
+def list_gear_used_outside(
+    gear_ids: Collection[uuid.UUID], activity_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session
+) -> set[uuid.UUID]:
+    """Return which gear is carried by an activity other than the given ones and their legs.
+
+    Args:
+        gear_ids: The gear to look for.
+        activity_ids: The activities that do not count, however many.
+        user_id: The owning user id.
+        db: Database session.
+
+    Returns:
+        The gear another activity of the user carries.
+    """
+    return activity_crud.list_gear_used_outside(gear_ids, activity_ids, user_id, db)
+
+
 def filter_existing_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
     """Return which of the given activity IDs still have a row.
 

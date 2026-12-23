@@ -22,6 +22,7 @@ Provider exports register a :class:`BulkImportFormat`; this module names none.
 
 import contextlib
 import errno
+import lzma
 import os
 import stat
 import tempfile
@@ -29,8 +30,9 @@ import threading
 import time
 import uuid
 import zipfile
+import zlib
 from collections.abc import Callable, Collection, Generator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
 from functools import partial
@@ -54,6 +56,7 @@ import modules.activities.activity_ingestion.contracts as activity_ingestion_con
 import modules.activities.activity_ingestion.crud as activity_ingestion_crud
 import modules.activities.activity_ingestion.dispatch_service as activity_ingestion_dispatch_service
 import modules.activities.activity_ingestion.event_publishers as activity_ingestion_event_publishers
+import modules.activities.activity_ingestion.import_item_crud as activity_ingestion_import_item_crud
 import modules.activities.activity_ingestion.pipeline_service as activity_ingestion_pipeline_service
 import modules.activities.activity_ingestion.provider_registry as activity_ingestion_provider_registry
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
@@ -77,6 +80,27 @@ _OPERATOR_ERRORS = (
 
 #: Failures of the database or the storage backend, not of one file: a batch that meets one is retried.
 _OUTAGE_ERRORS = (OperationalError, InterfaceError, platform_providers.StorageBackendUnavailableError)
+
+#: What says a file itself is at fault, and the reason its owner is given; the first match counts.
+_FAILURE_REASONS: tuple[
+    tuple[type[Exception] | tuple[type[Exception], ...], activity_ingestion_constants.FailedFileReason], ...
+] = (
+    (core_exceptions.UnsupportedFormatError, activity_ingestion_constants.FailedFileReason.UNSUPPORTED_FORMAT),
+    # Before its base class.
+    (core_exceptions.NoActivityInFileError, activity_ingestion_constants.FailedFileReason.NO_ACTIVITIES_FOUND),
+    (
+        # The last four are how a damaged archive member fails to unpack.
+        (
+            core_exceptions.InvalidInputError,
+            core_exceptions.UnsupportedMediaTypeError,
+            zipfile.BadZipFile,
+            zlib.error,
+            lzma.LZMAError,
+            EOFError,
+        ),
+        activity_ingestion_constants.FailedFileReason.INVALID_FILE,
+    ),
+)
 
 _ARCHIVE_KEY_PREFIX = "bulk-"
 
@@ -109,18 +133,16 @@ _FAILED_SCAN_RETRY = timedelta(hours=24)
 
 
 class _MemberResult(StrEnum):
-    """How one archive member ended.
+    """How one archive member that did not fail ended.
 
     Attributes:
         IMPORTED: The file added something: an activity was stored, regrouped or recomputed from a better source.
         SKIPPED: The file was handled without error and added nothing: everything in it was already stored, the format
             filtered it out, or it held no parseable activity.
-        FAILED: The file could not be imported.
     """
 
     IMPORTED = "imported"
     SKIPPED = "skipped"
-    FAILED = "failed"
 
 
 @contextlib.contextmanager
@@ -1372,7 +1394,9 @@ def _run_batch(
             ):
                 return False
             try:
-                source = bulk_format.build_source(state.user_id, _member_reader(archive), archive.members)
+                source = replace(
+                    bulk_format.build_source(state.user_id, _member_reader(archive), archive.members), job_id=job_id
+                )
             except core_exceptions.DomainError as err:
                 logger.warning(
                     "Bulk import archive is not a valid export",
@@ -1407,10 +1431,12 @@ def _run_batch(
                 else:
                     result, member_unmatched = _import_entry(name, state.user_id, source, job_id), 0
                     failed_name = name
-                if result is _MemberResult.FAILED:
+                if isinstance(result, activity_ingestion_constants.FailedFileReason):
                     failed += 1
                     if len(failed_files) < _MAX_FAILED_FILES:
-                        failed_files.append(failed_name[:_MAX_FAILED_FILE_NAME_LENGTH])
+                        failed_files.append(
+                            activity_ingestion_contracts.FailedFile(failed_name[:_MAX_FAILED_FILE_NAME_LENGTH], result)
+                        )
                 else:
                     done += 1
                     skipped += result is _MemberResult.SKIPPED
@@ -1459,7 +1485,7 @@ def _import_gear(
     user_id: uuid.UUID,
     import_gear: Callable[
         [uuid.UUID, activity_ingestion_contracts.ArchiveMemberReader, Collection[str], Session],
-        activity_ingestion_contracts.GearImportCounts,
+        activity_ingestion_contracts.ImportedGear,
     ],
     read_member: activity_ingestion_contracts.ArchiveMemberReader,
     member_names: Collection[str],
@@ -1489,8 +1515,9 @@ def _import_gear(
     """
     try:
         with core_database.SessionLocal() as db:
-            counts = import_gear(user_id, read_member, member_names, db)
-            activity_ingestion_crud.record_bulk_gear(job_id, counts, db, claim_token=claim_token)
+            imported = import_gear(user_id, read_member, member_names, db)
+            activity_ingestion_crud.record_bulk_gear(job_id, imported, db, claim_token=claim_token)
+            activity_ingestion_import_item_crud.record_gear(job_id, imported.gear_ids, imported.component_ids, db)
             db.commit()
     except core_exceptions.JobClaimLostError:
         raise
@@ -1513,8 +1540,8 @@ def _import_gear(
             console=True,
             user_id=user_id,
             job_id=job_id,
-            gear=counts.gear_created,
-            components=counts.components_created,
+            gear=len(imported.gear_ids),
+            components=len(imported.component_ids),
         ),
     )
     return True
@@ -1634,6 +1661,21 @@ def _log_bulk_failure(message: str, err: Exception, **fields: object) -> None:
     logger.error(message, exc_info=err, extra=core_logger.context(console=True, **fields))
 
 
+def _failure_reason(err: Exception) -> activity_ingestion_constants.FailedFileReason:
+    """Map what one file failed with to the reason its owner is given.
+
+    Args:
+        err: The failure.
+
+    Returns:
+        The reason; ``PROCESSING_FAILED`` for a failure that does not say the file is at fault.
+    """
+    for error_types, reason in _FAILURE_REASONS:
+        if isinstance(err, error_types):
+            return reason
+    return activity_ingestion_constants.FailedFileReason.PROCESSING_FAILED
+
+
 def _import_member(
     archive: core_file_uploads.ZipArchive,
     member: core_file_uploads.ZipMember,
@@ -1642,7 +1684,7 @@ def _import_member(
     job_id: uuid.UUID,
     storage: platform_providers.StorageProvider,
     isolation: platform_providers.IsolationProvider,
-) -> tuple[_MemberResult, int]:
+) -> tuple[_MemberResult | activity_ingestion_constants.FailedFileReason, int]:
     """Import one archive member; a bad file is counted failed, an outage is raised.
 
     One bad file must not stop the rest, so any failure of the file itself is logged and its bytes are
@@ -1661,8 +1703,9 @@ def _import_member(
         isolation: The isolation provider the member is parsed on.
 
     Returns:
-        ``IMPORTED`` when the file added something, ``SKIPPED`` when it was handled and added nothing, ``FAILED``
-        when it could not be imported, and how many manifest rows of the file's group could not be placed on a leg.
+        ``IMPORTED`` when the file added something, ``SKIPPED`` when it was handled and added nothing, why it
+        failed when it could not be imported, and how many manifest rows of the file's group could not be placed on a
+        leg.
 
     Raises:
         OperationalError: When the database is unreachable.
@@ -1695,7 +1738,7 @@ def _import_member(
                 "Bulk import: a file could not be imported", err, user_id=user_id, job_id=job_id, file=base_name
             )
             _keep_failed_member(archive, member, user_id, job_id, storage)
-            return _MemberResult.FAILED, 0
+            return _failure_reason(err), 0
     if stored is None:
         return _MemberResult.SKIPPED, 0
     return (_MemberResult.IMPORTED if stored.added else _MemberResult.SKIPPED), stored.unmatched_rows
@@ -1703,7 +1746,7 @@ def _import_member(
 
 def _import_entry(
     entry_id: str, user_id: uuid.UUID, source: activity_ingestion_contracts.BulkImportSource, job_id: uuid.UUID
-) -> _MemberResult:
+) -> _MemberResult | activity_ingestion_constants.FailedFileReason:
     """Import one of the manifest's entries without a file; a bad entry is counted failed, an outage is raised.
 
     There are no bytes to keep, so a failed entry is only named, by its id, and logged with ids alone.
@@ -1715,8 +1758,8 @@ def _import_entry(
         job_id: The job, for the error trail.
 
     Returns:
-        ``IMPORTED`` when the entry was stored, ``SKIPPED`` when the owner had it already, ``FAILED`` when it could not
-        be imported.
+        ``IMPORTED`` when the entry was stored, ``SKIPPED`` when the owner had it already, why it failed when it
+        could not be imported.
 
     Raises:
         OperationalError: When the database is unreachable.
@@ -1736,7 +1779,7 @@ def _import_entry(
             job_id=job_id,
             entry=entry_id,
         )
-        return _MemberResult.FAILED
+        return _failure_reason(err)
     return _MemberResult.IMPORTED if stored.added else _MemberResult.SKIPPED
 
 
@@ -1801,7 +1844,7 @@ def _save_progress(
     failed: int,
     skipped: int,
     unmatched: int,
-    failed_files: list[str],
+    failed_files: list[activity_ingestion_contracts.FailedFile],
 ) -> None:
     """Record a bulk import's resume point in its own short transaction.
 
@@ -1813,7 +1856,7 @@ def _save_progress(
         failed: Files that failed.
         skipped: Of ``done``, the files that added nothing.
         unmatched: Manifest rows of multisport groups that could not be placed on a leg.
-        failed_files: Base names of the failed files, in order.
+        failed_files: The failed files, in order.
 
     Raises:
         JobClaimLostError: When the caller no longer holds the job.
@@ -1834,7 +1877,7 @@ def _checkpoint(
     failed: int,
     skipped: int,
     unmatched: int,
-    failed_files: list[str],
+    failed_files: list[activity_ingestion_contracts.FailedFile],
 ) -> None:
     """End a batch that left files over: record progress and release the job's claim.
 
@@ -1850,7 +1893,7 @@ def _checkpoint(
         failed: Files that failed.
         skipped: Of ``done``, the files that added nothing.
         unmatched: Manifest rows of multisport groups that could not be placed on a leg.
-        failed_files: Base names of the failed files, in order.
+        failed_files: The failed files, in order.
 
     Raises:
         JobClaimLostError: When the caller no longer holds the job.

@@ -13,7 +13,22 @@ Each can be started two ways:
 - **Upload a ZIP.** Works everywhere, including a hosted instance where you have no access to the server. The ZIP may be at most 500 MiB, hold at most 100,000 files, each at most 200 MiB, and unpack to at most 2 GiB. A ZIP over those limits is refused; use your folder for it.
 - **Import from your folder on the server.** For self-hosted installs, and for exports too large to upload: the folder may hold up to 100,000 files, each at most 200 MiB, 8 GiB in all. Put the files in your own folder on the server and start the import from the page. The files you put there are packed and staged first, and the activity files are removed from the folder only once they are safely staged, so a failure leaves them where you left them. A provider export's `activities.csv` and photos (`media/`), and a Garmin export's activity summary and gear list, stay in the folder, so you can import the rest of the activity files later; delete them yourself after the last import. A folder that is not the export you chose, such as a Strava export without its `activities.csv` or a Garmin export without its activity summary, fails the import before anything is staged and stays as it was.
 
-Both start a background import and show its progress on the page. When it finishes, the page shows how many files were imported, how many were already present and how many failed, out of the total, and names the failed files (up to 100). It also says how many files were left out because they hold no activity: a watch writes `.fit` files of its sleep, daily monitoring, courses and settings too, and those are neither imported nor counted as failed. You can leave the page; the import continues. A bulk import sends no notification for each activity it imports, and one when it ends: how many files were imported, already present and failed, or why the import failed as a whole. Only one bulk import runs per user at a time.
+Both start a background import and show its progress on the page. When it finishes, the page shows how many files were imported, how many were already present and how many failed, out of the total, and names the failed files (up to 100) with why each failed: its type is not supported, it is damaged or has values that are not valid, it has no recorded activity (a planned route, for example), or something else went wrong, which the server's log describes. It also says how many files were left out because they hold no activity: a watch writes `.fit` files of its sleep, daily monitoring, courses and settings too, and those are neither imported nor counted as failed. You can leave the page; the import continues. A bulk import sends no notification for each activity it imports, and one when it ends: how many files were imported, already present and failed, or why the import failed as a whole. Only one bulk import runs per user at a time.
+
+## Undoing an import
+
+*Settings > Import* lists your past bulk imports under **Past imports**. Open one to see the activities, gear and gear components it added, the activities you already had that it added to, and the files that failed. An import with failed files shows their number in the list. Each activity and gear links to its page, where you can delete that one alone.
+
+**Undo import** deletes everything the import created, after showing you how much will be deleted and kept. It runs in the background, so you can leave the page.
+
+- **Activities you changed since the import are deleted too.** The confirmation says how many there are.
+- **What you had before the import is kept.** An activity the import only added a recording to, recomputed from a better file or made a leg of a multisport activity stays as the import left it: undoing does not bring its earlier values back.
+- **What something else depends on is kept**, and the list says why: an activity that also came from an upload, a sync or a later import, one that is now a leg of a multisport activity, gear another activity uses, and gear with a component the import did not create, with all its components.
+- **A deleted activity cannot be restored.** You can import the same files again.
+- **An import can be undone for as long as its record is kept**, 90 days by default. The page shows the date. An administrator can change it: see [job retention](../getting-started/advanced-setup.md#event-log-and-job-history-retention).
+- **Imports made before v0.23 cannot be undone**, because Endurain did not record what they added.
+
+An upload of a single file, a Garmin Connect or Strava sync and a [profile import](export-import.md) are not listed here.
 
 ## Duplicate detection
 
@@ -56,9 +71,9 @@ An administrator can switch on **Import new files from the users' import folders
 
 If an administrator keeps no original files, or removes them after a number of days, an import still stores the activity; only its original file is not kept. Importing the same file again later is recognised as the same activity and does not bring the file back; see [Data retention](server-settings.md#data-retention).
 
-**There is currently no mechanism to undo or revert an import.** Back up your database before importing if you have any doubts about the process or whether duplicates exist.
+An import can be [undone](#undoing-an-import).
 
-A file that could not be imported does not stop the others: it is counted as failed, and its bytes are kept in the `bulk_import_errors` storage area under `<user id>/<import id>/<file name>`. They are deleted after the [job retention](../getting-started/advanced-setup.md#event-log-and-job-history-retention) (90 days by default). A finished import with failed files still shows as completed, with the failure count.
+A file that could not be imported does not stop the others: it is counted as failed, and its bytes are kept in the `bulk_import_errors` storage area under `<user id>/<import id>/<file name>`. They are deleted after the [job retention](../getting-started/advanced-setup.md#event-log-and-job-history-retention) (90 days by default). A finished import with failed files still shows as completed, with the failure count, and *Past imports* keeps the list of those files.
 
 Values the file records, such as distance, timer time and elevation gain, are kept as they are; what it lacks is computed as [How the numbers are computed](activities.md#how-the-numbers-are-computed) describes. Importing an activity that already exists is skipped as a duplicate and does not replace it.
 
@@ -198,7 +213,7 @@ Importing again does not change the name, sport, gear or other values of an acti
 
 ### Limitations
 
-**There is no mechanism to undo an import.**
+An import can be [undone](#undoing-an-import), but values it changed on an activity you already had stay changed.
 
 Large exports take a while: each file is parsed, enriched and stored, and the import works through them in batches. You can follow the count on the page.
 
@@ -228,7 +243,7 @@ An activity no entry matches, or that two entries could both be, keeps what its 
 
 ### Limitations
 
-**There is no mechanism to undo an import.**
+An import can be [undone](#undoing-an-import), but values it changed on an activity you already had stay changed.
 
 Health data (sleep, steps, weight and the like), courses, workouts and personal records in the export are not imported. Activities you already imported, from the files or from an earlier import, keep what they have.
 

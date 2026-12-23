@@ -64,6 +64,11 @@ _RULES: dict[_Kind, _KindRule] = {
     _Kind.ACTIVITY_UPLOAD: _KindRule("activities:upload", _INGESTION_POLL[_INGESTION_KINDS.UPLOAD]),
     _Kind.ACTIVITY_REFRESH: _KindRule("activities:write", _INGESTION_POLL[_INGESTION_KINDS.REFRESH]),
     _Kind.ACTIVITY_BULK_IMPORT: _KindRule("activities:write", _INGESTION_POLL[_INGESTION_KINDS.BULK_IMPORT]),
+    _Kind.ACTIVITY_BULK_IMPORT_UNDO: _KindRule(
+        "activities:write",
+        activity_ingestion_constants.IMPORT_UNDO_POLL_SECONDS,
+        activity_ingestion_integration.read_import_undo_job,
+    ),
     _Kind.ACTIVITIES_BULK_EDIT: _KindRule(
         "activities:write", bulk_edit_constants.BULK_EDIT_POLL_SECONDS, activity_integration.read_bulk_edit_job
     ),

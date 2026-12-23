@@ -41,8 +41,10 @@ import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_file_import.integration_service as activity_file_import_integration
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
+import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.enrichment_service as activity_ingestion_enrichment_service
+import modules.activities.activity_ingestion.import_item_crud as activity_ingestion_import_item_crud
 import modules.activities.activity_ingestion.recompute_service as activity_ingestion_recompute_service
 import modules.server_settings.integration_service as server_settings_integration
 import modules.server_settings.schema as server_settings_schema
@@ -473,6 +475,7 @@ def store_activities_from_file(
         _mark_strava_sources(group_source, result, db)
         created_activities = result.activities
         added = any(_added_something(replaced) for replaced in (result, *leg_results))
+        _record_import_items(bulk_source, [result, *leg_results], db)
         retained.attach_if_referenced(db)
         # One commit per group: the parent, its legs, the file's attachment and their events land together.
         db.commit()
@@ -522,6 +525,7 @@ def store_activities_from_file(
                 result = _recompute_or_attach(result, parsed, parsed_file, db)
                 activity_integration.stage_linked_sources(parsed, result, db)
             _mark_strava_sources(parsed.source, result, db)
+            _record_import_items(bulk_source, [result], db)
             created_activities.append(result.activity)
             added = added or _added_something(result)
             retained.attach_if_referenced(db)
@@ -541,6 +545,35 @@ def store_activities_from_file(
         extra=core_logger.context(user_id=token_user_id, count=len(created_activities)),
     )
     return activity_ingestion_contracts.StoredFile(created_activities, added, unmatched_rows)
+
+
+#: What a bulk import's item says of each outcome that touched an activity; one that stored nothing has no item.
+_ITEM_OUTCOMES = {
+    activity_contracts.IngestOutcome.CREATED: activity_ingestion_constants.ImportItemOutcome.CREATED,
+    activity_contracts.IngestOutcome.REGROUPED: activity_ingestion_constants.ImportItemOutcome.REGROUPED,
+    activity_contracts.IngestOutcome.ATTACHED: activity_ingestion_constants.ImportItemOutcome.ATTACHED,
+    activity_contracts.IngestOutcome.BETTER_SOURCE: activity_ingestion_constants.ImportItemOutcome.REPLACED,
+}
+
+
+def _record_import_items(
+    source: activity_ingestion_contracts.BulkImportSource | None,
+    results: Sequence[activity_contracts.IngestResult],
+    db: Session,
+) -> None:
+    """Stage on a bulk import's job what it did to each activity, in the transaction that stores them.
+
+    Args:
+        source: The bulk import, or ``None`` for a file that came another way, which records nothing.
+        results: The outcomes of the ingestion, after any recompute or attach of a better source.
+        db: The ingestion's session; the caller commits.
+    """
+    if source is None or source.job_id is None:
+        return
+    for result in results:
+        if (outcome := _ITEM_OUTCOMES.get(result.outcome)) is not None:
+            activity_ids = [activity.id for activity in result.activities if activity.id is not None]
+            activity_ingestion_import_item_crud.record_activities(source.job_id, activity_ids, outcome, db)
 
 
 def _added_something(result: activity_contracts.IngestResult) -> bool:
@@ -825,6 +858,7 @@ def store_fileless_entry(
     )
     result = activity_integration.ingest_unrecorded_activity(parsed, db)
     _mark_strava_sources(parsed.source, result, db)
+    _record_import_items(source, [result], db)
     db.commit()
     logger.debug(
         "Bulk file-less import: entry stored",
@@ -869,8 +903,7 @@ def validate_prepare_and_store_file(
         parseable activity.
 
     Raises:
-        UnsupportedFormatError: For an unsupported extension.
-        InvalidInputError: When a ``.gz`` decompresses to an unsupported payload.
+        UnsupportedFormatError: For an unsupported extension, that of the file inside a ``.gz`` included.
     """
     _, file_extension = os.path.splitext(file_path)
     file_extension = file_extension.lower()
@@ -900,7 +933,7 @@ def validate_prepare_and_store_file(
             decompressed_path = file_path
             file_extension = file_extension.lower()
             if file_extension not in core_config.SUPPORTED_FILE_FORMATS or file_extension == ".gz":
-                raise core_exceptions.InvalidInputError("Decompressed file extension is not supported")
+                raise core_exceptions.UnsupportedFormatError("Decompressed file extension is not supported")
             core_file_uploads.validate_local_file_sync(
                 file_path,
                 kind=core_file_uploads.UploadKind.ACTIVITY,

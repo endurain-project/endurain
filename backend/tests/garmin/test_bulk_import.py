@@ -416,7 +416,7 @@ class TestTheGearOfAnExport:
 
         counts, gears = self._import(db, user.id, _gear(_piece(1), _piece(2, "Gravel"), _piece(3, "New")))
 
-        assert (counts.gear_created, counts.gear_skipped) == (1, 2)
+        assert (len(counts.gear_ids), counts.gear_skipped) == (1, 2)
         assert sorted(gears) == ["New", "ROADIE", "Renamed since"]
 
     def test_a_piece_listed_twice_is_stored_once(self, db):
@@ -426,7 +426,7 @@ class TestTheGearOfAnExport:
             db, user.id, _gear(_piece(1)), _gear(_piece(1), _piece(2, "Copy", uuid=f"{1:032x}"))
         )
 
-        assert (counts.gear_created, counts.gear_skipped) == (1, 1)
+        assert (len(counts.gear_ids), counts.gear_skipped) == (1, 1)
         assert len(gears) == 1
 
     @pytest.mark.parametrize(
@@ -437,7 +437,7 @@ class TestTheGearOfAnExport:
 
         counts, gears = self._import(db, user.id, _gear({**_piece(1), **broken}, _piece(2, "Good")))
 
-        assert (counts.gear_created, counts.gear_skipped) == (1, 1)
+        assert (len(counts.gear_ids), counts.gear_skipped) == (1, 1)
         assert sorted(gears) == ["Good"]
 
     def test_a_long_name_is_cut_and_a_missing_date_is_today(self, db):

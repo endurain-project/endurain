@@ -4,6 +4,7 @@ Pure persistence: staging, parsing and executor choice live in ``service``,
 so this module never touches the filesystem and never publishes events.
 """
 
+import dataclasses
 import uuid
 from collections.abc import Collection, Sequence
 from datetime import UTC, datetime, timedelta
@@ -517,7 +518,7 @@ def get_bulk_import_state(job_id: uuid.UUID, db: Session) -> activity_ingestion_
         gear_skipped=orm_job.gear_skipped,
         components_created=orm_job.components_created,
         components_skipped=orm_job.components_skipped,
-        failed_files=list(orm_job.failed_files or []),
+        failed_files=activity_ingestion_serializers.to_failed_files(orm_job.failed_files or []),
         created_at=orm_job.created_at,
         finished=orm_job.completed_at is not None,
     )
@@ -620,7 +621,7 @@ def record_bulk_progress(
     files_failed: int,
     files_skipped: int,
     rows_unmatched: int,
-    failed_files: list[str],
+    failed_files: Sequence[activity_ingestion_contracts.FailedFile],
     db: Session,
     *,
     claim_token: uuid.UUID,
@@ -635,7 +636,7 @@ def record_bulk_progress(
         files_failed: Files that could not be imported.
         files_skipped: Of ``files_done``, the files that added nothing because everything in them was already stored.
         rows_unmatched: Manifest rows of multisport groups that could not be placed on a leg.
-        failed_files: Base names of the failed files, in order.
+        failed_files: The failed files, in order.
         db: Database session.
         claim_token: The caller's claim on the job.
         release: Leave the job ``pending`` instead of ``processing``, so the
@@ -655,14 +656,14 @@ def record_bulk_progress(
     orm_job.files_failed = files_failed
     orm_job.files_skipped = files_skipped
     orm_job.rows_unmatched = rows_unmatched
-    orm_job.failed_files = list(failed_files)
+    orm_job.failed_files = [dataclasses.asdict(failed) for failed in failed_files]
     orm_job.updated_at = func.now()
     db.flush()
 
 
 def record_bulk_gear(
     job_id: uuid.UUID,
-    counts: activity_ingestion_contracts.GearImportCounts,
+    imported: activity_ingestion_contracts.ImportedGear,
     db: Session,
     *,
     claim_token: uuid.UUID,
@@ -671,7 +672,7 @@ def record_bulk_gear(
 
     Args:
         job_id: The job identifier.
-        counts: The gear and components created and skipped.
+        imported: The gear and components created and skipped.
         db: Database session, holding the gear the step staged.
         claim_token: The caller's claim on the job.
 
@@ -679,10 +680,10 @@ def record_bulk_gear(
         JobClaimLostError: When the caller no longer holds the job.
     """
     orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
-    orm_job.gear_created = counts.gear_created
-    orm_job.gear_skipped = counts.gear_skipped
-    orm_job.components_created = counts.components_created
-    orm_job.components_skipped = counts.components_skipped
+    orm_job.gear_created = len(imported.gear_ids)
+    orm_job.gear_skipped = imported.gear_skipped
+    orm_job.components_created = len(imported.component_ids)
+    orm_job.components_skipped = imported.components_skipped
     orm_job.updated_at = func.now()
     db.flush()
 
@@ -716,7 +717,7 @@ def mark_bulk_completed(
     files_failed: int,
     files_skipped: int,
     rows_unmatched: int,
-    failed_files: list[str],
+    failed_files: Sequence[activity_ingestion_contracts.FailedFile],
     db: Session,
     *,
     claim_token: uuid.UUID,
@@ -733,7 +734,7 @@ def mark_bulk_completed(
         files_failed: Files that could not be imported.
         files_skipped: Of ``files_done``, the files that added nothing because everything in them was already stored.
         rows_unmatched: Manifest rows of multisport groups that could not be placed on a leg.
-        failed_files: Base names of the failed files, in order.
+        failed_files: The failed files, in order.
         db: Database session.
         claim_token: The caller's claim on the job.
 
@@ -749,7 +750,7 @@ def mark_bulk_completed(
     orm_job.files_failed = files_failed
     orm_job.files_skipped = files_skipped
     orm_job.rows_unmatched = rows_unmatched
-    orm_job.failed_files = list(failed_files)
+    orm_job.failed_files = [dataclasses.asdict(failed) for failed in failed_files]
     orm_job.staged_key = None
     orm_job.updated_at = now
     orm_job.completed_at = now

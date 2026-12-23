@@ -1219,6 +1219,12 @@
       "gear": "Inventārs: izveidots {created}, izlaists {skipped}.",
       "components": "Komponenti: izveidots {created}, izlaists {skipped}.",
       "failedFiles": "Faili, kas neizdevās:",
+      "failedReason": {
+        "unsupported_format": "Šis faila veids netiek atbalstīts",
+        "invalid_file": "Bojāts vai satur nederīgas vērtības",
+        "no_activities_found": "Šajā failā nav ierakstītas aktivitātes",
+        "processing_failed": "Importējot radās kļūda"
+      },
       "failedFilesMore": "…un vēl {count}",
       "failed": "Importu neizdevās pabeigt.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Imports neizdevās failu apstrādes laikā.",
         "provider_unavailable": "Imports neizdevās: pakalpojuma sniedzējs nav pieejams. Mēģiniet vēlāk."
       }
+    },
+    "history": {
+      "title": "Iepriekšējie importi",
+      "subtitle": "Skatiet, ko katrs imports pievienoja, un atsauciet to.",
+      "empty": "Importu vēl nav",
+      "error": "Neizdevās ielādēt jūsu importus.",
+      "retry": "Mēģināt vēlreiz",
+      "loadMore": "Ielādēt vairāk",
+      "running": "Notiek",
+      "failed": "Neizdevās",
+      "filesFailed": "Neizdevās: {count}",
+      "source": {
+        "generic": "Aktivitāšu faili",
+        "strava": "Strava eksports",
+        "garmin": "Garmin eksports"
+      },
+      "kind": {
+        "activity": "Aktivitāte",
+        "gear": "Inventārs",
+        "component": "Komponents"
+      },
+      "none": "No šī importa nekas nav palicis. Endurain nav saraksta arī par importiem, kas veikti pirms versijas 0.23.",
+      "changed": "Mainīta pēc importa",
+      "reason": {
+        "not_created": "Tiek paturēta: tā pastāvēja pirms šī importa",
+        "multisport_leg": "Tiek paturēta: tagad tā ir multisporta aktivitātes daļa",
+        "later_import": "Tiek paturēta: vēlāks imports to papildināja",
+        "other_source": "Tiek paturēta: tā nāca arī no cita avota",
+        "gear_in_use": "Tiek paturēts: to izmanto cita aktivitāte",
+        "gear_has_other_components": "Tiek paturēts: tam ir citi komponenti",
+        "gear_kept": "Tiek paturēts: tā inventārs tiek paturēts"
+      }
+    },
+    "undo": {
+      "button": "Atsaukt importu",
+      "until": "Var atsaukt līdz {date}.",
+      "nothing": "Nav ko atsaukt: viss atlikušais tiek paturēts.",
+      "title": "Atsaukt šo importu?",
+      "deletes": "Tiks dzēsts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}.",
+      "changed": "No tām pēc importa mainītās aktivitātes: {changed}.",
+      "keeps": "Tiks paturēts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}.",
+      "final": "Šo darbību nevar atcelt.",
+      "confirm": "Dzēst",
+      "cancel": "Atcelt",
+      "close": "Aizvērt",
+      "progress": "Importa atsaukšana… Dzēstās aktivitātes: {activities}.",
+      "done": "Imports atsaukts. Dzēsts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}.",
+      "failed": "Atsaukšana apstājās pirms pabeigšanas. Varat mēģināt vēlreiz.",
+      "error": "Neizdevās atsaukt importu. Lūdzu, mēģiniet vēlreiz."
     }
   },
   "profile": {

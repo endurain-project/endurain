@@ -1775,3 +1775,24 @@ def prune_activity_deletions(now: datetime, db: Session) -> int:
     if removed:
         logger.info("Pruned activity deletion tombstones", extra=core_logger.context(removed=removed))
     return removed
+
+
+def delete_activities(activity_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session, *, source: str) -> int:
+    """Delete some of a user's activities, emitting cleanup events. The caller commits.
+
+    Args:
+        activity_ids: The activities to delete; a multisport activity takes its legs with it.
+        user_id: The owning user id.
+        db: Database session.
+        source: The caller recorded on the published events.
+
+    Returns:
+        The number of the given activities deleted, legs not counted.
+    """
+    deleted = activity_crud.delete_activities(activity_ids, user_id, db)
+    activity_event_publishers.publish_activities_deleted(deleted, user_id, db, source=source)
+    logger.debug(
+        "Deleted some of a user's activities",
+        extra=core_logger.context(user_id=user_id, deleted_count=len(deleted)),
+    )
+    return len({item.id for item in deleted} & set(activity_ids))

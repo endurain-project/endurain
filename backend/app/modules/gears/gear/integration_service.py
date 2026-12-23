@@ -13,6 +13,7 @@ from typing import Any
 from jasil.providers import StateProvider
 from sqlalchemy.orm import Session
 
+import core.etag as core_etag
 import core.job_status as core_job_status
 import core.sync as core_sync
 import modules.gears.gear.crud as gears_crud
@@ -111,7 +112,9 @@ def restore_profile_gears(
     return gears_service.restore_profile_gears(records, user_id, ids, db)
 
 
-def create_multiple_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session) -> int:
+def create_multiple_gears(
+    gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session
+) -> list[uuid.UUID]:
     """Stage the gears a user does not have yet; the caller commits.
 
     Entries without a nickname and nicknames the user already has are skipped.
@@ -122,12 +125,28 @@ def create_multiple_gears(gears: Iterable[gears_schema.GearCreate | None], user_
         db: Database session.
 
     Returns:
-        How many gears were staged.
+        The ids of the gears staged.
 
     Raises:
         ConflictError: If a provider gear ID is already taken.
     """
     return gears_service.stage_gears(gears, user_id, db)
+
+
+def delete_unused_gear(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> None:
+    """Stage the deletion of a gear no activity carries, with its components; the caller commits.
+
+    The caller has locked the gear (:func:`lock_gear`) and checked that no activity carries it.
+
+    Args:
+        gear_id: Gear ID to delete.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Raises:
+        NotFoundError: If the user has no such gear.
+    """
+    gears_service.stage_gear_deletion(gear_id, user_id, db, if_match=core_etag.WILDCARD)
 
 
 def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:

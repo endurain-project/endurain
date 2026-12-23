@@ -1219,6 +1219,12 @@
       "gear": "裝備：已建立 {created} 個，已略過 {skipped} 個。",
       "components": "零件：已建立 {created} 個，已略過 {skipped} 個。",
       "failedFiles": "失敗的檔案：",
+      "failedReason": {
+        "unsupported_format": "不支援此檔案類型",
+        "invalid_file": "檔案已損壞或包含無效數值",
+        "no_activities_found": "此檔案中沒有已記錄的活動",
+        "processing_failed": "匯入時發生錯誤"
+      },
       "failedFilesMore": "…另有 {count} 個",
       "failed": "匯入無法完成。",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "匯入失敗：處理檔案時發生錯誤。",
         "provider_unavailable": "匯入失敗：服務提供者無法使用，請稍後重試。"
       }
+    },
+    "history": {
+      "title": "過往匯入",
+      "subtitle": "查看每次匯入新增的內容，並可將其復原。",
+      "empty": "還沒有匯入紀錄",
+      "error": "無法載入你的匯入紀錄。",
+      "retry": "再試一次",
+      "loadMore": "載入更多",
+      "running": "進行中",
+      "failed": "失敗",
+      "filesFailed": "{count} 個失敗",
+      "source": {
+        "generic": "活動檔案",
+        "strava": "Strava 匯出",
+        "garmin": "Garmin 匯出"
+      },
+      "kind": {
+        "activity": "活動",
+        "gear": "裝備",
+        "component": "零件"
+      },
+      "none": "此次匯入的內容已全部不在。Endurain 也沒有 0.23 版本之前匯入的明細。",
+      "changed": "匯入後有變更",
+      "reason": {
+        "not_created": "保留：在此次匯入之前已存在",
+        "multisport_leg": "保留：現在是多項運動活動的一部分",
+        "later_import": "保留：之後的匯入為其新增了資料",
+        "other_source": "保留：也來自其他來源",
+        "gear_in_use": "保留：有其他活動在使用",
+        "gear_has_other_components": "保留：還有其他零件",
+        "gear_kept": "保留：其裝備會保留"
+      }
+    },
+    "undo": {
+      "button": "復原匯入",
+      "until": "可在 {date} 之前復原。",
+      "nothing": "沒有可復原的內容：剩餘內容都會保留。",
+      "title": "要復原此次匯入嗎？",
+      "deletes": "將刪除：活動 {activities}，裝備 {gear}，零件 {components}。",
+      "changed": "其中匯入後有變更的活動：{changed}。",
+      "keeps": "將保留：活動 {activities}，裝備 {gear}，零件 {components}。",
+      "final": "此操作無法還原。",
+      "confirm": "刪除",
+      "cancel": "取消",
+      "close": "關閉",
+      "progress": "正在復原匯入… 已刪除活動：{activities}。",
+      "done": "匯入已復原。已刪除：活動 {activities}，裝備 {gear}，零件 {components}。",
+      "failed": "復原在完成前停止了，你可以重試。",
+      "error": "無法復原匯入，請再試一次。"
     }
   },
   "profile": {

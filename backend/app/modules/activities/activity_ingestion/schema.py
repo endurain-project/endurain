@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -10,6 +11,20 @@ import core.types as core_types
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
+
+
+class FailedFileRead(BaseModel):
+    """A file, or an activity an export lists without a file, that a bulk import could not import.
+
+    Attributes:
+        name: The file's base name, or the id of the activity.
+        reason: Why it failed.
+    """
+
+    name: str
+    reason: activity_ingestion_constants.FailedFileReason | None = Field(
+        description="Why the file failed; null for an import that recorded no reasons"
+    )
 
 
 class ActivityIngestionJobRead(core_job_status.JobStatus):
@@ -44,8 +59,8 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
         gear_skipped: The rows of the export's gear files that created no gear.
         components_created: The gear components imported.
         components_skipped: The rows of the export's components file that created no component.
-        failed_files: For a bulk import, base names of the files that failed, in the order they failed; only the
-            first 100 are named, so ``files_failed`` can be larger.
+        failed_files: For a bulk import, the files that failed and why, in the order they failed; only the first 100
+            are listed, so ``files_failed`` can be larger.
         provider: The one provider a refresh syncs; ``None`` when it syncs every
             linked provider.
         window_start: Start of the range a date-range refresh syncs; ``None`` for a refresh of the last day and
@@ -96,7 +111,7 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
         default=None,
         description="Count of rows of the export's components file that created no component; null like gear_created",
     )
-    failed_files: list[str] | None = None
+    failed_files: list[FailedFileRead] | None = None
     provider: str | None = None
     window_start: datetime | None = Field(
         default=None, description="The range a refresh syncs; null for a refresh of the last day"
@@ -212,3 +227,92 @@ class ManualActivityRead(activity_schema.ActivityRead):
     garminconnect_gear_ids: list[str] = Field(
         default_factory=list, max_length=0, description="Always empty: a manual entry has no Garmin gear"
     )
+
+
+class BulkImportItemCounts(BaseModel):
+    """How many activities, gear and gear components.
+
+    Attributes:
+        activities: Activities; a multisport activity counts once.
+        gear: Gear.
+        components: Gear components.
+    """
+
+    activities: int = Field(..., description="Count of activities; a multisport activity counts once")
+    gear: int = Field(..., description="Count of gear")
+    components: int = Field(..., description="Count of gear components")
+
+
+class BulkImportRead(BaseModel):
+    """What is left of a bulk import, and what undoing it would do.
+
+    Attributes:
+        id: The import's job.
+        total: What the import created or added to, and still exists.
+        undo_deletes: What an undo would delete.
+        undo_keeps: What an undo would leave.
+        undo_deletes_changed: How many of the activities an undo would delete were changed since the import.
+        undo_until: When the import can no longer be undone.
+    """
+
+    id: uuid.UUID = Field(..., description="The import's job identifier")
+    total: BulkImportItemCounts = Field(..., description="What the import created or added to and still exists")
+    undo_deletes: BulkImportItemCounts = Field(..., description="What an undo would delete")
+    undo_keeps: BulkImportItemCounts = Field(..., description="What an undo would leave")
+    undo_deletes_changed: int = Field(
+        ..., description="Count of the activities an undo would delete that were changed since the import"
+    )
+    undo_until: datetime | None = Field(
+        ...,
+        description="When the import can no longer be undone; null while it runs and when job history is kept forever",
+    )
+
+
+class BulkImportItemRead(BaseModel):
+    """One activity, gear or gear component a bulk import created or added to.
+
+    Attributes:
+        kind: What the item is.
+        id: The id of the activity, gear or component.
+        name: Its name.
+        activity_type: The sport of an activity.
+        start_time: When an activity started.
+        outcome: What the import did.
+        changed: Whether an activity was changed since it was imported.
+        kept_reason: Why an undo would leave the item.
+    """
+
+    kind: activity_ingestion_constants.ImportItemKind = Field(..., description="What the item is")
+    id: uuid.UUID = Field(..., description="Identifier of the activity, gear or component")
+    name: str | None = Field(..., description="Name of the activity or gear, or brand and model of the component")
+    activity_type: activity_constants.ActivityType | None = Field(
+        default=None, description="Sport of an activity; null for gear and components"
+    )
+    start_time: datetime | None = Field(
+        default=None, description="When an activity started; null for gear and components"
+    )
+    outcome: activity_ingestion_constants.ImportItemOutcome = Field(
+        ...,
+        description=(
+            "What the import did: `created` the item, `attached` its file to a stored activity, `replaced` a stored "
+            "activity's data with a better recording, or `regrouped` stored activities under a multisport one"
+        ),
+    )
+    changed: bool = Field(default=False, description="Whether an activity was changed since it was stored")
+    kept_reason: activity_ingestion_constants.ImportItemKeptReason | None = Field(
+        default=None, description="Why an undo would leave the item; null when it would delete it"
+    )
+
+
+class BulkImportUndoStatus(core_job_status.JobStatusOpenFailure):
+    """Where a queued undo of a bulk import is.
+
+    Attributes:
+        kind: What the job does.
+        bulk_import_id: The bulk import being undone.
+        deleted: What is deleted so far.
+    """
+
+    kind: Literal["activity_bulk_import_undo"]
+    bulk_import_id: uuid.UUID = Field(..., description="Job identifier of the bulk import being undone")
+    deleted: BulkImportItemCounts = Field(..., description="What the undo has deleted so far")

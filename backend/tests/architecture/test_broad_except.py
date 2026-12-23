@@ -35,6 +35,7 @@ _SWALLOWING_BROAD_EXCEPTS: dict[str, int] = {
     "modules/activities/activity/bulk_edit_job_service.py": 1,  # a bulk edit not retried is recorded as failed
     "modules/activities/activity_calories/service.py": 1,  # one user's failure must not stop the sweep
     "modules/activities/activity_ingestion/bulk_import_service.py": 2,  # folder feed and per-file failures recorded
+    "modules/activities/activity_ingestion/import_undo_service.py": 1,  # an undo not retried is recorded as failed
     "modules/activities/activity_ingestion/refresh_entry_service.py": 1,  # per provider; re-raises the first failure
     "modules/activities/activity_ingestion/window_service.py": 1,  # per activity; re-raises the first failure
     "modules/auth/identity_providers/callback_service.py": 2,  # browser callbacks always redirect to the failure page

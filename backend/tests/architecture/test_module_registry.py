@@ -42,6 +42,7 @@ _EXPECTED_DELETED_SUBSCRIBERS = {
 #: Long work a user asked for and waits to finish, which a dedicated background worker may take.
 _BACKGROUND_SUBSCRIBERS = {
     "activity_ingestion.bulk_import",
+    "activity_ingestion.bulk_import_undo",
     "users.profile_export_requested",
     "users.profile_import_requested",
     "gears.deletion_requested",

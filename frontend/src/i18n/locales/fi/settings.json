@@ -1219,6 +1219,12 @@
       "gear": "Varusteet: luotu {created}, ohitettu {skipped}.",
       "components": "Komponentit: luotu {created}, ohitettu {skipped}.",
       "failedFiles": "Epäonnistuneet tiedostot:",
+      "failedReason": {
+        "unsupported_format": "Tätä tiedostotyyppiä ei tueta",
+        "invalid_file": "Vioittunut tai sisältää virheellisiä arvoja",
+        "no_activities_found": "Tiedostossa ei ole tallennettua aktiviteettia",
+        "processing_failed": "Tuonnissa tapahtui virhe"
+      },
       "failedFilesMore": "…ja {count} muuta",
       "failed": "Tuontia ei voitu suorittaa loppuun.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Tuonti epäonnistui tiedostoja käsiteltäessä.",
         "provider_unavailable": "Tuonti epäonnistui: palveluntarjoaja ei ole käytettävissä. Yritä myöhemmin uudelleen."
       }
+    },
+    "history": {
+      "title": "Aiemmat tuonnit",
+      "subtitle": "Katso, mitä kukin tuonti lisäsi, ja kumoa se.",
+      "empty": "Ei vielä tuonteja",
+      "error": "Tuontejasi ei voitu ladata.",
+      "retry": "Yritä uudelleen",
+      "loadMore": "Lataa lisää",
+      "running": "Käynnissä",
+      "failed": "Epäonnistui",
+      "filesFailed": "{count} epäonnistui",
+      "source": {
+        "generic": "Suoritustiedostot",
+        "strava": "Strava-vienti",
+        "garmin": "Garmin-vienti"
+      },
+      "kind": {
+        "activity": "Suoritus",
+        "gear": "Varuste",
+        "component": "Komponentti"
+      },
+      "none": "Tästä tuonnista ei ole mitään jäljellä. Endurainilla ei ole luetteloa myöskään ennen versiota 0.23 tehdyistä tuonneista.",
+      "changed": "Muutettu tuonnin jälkeen",
+      "reason": {
+        "not_created": "Säilyy: oli olemassa ennen tätä tuontia",
+        "multisport_leg": "Säilyy: on nyt osa moniurheilusuoritusta",
+        "later_import": "Säilyy: myöhempi tuonti lisäsi siihen tietoja",
+        "other_source": "Säilyy: tuli myös muusta lähteestä",
+        "gear_in_use": "Säilyy: toinen suoritus käyttää sitä",
+        "gear_has_other_components": "Säilyy: siinä on muita komponentteja",
+        "gear_kept": "Säilyy: sen varuste säilyy"
+      }
+    },
+    "undo": {
+      "button": "Kumoa tuonti",
+      "until": "Voidaan kumota {date} asti.",
+      "nothing": "Ei kumottavaa: kaikki jäljellä oleva säilyy.",
+      "title": "Kumotaanko tämä tuonti?",
+      "deletes": "Poistetaan – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}.",
+      "changed": "Näistä tuonnin jälkeen muutettuja suorituksia: {changed}.",
+      "keeps": "Säilytetään – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}.",
+      "final": "Tätä ei voi perua.",
+      "confirm": "Poista",
+      "cancel": "Peruuta",
+      "close": "Sulje",
+      "progress": "Kumotaan tuontia… Poistettuja suorituksia: {activities}.",
+      "done": "Tuonti kumottu. Poistettu – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}.",
+      "failed": "Kumoaminen pysähtyi ennen valmistumista. Voit yrittää uudelleen.",
+      "error": "Tuontia ei voitu kumota. Yritä uudelleen."
     }
   },
   "profile": {

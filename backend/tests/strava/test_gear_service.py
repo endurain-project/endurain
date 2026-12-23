@@ -632,7 +632,7 @@ class TestImportDefaultGear:
 
     def test_an_existing_default_of_the_gear_type_is_never_overwritten(self, user, db):
         old = gears_integration.create_multiple_gears([gear_payload("Old", user_id=user.id)], user.id, db)
-        assert old == 1
+        assert len(old) == 1
         (old_gear,) = gears_integration.get_gear_user(user.id, db)
         with core_database.SessionLocal() as other_db:
             users_default_gear_integration.fill_default_gear(

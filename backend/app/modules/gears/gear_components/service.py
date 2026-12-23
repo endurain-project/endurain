@@ -205,7 +205,7 @@ def create_gear_component(
 
 def stage_imported_components(
     components: Sequence[gear_components_schema.GearComponentCreate], user_id: uuid.UUID, db: Session
-) -> int:
+) -> list[uuid.UUID]:
     """Stage components imported from a file, leaving out the ones a gear already has; the caller commits.
 
     A component the gear already has, or an earlier one of the batch, is one of the same gear, type, brand and
@@ -218,7 +218,7 @@ def stage_imported_components(
         db: Database session.
 
     Returns:
-        How many components were staged.
+        The ids of the components staged, in the order given.
 
     Raises:
         NotFoundError: If a gear is not the user's.
@@ -240,18 +240,18 @@ def stage_imported_components(
         return component.gear_id, component.type, component.brand.strip().casefold(), component.model.strip().casefold()
 
     known = {same_component(existing) for existing in gear_components_crud.get_gear_components_user(user_id, db)}
-    staged = 0
+    staged: list[uuid.UUID] = []
     imported_at = datetime.now(UTC)
     for component in components:
         if same_component(component) in known:
             continue
         known.add(same_component(component))
         # Rising timestamps keep the file's order, as every component would otherwise share the transaction time.
-        gear_components_crud.create_gear_component(
-            component, user_id, db, created_at=imported_at + timedelta(microseconds=staged)
+        created = gear_components_crud.create_gear_component(
+            component, user_id, db, created_at=imported_at + timedelta(microseconds=len(staged))
         )
-        staged += 1
-    logger.debug("Staged imported gear components", extra=core_logger.context(user_id=user_id, count=staged))
+        staged.append(created.id)
+    logger.debug("Staged imported gear components", extra=core_logger.context(user_id=user_id, count=len(staged)))
     return staged
 
 

@@ -27,6 +27,7 @@ _STARTING_ROUTES = {
         (ingestion_router, "POST", "/bulk-import"),
         (ingestion_router, "POST", "/bulk-import/folder"),
     ],
+    _Kind.ACTIVITY_BULK_IMPORT_UNDO: [(ingestion_router, "POST", "/bulk-import/{job_id}/undo")],
     _Kind.ACTIVITIES_BULK_EDIT: [(activity_router, "PATCH", "")],
     _Kind.GARMIN_LINK: [(garmin_router, "POST", "/link"), (garmin_router, "POST", "/link/api-key")],
     _Kind.GARMIN_SYNC_GEAR: [(garmin_router, "POST", "/gear")],

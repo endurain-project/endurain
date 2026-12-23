@@ -234,6 +234,15 @@ class ProviderScopeInsufficientError(InvalidInputError):
     default_detail = "The provider authorization is missing a required permission"
 
 
+class NoActivityInFileError(InvalidInputError):
+    """An activity file can be read but holds no recorded activity, such as a planned route.
+
+    Renders as :class:`InvalidInputError`. A bulk import tells its user of it apart from a damaged file.
+    """
+
+    default_detail = "The file holds no activity"
+
+
 class NoImportableFilesError(InvalidInputError):
     """A bulk-import archive or folder holds no file the import reads.
 

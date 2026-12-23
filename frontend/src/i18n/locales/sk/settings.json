@@ -1219,6 +1219,12 @@
       "gear": "Vybavenie: vytvorených {created}, preskočených {skipped}.",
       "components": "Komponenty: vytvorených {created}, preskočených {skipped}.",
       "failedFiles": "Súbory, ktoré zlyhali:",
+      "failedReason": {
+        "unsupported_format": "Tento typ súboru nie je podporovaný",
+        "invalid_file": "Poškodený alebo obsahuje neplatné hodnoty",
+        "no_activities_found": "V tomto súbore nie je žiadna zaznamenaná aktivita",
+        "processing_failed": "Pri importe sa niečo pokazilo"
+      },
       "failedFilesMore": "…a ďalších {count}",
       "failed": "Import sa nepodarilo dokončiť.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Import zlyhal pri spracovaní súborov.",
         "provider_unavailable": "Import zlyhal: poskytovateľ nie je dostupný. Skúste to neskôr."
       }
+    },
+    "history": {
+      "title": "Predchádzajúce importy",
+      "subtitle": "Pozrite si, čo každý import pridal, a vráťte ho späť.",
+      "empty": "Zatiaľ žiadne importy",
+      "error": "Vaše importy sa nepodarilo načítať.",
+      "retry": "Skúsiť znova",
+      "loadMore": "Načítať viac",
+      "running": "Prebieha",
+      "failed": "Zlyhal",
+      "filesFailed": "Zlyhalo: {count}",
+      "source": {
+        "generic": "Súbory aktivít",
+        "strava": "Export zo Stravy",
+        "garmin": "Export z Garminu"
+      },
+      "kind": {
+        "activity": "Aktivita",
+        "gear": "Vybavenie",
+        "component": "Komponent"
+      },
+      "none": "Z tohto importu nič nezostalo. Endurain nemá zoznam ani pre importy vykonané pred verziou 0.23.",
+      "changed": "Zmenené po importe",
+      "reason": {
+        "not_created": "Zostane: existovala pred týmto importom",
+        "multisport_leg": "Zostane: je teraz súčasťou multišportovej aktivity",
+        "later_import": "Zostane: neskorší import k nej pridal údaje",
+        "other_source": "Zostane: pochádza aj z iného zdroja",
+        "gear_in_use": "Zostane: používa ho iná aktivita",
+        "gear_has_other_components": "Zostane: má ďalšie komponenty",
+        "gear_kept": "Zostane: jeho vybavenie zostane"
+      }
+    },
+    "undo": {
+      "button": "Vrátiť import späť",
+      "until": "Možno vrátiť späť do {date}.",
+      "nothing": "Nie je čo vracať: všetko, čo zostalo, sa zachová.",
+      "title": "Vrátiť tento import späť?",
+      "deletes": "Vymaže sa – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}.",
+      "changed": "Aktivity z nich zmenené po importe: {changed}.",
+      "keeps": "Zachová sa – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}.",
+      "final": "Túto akciu nemožno zvrátiť.",
+      "confirm": "Odstrániť",
+      "cancel": "Zrušiť",
+      "close": "Zavrieť",
+      "progress": "Import sa vracia späť… Vymazané aktivity: {activities}.",
+      "done": "Import bol vrátený späť. Vymazané – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}.",
+      "failed": "Vracanie sa zastavilo pred dokončením. Môžete to skúsiť znova.",
+      "error": "Import sa nepodarilo vrátiť späť. Skúste to znova."
     }
   },
   "profile": {

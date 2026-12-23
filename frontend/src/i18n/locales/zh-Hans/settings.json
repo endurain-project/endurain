@@ -1219,6 +1219,12 @@
       "gear": "装备：已创建 {created} 个，已跳过 {skipped} 个。",
       "components": "零件：已创建 {created} 个，已跳过 {skipped} 个。",
       "failedFiles": "失败的文件：",
+      "failedReason": {
+        "unsupported_format": "不支持该文件类型",
+        "invalid_file": "文件已损坏或包含无效数值",
+        "no_activities_found": "该文件中没有已记录的活动",
+        "processing_failed": "导入时出错"
+      },
       "failedFilesMore": "…另有 {count} 个",
       "failed": "导入无法完成。",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "导入失败：处理文件时出错。",
         "provider_unavailable": "导入失败：服务提供方不可用，请稍后重试。"
       }
+    },
+    "history": {
+      "title": "过往导入",
+      "subtitle": "查看每次导入添加的内容，并可将其撤销。",
+      "empty": "还没有导入记录",
+      "error": "无法加载你的导入记录。",
+      "retry": "重试",
+      "loadMore": "加载更多",
+      "running": "进行中",
+      "failed": "失败",
+      "filesFailed": "{count} 个失败",
+      "source": {
+        "generic": "活动文件",
+        "strava": "Strava 导出",
+        "garmin": "Garmin 导出"
+      },
+      "kind": {
+        "activity": "活动",
+        "gear": "装备",
+        "component": "零件"
+      },
+      "none": "此次导入的内容已全部不在。Endurain 也没有 0.23 版本之前导入的明细。",
+      "changed": "导入后有改动",
+      "reason": {
+        "not_created": "保留：在此次导入之前已存在",
+        "multisport_leg": "保留：现在是多项运动活动的一部分",
+        "later_import": "保留：之后的导入为其添加了数据",
+        "other_source": "保留：也来自其他来源",
+        "gear_in_use": "保留：有其他活动在使用",
+        "gear_has_other_components": "保留：还有其他零件",
+        "gear_kept": "保留：其装备会保留"
+      }
+    },
+    "undo": {
+      "button": "撤销导入",
+      "until": "可在 {date} 之前撤销。",
+      "nothing": "没有可撤销的内容：剩余内容都会保留。",
+      "title": "撤销此次导入？",
+      "deletes": "将删除：活动 {activities}，装备 {gear}，零件 {components}。",
+      "changed": "其中导入后有改动的活动：{changed}。",
+      "keeps": "将保留：活动 {activities}，装备 {gear}，零件 {components}。",
+      "final": "此操作无法恢复。",
+      "confirm": "删除",
+      "cancel": "取消",
+      "close": "关闭",
+      "progress": "正在撤销导入… 已删除活动：{activities}。",
+      "done": "导入已撤销。已删除：活动 {activities}，装备 {gear}，零件 {components}。",
+      "failed": "撤销在完成前停止了，你可以重试。",
+      "error": "无法撤销导入，请重试。"
     }
   },
   "profile": {

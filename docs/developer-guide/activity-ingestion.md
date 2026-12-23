@@ -128,6 +128,14 @@ sequenceDiagram
     end
 ```
 
+## Undoing a bulk import
+
+A bulk import records what it did to each activity, gear and gear component in `activity_ingestion_job_items`, in the transaction that stores the thing, so a batch that crashed and ran again still knows what it created. The pipeline writes the activity rows for any source that carries a `job_id` (`_record_import_items`) and the import's gear step the others. An import names a thing once, by the first `ImportItemOutcome`. A row goes with the thing it names and with its job, so an import's rows are what is left of it, and `jobs_retention_days` bounds how long it can be undone.
+
+`import_undo_service` decides what an undo deletes: only `created` items, less those with an `ImportItemKeptReason`. The preview and the job share that review. The job deletes activities `IMPORT_UNDO_BATCH_SIZE` at a time, each batch reviewed again under the owner's matching lock, so an import or a sync cannot add to an activity between the check and the delete. Its last transaction locks the import's gear, reviews it again, deletes the components and gear, frees the `Idempotency-Key` and writes the audit row. A deleted thing has no row left, so running the job again continues it.
+
+A new way for an import to change stored data needs an outcome here, or an undo will not know about it.
+
 ## Derived work
 
 Nothing in the ingestion path knows what consumes `activity.created`. Independent subscribers react to it:

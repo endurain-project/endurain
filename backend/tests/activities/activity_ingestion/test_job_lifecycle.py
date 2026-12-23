@@ -25,6 +25,7 @@ import core.local_pool as core_local_pool
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.bulk_import_service as bulk
 import modules.activities.activity_ingestion.constants as ingestion_constants
+import modules.activities.activity_ingestion.contracts as ingestion_contracts
 import modules.activities.activity_ingestion.crud as ingestion_crud
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
 import modules.activities.activity_ingestion.models as ingestion_models
@@ -51,6 +52,10 @@ _Kind = ingestion_constants.IngestionJobKind
 _ErrorCode = ingestion_constants.IngestionJobErrorCode
 _AREA = ingestion_constants.BULK_IMPORT_ERROR_STORAGE_AREA
 _NOT_A_JOB = cast(uuid.UUID, "not-a-job-id")
+
+
+def _failed(name: str) -> ingestion_contracts.FailedFile:
+    return ingestion_contracts.FailedFile(name, ingestion_constants.FailedFileReason.INVALID_FILE)
 
 
 def _ago(**delta: float) -> datetime:
@@ -91,6 +96,24 @@ class TestWhatACreatedJobRecords:
         read = ingestion_crud.get_ingestion_job(job.id, user.id, db)
         assert read is not None
         assert (read.files_skipped, read.failed_files) == (None, None)
+
+    def test_a_failed_file_recorded_without_a_reason_is_read_without_one(self, db):
+        user = make_user(db)
+        job = stage_job(db, user.id, kind=_Kind.BULK_IMPORT, staged_key="bulk-x.zip", import_source="generic")
+        db.execute(
+            update(ingestion_models.ActivityIngestionJob)
+            .where(ingestion_models.ActivityIngestionJob.id == job.id)
+            .values(failed_files=[{"name": "f.gpx", "reason": None}])
+        )
+        db.expire_all()
+
+        read = ingestion_crud.get_ingestion_job(job.id, user.id, db)
+        assert read is not None
+        assert read.failed_files is not None
+        assert [failed.model_dump() for failed in read.failed_files] == [{"name": "f.gpx", "reason": None}]
+        state = ingestion_crud.get_bulk_import_state(job.id, db)
+        assert state is not None
+        assert state.failed_files == [ingestion_contracts.FailedFile("f.gpx", None)]
 
     def test_the_work_item_names_the_owner_and_key_the_row_holds(self, db):
         user = make_user(db)
@@ -310,7 +333,9 @@ class TestAClaimThatWasTakenOver:
     ):
         job_id, stale, current = _take_over(committed_sessions, owner.id, **_BULK_JOB)
         with committed_sessions() as db:
-            ingestion_crud.record_bulk_progress(job_id, "b.gpx", 2, 0, 1, 3, ["f.gpx"], db, claim_token=current)
+            ingestion_crud.record_bulk_progress(
+                job_id, "b.gpx", 2, 0, 1, 3, [_failed("f.gpx")], db, claim_token=current
+            )
             db.commit()
 
         with committed_sessions() as db, pytest.raises(core_exceptions.JobClaimLostError):
@@ -318,7 +343,11 @@ class TestAClaimThatWasTakenOver:
 
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.cursor, row.files_done, row.files_failed) == ("processing", "b.gpx", 2, 0)
-        assert (row.files_skipped, row.rows_unmatched, row.failed_files) == (1, 3, ["f.gpx"])
+        assert (row.files_skipped, row.rows_unmatched, row.failed_files) == (
+            1,
+            3,
+            [{"name": "f.gpx", "reason": "invalid_file"}],
+        )
         assert (row.completed_at, row.error_code, row.retry_after, row.staged_key) == (None, None, None, "bulk-x.zip")
         assert row.claim_token == current
 
@@ -326,15 +355,23 @@ class TestAClaimThatWasTakenOver:
         job_id, _stale, current = _take_over(committed_sessions, owner.id, **_BULK_JOB)
 
         with committed_sessions() as db:
-            ingestion_crud.record_bulk_progress(job_id, "b.gpx", 2, 0, 1, 3, ["f.gpx"], db, claim_token=current)
+            ingestion_crud.record_bulk_progress(
+                job_id, "b.gpx", 2, 0, 1, 3, [_failed("f.gpx")], db, claim_token=current
+            )
             db.commit()
         with committed_sessions() as db:
-            ingestion_crud.mark_bulk_completed(job_id, "e.gpx", 4, 1, 2, 5, ["f.gpx", "g.gpx"], db, claim_token=current)
+            ingestion_crud.mark_bulk_completed(
+                job_id, "e.gpx", 4, 1, 2, 5, [_failed("f.gpx"), _failed("g.gpx")], db, claim_token=current
+            )
             db.commit()
 
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.cursor, row.files_done, row.files_failed) == ("completed", "e.gpx", 4, 1)
-        assert (row.files_skipped, row.rows_unmatched, row.failed_files) == (2, 5, ["f.gpx", "g.gpx"])
+        assert (row.files_skipped, row.rows_unmatched, row.failed_files) == (
+            2,
+            5,
+            [{"name": "f.gpx", "reason": "invalid_file"}, {"name": "g.gpx", "reason": "invalid_file"}],
+        )
 
     def test_the_new_owner_touches_the_job_and_records_a_refresh_checkpoint(self, committed_sessions, owner):
         job_id, _stale, current = _take_over(committed_sessions, owner.id, kind=_Kind.REFRESH)

@@ -665,7 +665,7 @@ def _save_gear_csv(save_csv: GearCsvSaver) -> tuple[tempfile.TemporaryDirectory[
 
 def _stage_gear_import(
     rows: list[dict[str, str]], user_id: uuid.UUID, gear_type: gears_schema.GearType, db: Session
-) -> tuple[strava_schema.StravaGearImportResult, int]:
+) -> tuple[strava_schema.StravaGearImportResult, list[uuid.UUID], int]:
     """Stage the bikes or shoes of a gear CSV, their default sports and the audit row; the caller commits.
 
     Args:
@@ -675,8 +675,8 @@ def _stage_gear_import(
         db: Database session.
 
     Returns:
-        How many gear entries were created and how many rows created none, and how many default gear assignments
-        were added.
+        How many gear entries were created and how many rows created none, the ids of the gear created, and how
+        many default gear assignments were added.
     """
     if gear_type == gears_schema.GearType.BIKE:
         gears = transform_csv_bike_gear_to_schema_gear(rows, user_id)
@@ -686,7 +686,7 @@ def _stage_gear_import(
     defaults = _stage_default_gear(
         _sport_claims(rows, _row_nicknames(rows, gears, gear_type), gear_type), gear_type, user_id, db
     )
-    result = strava_schema.StravaGearImportResult(imported=created, skipped=len(rows) - created)
+    result = strava_schema.StravaGearImportResult(imported=len(created), skipped=len(rows) - len(created))
     if result.imported:
         jasil_audit.stage(
             db,
@@ -698,7 +698,7 @@ def _stage_gear_import(
                 gear_type=_IMPORT_TYPES[gear_type], count=result.imported, skipped=result.skipped
             ),
         )
-    return result, defaults
+    return result, created, defaults
 
 
 def import_gear(
@@ -724,7 +724,7 @@ def import_gear(
     """
     work_dir, path = _save_gear_csv(save_csv)
     try:
-        result, defaults = _stage_gear_import(parse_gear_csv(path, gear_type), user_id, gear_type, db)
+        result, _gear_ids, defaults = _stage_gear_import(parse_gear_csv(path, gear_type), user_id, gear_type, db)
         db.commit()
         logger.info(
             "Strava gear import complete",
@@ -785,7 +785,7 @@ def transform_csv_components_to_schema_components(
 
 def _stage_components_import(
     rows: list[dict[str, str]], user_id: uuid.UUID, db: Session
-) -> strava_schema.StravaComponentImportResult:
+) -> tuple[strava_schema.StravaComponentImportResult, list[uuid.UUID]]:
     """Stage the bike components of a ``components.csv`` and the audit row; the caller commits.
 
     Args:
@@ -794,11 +794,11 @@ def _stage_components_import(
         db: Database session.
 
     Returns:
-        How many components were created, and how many rows created none.
+        How many components were created and how many rows created none, and the ids of the components created.
     """
     components = transform_csv_components_to_schema_components(rows, user_id, db)
     created = gear_components_integration.stage_imported_components(components, user_id, db)
-    result = strava_schema.StravaComponentImportResult(imported=created, skipped=len(rows) - created)
+    result = strava_schema.StravaComponentImportResult(imported=len(created), skipped=len(rows) - len(created))
     if result.imported:
         jasil_audit.stage(
             db,
@@ -808,7 +808,7 @@ def _stage_components_import(
             target_owner_id=str(user_id),
             details=strava_audit_actions.ComponentsImportDetails(count=result.imported, skipped=result.skipped),
         )
-    return result
+    return result, created
 
 
 def import_components(
@@ -832,7 +832,7 @@ def import_components(
     """
     work_dir, path = _save_gear_csv(save_csv)
     try:
-        result = _stage_components_import(parse_components_csv(path), user_id, db)
+        result, _component_ids = _stage_components_import(parse_components_csv(path), user_id, db)
         db.commit()
         logger.info(
             "Strava components import complete",
@@ -877,7 +877,7 @@ def import_export_gear(
     read_member: activity_ingestion_integration.ArchiveMemberReader,
     _member_names: Collection[str],
     db: Session,
-) -> activity_ingestion_integration.GearImportCounts:
+) -> activity_ingestion_integration.ImportedGear:
     """Stage the bikes, shoes and bike components a Strava export lists; the caller commits.
 
     Each of ``bikes.csv``, ``shoes.csv`` and ``components.csv`` is optional and imported as its upload is. The
@@ -901,21 +901,23 @@ def import_export_gear(
         (strava_constants.BULK_IMPORT_BIKES_FILE, gears_schema.GearType.BIKE),
         (strava_constants.BULK_IMPORT_SHOES_FILE, gears_schema.GearType.SHOES),
     )
-    gear_created = gear_skipped = components_created = components_skipped = 0
+    gear_ids: list[uuid.UUID] = []
+    component_ids: list[uuid.UUID] = []
+    gear_skipped = components_skipped = 0
     with tempfile.TemporaryDirectory(prefix="strava-export-gear-") as work_dir:
         for name, gear_type in gear_files:
             if (path := _save_export_member(name, read_member, work_dir)) is None:
                 continue
-            result, _defaults = _stage_gear_import(parse_gear_csv(path, gear_type), user_id, gear_type, db)
-            gear_created += result.imported
+            result, created, _defaults = _stage_gear_import(parse_gear_csv(path, gear_type), user_id, gear_type, db)
+            gear_ids.extend(created)
             gear_skipped += result.skipped
         components_file = strava_constants.BULK_IMPORT_COMPONENTS_FILE
         if (path := _save_export_member(components_file, read_member, work_dir)) is not None:
-            components = _stage_components_import(parse_components_csv(path), user_id, db)
-            components_created, components_skipped = components.imported, components.skipped
-    return activity_ingestion_integration.GearImportCounts(
-        gear_created=gear_created,
+            components, component_ids = _stage_components_import(parse_components_csv(path), user_id, db)
+            components_skipped = components.skipped
+    return activity_ingestion_integration.ImportedGear(
+        gear_ids=gear_ids,
         gear_skipped=gear_skipped,
-        components_created=components_created,
+        component_ids=component_ids,
         components_skipped=components_skipped,
     )

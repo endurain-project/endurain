@@ -127,6 +127,27 @@ def publish_bulk_import_continue(
     )
 
 
+def publish_bulk_import_undo_requested(
+    payload: activity_ingestion_events.BulkImportUndoRequestedPayload, db: Session, *, commit: Callable[[], None]
+) -> None:
+    """Publish ``activity.bulk_import_undo_requested`` so a durable worker undoes a bulk import.
+
+    Args:
+        payload: The import to undo, its owner and the undo's job.
+        db: The session to stage the event on.
+        commit: Zero-arg commit callable that ends the caller's transaction.
+    """
+    platform_publisher.publish_committing(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_UNDO_REQUESTED,
+        payload.model_dump(mode="json"),
+        source="api:bulk_import_undo",
+        db=db,
+        commit=commit,
+        metadata={core_event_metadata.META_USER_ID: str(payload.user_id)},
+        schema_version=payload.SCHEMA_VERSION,
+    )
+
+
 def publish_range_refresh_finished(
     ends: Sequence[activity_ingestion_contracts.RangeRefreshEnd], db: Session, *, commit: Callable[[], None]
 ) -> None:

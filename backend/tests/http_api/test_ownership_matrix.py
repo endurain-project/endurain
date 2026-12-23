@@ -20,6 +20,8 @@ from sqlalchemy import inspect, select
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_ingestion.constants as ingestion_constants
+import modules.activities.activity_ingestion.import_item_crud as import_item_crud
 import modules.activities.activity_ingestion.models as ingestion_models
 import modules.activities.activity_laps.models as laps_models
 import modules.activities.activity_media.models as media_models
@@ -54,6 +56,7 @@ from tests._factories import gears as gear_factories
 from tests._factories import goals as goal_factories
 from tests._factories import health as health_factories
 from tests._factories import identity_links as identity_link_factories
+from tests._factories import ingestion as ingestion_factories
 from tests._factories import jobs as job_factories
 from tests._factories import notifications as notification_factories
 from tests._factories import training as training_factories
@@ -155,6 +158,12 @@ def world(committed_sessions, sign_in) -> World:
         idp_id = identity_link_factories.make_identity_provider(db, "provider-of-a")
         link = identity_link_factories.make_identity_link(db, a.id, idp_id, "subject-of-a")
         ingestion = job_factories.make_ingestion_job(db, a.id)
+        bulk_import = ingestion_factories.stage_job(
+            db, a.id, kind=ingestion_constants.IngestionJobKind.BULK_IMPORT, status="completed"
+        )
+        import_item_crud.record_activities(
+            bulk_import.id, [private.id], ingestion_constants.ImportItemOutcome.CREATED, db
+        )
         db.commit()
 
     a_second_session = sign_in(a)
@@ -181,6 +190,7 @@ def world(committed_sessions, sign_in) -> World:
         "api_key_id": key.id,
         "idp_id": idp_id,
         "job_id": ingestion.id,
+        "bulk_import_id": bulk_import.id,
         "bulk_edit_job_id": job_factories.make_bulk_edit_job(a.id),
         "user_id": a.id,
         "follower_id": follower.id,
@@ -217,6 +227,8 @@ def world(committed_sessions, sign_in) -> World:
         (api_keys_models.UsersApiKeys, "id", key.id),
         (identity_link_models.IdentityLink, "id", link.id),
         (ingestion_models.ActivityIngestionJob, "id", ingestion.id),
+        (ingestion_models.ActivityIngestionJob, "id", bulk_import.id),
+        (ingestion_models.ActivityIngestionJobItem, "job_id", bulk_import.id),
         (user_models.Users, "id", a.id),
         (follower_models.Follower, "followee_id", a.id),
     ):
@@ -328,6 +340,9 @@ CASES: list[Case] = [
     Case("POST /profile/api-keys/{api_key_id}/revoke"),
     Case("DELETE /profile/api-keys/{api_key_id}"),
     Case("POST /profile/identity-providers/{idp_id}/unlink", body=_STEP_UP, same_detail=False),
+    Case("GET /activities/bulk-import/{job_id}", use={"job_id": "bulk_import_id"}),
+    Case("GET /activities/bulk-import/{job_id}/items", use={"job_id": "bulk_import_id"}),
+    Case("POST /activities/bulk-import/{job_id}/undo", use={"job_id": "bulk_import_id"}),
     Case("GET /jobs/{job_id}", use={"job_id": "job_id"}),
     Case("GET /jobs/{job_id}", use={"job_id": "bulk_edit_job_id"}),
     Case("POST /profile/follow-requests/{follower_id}/accept", use={"follower_id": "requester_id"}),

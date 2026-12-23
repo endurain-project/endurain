@@ -1219,6 +1219,12 @@
       "gear": "Utstyr: {created} opprettet, {skipped} hoppet over.",
       "components": "Komponenter: {created} opprettet, {skipped} hoppet over.",
       "failedFiles": "Filer som mislyktes:",
+      "failedReason": {
+        "unsupported_format": "Denne filtypen støttes ikke",
+        "invalid_file": "Skadet eller med ugyldige verdier",
+        "no_activities_found": "Ingen registrert aktivitet i filen",
+        "processing_failed": "Noe gikk galt under importen"
+      },
       "failedFilesMore": "…og {count} til",
       "failed": "Importen kunne ikke fullføres.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Importen mislyktes under behandlingen av filene.",
         "provider_unavailable": "Importen mislyktes: leverandøren er utilgjengelig. Prøv igjen senere."
       }
+    },
+    "history": {
+      "title": "Tidligere importer",
+      "subtitle": "Se hva hver import la til, og angre den.",
+      "empty": "Ingen importer ennå",
+      "error": "Kunne ikke laste inn importene dine.",
+      "retry": "Prøv igjen",
+      "loadMore": "Last inn mer",
+      "running": "Pågår",
+      "failed": "Mislyktes",
+      "filesFailed": "{count} mislyktes",
+      "source": {
+        "generic": "Aktivitetsfiler",
+        "strava": "Strava-eksport",
+        "garmin": "Garmin-eksport"
+      },
+      "kind": {
+        "activity": "Aktivitet",
+        "gear": "Utstyr",
+        "component": "Komponent"
+      },
+      "none": "Det er ingenting igjen fra denne importen. Endurain har heller ingen liste for importer gjort før versjon 0.23.",
+      "changed": "Endret siden importen",
+      "reason": {
+        "not_created": "Beholdes: den fantes før denne importen",
+        "multisport_leg": "Beholdes: den er nå en del av en multisportaktivitet",
+        "later_import": "Beholdes: en senere import la til data i den",
+        "other_source": "Beholdes: den kom også fra en annen kilde",
+        "gear_in_use": "Beholdes: en annen aktivitet bruker det",
+        "gear_has_other_components": "Beholdes: det har andre komponenter",
+        "gear_kept": "Beholdes: utstyret dens beholdes"
+      }
+    },
+    "undo": {
+      "button": "Angre import",
+      "until": "Kan angres til {date}.",
+      "nothing": "Ingenting å angre: alt som er igjen, beholdes.",
+      "title": "Angre denne importen?",
+      "deletes": "Slettes – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}.",
+      "changed": "Aktiviteter blant dem som er endret siden importen: {changed}.",
+      "keeps": "Beholdes – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}.",
+      "final": "Dette kan ikke reverseres.",
+      "confirm": "Slett",
+      "cancel": "Avbryt",
+      "close": "Lukk",
+      "progress": "Angrer importen… Slettede aktiviteter: {activities}.",
+      "done": "Importen er angret. Slettet – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}.",
+      "failed": "Angringen stoppet før den var ferdig. Du kan prøve igjen.",
+      "error": "Kunne ikke angre importen. Vennligst prøv igjen."
     }
   },
   "profile": {

@@ -555,6 +555,28 @@ class SourceArchiveRecord(BaseModel):
         return self
 
 
+class ImportedActivity(NamedTuple):
+    """A stored activity as the review of the bulk import that touched it reads it.
+
+    Attributes:
+        id: The activity.
+        name: Its name.
+        activity_type: Its sport.
+        start_time: When it started.
+        is_leg: Whether it is a leg of a multisport activity.
+        has_other_source: Whether it, or one of its legs, holds a source that did not arrive by a bulk import.
+        changed: Whether it, or one of its legs, was changed since it was stored: an edit, a change of its gear.
+    """
+
+    id: uuid.UUID
+    name: str | None
+    activity_type: activity_constants.ActivityType
+    start_time: datetime
+    is_leg: bool
+    has_other_source: bool
+    changed: bool
+
+
 class DeletedActivity(NamedTuple):
     """An activity a delete removed, as its ``activity.deleted`` event names it.
 

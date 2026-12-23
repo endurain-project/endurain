@@ -539,6 +539,21 @@ class TestAStravaExportsGear:
             [strava_audit_actions.GEAR_IMPORT.id] * 2 + [strava_audit_actions.COMPONENTS_IMPORT.id]
         )
 
+    def test_the_gear_and_components_created_are_recorded_on_the_job(self, sign_in, committed_sessions, owner):
+        client = sign_in(owner).client
+        with committed_sessions() as db:
+            make_gear(db, owner.id, nickname="Roadie")
+            db.commit()
+
+        job = self._import(client, self._export(**_GEAR_MEMBERS))
+
+        gears, [component], _activities = self._stored(committed_sessions, owner)
+        items = ingestion_models.ActivityIngestionJobItem
+        with committed_sessions() as db:
+            rows = db.scalars(select(items).where(items.activity_id.is_(None)).order_by(items.id)).all()
+        assert [(str(row.job_id), row.outcome) for row in rows] == [(job["id"], "created")] * 2
+        assert [(row.gear_id, row.component_id) for row in rows] == [(gears["Acme S1"].id, None), (None, component.id)]
+
     def test_an_export_in_french_imports_its_gear_and_its_activities_with_and_without_a_file(
         self, sign_in, committed_sessions, owner
     ):
@@ -2472,7 +2487,7 @@ class TestActivitiesWithoutAFile:
             "succeeded",
             2,
             1,
-            ["manifest:77"],
+            [{"name": "manifest:77", "reason": "invalid_file"}],
         )
         [activity] = self._stored(committed_sessions, owner)
         assert [source.external_id for source in activity.sources if source.kind == "strava"] == ["78"]

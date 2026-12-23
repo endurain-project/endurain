@@ -1219,6 +1219,12 @@
       "gear": "Uitrusting: {created} aangemaakt, {skipped} overgeslagen.",
       "components": "Onderdelen: {created} aangemaakt, {skipped} overgeslagen.",
       "failedFiles": "Mislukte bestanden:",
+      "failedReason": {
+        "unsupported_format": "Dit bestandstype wordt niet ondersteund",
+        "invalid_file": "Beschadigd of met ongeldige waarden",
+        "no_activities_found": "Geen opgenomen activiteit in dit bestand",
+        "processing_failed": "Er ging iets mis bij het importeren"
+      },
       "failedFilesMore": "…en nog {count}",
       "failed": "De import kon niet worden voltooid.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "De import is mislukt tijdens het verwerken van de bestanden.",
         "provider_unavailable": "De import is mislukt: de aanbieder is niet beschikbaar. Probeer het later opnieuw."
       }
+    },
+    "history": {
+      "title": "Eerdere imports",
+      "subtitle": "Bekijk wat elke import heeft toegevoegd en maak deze ongedaan.",
+      "empty": "Nog geen imports",
+      "error": "Je imports konden niet worden geladen.",
+      "retry": "Opnieuw proberen",
+      "loadMore": "Meer laden",
+      "running": "Bezig",
+      "failed": "Mislukt",
+      "filesFailed": "{count} mislukt",
+      "source": {
+        "generic": "Activiteitsbestanden",
+        "strava": "Strava-export",
+        "garmin": "Garmin-export"
+      },
+      "kind": {
+        "activity": "Activiteit",
+        "gear": "Uitrusting",
+        "component": "Onderdeel"
+      },
+      "none": "Van deze import is niets meer over. Endurain heeft ook geen lijst voor imports van vóór versie 0.23.",
+      "changed": "Gewijzigd sinds de import",
+      "reason": {
+        "not_created": "Blijft: bestond al vóór deze import",
+        "multisport_leg": "Blijft: is nu deel van een multisportactiviteit",
+        "later_import": "Blijft: een latere import heeft er gegevens aan toegevoegd",
+        "other_source": "Blijft: kwam ook uit een andere bron",
+        "gear_in_use": "Blijft: een andere activiteit gebruikt dit",
+        "gear_has_other_components": "Blijft: heeft andere onderdelen",
+        "gear_kept": "Blijft: de bijbehorende uitrusting blijft"
+      }
+    },
+    "undo": {
+      "button": "Import ongedaan maken",
+      "until": "Kan ongedaan worden gemaakt tot {date}.",
+      "nothing": "Niets ongedaan te maken: alles wat over is, blijft.",
+      "title": "Deze import ongedaan maken?",
+      "deletes": "Wordt verwijderd – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}.",
+      "changed": "Activiteiten hiervan die sinds de import zijn gewijzigd: {changed}.",
+      "keeps": "Blijft behouden – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}.",
+      "final": "Dit kan niet worden teruggedraaid.",
+      "confirm": "Verwijderen",
+      "cancel": "Annuleren",
+      "close": "Sluiten",
+      "progress": "Import wordt ongedaan gemaakt… Verwijderde activiteiten: {activities}.",
+      "done": "Import ongedaan gemaakt. Verwijderd – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}.",
+      "failed": "Het ongedaan maken is voortijdig gestopt. Je kunt het opnieuw proberen.",
+      "error": "Import kon niet ongedaan worden gemaakt. Probeer het opnieuw."
     }
   },
   "profile": {

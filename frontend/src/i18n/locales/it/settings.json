@@ -1219,6 +1219,12 @@
       "gear": "Attrezzatura: creati: {created}, saltati: {skipped}.",
       "components": "Componenti: creati: {created}, saltati: {skipped}.",
       "failedFiles": "File non riusciti:",
+      "failedReason": {
+        "unsupported_format": "Questo tipo di file non è supportato",
+        "invalid_file": "Danneggiato o con valori non validi",
+        "no_activities_found": "Nessuna attività registrata in questo file",
+        "processing_failed": "Si è verificato un errore durante l'importazione"
+      },
       "failedFilesMore": "…e altri {count}",
       "failed": "Impossibile completare l'importazione.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Importazione non riuscita durante l'elaborazione dei file.",
         "provider_unavailable": "Importazione non riuscita: il provider non è disponibile. Riprova più tardi."
       }
+    },
+    "history": {
+      "title": "Importazioni passate",
+      "subtitle": "Guarda cosa ha aggiunto ogni importazione e annullala.",
+      "empty": "Ancora nessuna importazione",
+      "error": "Impossibile caricare le tue importazioni.",
+      "retry": "Riprova",
+      "loadMore": "Carica altre",
+      "running": "In corso",
+      "failed": "Non riuscita",
+      "filesFailed": "{count} non riusciti",
+      "source": {
+        "generic": "File di attività",
+        "strava": "Esportazione Strava",
+        "garmin": "Esportazione Garmin"
+      },
+      "kind": {
+        "activity": "Attività",
+        "gear": "Attrezzatura",
+        "component": "Componente"
+      },
+      "none": "Non resta nulla di questa importazione. Endurain non ha un elenco nemmeno per le importazioni precedenti alla versione 0.23.",
+      "changed": "Modificata dopo l'importazione",
+      "reason": {
+        "not_created": "Conservata: esisteva prima di questa importazione",
+        "multisport_leg": "Conservata: ora fa parte di un'attività multisport",
+        "later_import": "Conservata: un'importazione successiva vi ha aggiunto dati",
+        "other_source": "Conservata: proviene anche da un'altra fonte",
+        "gear_in_use": "Conservata: la usa un'altra attività",
+        "gear_has_other_components": "Conservata: ha altri componenti",
+        "gear_kept": "Conservato: la sua attrezzatura viene conservata"
+      }
+    },
+    "undo": {
+      "button": "Annulla importazione",
+      "until": "Può essere annullata fino al {date}.",
+      "nothing": "Niente da annullare: tutto ciò che resta viene conservato.",
+      "title": "Annullare questa importazione?",
+      "deletes": "Verranno eliminati – attività: {activities}, attrezzatura: {gear}, componenti: {components}.",
+      "changed": "Attività tra queste modificate dopo l'importazione: {changed}.",
+      "keeps": "Verranno conservati – attività: {activities}, attrezzatura: {gear}, componenti: {components}.",
+      "final": "Questa azione è irreversibile.",
+      "confirm": "Elimina",
+      "cancel": "Annulla",
+      "close": "Chiudi",
+      "progress": "Annullamento dell'importazione… Attività eliminate: {activities}.",
+      "done": "Importazione annullata. Eliminati – attività: {activities}, attrezzatura: {gear}, componenti: {components}.",
+      "failed": "L'annullamento si è interrotto prima della fine. Puoi riprovare.",
+      "error": "Impossibile annullare l'importazione. Riprova."
     }
   },
   "profile": {

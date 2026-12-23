@@ -69,6 +69,29 @@ class BulkImportFinishedPayload(VersionedPayload):
     files_failed: int
 
 
+# Published once per accepted undo of a bulk import when durable jobs are enabled; a durable subscriber deletes what
+# the import created. Durable-delivery only: without durable jobs the undo runs in the in-process pool.
+ACTIVITY_BULK_IMPORT_UNDO_REQUESTED = "activity.bulk_import_undo_requested"
+
+
+class BulkImportUndoRequestedPayload(VersionedPayload):
+    """Validated payload for the ``activity.bulk_import_undo_requested`` event.
+
+    Attributes:
+        user_id: The import's owner.
+        import_id: The ``activity_ingestion_jobs`` row of the bulk import to undo.
+        job_id: The job the undo records its state against.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    user_id: uuid.UUID
+    import_id: uuid.UUID
+    job_id: uuid.UUID
+
+
 # Published once per accepted upload when durable jobs are enabled; a durable
 # subscriber parses the staged file as an independent, retryable job. Like the
 # bulk-import channel this is durable-delivery only — the route falls back to

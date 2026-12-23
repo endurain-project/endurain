@@ -1,5 +1,5 @@
 import { computed, ref, watch, type Ref } from 'vue'
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { type QueryClient, useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import { invalidateActivityData } from '@/composables/useInvalidatingMutation'
 import { useJobQuery, useLatestJobQuery } from '@/composables/useJobQuery'
@@ -19,12 +19,23 @@ import type { ActivityIngestionJob } from '@/features/upload/types'
 /** How long to wait between progress polls of a running import. */
 const PROGRESS_POLL_MS = 3000
 
+/**
+ * Shows an accepted import at once, on its card and in the list of past imports.
+ *
+ * @param client - The active query client.
+ * @param job - The accepted import.
+ */
+function showAcceptedImport(client: QueryClient, job: ActivityIngestionJob): void {
+  seedJob(client, job)
+  void client.invalidateQueries({ queryKey: queryKeys.jobs.list('activity_bulk_import') })
+}
+
 /** Starts a bulk import of the files in the user's folder on the server. */
 export function useBulkImportFromFolderMutation() {
   const client = useQueryClient()
   return useMutation<ActivityIngestionJob, Error, BulkImportSource>({
     mutationFn: (source) => bulkImportFromFolder(source),
-    onSuccess: (job) => seedJob(client, job),
+    onSuccess: (job) => showAcceptedImport(client, job),
     onError: (error) => refreshLatestJobOnConflict(client, 'activity_bulk_import', error),
   })
 }
@@ -34,7 +45,7 @@ export function useBulkImportFromArchiveMutation() {
   const client = useQueryClient()
   return useMutation<ActivityIngestionJob, Error, { file: File; source: BulkImportSource }>({
     mutationFn: ({ file, source }) => bulkImportFromArchive(file, source),
-    onSuccess: (job) => seedJob(client, job),
+    onSuccess: (job) => showAcceptedImport(client, job),
     onError: (error) => refreshLatestJobOnConflict(client, 'activity_bulk_import', error),
   })
 }
@@ -58,6 +69,8 @@ export function useBulkImportJobQuery(jobId: Ref<string | null>) {
     (status) => {
       if (status !== undefined && isTerminalJobState(status)) {
         void invalidateActivityData(client)
+        void client.invalidateQueries({ queryKey: queryKeys.jobs.list('activity_bulk_import') })
+        void client.invalidateQueries({ queryKey: queryKeys.bulkImports.all() })
       }
     },
   )

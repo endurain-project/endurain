@@ -1219,6 +1219,12 @@
       "gear": "Ekipman: {created} oluşturuldu, {skipped} atlandı.",
       "components": "Bileşenler: {created} oluşturuldu, {skipped} atlandı.",
       "failedFiles": "Başarısız olan dosyalar:",
+      "failedReason": {
+        "unsupported_format": "Bu dosya türü desteklenmiyor",
+        "invalid_file": "Bozuk veya geçersiz değerler içeriyor",
+        "no_activities_found": "Bu dosyada kaydedilmiş etkinlik yok",
+        "processing_failed": "İçe aktarılırken bir sorun oluştu"
+      },
       "failedFilesMore": "…ve {count} tane daha",
       "failed": "İçe aktarma tamamlanamadı.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "İçe aktarma, dosyalar işlenirken başarısız oldu.",
         "provider_unavailable": "İçe aktarma başarısız oldu: sağlayıcı kullanılamıyor. Lütfen daha sonra tekrar deneyin."
       }
+    },
+    "history": {
+      "title": "Geçmiş içe aktarmalar",
+      "subtitle": "Her içe aktarmanın ne eklediğini görün ve geri alın.",
+      "empty": "Henüz içe aktarma yok",
+      "error": "İçe aktarmalarınız yüklenemedi.",
+      "retry": "Tekrar dene",
+      "loadMore": "Daha fazla yükle",
+      "running": "Sürüyor",
+      "failed": "Başarısız",
+      "filesFailed": "{count} başarısız",
+      "source": {
+        "generic": "Etkinlik dosyaları",
+        "strava": "Strava dışa aktarımı",
+        "garmin": "Garmin dışa aktarımı"
+      },
+      "kind": {
+        "activity": "Etkinlik",
+        "gear": "Ekipman",
+        "component": "Bileşen"
+      },
+      "none": "Bu içe aktarmadan geriye bir şey kalmadı. Endurain, 0.23 sürümünden önceki içe aktarmalar için de liste tutmaz.",
+      "changed": "İçe aktarmadan sonra değiştirildi",
+      "reason": {
+        "not_created": "Korunur: bu içe aktarmadan önce vardı",
+        "multisport_leg": "Korunur: artık çok sporlu bir etkinliğin parçası",
+        "later_import": "Korunur: sonraki bir içe aktarma ona veri ekledi",
+        "other_source": "Korunur: başka bir kaynaktan da geldi",
+        "gear_in_use": "Korunur: başka bir etkinlik kullanıyor",
+        "gear_has_other_components": "Korunur: başka bileşenleri var",
+        "gear_kept": "Korunur: ekipmanı korunuyor"
+      }
+    },
+    "undo": {
+      "button": "İçe aktarmayı geri al",
+      "until": "{date} tarihine kadar geri alınabilir.",
+      "nothing": "Geri alınacak bir şey yok: kalan her şey korunuyor.",
+      "title": "Bu içe aktarma geri alınsın mı?",
+      "deletes": "Silinecek – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}.",
+      "changed": "Bunlardan içe aktarmadan sonra değiştirilen etkinlikler: {changed}.",
+      "keeps": "Korunacak – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}.",
+      "final": "Bu işlem geri döndürülemez.",
+      "confirm": "Sil",
+      "cancel": "İptal",
+      "close": "Kapat",
+      "progress": "İçe aktarma geri alınıyor… Silinen etkinlikler: {activities}.",
+      "done": "İçe aktarma geri alındı. Silinen – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}.",
+      "failed": "Geri alma tamamlanmadan durdu. Yeniden deneyebilirsiniz.",
+      "error": "İçe aktarma geri alınamadı. Lütfen tekrar deneyin."
     }
   },
   "profile": {

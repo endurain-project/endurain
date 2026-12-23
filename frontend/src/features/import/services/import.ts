@@ -65,6 +65,69 @@ export async function bulkImportFromArchive(
   })
 }
 
+/** What is left of a bulk import and what undoing it would do, from the generated API client. */
+export type BulkImport = Schemas['BulkImportRead']
+
+/** One activity, gear or component a bulk import created or added to, from the generated API client. */
+export type BulkImportItem = Schemas['BulkImportItemRead']
+
+/** One page of a bulk import's items, from the generated API client. */
+export type BulkImportItemsPage = Schemas['Page_BulkImportItemRead_']
+
+/** An undo of a bulk import, from the generated API client. */
+export type BulkImportUndo = Schemas['BulkImportUndoStatus']
+
+/**
+ * Reads what is left of a bulk import and what undoing it would delete and keep.
+ *
+ * @param id - The import's job id.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The import's summary.
+ * @throws {HttpError} `404` when the user has no such import.
+ */
+export function fetchBulkImport(id: string, signal?: AbortSignal): Promise<BulkImport> {
+  return apiFetch<BulkImport>(`/activities/bulk-import/${encodeURIComponent(id)}`, { signal })
+}
+
+/**
+ * Reads one page of what a bulk import created or added to, the activities first.
+ *
+ * @param id - The import's job id.
+ * @param page - The 1-based page number.
+ * @param numRecords - The page size.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The page.
+ * @throws {HttpError} `404` when the user has no such import.
+ */
+export function fetchBulkImportItems(
+  id: string,
+  page: number,
+  numRecords: number,
+  signal?: AbortSignal,
+): Promise<BulkImportItemsPage> {
+  const params = new URLSearchParams({
+    page_number: String(page),
+    num_records: String(numRecords),
+  })
+  return apiFetch<BulkImportItemsPage>(
+    `/activities/bulk-import/${encodeURIComponent(id)}/items?${params.toString()}`,
+    { signal },
+  )
+}
+
+/**
+ * Starts deleting what a bulk import created.
+ *
+ * @param id - The import's job id.
+ * @returns The accepted undo job.
+ * @throws {HttpError} `409` when the import or an undo of it is still running, `404` when the user has no such import.
+ */
+export function undoBulkImport(id: string): Promise<BulkImportUndo> {
+  return apiFetch<BulkImportUndo>(`/activities/bulk-import/${encodeURIComponent(id)}/undo`, {
+    method: 'POST',
+  })
+}
+
 /** What a Strava gear CSV import created and skipped, from the generated API client. */
 export type StravaImportResult = Schemas['StravaGearImportResult']
 

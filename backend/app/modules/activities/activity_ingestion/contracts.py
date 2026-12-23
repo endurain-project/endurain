@@ -16,6 +16,7 @@ import uuid
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import NamedTuple
 
 from sqlalchemy.orm import Session
 
@@ -224,9 +225,11 @@ class BulkImportSource:
 
     Attributes:
         user_id: Owner of the import.
+        job_id: The bulk import's job, on which each activity it touches is recorded; ``None`` records nothing.
     """
 
     user_id: uuid.UUID | None = None
+    job_id: uuid.UUID | None = None
 
     channel = activity_constants.SOURCE_CHANNEL_BULK_IMPORT
 
@@ -375,20 +378,20 @@ ArchiveMemberReader = Callable[[str, int], bytes | None]
 
 
 @dataclass(frozen=True)
-class GearImportCounts:
+class ImportedGear:
     """What importing an export's gear did.
 
     Attributes:
-        gear_created: Gear entries created.
+        gear_ids: The gear created.
         gear_skipped: Rows of the gear files that created no gear.
-        components_created: Gear components created.
+        component_ids: The gear components created.
         components_skipped: Rows of the components file that created no component.
     """
 
-    gear_created: int
+    gear_ids: Sequence[uuid.UUID]
     gear_skipped: int
-    components_created: int
-    components_skipped: int
+    component_ids: Sequence[uuid.UUID] = ()
+    components_skipped: int = 0
 
 
 @dataclass(frozen=True)
@@ -439,7 +442,7 @@ class BulkImportFormat:
     check_layout: Callable[[Collection[str]], None] | None = None
     entries_without_files: bool = False
     nested_archives: tuple[str, ...] = ()
-    import_gear: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str], Session], GearImportCounts] | None = None
+    import_gear: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str], Session], ImportedGear] | None = None
 
 
 @dataclass(frozen=True)
@@ -458,6 +461,19 @@ class StoredFile:
     activities: list[activity_schema.ActivityRead]
     added: bool
     unmatched_rows: int = 0
+
+
+@dataclass(frozen=True)
+class FailedFile:
+    """A file, or an activity an export lists without a file, that a bulk import could not import.
+
+    Attributes:
+        name: The file's base name, or the id of the file-less entry.
+        reason: Why it failed; ``None`` for a failure recorded before reasons were.
+    """
+
+    name: str
+    reason: activity_ingestion_constants.FailedFileReason | None
 
 
 @dataclass(frozen=True)
@@ -484,8 +500,8 @@ class BulkImportState:
         gear_skipped: Rows of the export's gear files that created no gear.
         components_created: Gear components the step created.
         components_skipped: Rows of the export's components file that created no component.
-        failed_files: Base names of the failed files (the id of a failed file-less entry), in the order they failed,
-            at most the first ``bulk_import_service`` keeps.
+        failed_files: The failed files and file-less entries, in the order they failed, at most the first
+            ``bulk_import_service`` keeps.
         created_at: When the import was requested.
         finished: Whether the job already reached a terminal state.
     """
@@ -504,7 +520,7 @@ class BulkImportState:
     gear_skipped: int | None
     components_created: int | None
     components_skipped: int | None
-    failed_files: list[str]
+    failed_files: list[FailedFile]
     created_at: datetime
     finished: bool
 
@@ -560,3 +576,35 @@ class OpenResumableJob:
     kind: activity_ingestion_constants.IngestionJobKind
     staged_key: str | None
     created_at: datetime
+
+
+class ImportItem(NamedTuple):
+    """A stored item of a bulk import; one of the three ids is set.
+
+    Attributes:
+        outcome: What the import did to it.
+        activity_id: The activity.
+        gear_id: The gear.
+        component_id: The gear component.
+        in_other_import: Whether another bulk import touched the same activity.
+    """
+
+    outcome: activity_ingestion_constants.ImportItemOutcome
+    activity_id: uuid.UUID | None
+    gear_id: uuid.UUID | None
+    component_id: uuid.UUID | None
+    in_other_import: bool
+
+
+class ImportItemCounts(NamedTuple):
+    """How many items of each kind.
+
+    Attributes:
+        activities: Activities, a multisport activity counting once.
+        gear: Gear.
+        components: Gear components.
+    """
+
+    activities: int
+    gear: int
+    components: int

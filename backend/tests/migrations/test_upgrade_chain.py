@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "4b9d1f6c2e85"
+_HEAD_REVISION = "1e8c5a7f3d92"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -197,6 +197,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_table", "training_load_settings"),
         ("add_table", "training_load_days"),
         ("add_table", "training_load_computations"),
+        # v0.23 records what each bulk import touched.
+        ("add_table", "activity_ingestion_job_items"),
     }
     assert indexes == {
         ("remove_index", "ix_users_integrations_user_id"),
@@ -216,6 +218,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "uq_training_zone_sets_all_sports"),
         # v0.23 allows one open date-range refresh per user and provider.
         ("add_index", "uq_activity_ingestion_jobs_user_provider_open_range_refresh"),
+        ("add_index", "ix_activity_ingestion_job_items_job_id_id"),
         ("add_index", "ix_activity_file_replaced_blobs_replaced_at"),
         # v0.23 adds the manual activity sources.
         ("add_index", "uq_activity_sources_manual"),

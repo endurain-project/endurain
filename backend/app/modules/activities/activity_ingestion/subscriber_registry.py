@@ -25,6 +25,14 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
         ),
     ),
     DurableSubscriberNet(
+        activity_ingestion_subscribers.BULK_IMPORT_UNDO_SUBSCRIBER_ID,
+        None,
+        exempt_reason=(
+            "The import's items are the source of truth and what an undo deleted loses its item, so the user "
+            "undoes the import again; a stuck claim expires after an hour."
+        ),
+    ),
+    DurableSubscriberNet(
         activity_ingestion_subscribers.UPLOADED_FILE_SUBSCRIBER_ID,
         None,
         exempt_reason=(

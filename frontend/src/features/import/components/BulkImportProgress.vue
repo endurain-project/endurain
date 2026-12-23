@@ -34,9 +34,15 @@ const gearCounts = computed(() =>
     },
   ].filter(({ created, skipped }) => created > 0 || skipped > 0),
 )
-const failedNames = computed(() => props.job.failed_files ?? [])
+/** The failed files the job names, with why each failed when the import recorded a reason this client knows. */
+const failedFiles = computed(() =>
+  (props.job.failed_files ?? []).map(({ name, reason }) => {
+    const key = `settings.import.job.failedReason.${reason}`
+    return { name, reason: te(key) ? t(key) : null }
+  }),
+)
 /** Failed files the job did not name, because it names only the first ones. */
-const unnamedFailures = computed(() => failed.value - failedNames.value.length)
+const unnamedFailures = computed(() => failed.value - failedFiles.value.length)
 const finished = computed(() => isTerminalIngestionJob(props.job))
 const stagingFailed = computed(() => props.job.status === 'failed')
 /**
@@ -75,10 +81,13 @@ const failureText = computed(() =>
     <p v-if="finished && !stagingFailed && unmatchedRows > 0" class="text-hint mt-2">
       {{ t('settings.import.job.rowsUnmatched', { count: unmatchedRows }) }}
     </p>
-    <template v-if="finished && !stagingFailed && failedNames.length > 0">
+    <template v-if="finished && !stagingFailed && failedFiles.length > 0">
       <p class="text-hint mt-2">{{ t('settings.import.job.failedFiles') }}</p>
       <ul class="text-hint list-disc pl-5">
-        <li v-for="(name, index) in failedNames" :key="index" class="break-all">{{ name }}</li>
+        <li v-for="(file, index) in failedFiles" :key="index">
+          <span class="block break-all">{{ file.name }}</span>
+          <span v-if="file.reason" class="block">{{ file.reason }}</span>
+        </li>
         <li v-if="unnamedFailures > 0" class="list-none">
           {{ t('settings.import.job.failedFilesMore', { count: unnamedFailures }) }}
         </li>

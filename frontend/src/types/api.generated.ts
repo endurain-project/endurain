@@ -133,6 +133,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/bulk-import/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Bulk Import
+         * @description Retrieve what is left of a bulk import and what undoing it would delete and keep.
+         *
+         *     `job_id` is the import's job. An import made before v0.23 recorded nothing, so all its counts are 0. The import's
+         *     progress is read with `GET /jobs/{job_id}`.
+         */
+        get: operations["read_bulk_import"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/bulk-import/{job_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Bulk Import Items
+         * @description Retrieve one page of the activities, gear and components a bulk import created or added to.
+         *
+         *     The activities come first. An item deleted since the import is not listed, and `kept_reason` says why an undo
+         *     would leave an item.
+         */
+        get: operations["list_bulk_import_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/bulk-import/{job_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Bulk Import
+         * @description Delete what a bulk import created, including the activities changed since.
+         *
+         *     What existed before the import, or gained data from elsewhere since, is kept, as is gear another activity
+         *     carries; `GET /activities/bulk-import/{job_id}/items` names each with its reason. Returns `202` with a job handle;
+         *     poll `GET /jobs/{job_id}` for progress.
+         *
+         *     While the import or an undo of it is running the answer is `409`, with a `Content-Location` naming the running job.
+         */
+        post: operations["undo_bulk_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/feed": {
         parameters: {
             query?: never;
@@ -2191,10 +2263,10 @@ export interface paths {
          *     the job is not finished. A job the caller did not start, or one whose record has expired, is ``404``; an
          *     account deletion is also readable by any holder of ``users:read-all``. Reading a job needs the scope its kind
          *     asks for: ``activities:upload`` for an activity upload; ``activities:write`` for an activity refresh, bulk
-         *     import or bulk edit, or a Garmin Connect activity file refetch; ``gears:write`` for a gear deletion or a Garmin
-         *     Connect or Strava gear sync; ``health:write`` for a Garmin Connect health sync; ``account:integrations`` for a
-         *     Garmin Connect link or a Strava link or unlink; ``account:export`` for a profile export or import; and
-         *     ``users:read-all`` for an account deletion.
+         *     import, undo of a bulk import or bulk edit, or a Garmin Connect activity file refetch; ``gears:write`` for a
+         *     gear deletion or a Garmin Connect or Strava gear sync; ``health:write`` for a Garmin Connect health sync;
+         *     ``account:integrations`` for a Garmin Connect link or a Strava link or unlink; ``account:export`` for a profile
+         *     export or import; and ``users:read-all`` for an account deletion.
          */
         get: operations["read_job"];
         put?: never;
@@ -5807,8 +5879,8 @@ export interface components {
          *         gear_skipped: The rows of the export's gear files that created no gear.
          *         components_created: The gear components imported.
          *         components_skipped: The rows of the export's components file that created no component.
-         *         failed_files: For a bulk import, base names of the files that failed, in the order they failed; only the
-         *             first 100 are named, so ``files_failed`` can be larger.
+         *         failed_files: For a bulk import, the files that failed and why, in the order they failed; only the first 100
+         *             are listed, so ``files_failed`` can be larger.
          *         provider: The one provider a refresh syncs; ``None`` when it syncs every
          *             linked provider.
          *         window_start: Start of the range a date-range refresh syncs; ``None`` for a refresh of the last day and
@@ -5847,7 +5919,7 @@ export interface components {
             readonly created_at: string;
             error_code?: components["schemas"]["IngestionJobErrorCode"] | null;
             /** Failed Files */
-            failed_files?: string[] | null;
+            failed_files?: components["schemas"]["FailedFileRead"][] | null;
             /** Filename */
             filename?: string | null;
             /** Files Done */
@@ -7444,6 +7516,162 @@ export interface components {
             user_id: string;
         };
         /**
+         * BulkImportItemCounts
+         * @description How many activities, gear and gear components.
+         *
+         *     Attributes:
+         *         activities: Activities; a multisport activity counts once.
+         *         gear: Gear.
+         *         components: Gear components.
+         */
+        BulkImportItemCounts: {
+            /**
+             * Activities
+             * @description Count of activities; a multisport activity counts once
+             */
+            activities: number;
+            /**
+             * Components
+             * @description Count of gear components
+             */
+            components: number;
+            /**
+             * Gear
+             * @description Count of gear
+             */
+            gear: number;
+        };
+        /**
+         * BulkImportItemRead
+         * @description One activity, gear or gear component a bulk import created or added to.
+         *
+         *     Attributes:
+         *         kind: What the item is.
+         *         id: The id of the activity, gear or component.
+         *         name: Its name.
+         *         activity_type: The sport of an activity.
+         *         start_time: When an activity started.
+         *         outcome: What the import did.
+         *         changed: Whether an activity was changed since it was imported.
+         *         kept_reason: Why an undo would leave the item.
+         */
+        BulkImportItemRead: {
+            /** @description Sport of an activity; null for gear and components */
+            activity_type?: components["schemas"]["ActivityType"] | null;
+            /**
+             * Changed
+             * @description Whether an activity was changed since it was stored
+             * @default false
+             */
+            changed: boolean;
+            /**
+             * Id
+             * Format: uuid
+             * @description Identifier of the activity, gear or component
+             */
+            readonly id: string;
+            /** @description Why an undo would leave the item; null when it would delete it */
+            kept_reason?: components["schemas"]["ImportItemKeptReason"] | null;
+            /** @description What the item is */
+            kind: components["schemas"]["ImportItemKind"];
+            /**
+             * Name
+             * @description Name of the activity or gear, or brand and model of the component
+             */
+            name: string | null;
+            /** @description What the import did: `created` the item, `attached` its file to a stored activity, `replaced` a stored activity's data with a better recording, or `regrouped` stored activities under a multisport one */
+            outcome: components["schemas"]["ImportItemOutcome"];
+            /**
+             * Start Time
+             * @description When an activity started; null for gear and components
+             */
+            start_time?: string | null;
+        };
+        /**
+         * BulkImportRead
+         * @description What is left of a bulk import, and what undoing it would do.
+         *
+         *     Attributes:
+         *         id: The import's job.
+         *         total: What the import created or added to, and still exists.
+         *         undo_deletes: What an undo would delete.
+         *         undo_keeps: What an undo would leave.
+         *         undo_deletes_changed: How many of the activities an undo would delete were changed since the import.
+         *         undo_until: When the import can no longer be undone.
+         */
+        BulkImportRead: {
+            /**
+             * Id
+             * Format: uuid
+             * @description The import's job identifier
+             */
+            readonly id: string;
+            /** @description What the import created or added to and still exists */
+            total: components["schemas"]["BulkImportItemCounts"];
+            /** @description What an undo would delete */
+            undo_deletes: components["schemas"]["BulkImportItemCounts"];
+            /**
+             * Undo Deletes Changed
+             * @description Count of the activities an undo would delete that were changed since the import
+             */
+            undo_deletes_changed: number;
+            /** @description What an undo would leave */
+            undo_keeps: components["schemas"]["BulkImportItemCounts"];
+            /**
+             * Undo Until
+             * @description When the import can no longer be undone; null while it runs and when job history is kept forever
+             */
+            undo_until: string | null;
+        };
+        /**
+         * BulkImportUndoStatus
+         * @description Where a queued undo of a bulk import is.
+         *
+         *     Attributes:
+         *         kind: What the job does.
+         *         bulk_import_id: The bulk import being undone.
+         *         deleted: What is deleted so far.
+         */
+        BulkImportUndoStatus: {
+            /**
+             * Bulk Import Id
+             * Format: uuid
+             * @description Job identifier of the bulk import being undone
+             */
+            bulk_import_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the job was accepted
+             */
+            readonly created_at: string;
+            /** @description What the undo has deleted so far */
+            deleted: components["schemas"]["BulkImportItemCounts"];
+            /**
+             * Error Code
+             * @description Why the job failed; null unless it failed
+             */
+            error_code?: string | null;
+            /**
+             * Finished At
+             * @description When the job succeeded or failed
+             */
+            finished_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             * @description The job's identifier
+             */
+            readonly id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "activity_bulk_import_undo";
+            /** @description Where the job is */
+            status: components["schemas"]["JobState"];
+        };
+        /**
          * CaloriesMethod
          * @description Where an activity's calories came from; ``stored`` is the integer in ``activities.calories_method``.
          *
@@ -7904,6 +8132,34 @@ export interface components {
          * @enum {string}
          */
         ExportFormat: "gpx" | "tcx";
+        /**
+         * FailedFileRead
+         * @description A file, or an activity an export lists without a file, that a bulk import could not import.
+         *
+         *     Attributes:
+         *         name: The file's base name, or the id of the activity.
+         *         reason: Why it failed.
+         */
+        FailedFileRead: {
+            /** Name */
+            name: string;
+            /** @description Why the file failed; null for an import that recorded no reasons */
+            reason: components["schemas"]["FailedFileReason"] | null;
+        };
+        /**
+         * FailedFileReason
+         * @description Why a bulk import could not import one file, or one activity its export lists without a file.
+         *
+         *     A closed set, for the reason :class:`IngestionJobErrorCode` is one, and in its words where they mean the same.
+         *
+         *     Attributes:
+         *         UNSUPPORTED_FORMAT: The file is of a type Endurain does not read.
+         *         INVALID_FILE: The file is damaged, or it or the activity has values that are not valid.
+         *         NO_ACTIVITIES_FOUND: The file can be read but holds no recorded activity.
+         *         PROCESSING_FAILED: Anything else; the server's log says what.
+         * @enum {string}
+         */
+        FailedFileReason: "unsupported_format" | "invalid_file" | "no_activities_found" | "processing_failed";
         /**
          * FastingStatus
          * @description Enumeration of fasting session statuses.
@@ -11746,6 +12002,39 @@ export interface components {
          */
         ImportFailure: "invalid_file" | "too_large" | "too_many_activities" | "timed_out" | "wrong_account" | "older_version" | "newer_version" | "files_incomplete" | "processing_failed";
         /**
+         * ImportItemKeptReason
+         * @description Why undoing a bulk import leaves one of its items alone.
+         *
+         *     Attributes:
+         *         NOT_CREATED: The activity was there before the import, which only added to it.
+         *         MULTISPORT_LEG: The activity became a leg of a multisport activity.
+         *         LATER_IMPORT: A later bulk import added to the activity.
+         *         OTHER_SOURCE: The activity also came from somewhere else, such as a provider's sync or an upload.
+         *         GEAR_IN_USE: An activity that stays carries the gear.
+         *         GEAR_HAS_OTHER_COMPONENTS: The gear holds a component the import did not create.
+         *         GEAR_KEPT: The component is on a gear of the import that stays.
+         * @enum {string}
+         */
+        ImportItemKeptReason: "not_created" | "multisport_leg" | "later_import" | "other_source" | "gear_in_use" | "gear_has_other_components" | "gear_kept";
+        /**
+         * ImportItemKind
+         * @description What a bulk import's item is.
+         * @enum {string}
+         */
+        ImportItemKind: "activity" | "gear" | "component";
+        /**
+         * ImportItemOutcome
+         * @description What a bulk import did to an activity, a gear or a gear component it recorded as an item.
+         *
+         *     Attributes:
+         *         CREATED: The import created it, and undoing the import deletes it.
+         *         ATTACHED: The owner had the activity; the import only added a source to it.
+         *         REPLACED: The owner had the activity; the import recomputed it from a better recording.
+         *         REGROUPED: The import stored a multisport activity around activities the owner had, which became its legs.
+         * @enum {string}
+         */
+        ImportItemOutcome: "created" | "attached" | "replaced" | "regrouped";
+        /**
          * IngestionJobErrorCode
          * @description Stable, sanitized reasons an ingestion job can fail.
          *
@@ -11776,6 +12065,7 @@ export interface components {
          *         ACTIVITY_UPLOAD: An uploaded activity file being imported.
          *         ACTIVITY_REFRESH: A pull of new activities from the linked providers.
          *         ACTIVITY_BULK_IMPORT: One dropped bulk-import archive being imported.
+         *         ACTIVITY_BULK_IMPORT_UNDO: What a bulk import created being deleted.
          *         ACTIVITIES_BULK_EDIT: A change to the visibility of all the user's activities.
          *         GEAR_DELETION: A gear being unassigned from its activities and deleted.
          *         GARMIN_LINK: A Garmin Connect login, which may wait for an MFA code.
@@ -11791,14 +12081,14 @@ export interface components {
          *         PROFILE_IMPORT: A profile export archive being imported.
          * @enum {string}
          */
-        JobKind: "activity_upload" | "activity_refresh" | "activity_bulk_import" | "activities_bulk_edit" | "gear_deletion" | "garmin_link" | "garmin_sync_gear" | "garmin_sync_health" | "garmin_sync_health_recent" | "garmin_sync_activity_file" | "strava_link" | "strava_gear" | "strava_unlink" | "user_deletion" | "profile_export" | "profile_import";
+        JobKind: "activity_upload" | "activity_refresh" | "activity_bulk_import" | "activity_bulk_import_undo" | "activities_bulk_edit" | "gear_deletion" | "garmin_link" | "garmin_sync_gear" | "garmin_sync_health" | "garmin_sync_health_recent" | "garmin_sync_activity_file" | "strava_link" | "strava_gear" | "strava_unlink" | "user_deletion" | "profile_export" | "profile_import";
         /**
          * JobPage
          * @description A keyset slice of the caller's jobs, newest first.
          */
         JobPage: {
             /** Items */
-            items: (components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"])[];
+            items: (components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["BulkImportUndoStatus"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"])[];
             /** Next Cursor */
             next_cursor?: string | null;
             /** Num Records */
@@ -12994,6 +13284,19 @@ export interface components {
         Page_ActivityWorkoutStepsRead_: {
             /** Items */
             items: components["schemas"]["ActivityWorkoutStepsRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[BulkImportItemRead] */
+        Page_BulkImportItemRead_: {
+            /** Items */
+            items: components["schemas"]["BulkImportItemRead"][];
             /** Next */
             next?: number | null;
             /** Num Records */
@@ -18098,6 +18401,307 @@ export interface operations {
             };
             /** @description The caller is signed in but not allowed, for example a scope is missing. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_bulk_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkImportRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_bulk_import_items: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_BulkImportItemRead_"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    undo_bulk_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted. The work runs in the background as a job; `Content-Location` names where to poll it. */
+            202: {
+                headers: {
+                    /** @description Path of the job to poll for the outcome, `/jobs/{job_id}`. */
+                    "Content-Location"?: string;
+                    /** @description Seconds to wait before the first poll. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkImportUndoStatus"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30083,7 +30687,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"];
+                    "application/json": components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["BulkImportUndoStatus"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */

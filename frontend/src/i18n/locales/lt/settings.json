@@ -1219,6 +1219,12 @@
       "gear": "Įranga: sukurta {created}, praleista {skipped}.",
       "components": "Komponentai: sukurta {created}, praleista {skipped}.",
       "failedFiles": "Nepavykę failai:",
+      "failedReason": {
+        "unsupported_format": "Šio tipo failas nepalaikomas",
+        "invalid_file": "Sugadintas arba turi netinkamų reikšmių",
+        "no_activities_found": "Šiame faile nėra įrašytos veiklos",
+        "processing_failed": "Importuojant įvyko klaida"
+      },
       "failedFilesMore": "…ir dar {count}",
       "failed": "Importavimo užbaigti nepavyko.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Importas nepavyko apdorojant failus.",
         "provider_unavailable": "Importas nepavyko: teikėjas nepasiekiamas. Bandykite vėliau."
       }
+    },
+    "history": {
+      "title": "Ankstesni importavimai",
+      "subtitle": "Peržiūrėkite, ką pridėjo kiekvienas importavimas, ir jį anuliuokite.",
+      "empty": "Importavimų dar nėra",
+      "error": "Nepavyko įkelti jūsų importavimų.",
+      "retry": "Bandyti dar kartą",
+      "loadMore": "Įkelti daugiau",
+      "running": "Vykdoma",
+      "failed": "Nepavyko",
+      "filesFailed": "Nepavyko: {count}",
+      "source": {
+        "generic": "Veiklų failai",
+        "strava": "Strava eksportas",
+        "garmin": "Garmin eksportas"
+      },
+      "kind": {
+        "activity": "Veikla",
+        "gear": "Įranga",
+        "component": "Komponentas"
+      },
+      "none": "Iš šio importavimo nieko neliko. Endurain taip pat neturi importavimų, atliktų iki 0.23 versijos, sąrašo.",
+      "changed": "Pakeista po importavimo",
+      "reason": {
+        "not_created": "Paliekama: buvo prieš šį importavimą",
+        "multisport_leg": "Paliekama: dabar yra kelių sporto šakų veiklos dalis",
+        "later_import": "Paliekama: vėlesnis importavimas ją papildė",
+        "other_source": "Paliekama: gauta ir iš kito šaltinio",
+        "gear_in_use": "Paliekama: ją naudoja kita veikla",
+        "gear_has_other_components": "Paliekama: ji turi kitų komponentų",
+        "gear_kept": "Paliekama: jo įranga paliekama"
+      }
+    },
+    "undo": {
+      "button": "Anuliuoti importavimą",
+      "until": "Galima anuliuoti iki {date}.",
+      "nothing": "Nėra ko anuliuoti: viskas, kas liko, paliekama.",
+      "title": "Anuliuoti šį importavimą?",
+      "deletes": "Bus ištrinta – veiklos: {activities}, įranga: {gear}, komponentai: {components}.",
+      "changed": "Iš jų po importavimo pakeistos veiklos: {changed}.",
+      "keeps": "Bus palikta – veiklos: {activities}, įranga: {gear}, komponentai: {components}.",
+      "final": "Šio veiksmo atšaukti negalima.",
+      "confirm": "Ištrinti",
+      "cancel": "Atšaukti",
+      "close": "Uždaryti",
+      "progress": "Importavimas anuliuojamas… Ištrinta veiklų: {activities}.",
+      "done": "Importavimas anuliuotas. Ištrinta – veiklos: {activities}, įranga: {gear}, komponentai: {components}.",
+      "failed": "Anuliavimas sustojo nebaigtas. Galite bandyti dar kartą.",
+      "error": "Nepavyko anuliuoti importavimo. Bandykite dar kartą."
     }
   },
   "profile": {

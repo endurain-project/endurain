@@ -1219,6 +1219,12 @@
       "gear": "Utrustning: {created} skapade, {skipped} hoppades över.",
       "components": "Komponenter: {created} skapade, {skipped} hoppades över.",
       "failedFiles": "Filer som misslyckades:",
+      "failedReason": {
+        "unsupported_format": "Den här filtypen stöds inte",
+        "invalid_file": "Skadad eller med ogiltiga värden",
+        "no_activities_found": "Ingen inspelad aktivitet i filen",
+        "processing_failed": "Något gick fel under importen"
+      },
       "failedFilesMore": "…och {count} till",
       "failed": "Importen kunde inte slutföras.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Importen misslyckades vid bearbetningen av filerna.",
         "provider_unavailable": "Importen misslyckades: leverantören är inte tillgänglig. Försök igen senare."
       }
+    },
+    "history": {
+      "title": "Tidigare importer",
+      "subtitle": "Se vad varje import lade till och ångra den.",
+      "empty": "Inga importer ännu",
+      "error": "Kunde inte läsa in dina importer.",
+      "retry": "Försök igen",
+      "loadMore": "Ladda fler",
+      "running": "Pågår",
+      "failed": "Misslyckades",
+      "filesFailed": "{count} misslyckades",
+      "source": {
+        "generic": "Aktivitetsfiler",
+        "strava": "Strava-export",
+        "garmin": "Garmin-export"
+      },
+      "kind": {
+        "activity": "Aktivitet",
+        "gear": "Utrustning",
+        "component": "Komponent"
+      },
+      "none": "Inget finns kvar från den här importen. Endurain har inte heller någon lista för importer gjorda före version 0.23.",
+      "changed": "Ändrad sedan importen",
+      "reason": {
+        "not_created": "Behålls: den fanns före den här importen",
+        "multisport_leg": "Behålls: den är nu en del av en multisportaktivitet",
+        "later_import": "Behålls: en senare import lade till data i den",
+        "other_source": "Behålls: den kom även från en annan källa",
+        "gear_in_use": "Behålls: en annan aktivitet använder den",
+        "gear_has_other_components": "Behålls: den har andra komponenter",
+        "gear_kept": "Behålls: dess utrustning behålls"
+      }
+    },
+    "undo": {
+      "button": "Ångra import",
+      "until": "Kan ångras till och med {date}.",
+      "nothing": "Inget att ångra: allt som finns kvar behålls.",
+      "title": "Ångra den här importen?",
+      "deletes": "Tas bort – aktiviteter: {activities}, utrustning: {gear}, komponenter: {components}.",
+      "changed": "Aktiviteter bland dem som ändrats sedan importen: {changed}.",
+      "keeps": "Behålls – aktiviteter: {activities}, utrustning: {gear}, komponenter: {components}.",
+      "final": "Det här går inte att återställa.",
+      "confirm": "Ta bort",
+      "cancel": "Avbryt",
+      "close": "Stäng",
+      "progress": "Ångrar importen… Borttagna aktiviteter: {activities}.",
+      "done": "Importen har ångrats. Borttaget – aktiviteter: {activities}, utrustning: {gear}, komponenter: {components}.",
+      "failed": "Ångrandet avbröts innan det var klart. Du kan försöka igen.",
+      "error": "Kunde inte ångra importen. Försök igen."
     }
   },
   "profile": {

@@ -196,7 +196,7 @@ describe('BulkImportProgress', () => {
       files_done: 9,
       files_skipped: 4,
       files_failed: 1,
-      failed_files: ['bad.gpx'],
+      failed_files: [{ name: 'bad.gpx', reason: 'invalid_file' }],
     })
 
     expect(text).toContain('5 of 10 files imported, 1 failed')
@@ -219,7 +219,10 @@ describe('BulkImportProgress', () => {
           files_done: 8,
           files_skipped: 0,
           files_failed: 2,
-          failed_files: ['bad.gpx', '<b>x</b>.fit'],
+          failed_files: [
+            { name: 'bad.gpx', reason: null },
+            { name: '<b>x</b>.fit', reason: null },
+          ],
         } as unknown as ActivityIngestionJob,
       },
       global: { plugins: [i18n] },
@@ -231,6 +234,35 @@ describe('BulkImportProgress', () => {
     view.unmount()
   })
 
+  it('says why each file failed, each reason in its own words', () => {
+    const reasons = [
+      'unsupported_format',
+      'invalid_file',
+      'no_activities_found',
+      'processing_failed',
+    ] as const
+    const texts = reasons.map((reason) =>
+      textFor({ status: 'succeeded', files_failed: 1, failed_files: [{ name: 'a.fit', reason }] }),
+    )
+
+    expect(texts[2]).toContain('No recorded activity in this file')
+    expect(new Set(texts).size).toBe(reasons.length)
+    expect(texts.join()).not.toContain('settings.import')
+  })
+
+  it.each([null, 'from_a_newer_server'])(
+    'names a failed file alone when its reason is %s',
+    (reason) => {
+      const text = textFor({
+        status: 'succeeded',
+        files_failed: 1,
+        failed_files: [{ name: 'bad.gpx', reason }] as ActivityIngestionJob['failed_files'],
+      })
+
+      expect(text.endsWith('bad.gpx')).toBe(true)
+    },
+  )
+
   it('says how many failed files it does not name', () => {
     const text = textFor({
       status: 'succeeded',
@@ -238,7 +270,10 @@ describe('BulkImportProgress', () => {
       files_done: 0,
       files_skipped: 0,
       files_failed: 150,
-      failed_files: Array.from({ length: 100 }, (_, index) => `bad${index}.gpx`),
+      failed_files: Array.from({ length: 100 }, (_, index) => ({
+        name: `bad${index}.gpx`,
+        reason: 'invalid_file' as const,
+      })),
     })
 
     expect(text).toContain('bad99.gpx')
@@ -337,7 +372,10 @@ describe('BulkImportProgress', () => {
   })
 
   it('names no failed files while the import runs', () => {
-    const text = textFor({ files_failed: 1, failed_files: ['bad.gpx'] })
+    const text = textFor({
+      files_failed: 1,
+      failed_files: [{ name: 'bad.gpx', reason: 'invalid_file' }],
+    })
 
     expect(text).not.toContain('bad.gpx')
   })

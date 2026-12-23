@@ -1219,6 +1219,12 @@
       "gear": "Udstyr: {created} oprettet, {skipped} sprunget over.",
       "components": "Komponenter: {created} oprettet, {skipped} sprunget over.",
       "failedFiles": "Filer der mislykkedes:",
+      "failedReason": {
+        "unsupported_format": "Denne filtype understøttes ikke",
+        "invalid_file": "Beskadiget eller med ugyldige værdier",
+        "no_activities_found": "Ingen registreret aktivitet i filen",
+        "processing_failed": "Noget gik galt under importen"
+      },
       "failedFilesMore": "…og {count} mere",
       "failed": "Importen kunne ikke gennemføres.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Importen mislykkedes under behandlingen af filerne.",
         "provider_unavailable": "Importen mislykkedes: udbyderen er ikke tilgængelig. Prøv igen senere."
       }
+    },
+    "history": {
+      "title": "Tidligere importer",
+      "subtitle": "Se, hvad hver import tilføjede, og fortryd den.",
+      "empty": "Ingen importer endnu",
+      "error": "Kunne ikke indlæse dine importer.",
+      "retry": "Prøv igen",
+      "loadMore": "Indlæs mere",
+      "running": "I gang",
+      "failed": "Mislykket",
+      "filesFailed": "{count} mislykkedes",
+      "source": {
+        "generic": "Aktivitetsfiler",
+        "strava": "Strava-eksport",
+        "garmin": "Garmin-eksport"
+      },
+      "kind": {
+        "activity": "Aktivitet",
+        "gear": "Udstyr",
+        "component": "Komponent"
+      },
+      "none": "Der er intet tilbage fra denne import. Endurain har heller ingen liste for importer lavet før version 0.23.",
+      "changed": "Ændret siden importen",
+      "reason": {
+        "not_created": "Beholdes: den fandtes før denne import",
+        "multisport_leg": "Beholdes: den er nu en del af en multisportsaktivitet",
+        "later_import": "Beholdes: en senere import føjede data til den",
+        "other_source": "Beholdes: den kom også fra en anden kilde",
+        "gear_in_use": "Beholdes: en anden aktivitet bruger det",
+        "gear_has_other_components": "Beholdes: det har andre komponenter",
+        "gear_kept": "Beholdes: dens udstyr beholdes"
+      }
+    },
+    "undo": {
+      "button": "Fortryd import",
+      "until": "Kan fortrydes indtil {date}.",
+      "nothing": "Intet at fortryde: alt, der er tilbage, beholdes.",
+      "title": "Fortryd denne import?",
+      "deletes": "Slettes – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}.",
+      "changed": "Aktiviteter blandt dem, der er ændret siden importen: {changed}.",
+      "keeps": "Beholdes – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}.",
+      "final": "Dette kan ikke gøres om.",
+      "confirm": "Slet",
+      "cancel": "Annullér",
+      "close": "Luk",
+      "progress": "Fortryder importen… Slettede aktiviteter: {activities}.",
+      "done": "Importen er fortrudt. Slettet – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}.",
+      "failed": "Fortrydelsen stoppede, før den var færdig. Du kan prøve igen.",
+      "error": "Kunne ikke fortryde importen. Prøv venligst igen."
     }
   },
   "profile": {

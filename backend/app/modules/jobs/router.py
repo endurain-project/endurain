@@ -72,10 +72,10 @@ def read_job(
     the job is not finished. A job the caller did not start, or one whose record has expired, is ``404``; an
     account deletion is also readable by any holder of ``users:read-all``. Reading a job needs the scope its kind
     asks for: ``activities:upload`` for an activity upload; ``activities:write`` for an activity refresh, bulk
-    import or bulk edit, or a Garmin Connect activity file refetch; ``gears:write`` for a gear deletion or a Garmin
-    Connect or Strava gear sync; ``health:write`` for a Garmin Connect health sync; ``account:integrations`` for a
-    Garmin Connect link or a Strava link or unlink; ``account:export`` for a profile export or import; and
-    ``users:read-all`` for an account deletion.
+    import, undo of a bulk import or bulk edit, or a Garmin Connect activity file refetch; ``gears:write`` for a
+    gear deletion or a Garmin Connect or Strava gear sync; ``health:write`` for a Garmin Connect health sync;
+    ``account:integrations`` for a Garmin Connect link or a Strava link or unlink; ``account:export`` for a profile
+    export or import; and ``users:read-all`` for an account deletion.
     """
     view = jobs_service.get_job(job_id, caller.user_id, caller.scopes, state, db)
     auth_dependencies.require_scopes(caller.scopes, view.scope)

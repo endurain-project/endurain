@@ -155,7 +155,7 @@ def create_gear(gear: gears_schema.GearCreateRequest, user_id: uuid.UUID, db: Se
     return created
 
 
-def stage_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session) -> int:
+def stage_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
     """Stage new gears for a user; the caller commits.
 
     Drops entries without a nickname; the database skips repeated nicknames and nicknames the user
@@ -167,14 +167,14 @@ def stage_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.U
         db: Database session.
 
     Returns:
-        How many gears were staged.
+        The ids of the gears staged.
 
     Raises:
         ConflictError: If a Strava or Garmin Connect gear ID is already taken.
     """
     new_gears = [gear for gear in gears if gear is not None and gear.nickname.strip()]
     created = gears_crud.create_gears(new_gears, user_id, db)
-    if skipped := len(new_gears) - created:
+    if skipped := len(new_gears) - len(created):
         logger.debug(
             "Skipped gears whose nickname the user already has",
             extra=core_logger.context(user_id=user_id, count=skipped),
@@ -368,11 +368,29 @@ def delete_gear(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match
             == gears_constants.DELETION_BATCH_SIZE
         ):
             pass
-        gears_contributor_registry.readers().clear_default_gear([gear_id], user_id, db)
-        gears_contributor_registry.readers().record_component_deletions([gear_id], user_id, db)
-        gears_crud.delete_gear(gear_id, user_id, db, if_match=if_match)
+        stage_gear_deletion(gear_id, user_id, db, if_match=if_match)
         db.commit()
     logger.info("Deleted a gear", extra=core_logger.context(user_id=user_id, gear_id=gear_id))
+
+
+def stage_gear_deletion(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match: str) -> None:
+    """Stage the deletion of a gear no activity carries, with its components and its default gear settings.
+
+    The caller commits, having locked the gear and checked that no activity carries it.
+
+    Args:
+        gear_id: Gear ID to delete.
+        user_id: Owner user ID.
+        db: Database session.
+        if_match: The ``If-Match`` precondition.
+
+    Raises:
+        NotFoundError: If the user has no such gear.
+        PreconditionFailedError: If the gear changed since the client read it.
+    """
+    gears_contributor_registry.readers().clear_default_gear([gear_id], user_id, db)
+    gears_contributor_registry.readers().record_component_deletions([gear_id], user_id, db)
+    gears_crud.delete_gear(gear_id, user_id, db, if_match=if_match)
 
 
 def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:

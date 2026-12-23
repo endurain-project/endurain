@@ -1219,6 +1219,12 @@
       "gear": "Sprzęt: utworzono {created}, pominięto {skipped}.",
       "components": "Komponenty: utworzono {created}, pominięto {skipped}.",
       "failedFiles": "Pliki, które się nie powiodły:",
+      "failedReason": {
+        "unsupported_format": "Ten typ pliku nie jest obsługiwany",
+        "invalid_file": "Uszkodzony lub zawiera nieprawidłowe wartości",
+        "no_activities_found": "W tym pliku nie ma zapisanej aktywności",
+        "processing_failed": "Podczas importu coś poszło nie tak"
+      },
       "failedFilesMore": "…i jeszcze {count}",
       "failed": "Nie udało się ukończyć importu.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Import nie powiódł się podczas przetwarzania plików.",
         "provider_unavailable": "Import nie powiódł się: dostawca jest niedostępny. Spróbuj ponownie później."
       }
+    },
+    "history": {
+      "title": "Poprzednie importy",
+      "subtitle": "Zobacz, co dodał każdy import, i cofnij go.",
+      "empty": "Brak importów",
+      "error": "Nie udało się wczytać Twoich importów.",
+      "retry": "Spróbuj ponownie",
+      "loadMore": "Wczytaj więcej",
+      "running": "W toku",
+      "failed": "Niepowodzenie",
+      "filesFailed": "Nie powiodło się: {count}",
+      "source": {
+        "generic": "Pliki aktywności",
+        "strava": "Eksport Strava",
+        "garmin": "Eksport Garmin"
+      },
+      "kind": {
+        "activity": "Aktywność",
+        "gear": "Sprzęt",
+        "component": "Komponent"
+      },
+      "none": "Z tego importu nic nie zostało. Endurain nie ma też listy dla importów wykonanych przed wersją 0.23.",
+      "changed": "Zmieniona po imporcie",
+      "reason": {
+        "not_created": "Zostaje: istniała przed tym importem",
+        "multisport_leg": "Zostaje: jest teraz częścią aktywności wielosportowej",
+        "later_import": "Zostaje: późniejszy import dodał do niej dane",
+        "other_source": "Zostaje: pochodzi też z innego źródła",
+        "gear_in_use": "Zostaje: używa go inna aktywność",
+        "gear_has_other_components": "Zostaje: ma inne komponenty",
+        "gear_kept": "Zostaje: jego sprzęt zostaje"
+      }
+    },
+    "undo": {
+      "button": "Cofnij import",
+      "until": "Można cofnąć do {date}.",
+      "nothing": "Nie ma czego cofać: wszystko, co zostało, jest zachowywane.",
+      "title": "Cofnąć ten import?",
+      "deletes": "Zostanie usunięte – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}.",
+      "changed": "Aktywności z tej listy zmienione po imporcie: {changed}.",
+      "keeps": "Zostanie zachowane – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}.",
+      "final": "Tej operacji nie można odwrócić.",
+      "confirm": "Usuń",
+      "cancel": "Anuluj",
+      "close": "Zamknij",
+      "progress": "Cofanie importu… Usunięte aktywności: {activities}.",
+      "done": "Import cofnięty. Usunięto – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}.",
+      "failed": "Cofanie zatrzymało się przed końcem. Możesz spróbować ponownie.",
+      "error": "Nie udało się cofnąć importu. Spróbuj ponownie."
     }
   },
   "profile": {

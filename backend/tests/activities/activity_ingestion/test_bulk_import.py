@@ -5,6 +5,7 @@ platform storage and one job row tracks it. The local profile runs the whole imp
 profile works it in batches that a worker's handler runs, each continuing the same job.
 """
 
+import gzip
 import io
 import logging
 import os
@@ -40,6 +41,7 @@ import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.contracts as ingestion_contracts
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
 import modules.activities.activity_ingestion.models as ingestion_models
+import modules.activities.activity_ingestion.pipeline_service as ingestion_pipeline_service
 import modules.activities.activity_ingestion.service as ingestion_service
 import modules.activities.activity_ingestion.subscribers as ingestion_subscribers
 import modules.garmin.constants as garmin_constants
@@ -514,6 +516,11 @@ def _refuse_in_folder(names) -> None:
     raise core_exceptions.ExportInFolderError("The export is inside a folder")
 
 
+def _no_activity(name: str) -> dict:
+    """The failed file a job names for a file without an activity."""
+    return {"name": name, "reason": "no_activities_found"}
+
+
 class TestHonestCounts:
     """A job says how many files added something, which were already stored, and which failed."""
 
@@ -564,9 +571,13 @@ class TestHonestCounts:
         pool.drain()
 
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
-        assert (row.files_done, row.files_failed, row.failed_files) == (1, 2, ["bad.gpx", "z.gpx"])
+        assert (row.files_done, row.files_failed, row.failed_files) == (
+            1,
+            2,
+            [_no_activity("bad.gpx"), _no_activity("z.gpx")],
+        )
         job = self._job(me, response)
-        assert (job["files_skipped"], job["failed_files"]) == (0, ["bad.gpx", "z.gpx"])
+        assert (job["files_skipped"], job["failed_files"]) == (0, [_no_activity("bad.gpx"), _no_activity("z.gpx")])
 
     def test_only_the_first_failures_are_named_but_all_are_counted(self, me, pool, committed_sessions, monkeypatch):
         monkeypatch.setattr(bulk, "_MAX_FAILED_FILES", 3)
@@ -575,7 +586,7 @@ class TestHonestCounts:
 
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
         assert row.files_failed == 5
-        assert row.failed_files == ["bad0.gpx", "bad1.gpx", "bad2.gpx"]
+        assert row.failed_files == [_no_activity(f"bad{number}.gpx") for number in range(3)]
 
     def test_a_hundred_failures_are_named_by_default(self):
         assert bulk._MAX_FAILED_FILES == 100
@@ -587,7 +598,53 @@ class TestHonestCounts:
         pool.drain()
 
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
-        assert row.failed_files == ["a-long-n"]
+        assert row.failed_files == [_no_activity("a-long-n")]
+
+
+class TestFailureReasons:
+    """A job says why each file failed, in a closed set of reasons and never in the server's own words."""
+
+    @pytest.mark.parametrize(
+        ("name", "content", "reason"),
+        [
+            ("empty.gpx", EMPTY_GPX, "no_activities_found"),
+            ("damaged.gpx", b"<?xml version='1.0'?><gpx><trk>", "invalid_file"),
+            ("not_a_fit.fit", b"not a FIT file" * 9, "invalid_file"),
+            ("not_a_fit.fit.gz", gzip.compress(b"not a FIT file" * 9), "invalid_file"),
+            ("notes.txt.gz", gzip.compress(b"a note"), "unsupported_format"),
+        ],
+    )
+    def test_a_file_the_import_refuses_says_why(self, me, pool, name, content, reason):
+        response = _import(me, {"a.gpx": _ride(1), name: content})
+        pool.drain()
+
+        job = me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
+        assert (job["status"], job["files_done"]) == ("succeeded", 1)
+        assert job["failed_files"] == [{"name": name, "reason": reason}]
+
+    def test_a_file_whose_bytes_in_the_archive_are_damaged_is_an_invalid_file(self, me, pool, monkeypatch):
+        def unreadable(self, name, destination):
+            raise zipfile.BadZipFile("Bad CRC-32 for file")
+
+        monkeypatch.setattr(core_file_uploads.ZipArchive, "copy", unreadable)
+        response = _import(me, {"a.gpx": _ride(1)})
+        pool.drain()
+
+        job = me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
+        assert job["failed_files"] == [{"name": "a.gpx", "reason": "invalid_file"}]
+
+    @pytest.mark.parametrize("error", [RuntimeError("/srv/secret"), core_exceptions.ProcessingError("/srv/secret")])
+    def test_any_other_failure_is_told_apart_without_its_text(self, me, pool, monkeypatch, error):
+        def failing(*args, **kwargs):
+            raise error
+
+        monkeypatch.setattr(ingestion_pipeline_service, "store_activities_from_file", failing)
+        response = _import(me, {"a.gpx": _ride(1)})
+        pool.drain()
+
+        read = me.client.get(f"{_API}/jobs/{response.json()['id']}")
+        assert read.json()["failed_files"] == [{"name": "a.gpx", "reason": "processing_failed"}]
+        assert "secret" not in read.text
 
 
 class TestCountsAcrossBatches:
@@ -610,12 +667,22 @@ class TestCountsAcrossBatches:
         with pytest.raises(ContinueJob):
             _handler()(event)
         row = read_job(committed_sessions, job_id)
-        assert (row.files_done, row.files_skipped, row.files_failed, row.failed_files) == (1, 1, 1, ["b.gpx"])
+        assert (row.files_done, row.files_skipped, row.files_failed, row.failed_files) == (
+            1,
+            1,
+            1,
+            [_no_activity("b.gpx")],
+        )
 
         with pytest.raises(ContinueJob):
             _handler()(event)
         row = read_job(committed_sessions, job_id)
-        assert (row.files_done, row.files_skipped, row.files_failed, row.failed_files) == (3, 2, 1, ["b.gpx"])
+        assert (row.files_done, row.files_skipped, row.files_failed, row.failed_files) == (
+            3,
+            2,
+            1,
+            [_no_activity("b.gpx")],
+        )
 
         _handler()(event)
         row = read_job(committed_sessions, job_id)
@@ -624,7 +691,7 @@ class TestCountsAcrossBatches:
             3,
             2,
             2,
-            ["b.gpx", "e.gpx"],
+            [_no_activity("b.gpx"), _no_activity("e.gpx")],
         )
 
 
@@ -1550,7 +1617,7 @@ class TestAnExportWithZipsInsideIt:
         pool.drain()
 
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
-        assert row.failed_files == ["part_1.zip/bad.gpx", "part_2.zip/bad.gpx"]
+        assert row.failed_files == [_no_activity("part_1.zip/bad.gpx"), _no_activity("part_2.zip/bad.gpx")]
         prefix = f"{ingestion_constants.bulk_import_error_prefix(me.user.id)}{row.id}"
         assert storage.get(_ERRORS, f"{prefix}/part_1.zip/bad.gpx") == EMPTY_GPX
         assert storage.get(_ERRORS, f"{prefix}/part_2.zip/bad.gpx") == EMPTY_GPX
@@ -1632,7 +1699,11 @@ class TestFilesWithoutAnActivity:
             me, pool, committed_sessions, {"run.fit": fit_file(start=_START), "bad.fit": b"not a FIT file" * 9}
         )
 
-        assert (row.files_total, row.files_done, row.failed_files) == (2, 1, ["bad.fit"])
+        assert (row.files_total, row.files_done, row.failed_files) == (
+            2,
+            1,
+            [{"name": "bad.fit", "reason": "invalid_file"}],
+        )
         assert row.files_left_out == 0
 
     def test_an_archive_of_nothing_else_fails_as_holding_no_activities(self, me, pool, committed_sessions, storage):

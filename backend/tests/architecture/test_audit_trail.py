@@ -69,6 +69,10 @@ _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
         "activities.import.request",
         "activities.import.complete",
     ),
+    ("activities/activity_ingestion/router.py", "undo_bulk_import"): (
+        "activities.import.undo",
+        "activities.import.undo_complete",
+    ),
     ("auth/account_security/admin_api_keys_router.py", "revoke_api_key_user"): (
         "auth.api_key.revoke",
         "auth.backup_codes.use",

@@ -276,7 +276,7 @@ def import_export_gear(
     read_member: activity_ingestion_integration.ArchiveMemberReader,
     member_names: Collection[str],
     db: Session,
-) -> activity_ingestion_integration.GearImportCounts:
+) -> activity_ingestion_integration.ImportedGear:
     """Stage the gear a Garmin data export lists; the caller commits.
 
     A piece the user already has, by its Garmin id or its name, is skipped.
@@ -303,7 +303,7 @@ def import_export_gear(
     created = gears_integration.create_multiple_gears(
         [_export_gear_to_create(piece, user_id) for piece in new_pieces.values()], user_id, db
     )
-    skipped = len(gear.pieces) - created
+    skipped = len(gear.pieces) - len(created)
     if created:
         jasil_audit.stage(
             db,
@@ -311,11 +311,9 @@ def import_export_gear(
             target_type="user",
             target_id=str(user_id),
             target_owner_id=str(user_id),
-            details=garmin_audit_actions.GearImportDetails(count=created, skipped=skipped),
+            details=garmin_audit_actions.GearImportDetails(count=len(created), skipped=skipped),
         )
-    return activity_ingestion_integration.GearImportCounts(
-        gear_created=created, gear_skipped=skipped, components_created=0, components_skipped=0
-    )
+    return activity_ingestion_integration.ImportedGear(gear_ids=created, gear_skipped=skipped)
 
 
 def activity_type_of(garmin_type: str) -> activity_constants.ActivityType | None:

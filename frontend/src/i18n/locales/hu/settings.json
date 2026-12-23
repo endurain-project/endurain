@@ -1219,6 +1219,12 @@
       "gear": "Felszerelés: {created} létrehozva, {skipped} kihagyva.",
       "components": "Alkatrészek: {created} létrehozva, {skipped} kihagyva.",
       "failedFiles": "Sikertelen fájlok:",
+      "failedReason": {
+        "unsupported_format": "Ez a fájltípus nem támogatott",
+        "invalid_file": "Sérült, vagy érvénytelen értékeket tartalmaz",
+        "no_activities_found": "Ebben a fájlban nincs rögzített tevékenység",
+        "processing_failed": "Hiba történt az importálása közben"
+      },
       "failedFilesMore": "…és még {count}",
       "failed": "Az importálást nem sikerült befejezni.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Az importálás nem sikerült a fájlok feldolgozása közben.",
         "provider_unavailable": "Az importálás nem sikerült: a szolgáltató nem érhető el. Próbáld újra később."
       }
+    },
+    "history": {
+      "title": "Korábbi importálások",
+      "subtitle": "Nézd meg, mit adott hozzá az egyes importálás, és vond vissza.",
+      "empty": "Még nincs importálás",
+      "error": "Nem sikerült betölteni az importálásaidat.",
+      "retry": "Próbáld újra",
+      "loadMore": "Több betöltése",
+      "running": "Folyamatban",
+      "failed": "Sikertelen",
+      "filesFailed": "{count} sikertelen",
+      "source": {
+        "generic": "Tevékenységfájlok",
+        "strava": "Strava-export",
+        "garmin": "Garmin-export"
+      },
+      "kind": {
+        "activity": "Tevékenység",
+        "gear": "Felszerelés",
+        "component": "Alkatrész"
+      },
+      "none": "Ebből az importálásból nem maradt semmi. Az Endurain a 0.23-as verzió előtti importálásokról sem tárol listát.",
+      "changed": "Módosítva az importálás óta",
+      "reason": {
+        "not_created": "Megmarad: már az importálás előtt is létezett",
+        "multisport_leg": "Megmarad: most egy többsportos tevékenység része",
+        "later_import": "Megmarad: egy későbbi importálás adatot adott hozzá",
+        "other_source": "Megmarad: más forrásból is érkezett",
+        "gear_in_use": "Megmarad: másik tevékenység használja",
+        "gear_has_other_components": "Megmarad: más alkatrészei is vannak",
+        "gear_kept": "Megmarad: a felszerelése megmarad"
+      }
+    },
+    "undo": {
+      "button": "Importálás visszavonása",
+      "until": "Visszavonható eddig: {date}.",
+      "nothing": "Nincs mit visszavonni: minden megmaradt elem megőrződik.",
+      "title": "Visszavonod ezt az importálást?",
+      "deletes": "Törlésre kerül – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}.",
+      "changed": "Ezek közül az importálás óta módosított tevékenységek: {changed}.",
+      "keeps": "Megmarad – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}.",
+      "final": "Ez a művelet nem fordítható vissza.",
+      "confirm": "Törlés",
+      "cancel": "Mégse",
+      "close": "Bezárás",
+      "progress": "Importálás visszavonása… Törölt tevékenységek: {activities}.",
+      "done": "Importálás visszavonva. Törölve – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}.",
+      "failed": "A visszavonás a befejezés előtt leállt. Újra megpróbálhatod.",
+      "error": "Nem sikerült visszavonni az importálást. Kérjük, próbáld újra."
     }
   },
   "profile": {

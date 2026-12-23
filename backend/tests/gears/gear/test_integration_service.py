@@ -56,10 +56,11 @@ def test_get_owned_gear_types_refuses_a_foreign_gear(db, user, other):
         integration.get_owned_gear_types(user.id, [foreign.id], db)
 
 
-def test_create_multiple_gears_returns_how_many_it_staged(db):
+def test_create_multiple_gears_returns_the_ids_of_those_it_staged(db):
     owner = make_user(db)
 
     first = integration.create_multiple_gears([gear_payload("One"), gear_payload("Two")], owner.id, db)
     again = integration.create_multiple_gears([gear_payload("one"), gear_payload("Three")], owner.id, db)
 
-    assert (first, again) == (2, 1)
+    ids = {gear.nickname: gear.id for gear in integration.get_gear_user(owner.id, db)}
+    assert (first, again) == ([ids["One"], ids["Two"]], [ids["Three"]])

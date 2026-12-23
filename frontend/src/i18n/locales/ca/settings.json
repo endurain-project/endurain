@@ -1219,6 +1219,12 @@
       "gear": "Equipament: creats: {created}, omesos: {skipped}.",
       "components": "Components: creats: {created}, omesos: {skipped}.",
       "failedFiles": "Fitxers amb error:",
+      "failedReason": {
+        "unsupported_format": "Aquest tipus de fitxer no és compatible",
+        "invalid_file": "Malmès o amb valors no vàlids",
+        "no_activities_found": "No hi ha cap activitat enregistrada en aquest fitxer",
+        "processing_failed": "S'ha produït un error en importar-lo"
+      },
       "failedFilesMore": "…i {count} més",
       "failed": "No s'ha pogut completar la importació.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "La importació ha fallat mentre es processaven els fitxers.",
         "provider_unavailable": "La importació ha fallat: el proveïdor no està disponible. Torna-ho a provar més tard."
       }
+    },
+    "history": {
+      "title": "Importacions anteriors",
+      "subtitle": "Mira què ha afegit cada importació i desfés-la.",
+      "empty": "Encara no hi ha importacions",
+      "error": "No s'han pogut carregar les teves importacions.",
+      "retry": "Torna-ho a intentar",
+      "loadMore": "Carrega més",
+      "running": "En curs",
+      "failed": "Ha fallat",
+      "filesFailed": "{count} amb error",
+      "source": {
+        "generic": "Fitxers d'activitat",
+        "strava": "Exportació de Strava",
+        "garmin": "Exportació de Garmin"
+      },
+      "kind": {
+        "activity": "Activitat",
+        "gear": "Equipament",
+        "component": "Component"
+      },
+      "none": "No queda res d'aquesta importació. Endurain tampoc té cap llista de les importacions fetes abans de la versió 0.23.",
+      "changed": "Modificada després de la importació",
+      "reason": {
+        "not_created": "Es conserva: ja existia abans d'aquesta importació",
+        "multisport_leg": "Es conserva: ara forma part d'una activitat multiesport",
+        "later_import": "Es conserva: una importació posterior hi ha afegit dades",
+        "other_source": "Es conserva: també ha arribat d'una altra font",
+        "gear_in_use": "Es conserva: l'utilitza una altra activitat",
+        "gear_has_other_components": "Es conserva: té altres components",
+        "gear_kept": "Es conserva: el seu equipament es conserva"
+      }
+    },
+    "undo": {
+      "button": "Desfés la importació",
+      "until": "Es pot desfer fins al {date}.",
+      "nothing": "No hi ha res a desfer: tot el que queda es conserva.",
+      "title": "Vols desfer aquesta importació?",
+      "deletes": "Se suprimirà – activitats: {activities}, equipament: {gear}, components: {components}.",
+      "changed": "Activitats d'aquestes modificades després de la importació: {changed}.",
+      "keeps": "Es conservarà – activitats: {activities}, equipament: {gear}, components: {components}.",
+      "final": "Aquesta acció no es pot revertir.",
+      "confirm": "Elimina",
+      "cancel": "Cancel·la",
+      "close": "Tanca",
+      "progress": "S'està desfent la importació… Activitats suprimides: {activities}.",
+      "done": "S'ha desfet la importació. Suprimit – activitats: {activities}, equipament: {gear}, components: {components}.",
+      "failed": "El procés s'ha aturat abans d'acabar. Pots tornar-ho a intentar.",
+      "error": "No s'ha pogut desfer la importació. Torna-ho a intentar."
     }
   },
   "profile": {

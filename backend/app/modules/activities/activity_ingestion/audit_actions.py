@@ -1,4 +1,4 @@
-"""Audit actions written by the activity-ingestion package: bulk imports a user queues.
+"""Audit actions written by the activity-ingestion package: bulk imports a user queues or undoes.
 
 Ids are stable forever: rows outlive the code. ``details`` carry counts and enumerated values only, never a
 file, folder or archive name.
@@ -108,6 +108,24 @@ class ImportCompleteDetails(VersionedPayload):
     files_failed: int
 
 
+class ImportUndoDetails(VersionedPayload):
+    """Details of ``activities.import.undo`` and ``activities.import.undo_complete``.
+
+    Attributes:
+        activities: Activities the import created: those left when the undo was asked for, or those it deleted.
+        gear: The same for gear.
+        components: The same for gear components.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    activities: int
+    gear: int
+    components: int
+
+
 def format_name(import_source: str) -> BulkImportFormatName | None:
     """Return the enumerated name of a bulk-import format.
 
@@ -141,5 +159,23 @@ IMPORT_COMPLETE = jasil_audit.AuditAction(
     details_model=ImportCompleteDetails,
 )
 
+IMPORT_UNDO = jasil_audit.AuditAction(
+    id="activities.import.undo",
+    category=jasil_audit.Category.DATA_TRANSFER,
+    severity=jasil_audit.Severity.MEDIUM,
+    description_key="audit.activities.import.undo",
+    description_default="The undo of a bulk activity import was requested",
+    details_model=ImportUndoDetails,
+)
+
+IMPORT_UNDO_COMPLETE = jasil_audit.AuditAction(
+    id="activities.import.undo_complete",
+    category=jasil_audit.Category.DATA_TRANSFER,
+    severity=jasil_audit.Severity.MEDIUM,
+    description_key="audit.activities.import.undo_complete",
+    description_default="The undo of a bulk activity import ended",
+    details_model=ImportUndoDetails,
+)
+
 #: Every action this package writes, registered by the composition root.
-ACTIONS: tuple[jasil_audit.AuditAction, ...] = (IMPORT_REQUEST, IMPORT_COMPLETE)
+ACTIONS: tuple[jasil_audit.AuditAction, ...] = (IMPORT_REQUEST, IMPORT_COMPLETE, IMPORT_UNDO, IMPORT_UNDO_COMPLETE)

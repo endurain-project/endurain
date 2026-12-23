@@ -1219,6 +1219,12 @@
       "gear": "Varustus: loodud {created}, vahele jäetud {skipped}.",
       "components": "Komponendid: loodud {created}, vahele jäetud {skipped}.",
       "failedFiles": "Ebaõnnestunud failid:",
+      "failedReason": {
+        "unsupported_format": "Seda failitüüpi ei toetata",
+        "invalid_file": "Kahjustatud või sisaldab sobimatuid väärtusi",
+        "no_activities_found": "Selles failis pole salvestatud tegevust",
+        "processing_failed": "Importimisel läks midagi valesti"
+      },
       "failedFilesMore": "…ja veel {count}",
       "failed": "Importi ei õnnestunud lõpule viia.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Import ebaõnnestus failide töötlemisel.",
         "provider_unavailable": "Import ebaõnnestus: pakkuja ei ole saadaval. Proovi hiljem uuesti."
       }
+    },
+    "history": {
+      "title": "Varasemad impordid",
+      "subtitle": "Vaata, mida iga import lisas, ja võta see tagasi.",
+      "empty": "Importe veel pole",
+      "error": "Importe ei õnnestunud laadida.",
+      "retry": "Proovi uuesti",
+      "loadMore": "Laadi veel",
+      "running": "Käimas",
+      "failed": "Ebaõnnestus",
+      "filesFailed": "{count} ebaõnnestus",
+      "source": {
+        "generic": "Tegevusfailid",
+        "strava": "Strava eksport",
+        "garmin": "Garmini eksport"
+      },
+      "kind": {
+        "activity": "Tegevus",
+        "gear": "Varustus",
+        "component": "Komponent"
+      },
+      "none": "Sellest impordist pole midagi alles. Endurainil pole loendit ka enne versiooni 0.23 tehtud importide kohta.",
+      "changed": "Muudetud pärast importi",
+      "reason": {
+        "not_created": "Jääb alles: oli olemas enne seda importi",
+        "multisport_leg": "Jääb alles: on nüüd osa mitmealasest tegevusest",
+        "later_import": "Jääb alles: hilisem import lisas sellele andmeid",
+        "other_source": "Jääb alles: tuli ka muust allikast",
+        "gear_in_use": "Jääb alles: teine tegevus kasutab seda",
+        "gear_has_other_components": "Jääb alles: sel on muid komponente",
+        "gear_kept": "Jääb alles: selle varustus jääb alles"
+      }
+    },
+    "undo": {
+      "button": "Võta import tagasi",
+      "until": "Saab tagasi võtta kuni {date}.",
+      "nothing": "Pole midagi tagasi võtta: kõik allesolev säilib.",
+      "title": "Kas võtta see import tagasi?",
+      "deletes": "Kustutatakse – tegevused: {activities}, varustus: {gear}, komponendid: {components}.",
+      "changed": "Neist pärast importi muudetud tegevused: {changed}.",
+      "keeps": "Jääb alles – tegevused: {activities}, varustus: {gear}, komponendid: {components}.",
+      "final": "Seda ei saa tagasi pöörata.",
+      "confirm": "Kustuta",
+      "cancel": "Tühista",
+      "close": "Sulge",
+      "progress": "Importi võetakse tagasi… Kustutatud tegevusi: {activities}.",
+      "done": "Import on tagasi võetud. Kustutatud – tegevused: {activities}, varustus: {gear}, komponendid: {components}.",
+      "failed": "Tagasivõtmine peatus enne lõppu. Võid uuesti proovida.",
+      "error": "Importi ei õnnestunud tagasi võtta. Palun proovi uuesti."
     }
   },
   "profile": {

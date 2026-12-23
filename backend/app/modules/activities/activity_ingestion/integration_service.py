@@ -13,6 +13,7 @@ from datetime import UTC, date, datetime
 
 import jasil.providers as platform_providers
 import jasil.runtime as platform_runtime
+from jasil.providers import StateProvider
 from sqlalchemy.orm import Session
 
 import core.file_uploads as core_file_uploads
@@ -30,6 +31,8 @@ import modules.activities.activity_ingestion.constants as activity_ingestion_con
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.crud as activity_ingestion_crud
 import modules.activities.activity_ingestion.enrichment_service as activity_ingestion_enrichment_service
+import modules.activities.activity_ingestion.import_undo_service as import_undo_service
+import modules.activities.activity_ingestion.import_undo_state_store as import_undo_state_store
 import modules.activities.activity_ingestion.provider_entry_service as activity_ingestion_provider_entry_service
 import modules.activities.activity_ingestion.provider_registry as activity_ingestion_provider_registry
 import modules.activities.activity_ingestion.reprocess_service as activity_ingestion_reprocess_service
@@ -50,7 +53,7 @@ FilelessActivity = activity_ingestion_contracts.FilelessActivity
 GroupMetadata = activity_ingestion_contracts.GroupMetadata
 BulkImportFormat = activity_ingestion_contracts.BulkImportFormat
 ArchiveMemberReader = activity_ingestion_contracts.ArchiveMemberReader
-GearImportCounts = activity_ingestion_contracts.GearImportCounts
+ImportedGear = activity_ingestion_contracts.ImportedGear
 is_activity_file_member = activity_ingestion_bulk_import_service.is_activity_file_member
 UNREADABLE_MEMBER_ERRORS = core_file_uploads.UNREADABLE_MEMBER_ERRORS
 IngestionSource = activity_ingestion_contracts.IngestionSource
@@ -399,3 +402,19 @@ def list_jobs(
         The jobs, at most ``limit``.
     """
     return activity_ingestion_service.list_jobs(user_id, db, kinds=kinds, status=status, before=before, limit=limit)
+
+
+def read_import_undo_job(
+    job: core_job_status.JobRef, state: StateProvider
+) -> activity_ingestion_schema.BulkImportUndoStatus | None:
+    """Read the undo of a bulk import a job reference names.
+
+    Args:
+        job: The job's reference.
+        state: The platform state provider.
+
+    Returns:
+        The undo's status, or ``None`` when its record has expired or belongs to a later undo.
+    """
+    stored = import_undo_state_store.ImportUndoStateStore(state).read_job(job)
+    return import_undo_service.to_status(*stored) if stored is not None else None

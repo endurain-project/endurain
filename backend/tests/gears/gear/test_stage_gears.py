@@ -23,7 +23,7 @@ def _nicknames(db, user_id) -> list[str]:
 
 
 class TestStageGears:
-    def test_the_count_of_gears_staged_leaves_out_every_skipped_one(self, db, user_id):
+    def test_the_ids_of_the_gears_staged_leave_out_every_skipped_one(self, db, user_id):
         gears_crud.create_gear(gear_payload("Road Bike"), user_id, db)
 
         staged = gears_service.stage_gears(
@@ -32,7 +32,8 @@ class TestStageGears:
             db,
         )
 
-        assert staged == 1
+        [fresh] = [gear.id for gear in gears_crud.get_gear_user(user_id, db) if gear.nickname == "Fresh"]
+        assert staged == [fresh]
 
     @pytest.mark.parametrize("existing", ["Road Bike", "İstanbul Shoes", "ΣΑΣ Racquet", "Ärzte Bike"])
     def test_a_nickname_the_user_has_in_another_case_is_skipped(self, db, user_id, existing):

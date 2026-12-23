@@ -462,6 +462,29 @@ export const queryKeys = {
      * @returns A query key for the caller's queued and running jobs of that kind.
      */
     open: (kind: Schemas['JobKind']) => ['jobs', 'open', kind] as const,
+    /**
+     * @param kind - What the jobs do.
+     * @returns A query key for the caller's jobs of that kind, newest first.
+     */
+    list: (kind: Schemas['JobKind']) => ['jobs', 'list', kind] as const,
+  },
+
+  /** What bulk imports created, and what undoing them would delete. */
+  bulkImports: {
+    /** Broad prefix; invalidating this cascades to every bulk-import query. */
+    all: () => ['bulk-imports'] as const,
+    /**
+     * @param id - The import's job id.
+     * @returns A query key for the summary of one import.
+     */
+    detail: (id: string) => ['bulk-imports', 'detail', id] as const,
+    /**
+     * @param id - The import's job id.
+     * @param filters - The page and its size.
+     * @returns A query key for one page of an import's items.
+     */
+    items: (id: string, filters: Record<string, unknown>) =>
+      ['bulk-imports', 'items', id, filters] as const,
   },
 
   /**

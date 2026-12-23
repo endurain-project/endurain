@@ -1219,6 +1219,12 @@
       "gear": "Oprema: ustvarjeno {created}, preskočeno {skipped}.",
       "components": "Komponente: ustvarjeno {created}, preskočeno {skipped}.",
       "failedFiles": "Datoteke, ki niso uspele:",
+      "failedReason": {
+        "unsupported_format": "Ta vrsta datoteke ni podprta",
+        "invalid_file": "Poškodovano ali vsebuje neveljavne vrednosti",
+        "no_activities_found": "V tej datoteki ni posnete dejavnosti",
+        "processing_failed": "Pri uvozu je šlo nekaj narobe"
+      },
       "failedFilesMore": "…in še {count}",
       "failed": "Uvoza ni bilo mogoče dokončati.",
       "failure": {
@@ -1231,6 +1237,55 @@
         "processing_failed": "Uvoz ni uspel med obdelavo datotek.",
         "provider_unavailable": "Uvoz ni uspel: ponudnik ni na voljo. Poskusite znova pozneje."
       }
+    },
+    "history": {
+      "title": "Pretekli uvozi",
+      "subtitle": "Oglej si, kaj je dodal posamezen uvoz, in ga razveljavi.",
+      "empty": "Uvozov še ni",
+      "error": "Tvojih uvozov ni bilo mogoče naložiti.",
+      "retry": "Poskusi znova",
+      "loadMore": "Naloži več",
+      "running": "V teku",
+      "failed": "Neuspešno",
+      "filesFailed": "Neuspešno: {count}",
+      "source": {
+        "generic": "Datoteke dejavnosti",
+        "strava": "Izvoz iz Strave",
+        "garmin": "Izvoz iz Garmina"
+      },
+      "kind": {
+        "activity": "Dejavnost",
+        "gear": "Oprema",
+        "component": "Komponenta"
+      },
+      "none": "Od tega uvoza ni ostalo nič. Endurain nima seznama niti za uvoze pred različico 0.23.",
+      "changed": "Spremenjeno po uvozu",
+      "reason": {
+        "not_created": "Ostane: obstajala je pred tem uvozom",
+        "multisport_leg": "Ostane: zdaj je del večšportne dejavnosti",
+        "later_import": "Ostane: poznejši uvoz ji je dodal podatke",
+        "other_source": "Ostane: prišla je tudi iz drugega vira",
+        "gear_in_use": "Ostane: uporablja jo druga dejavnost",
+        "gear_has_other_components": "Ostane: ima druge komponente",
+        "gear_kept": "Ostane: njena oprema ostane"
+      }
+    },
+    "undo": {
+      "button": "Razveljavi uvoz",
+      "until": "Razveljaviti je mogoče do {date}.",
+      "nothing": "Ni kaj razveljaviti: vse, kar je ostalo, se ohrani.",
+      "title": "Razveljavim ta uvoz?",
+      "deletes": "Izbrisano bo – dejavnosti: {activities}, oprema: {gear}, komponente: {components}.",
+      "changed": "Dejavnosti med njimi, spremenjene po uvozu: {changed}.",
+      "keeps": "Ohranjeno bo – dejavnosti: {activities}, oprema: {gear}, komponente: {components}.",
+      "final": "Tega dejanja ni mogoče povrniti.",
+      "confirm": "Izbriši",
+      "cancel": "Prekliči",
+      "close": "Zapri",
+      "progress": "Razveljavljanje uvoza… Izbrisane dejavnosti: {activities}.",
+      "done": "Uvoz je razveljavljen. Izbrisano – dejavnosti: {activities}, oprema: {gear}, komponente: {components}.",
+      "failed": "Razveljavitev se je ustavila pred koncem. Lahko poskusiš znova.",
+      "error": "Uvoza ni bilo mogoče razveljaviti. Prosim, poskusi znova."
     }
   },
   "profile": {

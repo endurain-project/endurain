@@ -374,7 +374,12 @@ class TestInAJob:
         pool.drain()
 
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
-        assert (row.status, row.files_done, row.files_failed, row.failed_files) == ("completed", 3, 1, ["manifest:2"])
+        assert (row.status, row.files_done, row.files_failed, row.failed_files) == (
+            "completed",
+            3,
+            1,
+            [{"name": "manifest:2", "reason": "invalid_file"}],
+        )
         assert len(activities_of(committed_sessions, me.user.id)) == 3
 
     def test_a_format_without_entries_keeps_its_total(self, me, providers, pool, committed_sessions):

@@ -1242,7 +1242,7 @@ def decode_fit(path: str) -> activity_file_import_recording.Recording:
         raise core_exceptions.ProcessingError("Can't read FIT file") from err
 
     if not content.sessions:
-        raise core_exceptions.InvalidInputError("The FIT file has no session")
+        raise core_exceptions.NoActivityInFileError("The FIT file has no session")
     _drop_empty_duplicates(content)
     starts = [entry.start_time for entry in content.sessions]
     if len(set(starts)) != len(starts):
