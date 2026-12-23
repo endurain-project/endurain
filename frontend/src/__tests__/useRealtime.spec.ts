@@ -271,6 +271,13 @@ describe('useRealtime', () => {
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['health'] })
     })
 
+    it('refetches the health data and gears an import brought in when it finishes', async () => {
+      send(await openSocket(), 'BULK_IMPORT_FINISHED_NOTIFICATION')
+
+      expect(invalidationsOf('health')).toHaveLength(1)
+      expect(invalidationsOf('gears')).toHaveLength(1)
+    })
+
     it('refetches gears, but not the static component-type catalogue, when a gear sync finishes', async () => {
       send(await openSocket(), 'GEARS_CHANGED')
 

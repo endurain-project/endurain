@@ -140,8 +140,15 @@ const EVENT_QUERY_INVALIDATIONS: Record<string, ReadonlyArray<Invalidation>> = {
   ADMIN_USER_PROMOTED_NOTIFICATION: [NOTIFICATIONS],
   // The synced data refreshes through its own hints (new activities, `HEALTH_CHANGED`); only the bell is new.
   PROVIDER_SYNC_FINISHED_NOTIFICATION: [NOTIFICATIONS],
-  // The imported activities send no hint of their own, so the end of the import refreshes them all at once.
-  BULK_IMPORT_FINISHED_NOTIFICATION: [NOTIFICATIONS, ACTIVITIES, ACTIVITY_TRACKS, GOAL_RESULTS],
+  // What an import brings in sends no hint of its own, so the end of the import refreshes it all at once.
+  BULK_IMPORT_FINISHED_NOTIFICATION: [
+    NOTIFICATIONS,
+    ACTIVITIES,
+    ACTIVITY_TRACKS,
+    GOAL_RESULTS,
+    GEARS,
+    HEALTH,
+  ],
   GARMIN_TOKEN_EXPIRED_NOTIFICATION: [NOTIFICATIONS],
   STRAVA_TOKEN_EXPIRED_NOTIFICATION: [NOTIFICATIONS],
   STRAVA_DATA_DELETED_NOTIFICATION: [NOTIFICATIONS],
