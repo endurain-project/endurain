@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Garmin-import",
-      "subtitle": "Importér aktiviteter og udstyr fra en Garmin-dataeksport fra dens ZIP eller din mappe på serveren",
-      "upload": "Importér aktiviteter og udstyr (upload ZIP)",
-      "folder": "Importér aktiviteter og udstyr (servermappe)",
+      "subtitle": "Importér aktiviteter, udstyr og sundhedshistorik fra en Garmin-dataeksport fra dens ZIP eller din mappe på serveren",
+      "upload": "Importér aktiviteter, udstyr og sundhedshistorik (upload ZIP)",
+      "folder": "Importér aktiviteter, udstyr og sundhedshistorik (servermappe)",
       "startError": {
         "missingManifest": "Det er ikke en komplet Garmin-dataeksport: summarizedActivities.json mangler."
       },
@@ -1216,7 +1216,7 @@
       "progress": "Importeret {done} af {total} fil ({failed} mislykkedes)… | Importeret {done} af {total} filer ({failed} mislykkedes)…",
       "finished": "Importen er færdig: {done} af {total} fil importeret, {failed} mislykkedes. | Importen er færdig: {done} af {total} filer importeret, {failed} mislykkedes.",
       "alreadyPresent": "Fandtes allerede: {skipped}.",
-      "leftOut": "Filer uden en aktivitet, f.eks. søvn- og overvågningsdata, der blev udeladt: {count}.",
+      "leftOut": "Filer uden en aktivitet, f.eks. overvågningsdata, der blev udeladt: {count}.",
       "rowsUnmatched": "Rækker, der ikke er knyttet til en etape af en multisportsaktivitet: {count}.",
       "gear": "Udstyr: {created} oprettet, {skipped} sprunget over.",
       "components": "Komponenter: {created} oprettet, {skipped} sprunget over.",

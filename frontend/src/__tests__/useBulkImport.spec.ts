@@ -446,7 +446,9 @@ describe('BulkImportCard', () => {
     expect(card.text()).toContain('Garmin import')
     const folderItem = card
       .findAll('button')
-      .find((button) => button.text() === 'Import activities and gear (server folder)')
+      .find(
+        (button) => button.text() === 'Import activities, gear and health history (server folder)',
+      )
     await folderItem!.trigger('click')
     await flushPromises()
 
@@ -454,7 +456,7 @@ describe('BulkImportCard', () => {
   })
 
   it.each([
-    ['garmin', 'Import activities and gear'],
+    ['garmin', 'Import activities, gear and health history'],
     ['generic', 'Import activities'],
   ] as const)('says what a %s import brings in', async (source, what) => {
     vi.mocked(listJobs).mockResolvedValue({ items: [], num_records: 0 })

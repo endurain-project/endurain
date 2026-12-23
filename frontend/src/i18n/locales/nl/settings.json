@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Garmin-import",
-      "subtitle": "Importeer de activiteiten en uitrusting van een Garmin-gegevensexport uit de ZIP of je map op de server",
-      "upload": "Activiteiten en uitrusting importeren (ZIP uploaden)",
-      "folder": "Activiteiten en uitrusting importeren (servermap)",
+      "subtitle": "Importeer de activiteiten, uitrusting en gezondheidsgeschiedenis van een Garmin-gegevensexport uit de ZIP of je map op de server",
+      "upload": "Activiteiten, uitrusting en gezondheidsgeschiedenis importeren (ZIP uploaden)",
+      "folder": "Activiteiten, uitrusting en gezondheidsgeschiedenis importeren (servermap)",
       "startError": {
         "missingManifest": "Dit is geen volledige Garmin-gegevensexport: summarizedActivities.json ontbreekt."
       },
@@ -1216,7 +1216,7 @@
       "progress": "{done} van {total} bestand geïmporteerd ({failed} mislukt)… | {done} van {total} bestanden geïmporteerd ({failed} mislukt)…",
       "finished": "Import voltooid: {done} van {total} bestand geïmporteerd, {failed} mislukt. | Import voltooid: {done} van {total} bestanden geïmporteerd, {failed} mislukt.",
       "alreadyPresent": "Al aanwezig: {skipped}.",
-      "leftOut": "Overgeslagen bestanden zonder activiteit, zoals slaap- en monitoringgegevens: {count}.",
+      "leftOut": "Overgeslagen bestanden zonder activiteit, zoals monitoringgegevens: {count}.",
       "rowsUnmatched": "Rijen die niet aan een onderdeel van een multisportactiviteit konden worden gekoppeld: {count}.",
       "gear": "Uitrusting: {created} aangemaakt, {skipped} overgeslagen.",
       "components": "Onderdelen: {created} aangemaakt, {skipped} overgeslagen.",

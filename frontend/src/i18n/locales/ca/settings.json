@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Importació de Garmin",
-      "subtitle": "Importa les activitats i l'equipament d'una exportació de dades de Garmin des del seu ZIP o de la teva carpeta al servidor",
-      "upload": "Importa activitats i equipament (puja un ZIP)",
-      "folder": "Importa activitats i equipament (carpeta del servidor)",
+      "subtitle": "Importa les activitats, l'equipament i l'historial de salut d'una exportació de dades de Garmin des del seu ZIP o de la teva carpeta al servidor",
+      "upload": "Importa activitats, equipament i historial de salut (puja un ZIP)",
+      "folder": "Importa activitats, equipament i historial de salut (carpeta del servidor)",
       "startError": {
         "missingManifest": "Aquesta no és una exportació completa de dades de Garmin: falta summarizedActivities.json."
       },
@@ -1216,7 +1216,7 @@
       "progress": "S'han importat {done} de {total} fitxer ({failed} amb error)… | S'han importat {done} de {total} fitxers ({failed} amb error)…",
       "finished": "Importació acabada: {done} de {total} fitxer importat, {failed} amb error. | Importació acabada: {done} de {total} fitxers importats, {failed} amb error.",
       "alreadyPresent": "Ja existents: {skipped}.",
-      "leftOut": "Fitxers sense cap activitat, com ara dades de son i monitoratge, que s'han omès: {count}.",
+      "leftOut": "Fitxers sense cap activitat, com ara dades de monitoratge, que s'han omès: {count}.",
       "rowsUnmatched": "Files no associades a cap tram d'una activitat multiesport: {count}.",
       "gear": "Equipament: creats: {created}, omesos: {skipped}.",
       "components": "Components: creats: {created}, omesos: {skipped}.",

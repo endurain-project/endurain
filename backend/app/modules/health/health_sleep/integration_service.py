@@ -5,13 +5,14 @@ already scored by their provider, so nothing here scores them.
 """
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
 import modules.health.contracts as health_contracts
+import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.crud as health_sleep_crud
 import modules.health.health_sleep.schema as health_sleep_schema
@@ -69,6 +70,26 @@ def list_resting_heart_rates(
         in the user's order, has a resting heart rate.
     """
     return health_sleep_service.list_resting_heart_rates(user_id, start_date, end_date, db)
+
+
+def fill_health_sleep(
+    user_id: uuid.UUID,
+    kind: health_data_sources_constants.DataSourceKind,
+    records: Iterable[health_sleep_contracts.HealthSleepImport],
+    db: Session,
+) -> health_contracts.FilledRecords:
+    """Stage sleep records of many days, writing only what a day the source has already lacks.
+
+    Args:
+        user_id: The records' owner.
+        kind: The kind of the data source that writes them, ``manual`` or ``garmin``.
+        records: The records, one per day, each with its ``date``.
+        db: Database session.
+
+    Returns:
+        What was created and updated.
+    """
+    return health_sleep_service.stage_fill_health_sleep(user_id, kind, records, db)
 
 
 def list_stored_health_sleep(

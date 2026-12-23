@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Garmin uvoz",
-      "subtitle": "Uvezite aktivnosti i opremu iz Garmin izvoza podataka iz njegova ZIP-a ili svoje mape na poslužitelju",
-      "upload": "Uvezi aktivnosti i opremu (učitaj ZIP)",
-      "folder": "Uvezi aktivnosti i opremu (mapa na poslužitelju)",
+      "subtitle": "Uvezite aktivnosti, opremu i zdravstvenu povijest iz Garmin izvoza podataka iz njegova ZIP-a ili svoje mape na poslužitelju",
+      "upload": "Uvezi aktivnosti, opremu i zdravstvenu povijest (učitaj ZIP)",
+      "folder": "Uvezi aktivnosti, opremu i zdravstvenu povijest (mapa na poslužitelju)",
       "startError": {
         "missingManifest": "Ovo nije potpun Garmin izvoz podataka: nedostaje summarizedActivities.json."
       },
@@ -1216,7 +1216,7 @@
       "progress": "Uvezeno {done} od {total} datoteke ({failed} neuspješno)… | Uvezeno {done} od {total} datoteke ({failed} neuspješno)… | Uvezeno {done} od {total} datoteka ({failed} neuspješno)…",
       "finished": "Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspješno. | Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspješno. | Uvoz je završen: uvezeno {done} od {total} datoteka, {failed} neuspješno.",
       "alreadyPresent": "Već postoji: {skipped}.",
-      "leftOut": "Izostavljene datoteke bez aktivnosti, poput podataka o spavanju i praćenju: {count}.",
+      "leftOut": "Izostavljene datoteke bez aktivnosti, poput podataka o praćenju: {count}.",
       "rowsUnmatched": "Retci koji nisu povezani s dionicom multisport aktivnosti: {count}.",
       "gear": "Oprema: stvoreno {created}, preskočeno {skipped}.",
       "components": "Komponente: stvoreno {created}, preskočeno {skipped}.",

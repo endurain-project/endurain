@@ -21,7 +21,7 @@ Health records belong to your account. Unlike activities, they have no visibilit
 
 For weight, steps, sleep and water, adding a second record for a date you already entered one for is refused with a conflict. Edit the existing record instead.
 
-Records come from you, from an app that writes with an [API key](../integrate/api-keys.md) or, for weight, steps and sleep, from a [Garmin Connect sync](integrations.md#garmin-connect). The record keeps its source.
+Records come from you, from an app that writes with an [API key](../integrate/api-keys.md) or, for weight, steps and sleep, from a [Garmin Connect sync](integrations.md#garmin-connect) or a [Garmin data export](importing.md#health-history). The record keeps its source.
 
 ## Data sources
 

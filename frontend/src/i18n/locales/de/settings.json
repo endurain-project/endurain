@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Garmin-Import",
-      "subtitle": "Importiere Aktivitäten und Ausrüstung eines Garmin-Datenexports aus seinem ZIP oder deinem Ordner auf dem Server",
-      "upload": "Aktivitäten und Ausrüstung importieren (ZIP hochladen)",
-      "folder": "Aktivitäten und Ausrüstung importieren (Serverordner)",
+      "subtitle": "Importiere Aktivitäten, Ausrüstung und Gesundheitsverlauf eines Garmin-Datenexports aus seinem ZIP oder deinem Ordner auf dem Server",
+      "upload": "Aktivitäten, Ausrüstung und Gesundheitsverlauf importieren (ZIP hochladen)",
+      "folder": "Aktivitäten, Ausrüstung und Gesundheitsverlauf importieren (Serverordner)",
       "startError": {
         "missingManifest": "Das ist kein vollständiger Garmin-Datenexport: summarizedActivities.json fehlt."
       },
@@ -1216,7 +1216,7 @@
       "progress": "{done} von {total} Datei importiert ({failed} fehlgeschlagen)… | {done} von {total} Dateien importiert ({failed} fehlgeschlagen)…",
       "finished": "Import abgeschlossen: {done} von {total} Datei importiert, {failed} fehlgeschlagen. | Import abgeschlossen: {done} von {total} Dateien importiert, {failed} fehlgeschlagen.",
       "alreadyPresent": "Bereits vorhanden: {skipped}.",
-      "leftOut": "Ausgelassene Dateien ohne Aktivität, etwa Schlaf- und Überwachungsdaten: {count}.",
+      "leftOut": "Ausgelassene Dateien ohne Aktivität, etwa Überwachungsdaten: {count}.",
       "rowsUnmatched": "Zeilen, die keiner Etappe einer Multisport-Aktivität zugeordnet werden konnten: {count}.",
       "gear": "Ausrüstung: {created} erstellt, {skipped} übersprungen.",
       "components": "Komponenten: {created} erstellt, {skipped} übersprungen.",

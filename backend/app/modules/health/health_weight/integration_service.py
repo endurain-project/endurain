@@ -4,13 +4,14 @@ The writes stage; the caller owns the unit of work and commits.
 """
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
 import modules.health.contracts as health_contracts
+import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.crud as health_weight_crud
 import modules.health.health_weight.schema as health_weight_schema
@@ -78,6 +79,26 @@ def recalculate_bmi_for_user(user_id: uuid.UUID, height_cm: float | None, db: Se
         db: Database session.
     """
     health_weight_crud.recalculate_bmi_for_user(user_id, height_cm, db)
+
+
+def fill_health_weight(
+    user_id: uuid.UUID,
+    kind: health_data_sources_constants.DataSourceKind,
+    records: Iterable[health_weight_contracts.HealthWeightImport],
+    db: Session,
+) -> health_contracts.FilledRecords:
+    """Stage weight records of many days, writing only what a day the source has already lacks.
+
+    Args:
+        user_id: The records' owner.
+        kind: The kind of the data source that writes them, ``manual`` or ``garmin``.
+        records: The records, one per day, each with its ``date``.
+        db: Database session.
+
+    Returns:
+        What was created and updated.
+    """
+    return health_weight_service.stage_fill_health_weight(user_id, kind, records, db)
 
 
 def list_stored_health_weight(

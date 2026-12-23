@@ -1,4 +1,4 @@
-"""Garmin-export bulk import: the export's activity files, completed from its summary and its list of gear.
+"""Garmin-export bulk import: the export's activity files, completed from its summary, with its gear and health history.
 
 A Garmin account export holds the activity files the user uploaded or recorded, which carry generic names, in ZIPs
 inside the export, among the watch's monitoring and sleep files. ``*_summarizedActivities.json`` parts list every
@@ -27,6 +27,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
 import modules.garmin.constants as garmin_constants
+import modules.garmin.export_health_service as garmin_export_health_service
 import modules.garmin.gear_service as garmin_gear_service
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
 
@@ -265,7 +266,7 @@ def _is_summary_member(member_name: str) -> bool:
 
 
 def _is_export_member(member_name: str) -> bool:
-    """Whether a member belongs to the import: an activity file, a ZIP of them, a summary part or the gear list.
+    """Whether a member belongs to the import: an activity file, a ZIP of them, the summary, the gear or health data.
 
     Args:
         member_name: The member's path inside the export.
@@ -278,6 +279,7 @@ def _is_export_member(member_name: str) -> bool:
         or core_file_uploads.is_opened_archive(member_name, garmin_constants.BULK_IMPORT_NESTED_ARCHIVES)
         or _is_summary_member(member_name)
         or garmin_gear_service.is_export_gear_file(member_name)
+        or garmin_export_health_service.is_export_health_file(member_name)
     )
 
 
@@ -501,5 +503,6 @@ def register_bulk_import_format() -> None:
             check_layout=_check_layout,
             nested_archives=garmin_constants.BULK_IMPORT_NESTED_ARCHIVES,
             import_gear=garmin_gear_service.import_export_gear,
+            import_health=garmin_export_health_service.import_export_health,
         )
     )

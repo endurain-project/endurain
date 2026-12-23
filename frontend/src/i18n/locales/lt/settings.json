@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Garmin importavimas",
-      "subtitle": "Importuokite Garmin duomenų eksporto veiklas ir įrangą iš jo ZIP arba savo aplanko serveryje",
-      "upload": "Importuoti veiklas ir įrangą (įkelti ZIP)",
-      "folder": "Importuoti veiklas ir įrangą (serverio aplankas)",
+      "subtitle": "Importuokite Garmin duomenų eksporto veiklas, įrangą ir sveikatos istoriją iš jo ZIP arba savo aplanko serveryje",
+      "upload": "Importuoti veiklas, įrangą ir sveikatos istoriją (įkelti ZIP)",
+      "folder": "Importuoti veiklas, įrangą ir sveikatos istoriją (serverio aplankas)",
       "startError": {
         "missingManifest": "Tai nėra pilnas Garmin duomenų eksportas: trūksta summarizedActivities.json."
       },
@@ -1216,7 +1216,7 @@
       "progress": "Importuota {done} iš {total} failo (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})…",
       "finished": "Importavimas baigtas: importuota {done} iš {total} failo, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}.",
       "alreadyPresent": "Jau yra: {skipped}.",
-      "leftOut": "Praleisti failai be veiklos, pavyzdžiui, miego ir stebėjimo duomenys: {count}.",
+      "leftOut": "Praleisti failai be veiklos, pavyzdžiui, stebėjimo duomenys: {count}.",
       "rowsUnmatched": "Eilutės, kurių nepavyko priskirti kelių sporto šakų veiklos daliai: {count}.",
       "gear": "Įranga: sukurta {created}, praleista {skipped}.",
       "components": "Komponentai: sukurta {created}, praleista {skipped}.",

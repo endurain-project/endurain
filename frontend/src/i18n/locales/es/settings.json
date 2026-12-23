@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Importación de Garmin",
-      "subtitle": "Importa las actividades y el equipamiento de una exportación de datos de Garmin desde su ZIP o tu carpeta en el servidor",
-      "upload": "Importar actividades y equipamiento (subir ZIP)",
-      "folder": "Importar actividades y equipamiento (carpeta del servidor)",
+      "subtitle": "Importa las actividades, el equipamiento y el historial de salud de una exportación de datos de Garmin desde su ZIP o tu carpeta en el servidor",
+      "upload": "Importar actividades, equipamiento e historial de salud (subir ZIP)",
+      "folder": "Importar actividades, equipamiento e historial de salud (carpeta del servidor)",
       "startError": {
         "missingManifest": "Esta no es una exportación completa de datos de Garmin: falta summarizedActivities.json."
       },
@@ -1216,7 +1216,7 @@
       "progress": "Importados {done} de {total} archivo ({failed} con error)… | Importados {done} de {total} archivos ({failed} con error)…",
       "finished": "Importación finalizada: {done} de {total} archivo importado, {failed} con error. | Importación finalizada: {done} de {total} archivos importados, {failed} con error.",
       "alreadyPresent": "Ya existentes: {skipped}.",
-      "leftOut": "Archivos sin actividad, como datos de sueño y monitorización, omitidos: {count}.",
+      "leftOut": "Archivos sin actividad, como datos de monitorización, omitidos: {count}.",
       "rowsUnmatched": "Filas sin asociar a ningún tramo de una actividad multideporte: {count}.",
       "gear": "Equipamiento: creados: {created}, omitidos: {skipped}.",
       "components": "Componentes: creados: {created}, omitidos: {skipped}.",

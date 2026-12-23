@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Garmin importálás",
-      "subtitle": "Garmin adatexport tevékenységeinek és felszerelésének importálása a ZIP-jéből vagy a kiszolgálón lévő mappádból",
-      "upload": "Tevékenységek és felszerelés importálása (ZIP feltöltése)",
-      "folder": "Tevékenységek és felszerelés importálása (szervermappa)",
+      "subtitle": "Garmin adatexport tevékenységeinek, felszerelésének és egészségügyi előzményeinek importálása a ZIP-jéből vagy a kiszolgálón lévő mappádból",
+      "upload": "Tevékenységek, felszerelés és egészségügyi előzmények importálása (ZIP feltöltése)",
+      "folder": "Tevékenységek, felszerelés és egészségügyi előzmények importálása (szervermappa)",
       "startError": {
         "missingManifest": "Ez nem teljes Garmin adatexport: hiányzik a summarizedActivities.json."
       },
@@ -1216,7 +1216,7 @@
       "progress": "{total} fájlból {done} importálva ({failed} sikertelen)… | {total} fájlból {done} importálva ({failed} sikertelen)…",
       "finished": "Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen. | Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen.",
       "alreadyPresent": "Már megvolt: {skipped}.",
-      "leftOut": "Kihagyott fájlok, amelyekben nincs tevékenység, például alvási és megfigyelési adatok: {count}.",
+      "leftOut": "Kihagyott fájlok, amelyekben nincs tevékenység, például megfigyelési adatok: {count}.",
       "rowsUnmatched": "Többsportos tevékenység egyik szakaszához sem rendelhető sorok: {count}.",
       "gear": "Felszerelés: {created} létrehozva, {skipped} kihagyva.",
       "components": "Alkatrészek: {created} létrehozva, {skipped} kihagyva.",

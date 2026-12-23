@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Garminist importimine",
-      "subtitle": "Impordi Garmini andmeekspordi tegevused ja varustus selle ZIP-failist või oma kaustast serveris",
-      "upload": "Impordi tegevused ja varustus (laadi ZIP üles)",
-      "folder": "Impordi tegevused ja varustus (serveri kaust)",
+      "subtitle": "Impordi Garmini andmeekspordi tegevused, varustus ja terviseajalugu selle ZIP-failist või oma kaustast serveris",
+      "upload": "Impordi tegevused, varustus ja terviseajalugu (laadi ZIP üles)",
+      "folder": "Impordi tegevused, varustus ja terviseajalugu (serveri kaust)",
       "startError": {
         "missingManifest": "See ei ole täielik Garmini andmeeksport: summarizedActivities.json puudub."
       },
@@ -1216,7 +1216,7 @@
       "progress": "Imporditud {done} faili {total}-st ({failed} ebaõnnestus)… | Imporditud {done} faili {total}-st ({failed} ebaõnnestus)…",
       "finished": "Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus. | Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus.",
       "alreadyPresent": "Juba olemas: {skipped}.",
-      "leftOut": "Välja jäetud failid, milles pole tegevust, näiteks une- ja jälgimisandmed: {count}.",
+      "leftOut": "Välja jäetud failid, milles pole tegevust, näiteks jälgimisandmed: {count}.",
       "rowsUnmatched": "Read, mida ei saanud mitmealase tegevuse lõiguga seostada: {count}.",
       "gear": "Varustus: loodud {created}, vahele jäetud {skipped}.",
       "components": "Komponendid: loodud {created}, vahele jäetud {skipped}.",

@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Import z Garminu",
-      "subtitle": "Importujte aktivity a vybavení z exportu dat z Garminu z jeho ZIPu nebo ze své složky na serveru",
-      "upload": "Importovat aktivity a vybavení (nahrát ZIP)",
-      "folder": "Importovat aktivity a vybavení (složka na serveru)",
+      "subtitle": "Importujte aktivity, vybavení a zdravotní historii z exportu dat z Garminu z jeho ZIPu nebo ze své složky na serveru",
+      "upload": "Importovat aktivity, vybavení a zdravotní historii (nahrát ZIP)",
+      "folder": "Importovat aktivity, vybavení a zdravotní historii (složka na serveru)",
       "startError": {
         "missingManifest": "Toto není úplný export dat z Garminu: chybí summarizedActivities.json."
       },
@@ -1216,7 +1216,7 @@
       "progress": "Importováno {done} z {total} souboru ({failed} se nezdařilo)… | Importováno {done} z {total} souborů ({failed} se nezdařilo)… | Importováno {done} z {total} souborů ({failed} se nezdařilo)…",
       "finished": "Import dokončen: importováno {done} z {total} souboru, {failed} se nezdařilo. | Import dokončen: importováno {done} z {total} souborů, {failed} se nezdařilo. | Import dokončen: importováno {done} z {total} souborů, {failed} se nezdařilo.",
       "alreadyPresent": "Již existuje: {skipped}.",
-      "leftOut": "Vynechané soubory bez aktivity, například data o spánku a monitorování: {count}.",
+      "leftOut": "Vynechané soubory bez aktivity, například data z monitorování: {count}.",
       "rowsUnmatched": "Řádky nepřiřazené k žádné části multisportovní aktivity: {count}.",
       "gear": "Vybavení: vytvořeno {created}, přeskočeno {skipped}.",
       "components": "Komponenty: vytvořeno {created}, přeskočeno {skipped}.",

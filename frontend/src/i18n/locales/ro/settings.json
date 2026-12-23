@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Import Garmin",
-      "subtitle": "Importă activitățile și echipamentul dintr-un export de date Garmin din ZIP-ul lui sau din folderul tău de pe server",
-      "upload": "Importă activități și echipament (încarcă ZIP)",
-      "folder": "Importă activități și echipament (folder de pe server)",
+      "subtitle": "Importă activitățile, echipamentul și istoricul de sănătate dintr-un export de date Garmin din ZIP-ul lui sau din folderul tău de pe server",
+      "upload": "Importă activități, echipament și istoric de sănătate (încarcă ZIP)",
+      "folder": "Importă activități, echipament și istoric de sănătate (folder de pe server)",
       "startError": {
         "missingManifest": "Acesta nu este un export de date Garmin complet: lipsește summarizedActivities.json."
       },
@@ -1216,7 +1216,7 @@
       "progress": "Importate {done} din {total} fișier ({failed} eșuate)… | Importate {done} din {total} fișiere ({failed} eșuate)… | Importate {done} din {total} de fișiere ({failed} eșuate)…",
       "finished": "Import finalizat: {done} din {total} fișier importate, {failed} eșuate. | Import finalizat: {done} din {total} fișiere importate, {failed} eșuate. | Import finalizat: {done} din {total} de fișiere importate, {failed} eșuate.",
       "alreadyPresent": "Existau deja: {skipped}.",
-      "leftOut": "Fișiere fără activitate, cum ar fi datele de somn și monitorizare, lăsate deoparte: {count}.",
+      "leftOut": "Fișiere fără activitate, cum ar fi datele de monitorizare, lăsate deoparte: {count}.",
       "rowsUnmatched": "Rânduri care nu au putut fi asociate unei etape a unei activități multisport: {count}.",
       "gear": "Echipament: create: {created}, omise: {skipped}.",
       "components": "Componente: create: {created}, omise: {skipped}.",

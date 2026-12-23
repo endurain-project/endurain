@@ -1200,9 +1200,9 @@
     },
     "garmin": {
       "title": "Garmin-tuonti",
-      "subtitle": "Tuo Garminin tietoviennin suoritukset ja varusteet sen ZIP-tiedostosta tai kansiostasi palvelimella",
-      "upload": "Tuo aktiviteetit ja varusteet (lähetä ZIP)",
-      "folder": "Tuo aktiviteetit ja varusteet (palvelimen kansio)",
+      "subtitle": "Tuo Garminin tietoviennin suoritukset, varusteet ja terveyshistoria sen ZIP-tiedostosta tai kansiostasi palvelimella",
+      "upload": "Tuo aktiviteetit, varusteet ja terveyshistoria (lähetä ZIP)",
+      "folder": "Tuo aktiviteetit, varusteet ja terveyshistoria (palvelimen kansio)",
       "startError": {
         "missingManifest": "Tämä ei ole täydellinen Garminin tietovienti: summarizedActivities.json puuttuu."
       },
@@ -1216,7 +1216,7 @@
       "progress": "Tuotu {done} / {total} tiedosto ({failed} epäonnistui)… | Tuotu {done} / {total} tiedostoa ({failed} epäonnistui)…",
       "finished": "Tuonti valmis: {done} / {total} tiedosto tuotu, {failed} epäonnistui. | Tuonti valmis: {done} / {total} tiedostoa tuotu, {failed} epäonnistui.",
       "alreadyPresent": "Jo olemassa: {skipped}.",
-      "leftOut": "Pois jätetyt tiedostot, joissa ei ole suoritusta, kuten uni- ja seurantatiedot: {count}.",
+      "leftOut": "Pois jätetyt tiedostot, joissa ei ole suoritusta, kuten seurantatiedot: {count}.",
       "rowsUnmatched": "Rivit, joita ei voitu yhdistää moniurheilusuorituksen osuuteen: {count}.",
       "gear": "Varusteet: luotu {created}, ohitettu {skipped}.",
       "components": "Komponentit: luotu {created}, ohitettu {skipped}.",
