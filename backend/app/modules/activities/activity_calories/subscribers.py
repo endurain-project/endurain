@@ -20,6 +20,8 @@ import modules.activities.activity.events as activity_events
 import modules.activities.activity_calories.scheduled_jobs as activity_calories_scheduled_jobs
 import modules.activities.activity_calories.service as activity_calories_service
 import modules.activities.activity_ingestion.events as activity_ingestion_events
+import modules.health.health_data_sources.constants as health_data_sources_constants
+import modules.health.health_data_sources.events as health_data_sources_events
 import modules.health.health_weight.events as health_weight_events
 import modules.users.users.events as users_events
 
@@ -30,6 +32,7 @@ CREATED_SUBSCRIBER_ID = "activity_calories.settle_created"
 UPDATED_SUBSCRIBER_ID = "activity_calories.settle_updated"
 BODY_PROFILE_SUBSCRIBER_ID = "activity_calories.settle_body_profile_changed"
 WEIGHT_SUBSCRIBER_ID = "activity_calories.settle_weight_changed"
+WEIGHT_PRIORITY_SUBSCRIBER_ID = "activity_calories.settle_weight_priority_changed"
 CATCH_UP_SUBSCRIBER_ID = "activity_calories.catch_up_bulk_import"
 
 #: The activity columns whose change moves an estimate: the active time and the sport it is made from, and the start
@@ -103,6 +106,26 @@ def settle_weight_change_for_event(event: Event) -> None:
     )
 
 
+def settle_weight_priority_change_for_event(event: Event) -> None:
+    """Settle the calories of every activity of a user who reordered their sources of weights; raises on failure.
+
+    Another order may pick another weight for any past day. An order for another metric changes no weight. The daily
+    calorie sweep is the net for an event this misses.
+
+    Args:
+        event: The ``health_data_sources.priority_changed`` event.
+    """
+    payload = platform_event_versioning.parse_payload(health_data_sources_events.PriorityChangedPayload, event)
+    if payload.metric is not health_data_sources_constants.HealthMetric.WEIGHT:
+        return
+    with core_database.SessionLocal() as db:
+        changed = activity_calories_service.settle_user(payload.user_id, db)
+    logger.debug(
+        "Handled calories for another order of the weight sources",
+        extra=core_logger.context(user_id=payload.user_id, changed=changed),
+    )
+
+
 def catch_up_bulk_import_for_event(event: Event) -> None:
     """Settle the calories a finished bulk import may have lost; raises on failure.
 
@@ -138,6 +161,7 @@ on_activity_created_settle_calories = best_effort(settle_created_activity_for_ev
 on_activity_updated_settle_calories = best_effort(settle_updated_activity_for_event)
 on_body_profile_changed_settle_calories = best_effort(settle_body_profile_change_for_event)
 on_weight_changed_settle_calories = best_effort(settle_weight_change_for_event)
+on_weight_priority_changed_settle_calories = best_effort(settle_weight_priority_change_for_event)
 on_bulk_import_finished_catch_up = best_effort(_schedule_catch_up_on_bus)
 
 
@@ -151,6 +175,9 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     events.subscribe(activity_events.ACTIVITY_UPDATED, on_activity_updated_settle_calories)
     events.subscribe(users_events.USERS_BODY_PROFILE_CHANGED, on_body_profile_changed_settle_calories)
     events.subscribe(health_weight_events.HEALTH_WEIGHT_CHANGED, on_weight_changed_settle_calories)
+    events.subscribe(
+        health_data_sources_events.HEALTH_DATA_SOURCE_PRIORITY_CHANGED, on_weight_priority_changed_settle_calories
+    )
     events.subscribe(activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED, on_bulk_import_finished_catch_up)
 
 
@@ -166,6 +193,11 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         users_events.USERS_BODY_PROFILE_CHANGED, BODY_PROFILE_SUBSCRIBER_ID, settle_body_profile_change_for_event
     )
     registry.register(health_weight_events.HEALTH_WEIGHT_CHANGED, WEIGHT_SUBSCRIBER_ID, settle_weight_change_for_event)
+    registry.register(
+        health_data_sources_events.HEALTH_DATA_SOURCE_PRIORITY_CHANGED,
+        WEIGHT_PRIORITY_SUBSCRIBER_ID,
+        settle_weight_priority_change_for_event,
+    )
     registry.register(
         activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
         CATCH_UP_SUBSCRIBER_ID,
