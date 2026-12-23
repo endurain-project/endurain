@@ -219,7 +219,14 @@ An activity no entry matches, or that two entries could both be, keeps what its 
 
 **There is no mechanism to undo an import.**
 
-Health data (sleep, steps, weight and the like), photos, courses, workouts and personal records in the export are not imported. Activities you already imported, from the files or from an earlier import, keep what they have.
+Health data (sleep, steps, weight and the like), courses, workouts and personal records in the export are not imported. Activities you already imported, from the files or from an earlier import, keep what they have.
+
+Photos are not imported either, because the export does not say which activity a photo belongs to. It holds no photo files, only a list of download links in `DI_MEDIA_GDPR_SERVICE/Media-MEDIA-1.json`, each with an id but no activity, date or caption, and the photos themselves rarely keep the time they were taken. To keep them:
+
+1. Open each `exportUrl` of that file in a browser and save the photo. Do it soon after you get the export, as Garmin may stop serving the links.
+2. [Add the photo](activities.md#changing-an-activity) to its activity in Endurain.
+
+The links open without signing in to Garmin, so anyone who has your export can see the photos. Do not share it.
 
 ## Importing data from a Nike Run Club export
 
