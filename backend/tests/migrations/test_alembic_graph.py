@@ -34,13 +34,15 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v0_23_health_records_per_source_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["7a3e9c5d2b86"]
+def test_the_head_is_the_v0_23_sleep_overnight_hrv_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["2b6f8d3c9e51"]
 
 
-def test_the_history_is_the_v0_22_baseline_and_the_thirty_seven_v0_23_revisions() -> None:
+def test_the_history_is_the_v0_22_baseline_and_the_thirty_nine_v0_23_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "2b6f8d3c9e51",
+        "c4e7a1d95f38",
         "7a3e9c5d2b86",
         "5d2f8b6a1c74",
         "1e8c5a7f3d92",
@@ -255,12 +257,24 @@ def test_the_health_records_per_source_revision_follows_the_health_data_sources_
     assert script.get_revision("7a3e9c5d2b86").down_revision == "5d2f8b6a1c74"
 
 
+def test_the_sleep_respiration_decimal_revision_follows_the_health_records_per_source_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("c4e7a1d95f38").down_revision == "7a3e9c5d2b86"
+
+
+def test_the_sleep_overnight_hrv_revision_follows_the_sleep_respiration_decimal_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("2b6f8d3c9e51").down_revision == "c4e7a1d95f38"
+
+
 def test_every_revision_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {revision.revision: Path(revision.path).parent.name for revision in script.walk_revisions()}
     assert directories.pop(alembic_chain.V0_22_HEAD) == "v0_22_0"
     assert set(directories.values()) == {"v0_23_0"}
     assert [revision for revision, directory in directories.items() if directory == "v0_23_0"] == [
+        "2b6f8d3c9e51",
+        "c4e7a1d95f38",
         "7a3e9c5d2b86",
         "5d2f8b6a1c74",
         "1e8c5a7f3d92",

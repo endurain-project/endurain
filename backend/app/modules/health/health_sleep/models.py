@@ -54,6 +54,7 @@ class HealthSleep(core_sync.UpdatedAtMixin, Base):
         source: Kind of the data source: ``manual``, ``garmin`` or ``client``.
         data_source_id: Foreign key referencing health_data_sources.id.
         hrv_status: HRV status.
+        overnight_hrv_ms: Average overnight HRV (rMSSD) in milliseconds.
         resting_heart_rate: Resting heart rate.
         avg_skin_temp_deviation: Skin temp deviation.
         awake_count_score: Awake count score.
@@ -154,15 +155,18 @@ class HealthSleep(core_sync.UpdatedAtMixin, Base):
         nullable=True,
         comment="Highest SpO2 reading during sleep",
     )
-    avg_respiration: Mapped[int | None] = mapped_column(
+    avg_respiration: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=4, scale=1),
         nullable=True,
         comment="Average respiration rate",
     )
-    lowest_respiration: Mapped[int | None] = mapped_column(
+    lowest_respiration: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=4, scale=1),
         nullable=True,
         comment="Lowest respiration rate",
     )
-    highest_respiration: Mapped[int | None] = mapped_column(
+    highest_respiration: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=4, scale=1),
         nullable=True,
         comment="Highest respiration rate",
     )
@@ -219,6 +223,11 @@ class HealthSleep(core_sync.UpdatedAtMixin, Base):
         String(50),
         nullable=True,
         comment="Heart rate variability status",
+    )
+    overnight_hrv_ms: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=5, scale=1),
+        nullable=True,
+        comment="Average overnight heart rate variability (rMSSD) in milliseconds",
     )
     resting_heart_rate: Mapped[int | None] = mapped_column(
         nullable=True,

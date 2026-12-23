@@ -18,6 +18,7 @@ import {
   hrvStatusKey,
   sleepScoreKey,
 } from '@/features/health/utils/healthFormat'
+import { formatNumber } from '@/utils/formatNumber'
 
 import HealthSleepHypnogram from './HealthSleepHypnogram.vue'
 
@@ -37,6 +38,11 @@ const stagesQuery = useSleepEntryQuery(
   () => props.entry.hasSleepStages,
 )
 const sleepStages = computed(() => stagesQuery.data.value?.sleepStages ?? [])
+
+/** Breaths a minute, with the decimal a source gives. */
+function respiration(value: number): string {
+  return formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 1 })
+}
 
 /** Resolves a sleep score string to a localized label, or `null` when absent. */
 function scoreText(score: string | null): string | null {
@@ -293,15 +299,15 @@ const hrvLabel = computed(() => {
             <dl class="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
               <div v-if="entry.avgRespiration !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.avg') }}</dt>
-                <dd class="text-hint">{{ entry.avgRespiration }}</dd>
+                <dd class="text-hint">{{ respiration(entry.avgRespiration) }}</dd>
               </div>
               <div v-if="entry.lowestRespiration !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.min') }}</dt>
-                <dd class="text-hint">{{ entry.lowestRespiration }}</dd>
+                <dd class="text-hint">{{ respiration(entry.lowestRespiration) }}</dd>
               </div>
               <div v-if="entry.highestRespiration !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.max') }}</dt>
-                <dd class="text-hint">{{ entry.highestRespiration }}</dd>
+                <dd class="text-hint">{{ respiration(entry.highestRespiration) }}</dd>
               </div>
             </dl>
           </div>

@@ -190,6 +190,22 @@ describe('HealthSleepListItem stage timeline', () => {
     expect(nights[1]!.findComponent(HealthSleepHypnogram).exists()).toBe(true)
   })
 
+  it('shows respiration with its decimal, and a whole number without one', async () => {
+    const wrapper = mountRow(
+      makeRow({ hasSleepStages: false, avgRespiration: 14.5, lowestRespiration: 11 }),
+    )
+    await toggle(wrapper).trigger('click')
+    const details = wrapper
+      .findAll('[role="tab"]')
+      .find((tab) => tab.text() === i18n.global.t('health.sleep.detail.tabDetails'))
+    await details?.trigger('mousedown', { button: 0 })
+    await flushPromises()
+
+    const shown = wrapper.findAll('dd').map((value) => value.text())
+    expect(shown).toContain('14.5')
+    expect(shown).toContain('11')
+  })
+
   it('offers no details for a night with nothing but its duration', () => {
     const wrapper = mountRow(makeRow({ hasSleepStages: false, sleepScoreOverall: null }))
 

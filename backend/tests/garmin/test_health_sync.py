@@ -188,6 +188,41 @@ class TestSleep:
         [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
         assert night.total_sleep_seconds == 21000
 
+    def test_the_breaths_per_minute_keep_their_decimal(self, account, linked, rate_limits, committed_sessions):
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload(
+            "2026-09-29", averageRespirationValue=14.6, lowestRespirationValue=11.0, highestRespirationValue=18.2
+        )
+
+        _sync(linked, rate_limits)
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.avg_respiration, night.lowest_respiration, night.highest_respiration) == (
+            Decimal("14.6"),
+            Decimal("11.0"),
+            Decimal("18.2"),
+        )
+
+    def test_a_reading_the_sync_does_not_fetch_is_kept(self, account, linked, rate_limits, committed_sessions):
+        with committed_sessions() as db:
+            make_health_sleep(
+                db,
+                linked.id,
+                date=_DAY,
+                source="garmin",
+                overnight_hrv_ms=61.0,
+                restless_moments_count=12,
+                awake_count=3,
+            )
+            db.commit()
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29", awakeCount=None)
+
+        _sync(linked, rate_limits)
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.overnight_hrv_ms, night.restless_moments_count) == (61, 12)
+        # What Garmin Connect does answer replaces the night's, an empty answer included.
+        assert (night.awake_count, night.total_sleep_seconds) == (None, 28800)
+
 
 class TestBodyComposition:
     def test_a_weigh_in_is_stored_in_kilograms_as_garmin(self, account, linked, rate_limits, committed_sessions):

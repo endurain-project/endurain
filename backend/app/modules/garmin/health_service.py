@@ -224,6 +224,8 @@ def _parse_sleep_stages(
 def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> health_sleep_contracts.HealthSleepImport:
     """Build the sleep record a day's Garmin Connect sleep payload describes.
 
+    A field Garmin Connect is not asked for is left unset, so storing the record keeps the one a night already has.
+
     Args:
         garmin_sleep: The whole sleep payload.
         sleep_dto: Its ``dailySleepDTO`` entry.
@@ -259,17 +261,14 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
         rem_sleep_seconds=sleep_dto.get("remSleepSeconds"),
         awake_sleep_seconds=sleep_dto.get("awakeSleepSeconds"),
         avg_heart_rate=_to_int(sleep_dto.get("avgHeartRate")),
-        min_heart_rate=None,
-        max_heart_rate=None,
         avg_spo2_percent=_to_int(sleep_dto.get("averageSpO2Value")),
         lowest_spo2_percent=sleep_dto.get("lowestSpO2Value"),
         highest_spo2_percent=sleep_dto.get("highestSpO2Value"),
-        avg_respiration=_to_int(sleep_dto.get("averageRespirationValue")),
-        lowest_respiration=_to_int(sleep_dto.get("lowestRespirationValue")),
-        highest_respiration=_to_int(sleep_dto.get("highestRespirationValue")),
+        avg_respiration=sleep_dto.get("averageRespirationValue"),
+        lowest_respiration=sleep_dto.get("lowestRespirationValue"),
+        highest_respiration=sleep_dto.get("highestRespirationValue"),
         avg_stress_level=_to_int(sleep_dto.get("avgSleepStress")),
         awake_count=sleep_dto.get("awakeCount"),
-        restless_moments_count=None,
         sleep_score_overall=sleep_scores.get("overall", {}).get("value"),
         sleep_score_duration=sleep_scores.get("totalDuration", {}).get("qualifierKey"),
         sleep_score_quality=sleep_scores.get("overall", {}).get("qualifierKey"),

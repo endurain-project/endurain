@@ -10217,6 +10217,11 @@ export interface components {
              * @description Duration of naps in seconds
              */
             nap_time_seconds?: number | null;
+            /**
+             * Overnight Hrv Ms
+             * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
+             */
+            overnight_hrv_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**
@@ -10444,6 +10449,11 @@ export interface components {
              * @description Duration of naps in seconds
              */
             nap_time_seconds?: number | null;
+            /**
+             * Overnight Hrv Ms
+             * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
+             */
+            overnight_hrv_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**
@@ -10646,6 +10656,11 @@ export interface components {
              * @description Duration of naps in seconds
              */
             nap_time_seconds?: number | null;
+            /**
+             * Overnight Hrv Ms
+             * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
+             */
+            overnight_hrv_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**
@@ -10898,6 +10913,11 @@ export interface components {
              * @description Duration of naps in seconds
              */
             nap_time_seconds?: number | null;
+            /**
+             * Overnight Hrv Ms
+             * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
+             */
+            overnight_hrv_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**

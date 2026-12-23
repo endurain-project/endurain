@@ -43,8 +43,8 @@ class _DatedInput(Protocol):
 
     date: date | None
 
-    def model_dump(self) -> dict[str, object]:
-        """Return the record's fields."""
+    def model_dump(self, *, exclude_unset: bool = ...) -> dict[str, object]:
+        """Return the record's fields, or only the ones it was given."""
         ...
 
 
@@ -252,7 +252,8 @@ def upsert_dated[RecordT: _DatedRecord, CreateT: _DatedInput, UpdateT: BaseModel
     """Stage a data source's record for a day, or an update to the record it already has for that day.
 
     A record without a date is stored for the user's own local today. A writer that creates the day first,
-    on this replica or another, is not an error: the record it created is updated instead.
+    on this replica or another, is not an error: the record it created is updated instead. An update leaves the
+    fields the record was not given as they are.
 
     Args:
         user_id: The record's owner.
@@ -274,7 +275,7 @@ def upsert_dated[RecordT: _DatedRecord, CreateT: _DatedInput, UpdateT: BaseModel
         record.date = users_integration.local_today(user_id, db)
 
     day = record.date.isoformat()
-    update = to_update(**record.model_dump())
+    update = to_update(**record.model_dump(exclude_unset=True))
     return health_computation.upsert_for_day(
         find=lambda: find(day),
         create=lambda: create(record),

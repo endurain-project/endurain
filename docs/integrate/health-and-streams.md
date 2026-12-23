@@ -15,7 +15,7 @@ Weight, steps, sleep, water, poop and fasting are written the same way. All path
 | Metric | Fields with a unit |
 | ------ | ------------------ |
 | Weight | `weight_kg`, `bone_mass_kg`, `muscle_mass_kg`, `body_fat_percent`, `body_water_percent` |
-| Sleep | `total_sleep_seconds` and the other `*_seconds` durations, `avg_spo2_percent`, `lowest_spo2_percent`, `highest_spo2_percent` |
+| Sleep | `total_sleep_seconds` and the other `*_seconds` durations, `avg_spo2_percent`, `lowest_spo2_percent`, `highest_spo2_percent`, `overnight_hrv_ms` (the average heart rate variability of the night, as rMSSD, not SDNN). `avg_respiration`, `lowest_respiration` and `highest_respiration` are breaths per minute with one decimal |
 | Water | `amount_ml` |
 | Fasting | `target_duration_seconds`, `actual_duration_seconds` |
 | Targets (`/health/targets`) | `weight_kg`, `sleep_seconds`, `fasting_seconds`, `water_ml`; `steps` and `poop_count` are counts |

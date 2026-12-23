@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "7a3e9c5d2b86"
+_HEAD_REVISION = "2b6f8d3c9e51"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -169,7 +169,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         if isinstance(entry, tuple) and entry[0] == "remove_column"
     }
     columns = [
-        (change[0], change[2], change[3], change[5], change[6])
+        (change[0], change[2], change[3], str(change[5]), str(change[6]))
         for entry in differences
         if isinstance(entry, list)
         for change in entry
@@ -250,7 +250,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
     }
     # v0.23 adds the list of Garmin gear ids, the deferral count of an ingestion job, the track overview, when the
     # samples were stored, the heart-rate source, the audit retention with its legal hold, the retention of the event
-    # log and the job history, and the data source of a steps, weight, water or sleep row.
+    # log and the job history, the data source of a steps, weight, water or sleep row, and the overnight HRV.
     assert added == {
         ("add_column", "activities", "garminconnect_gear_ids"),
         ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
@@ -274,6 +274,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "health_weight", "data_source_id"),
         ("add_column", "health_water", "data_source_id"),
         ("add_column", "health_sleep", "data_source_id"),
+        ("add_column", "health_sleep", "overnight_hrv_ms"),
     }
     # v0.23 drops the gear columns, the max heart rate, the legacy idempotency key and the legacy provider id columns.
     assert removed == {
@@ -333,6 +334,9 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
             "Gear type (1 - bike, 2 - shoes, 3 - wetsuit, 4 - racquet, 5 - skis, 6 - snowboard, 7 - windsurf, "
             "8 - water sports board, 9 - treadmill, 10 - bike trainer)",
         ),
+        ("modify_type", "health_sleep", "avg_respiration", "INTEGER", "NUMERIC(4, 1)"),
+        ("modify_type", "health_sleep", "lowest_respiration", "INTEGER", "NUMERIC(4, 1)"),
+        ("modify_type", "health_sleep", "highest_respiration", "INTEGER", "NUMERIC(4, 1)"),
     ]
     assert not {name for name in _tables(upgrade_db) if name.startswith("jasil_")}
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == alembic_chain.V0_22_HEAD
