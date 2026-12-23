@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Garminist importimine",
-      "subtitle": "Impordi Garmini andmeeksport Garmin Connecti nimedega: paki selles olevad UploadedFiles ZIP-failid lahti, seejärel laadi üles ZIP või kasuta oma kausta serveris"
+      "subtitle": "Impordi Garmini andmeekspordi tegevused ja varustus selle ZIP-failist või oma kaustast serveris",
+      "startError": {
+        "missingManifest": "See ei ole täielik Garmini andmeeksport: summarizedActivities.json puudub."
+      },
+      "failure": {
+        "missing_manifest": "Import ebaõnnestus: eksportimisel puudub summarizedActivities.json.",
+        "invalid_gear_file": "Import ebaõnnestus: ekspordi faili gear.json ei saanud lugeda, seega ei imporditud midagi."
+      }
     },
     "job": {
       "preparing": "Impordi ettevalmistamine…",

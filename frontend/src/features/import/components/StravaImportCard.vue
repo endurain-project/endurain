@@ -65,7 +65,9 @@ function onAccepted(): void {
 }
 
 function onActivitiesError(error: Error): void {
-  toasts.error(t(bulkImportStartErrorKey(error) ?? 'settings.import.strava.activitiesError'))
+  toasts.error(
+    t(bulkImportStartErrorKey(error, 'strava') ?? 'settings.import.strava.activitiesError'),
+  )
 }
 
 function importFromFolder(): void {

@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Garmin importavimas",
-      "subtitle": "Importuokite Garmin duomenų eksportą su Garmin Connect pavadinimais: išskleiskite jame esančius UploadedFiles ZIP failus, tada įkelkite ZIP arba naudokite savo aplanką serveryje"
+      "subtitle": "Importuokite Garmin duomenų eksporto veiklas ir įrangą iš jo ZIP arba savo aplanko serveryje",
+      "startError": {
+        "missingManifest": "Tai nėra pilnas Garmin duomenų eksportas: trūksta summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "Importas nepavyko: eksporte nėra summarizedActivities.json.",
+        "invalid_gear_file": "Importas nepavyko: nepavyko perskaityti eksporto failo gear.json, todėl niekas nebuvo importuota."
+      }
     },
     "job": {
       "preparing": "Ruošiamas importavimas…",

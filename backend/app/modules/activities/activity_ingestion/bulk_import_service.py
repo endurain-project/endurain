@@ -1148,6 +1148,7 @@ def _run_batch(
         activity_ingestion_crud.mark_bulk_completed(
             job_id, cursor, done, failed, skipped, unmatched, failed_files, db, claim_token=claim_token
         )
+        source.finish(db)
         activity_ingestion_service.stage_bulk_import_end(
             job_id,
             state.user_id,

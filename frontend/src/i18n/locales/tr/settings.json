@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Garmin içe aktarma",
-      "subtitle": "Garmin Connect adlarıyla bir Garmin veri dışa aktarımını içe aktarın: içindeki UploadedFiles ZIP dosyalarını çıkarın, ardından bir ZIP yükleyin veya sunucudaki klasörünüzü kullanın"
+      "subtitle": "Bir Garmin veri dışa aktarımının etkinliklerini ve ekipmanını ZIP dosyasından veya sunucudaki klasörünüzden içe aktarın",
+      "startError": {
+        "missingManifest": "Bu eksiksiz bir Garmin veri dışa aktarımı değil: summarizedActivities.json eksik."
+      },
+      "failure": {
+        "missing_manifest": "İçe aktarma başarısız oldu: dışa aktarımda summarizedActivities.json yok.",
+        "invalid_gear_file": "İçe aktarma başarısız oldu: dışa aktarımdaki gear.json okunamadı, bu nedenle hiçbir şey içe aktarılmadı."
+      }
     },
     "job": {
       "preparing": "İçe aktarma hazırlanıyor…",

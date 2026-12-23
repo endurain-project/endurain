@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Importação do Garmin",
-      "subtitle": "Importa uma exportação de dados do Garmin com os nomes do Garmin Connect: extrai os ZIP UploadedFiles que contém e depois carrega um ZIP ou usa a tua pasta no servidor"
+      "subtitle": "Importa as atividades e o equipamento de uma exportação de dados do Garmin do seu ZIP ou da tua pasta no servidor",
+      "startError": {
+        "missingManifest": "Esta não é uma exportação completa de dados do Garmin: falta o summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "A importação falhou: a exportação não tem summarizedActivities.json.",
+        "invalid_gear_file": "A importação falhou: não foi possível ler gear.json da exportação, pelo que nada foi importado."
+      }
     },
     "job": {
       "preparing": "A preparar a importação…",

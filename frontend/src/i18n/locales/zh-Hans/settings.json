@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Garmin 导入",
-      "subtitle": "导入 Garmin 数据导出并使用 Garmin Connect 中的名称：先解压其中的 UploadedFiles ZIP 文件，然后上传 ZIP 或使用你在服务器上的文件夹"
+      "subtitle": "从 Garmin 数据导出的 ZIP 或你在服务器上的文件夹导入其中的活动和装备",
+      "startError": {
+        "missingManifest": "这不是完整的 Garmin 数据导出：缺少 summarizedActivities.json。"
+      },
+      "failure": {
+        "missing_manifest": "导入失败：导出中没有 summarizedActivities.json。",
+        "invalid_gear_file": "导入失败：无法读取导出中的 gear.json，因此未导入任何内容。"
+      }
     },
     "job": {
       "preparing": "正在准备导入…",

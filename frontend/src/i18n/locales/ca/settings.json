@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Importació de Garmin",
-      "subtitle": "Importa una exportació de dades de Garmin amb els noms de Garmin Connect: extreu-ne els ZIP UploadedFiles i després puja un ZIP o fes servir la teva carpeta al servidor"
+      "subtitle": "Importa les activitats i l'equipament d'una exportació de dades de Garmin des del seu ZIP o de la teva carpeta al servidor",
+      "startError": {
+        "missingManifest": "Aquesta no és una exportació completa de dades de Garmin: falta summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "La importació ha fallat: l'exportació no té summarizedActivities.json.",
+        "invalid_gear_file": "La importació ha fallat: no s'ha pogut llegir gear.json de l'exportació, de manera que no s'ha importat res."
+      }
     },
     "job": {
       "preparing": "Preparant la importació…",

@@ -1,18 +1,31 @@
-"""Garmin Connect gear sync: store the user's gear and assign it to their activities."""
+"""Garmin gear: store the user's Garmin Connect or data export gear and assign it to their activities."""
 
+import json
+import os
 import uuid
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
+import jasil.audit as jasil_audit
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import core.database as core_database
 import core.exceptions as core_exceptions
+import core.file_uploads as core_file_uploads
 import core.logger as core_logger
 import core.pagination as core_pagination
+import core.text_imports as core_text_imports
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
+import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.client_service as garmin_client_service
 import modules.garmin.connect_client_service as garmin_connect_client_service
+import modules.garmin.constants as garmin_constants
 import modules.garmin.crud as garmin_crud
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.service as garmin_service
@@ -88,17 +101,274 @@ def process_gear(gear: dict[str, Any], user_id: uuid.UUID, db: Session) -> gears
     if gear_db:
         return None
 
-    new_gear = gears_schema.GearCreate(
-        brand=gear["gearMakeName"] if gear["gearMakeName"] else None,
-        model=gear["gearModelName"] if gear["gearModelName"] else None,
-        nickname=(gear["displayName"] if gear["displayName"] else gear["customMakeModel"]),
+    return _new_gear(gear, gear.get("displayName") or gear["customMakeModel"], user_id)
+
+
+def _new_gear(
+    gear: Mapping[str, Any], nickname: str, user_id: uuid.UUID, *, acquired_on: date | None = None
+) -> gears_schema.GearCreate:
+    """Build the local gear of a Garmin gear piece.
+
+    Args:
+        gear: The gear piece, as Garmin Connect or a data export describes it; an export has no make and model apart.
+        nickname: The name to store it under.
+        user_id: The gear's owner.
+        acquired_on: When the user got it; ``None`` for today.
+
+    Returns:
+        The gear to create.
+    """
+    return gears_schema.GearCreate(
+        brand=gear.get("gearMakeName") or None,
+        model=gear.get("gearModelName") or None,
+        nickname=nickname,
         gear_type=(gears_schema.GearType.BIKE if gear["gearTypeName"] == "Bike" else gears_schema.GearType.SHOES),
         user_id=user_id,
         active=gear["gearStatusName"] == "active",
         garminconnect_gear_id=gear["uuid"],
+        acquired_on=acquired_on,
     )
 
-    return new_gear
+
+@dataclass(frozen=True, slots=True)
+class _ExportGear:
+    """The gear a Garmin data export lists.
+
+    Attributes:
+        pieces: The gear pieces, by the number the export's other lists name them with.
+        activity_pieces: The number of each piece an activity was done with, by Garmin Connect activity id.
+        default_pieces: The ``(Garmin activity type, number)`` pairs the user made a default.
+    """
+
+    pieces: dict[int, dict[str, Any]]
+    activity_pieces: dict[str, list[int]]
+    default_pieces: list[tuple[str, int]]
+
+
+@dataclass(frozen=True, slots=True)
+class ExportGearUse:
+    """What a Garmin data export says the user's gear is used for.
+
+    Attributes:
+        by_activity: The ids of the gear each activity was done with, by Garmin Connect activity id.
+        defaults: The ``(activity type, gear id)`` pairs of the default gear.
+    """
+
+    by_activity: Mapping[str, tuple[uuid.UUID, ...]] = field(default_factory=dict)
+    defaults: tuple[tuple[activity_constants.ActivityType, uuid.UUID], ...] = ()
+
+
+def _read_export_gear(
+    read_member: activity_ingestion_integration.ArchiveMemberReader, member_names: Collection[str]
+) -> _ExportGear:
+    """Read the gear files of a Garmin data export.
+
+    Args:
+        read_member: Reads a member of the archive by name.
+        member_names: The archive's member names, among which the gear files are found.
+
+    Returns:
+        The gear; empty when the export has no gear file.
+
+    Raises:
+        InvalidInputError: When a gear file is damaged or does not have the shape of one.
+        PayloadTooLargeError: When it is over the size cap of a member read into memory.
+    """
+    gear = _ExportGear({}, {}, [])
+    for name in sorted(filter(is_export_gear_file, member_names)):
+        try:
+            for part in json.loads(read_member(name, core_file_uploads.MAX_READ_MEMBER_BYTES) or b""):
+                gear.pieces.update({int(piece["gearPk"]): dict(piece) for piece in part["gearDTOS"]})
+                for uses in part.get("gearActivityDTOs", {}).values():
+                    for use in uses:
+                        gear.activity_pieces.setdefault(str(use["activityId"]), []).append(int(use["gearPk"]))
+                gear.default_pieces.extend(
+                    (str(default["activityType"]), int(default["gearPk"]))
+                    for default in part.get("gearActivityTypeDTOS", [])
+                    if default["defaultFlag"]
+                )
+        except (
+            *core_file_uploads.UNREADABLE_MEMBER_ERRORS,
+            AttributeError,
+            KeyError,
+            OverflowError,
+            TypeError,
+            ValueError,
+        ) as err:
+            raise core_exceptions.InvalidInputError("The export's gear file is not readable") from err
+    return gear
+
+
+def is_export_gear_file(member_name: str) -> bool:
+    """Whether a member of a Garmin data export is its list of gear.
+
+    Args:
+        member_name: The member's path inside the export.
+
+    Returns:
+        True for a visible ``*_gear.json`` file.
+    """
+    base = os.path.basename(member_name)
+    return (
+        base.endswith(garmin_constants.BULK_IMPORT_GEAR_SUFFIX)
+        and not base.startswith(".")
+        and not member_name.startswith("__MACOSX/")
+    )
+
+
+def _export_gear_name(piece: Mapping[str, Any]) -> str:
+    """Return the name a gear piece of an export is stored under.
+
+    Args:
+        piece: The gear piece.
+
+    Returns:
+        Its name, cut to what a nickname holds; empty when it has none that can be stored.
+    """
+    name = piece.get("displayName") or piece.get("customMakeModel")
+    return core_text_imports.fit_display_name(name.strip(), str(piece["gearPk"])) if isinstance(name, str) else ""
+
+
+def _export_gear_to_create(piece: Mapping[str, Any], user_id: uuid.UUID) -> gears_schema.GearCreate | None:
+    """Build the local gear of a gear piece of an export.
+
+    Args:
+        piece: The gear piece.
+        user_id: The gear's owner.
+
+    Returns:
+        The gear, or ``None`` when the piece has no name or lacks what a gear needs.
+    """
+    try:
+        acquired_on = date.fromisoformat(piece.get("dateBegin", ""))
+    except TypeError, ValueError:
+        acquired_on = None
+    nickname = _export_gear_name(piece)
+    try:
+        return _new_gear(piece, nickname, user_id, acquired_on=acquired_on) if nickname else None
+    except KeyError, ValidationError:
+        return None
+
+
+def _stored_export_gear(gear: _ExportGear, user_id: uuid.UUID, db: Session) -> dict[int, gears_schema.GearRead]:
+    """Find the user's gear each piece of an export is: the one with its Garmin id, or else the one of its name.
+
+    Args:
+        gear: The export's gear.
+        user_id: The gear's owner.
+        db: Database session.
+
+    Returns:
+        The stored gear by the piece's number; a piece that is not stored is left out.
+    """
+    stored = gears_integration.get_gear_user(user_id, db)
+    by_garmin_id = {item.garminconnect_gear_id: item for item in stored if item.garminconnect_gear_id is not None}
+    by_name = {item.nickname.casefold(): item for item in stored}
+    found = {
+        number: by_garmin_id.get(str(piece.get("uuid"))) or by_name.get(_export_gear_name(piece).casefold())
+        for number, piece in gear.pieces.items()
+    }
+    return {number: item for number, item in found.items() if item is not None}
+
+
+def import_export_gear(
+    user_id: uuid.UUID,
+    read_member: activity_ingestion_integration.ArchiveMemberReader,
+    member_names: Collection[str],
+    db: Session,
+) -> activity_ingestion_integration.GearImportCounts:
+    """Stage the gear a Garmin data export lists; the caller commits.
+
+    A piece the user already has, by its Garmin id or its name, is skipped.
+
+    Args:
+        user_id: The importing user.
+        read_member: Reads a member of the archive by name.
+        member_names: The archive's member names.
+        db: Database session.
+
+    Returns:
+        The gear created and skipped; an export has no gear components.
+
+    Raises:
+        InvalidInputError: When the export's gear file cannot be read.
+        PayloadTooLargeError: When it is over the size cap.
+    """
+    gear = _read_export_gear(read_member, member_names)
+    known = _stored_export_gear(gear, user_id, db)
+    # Two pieces with one Garmin id are the same gear, which is stored once.
+    new_pieces = {
+        str(piece.get("uuid") or number): piece for number, piece in gear.pieces.items() if number not in known
+    }
+    created = gears_integration.create_multiple_gears(
+        [_export_gear_to_create(piece, user_id) for piece in new_pieces.values()], user_id, db
+    )
+    skipped = len(gear.pieces) - created
+    if created:
+        jasil_audit.stage(
+            db,
+            garmin_audit_actions.GEAR_IMPORT,
+            target_type="user",
+            target_id=str(user_id),
+            target_owner_id=str(user_id),
+            details=garmin_audit_actions.GearImportDetails(count=created, skipped=skipped),
+        )
+    return activity_ingestion_integration.GearImportCounts(
+        gear_created=created, gear_skipped=skipped, components_created=0, components_skipped=0
+    )
+
+
+def activity_type_of(garmin_type: str) -> activity_constants.ActivityType | None:
+    """Return Endurain's activity type for one of Garmin Connect's.
+
+    Args:
+        garmin_type: The type's key in Garmin Connect, such as ``trail_running``.
+
+    Returns:
+        The type, or ``None`` when Endurain has none for it.
+    """
+    stored = activity_constants.ACTIVITY_NAME_TO_ID.get(garmin_type.lower())
+    return None if stored is None else activity_constants.ActivityType.from_stored(stored)
+
+
+def resolve_export_gear(
+    user_id: uuid.UUID,
+    read_member: activity_ingestion_integration.ArchiveMemberReader,
+    member_names: Collection[str],
+) -> ExportGearUse:
+    """Resolve what a Garmin data export says its gear is used for to the user's gear.
+
+    Args:
+        user_id: The importing user.
+        read_member: Reads a member of the archive by name.
+        member_names: The archive's member names.
+
+    Returns:
+        The gear of each activity, and the default gear; a type two pieces of one kind are the default of has none.
+
+    Raises:
+        InvalidInputError: When the export's gear file cannot be read.
+        PayloadTooLargeError: When it is over the size cap.
+    """
+    gear = _read_export_gear(read_member, member_names)
+    if not gear.pieces:
+        return ExportGearUse()
+    with core_database.SessionLocal() as db:
+        stored = _stored_export_gear(gear, user_id, db)
+    claims: dict[tuple[activity_constants.ActivityType, gears_schema.GearType], set[uuid.UUID]] = {}
+    for garmin_type, number in gear.default_pieces:
+        activity_type = activity_type_of(garmin_type)
+        if activity_type is not None and number in stored:
+            claims.setdefault((activity_type, stored[number].gear_type), set()).add(stored[number].id)
+    return ExportGearUse(
+        by_activity={
+            activity_id: tuple(stored[number].id for number in numbers if number in stored)
+            for activity_id, numbers in gear.activity_pieces.items()
+        },
+        defaults=tuple(
+            (activity_type, next(iter(ids))) for (activity_type, _kind), ids in claims.items() if len(ids) == 1
+        ),
+    )
 
 
 def match_gear_for_activity(

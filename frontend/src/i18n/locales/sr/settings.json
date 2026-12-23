@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Garmin uvoz",
-      "subtitle": "Uvezite Garmin izvoz podataka sa nazivima iz Garmin Connecta: raspakujte UploadedFiles ZIP datoteke u njemu, zatim otpremite ZIP ili koristite svoj folder na serveru"
+      "subtitle": "Uvezite aktivnosti i opremu iz Garmin izvoza podataka iz njegovog ZIP-a ili svog foldera na serveru",
+      "startError": {
+        "missingManifest": "Ovo nije potpun Garmin izvoz podataka: nedostaje summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "Uvoz nije uspeo: izvoz nema summarizedActivities.json.",
+        "invalid_gear_file": "Uvoz nije uspeo: datoteku gear.json iz izvoza nije bilo moguće pročitati, pa ništa nije uvezeno."
+      }
     },
     "job": {
       "preparing": "Priprema uvoza…",

@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Import Garmin",
-      "subtitle": "Importă un export de date Garmin cu numele din Garmin Connect: extrage arhivele ZIP UploadedFiles din el, apoi încarcă un ZIP sau folosește folderul tău de pe server"
+      "subtitle": "Importă activitățile și echipamentul dintr-un export de date Garmin din ZIP-ul lui sau din folderul tău de pe server",
+      "startError": {
+        "missingManifest": "Acesta nu este un export de date Garmin complet: lipsește summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "Importul a eșuat: exportul nu conține summarizedActivities.json.",
+        "invalid_gear_file": "Importul a eșuat: fișierul gear.json din export nu a putut fi citit, așa că nu s-a importat nimic."
+      }
     },
     "job": {
       "preparing": "Se pregătește importul…",

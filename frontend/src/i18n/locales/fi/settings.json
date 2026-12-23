@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Garmin-tuonti",
-      "subtitle": "Tuo Garminin tietovienti Garmin Connectin nimillä: pura sen sisältämät UploadedFiles-ZIP-tiedostot ja lataa sitten ZIP tai käytä kansiotasi palvelimella"
+      "subtitle": "Tuo Garminin tietoviennin suoritukset ja varusteet sen ZIP-tiedostosta tai kansiostasi palvelimella",
+      "startError": {
+        "missingManifest": "Tämä ei ole täydellinen Garminin tietovienti: summarizedActivities.json puuttuu."
+      },
+      "failure": {
+        "missing_manifest": "Tuonti epäonnistui: viennissä ei ole summarizedActivities.json-tiedostoa.",
+        "invalid_gear_file": "Tuonti epäonnistui: viennin tiedostoa gear.json ei voitu lukea, joten mitään ei tuotu."
+      }
     },
     "job": {
       "preparing": "Valmistellaan tuontia…",

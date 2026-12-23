@@ -275,6 +275,24 @@ describe('BulkImportProgress', () => {
     )
   })
 
+  it.each(['missing_manifest', 'invalid_gear_file'] as const)(
+    'names the files of the export a Garmin import failed on for %s',
+    (error_code) => {
+      const failed = { status: 'failed', error_code } as const
+
+      expect(textFor({ ...failed, import_source: 'garmin' })).toContain('.json')
+      expect(textFor({ ...failed, import_source: 'strava' })).toContain('.csv')
+    },
+  )
+
+  it('shares the failure texts that name no file between the sources', () => {
+    const failed = { status: 'failed', error_code: 'processing_failed' } as const
+
+    expect(textFor({ ...failed, import_source: 'garmin' })).toBe(
+      textFor({ ...failed, import_source: 'strava' }),
+    )
+  })
+
   it('says how many files without an activity it left out', () => {
     for (const status of ['running', 'succeeded'] as const) {
       expect(textFor({ status, files_left_out: 31 })).toContain('left out: 31.')

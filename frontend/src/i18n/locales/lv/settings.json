@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Garmin imports",
-      "subtitle": "Importējiet Garmin datu eksportu ar nosaukumiem no Garmin Connect: atarhivējiet tajā esošos UploadedFiles ZIP failus, pēc tam augšupielādējiet ZIP vai izmantojiet savu mapi serverī"
+      "subtitle": "Importējiet Garmin datu eksporta aktivitātes un aprīkojumu no tā ZIP vai savas mapes serverī",
+      "startError": {
+        "missingManifest": "Tas nav pilns Garmin datu eksports: trūkst summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "Imports neizdevās: eksportā nav summarizedActivities.json.",
+        "invalid_gear_file": "Imports neizdevās: eksporta failu gear.json neizdevās nolasīt, tāpēc nekas netika importēts."
+      }
     },
     "job": {
       "preparing": "Tiek sagatavots imports…",

@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Garmin-import",
-      "subtitle": "Importér en Garmin-dataeksport med navnene fra Garmin Connect: udpak UploadedFiles-ZIP-filerne i den, og upload derefter en ZIP eller brug din mappe på serveren"
+      "subtitle": "Importér aktiviteter og udstyr fra en Garmin-dataeksport fra dens ZIP eller din mappe på serveren",
+      "startError": {
+        "missingManifest": "Det er ikke en komplet Garmin-dataeksport: summarizedActivities.json mangler."
+      },
+      "failure": {
+        "missing_manifest": "Importen mislykkedes: eksporten har ingen summarizedActivities.json.",
+        "invalid_gear_file": "Importen mislykkedes: eksportens gear.json kunne ikke læses, så intet blev importeret."
+      }
     },
     "job": {
       "preparing": "Forbereder importen…",

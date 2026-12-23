@@ -17,6 +17,17 @@ BULK_IMPORT_FORMAT_NAME = "garmin"
 #: How the members of a Garmin export that list its activities end; the export splits the list over numbered parts.
 BULK_IMPORT_SUMMARY_SUFFIX = "_summarizedActivities.json"
 
+#: How the member of a Garmin export that lists the gear and what each piece was used for ends.
+BULK_IMPORT_GEAR_SUFFIX = "_gear.json"
+
+#: The ZIPs of a Garmin export that hold its activity files, among the watch's other files. The export's other ZIPs,
+#: such as device backups, are never opened, so their content is not inspected either.
+BULK_IMPORT_NESTED_ARCHIVES = ("DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_*.zip",)
+
+#: Garmin Connect's activity types that say less than an activity file does (lap or open water, road or gravel, indoor
+#: or not), so one of them never replaces the type of a file of the same sport.
+GENERIC_ACTIVITY_TYPES = frozenset({"cycling", "swimming", "running", "walking", "casual_walking"})
+
 #: The directory under ``FILES_DIR`` each user's Garmin export is dropped in, one subdirectory per user.
 BULK_IMPORT_DIR_NAME = "garmin_import"
 

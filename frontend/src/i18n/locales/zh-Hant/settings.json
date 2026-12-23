@@ -1196,7 +1196,14 @@
     },
     "garmin": {
       "title": "Garmin 匯入",
-      "subtitle": "匯入 Garmin 資料匯出並使用 Garmin Connect 中的名稱：先解壓縮其中的 UploadedFiles ZIP 檔案，然後上傳 ZIP 或使用你在伺服器上的資料夾"
+      "subtitle": "從 Garmin 資料匯出的 ZIP 或你在伺服器上的資料夾匯入其中的活動和裝備",
+      "startError": {
+        "missingManifest": "這不是完整的 Garmin 資料匯出：缺少 summarizedActivities.json。"
+      },
+      "failure": {
+        "missing_manifest": "匯入失敗：匯出中沒有 summarizedActivities.json。",
+        "invalid_gear_file": "匯入失敗：無法讀取匯出中的 gear.json，因此未匯入任何內容。"
+      }
     },
     "job": {
       "preparing": "正在準備匯入…",
