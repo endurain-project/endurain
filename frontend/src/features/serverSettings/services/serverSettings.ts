@@ -227,6 +227,7 @@ export async function uploadLoginPhoto(file: File): Promise<LoginPhotoDto> {
   return apiFetch<LoginPhotoDto>('/server-settings/login-photo', {
     method: 'PUT',
     body: formData,
+    timeoutMs: 0,
   })
 }
 
