@@ -16,7 +16,8 @@
     "weight": "Kilo",
     "fasting": "Oruç",
     "water": "Su tüketimi",
-    "poop": "Bağırsak hareketleri"
+    "poop": "Bağırsak hareketleri",
+    "sources": "Kaynaklar"
   },
   "dashboard": {
     "title": "Pano",
@@ -147,7 +148,7 @@
     "subtitle": "Günlük adım sayınızı zaman içinde takip edin",
     "logButton": "Adım kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
+    "sourceCount": "{count} kaynak | {count} kaynak",
     "chartTitle": "Adım eğilimi",
     "chartStepsSeries": "Adımlar",
     "chartTargetSeries": "Hedef",
@@ -178,7 +179,8 @@
       "close": "Kapat",
       "createSuccess": "Adımlar kaydedildi.",
       "updateSuccess": "Adım kaydı güncellendi.",
-      "saveError": "Adım kaydınız kaydedilemedi. Lütfen tekrar deneyin."
+      "saveError": "Adım kaydınız kaydedilemedi. Lütfen tekrar deneyin.",
+      "dateTaken": "Bu gün için zaten adım girdiniz. Bunun yerine o kaydı düzenleyin."
     },
     "target": {
       "title": "Adım hedefi belirle",
@@ -679,6 +681,50 @@
       "close": "Kapat",
       "success": "Oruç oturumu silindi.",
       "error": "Oruç oturumu silinemedi. Lütfen tekrar deneyin."
+    }
+  },
+  "sources": {
+    "title": "Veri kaynakları",
+    "subtitle": "Sağlık verilerinizin nereden geldiği ve önce hangi kaynağın kullanıldığı",
+    "listTitle": "Kaynaklar",
+    "added": "Eklenme: {date}",
+    "noKey": "Anahtar yok",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "saveError": "Değişikliğiniz kaydedilemedi. Lütfen tekrar deneyin.",
+    "label": {
+      "manual": "Endurain'de girildi",
+      "garmin": "Garmin Connect",
+      "apiKey": "API anahtarı {prefix}",
+      "unnamed": "Adsız kaynak"
+    },
+    "rename": {
+      "button": "Yeniden adlandır",
+      "title": "Veri kaynağını yeniden adlandır",
+      "description": "Bu kaynağa tanıyacağınız bir ad verin.",
+      "name": "Ad",
+      "hint": "Bunun yerine API anahtarını göstermek için boş bırakın.",
+      "success": "Veri kaynağı yeniden adlandırıldı."
+    },
+    "changeKey": {
+      "button": "Anahtarı değiştir",
+      "title": "API anahtarını değiştir",
+      "description": "Seçtiğiniz anahtarla yazılan kayıtlar bundan sonra bu kaynağa ait olur. Başka bir kaynağın kullandığı anahtar bu kaynağa taşınır.",
+      "key": "API anahtarı",
+      "success": "API anahtarı değiştirildi."
+    },
+    "priority": {
+      "steps": "Adımlar için kaynak sırası",
+      "explanation": "Bir günde birden fazla kaynaktan veri varsa, verisi olan ilk kaynak kullanılır. Sırayı değiştirmek geçmiş günleri de değiştirir.",
+      "moveUp": "Yukarı taşı: {source}",
+      "moveDown": "Aşağı taşı: {source}",
+      "success": "Kaynak sırası kaydedildi."
+    },
+    "error": {
+      "title": "Veri kaynaklarınız yüklenemedi",
+      "description": "Veri kaynaklarınız yüklenirken bir sorun oluştu. Lütfen tekrar deneyin.",
+      "retry": "Tekrar dene"
     }
   }
 }

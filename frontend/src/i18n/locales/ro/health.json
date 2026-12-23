@@ -16,7 +16,8 @@
     "weight": "Greutate",
     "fasting": "Post",
     "water": "Aport de apă",
-    "poop": "Tranzit intestinal"
+    "poop": "Tranzit intestinal",
+    "sources": "Surse"
   },
   "dashboard": {
     "title": "Tablou de bord",
@@ -147,7 +148,7 @@
     "subtitle": "Urmărește-ți numărul zilnic de pași de-a lungul timpului",
     "logButton": "Înregistrează pașii",
     "targetButton": "Setează obiectivul",
-    "sourceGarmin": "De la Garmin Connect",
+    "sourceCount": "{count} sursă | {count} surse | {count} de surse",
     "chartTitle": "Tendința pașilor",
     "chartStepsSeries": "Pași",
     "chartTargetSeries": "Obiectiv",
@@ -178,7 +179,8 @@
       "close": "Închide",
       "createSuccess": "Pași înregistrați.",
       "updateSuccess": "Înregistrarea de pași a fost actualizată.",
-      "saveError": "Nu am putut salva înregistrarea ta de pași. Te rugăm să încerci din nou."
+      "saveError": "Nu am putut salva înregistrarea ta de pași. Te rugăm să încerci din nou.",
+      "dateTaken": "Ai introdus deja pașii pentru această zi. Editează acea înregistrare."
     },
     "target": {
       "title": "Setează obiectivul de pași",
@@ -679,6 +681,50 @@
       "close": "Închide",
       "success": "Sesiune de post ștearsă.",
       "error": "Nu am putut șterge sesiunea de post. Te rugăm să încerci din nou."
+    }
+  },
+  "sources": {
+    "title": "Surse de date",
+    "subtitle": "De unde provin datele tale de sănătate și ce sursă este folosită prima",
+    "listTitle": "Surse",
+    "added": "Adăugată pe {date}",
+    "noKey": "Fără cheie",
+    "save": "Salvează",
+    "cancel": "Anulează",
+    "close": "Închide",
+    "saveError": "Nu am putut salva modificarea. Te rugăm să încerci din nou.",
+    "label": {
+      "manual": "Introdus în Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Cheie API {prefix}",
+      "unnamed": "Sursă fără nume"
+    },
+    "rename": {
+      "button": "Redenumește",
+      "title": "Redenumește sursa de date",
+      "description": "Dă acestei surse un nume pe care îl recunoști.",
+      "name": "Nume",
+      "hint": "Lasă gol pentru a afișa cheia API.",
+      "success": "Sursa de date a fost redenumită."
+    },
+    "changeKey": {
+      "button": "Schimbă cheia",
+      "title": "Schimbă cheia API",
+      "description": "Înregistrările scrise cu cheia aleasă aparțin de acum acestei surse. O cheie folosită de altă sursă se mută la aceasta.",
+      "key": "Cheie API",
+      "success": "Cheia API a fost schimbată."
+    },
+    "priority": {
+      "steps": "Ordinea surselor pentru pași",
+      "explanation": "Când o zi are date din mai multe surse, se folosește prima sursă cu date. Schimbarea ordinii modifică și zilele trecute.",
+      "moveUp": "Mută în sus: {source}",
+      "moveDown": "Mută în jos: {source}",
+      "success": "Ordinea surselor a fost salvată."
+    },
+    "error": {
+      "title": "Nu am putut încărca sursele tale de date",
+      "description": "Ceva nu a mers bine la încărcarea surselor tale de date. Te rugăm să încerci din nou.",
+      "retry": "Încearcă din nou"
     }
   }
 }

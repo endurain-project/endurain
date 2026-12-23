@@ -16,7 +16,8 @@
     "weight": "Weight",
     "fasting": "Fasting",
     "water": "Water intake",
-    "poop": "Bowel movements"
+    "poop": "Bowel movements",
+    "sources": "Sources"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -147,7 +148,7 @@
     "subtitle": "Track your daily step count over time",
     "logButton": "Log steps",
     "targetButton": "Set target",
-    "sourceGarmin": "From Garmin Connect",
+    "sourceCount": "{count} source | {count} sources",
     "chartTitle": "Steps trend",
     "chartStepsSeries": "Steps",
     "chartTargetSeries": "Target",
@@ -178,7 +179,8 @@
       "close": "Close",
       "createSuccess": "Steps logged.",
       "updateSuccess": "Steps entry updated.",
-      "saveError": "Couldn't save your steps entry. Please try again."
+      "saveError": "Couldn't save your steps entry. Please try again.",
+      "dateTaken": "You already entered steps for this day. Edit that entry instead."
     },
     "target": {
       "title": "Set steps target",
@@ -679,6 +681,50 @@
       "close": "Close",
       "success": "Fasting session deleted.",
       "error": "Couldn't delete the fasting session. Please try again."
+    }
+  },
+  "sources": {
+    "title": "Data sources",
+    "subtitle": "Where your health data comes from, and which source is used first",
+    "listTitle": "Sources",
+    "added": "Added {date}",
+    "noKey": "No key",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "saveError": "Couldn't save your change. Please try again.",
+    "label": {
+      "manual": "Entered in Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API key {prefix}",
+      "unnamed": "Unnamed source"
+    },
+    "rename": {
+      "button": "Rename",
+      "title": "Rename data source",
+      "description": "Give this source a name you recognize.",
+      "name": "Name",
+      "hint": "Leave empty to show the API key instead.",
+      "success": "Data source renamed."
+    },
+    "changeKey": {
+      "button": "Change key",
+      "title": "Change API key",
+      "description": "Records written with the key you choose belong to this source from now on. A key that another source uses moves to this one.",
+      "key": "API key",
+      "success": "API key changed."
+    },
+    "priority": {
+      "steps": "Source order for steps",
+      "explanation": "When a day has data from more than one source, the first source with data is used. Changing the order changes past days too.",
+      "moveUp": "Move {source} up",
+      "moveDown": "Move {source} down",
+      "success": "Source order saved."
+    },
+    "error": {
+      "title": "Couldn't load your data sources",
+      "description": "Something went wrong loading your data sources. Please try again.",
+      "retry": "Try again"
     }
   }
 }

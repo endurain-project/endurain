@@ -16,7 +16,8 @@
     "weight": "Kaal",
     "fasting": "Paastumine",
     "water": "Veetarbimine",
-    "poop": "Soolekäigud"
+    "poop": "Soolekäigud",
+    "sources": "Allikad"
   },
   "dashboard": {
     "title": "Töölaud",
@@ -147,7 +148,7 @@
     "subtitle": "Jälgi oma igapäevast sammude arvu aja jooksul",
     "logButton": "Logi sammud",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
+    "sourceCount": "{count} allikas | {count} allikat",
     "chartTitle": "Sammude trend",
     "chartStepsSeries": "Sammud",
     "chartTargetSeries": "Eesmärk",
@@ -178,7 +179,8 @@
       "close": "Sulge",
       "createSuccess": "Sammud logitud.",
       "updateSuccess": "Sammude kirje uuendatud.",
-      "saveError": "Sinu sammude kirjet ei õnnestunud salvestada. Palun proovi uuesti."
+      "saveError": "Sinu sammude kirjet ei õnnestunud salvestada. Palun proovi uuesti.",
+      "dateTaken": "Oled selle päeva sammud juba sisestanud. Muuda selle asemel seda kirjet."
     },
     "target": {
       "title": "Sea sammude eesmärk",
@@ -679,6 +681,50 @@
       "close": "Sulge",
       "success": "Paastuseanss kustutatud.",
       "error": "Paastuseanssi ei õnnestunud kustutada. Palun proovi uuesti."
+    }
+  },
+  "sources": {
+    "title": "Andmeallikad",
+    "subtitle": "Kust sinu terviseandmed pärinevad ja millist allikat kasutatakse esimesena",
+    "listTitle": "Allikad",
+    "added": "Lisatud {date}",
+    "noKey": "Võti puudub",
+    "save": "Salvesta",
+    "cancel": "Tühista",
+    "close": "Sulge",
+    "saveError": "Muudatust ei õnnestunud salvestada. Palun proovi uuesti.",
+    "label": {
+      "manual": "Sisestatud Endurainis",
+      "garmin": "Garmin Connect",
+      "apiKey": "API-võti {prefix}",
+      "unnamed": "Nimetu allikas"
+    },
+    "rename": {
+      "button": "Nimeta ümber",
+      "title": "Nimeta andmeallikas ümber",
+      "description": "Anna sellele allikale nimi, mille ära tunned.",
+      "name": "Nimi",
+      "hint": "Jäta tühjaks, et näidata selle asemel API-võtit.",
+      "success": "Andmeallikas on ümber nimetatud."
+    },
+    "changeKey": {
+      "button": "Muuda võtit",
+      "title": "Muuda API-võtit",
+      "description": "Valitud võtmega kirjutatud kirjed kuuluvad nüüdsest sellele allikale. Võti, mida kasutab teine allikas, liigub siia.",
+      "key": "API-võti",
+      "success": "API-võti on muudetud."
+    },
+    "priority": {
+      "steps": "Allikate järjekord sammude jaoks",
+      "explanation": "Kui päeval on andmeid mitmest allikast, kasutatakse esimest andmetega allikat. Järjekorra muutmine muudab ka möödunud päevi.",
+      "moveUp": "Liiguta üles: {source}",
+      "moveDown": "Liiguta alla: {source}",
+      "success": "Allikate järjekord on salvestatud."
+    },
+    "error": {
+      "title": "Sinu andmeallikaid ei õnnestunud laadida",
+      "description": "Andmeallikate laadimisel läks midagi valesti. Palun proovi uuesti.",
+      "retry": "Proovi uuesti"
     }
   }
 }

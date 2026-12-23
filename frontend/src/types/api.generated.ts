@@ -1439,6 +1439,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/health/data-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Health Data Sources
+         * @description Retrieve one page of the authenticated user's health data sources, oldest first.
+         *
+         *     A source is who writes your health records: the app itself (`manual`), the Garmin Connect sync (`garmin`) or an
+         *     API key (`client`). A key gets its source with the first record it writes.
+         */
+        get: operations["list_health_data_sources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/data-sources/priorities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Health Source Priorities
+         * @description Retrieve the order of the authenticated user's data sources, one entry per metric.
+         *
+         *     When a day has records from more than one source, the first source in the order that has one gives the day's value.
+         */
+        get: operations["list_health_source_priorities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/data-sources/priorities/{metric}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Health Source Priority
+         * @description Retrieve the order of your data sources for one metric; its ``ETag`` is the version for ``If-Match``.
+         */
+        get: operations["get_health_source_priority"];
+        /**
+         * Replace Health Source Priority
+         * @description Replace the order of your data sources for one metric.
+         *
+         *     The order applies to past days too. A source you leave out follows the ones you list, in the default order: manual,
+         *     then Garmin Connect, then API keys by age. An empty list restores the default order. An id that is not one of your
+         *     sources answers 400.
+         */
+        put: operations["replace_health_source_priority"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/data-sources/{data_source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Health Data Source
+         * @description Retrieve one of the authenticated user's data sources; its ``ETag`` is the version for ``If-Match``.
+         */
+        get: operations["get_health_data_source"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit Health Data Source
+         * @description Rename the data source of an API key, or change the key that writes with it.
+         *
+         *     Give a replaced key's source the new key, so its records continue in one source. A key another source has moves to
+         *     this one. The manual and the Garmin Connect source cannot be changed and answer 400, as does a key that is not
+         *     yours.
+         */
+        patch: operations["edit_health_data_source"];
+        trace?: never;
+    };
     "/api/v1/health/fasting": {
         parameters: {
             query?: never;
@@ -1827,8 +1928,9 @@ export interface paths {
          * Read Health Steps All Pagination
          * @description Retrieve paginated health steps records for the authenticated user.
          *
-         *     One page of records, newest first, optionally limited to an interval. Access is
-         *     restricted to users with the 'health:read' scope.
+         *     One page of every source's records, newest first, optionally limited to an interval. A date appears once per
+         *     data source that has a record for it; `GET /health/steps/days` groups them by day. Access is restricted to users
+         *     with the 'health:read' scope.
          */
         get: operations["read_health_steps_all_pagination"];
         put?: never;
@@ -1836,7 +1938,8 @@ export interface paths {
          * Create Health Steps
          * @description Create health steps data for a user.
          *
-         *     A date that already has a record is answered with a 409; change it with ``PATCH /{id}``.
+         *     The record belongs to your credential's data source: `manual` for a session, the key's own `client` source for an
+         *     API key. A date that source already has a record for is answered with a 409; change it with ``PATCH /{id}``.
          */
         post: operations["create_health_steps"];
         delete?: never;
@@ -1857,9 +1960,33 @@ export interface paths {
          * @description Chart the authenticated user's steps over an interval.
          *
          *     One aggregated point per day, week or month depending on the interval, so the response stays small
-         *     however long the history. Access is restricted to users with the 'health:read' scope.
+         *     however long the history. A day counts once, with the value of the first source in your order. Access is
+         *     restricted to users with the 'health:read' scope.
          */
         get: operations["read_health_steps_chart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/steps/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Health Steps Days
+         * @description Retrieve the authenticated user's steps by day, newest first.
+         *
+         *     One item per date, with every source's record in your order of data sources; the first is the day's value.
+         *     `total` counts days. Access is restricted to users with the 'health:read' scope.
+         */
+        get: operations["read_health_steps_days"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1886,8 +2013,8 @@ export interface paths {
          * Delete Health Steps
          * @description Delete a health steps record for the authenticated user.
          *
-         *     This endpoint removes a specific health steps entry from the database for the user
-         *     identified by the access token. The user must have 'health:write' scope permission.
+         *     This endpoint removes a specific health steps entry, whichever data source wrote it, from the database for the
+         *     user identified by the access token. The user must have 'health:write' scope permission.
          */
         delete: operations["delete_health_steps"];
         options?: never;
@@ -1896,8 +2023,8 @@ export interface paths {
          * Edit Health Steps
          * @description Edit health steps data for a user.
          *
-         *     This endpoint updates existing health steps records in the database for the authenticated user.
-         *     Requires 'health:write' scope for authorization.
+         *     A credential changes only the records of its own data source; a record of another source answers 403. Requires
+         *     'health:write' scope for authorization.
          */
         patch: operations["edit_health_steps"];
         trace?: never;
@@ -7740,6 +7867,17 @@ export interface components {
             num_records: number;
         };
         /**
+         * DataSourceKind
+         * @description Who writes with a data source.
+         *
+         *     Members:
+         *         MANUAL: The web or mobile app, signed in with a session.
+         *         GARMIN: The Garmin Connect sync.
+         *         CLIENT: An API key.
+         * @enum {string}
+         */
+        DataSourceKind: "manual" | "garmin" | "client";
+        /**
          * DaySummary
          * @description Daily activity summary within a week.
          *
@@ -9292,6 +9430,90 @@ export interface components {
             weight?: components["schemas"]["HealthWeightDashboard"] | null;
         };
         /**
+         * HealthDataSourceRead
+         * @description A writer of the user's health records.
+         *
+         *     Attributes:
+         *         id: The data source.
+         *         kind: Who writes with it.
+         *         name: The user's label for a client source.
+         *         api_key_id: The API key a client source writes with.
+         *         created_at: When the source was created.
+         *         version: Optimistic-concurrency counter, also sent as the ETag.
+         *         updated_at: When the source last changed.
+         */
+        HealthDataSourceRead: {
+            /**
+             * Api Key Id
+             * @description API key a client source writes with, if it still has one
+             */
+            api_key_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the data source was created
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             * @description Unique identifier of the data source
+             */
+            readonly id: string;
+            /** @description Who writes: `manual` (the app), `garmin` (the Garmin Connect sync) or `client` (an API key) */
+            kind: components["schemas"]["DataSourceKind"];
+            /**
+             * Name
+             * @description Label the user gave a client source
+             */
+            name: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description When the data source last changed, set by the server
+             */
+            readonly updated_at: string;
+            /**
+             * Version
+             * @description Optimistic-concurrency counter, also sent as the ETag
+             */
+            readonly version: number;
+        };
+        /**
+         * HealthDataSourceUpdate
+         * @description The fields a PATCH changes on a client data source; null clears either.
+         *
+         *     Attributes:
+         *         name: The user's label.
+         *         api_key_id: One of the user's own API keys.
+         */
+        HealthDataSourceUpdate: {
+            /**
+             * Api Key Id
+             * @description One of your API keys, which writes with this source from now on; null removes it
+             */
+            api_key_id?: string | null;
+            /**
+             * Name
+             * @description Label of the source; null removes it
+             */
+            name?: string | null;
+        };
+        /** HealthDayRead[HealthStepsRead] */
+        HealthDayRead_HealthStepsRead_: {
+            /**
+             * Date
+             * Format: date
+             * @description The day
+             */
+            date: string;
+            /**
+             * Records
+             * @description Every source's record of the day, in your order of data sources; the first is the day's value
+             */
+            records: components["schemas"]["HealthStepsRead"][];
+        };
+        /**
          * HealthFastingChange
          * @description A changed or deleted fasting record.
          */
@@ -9564,6 +9786,12 @@ export interface components {
              */
             target_duration_seconds?: number | null;
         };
+        /**
+         * HealthMetric
+         * @description The metrics whose sources a user orders.
+         * @enum {string}
+         */
+        HealthMetric: "steps" | "weight" | "water" | "sleep";
         /**
          * HealthPoopChange
          * @description A changed or deleted bowel movement record.
@@ -10596,6 +10824,43 @@ export interface components {
             unmeasurable_sleep_seconds?: number | null;
         };
         /**
+         * HealthSourcePriorityRead
+         * @description The order of a user's data sources for one metric.
+         *
+         *     Attributes:
+         *         metric: The metric the order applies to.
+         *         data_source_ids: Every data source of the user, first wins.
+         *         version: Optimistic-concurrency counter, also sent as the ETag.
+         */
+        HealthSourcePriorityRead: {
+            /**
+             * Data Source Ids
+             * @description All your data sources in order; a day's value is the first one's that has a record
+             */
+            data_source_ids: string[];
+            /** @description Metric the order applies to */
+            metric: components["schemas"]["HealthMetric"];
+            /**
+             * Version
+             * @description Optimistic-concurrency counter, also sent as the ETag
+             */
+            readonly version: number;
+        };
+        /**
+         * HealthSourcePriorityReplace
+         * @description The order a PUT saves for a metric.
+         *
+         *     Attributes:
+         *         data_source_ids: The user's data sources, first wins; empty for the default order.
+         */
+        HealthSourcePriorityReplace: {
+            /**
+             * Data Source Ids
+             * @description Your data sources, first wins. A source left out follows the listed ones in the default order; an empty list restores the default order
+             */
+            data_source_ids: string[];
+        };
+        /**
          * HealthStepsChange
          * @description A changed or deleted steps record.
          */
@@ -10660,11 +10925,18 @@ export interface components {
          *     or referencing existing steps records in the database.
          *
          *     Attributes:
-         *         source (Source | None): Source of the steps data (e.g., device, API, manual entry). Optional field.
+         *         source (Source): Kind of the data source: manual entry, Garmin Connect or an API key.
+         *         data_source_id (uuid.UUID): The data source that wrote the record. Required field.
          *         id (uuid.UUID): Unique identifier for the steps record to update. Required field.
          *         user_id (uuid.UUID): Foreign key reference to the user. Required field.
          */
         HealthStepsRead: {
+            /**
+             * Data Source Id
+             * Format: uuid
+             * @description Data source that wrote the record, set by the server
+             */
+            data_source_id: string;
             /**
              * Date
              * @description Calendar date of the steps
@@ -10677,7 +10949,7 @@ export interface components {
              */
             readonly id: string;
             /**
-             * @description Source of the steps data
+             * @description Kind of the data source
              * @default manual
              */
             source: components["schemas"]["modules__health__health_steps__schema__Source"];
@@ -13345,6 +13617,32 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[HealthDataSourceRead] */
+        Page_HealthDataSourceRead_: {
+            /** Items */
+            items: components["schemas"]["HealthDataSourceRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[HealthDayRead[HealthStepsRead]] */
+        Page_HealthDayRead_HealthStepsRead__: {
+            /** Items */
+            items: components["schemas"]["HealthDayRead_HealthStepsRead_"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
         /** Page[HealthFastingRead] */
         Page_HealthFastingRead_: {
             /** Items */
@@ -13375,6 +13673,19 @@ export interface components {
         Page_HealthSleepListItem_: {
             /** Items */
             items: components["schemas"]["HealthSleepListItem"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[HealthSourcePriorityRead] */
+        Page_HealthSourcePriorityRead_: {
+            /** Items */
+            items: components["schemas"]["HealthSourcePriorityRead"][];
             /** Next */
             next?: number | null;
             /** Num Records */
@@ -17788,9 +18099,10 @@ export interface components {
          *     Members:
          *         MANUAL: Manually entered data
          *         GARMIN: Garmin health data source
+         *         CLIENT: Data an API key wrote
          * @enum {string}
          */
-        modules__health__health_steps__schema__Source: "manual" | "garmin";
+        modules__health__health_steps__schema__Source: "manual" | "garmin" | "client";
         /**
          * Source
          * @description Enumeration of data sources for water intake records.
@@ -24853,6 +25165,670 @@ export interface operations {
             };
         };
     };
+    list_health_data_sources: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_HealthDataSourceRead_"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_health_source_priorities: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_HealthSourcePriorityRead_"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_health_source_priority: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metric: components["schemas"]["HealthMetric"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthSourcePriorityRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    replace_health_source_priority: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                metric: components["schemas"]["HealthMetric"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthSourcePriorityReplace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthSourcePriorityRead"];
+                };
+            };
+            /** @description The request is refused, for example `If-Match: *`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` header is missing. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_health_data_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                data_source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthDataSourceRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    edit_health_data_source: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                data_source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthDataSourceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthDataSourceRead"];
+                };
+            };
+            /** @description The request is refused, for example `If-Match: *`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` header is missing. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     read_health_fasting_all_pagination: {
         parameters: {
             query?: {
@@ -27632,6 +28608,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthChartSeries"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_health_steps_days: {
+        parameters: {
+            query?: {
+                /** @description Look back from today over this interval; ignored when `start_date` or `end_date` is given */
+                interval?: components["schemas"]["modules__health__constants__Interval"] | null;
+                page_number?: number | null;
+                num_records?: number | null;
+                /** @description First day to include (inclusive, `YYYY-MM-DD`). */
+                start_date?: string | null;
+                /** @description Last day to include (inclusive, `YYYY-MM-DD`). Defaults to no upper bound. */
+                end_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_HealthDayRead_HealthStepsRead__"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */

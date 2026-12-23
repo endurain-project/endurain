@@ -161,7 +161,7 @@ export interface WeightPage {
   total: number
 }
 
-/** A single daily step-count measurement. */
+/** A single step-count measurement: the one record a data source has for a day. */
 export interface StepsEntry {
   /** The record id (needed to edit/delete). */
   id: string
@@ -169,12 +169,14 @@ export interface StepsEntry {
   userId: string
   /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
   version: number
+  /** The data source the record belongs to. */
+  dataSourceId: string
   /** Measurement date as a `yyyy-mm-dd` string, or `null`. */
   date: string | null
   /** Step count for the day, or `null`. */
   steps: number | null
-  /** Integration that supplied the record (e.g. `garmin`), or `null` if manual. */
-  source: string | null
+  /** What kind of source supplied the record; only a `manual` one can be edited here. */
+  source: Schemas['HealthStepsRead']['source']
 }
 
 /** Fields captured by the add/edit steps form, decoupled from the wire payload. */
@@ -185,12 +187,49 @@ export interface StepsEntryInput {
   steps: number
 }
 
-/** One page of the paginated steps history. */
-export interface StepsPage {
-  /** The steps entries on this page (newest first). */
-  records: StepsEntry[]
-  /** Total entries across all pages, for pagination. */
-  total: number
+/** A day of a metric that can have one record per data source. */
+export interface HealthDay<Entry> {
+  /** The day as a `yyyy-mm-dd` string. */
+  date: string
+  /** The day's records, the one used for the day first. */
+  records: Entry[]
+}
+
+/** Where health records come from: the user, a provider, or an app writing with an API key. */
+export interface HealthDataSource {
+  /** The data source id. */
+  id: string
+  /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
+  version: number
+  /** What kind of source it is; only a `client` one can be changed. */
+  kind: Schemas['DataSourceKind']
+  /** The user's label for a client source, or `null`. */
+  name: string | null
+  /** The API key that writes with a client source, or `null`. */
+  apiKeyId: string | null
+  /** When the source was created, as an ISO 8601 timestamp. */
+  createdAt: string
+}
+
+/** The fields an edit of a client data source changes; `null` clears one. */
+export interface HealthDataSourceInput {
+  /** The user's label. */
+  name?: string | null
+  /** The API key that writes with the source from now on. */
+  apiKeyId?: string | null
+}
+
+/** A metric whose day can have records from several data sources. */
+export type HealthSourceMetric = Schemas['HealthMetric']
+
+/** The order a metric's data sources are used in. */
+export interface HealthSourcePriority {
+  /** The metric the order applies to. */
+  metric: HealthSourceMetric
+  /** Every data source of the user, the first with data wins. */
+  dataSourceIds: string[]
+  /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
+  version: number
 }
 
 /** A single daily water-intake measurement (stored in millilitres). */

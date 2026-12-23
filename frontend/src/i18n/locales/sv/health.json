@@ -16,7 +16,8 @@
     "weight": "Vikt",
     "fasting": "Fasta",
     "water": "Vattenintag",
-    "poop": "Tarmrörelser"
+    "poop": "Tarmrörelser",
+    "sources": "Källor"
   },
   "dashboard": {
     "title": "Instrumentpanel",
@@ -147,7 +148,7 @@
     "subtitle": "Spåra ditt dagliga stegantal över tid",
     "logButton": "Logga steg",
     "targetButton": "Ange mål",
-    "sourceGarmin": "Från Garmin Connect",
+    "sourceCount": "{count} källa | {count} källor",
     "chartTitle": "Stegutveckling",
     "chartStepsSeries": "Steg",
     "chartTargetSeries": "Mål",
@@ -178,7 +179,8 @@
       "close": "Stäng",
       "createSuccess": "Steg loggade.",
       "updateSuccess": "Stegpost uppdaterad.",
-      "saveError": "Kunde inte spara din stegpost. Försök igen."
+      "saveError": "Kunde inte spara din stegpost. Försök igen.",
+      "dateTaken": "Du har redan angett steg för den här dagen. Redigera den posten i stället."
     },
     "target": {
       "title": "Ange stegmål",
@@ -679,6 +681,50 @@
       "close": "Stäng",
       "success": "Fastsession borttagen.",
       "error": "Kunde inte ta bort fastsessionen. Försök igen."
+    }
+  },
+  "sources": {
+    "title": "Datakällor",
+    "subtitle": "Var dina hälsodata kommer ifrån och vilken källa som används först",
+    "listTitle": "Källor",
+    "added": "Tillagd {date}",
+    "noKey": "Ingen nyckel",
+    "save": "Spara",
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "saveError": "Kunde inte spara din ändring. Försök igen.",
+    "label": {
+      "manual": "Angivet i Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API-nyckel {prefix}",
+      "unnamed": "Namnlös källa"
+    },
+    "rename": {
+      "button": "Byt namn",
+      "title": "Byt namn på datakälla",
+      "description": "Ge källan ett namn du känner igen.",
+      "name": "Namn",
+      "hint": "Lämna tomt för att visa API-nyckeln i stället.",
+      "success": "Datakällan har bytt namn."
+    },
+    "changeKey": {
+      "button": "Byt nyckel",
+      "title": "Byt API-nyckel",
+      "description": "Poster som skrivs med nyckeln du väljer hör från och med nu till den här källan. En nyckel som en annan källa använder flyttas till den här.",
+      "key": "API-nyckel",
+      "success": "API-nyckeln har bytts."
+    },
+    "priority": {
+      "steps": "Källordning för steg",
+      "explanation": "När en dag har data från mer än en källa används den första källan med data. Om du ändrar ordningen ändras även tidigare dagar.",
+      "moveUp": "Flytta upp {source}",
+      "moveDown": "Flytta ner {source}",
+      "success": "Källordningen har sparats."
+    },
+    "error": {
+      "title": "Kunde inte läsa in dina datakällor",
+      "description": "Något gick fel när dina datakällor lästes in. Försök igen.",
+      "retry": "Försök igen"
     }
   }
 }

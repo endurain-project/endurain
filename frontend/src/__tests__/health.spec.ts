@@ -34,7 +34,7 @@ import {
   fetchRhrEntries,
   fetchSleepEntries,
   fetchSleepEntry,
-  fetchStepsEntries,
+  fetchStepsDays,
   fetchWaterEntries,
   fetchWeightEntries,
   updateFastingEntry,
@@ -327,6 +327,7 @@ function makeStepsDto(
     user_id: '00000000-0000-4000-8000-000000000009',
     version: 1,
     updated_at: UPDATED_AT,
+    data_source_id: '00000000-0000-4000-8000-0000000000d1',
     date: '2026-06-25',
     steps: 8500,
     source: 'garmin',
@@ -345,33 +346,44 @@ describe('steps service requests', () => {
     vi.mocked(apiFetch).mockReset()
   })
 
-  it('fetchStepsEntries builds the paginated, filtered URL and maps records', async () => {
+  it('fetchStepsDays builds the paginated, filtered URL and maps the records of each day', async () => {
     vi.mocked(apiFetch).mockResolvedValue({
-      total: 2,
+      total: 1,
       page: 2,
       num_records: 25,
       items: [
-        makeStepsDto(),
-        makeStepsDto({ id: '00000000-0000-4000-8000-000000000006', source: 'manual', steps: null }),
+        {
+          date: '2026-06-25',
+          records: [
+            makeStepsDto(),
+            makeStepsDto({
+              id: '00000000-0000-4000-8000-000000000006',
+              source: 'manual',
+              steps: null,
+            }),
+          ],
+        },
       ],
-    } satisfies Schemas['Page_HealthStepsRead_'])
+    } satisfies Schemas['Page_HealthDayRead_HealthStepsRead__'])
 
-    const page = await fetchStepsEntries({ page: 2, numRecords: 25, interval: 'last_30_days' })
+    const page = await fetchStepsDays({ page: 2, numRecords: 25, interval: 'last_30_days' })
 
     expect(apiFetch).toHaveBeenCalledWith(
-      '/health/steps?page_number=2&num_records=25&interval=last_30_days',
+      '/health/steps/days?page_number=2&num_records=25&interval=last_30_days',
       { signal: undefined },
     )
-    expect(page.total).toBe(2)
-    expect(page.records[0]).toEqual({
+    expect(page.total).toBe(1)
+    expect(page.records.map((day) => day.date)).toEqual(['2026-06-25'])
+    expect(page.records[0]!.records[0]).toEqual({
       id: '00000000-0000-4000-8000-000000000005',
       userId: '00000000-0000-4000-8000-000000000009',
       version: 1,
+      dataSourceId: '00000000-0000-4000-8000-0000000000d1',
       date: '2026-06-25',
       steps: 8500,
       source: 'garmin',
     })
-    expect(page.records[1]).toMatchObject({
+    expect(page.records[0]!.records[1]).toMatchObject({
       id: '00000000-0000-4000-8000-000000000006',
       steps: null,
       source: 'manual',

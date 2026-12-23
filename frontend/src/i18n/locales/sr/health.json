@@ -16,7 +16,8 @@
     "weight": "Težina",
     "fasting": "Post",
     "water": "Unos vode",
-    "poop": "Pražnjenje creva"
+    "poop": "Pražnjenje creva",
+    "sources": "Izvori"
   },
   "dashboard": {
     "title": "Kontrolna tabla",
@@ -147,7 +148,7 @@
     "subtitle": "Pratite svoj dnevni broj koraka tokom vremena",
     "logButton": "Zabeleži korake",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
+    "sourceCount": "{count} izvor | {count} izvora | {count} izvora",
     "chartTitle": "Trend koraka",
     "chartStepsSeries": "Koraci",
     "chartTargetSeries": "Cilj",
@@ -178,7 +179,8 @@
       "close": "Zatvori",
       "createSuccess": "Koraci su zabeleženi.",
       "updateSuccess": "Unos koraka je ažuriran.",
-      "saveError": "Nije moguće sačuvati unos koraka. Pokušajte ponovo."
+      "saveError": "Nije moguće sačuvati unos koraka. Pokušajte ponovo.",
+      "dateTaken": "Već ste uneli korake za ovaj dan. Umesto toga izmenite taj unos."
     },
     "target": {
       "title": "Postavi cilj koraka",
@@ -679,6 +681,50 @@
       "close": "Zatvori",
       "success": "Sesija posta je obrisana.",
       "error": "Nije moguće obrisati sesiju posta. Pokušajte ponovo."
+    }
+  },
+  "sources": {
+    "title": "Izvori podataka",
+    "subtitle": "Odakle dolaze vaši zdravstveni podaci i koji izvor se koristi prvi",
+    "listTitle": "Izvori",
+    "added": "Dodato {date}",
+    "noKey": "Bez ključa",
+    "save": "Sačuvaj",
+    "cancel": "Otkaži",
+    "close": "Zatvori",
+    "saveError": "Nije moguće sačuvati izmenu. Pokušajte ponovo.",
+    "label": {
+      "manual": "Uneto u Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API ključ {prefix}",
+      "unnamed": "Izvor bez naziva"
+    },
+    "rename": {
+      "button": "Preimenuj",
+      "title": "Preimenuj izvor podataka",
+      "description": "Dajte ovom izvoru naziv koji prepoznajete.",
+      "name": "Naziv",
+      "hint": "Ostavite prazno da se umesto naziva prikaže API ključ.",
+      "success": "Izvor podataka je preimenovan."
+    },
+    "changeKey": {
+      "button": "Promeni ključ",
+      "title": "Promeni API ključ",
+      "description": "Unosi zapisani izabranim ključem od sada pripadaju ovom izvoru. Ključ koji koristi drugi izvor premešta se na ovaj.",
+      "key": "API ključ",
+      "success": "API ključ je promenjen."
+    },
+    "priority": {
+      "steps": "Redosled izvora za korake",
+      "explanation": "Kada dan ima podatke iz više izvora, koristi se prvi izvor sa podacima. Promena redosleda menja i prošle dane.",
+      "moveUp": "Pomeri nagore: {source}",
+      "moveDown": "Pomeri nadole: {source}",
+      "success": "Redosled izvora je sačuvan."
+    },
+    "error": {
+      "title": "Nije moguće učitati vaše izvore podataka",
+      "description": "Nešto je pošlo naopako pri učitavanju vaših izvora podataka. Pokušajte ponovo.",
+      "retry": "Pokušaj ponovo"
     }
   }
 }

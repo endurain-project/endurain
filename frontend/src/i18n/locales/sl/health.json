@@ -16,7 +16,8 @@
     "weight": "Teža",
     "fasting": "Post",
     "water": "Vnos vode",
-    "poop": "Prebava"
+    "poop": "Prebava",
+    "sources": "Viri"
   },
   "dashboard": {
     "title": "Nadzorna plošča",
@@ -147,7 +148,7 @@
     "subtitle": "Sledi svojemu dnevnemu številu korakov skozi čas",
     "logButton": "Zabeleži korake",
     "targetButton": "Nastavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
+    "sourceCount": "{count} vir | {count} vira | {count} viri | {count} virov",
     "chartTitle": "Trend korakov",
     "chartStepsSeries": "Koraki",
     "chartTargetSeries": "Cilj",
@@ -178,7 +179,8 @@
       "close": "Zapri",
       "createSuccess": "Koraki zabeleženi.",
       "updateSuccess": "Vnos korakov posodobljen.",
-      "saveError": "Vnosa korakov ni bilo mogoče shraniti. Prosim, poskusi znova."
+      "saveError": "Vnosa korakov ni bilo mogoče shraniti. Prosim, poskusi znova.",
+      "dateTaken": "Korake za ta dan imaš že vnesene. Raje uredi tisti vnos."
     },
     "target": {
       "title": "Nastavi cilj korakov",
@@ -679,6 +681,50 @@
       "close": "Zapri",
       "success": "Seja posta izbrisana.",
       "error": "Seje posta ni bilo mogoče izbrisati. Prosim, poskusi znova."
+    }
+  },
+  "sources": {
+    "title": "Viri podatkov",
+    "subtitle": "Od kod prihajajo tvoji zdravstveni podatki in kateri vir se uporabi najprej",
+    "listTitle": "Viri",
+    "added": "Dodano {date}",
+    "noKey": "Brez ključa",
+    "save": "Shrani",
+    "cancel": "Prekliči",
+    "close": "Zapri",
+    "saveError": "Spremembe ni bilo mogoče shraniti. Prosim, poskusi znova.",
+    "label": {
+      "manual": "Vneseno v Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API ključ {prefix}",
+      "unnamed": "Neimenovan vir"
+    },
+    "rename": {
+      "button": "Preimenuj",
+      "title": "Preimenuj vir podatkov",
+      "description": "Daj temu viru ime, ki ga prepoznaš.",
+      "name": "Ime",
+      "hint": "Pusti prazno, da se namesto imena prikaže API ključ.",
+      "success": "Vir podatkov preimenovan."
+    },
+    "changeKey": {
+      "button": "Spremeni ključ",
+      "title": "Spremeni API ključ",
+      "description": "Vnosi, zapisani z izbranim ključem, odslej pripadajo temu viru. Ključ, ki ga uporablja drug vir, se premakne k temu.",
+      "key": "API ključ",
+      "success": "API ključ spremenjen."
+    },
+    "priority": {
+      "steps": "Vrstni red virov za korake",
+      "explanation": "Kadar ima dan podatke iz več virov, se uporabi prvi vir s podatki. Sprememba vrstnega reda spremeni tudi pretekle dni.",
+      "moveUp": "Premakni navzgor: {source}",
+      "moveDown": "Premakni navzdol: {source}",
+      "success": "Vrstni red virov shranjen."
+    },
+    "error": {
+      "title": "Tvojih virov podatkov ni bilo mogoče naložiti",
+      "description": "Pri nalaganju tvojih virov podatkov je šlo nekaj narobe. Prosim, poskusi znova.",
+      "retry": "Poskusi znova"
     }
   }
 }

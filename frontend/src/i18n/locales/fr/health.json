@@ -16,7 +16,8 @@
     "weight": "Poids",
     "fasting": "Jeûne",
     "water": "Hydratation",
-    "poop": "Transit intestinal"
+    "poop": "Transit intestinal",
+    "sources": "Sources"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -147,7 +148,7 @@
     "subtitle": "Suivez votre nombre de pas quotidiens dans le temps",
     "logButton": "Enregistrer les pas",
     "targetButton": "Définir un objectif",
-    "sourceGarmin": "Depuis Garmin Connect",
+    "sourceCount": "{count} source | {count} sources",
     "chartTitle": "Évolution des pas",
     "chartStepsSeries": "Pas",
     "chartTargetSeries": "Objectif",
@@ -178,7 +179,8 @@
       "close": "Fermer",
       "createSuccess": "Pas enregistrés.",
       "updateSuccess": "Entrée de pas mise à jour.",
-      "saveError": "Impossible d'enregistrer vos pas. Veuillez réessayer."
+      "saveError": "Impossible d'enregistrer vos pas. Veuillez réessayer.",
+      "dateTaken": "Vous avez déjà saisi des pas pour ce jour. Modifiez plutôt cette entrée."
     },
     "target": {
       "title": "Définir un objectif de pas",
@@ -679,6 +681,50 @@
       "close": "Fermer",
       "success": "Session de jeûne supprimée.",
       "error": "Impossible de supprimer la session de jeûne. Veuillez réessayer."
+    }
+  },
+  "sources": {
+    "title": "Sources de données",
+    "subtitle": "D'où viennent vos données de santé et quelle source est utilisée en premier",
+    "listTitle": "Sources",
+    "added": "Ajoutée le {date}",
+    "noKey": "Aucune clé",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "saveError": "Impossible d'enregistrer votre modification. Veuillez réessayer.",
+    "label": {
+      "manual": "Saisi dans Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Clé API {prefix}",
+      "unnamed": "Source sans nom"
+    },
+    "rename": {
+      "button": "Renommer",
+      "title": "Renommer la source de données",
+      "description": "Donnez à cette source un nom que vous reconnaîtrez.",
+      "name": "Nom",
+      "hint": "Laissez vide pour afficher la clé API à la place.",
+      "success": "Source de données renommée."
+    },
+    "changeKey": {
+      "button": "Changer la clé",
+      "title": "Changer la clé API",
+      "description": "Les entrées écrites avec la clé choisie appartiennent désormais à cette source. Une clé utilisée par une autre source passe à celle-ci.",
+      "key": "Clé API",
+      "success": "Clé API changée."
+    },
+    "priority": {
+      "steps": "Ordre des sources pour les pas",
+      "explanation": "Lorsqu'un jour a des données de plusieurs sources, la première source avec des données est utilisée. Changer l'ordre modifie aussi les jours passés.",
+      "moveUp": "Monter {source}",
+      "moveDown": "Descendre {source}",
+      "success": "Ordre des sources enregistré."
+    },
+    "error": {
+      "title": "Impossible de charger vos sources de données",
+      "description": "Une erreur s'est produite lors du chargement de vos sources de données. Veuillez réessayer.",
+      "retry": "Réessayer"
     }
   }
 }

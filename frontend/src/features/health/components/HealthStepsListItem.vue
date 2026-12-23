@@ -1,63 +1,96 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Pencil, Trash2 } from '@lucide/vue'
+import { ChevronDown } from '@lucide/vue'
 
-import type { StepsEntry } from '@/features/health/types'
+import type { HealthDay, StepsEntry } from '@/features/health/types'
 
+import HealthRecordActions from '@/features/health/components/HealthRecordActions.vue'
+import HealthSourceLabel from '@/features/health/components/HealthSourceLabel.vue'
 import { Button } from '@/components/ui/button'
-import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import { formatHealthEntryDate, formatSteps } from '@/features/health/utils/healthFormat'
 
 const props = defineProps<{
-  /** The steps entry to render. */
-  entry: StepsEntry
+  /** The day to render: its first record is the one used for the day. */
+  day: HealthDay<StepsEntry>
+  /** Names the data source with an id. */
+  labelOf: (dataSourceId: string) => string
 }>()
 const emit = defineEmits<{ edit: [entry: StepsEntry]; delete: [entry: StepsEntry] }>()
 
 const { t, locale } = useI18n()
 
-/** Primary steps string, or an em dash when the entry carries no count. */
-const stepsLabel = computed(() =>
-  props.entry.steps === null ? '—' : formatSteps(props.entry.steps),
-)
+/** Whether the record of every source is on screen, on a day that has several. */
+const expanded = ref(false)
 
-const dateLabel = computed(() => formatHealthEntryDate(props.entry.date, locale.value))
-const fromGarmin = computed(() => props.entry.source === 'garmin')
+const usedRecord = computed(() => props.day.records[0])
+const hasSeveralSources = computed(() => props.day.records.length > 1)
+const dateLabel = computed(() => formatHealthEntryDate(props.day.date, locale.value))
+
+/** A record's step count, or an em dash when it carries none. */
+function stepsLabel(record: StepsEntry): string {
+  return record.steps === null ? '—' : formatSteps(record.steps)
+}
 </script>
 
 <template>
-  <div class="px-4 py-3">
+  <div v-if="usedRecord" class="px-4 py-3">
     <div class="flex items-center justify-between gap-3">
       <div class="flex min-w-0 items-center gap-2">
-        <p class="text-item-title">{{ stepsLabel }}</p>
-      </div>
-      <div class="flex shrink-0 items-center gap-1">
-        <img
-          v-if="fromGarmin"
-          :src="INTEGRATION_LOGOS.garminApp"
-          :alt="t('health.steps.sourceGarmin')"
-          :title="t('health.steps.sourceGarmin')"
-          class="size-4 shrink-0"
+        <p class="text-item-title">{{ stepsLabel(usedRecord) }}</p>
+        <HealthSourceLabel
+          v-if="usedRecord.source !== 'manual'"
+          class="text-hint"
+          :kind="usedRecord.source"
+          :label="labelOf(usedRecord.dataSourceId)"
         />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          :aria-label="t('health.steps.actions.edit')"
-          @click="emit('edit', entry)"
-        >
-          <Pencil class="size-4" aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghostDestructive"
-          size="icon-sm"
-          :aria-label="t('health.steps.actions.delete')"
-          @click="emit('delete', entry)"
-        >
-          <Trash2 class="size-4" aria-hidden="true" />
-        </Button>
       </div>
+      <Button
+        v-if="hasSeveralSources"
+        variant="ghost"
+        size="sm"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
+        {{ t('health.steps.sourceCount', { count: day.records.length }) }}
+        <ChevronDown
+          class="size-4 transition-transform"
+          :class="{ 'rotate-180': expanded }"
+          aria-hidden="true"
+        />
+      </Button>
+      <HealthRecordActions
+        v-else
+        :editable="usedRecord.source === 'manual'"
+        :edit-label="t('health.steps.actions.edit')"
+        :delete-label="t('health.steps.actions.delete')"
+        @edit="emit('edit', usedRecord)"
+        @delete="emit('delete', usedRecord)"
+      />
     </div>
     <p class="text-hint">{{ dateLabel }}</p>
+    <ul v-if="hasSeveralSources && expanded" class="mt-2 divide-y divide-border">
+      <li
+        v-for="record in day.records"
+        :key="record.id"
+        class="flex items-center justify-between gap-3 py-1"
+      >
+        <div class="flex min-w-0 items-center gap-2 text-body">
+          <span>{{ stepsLabel(record) }}</span>
+          <HealthSourceLabel
+            class="text-hint"
+            :kind="record.source"
+            :label="labelOf(record.dataSourceId)"
+          />
+        </div>
+        <HealthRecordActions
+          :editable="record.source === 'manual'"
+          :edit-label="t('health.steps.actions.edit')"
+          :delete-label="t('health.steps.actions.delete')"
+          @edit="emit('edit', record)"
+          @delete="emit('delete', record)"
+        />
+      </li>
+    </ul>
   </div>
 </template>

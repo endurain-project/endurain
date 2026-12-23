@@ -16,7 +16,8 @@
     "weight": "Gewicht",
     "fasting": "Fasten",
     "water": "Wasseraufnahme",
-    "poop": "Stuhlgang"
+    "poop": "Stuhlgang",
+    "sources": "Quellen"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -147,7 +148,7 @@
     "subtitle": "Verfolge deine tägliche Schrittzahl im Zeitverlauf",
     "logButton": "Schritte eintragen",
     "targetButton": "Ziel setzen",
-    "sourceGarmin": "Von Garmin Connect",
+    "sourceCount": "{count} Quelle | {count} Quellen",
     "chartTitle": "Schritttrend",
     "chartStepsSeries": "Schritte",
     "chartTargetSeries": "Ziel",
@@ -178,7 +179,8 @@
       "close": "Schließen",
       "createSuccess": "Schritte eingetragen.",
       "updateSuccess": "Schritteintrag aktualisiert.",
-      "saveError": "Dein Schritteintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
+      "saveError": "Dein Schritteintrag konnte nicht gespeichert werden. Bitte versuche es erneut.",
+      "dateTaken": "Du hast für diesen Tag bereits Schritte eingetragen. Bearbeite stattdessen diesen Eintrag."
     },
     "target": {
       "title": "Schrittziel setzen",
@@ -679,6 +681,50 @@
       "close": "Schließen",
       "success": "Fastensitzung gelöscht.",
       "error": "Die Fastensitzung konnte nicht gelöscht werden. Bitte versuche es erneut."
+    }
+  },
+  "sources": {
+    "title": "Datenquellen",
+    "subtitle": "Woher deine Gesundheitsdaten kommen und welche Quelle zuerst verwendet wird",
+    "listTitle": "Quellen",
+    "added": "Hinzugefügt am {date}",
+    "noKey": "Kein Schlüssel",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "saveError": "Deine Änderung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+    "label": {
+      "manual": "In Endurain eingetragen",
+      "garmin": "Garmin Connect",
+      "apiKey": "API-Schlüssel {prefix}",
+      "unnamed": "Unbenannte Quelle"
+    },
+    "rename": {
+      "button": "Umbenennen",
+      "title": "Datenquelle umbenennen",
+      "description": "Gib dieser Quelle einen Namen, den du wiedererkennst.",
+      "name": "Name",
+      "hint": "Leer lassen, um stattdessen den API-Schlüssel anzuzeigen.",
+      "success": "Datenquelle umbenannt."
+    },
+    "changeKey": {
+      "button": "Schlüssel ändern",
+      "title": "API-Schlüssel ändern",
+      "description": "Einträge, die mit dem gewählten Schlüssel geschrieben werden, gehören ab jetzt zu dieser Quelle. Ein Schlüssel, den eine andere Quelle verwendet, wechselt zu dieser.",
+      "key": "API-Schlüssel",
+      "success": "API-Schlüssel geändert."
+    },
+    "priority": {
+      "steps": "Reihenfolge der Quellen für Schritte",
+      "explanation": "Wenn ein Tag Daten aus mehreren Quellen hat, wird die erste Quelle mit Daten verwendet. Eine Änderung der Reihenfolge ändert auch vergangene Tage.",
+      "moveUp": "{source} nach oben verschieben",
+      "moveDown": "{source} nach unten verschieben",
+      "success": "Reihenfolge der Quellen gespeichert."
+    },
+    "error": {
+      "title": "Deine Datenquellen konnten nicht geladen werden",
+      "description": "Beim Laden deiner Datenquellen ist etwas schiefgelaufen. Bitte versuche es erneut.",
+      "retry": "Erneut versuchen"
     }
   }
 }

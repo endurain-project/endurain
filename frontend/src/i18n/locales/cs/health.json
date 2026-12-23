@@ -16,7 +16,8 @@
     "weight": "Hmotnost",
     "fasting": "Půst",
     "water": "Příjem vody",
-    "poop": "Stolice"
+    "poop": "Stolice",
+    "sources": "Zdroje"
   },
   "dashboard": {
     "title": "Přehled",
@@ -147,7 +148,7 @@
     "subtitle": "Sledujte svůj denní počet kroků v čase",
     "logButton": "Zaznamenat kroky",
     "targetButton": "Nastavit cíl",
-    "sourceGarmin": "Z Garmin Connect",
+    "sourceCount": "{count} zdroj | {count} zdroje | {count} zdrojů",
     "chartTitle": "Trend kroků",
     "chartStepsSeries": "Kroky",
     "chartTargetSeries": "Cíl",
@@ -178,7 +179,8 @@
       "close": "Zavřít",
       "createSuccess": "Kroky zaznamenány.",
       "updateSuccess": "Záznam kroků aktualizován.",
-      "saveError": "Nepodařilo se uložit záznam kroků. Zkuste to prosím znovu."
+      "saveError": "Nepodařilo se uložit záznam kroků. Zkuste to prosím znovu.",
+      "dateTaken": "Kroky pro tento den jste již zadali. Upravte místo toho daný záznam."
     },
     "target": {
       "title": "Nastavit cíl kroků",
@@ -679,6 +681,50 @@
       "close": "Zavřít",
       "success": "Relace půstu smazána.",
       "error": "Nepodařilo se smazat relaci půstu. Zkuste to prosím znovu."
+    }
+  },
+  "sources": {
+    "title": "Zdroje dat",
+    "subtitle": "Odkud pocházejí vaše zdravotní data a který zdroj se použije jako první",
+    "listTitle": "Zdroje",
+    "added": "Přidáno {date}",
+    "noKey": "Bez klíče",
+    "save": "Uložit",
+    "cancel": "Zrušit",
+    "close": "Zavřít",
+    "saveError": "Změnu se nepodařilo uložit. Zkuste to prosím znovu.",
+    "label": {
+      "manual": "Zadáno v Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API klíč {prefix}",
+      "unnamed": "Nepojmenovaný zdroj"
+    },
+    "rename": {
+      "button": "Přejmenovat",
+      "title": "Přejmenovat zdroj dat",
+      "description": "Dejte tomuto zdroji název, který poznáte.",
+      "name": "Název",
+      "hint": "Ponechte prázdné, aby se místo názvu zobrazil API klíč.",
+      "success": "Zdroj dat přejmenován."
+    },
+    "changeKey": {
+      "button": "Změnit klíč",
+      "title": "Změnit API klíč",
+      "description": "Záznamy zapsané vybraným klíčem budou od této chvíle patřit tomuto zdroji. Klíč, který používá jiný zdroj, se přesune k tomuto.",
+      "key": "API klíč",
+      "success": "API klíč změněn."
+    },
+    "priority": {
+      "steps": "Pořadí zdrojů pro kroky",
+      "explanation": "Když má den data z více než jednoho zdroje, použije se první zdroj s daty. Změna pořadí změní i minulé dny.",
+      "moveUp": "Posunout {source} nahoru",
+      "moveDown": "Posunout {source} dolů",
+      "success": "Pořadí zdrojů uloženo."
+    },
+    "error": {
+      "title": "Nepodařilo se načíst vaše zdroje dat",
+      "description": "Při načítání vašich zdrojů dat se něco pokazilo. Zkuste to prosím znovu.",
+      "retry": "Zkusit znovu"
     }
   }
 }

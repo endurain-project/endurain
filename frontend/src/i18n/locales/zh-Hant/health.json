@@ -16,7 +16,8 @@
     "weight": "體重",
     "fasting": "斷食",
     "water": "飲水量",
-    "poop": "排便"
+    "poop": "排便",
+    "sources": "來源"
   },
   "dashboard": {
     "title": "總覽",
@@ -147,7 +148,7 @@
     "subtitle": "追蹤您的每日步數變化",
     "logButton": "記錄步數",
     "targetButton": "設定目標",
-    "sourceGarmin": "來自 Garmin Connect",
+    "sourceCount": "{count} 個來源",
     "chartTitle": "步數趨勢",
     "chartStepsSeries": "步數",
     "chartTargetSeries": "目標",
@@ -178,7 +179,8 @@
       "close": "關閉",
       "createSuccess": "步數已記錄。",
       "updateSuccess": "步數記錄已更新。",
-      "saveError": "無法儲存您的步數記錄。請再試一次。"
+      "saveError": "無法儲存您的步數記錄。請再試一次。",
+      "dateTaken": "您已輸入當天的步數。請改為編輯該記錄。"
     },
     "target": {
       "title": "設定步數目標",
@@ -679,6 +681,50 @@
       "close": "關閉",
       "success": "斷食記錄已刪除。",
       "error": "無法刪除斷食記錄。請再試一次。"
+    }
+  },
+  "sources": {
+    "title": "資料來源",
+    "subtitle": "您的健康資料來自哪裡，以及優先使用哪個來源",
+    "listTitle": "來源",
+    "added": "新增於 {date}",
+    "noKey": "無金鑰",
+    "save": "儲存",
+    "cancel": "取消",
+    "close": "關閉",
+    "saveError": "無法儲存您的變更。請再試一次。",
+    "label": {
+      "manual": "在 Endurain 中輸入",
+      "garmin": "Garmin Connect",
+      "apiKey": "API 金鑰 {prefix}",
+      "unnamed": "未命名來源"
+    },
+    "rename": {
+      "button": "重新命名",
+      "title": "重新命名資料來源",
+      "description": "為此來源取一個您能辨識的名稱。",
+      "name": "名稱",
+      "hint": "留空則顯示 API 金鑰。",
+      "success": "資料來源已重新命名。"
+    },
+    "changeKey": {
+      "button": "更換金鑰",
+      "title": "更換 API 金鑰",
+      "description": "使用所選金鑰寫入的記錄從現在起屬於此來源。其他來源正在使用的金鑰會移至此來源。",
+      "key": "API 金鑰",
+      "success": "API 金鑰已更換。"
+    },
+    "priority": {
+      "steps": "步數的來源順序",
+      "explanation": "當某天有多個來源的資料時，會使用第一個有資料的來源。變更順序也會改變過去的日期。",
+      "moveUp": "上移 {source}",
+      "moveDown": "下移 {source}",
+      "success": "來源順序已儲存。"
+    },
+    "error": {
+      "title": "無法載入您的資料來源",
+      "description": "載入資料來源時發生錯誤。請再試一次。",
+      "retry": "再試一次"
     }
   }
 }

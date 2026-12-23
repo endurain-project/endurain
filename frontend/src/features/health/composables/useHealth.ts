@@ -13,7 +13,11 @@ import type {
   FastingEntryInput,
   FastingStatus,
   HealthChartMetric,
+  HealthDataSource,
+  HealthDataSourceInput,
   HealthInterval,
+  HealthSourceMetric,
+  HealthSourcePriority,
   PoopEntry,
   PoopEntryInput,
   SleepEntry,
@@ -45,18 +49,22 @@ import {
   deleteFastingEntry,
   deleteSleepEntry,
   fetchActiveFasting,
+  fetchDataSources,
   fetchFastingEntries,
   fetchFastingStats,
   fetchHealthChart,
   fetchHealthDashboard,
   fetchHealthTargets,
-  fetchStepsEntries,
+  fetchSourcePriorities,
+  fetchStepsDays,
   fetchWaterEntries,
   fetchWeightEntries,
   fetchPoopEntries,
   fetchRhrEntries,
   fetchSleepEntries,
   fetchSleepEntry,
+  replaceSourcePriority,
+  updateDataSource,
   updateStepsEntry,
   updateStepsTarget,
   updateWaterEntry,
@@ -324,21 +332,21 @@ export function useUpdateWeightTargetMutation() {
 }
 
 /**
- * One page of the authenticated user's steps history, filtered to the chosen
+ * One page of the authenticated user's days with steps, filtered to the chosen
  * interval. Keyed on page + size + interval; uses `keepPreviousData` so paging
  * keeps the current rows visible until the next page resolves. Gated on auth.
  *
  * @param page - Reactive 1-based page number.
- * @param pageSize - Reactive records-per-page (from server settings).
+ * @param pageSize - Reactive days-per-page (from server settings).
  * @param interval - Reactive time window to filter the history to.
- * @returns The TanStack Query result for the current steps-history page.
+ * @returns The TanStack Query result for the current page of days.
  */
-export function useStepsEntriesQuery(
+export function useStepsDaysQuery(
   page: MaybeRefOrGetter<number>,
   pageSize: MaybeRefOrGetter<number>,
   interval: MaybeRefOrGetter<HealthInterval>,
 ) {
-  return useHealthEntriesQuery(queryKeys.health.steps, fetchStepsEntries, page, pageSize, interval)
+  return useHealthEntriesQuery(queryKeys.health.steps, fetchStepsDays, page, pageSize, interval)
 }
 
 /**
@@ -753,4 +761,75 @@ export function useUpdateSleepTargetMutation() {
     version: number
     sleepSeconds: number | null
   }>(({ version, sleepSeconds }) => updateSleepTarget(version, sleepSeconds))
+}
+
+/**
+ * Every source of the authenticated user's health data, oldest first. Gated on authentication.
+ *
+ * @returns The TanStack Query result for the data sources.
+ */
+export function useDataSourcesQuery() {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQuery({
+    queryKey: queryKeys.health.dataSources(),
+    queryFn: ({ signal }) => fetchDataSources(signal),
+    staleTime: HEALTH_QUERY_STALE_TIME_MS,
+    enabled: isAuthenticated,
+  })
+}
+
+/**
+ * The order the authenticated user's data sources are used in, one per metric. Gated on
+ * authentication.
+ *
+ * @returns The TanStack Query result for the orders.
+ */
+export function useSourcePrioritiesQuery() {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQuery({
+    queryKey: queryKeys.health.sourcePriorities(),
+    queryFn: ({ signal }) => fetchSourcePriorities(signal),
+    staleTime: HEALTH_QUERY_STALE_TIME_MS,
+    enabled: isAuthenticated,
+  })
+}
+
+/**
+ * Update-data-source mutation. Invalidates the data sources on settle, so a refused stale edit also
+ * loads the current ones.
+ *
+ * @returns The TanStack Query mutation for renaming a client source or changing its API key.
+ */
+export function useUpdateDataSourceMutation() {
+  return useInvalidatingMutation<HealthDataSource, UpdateEntryVariables<HealthDataSourceInput>>({
+    mutationKey: queryKeys.health.dataSources(),
+    mutationFn: ({ id, input, version }) => updateDataSource(id, input, version),
+  })
+}
+
+/** Variables for {@link useReplaceSourcePriorityMutation}. */
+interface ReplaceSourcePriorityVariables {
+  /** The metric the order applies to. */
+  metric: HealthSourceMetric
+  /** The data sources, first wins. */
+  dataSourceIds: string[]
+  /** The row version the order was read at, for `If-Match`. */
+  version: number
+}
+
+/**
+ * Replace-source-order mutation. Invalidates the health domain on settle: the order decides which
+ * record every day, chart and dashboard value shows.
+ *
+ * @returns The TanStack Query mutation for saving the order of a metric's data sources.
+ */
+export function useReplaceSourcePriorityMutation() {
+  return useInvalidatingMutation<HealthSourcePriority, ReplaceSourcePriorityVariables>({
+    mutationKey: queryKeys.health.sourcePriorities(),
+    mutationFn: ({ metric, dataSourceIds, version }) =>
+      replaceSourcePriority(metric, dataSourceIds, version),
+    invalidateKey: queryKeys.health.all(),
+  })
 }

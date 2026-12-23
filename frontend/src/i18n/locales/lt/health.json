@@ -16,7 +16,8 @@
     "weight": "Svoris",
     "fasting": "Badavimas",
     "water": "Vandens suvartojimas",
-    "poop": "Tuštinimasis"
+    "poop": "Tuštinimasis",
+    "sources": "Šaltiniai"
   },
   "dashboard": {
     "title": "Skydelis",
@@ -147,7 +148,7 @@
     "subtitle": "Stebėkite savo kasdienį žingsnių skaičių laikui bėgant",
     "logButton": "Įrašyti žingsnius",
     "targetButton": "Nustatyti tikslą",
-    "sourceGarmin": "Iš Garmin Connect",
+    "sourceCount": "{count} šaltinis | {count} šaltiniai | {count} šaltinių",
     "chartTitle": "Žingsnių tendencija",
     "chartStepsSeries": "Žingsniai",
     "chartTargetSeries": "Tikslas",
@@ -178,7 +179,8 @@
       "close": "Uždaryti",
       "createSuccess": "Žingsniai įrašyti.",
       "updateSuccess": "Žingsnių įrašas atnaujintas.",
-      "saveError": "Nepavyko išsaugoti žingsnių įrašo. Bandykite dar kartą."
+      "saveError": "Nepavyko išsaugoti žingsnių įrašo. Bandykite dar kartą.",
+      "dateTaken": "Šios dienos žingsnius jau įvedėte. Redaguokite tą įrašą."
     },
     "target": {
       "title": "Nustatyti žingsnių tikslą",
@@ -679,6 +681,50 @@
       "close": "Uždaryti",
       "success": "Badavimo sesija ištrinta.",
       "error": "Nepavyko ištrinti badavimo sesijos. Bandykite dar kartą."
+    }
+  },
+  "sources": {
+    "title": "Duomenų šaltiniai",
+    "subtitle": "Iš kur gaunami jūsų sveikatos duomenys ir kuris šaltinis naudojamas pirmas",
+    "listTitle": "Šaltiniai",
+    "added": "Pridėta {date}",
+    "noKey": "Nėra rakto",
+    "save": "Išsaugoti",
+    "cancel": "Atšaukti",
+    "close": "Uždaryti",
+    "saveError": "Nepavyko išsaugoti pakeitimo. Bandykite dar kartą.",
+    "label": {
+      "manual": "Įvesta „Endurain“",
+      "garmin": "Garmin Connect",
+      "apiKey": "API raktas {prefix}",
+      "unnamed": "Šaltinis be pavadinimo"
+    },
+    "rename": {
+      "button": "Pervadinti",
+      "title": "Pervadinti duomenų šaltinį",
+      "description": "Suteikite šiam šaltiniui atpažįstamą pavadinimą.",
+      "name": "Pavadinimas",
+      "hint": "Palikite tuščią, jei norite matyti API raktą.",
+      "success": "Duomenų šaltinis pervadintas."
+    },
+    "changeKey": {
+      "button": "Keisti raktą",
+      "title": "Keisti API raktą",
+      "description": "Įrašai, sukurti pasirinktu raktu, nuo šiol priklauso šiam šaltiniui. Kito šaltinio naudojamas raktas perkeliamas į šį.",
+      "key": "API raktas",
+      "success": "API raktas pakeistas."
+    },
+    "priority": {
+      "steps": "Žingsnių šaltinių tvarka",
+      "explanation": "Kai dienai yra duomenų iš kelių šaltinių, naudojamas pirmas šaltinis, turintis duomenų. Pakeitus tvarką, pasikeičia ir praėjusios dienos.",
+      "moveUp": "Perkelti aukštyn: {source}",
+      "moveDown": "Perkelti žemyn: {source}",
+      "success": "Šaltinių tvarka išsaugota."
+    },
+    "error": {
+      "title": "Nepavyko įkelti duomenų šaltinių",
+      "description": "Įkeliant duomenų šaltinius įvyko klaida. Bandykite dar kartą.",
+      "retry": "Bandyti dar kartą"
     }
   }
 }

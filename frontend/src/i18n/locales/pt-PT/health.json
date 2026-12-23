@@ -16,7 +16,8 @@
     "weight": "Peso",
     "fasting": "Jejum",
     "water": "Ingestão de água",
-    "poop": "Movimentos intestinais"
+    "poop": "Movimentos intestinais",
+    "sources": "Fontes"
   },
   "dashboard": {
     "title": "Painel",
@@ -147,7 +148,7 @@
     "subtitle": "Regista o teu número de passos diários ao longo do tempo",
     "logButton": "Registar passos",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
+    "sourceCount": "{count} fonte | {count} fontes",
     "chartTitle": "Tendência de passos",
     "chartStepsSeries": "Passos",
     "chartTargetSeries": "Objetivo",
@@ -178,7 +179,8 @@
       "close": "Fechar",
       "createSuccess": "Passos registados.",
       "updateSuccess": "Entrada de passos atualizada.",
-      "saveError": "Não foi possível guardar a entrada de passos. Tenta novamente."
+      "saveError": "Não foi possível guardar a entrada de passos. Tenta novamente.",
+      "dateTaken": "Já introduziste os passos deste dia. Edita antes essa entrada."
     },
     "target": {
       "title": "Definir objetivo de passos",
@@ -679,6 +681,50 @@
       "close": "Fechar",
       "success": "Sessão de jejum eliminada.",
       "error": "Não foi possível eliminar a sessão de jejum. Tenta novamente."
+    }
+  },
+  "sources": {
+    "title": "Fontes de dados",
+    "subtitle": "De onde vêm os teus dados de saúde e que fonte é usada primeiro",
+    "listTitle": "Fontes",
+    "added": "Adicionada a {date}",
+    "noKey": "Sem chave",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "saveError": "Não foi possível guardar a alteração. Tenta novamente.",
+    "label": {
+      "manual": "Introduzido no Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Chave de API {prefix}",
+      "unnamed": "Fonte sem nome"
+    },
+    "rename": {
+      "button": "Mudar o nome",
+      "title": "Mudar o nome da fonte de dados",
+      "description": "Dá a esta fonte um nome que reconheças.",
+      "name": "Nome",
+      "hint": "Deixa vazio para mostrar a chave de API.",
+      "success": "Nome da fonte de dados alterado."
+    },
+    "changeKey": {
+      "button": "Mudar a chave",
+      "title": "Mudar a chave de API",
+      "description": "Os registos escritos com a chave que escolheres pertencem a esta fonte a partir de agora. Uma chave usada por outra fonte passa para esta.",
+      "key": "Chave de API",
+      "success": "Chave de API alterada."
+    },
+    "priority": {
+      "steps": "Ordem das fontes para os passos",
+      "explanation": "Quando um dia tem dados de mais do que uma fonte, é usada a primeira fonte com dados. Mudar a ordem também altera os dias passados.",
+      "moveUp": "Mover {source} para cima",
+      "moveDown": "Mover {source} para baixo",
+      "success": "Ordem das fontes guardada."
+    },
+    "error": {
+      "title": "Não foi possível carregar as tuas fontes de dados",
+      "description": "Ocorreu um erro ao carregar as tuas fontes de dados. Tenta novamente.",
+      "retry": "Tentar novamente"
     }
   }
 }

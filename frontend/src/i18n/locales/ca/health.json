@@ -16,7 +16,8 @@
     "weight": "Pes",
     "fasting": "Dejuni",
     "water": "Ingesta d'aigua",
-    "poop": "Moviments intestinals"
+    "poop": "Moviments intestinals",
+    "sources": "Fonts"
   },
   "dashboard": {
     "title": "Tauler",
@@ -147,7 +148,7 @@
     "subtitle": "Fes un seguiment del teu recompte diari de passos al llarg del temps",
     "logButton": "Registra els passos",
     "targetButton": "Estableix objectiu",
-    "sourceGarmin": "De Garmin Connect",
+    "sourceCount": "{count} font | {count} fonts",
     "chartTitle": "Tendència de passos",
     "chartStepsSeries": "Passos",
     "chartTargetSeries": "Objectiu",
@@ -178,7 +179,8 @@
       "close": "Tanca",
       "createSuccess": "Passos registrats.",
       "updateSuccess": "Entrada de passos actualitzada.",
-      "saveError": "No s'ha pogut desar l'entrada de passos. Torna-ho a intentar."
+      "saveError": "No s'ha pogut desar l'entrada de passos. Torna-ho a intentar.",
+      "dateTaken": "Ja has introduït els passos d'aquest dia. Edita aquella entrada."
     },
     "target": {
       "title": "Estableix l'objectiu de passos",
@@ -679,6 +681,50 @@
       "close": "Tanca",
       "success": "Sessió de dejuni eliminada.",
       "error": "No s'ha pogut eliminar la sessió de dejuni. Torna-ho a intentar."
+    }
+  },
+  "sources": {
+    "title": "Fonts de dades",
+    "subtitle": "D'on venen les teves dades de salut i quina font s'utilitza primer",
+    "listTitle": "Fonts",
+    "added": "Afegida el {date}",
+    "noKey": "Sense clau",
+    "save": "Desa",
+    "cancel": "Cancel·la",
+    "close": "Tanca",
+    "saveError": "No s'ha pogut desar el canvi. Torna-ho a intentar.",
+    "label": {
+      "manual": "Introduït a Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Clau API {prefix}",
+      "unnamed": "Font sense nom"
+    },
+    "rename": {
+      "button": "Canvia el nom",
+      "title": "Canvia el nom de la font de dades",
+      "description": "Posa a aquesta font un nom que reconeguis.",
+      "name": "Nom",
+      "hint": "Deixa-ho buit per mostrar la clau API.",
+      "success": "S'ha canviat el nom de la font de dades."
+    },
+    "changeKey": {
+      "button": "Canvia la clau",
+      "title": "Canvia la clau API",
+      "description": "Els registres escrits amb la clau que triïs pertanyen a aquesta font a partir d'ara. Una clau que fa servir una altra font passa a aquesta.",
+      "key": "Clau API",
+      "success": "S'ha canviat la clau API."
+    },
+    "priority": {
+      "steps": "Ordre de les fonts per als passos",
+      "explanation": "Quan un dia té dades de més d'una font, s'utilitza la primera font amb dades. Canviar l'ordre també canvia els dies passats.",
+      "moveUp": "Mou {source} amunt",
+      "moveDown": "Mou {source} avall",
+      "success": "S'ha desat l'ordre de les fonts."
+    },
+    "error": {
+      "title": "No s'han pogut carregar les teves fonts de dades",
+      "description": "Alguna cosa ha anat malament en carregar les teves fonts de dades. Torna-ho a intentar.",
+      "retry": "Torna-ho a intentar"
     }
   }
 }

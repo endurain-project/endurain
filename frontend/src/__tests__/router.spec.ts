@@ -18,6 +18,7 @@ vi.mock('@/features/auth/services/onboarding', () => ({ fetchOnboardingStatus })
 
 import router, { authGuard } from '@/router'
 import { useAuthStore } from '@/features/auth/stores/auth'
+import { HEALTH_ZONES } from '@/features/health/healthNav'
 import { queryClient } from '@/plugins/vueQuery'
 import { queryKeys } from '@/services/queryKeys'
 
@@ -74,6 +75,13 @@ describe('routes', () => {
       ),
     )
     expect(new Set(views.map((view) => view.default)).size).toBe(4)
+  })
+
+  it('serves every zone of the health sidebar under the health shell', () => {
+    const zones = HEALTH_ZONES.map(({ name }) => router.resolve({ name }))
+
+    expect(new Set(zones.map((zone) => zone.matched[0]!.path))).toEqual(new Set(['/health']))
+    expect(zones[zones.length - 1]!.path).toBe('/health/sources')
   })
 
   it('lands /training on the dashboard', () => {

@@ -16,7 +16,8 @@
     "weight": "Paino",
     "fasting": "Paasto",
     "water": "Vedenjuonti",
-    "poop": "Suolentoiminta"
+    "poop": "Suolentoiminta",
+    "sources": "Lähteet"
   },
   "dashboard": {
     "title": "Kojelauta",
@@ -147,7 +148,7 @@
     "subtitle": "Seuraa päivittäistä askelmäärääsi ajan myötä",
     "logButton": "Kirjaa askeleet",
     "targetButton": "Aseta tavoite",
-    "sourceGarmin": "Garmin Connectista",
+    "sourceCount": "{count} lähde | {count} lähdettä",
     "chartTitle": "Askelten kehitys",
     "chartStepsSeries": "Askeleet",
     "chartTargetSeries": "Tavoite",
@@ -178,7 +179,8 @@
       "close": "Sulje",
       "createSuccess": "Askeleet kirjattu.",
       "updateSuccess": "Askelmerkintä päivitetty.",
-      "saveError": "Askelmerkintääsi ei voitu tallentaa. Yritä uudelleen."
+      "saveError": "Askelmerkintääsi ei voitu tallentaa. Yritä uudelleen.",
+      "dateTaken": "Olet jo kirjannut tämän päivän askeleet. Muokkaa sen sijaan kyseistä merkintää."
     },
     "target": {
       "title": "Aseta askeltavoite",
@@ -679,6 +681,50 @@
       "close": "Sulje",
       "success": "Paastojakso poistettu.",
       "error": "Paastojaksoa ei voitu poistaa. Yritä uudelleen."
+    }
+  },
+  "sources": {
+    "title": "Tietolähteet",
+    "subtitle": "Mistä terveystietosi tulevat ja mitä lähdettä käytetään ensin",
+    "listTitle": "Lähteet",
+    "added": "Lisätty {date}",
+    "noKey": "Ei avainta",
+    "save": "Tallenna",
+    "cancel": "Peruuta",
+    "close": "Sulje",
+    "saveError": "Muutosta ei voitu tallentaa. Yritä uudelleen.",
+    "label": {
+      "manual": "Syötetty Endurainissa",
+      "garmin": "Garmin Connect",
+      "apiKey": "API-avain {prefix}",
+      "unnamed": "Nimetön lähde"
+    },
+    "rename": {
+      "button": "Nimeä uudelleen",
+      "title": "Nimeä tietolähde uudelleen",
+      "description": "Anna lähteelle nimi, jonka tunnistat.",
+      "name": "Nimi",
+      "hint": "Jätä tyhjäksi, jos haluat näyttää API-avaimen.",
+      "success": "Tietolähde nimetty uudelleen."
+    },
+    "changeKey": {
+      "button": "Vaihda avain",
+      "title": "Vaihda API-avain",
+      "description": "Valitsemallasi avaimella kirjoitetut merkinnät kuuluvat tästä lähtien tähän lähteeseen. Toisen lähteen käyttämä avain siirtyy tähän.",
+      "key": "API-avain",
+      "success": "API-avain vaihdettu."
+    },
+    "priority": {
+      "steps": "Askelten lähteiden järjestys",
+      "explanation": "Kun päivällä on tietoja useammasta kuin yhdestä lähteestä, käytetään ensimmäistä lähdettä, jossa on tietoja. Järjestyksen muuttaminen muuttaa myös menneitä päiviä.",
+      "moveUp": "Siirrä ylös: {source}",
+      "moveDown": "Siirrä alas: {source}",
+      "success": "Lähteiden järjestys tallennettu."
+    },
+    "error": {
+      "title": "Tietolähteitäsi ei voitu ladata",
+      "description": "Tietolähteiden lataamisessa meni jokin pieleen. Yritä uudelleen.",
+      "retry": "Yritä uudelleen"
     }
   }
 }

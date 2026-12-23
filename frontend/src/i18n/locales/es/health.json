@@ -16,7 +16,8 @@
     "weight": "Peso",
     "fasting": "Ayuno",
     "water": "Ingesta de agua",
-    "poop": "Deposiciones"
+    "poop": "Deposiciones",
+    "sources": "Fuentes"
   },
   "dashboard": {
     "title": "Panel",
@@ -147,7 +148,7 @@
     "subtitle": "Registra tu recuento diario de pasos a lo largo del tiempo",
     "logButton": "Registrar pasos",
     "targetButton": "Establecer objetivo",
-    "sourceGarmin": "De Garmin Connect",
+    "sourceCount": "{count} fuente | {count} fuentes",
     "chartTitle": "Tendencia de pasos",
     "chartStepsSeries": "Pasos",
     "chartTargetSeries": "Objetivo",
@@ -178,7 +179,8 @@
       "close": "Cerrar",
       "createSuccess": "Pasos registrados.",
       "updateSuccess": "Entrada de pasos actualizada.",
-      "saveError": "No se pudo guardar tu entrada de pasos. Inténtalo de nuevo."
+      "saveError": "No se pudo guardar tu entrada de pasos. Inténtalo de nuevo.",
+      "dateTaken": "Ya has introducido los pasos de este día. Edita esa entrada en su lugar."
     },
     "target": {
       "title": "Establecer objetivo de pasos",
@@ -679,6 +681,50 @@
       "close": "Cerrar",
       "success": "Sesión de ayuno eliminada.",
       "error": "No se pudo eliminar la sesión de ayuno. Inténtalo de nuevo."
+    }
+  },
+  "sources": {
+    "title": "Fuentes de datos",
+    "subtitle": "De dónde vienen tus datos de salud y qué fuente se usa primero",
+    "listTitle": "Fuentes",
+    "added": "Añadida el {date}",
+    "noKey": "Sin clave",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "saveError": "No se pudo guardar el cambio. Inténtalo de nuevo.",
+    "label": {
+      "manual": "Introducido en Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Clave API {prefix}",
+      "unnamed": "Fuente sin nombre"
+    },
+    "rename": {
+      "button": "Cambiar nombre",
+      "title": "Cambiar el nombre de la fuente de datos",
+      "description": "Ponle a esta fuente un nombre que reconozcas.",
+      "name": "Nombre",
+      "hint": "Déjalo vacío para mostrar la clave API.",
+      "success": "Se ha cambiado el nombre de la fuente de datos."
+    },
+    "changeKey": {
+      "button": "Cambiar clave",
+      "title": "Cambiar clave API",
+      "description": "Los registros escritos con la clave que elijas pertenecen a esta fuente a partir de ahora. Una clave que usa otra fuente pasa a esta.",
+      "key": "Clave API",
+      "success": "Clave API cambiada."
+    },
+    "priority": {
+      "steps": "Orden de las fuentes para los pasos",
+      "explanation": "Cuando un día tiene datos de más de una fuente, se usa la primera fuente con datos. Cambiar el orden también cambia los días pasados.",
+      "moveUp": "Subir {source}",
+      "moveDown": "Bajar {source}",
+      "success": "Orden de las fuentes guardado."
+    },
+    "error": {
+      "title": "No se pudieron cargar tus fuentes de datos",
+      "description": "Algo salió mal al cargar tus fuentes de datos. Inténtalo de nuevo.",
+      "retry": "Intentar de nuevo"
     }
   }
 }

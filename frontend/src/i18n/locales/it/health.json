@@ -16,7 +16,8 @@
     "weight": "Peso",
     "fasting": "Digiuno",
     "water": "Idratazione",
-    "poop": "Movimenti intestinali"
+    "poop": "Movimenti intestinali",
+    "sources": "Fonti"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -147,7 +148,7 @@
     "subtitle": "Monitora il conteggio giornaliero dei passi nel tempo",
     "logButton": "Registra passi",
     "targetButton": "Imposta obiettivo",
-    "sourceGarmin": "Da Garmin Connect",
+    "sourceCount": "{count} fonte | {count} fonti",
     "chartTitle": "Andamento dei passi",
     "chartStepsSeries": "Passi",
     "chartTargetSeries": "Obiettivo",
@@ -178,7 +179,8 @@
       "close": "Chiudi",
       "createSuccess": "Passi registrati.",
       "updateSuccess": "Voce passi aggiornata.",
-      "saveError": "Impossibile salvare la voce passi. Riprova."
+      "saveError": "Impossibile salvare la voce passi. Riprova.",
+      "dateTaken": "Hai già inserito i passi per questo giorno. Modifica quella voce."
     },
     "target": {
       "title": "Imposta obiettivo passi",
@@ -679,6 +681,50 @@
       "close": "Chiudi",
       "success": "Sessione di digiuno eliminata.",
       "error": "Impossibile eliminare la sessione di digiuno. Riprova."
+    }
+  },
+  "sources": {
+    "title": "Fonti dei dati",
+    "subtitle": "Da dove provengono i tuoi dati sulla salute e quale fonte viene usata per prima",
+    "listTitle": "Fonti",
+    "added": "Aggiunta il {date}",
+    "noKey": "Nessuna chiave",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "saveError": "Impossibile salvare la modifica. Riprova.",
+    "label": {
+      "manual": "Inserito in Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Chiave API {prefix}",
+      "unnamed": "Fonte senza nome"
+    },
+    "rename": {
+      "button": "Rinomina",
+      "title": "Rinomina fonte dei dati",
+      "description": "Dai a questa fonte un nome che riconosci.",
+      "name": "Nome",
+      "hint": "Lascia vuoto per mostrare la chiave API.",
+      "success": "Fonte dei dati rinominata."
+    },
+    "changeKey": {
+      "button": "Cambia chiave",
+      "title": "Cambia chiave API",
+      "description": "Le voci scritte con la chiave scelta appartengono d'ora in poi a questa fonte. Una chiave usata da un'altra fonte passa a questa.",
+      "key": "Chiave API",
+      "success": "Chiave API cambiata."
+    },
+    "priority": {
+      "steps": "Ordine delle fonti per i passi",
+      "explanation": "Quando un giorno ha dati da più di una fonte, viene usata la prima fonte con dati. Cambiare l'ordine modifica anche i giorni passati.",
+      "moveUp": "Sposta {source} in su",
+      "moveDown": "Sposta {source} in giù",
+      "success": "Ordine delle fonti salvato."
+    },
+    "error": {
+      "title": "Impossibile caricare le tue fonti dei dati",
+      "description": "Si è verificato un errore durante il caricamento delle tue fonti dei dati. Riprova.",
+      "retry": "Riprova"
     }
   }
 }

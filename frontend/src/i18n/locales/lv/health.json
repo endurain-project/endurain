@@ -16,7 +16,8 @@
     "weight": "Svars",
     "fasting": "Badošanās",
     "water": "Ūdens patēriņš",
-    "poop": "Vēdera izeja"
+    "poop": "Vēdera izeja",
+    "sources": "Avoti"
   },
   "dashboard": {
     "title": "Informācijas panelis",
@@ -147,7 +148,7 @@
     "subtitle": "Izsekojiet savu ikdienas soļu skaitu laika gaitā",
     "logButton": "Reģistrēt soļus",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
+    "sourceCount": "{count} avotu | {count} avots | {count} avoti",
     "chartTitle": "Soļu tendence",
     "chartStepsSeries": "Soļi",
     "chartTargetSeries": "Mērķis",
@@ -178,7 +179,8 @@
       "close": "Aizvērt",
       "createSuccess": "Soļi reģistrēti.",
       "updateSuccess": "Soļu ieraksts atjaunināts.",
-      "saveError": "Neizdevās saglabāt jūsu soļu ierakstu. Lūdzu, mēģiniet vēlreiz."
+      "saveError": "Neizdevās saglabāt jūsu soļu ierakstu. Lūdzu, mēģiniet vēlreiz.",
+      "dateTaken": "Jūs jau esat ievadījis soļus šai dienai. Rediģējiet to ierakstu."
     },
     "target": {
       "title": "Iestatīt soļu mērķi",
@@ -679,6 +681,50 @@
       "close": "Aizvērt",
       "success": "Badošanās sesija dzēsta.",
       "error": "Neizdevās dzēst badošanās sesiju. Lūdzu, mēģiniet vēlreiz."
+    }
+  },
+  "sources": {
+    "title": "Datu avoti",
+    "subtitle": "No kurienes nāk jūsu veselības dati un kurš avots tiek izmantots pirmais",
+    "listTitle": "Avoti",
+    "added": "Pievienots {date}",
+    "noKey": "Nav atslēgas",
+    "save": "Saglabāt",
+    "cancel": "Atcelt",
+    "close": "Aizvērt",
+    "saveError": "Neizdevās saglabāt izmaiņas. Lūdzu, mēģiniet vēlreiz.",
+    "label": {
+      "manual": "Ievadīts Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API atslēga {prefix}",
+      "unnamed": "Avots bez nosaukuma"
+    },
+    "rename": {
+      "button": "Pārdēvēt",
+      "title": "Pārdēvēt datu avotu",
+      "description": "Piešķiriet šim avotam nosaukumu, ko atpazīstat.",
+      "name": "Nosaukums",
+      "hint": "Atstājiet tukšu, lai rādītu API atslēgu.",
+      "success": "Datu avots pārdēvēts."
+    },
+    "changeKey": {
+      "button": "Mainīt atslēgu",
+      "title": "Mainīt API atslēgu",
+      "description": "Ieraksti, kas veikti ar izvēlēto atslēgu, turpmāk pieder šim avotam. Atslēga, ko izmanto cits avots, tiek pārvietota uz šo.",
+      "key": "API atslēga",
+      "success": "API atslēga nomainīta."
+    },
+    "priority": {
+      "steps": "Avotu secība soļiem",
+      "explanation": "Ja dienai ir dati no vairākiem avotiem, tiek izmantots pirmais avots ar datiem. Mainot secību, mainās arī iepriekšējās dienas.",
+      "moveUp": "Pārvietot augšup: {source}",
+      "moveDown": "Pārvietot lejup: {source}",
+      "success": "Avotu secība saglabāta."
+    },
+    "error": {
+      "title": "Neizdevās ielādēt jūsu datu avotus",
+      "description": "Ielādējot jūsu datu avotus, radās kļūda. Lūdzu, mēģiniet vēlreiz.",
+      "retry": "Mēģināt vēlreiz"
     }
   }
 }

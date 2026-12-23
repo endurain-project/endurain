@@ -15,7 +15,12 @@ import type {
   HealthChartMetric,
   HealthChartSeries,
   HealthDashboard,
+  HealthDataSource,
+  HealthDataSourceInput,
+  HealthDay,
   HealthInterval,
+  HealthSourceMetric,
+  HealthSourcePriority,
   HealthTargets,
   PoopEntry,
   PoopEntryInput,
@@ -35,6 +40,7 @@ import type {
 
 import { apiFetch } from '@/services/http'
 import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
+import { fetchAllPages } from '@/services/pagination'
 
 type HealthTargetsDto = Schemas['HealthTargetsRead']
 type HealthDashboardDto = Schemas['HealthDashboardResponse']
@@ -48,6 +54,9 @@ type HealthPoopDto = Schemas['HealthPoopRead']
 type HealthSleepDto = Schemas['HealthSleepRead']
 type HealthSleepListDto = Schemas['HealthSleepListItem']
 type HealthChartSeriesDto = Schemas['HealthChartSeries']
+type HealthStepsDayDto = Schemas['HealthDayRead_HealthStepsRead_']
+type HealthDataSourceDto = Schemas['HealthDataSourceRead']
+type HealthSourcePriorityDto = Schemas['HealthSourcePriorityRead']
 
 /** Maps a raw targets DTO to the clean {@link HealthTargets} model. */
 function mapTargets(dto: HealthTargetsDto): HealthTargets {
@@ -379,9 +388,10 @@ function mapStepsEntry(dto: HealthStepsDto): StepsEntry {
     id: dto.id,
     userId: dto.user_id,
     version: rowVersion(dto.version),
+    dataSourceId: dto.data_source_id,
     date: dto.date ?? null,
     steps: dto.steps ?? null,
-    source: dto.source ?? null,
+    source: dto.source,
   }
 }
 
@@ -401,9 +411,26 @@ function toStepsWireFields(input: StepsEntryInput): Schemas['HealthStepsCreate']
 
 const stepsService = createHealthCrudService('steps', mapStepsEntry, toStepsWireFields)
 
-/** Fetches one filtered page of the user's steps history. */
-export const fetchStepsEntries = stepsService.fetch
-/** Creates (or updates the existing same-date) steps entry. */
+/**
+ * Fetches one filtered page of the user's days with steps, each with the record of every data source.
+ *
+ * @param params - The page and time window.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The page of days, newest first, and the total number of days.
+ * @throws {HttpError} When the request fails.
+ */
+export function fetchStepsDays(
+  params: HealthListParams,
+  signal?: AbortSignal,
+): Promise<HealthHistoryPage<HealthDay<StepsEntry>>> {
+  return fetchHealthHistoryPage(
+    'steps/days',
+    params,
+    (dto: HealthStepsDayDto) => ({ date: dto.date, records: dto.records.map(mapStepsEntry) }),
+    signal,
+  )
+}
+/** Creates a steps entry, which is refused when the user already entered one for the day. */
 export const createStepsEntry = stepsService.create
 /** Updates an existing steps entry (echoing id + user_id). */
 export const updateStepsEntry = stepsService.update
@@ -829,3 +856,103 @@ export const updateSleepEntry = sleepService.update
 export const deleteSleepEntry = sleepService.remove
 /** Updates only the user's sleep-duration target, preserving the other targets. */
 export const updateSleepTarget = createHealthTargetUpdater('sleep_seconds')
+
+/** Maps a raw data source DTO to the clean {@link HealthDataSource} model. */
+function mapDataSource(dto: HealthDataSourceDto): HealthDataSource {
+  return {
+    id: dto.id,
+    version: rowVersion(dto.version),
+    kind: dto.kind,
+    name: dto.name,
+    apiKeyId: dto.api_key_id,
+    createdAt: dto.created_at,
+  }
+}
+
+/** Maps a raw source order DTO to the clean {@link HealthSourcePriority} model. */
+function mapSourcePriority(dto: HealthSourcePriorityDto): HealthSourcePriority {
+  return {
+    metric: dto.metric,
+    dataSourceIds: dto.data_source_ids,
+    version: rowVersion(dto.version),
+  }
+}
+
+/**
+ * Fetches every data source of the user, oldest first.
+ *
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The data sources.
+ * @throws {HttpError} When a request fails.
+ */
+export async function fetchDataSources(signal?: AbortSignal): Promise<HealthDataSource[]> {
+  const items = await fetchAllPages<HealthDataSourceDto>('/health/data-sources', undefined, {
+    signal,
+  })
+  return items.map(mapDataSource)
+}
+
+/**
+ * Renames a client data source or changes the API key that writes with it.
+ *
+ * @param id - The data source to change.
+ * @param input - The fields to change; a field left out keeps its value.
+ * @param version - The row version the caller read, for `If-Match`.
+ * @returns The changed data source.
+ * @throws {HttpError} When the request fails.
+ */
+export async function updateDataSource(
+  id: string,
+  input: HealthDataSourceInput,
+  version: number,
+): Promise<HealthDataSource> {
+  const payload: Schemas['HealthDataSourceUpdate'] = {
+    name: input.name,
+    api_key_id: input.apiKeyId,
+  }
+  const dto = await apiFetch<HealthDataSourceDto>(`/health/data-sources/${id}`, {
+    method: 'PATCH',
+    headers: ifMatchHeaders(version),
+    body: JSON.stringify(payload),
+  })
+  return mapDataSource(dto)
+}
+
+/**
+ * Fetches the order the user's data sources are used in, for every metric.
+ *
+ * @param signal - Optional abort signal for cancellation.
+ * @returns One order per metric.
+ * @throws {HttpError} When a request fails.
+ */
+export async function fetchSourcePriorities(signal?: AbortSignal): Promise<HealthSourcePriority[]> {
+  const items = await fetchAllPages<HealthSourcePriorityDto>(
+    '/health/data-sources/priorities',
+    undefined,
+    { signal },
+  )
+  return items.map(mapSourcePriority)
+}
+
+/**
+ * Saves another order of the user's data sources for a metric.
+ *
+ * @param metric - The metric the order applies to.
+ * @param dataSourceIds - The data sources, first wins.
+ * @param version - The row version the caller read, for `If-Match`.
+ * @returns The saved order.
+ * @throws {HttpError} When the request fails.
+ */
+export async function replaceSourcePriority(
+  metric: HealthSourceMetric,
+  dataSourceIds: string[],
+  version: number,
+): Promise<HealthSourcePriority> {
+  const payload: Schemas['HealthSourcePriorityReplace'] = { data_source_ids: dataSourceIds }
+  const dto = await apiFetch<HealthSourcePriorityDto>(`/health/data-sources/priorities/${metric}`, {
+    method: 'PUT',
+    headers: ifMatchHeaders(version),
+    body: JSON.stringify(payload),
+  })
+  return mapSourcePriority(dto)
+}
