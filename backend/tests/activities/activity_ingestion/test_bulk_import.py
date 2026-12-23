@@ -59,6 +59,7 @@ from tests._factories.ingestion import (
     staged_keys,
 )
 from tests._factories.profile import FaultyStorage
+from tests.activities.activity_file_import import fit_files
 
 _API = core_config.ROOT_PATH
 _BULK = f"{_API}/activities/bulk-import"
@@ -650,7 +651,9 @@ class TestInBatches:
         assert len(queued_events(committed_sessions)) == events_before, "the same job runs the next batch"
         assert len(staged_keys(storage)) == 1
 
-    def test_a_batch_stops_at_the_shared_pass_deadline(self, me, committed_sessions, monkeypatch):
+    def test_a_batch_past_the_shared_pass_deadline_stops_after_one_file_so_the_job_always_advances(
+        self, me, committed_sessions, monkeypatch
+    ):
         monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
         job_id = self._accept(me, {f"{name}.gpx": _ride(day) for day, name in enumerate("ab", 1)})
 
@@ -658,7 +661,7 @@ class TestInBatches:
             _handler()(queued_events(committed_sessions)[0])
 
         row = read_job(committed_sessions, job_id)
-        assert (row.status, row.files_done) == ("pending", 0)
+        assert (row.status, row.files_done, row.cursor) == ("pending", 1, "a.gpx")
 
     def test_the_batches_import_each_file_once_in_order_and_the_last_one_finishes(
         self, me, committed_sessions, storage, monkeypatch
@@ -1442,15 +1445,184 @@ class TestAFormatThatReadsTooMuch:
         assert activities_of(committed_sessions, me.user.id) == []
 
 
+_PARTS = ("uploads/part_*.zip",)
+
+
+def _parts_format(**changes) -> ingestion_contracts.BulkImportFormat:
+    """The generic format as a provider whose export holds its activity files in ZIPs inside it."""
+    return replace(bulk.resolve_format("generic"), name="acme", nested_archives=_PARTS, **changes)
+
+
+def _monitoring(day: int = 1) -> bytes:
+    """A FIT file a watch writes of a day's monitoring: a valid one that holds no activity."""
+    return fit_files.fit_file(
+        fit_files.message("file_id", type=32, manufacturer=1, time_created=_START + timedelta(days=day))
+    )
+
+
+class TestAnExportWithZipsInsideIt:
+    @pytest.fixture(autouse=True)
+    def _acme(self, providers):
+        ingestion_integration.register_bulk_import_format(_parts_format())
+
+    def test_the_files_of_every_named_zip_are_imported_beside_those_of_the_archive(
+        self, me, pool, committed_sessions, storage
+    ):
+        response = _import(
+            me,
+            {
+                "uploads/part_1.zip": archive_of({"a.gpx": _ride(1), "same.gpx": _ride(2)}),
+                "uploads/part_2.zip": archive_of({"deep/b.gpx": _ride(3), "same.gpx": _ride(4)}),
+                "c.gpx": _ride(5),
+            },
+            source="acme",
+        )
+        assert response.status_code == 202, response.text
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.files_total, row.files_done, row.files_failed) == ("completed", 5, 5, 0)
+        assert row.files_left_out == 0
+        assert len(activities_of(committed_sessions, me.user.id)) == 5
+        assert staged_keys(storage) == []
+
+    def test_a_zip_the_format_does_not_name_is_neither_opened_nor_in_the_way(self, me, pool, committed_sessions):
+        response = _import(
+            me,
+            {
+                "uploads/part_1.zip": archive_of({"a.gpx": _ride(1), "inner.zip": archive_of({"no.gpx": _ride(2)})}),
+                "devices/backup.zip": archive_of({"no.gpx": _ride(3)}),
+                "devices/damaged.zip": b"PK\x03\x04 damaged",
+            },
+            source="acme",
+        )
+        assert response.status_code == 202, response.text
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.files_total, row.files_done) == ("completed", 1, 1)
+
+    def test_a_format_that_names_none_opens_none(self, me, pool, committed_sessions):
+        response = _import(me, {"uploads/part_1.zip": archive_of({"a.gpx": _ride(1)}), "b.gpx": _ride(2)})
+        pool.drain()
+
+        assert response.status_code == 202, response.text
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.files_total, row.files_done) == (1, 1)
+
+    def test_two_failed_files_of_one_name_are_told_apart_by_their_zip(self, me, pool, committed_sessions, storage):
+        response = _import(
+            me,
+            {
+                "uploads/part_1.zip": archive_of({"bad.gpx": EMPTY_GPX}),
+                "uploads/part_2.zip": archive_of({"bad.gpx": EMPTY_GPX}),
+            },
+            source="acme",
+        )
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert row.failed_files == ["part_1.zip/bad.gpx", "part_2.zip/bad.gpx"]
+        prefix = f"{ingestion_constants.bulk_import_error_prefix(me.user.id)}{row.id}"
+        assert storage.get(_ERRORS, f"{prefix}/part_1.zip/bad.gpx") == EMPTY_GPX
+        assert storage.get(_ERRORS, f"{prefix}/part_2.zip/bad.gpx") == EMPTY_GPX
+
+    def test_a_next_batch_goes_on_in_the_zip_the_last_one_stopped_in(
+        self, me, durable_jobs, committed_sessions, monkeypatch
+    ):
+        monkeypatch.setattr(bulk, "_BATCH_MAX_FILES", 2)
+        parts = {
+            "uploads/part_1.zip": archive_of({"a.gpx": _ride(1), "b.gpx": _ride(2), "c.gpx": _ride(3)}),
+            "uploads/part_2.zip": archive_of({"a.gpx": _ride(4), "day.fit": _monitoring()}),
+        }
+        accepted = _import(me, parts, source="acme").json()
+        assert accepted["files_total"] is None, "the files are counted once a worker opens the ZIPs"
+        job_id = uuid.UUID(accepted["id"])
+        event = queued_events(committed_sessions)[0]
+
+        with pytest.raises(ContinueJob):
+            _handler()(event)
+        row = read_job(committed_sessions, job_id)
+        assert (row.files_done, row.cursor) == (2, "uploads/part_1.zip/b.gpx")
+        _handler()(event)
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.files_total, row.files_done, row.files_failed) == ("completed", 4, 4, 0)
+        assert row.files_left_out == 1
+        assert len(activities_of(committed_sessions, me.user.id)) == 4
+
+    def test_a_folder_is_imported_with_its_zips_or_with_the_files_taken_out_of_them(self, me, pool, committed_sessions):
+        folder = _drop_folder(
+            me.user.id,
+            {
+                "uploads/part_1.zip": archive_of({"a.gpx": _ride(1), "b.gpx": _ride(2)}),
+                "uploads/part_2/c.gpx": _ride(3),
+                "devices/backup.zip": archive_of({"no.gpx": _ride(4)}),
+            },
+        )
+        ingestion_integration.register_bulk_import_format(
+            _parts_format(
+                is_export_member=lambda name: True,
+                drop_directory=lambda user_id: core_config.bulk_import_dir_for(user_id),
+            )
+        )
+
+        response = me.client.post(f"{_BULK}/folder", params={"source": "acme"})
+        assert response.status_code == 202, response.text
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.files_total, row.files_done) == ("completed", 3, 3)
+        assert not (folder / "uploads" / "part_1.zip").exists()
+        assert not (folder / "uploads" / "part_2" / "c.gpx").exists()
+        assert (folder / "devices" / "backup.zip").exists()
+
+
+class TestFilesWithoutAnActivity:
+    def _job(self, me, pool, committed_sessions, members):
+        response = _import(me, members)
+        assert response.status_code == 202, response.text
+        pool.drain()
+        job = me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
+        return job, read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+
+    def test_are_left_out_and_counted_but_neither_failed_nor_kept(self, me, pool, committed_sessions, storage):
+        job, row = self._job(
+            me,
+            pool,
+            committed_sessions,
+            {"run.fit": fit_file(start=_START), "day.fit": _monitoring(), "b.gpx": _ride(1)},
+        )
+
+        assert (job["files_total"], job["files_done"], job["files_failed"], job["files_left_out"]) == (2, 2, 0, 1)
+        assert row.failed_files == []
+        prefix = f"{ingestion_constants.bulk_import_error_prefix(me.user.id)}{row.id}"
+        assert not storage.exists(_ERRORS, f"{prefix}/day.fit")
+
+    def test_a_damaged_file_still_fails(self, me, pool, committed_sessions):
+        _job, row = self._job(
+            me, pool, committed_sessions, {"run.fit": fit_file(start=_START), "bad.fit": b"not a FIT file" * 9}
+        )
+
+        assert (row.files_total, row.files_done, row.failed_files) == (2, 1, ["bad.fit"])
+        assert row.files_left_out == 0
+
+    def test_an_archive_of_nothing_else_fails_as_holding_no_activities(self, me, pool, committed_sessions, storage):
+        job, row = self._job(me, pool, committed_sessions, {"a.fit": _monitoring(1), "b.fit": _monitoring(2)})
+
+        assert (job["status"], job["error_code"]) == ("failed", "no_activities_found")
+        assert row.staged_key is None
+        assert staged_keys(storage) == []
+
+
 class TestTheMemberReader:
     @staticmethod
     def _reader(archive_bytes: bytes):
         archive = zipfile.ZipFile(io.BytesIO(archive_bytes))
-        members = {
-            info.filename: bulk.core_file_uploads.ZipMember(info.filename, info.file_size, info.filename)
-            for info in archive.infolist()
-        }
-        return bulk._member_reader(archive, members)
+        members = [
+            core_file_uploads.ZipMember(info.filename, info.file_size, info.filename) for info in archive.infolist()
+        ]
+        return bulk._member_reader(core_file_uploads.ZipArchive(members, {None: archive}))
 
     def test_a_member_is_read_up_to_the_cap_the_caller_names(self):
         read = self._reader(archive_of({"a.bin": b"x" * 100}))
@@ -1735,7 +1907,7 @@ class TestTheAuditOfAnImport:
         assert "secret-name" not in str(entry.details)
 
     def test_an_archive_over_a_cap_is_audited_as_too_large(self, me, committed_sessions, monkeypatch):
-        def too_big(_path):
+        def too_big(_path, **_options):
             raise core_exceptions.PayloadTooLargeError("Archive has too many entries")
 
         monkeypatch.setattr(core_file_uploads, "list_zip_members", too_big)

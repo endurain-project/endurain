@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "3c7a5e9d1b48"
+_HEAD_REVISION = "7e2f4b8d6a13"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -237,6 +237,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "activities", "garminconnect_gear_ids"),
         ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
         ("add_column", "activity_ingestion_jobs", "files_skipped"),
+        ("add_column", "activity_ingestion_jobs", "files_left_out"),
         ("add_column", "activity_ingestion_jobs", "rows_unmatched"),
         ("add_column", "activity_ingestion_jobs", "failed_files"),
         ("add_column", "activity_ingestion_jobs", "gear_created"),

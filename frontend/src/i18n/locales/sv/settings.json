@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Garmin-import",
-      "subtitle": "Importera en Garmin-dataexport med namnen från Garmin Connect: packa upp UploadedFiles-ZIP-filerna i den och ladda sedan upp en ZIP eller använd din mapp på servern"
+      "subtitle": "Importera aktiviteter och utrustning från en Garmin-dataexport från dess ZIP eller din mapp på servern",
+      "startError": {
+        "missingManifest": "Det här är inte en komplett Garmin-dataexport: summarizedActivities.json saknas."
+      },
+      "failure": {
+        "missing_manifest": "Importen misslyckades: exporten har ingen summarizedActivities.json.",
+        "invalid_gear_file": "Importen misslyckades: exportens gear.json kunde inte läsas, så ingenting importerades."
+      }
     },
     "job": {
       "preparing": "Förbereder importen…",
       "progress": "{done} av {total} fil importerad ({failed} misslyckades)… | {done} av {total} filer importerade ({failed} misslyckades)…",
       "finished": "Importen är klar: {done} av {total} fil importerad, {failed} misslyckades. | Importen är klar: {done} av {total} filer importerade, {failed} misslyckades.",
       "alreadyPresent": "Fanns redan: {skipped}.",
+      "leftOut": "Filer utan aktivitet, till exempel sömn- och övervakningsdata, som utelämnades: {count}.",
       "rowsUnmatched": "Rader som inte kunde kopplas till en etapp i en multisportaktivitet: {count}.",
       "gear": "Utrustning: {created} skapade, {skipped} hoppades över.",
       "components": "Komponenter: {created} skapade, {skipped} hoppades över.",

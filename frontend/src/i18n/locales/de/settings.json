@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Garmin-Import",
-      "subtitle": "Importiere einen Garmin-Datenexport mit den Namen aus Garmin Connect: Entpacke die UploadedFiles-ZIPs darin, lade dann ein ZIP hoch oder nutze deinen Ordner auf dem Server"
+      "subtitle": "Importiere Aktivitäten und Ausrüstung eines Garmin-Datenexports aus seinem ZIP oder deinem Ordner auf dem Server",
+      "startError": {
+        "missingManifest": "Das ist kein vollständiger Garmin-Datenexport: summarizedActivities.json fehlt."
+      },
+      "failure": {
+        "missing_manifest": "Der Import ist fehlgeschlagen: Der Export enthält keine summarizedActivities.json.",
+        "invalid_gear_file": "Der Import ist fehlgeschlagen: gear.json aus dem Export konnte nicht gelesen werden, daher wurde nichts importiert."
+      }
     },
     "job": {
       "preparing": "Import wird vorbereitet…",
       "progress": "{done} von {total} Datei importiert ({failed} fehlgeschlagen)… | {done} von {total} Dateien importiert ({failed} fehlgeschlagen)…",
       "finished": "Import abgeschlossen: {done} von {total} Datei importiert, {failed} fehlgeschlagen. | Import abgeschlossen: {done} von {total} Dateien importiert, {failed} fehlgeschlagen.",
       "alreadyPresent": "Bereits vorhanden: {skipped}.",
+      "leftOut": "Ausgelassene Dateien ohne Aktivität, etwa Schlaf- und Überwachungsdaten: {count}.",
       "rowsUnmatched": "Zeilen, die keiner Etappe einer Multisport-Aktivität zugeordnet werden konnten: {count}.",
       "gear": "Ausrüstung: {created} erstellt, {skipped} übersprungen.",
       "components": "Komponenten: {created} erstellt, {skipped} übersprungen.",

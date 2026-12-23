@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Import z Garmin",
-      "subtitle": "Importuj eksport danych Garmin z nazwami z Garmin Connect: rozpakuj zawarte w nim pliki ZIP UploadedFiles, a następnie prześlij plik ZIP lub użyj swojego folderu na serwerze"
+      "subtitle": "Importuj aktywności i sprzęt z eksportu danych Garmin z jego pliku ZIP lub ze swojego folderu na serwerze",
+      "startError": {
+        "missingManifest": "To nie jest pełny eksport danych Garmin: brakuje pliku summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "Import nie powiódł się: eksport nie zawiera pliku summarizedActivities.json.",
+        "invalid_gear_file": "Import nie powiódł się: nie można odczytać pliku gear.json z eksportu, więc nic nie zaimportowano."
+      }
     },
     "job": {
       "preparing": "Przygotowywanie importu…",
       "progress": "Zaimportowano {done} z {total} pliku ({failed} nie powiodło się)… | Zaimportowano {done} z {total} plików ({failed} nie powiodło się)… | Zaimportowano {done} z {total} plików ({failed} nie powiodło się)…",
       "finished": "Import zakończony: zaimportowano {done} z {total} pliku, {failed} nie powiodło się. | Import zakończony: zaimportowano {done} z {total} plików, {failed} nie powiodło się. | Import zakończony: zaimportowano {done} z {total} plików, {failed} nie powiodło się.",
       "alreadyPresent": "Już istnieje: {skipped}.",
+      "leftOut": "Pominięte pliki bez aktywności, na przykład dane o śnie i monitorowaniu: {count}.",
       "rowsUnmatched": "Wiersze, których nie przypisano do odcinka aktywności wielosportowej: {count}.",
       "gear": "Sprzęt: utworzono {created}, pominięto {skipped}.",
       "components": "Komponenty: utworzono {created}, pominięto {skipped}.",

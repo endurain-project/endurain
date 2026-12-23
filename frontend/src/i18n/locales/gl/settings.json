@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Importación de Garmin",
-      "subtitle": "Importa unha exportación de datos de Garmin cos nomes de Garmin Connect: extrae os ZIP UploadedFiles que contén e despois sube un ZIP ou usa a túa carpeta no servidor"
+      "subtitle": "Importa as actividades e o equipamento dunha exportación de datos de Garmin desde o seu ZIP ou a túa carpeta no servidor",
+      "startError": {
+        "missingManifest": "Esta non é unha exportación completa de datos de Garmin: falta summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "A importación fallou: a exportación non ten summarizedActivities.json.",
+        "invalid_gear_file": "A importación fallou: non se puido ler gear.json da exportación, polo que non se importou nada."
+      }
     },
     "job": {
       "preparing": "Preparando a importación…",
       "progress": "Importados {done} de {total} ficheiro ({failed} con erro)… | Importados {done} de {total} ficheiros ({failed} con erro)…",
       "finished": "Importación rematada: {done} de {total} ficheiro importado, {failed} con erro. | Importación rematada: {done} de {total} ficheiros importados, {failed} con erro.",
       "alreadyPresent": "Xa existentes: {skipped}.",
+      "leftOut": "Ficheiros sen actividade, como datos de sono e monitorización, omitidos: {count}.",
       "rowsUnmatched": "Filas sen asociar a ningún treito dunha actividade multideporte: {count}.",
       "gear": "Equipamento: creados: {created}, omitidos: {skipped}.",
       "components": "Compoñentes: creados: {created}, omitidos: {skipped}.",

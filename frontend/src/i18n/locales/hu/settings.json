@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Garmin importálás",
-      "subtitle": "Garmin adatexport importálása a Garmin Connect neveivel: csomagold ki a benne lévő UploadedFiles ZIP-fájlokat, majd tölts fel egy ZIP-et, vagy használd a mappádat a kiszolgálón"
+      "subtitle": "Garmin adatexport tevékenységeinek és felszerelésének importálása a ZIP-jéből vagy a kiszolgálón lévő mappádból",
+      "startError": {
+        "missingManifest": "Ez nem teljes Garmin adatexport: hiányzik a summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "Az importálás sikertelen: az exportban nincs summarizedActivities.json.",
+        "invalid_gear_file": "Az importálás sikertelen: az export gear.json fájlja nem olvasható, ezért semmi sem lett importálva."
+      }
     },
     "job": {
       "preparing": "Az importálás előkészítése…",
       "progress": "{total} fájlból {done} importálva ({failed} sikertelen)… | {total} fájlból {done} importálva ({failed} sikertelen)…",
       "finished": "Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen. | Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen.",
       "alreadyPresent": "Már megvolt: {skipped}.",
+      "leftOut": "Kihagyott fájlok, amelyekben nincs tevékenység, például alvási és megfigyelési adatok: {count}.",
       "rowsUnmatched": "Többsportos tevékenység egyik szakaszához sem rendelhető sorok: {count}.",
       "gear": "Felszerelés: {created} létrehozva, {skipped} kihagyva.",
       "components": "Alkatrészek: {created} létrehozva, {skipped} kihagyva.",

@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Garmin import",
-      "subtitle": "Import a Garmin data export with its Garmin Connect names: extract the UploadedFiles ZIPs inside it, then upload a ZIP or use the files in your folder on the server"
+      "subtitle": "Import a Garmin data export's activities and gear from its ZIP or your server folder",
+      "startError": {
+        "missingManifest": "This is not a complete Garmin data export: summarizedActivities.json is missing."
+      },
+      "failure": {
+        "missing_manifest": "The import failed: the export has no summarizedActivities.json.",
+        "invalid_gear_file": "The import failed: the export's gear.json could not be read, so nothing was imported."
+      }
     },
     "job": {
       "preparing": "Preparing the import…",
       "progress": "Imported {done} of {total} file ({failed} failed)… | Imported {done} of {total} files ({failed} failed)…",
       "finished": "Import finished: {done} of {total} file imported, {failed} failed. | Import finished: {done} of {total} files imported, {failed} failed.",
       "alreadyPresent": "Already present: {skipped}.",
+      "leftOut": "Files without an activity, such as sleep and monitoring data, left out: {count}.",
       "rowsUnmatched": "Rows not matched to a leg of a multisport activity: {count}.",
       "gear": "Gear: {created} created, {skipped} skipped.",
       "components": "Components: {created} created, {skipped} skipped.",

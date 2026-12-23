@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Garmin 匯入",
-      "subtitle": "匯入 Garmin 資料匯出並使用 Garmin Connect 中的名稱：先解壓縮其中的 UploadedFiles ZIP 檔案，然後上傳 ZIP 或使用你在伺服器上的資料夾"
+      "subtitle": "從 Garmin 資料匯出的 ZIP 或你在伺服器上的資料夾匯入其中的活動和裝備",
+      "startError": {
+        "missingManifest": "這不是完整的 Garmin 資料匯出：缺少 summarizedActivities.json。"
+      },
+      "failure": {
+        "missing_manifest": "匯入失敗：匯出中沒有 summarizedActivities.json。",
+        "invalid_gear_file": "匯入失敗：無法讀取匯出中的 gear.json，因此未匯入任何內容。"
+      }
     },
     "job": {
       "preparing": "正在準備匯入…",
       "progress": "已匯入 {done}/{total} 個檔案（{failed} 個失敗）…",
       "finished": "匯入完成：共 {total} 個檔案，已匯入 {done} 個，{failed} 個失敗。",
       "alreadyPresent": "已存在：{skipped} 個。",
+      "leftOut": "已略過不含活動的檔案（例如睡眠和監測資料）：{count}。",
       "rowsUnmatched": "無法對應到多項運動活動某一段的列數：{count}。",
       "gear": "裝備：已建立 {created} 個，已略過 {skipped} 個。",
       "components": "零件：已建立 {created} 個，已略過 {skipped} 個。",

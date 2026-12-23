@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Garmin içe aktarma",
-      "subtitle": "Garmin Connect adlarıyla bir Garmin veri dışa aktarımını içe aktarın: içindeki UploadedFiles ZIP dosyalarını çıkarın, ardından bir ZIP yükleyin veya sunucudaki klasörünüzü kullanın"
+      "subtitle": "Bir Garmin veri dışa aktarımının etkinliklerini ve ekipmanını ZIP dosyasından veya sunucudaki klasörünüzden içe aktarın",
+      "startError": {
+        "missingManifest": "Bu eksiksiz bir Garmin veri dışa aktarımı değil: summarizedActivities.json eksik."
+      },
+      "failure": {
+        "missing_manifest": "İçe aktarma başarısız oldu: dışa aktarımda summarizedActivities.json yok.",
+        "invalid_gear_file": "İçe aktarma başarısız oldu: dışa aktarımdaki gear.json okunamadı, bu nedenle hiçbir şey içe aktarılmadı."
+      }
     },
     "job": {
       "preparing": "İçe aktarma hazırlanıyor…",
       "progress": "{total} dosyadan {done} tanesi içe aktarıldı ({failed} başarısız)… | {total} dosyadan {done} tanesi içe aktarıldı ({failed} başarısız)…",
       "finished": "İçe aktarma tamamlandı: {total} dosyadan {done} tanesi içe aktarıldı, {failed} başarısız. | İçe aktarma tamamlandı: {total} dosyadan {done} tanesi içe aktarıldı, {failed} başarısız.",
       "alreadyPresent": "Zaten mevcut: {skipped}.",
+      "leftOut": "Uyku ve izleme verileri gibi etkinlik içermeyen ve dışarıda bırakılan dosyalar: {count}.",
       "rowsUnmatched": "Çok sporlu bir etkinliğin hiçbir bölümüyle eşleştirilemeyen satırlar: {count}.",
       "gear": "Ekipman: {created} oluşturuldu, {skipped} atlandı.",
       "components": "Bileşenler: {created} oluşturuldu, {skipped} atlandı.",

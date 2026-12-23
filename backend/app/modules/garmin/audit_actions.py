@@ -1,7 +1,7 @@
-"""Audit actions written by the Garmin package: the account link, unlink and revocation.
+"""Audit actions written by the Garmin package: the account link, unlink and revocation, and the gear import.
 
-Ids are stable forever: rows outlive the code. ``details`` carry enumerated values only, never a username, a
-password, an MFA code, a personal API key or a token.
+Ids are stable forever: rows outlive the code. ``details`` carry enumerated values and counts only, never a username,
+a password, an MFA code, a personal API key, a token or a file's content.
 """
 
 from enum import StrEnum
@@ -47,6 +47,22 @@ class LinkFailureDetails(VersionedPayload):
     method: garmin_constants.GarminLinkMethod | None = None
 
 
+class GearImportDetails(VersionedPayload):
+    """Details of ``garmin.gear.import``.
+
+    Attributes:
+        count: How many gear entries were created.
+        skipped: How many pieces of the export created nothing.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    count: int
+    skipped: int
+
+
 ACCOUNT_LINK = jasil_audit.AuditAction(
     id="garmin.account.link",
     category=jasil_audit.Category.INTEGRATION,
@@ -72,5 +88,14 @@ ACCOUNT_REVOKE = jasil_audit.AuditAction(
     description_default="A Garmin Connect account was unlinked because Garmin Connect rejected its token",
 )
 
+GEAR_IMPORT = jasil_audit.AuditAction(
+    id="garmin.gear.import",
+    category=jasil_audit.Category.DATA_TRANSFER,
+    severity=jasil_audit.Severity.LOW,
+    description_key="audit.garmin.gear.import",
+    description_default="Gear was imported from a Garmin export",
+    details_model=GearImportDetails,
+)
+
 #: Every action this package writes, registered by the composition root.
-ACTIONS: tuple[jasil_audit.AuditAction, ...] = (ACCOUNT_LINK, ACCOUNT_UNLINK, ACCOUNT_REVOKE)
+ACTIONS: tuple[jasil_audit.AuditAction, ...] = (ACCOUNT_LINK, ACCOUNT_UNLINK, ACCOUNT_REVOKE, GEAR_IMPORT)

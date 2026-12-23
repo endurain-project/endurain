@@ -14,8 +14,11 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from pydantic import TypeAdapter, ValidationError
+
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import core.types as core_types
 
 logger = core_logger.get_logger(__name__)
 
@@ -35,6 +38,10 @@ _MAX_COLUMNS = 512
 # legitimate field is an activity description, capped at 2500 characters on storage.
 _MAX_FIELD_SIZE = 64 * 1024
 csv.field_size_limit(_MAX_FIELD_SIZE)
+
+#: The most characters of a listed name that are kept, as :data:`core.types.DisplayName` allows.
+_MAX_NAME_LENGTH = 250
+_DISPLAY_NAME = TypeAdapter(core_types.DisplayName)
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,6 +95,47 @@ class CsvRow:
     def to_dict(self) -> dict[str, str]:
         """Return the first column of each header name as a dictionary."""
         return {name: self.values[positions[0]] for name, positions in self.columns.items()}
+
+
+def fit_display_name(name: str, listed_for: str) -> str:
+    """Cut a name an import's file lists to what a name column holds, at a word boundary where there is one.
+
+    A name that is blank, holds a text direction control or a NUL, which the database cannot store, is refused, so
+    what it names keeps the name it has without the list.
+
+    Args:
+        name: The name as listed.
+        listed_for: What the list gives the name to (a file name or a provider id), for the log of a cut or refused
+            name.
+
+    Returns:
+        The name unchanged when it fits, otherwise at most 250 characters, stripped; an empty string when the name
+        is empty or refused.
+    """
+    if not name:
+        return name
+    if len(name) > _MAX_NAME_LENGTH:
+        head = name[:_MAX_NAME_LENGTH]
+        # A cut that lands exactly before a space already ends on a word; otherwise drop the partial last word.
+        cut = head if name[_MAX_NAME_LENGTH].isspace() else head.rpartition(" ")[0] or head
+        logger.warning(
+            "Import: a listed name is too long, truncating it",
+            extra=core_logger.context(console=True, listed_for=listed_for, length=len(name)),
+        )
+        name = cut.strip()
+    reason: str | None = "nul_character" if "\x00" in name else None
+    if reason is None:
+        try:
+            _DISPLAY_NAME.validate_python(name)
+        except ValidationError as err:
+            reason = err.errors()[0]["type"]
+    if reason is not None:
+        logger.warning(
+            "Import: a listed name is refused, so it is not applied",
+            extra=core_logger.context(console=True, listed_for=listed_for, reason=reason),
+        )
+        return ""
+    return name
 
 
 def _enforce_size(path: Path, max_bytes: int) -> None:

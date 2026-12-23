@@ -65,6 +65,8 @@ class ActivityIngestionJob(Base):
         files_skipped: For a bulk import, of ``files_done`` the files that added nothing because everything they
             hold was already stored.
         rows_unmatched: For a bulk import, the manifest rows of multisport groups that could not be placed on a leg.
+        files_left_out: For a bulk import, files of its archive that hold no activity, such as a watch's daily
+            monitoring files; ``files_total`` does not count them. NULL until the first batch has looked.
         gear_created: For a bulk import of an export that holds gear, the gear its gear step created; NULL until the
             step has run, as are the three counts below.
         gear_skipped: The rows of the export's gear files that created no gear.
@@ -188,6 +190,11 @@ class ActivityIngestionJob(Base):
         Integer,
         nullable=True,
         comment="Manifest rows of multisport groups that could not be placed on a leg",
+    )
+    files_left_out: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Files of a bulk import's archive that hold no activity; NULL until its first batch has looked",
     )
     gear_created: Mapped[int | None] = mapped_column(
         Integer,

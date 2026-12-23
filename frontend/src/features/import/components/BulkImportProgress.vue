@@ -14,9 +14,11 @@ const failed = computed(() => props.job.files_failed ?? 0)
 const skipped = computed(() => props.job.files_skipped ?? 0)
 /** Manifest rows of multisport groups that could not be placed on a leg. */
 const unmatchedRows = computed(() => props.job.rows_unmatched ?? 0)
+/** Files that hold no activity, such as the sleep and monitoring data of a Garmin export. */
+const leftOut = computed(() => props.job.files_left_out ?? 0)
 /** Files that added something: the done files minus those whose content was already stored. */
 const imported = computed(() => done.value - skipped.value)
-/** The gear and components a Strava export added; a kind with no row in the export is left out. */
+/** The gear and components an export added; a kind with no row in the export is left out. */
 const gearCounts = computed(() =>
   [
     {
@@ -36,10 +38,17 @@ const failedNames = computed(() => props.job.failed_files ?? [])
 const unnamedFailures = computed(() => failed.value - failedNames.value.length)
 const finished = computed(() => isTerminalIngestionJob(props.job))
 const stagingFailed = computed(() => props.job.status === 'failed')
-/** The failure text for the job's error code, or the generic one for a code the client does not know. */
+/**
+ * The failure text for the job's error code: the one that names the source's own files where there is one, and the
+ * generic one for a code the client does not know.
+ */
 const failureText = computed(() => {
-  const key = `settings.import.job.failure.${props.job.error_code}`
-  return te(key) ? t(key) : t('settings.import.job.failed')
+  const code = props.job.error_code
+  const key = [
+    `settings.import.${props.job.import_source}.failure.${code}`,
+    `settings.import.job.failure.${code}`,
+  ].find((candidate) => te(candidate))
+  return t(key ?? 'settings.import.job.failed')
 })
 </script>
 
@@ -60,6 +69,9 @@ const failureText = computed(() => {
           t('settings.import.job.alreadyPresent', { skipped })
         }}</template>
       </template>
+    </p>
+    <p v-if="!stagingFailed && leftOut > 0" class="text-hint mt-2">
+      {{ t('settings.import.job.leftOut', { count: leftOut }) }}
     </p>
     <p v-for="line in gearCounts" :key="line.key" class="text-hint mt-2">
       {{ t(line.key, { created: line.created, skipped: line.skipped }) }}

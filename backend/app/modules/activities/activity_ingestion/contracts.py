@@ -72,8 +72,8 @@ class BulkImportMetadata:
         private_notes: The owner-only notes, or ``None``.
         activity_type: The sport the manifest says, or ``None`` when it names none Endurain has. A source decides
             whether it replaces the type the file parsed to.
-        workout_rpe: The perceived exertion on the scale Endurain stores, or ``None``; a source that supplies it
-            applies it itself.
+        workout_rpe: The perceived exertion on the scale Endurain stores, or ``None``.
+        workout_feeling: The feeling on the scale Endurain stores, or ``None``.
         gear_ids: The gear the manifest names, resolved to the user's gear; empty when it names none.
         strava_activity_id: The Strava activity id as text, or ``None``.
         garmin_activity_id: The Garmin Connect activity id as text, or ``None``.
@@ -87,6 +87,7 @@ class BulkImportMetadata:
     private_notes: str | None = None
     activity_type: activity_constants.ActivityType | None = None
     workout_rpe: int | None = None
+    workout_feeling: int | None = None
     gear_ids: tuple[uuid.UUID, ...] = ()
     strava_activity_id: str | None = None
     garmin_activity_id: str | None = None
@@ -126,12 +127,13 @@ def apply_bulk_import_metadata(
     activity: activity_contracts.ActivityCore,
     activity_metadata: BulkImportMetadata,
 ) -> None:
-    """Apply a bulk import's supplemental name, description and private notes to a parsed activity, in place.
+    """Apply a bulk import's supplemental name, texts and ratings to a parsed activity, in place.
 
     Anything the manifest supplies wins over what the file itself parsed to: an export's manifest generally
-    carries the name the athlete actually curated, while the file holds whatever the device wrote. The manifest's
+    carries the name the athlete actually curated, while the file holds whatever the device wrote. The exertion and
+    the feeling are the athlete's own input wherever they are, so a file that records one keeps it. The manifest's
     gear is the import's own gear for the activity (:func:`bulk_import_gear_ids`), which ingestion resolves with
-    the default gear. The type and exertion are left to the source, which knows what they mean.
+    the default gear. The type is left to the source, which knows what it means.
 
     Args:
         activity: The parsed activity to enrich (mutated in place).
@@ -143,6 +145,10 @@ def apply_bulk_import_metadata(
         activity.description = activity_metadata.description
     if activity_metadata.private_notes:
         activity.private_notes = activity_metadata.private_notes
+    if activity.workout_rpe is None:
+        activity.workout_rpe = activity_metadata.workout_rpe
+    if activity.workout_feeling is None:
+        activity.workout_feeling = activity_metadata.workout_feeling
 
 
 def bulk_import_gear_ids(activity_metadata: BulkImportMetadata) -> tuple[uuid.UUID, ...]:
@@ -318,6 +324,16 @@ class BulkImportSource:
         """
         return None
 
+    def finish(self, db: Session) -> None:
+        """Stage what the export changes for the activities to come, once all of its own are imported.
+
+        Runs in the transaction that completes the job, so a retry of the last batch may run it again.
+
+        Args:
+            db: Database session; the caller commits.
+        """
+        return
+
     def fileless_entries(self) -> list[str]:
         """List the activities the manifest lists that have no file in the archive.
 
@@ -404,6 +420,10 @@ class BulkImportFormat:
             :meth:`BulkImportSource.fileless_entries`), so an archive or folder that passes ``check_layout`` is
             accepted with no activity file, its job counting the manifest's entries. Only for a format whose
             ``check_layout`` confirms the manifest, as the request does not read it.
+        nested_archives: Which ZIPs inside the archive hold members of the export, as patterns
+            :func:`core.file_uploads.is_opened_archive` reads. Each one's files are members of the archive, named by
+            the ZIP's path and their own; a ZIP no pattern names stays closed, and so does one inside an opened ZIP.
+            The upload check inspects the same ones.
         import_gear: Imports the gear the export lists, from ``(user_id, read_member, member_names, db)``, before
             the job builds its source, so the activities can be linked to it. It stages the gear and the audit rows
             of that import in the session it is given and never commits. Raises an ``InvalidInputError`` (or a
@@ -418,6 +438,7 @@ class BulkImportFormat:
     build_source: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str]], BulkImportSource]
     check_layout: Callable[[Collection[str]], None] | None = None
     entries_without_files: bool = False
+    nested_archives: tuple[str, ...] = ()
     import_gear: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str], Session], GearImportCounts] | None = None
 
 
@@ -449,13 +470,15 @@ class BulkImportState:
         staged_key: Key of the staged archive, or ``None`` while it is still being
             assembled (or once the job is finished).
         cursor: Last member handled, or ``None`` at the start.
-        files_total: Importable files in the archive, and the manifest's entries without a file once the first batch
-            has read the manifest.
+        files_total: Importable files in the archive. The first batch corrects what the request counted: it leaves out
+            the files that are not activities and adds the manifest's entries without a file.
         files_done: Files and file-less entries handled without error so far, those that added nothing included.
         files_failed: Files that could not be imported.
         files_skipped: Of ``files_done``, the files that added nothing because everything they hold was already
             stored.
         rows_unmatched: Manifest rows of multisport groups that could not be placed on a leg.
+        files_left_out: Files with an activity file's name that hold no activity, which ``files_total`` does not
+            count; ``None`` until the first batch has looked.
         gear_created: Gear the job's gear step created; ``None`` until the step has run, and for a format that
             imports no gear. The three counts below are ``None`` under the same conditions.
         gear_skipped: Rows of the export's gear files that created no gear.
@@ -476,6 +499,7 @@ class BulkImportState:
     files_failed: int
     files_skipped: int
     rows_unmatched: int
+    files_left_out: int | None
     gear_created: int | None
     gear_skipped: int | None
     components_created: int | None

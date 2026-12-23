@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Garmin uvoz",
-      "subtitle": "Uvezite Garmin izvoz podataka s nazivima iz Garmin Connecta: raspakirajte UploadedFiles ZIP datoteke u njemu, zatim učitajte ZIP ili koristite svoju mapu na poslužitelju"
+      "subtitle": "Uvezite aktivnosti i opremu iz Garmin izvoza podataka iz njegova ZIP-a ili svoje mape na poslužitelju",
+      "startError": {
+        "missingManifest": "Ovo nije potpun Garmin izvoz podataka: nedostaje summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "Uvoz nije uspio: izvoz nema summarizedActivities.json.",
+        "invalid_gear_file": "Uvoz nije uspio: datoteku gear.json iz izvoza nije bilo moguće pročitati, stoga ništa nije uvezeno."
+      }
     },
     "job": {
       "preparing": "Priprema uvoza…",
       "progress": "Uvezeno {done} od {total} datoteke ({failed} neuspješno)… | Uvezeno {done} od {total} datoteke ({failed} neuspješno)… | Uvezeno {done} od {total} datoteka ({failed} neuspješno)…",
       "finished": "Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspješno. | Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspješno. | Uvoz je završen: uvezeno {done} od {total} datoteka, {failed} neuspješno.",
       "alreadyPresent": "Već postoji: {skipped}.",
+      "leftOut": "Izostavljene datoteke bez aktivnosti, poput podataka o spavanju i praćenju: {count}.",
       "rowsUnmatched": "Retci koji nisu povezani s dionicom multisport aktivnosti: {count}.",
       "gear": "Oprema: stvoreno {created}, preskočeno {skipped}.",
       "components": "Komponente: stvoreno {created}, preskočeno {skipped}.",

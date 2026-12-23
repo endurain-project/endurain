@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Uvoz Garmin",
-      "subtitle": "Uvozi Garminov izvoz podatkov z imeni iz Garmin Connect: razširi datoteke ZIP UploadedFiles v njem, nato naloži ZIP ali uporabi svojo mapo na strežniku"
+      "subtitle": "Uvozi dejavnosti in opremo iz Garminovega izvoza podatkov iz njegovega ZIP-a ali svoje mape na strežniku",
+      "startError": {
+        "missingManifest": "To ni popoln Garminov izvoz podatkov: manjka summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "Uvoz ni uspel: izvoz nima datoteke summarizedActivities.json.",
+        "invalid_gear_file": "Uvoz ni uspel: datoteke gear.json iz izvoza ni bilo mogoče prebrati, zato ni bilo uvoženo nič."
+      }
     },
     "job": {
       "preparing": "Priprava uvoza …",
       "progress": "Uvoženih {done} od {total} datoteke ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)… | Uvoženih {done} od {total} datotek ({failed} neuspešnih)…",
       "finished": "Uvoz je končan: uvoženih {done} od {total} datoteke, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih. | Uvoz je končan: uvoženih {done} od {total} datotek, {failed} neuspešnih.",
       "alreadyPresent": "Že obstaja: {skipped}.",
+      "leftOut": "Izpuščene datoteke brez dejavnosti, na primer podatki o spanju in spremljanju: {count}.",
       "rowsUnmatched": "Vrstice, ki jih ni bilo mogoče povezati z odsekom večšportne dejavnosti: {count}.",
       "gear": "Oprema: ustvarjeno {created}, preskočeno {skipped}.",
       "components": "Komponente: ustvarjeno {created}, preskočeno {skipped}.",

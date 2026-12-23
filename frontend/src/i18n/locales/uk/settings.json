@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Імпорт із Garmin",
-      "subtitle": "Імпортуйте експорт даних Garmin з назвами з Garmin Connect: розпакуйте ZIP-файли UploadedFiles у ньому, потім завантажте ZIP або скористайтеся своєю папкою на сервері"
+      "subtitle": "Імпортуйте активності та спорядження з експорту даних Garmin з його ZIP або своєї папки на сервері",
+      "startError": {
+        "missingManifest": "Це не повний експорт даних Garmin: бракує summarizedActivities.json."
+      },
+      "failure": {
+        "missing_manifest": "Імпорт не вдався: в експорті немає summarizedActivities.json.",
+        "invalid_gear_file": "Імпорт не вдався: не вдалося прочитати gear.json з експорту, тому нічого не імпортовано."
+      }
     },
     "job": {
       "preparing": "Підготовка імпорту…",
       "progress": "Імпортовано {done} із {total} файлу ({failed} з помилками)… | Імпортовано {done} із {total} файлів ({failed} з помилками)… | Імпортовано {done} із {total} файлів ({failed} з помилками)…",
       "finished": "Імпорт завершено: імпортовано {done} із {total} файлу, {failed} з помилками. | Імпорт завершено: імпортовано {done} із {total} файлів, {failed} з помилками. | Імпорт завершено: імпортовано {done} із {total} файлів, {failed} з помилками.",
       "alreadyPresent": "Вже існують: {skipped}.",
+      "leftOut": "Пропущені файли без активності, наприклад дані про сон і моніторинг: {count}.",
       "rowsUnmatched": "Рядки, які не вдалося зіставити з етапом мультиспортивної активності: {count}.",
       "gear": "Спорядження: створено {created}, пропущено {skipped}.",
       "components": "Компоненти: створено {created}, пропущено {skipped}.",

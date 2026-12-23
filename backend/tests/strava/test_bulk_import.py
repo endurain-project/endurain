@@ -1892,7 +1892,7 @@ class TestNames:
         assert cut == " ".join(["secretword"] * 22)
         assert len(cut) <= 250
         [record] = [r for r in caplog.records if "truncating" in r.getMessage()]
-        assert (record.file_name, record.length) == ("1.gpx", len(name))
+        assert (record.listed_for, record.length) == ("1.gpx", len(name))
         assert "secretword" not in str(record.__dict__)
 
     @pytest.mark.parametrize(
@@ -1908,7 +1908,7 @@ class TestNames:
 
         assert not metadata.name
         [record] = [r for r in caplog.records if "name" in r.getMessage() and "refused" in r.getMessage()]
-        assert (record.file_name, record.reason) == ("1.gpx", reason)
+        assert (record.listed_for, record.reason) == ("1.gpx", reason)
         assert "Run" not in str(record.__dict__)
 
     def test_a_name_that_ends_a_word_exactly_at_the_limit_keeps_that_word(self):

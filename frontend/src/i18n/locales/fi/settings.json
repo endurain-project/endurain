@@ -1196,13 +1196,21 @@
     },
     "garmin": {
       "title": "Garmin-tuonti",
-      "subtitle": "Tuo Garminin tietovienti Garmin Connectin nimillä: pura sen sisältämät UploadedFiles-ZIP-tiedostot ja lataa sitten ZIP tai käytä kansiotasi palvelimella"
+      "subtitle": "Tuo Garminin tietoviennin suoritukset ja varusteet sen ZIP-tiedostosta tai kansiostasi palvelimella",
+      "startError": {
+        "missingManifest": "Tämä ei ole täydellinen Garminin tietovienti: summarizedActivities.json puuttuu."
+      },
+      "failure": {
+        "missing_manifest": "Tuonti epäonnistui: viennissä ei ole summarizedActivities.json-tiedostoa.",
+        "invalid_gear_file": "Tuonti epäonnistui: viennin tiedostoa gear.json ei voitu lukea, joten mitään ei tuotu."
+      }
     },
     "job": {
       "preparing": "Valmistellaan tuontia…",
       "progress": "Tuotu {done} / {total} tiedosto ({failed} epäonnistui)… | Tuotu {done} / {total} tiedostoa ({failed} epäonnistui)…",
       "finished": "Tuonti valmis: {done} / {total} tiedosto tuotu, {failed} epäonnistui. | Tuonti valmis: {done} / {total} tiedostoa tuotu, {failed} epäonnistui.",
       "alreadyPresent": "Jo olemassa: {skipped}.",
+      "leftOut": "Pois jätetyt tiedostot, joissa ei ole suoritusta, kuten uni- ja seurantatiedot: {count}.",
       "rowsUnmatched": "Rivit, joita ei voitu yhdistää moniurheilusuorituksen osuuteen: {count}.",
       "gear": "Varusteet: luotu {created}, ohitettu {skipped}.",
       "components": "Komponentit: luotu {created}, ohitettu {skipped}.",

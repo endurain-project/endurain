@@ -1,3 +1,4 @@
+import type { BulkImportSource } from '@/features/import/services/import'
 import { HttpError } from '@/services/http'
 import { isProblem } from '@/services/problems'
 
@@ -8,9 +9,10 @@ import { isProblem } from '@/services/problems'
  * problems (a refused archive and an export zipped inside a folder are both a 400).
  *
  * @param error - The error the start request rejected with.
+ * @param source - The layout the import was started with; what an export misses differs by provider.
  * @returns The message key, or `null` when the error has no message of its own and the caller keeps its generic one.
  */
-export function bulkImportStartErrorKey(error: unknown): string | null {
+export function bulkImportStartErrorKey(error: unknown, source: BulkImportSource): string | null {
   if (isProblem(error, 'conflict')) {
     return 'settings.import.bulk.alreadyRunning'
   }
@@ -24,7 +26,9 @@ export function bulkImportStartErrorKey(error: unknown): string | null {
     return 'settings.import.bulk.startError.exportInFolder'
   }
   if (isProblem(error, 'missing-manifest')) {
-    return 'settings.import.bulk.startError.missingManifest'
+    return source === 'garmin'
+      ? 'settings.import.garmin.startError.missingManifest'
+      : 'settings.import.bulk.startError.missingManifest'
   }
   if (isProblem(error, 'no-importable-files')) {
     return 'settings.import.bulk.startError.noImportableFiles'
