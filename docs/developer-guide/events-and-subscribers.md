@@ -137,7 +137,7 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
 )
 ```
 
-The second argument is the scheduled backfill that finds and fixes what the event path missed. A module whose net is bounded per pass also answers `activity.bulk_import_finished` with it, so what a bulk import's burst of events lost does not wait for the next scheduled pass (see [After a bulk import](../getting-started/background-work-by-module.md#after-a-bulk-import)).
+The second argument is the scheduled backfill that finds and fixes what the event path missed. A module whose net is bounded per pass also answers `activity.bulk_import_finished` with it when the import added something (`files_imported`), so what a bulk import's burst of events lost does not wait for the next scheduled pass (see [After a bulk import](../getting-started/background-work-by-module.md#after-a-bulk-import)).
 
 If a backfill makes no sense, for example for an admin-triggered command, pass `None` and give an `exempt_reason`. `tests/architecture/test_reconciliation_nets.py` fails if a durable subscriber has neither.
 

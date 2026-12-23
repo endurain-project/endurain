@@ -29,6 +29,7 @@ export const FIELD_TABS: Record<keyof ServerSettingsFormValues, SettingsTab> = {
   numRecordsPerPage: 'general',
   readNotificationRetentionDays: 'general',
   activityFileRetention: 'general',
+  bulkImportFolderScanEnabled: 'general',
   activityFileRetentionDays: 'general',
   signupEnabled: 'access',
   signupSsoEnabled: 'access',

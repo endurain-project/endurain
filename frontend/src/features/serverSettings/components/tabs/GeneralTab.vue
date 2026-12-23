@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import LoginPhotoCard from '@/features/serverSettings/components/LoginPhotoCard.vue'
 import { useServerSettingsFormContext } from '@/features/serverSettings/composables/useServerSettingsForm'
 
@@ -130,6 +131,18 @@ const NUM_RECORDS_OPTIONS = [5, 10, 25, 50, 100] as const
       <Alert v-if="values.activityFileRetention !== 'forever'" kind="warning">
         {{ t(`settings.server.retention.activityFilesWarning.${values.activityFileRetention}`) }}
       </Alert>
+    </Card>
+
+    <Card class="flex flex-col gap-3" data-setting="section-bulk-import">
+      <h2 class="text-card-heading">{{ t('settings.import.bulk.title') }}</h2>
+      <Switch
+        v-model="values.bulkImportFolderScanEnabled"
+        data-setting="bulk-import-folder-scan"
+        :disabled="isSubmitting"
+      >
+        {{ t('settings.server.bulkImport.folderScan') }}
+      </Switch>
+      <Alert kind="info">{{ t('settings.server.bulkImport.folderScanHint') }}</Alert>
     </Card>
 
     <LoginPhotoCard

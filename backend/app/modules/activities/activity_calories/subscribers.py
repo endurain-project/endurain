@@ -109,7 +109,10 @@ def catch_up_bulk_import_for_event(event: Event) -> None:
     Args:
         event: The ``activity.bulk_import_finished`` event.
     """
-    platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    payload = platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    if not payload.files_imported:
+        logger.debug("Skipped the calorie catch-up of a bulk import that added nothing")
+        return
     core_scheduler.run_locked_job(
         activity_calories_scheduled_jobs.SWEEP_LOCK_NAME, activity_calories_scheduled_jobs.run_calorie_sweep
     )
@@ -122,7 +125,10 @@ def _schedule_catch_up_on_bus(event: Event) -> None:
     Args:
         event: The ``activity.bulk_import_finished`` event.
     """
-    platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    payload = platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    if not payload.files_imported:
+        logger.debug("Skipped the calorie catch-up of a bulk import that added nothing")
+        return
     activity_calories_scheduled_jobs.schedule_calorie_sweep()
 
 

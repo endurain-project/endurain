@@ -21,10 +21,12 @@ class BulkImportOrigin(StrEnum):
     Attributes:
         ARCHIVE: An archive the user uploaded.
         SERVER_DIRECTORY: The user's import folder on the server.
+        SCHEDULED_SCAN: The same folder, found by the scheduled scan rather than asked for by the user.
     """
 
     ARCHIVE = "archive"
     SERVER_DIRECTORY = "server_directory"
+    SCHEDULED_SCAN = "scheduled_scan"
 
 
 class BulkImportFormatName(StrEnum):

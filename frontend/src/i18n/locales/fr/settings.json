@@ -437,6 +437,10 @@
         "none": "Aucun fichier d'origine n'est conservé. Les fichiers déjà enregistrés sont supprimés lors de la prochaine exécution quotidienne, et la suppression est irréversible."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importer toutes les heures les nouveaux fichiers des dossiers d'importation des utilisateurs",
+      "folderScanHint": "Les fichiers d'activité que les utilisateurs placent dans leur propre dossier d'importation en masse sur le serveur sont importés automatiquement, puis supprimés du dossier."
+    },
     "signup": {
       "title": "Inscription",
       "enabled": "Autoriser les nouvelles inscriptions",

@@ -184,6 +184,15 @@
         "title": "Zdravstvenih podatkov ni bilo mogoče pridobiti",
         "body": "Zdravstvenih podatkov storitve {provider} od {start} do {end} ni bilo mogoče pridobiti."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Uvoz je končan",
+        "body": "Uvožene datoteke: {imported}. Že prisotne: {skipped}. Neuspele: {failed}."
+      },
+      "failed": {
+        "title": "Uvoz ni uspel"
+      }
     }
   }
 }

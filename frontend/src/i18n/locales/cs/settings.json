@@ -437,6 +437,10 @@
         "none": "Žádný původní soubor se neuchovává. Již uložené soubory se smažou při dalším denním běhu a smazání nelze vrátit zpět."
       }
     },
+    "bulkImport": {
+      "folderScan": "Každou hodinu importovat nové soubory ze složek pro import uživatelů",
+      "folderScanHint": "Soubory aktivit, které uživatelé vloží do své složky pro hromadný import na serveru, se automaticky importují a poté se ze složky odstraní."
+    },
     "signup": {
       "title": "Registrace",
       "enabled": "Povolit registrace nových uživatelů",

@@ -437,6 +437,10 @@
         "none": "No es conserva cap fitxer original. Els fitxers ja desats s'eliminen en la propera execució diària, i l'eliminació no es pot desfer."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importa cada hora els fitxers nous de les carpetes d'importació dels usuaris",
+      "folderScanHint": "Els fitxers d'activitat que els usuaris posen a la seva carpeta d'importació massiva del servidor s'importen automàticament i després s'eliminen de la carpeta."
+    },
     "signup": {
       "title": "Registre",
       "enabled": "Permet nous registres d'usuaris",

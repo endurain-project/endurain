@@ -437,6 +437,10 @@
         "none": "Nijedna izvorna datoteka se ne čuva. Već sačuvane datoteke brišu se pri sledećem dnevnom izvršavanju, a brisanje se ne može opozvati."
       }
     },
+    "bulkImport": {
+      "folderScan": "Svakog sata uvezi nove fajlove iz foldera za uvoz korisnika",
+      "folderScanHint": "Fajlovi aktivnosti koje korisnici stave u svoj folder za grupni uvoz na serveru uvoze se automatski, a zatim se uklanjaju iz foldera."
+    },
     "signup": {
       "title": "Registracija",
       "enabled": "Dozvoli registracije novih korisnika",

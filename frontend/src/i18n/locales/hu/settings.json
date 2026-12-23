@@ -437,6 +437,10 @@
         "none": "Egyetlen eredeti fájlt sem őriz meg a rendszer. A már mentett fájlok a következő napi futáskor törlődnek, és a törlés nem vonható vissza."
       }
     },
+    "bulkImport": {
+      "folderScan": "Az új fájlok importálása óránként a felhasználók importmappáiból",
+      "folderScanHint": "A tevékenységfájlok, amelyeket a felhasználók a kiszolgálón lévő saját tömeges importálási mappájukba tesznek, automatikusan importálódnak, majd törlődnek a mappából."
+    },
     "signup": {
       "title": "Regisztráció",
       "enabled": "Új felhasználói regisztrációk engedélyezése",

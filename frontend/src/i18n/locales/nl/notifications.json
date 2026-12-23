@@ -184,6 +184,15 @@
         "title": "Gezondheidsgegevens konden niet worden opgehaald",
         "body": "De gezondheidsgegevens van {provider} van {start} tot {end} konden niet worden opgehaald."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import voltooid",
+        "body": "Geïmporteerde bestanden: {imported}. Al aanwezig: {skipped}. Mislukt: {failed}."
+      },
+      "failed": {
+        "title": "Import mislukt"
+      }
     }
   }
 }

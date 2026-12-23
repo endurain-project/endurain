@@ -224,6 +224,21 @@ def get_record_retention(db: Session) -> jasil_retention.RecordRetention:
     )
 
 
+def is_bulk_import_folder_scan_enabled(db: Session) -> bool:
+    """Return whether the files in the users' bulk-import folders are imported on a schedule.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        True when an administrator switched the scan on.
+
+    Raises:
+        ServiceUnavailableError: If the settings row does not exist.
+    """
+    return server_settings_service.get_server_settings(db).bulk_import_folder_scan_enabled
+
+
 def get_activity_file_retention(db: Session) -> server_settings_contracts.ActivityFileRetentionPolicy:
     """Return how long the original activity files are kept.
 

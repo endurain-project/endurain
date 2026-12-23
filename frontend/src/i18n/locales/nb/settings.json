@@ -437,6 +437,10 @@
         "none": "Ingen originalfiler beholdes. Filene som allerede er lagret, slettes ved neste daglige kjøring, og slettingen kan ikke angres."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importer nye filer fra brukernes importmapper hver time",
+      "folderScanHint": "Aktivitetsfiler som brukerne legger i sin egen masseimportmappe på serveren, importeres automatisk og fjernes deretter fra mappen."
+    },
     "signup": {
       "title": "Registrering",
       "enabled": "Tillat nye brukerregistreringer",

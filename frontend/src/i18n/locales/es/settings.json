@@ -437,6 +437,10 @@
         "none": "No se conserva ningún archivo original. Los archivos ya guardados se eliminan en la próxima ejecución diaria, y la eliminación no se puede deshacer."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importar cada hora los archivos nuevos de las carpetas de importación de los usuarios",
+      "folderScanHint": "Los archivos de actividad que los usuarios colocan en su propia carpeta de importación masiva del servidor se importan automáticamente y después se eliminan de la carpeta."
+    },
     "signup": {
       "title": "Registro",
       "enabled": "Permitir nuevos registros de usuarios",

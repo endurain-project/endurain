@@ -437,6 +437,10 @@
         "none": "Neviens oriģinālais fails netiek glabāts. Jau saglabātie faili tiek izdzēsti nākamajā ikdienas izpildē, un dzēšanu nevar atsaukt."
       }
     },
+    "bulkImport": {
+      "folderScan": "Katru stundu importēt jaunos failus no lietotāju importa mapēm",
+      "folderScanHint": "Aktivitāšu faili, ko lietotāji ievieto savā lielapjoma importa mapē serverī, tiek importēti automātiski un pēc tam izņemti no mapes."
+    },
     "signup": {
       "title": "Reģistrācija",
       "enabled": "Atļaut jaunu lietotāju reģistrāciju",

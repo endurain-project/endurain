@@ -91,6 +91,7 @@ export type GeocodingService = Schemas['GeocodingService']
  * @property readNotificationRetentionDays - Days after which read notifications are purged (0 keeps them forever).
  * @property activityFileRetention - How long original activity files are kept: forever, for a number of days or not at all.
  * @property activityFileRetentionDays - Days after which an original activity file is removed (applies to `days`).
+ * @property bulkImportFolderScanEnabled - Whether new files in the users' import folders are imported every hour.
  * @property geocodingApiKeySet - Whether a geocoding API key is stored (the key itself is never returned).
  * @property stepUpFields - Keys (camelCase) of the settings whose change needs the administrator's step-up.
  * @property logsViewerEnabled - Whether the server log can be read through the API on this deployment (read-only).
@@ -134,6 +135,7 @@ export interface ServerSettings {
   readNotificationRetentionDays: number
   activityFileRetention: ActivityFileRetention
   activityFileRetentionDays: number
+  bulkImportFolderScanEnabled: boolean
   geocodingApiKeySet: boolean
   stepUpFields: (keyof ServerSettings)[]
   logsViewerEnabled: boolean

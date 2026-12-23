@@ -437,6 +437,10 @@
         "none": "Er wordt geen origineel bestand bewaard. De al opgeslagen bestanden worden bij de volgende dagelijkse run verwijderd en het verwijderen kan niet ongedaan worden gemaakt."
       }
     },
+    "bulkImport": {
+      "folderScan": "Elk uur nieuwe bestanden uit de importmappen van gebruikers importeren",
+      "folderScanHint": "Activiteitsbestanden die gebruikers in hun eigen bulkimportmap op de server plaatsen, worden automatisch geïmporteerd en daarna uit de map verwijderd."
+    },
     "signup": {
       "title": "Registratie",
       "enabled": "Nieuwe gebruikersregistraties toestaan",

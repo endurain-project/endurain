@@ -54,6 +54,7 @@ The server sends JSON text frames. The client sends nothing: a text or binary fr
 | `NEW_ACTIVITY_COMMENT_NOTIFICATION` | Someone commented on an activity of yours. Not sent again while you have an unread one from the same person about the same activity |
 | `GARMIN_TOKEN_EXPIRED_NOTIFICATION` | Garmin Connect was unlinked because its login or personal API key was rejected |
 | `PROVIDER_SYNC_FINISHED_NOTIFICATION` | A date-range sync you started (Garmin Connect or Strava activities, or Garmin Connect health data) ended, `succeeded` or `failed` |
+| `BULK_IMPORT_FINISHED_NOTIFICATION` | A bulk import of yours ended, `succeeded` or `failed`. The imported activities send no hint of their own, so refresh your activities too |
 | `STRAVA_TOKEN_EXPIRED_NOTIFICATION` | Strava was unlinked because it rejected the stored token, or because access was revoked on Strava |
 | `STRAVA_DATA_DELETED_NOTIFICATION` | The Strava-synced activities and gear were deleted after access was revoked on Strava |
 | `IDP_LINKED_NOTIFICATION` | An identity provider was linked to your account |

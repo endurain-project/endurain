@@ -183,7 +183,7 @@ Without durable jobs, bus subscribers run on two small pools inside the API proc
 
 ## After a bulk import
 
-A large import publishes events faster than they are handled, so some are dropped. When a bulk import that added something ends, succeeded or failed, `activity.bulk_import_finished` runs the nets of the derived work at once, each under the lock of its scheduled job, so a pass never runs twice side by side:
+A large import publishes events faster than they are handled, so some are dropped. When a bulk import ends, succeeded or failed, `activity.bulk_import_finished` notifies the user and, if the import added something, runs the nets of the derived work at once, each under the lock of its scheduled job, so a pass never runs twice side by side:
 
 - The training effort net, then the training load net. When they are done, `training_load.efforts_caught_up` runs the threshold detection sweep, which reads the efforts.
 - The calorie sweep.
@@ -218,6 +218,7 @@ Recurring jobs are declared by each module and run by the scheduler, in the API 
 | Remove activity deletion records past their retention | 24 h | yes | Retention |
 | Queue a provider refresh for every user with Strava or Garmin linked | 60 min | yes | Fan-out, one job per user |
 | Queue again provider refreshes whose rate limit cleared | 5 min | yes | Releases deferred refreshes |
+| Import the new files in the users' import folders | 60 min | yes | Starts a folder import per user with new files; does nothing while the [setting](../features/server-settings.md#bulk-import) is off |
 | Fail ingestion jobs that stopped progressing | 60 min | yes | Closes jobs stuck in processing |
 | Prune ingestion job records | 24 h | yes | Retention |
 | Remove staged ingestion blobs nothing reads | 24 h | yes | Cleanup |
@@ -476,6 +477,7 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `activity_ingestion.refresh_requested` | `activity.refresh_requested` | Ingestion command pool | The hourly refresh fan-out, or the user. A date-range sync continues itself in bounded passes and resumes from its saved position; the stale-job reaper closes one that stops progressing | Job marked failed |
 | `activity_ingestion.bulk_import` | `activity.bulk_import_continue` | Ingestion command pool | Continues itself in bounded passes and resumes from its saved position. The stale-job reaper closes one that stops progressing | Job marked failed |
 | `activity_ingestion.notify_range_refresh_finished` | `activity.range_refresh_finished` | Bus | Nothing, by design | Nothing |
+| `activity_ingestion.notify_bulk_import_finished` | `activity.bulk_import_finished` | Bus | Nothing, by design | Nothing |
 | `garmin.sync_requested` | `garmin.sync_requested` | Garmin sync pool | The 4-hourly health pull, the 5-minute redispatch of a health sync waiting for a rate limit, or the user | Sync state marked failed |
 | `strava.sync_requested` | `strava.sync_requested` | Strava sync pool | The 5-minute redispatch of a gear sync or unlink waiting for a rate limit, or the user | Sync state marked failed |
 | `gears.deletion_requested` | `gears.deletion_requested` | Gear deletion pool | The user deletes the gear again | Deletion state marked failed |

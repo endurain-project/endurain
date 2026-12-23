@@ -448,6 +448,45 @@ def get_active_bulk_import_job_id(user_id: uuid.UUID, db: Session) -> uuid.UUID 
     return db.scalars(stmt).first()
 
 
+def get_last_folder_import(
+    user_id: uuid.UUID, import_source: str, db: Session
+) -> activity_ingestion_contracts.LastFolderImport | None:
+    """Return the user's latest bulk import of their server folder in one format.
+
+    An uploaded archive has a filename and a folder has none, which tells the two apart.
+
+    Args:
+        user_id: The user.
+        import_source: The format the folder was read as.
+        db: Database session.
+
+    Returns:
+        The import, or ``None`` when no folder import of the user is on record.
+    """
+    stmt = (
+        select(
+            activity_ingestion_models.ActivityIngestionJob.created_at,
+            activity_ingestion_models.ActivityIngestionJob.status,
+        )
+        .where(
+            activity_ingestion_models.ActivityIngestionJob.user_id == user_id,
+            activity_ingestion_models.ActivityIngestionJob.kind
+            == activity_ingestion_constants.IngestionJobKind.BULK_IMPORT.value,
+            activity_ingestion_models.ActivityIngestionJob.import_source == import_source,
+            activity_ingestion_models.ActivityIngestionJob.filename.is_(None),
+        )
+        .order_by(activity_ingestion_models.ActivityIngestionJob.created_at.desc())
+        .limit(1)
+    )
+    row = db.execute(stmt).one_or_none()
+    if row is None:
+        return None
+    return activity_ingestion_contracts.LastFolderImport(
+        created_at=row.created_at,
+        failed=row.status == activity_ingestion_constants.IngestionJobStatus.FAILED.value,
+    )
+
+
 def get_bulk_import_state(job_id: uuid.UUID, db: Session) -> activity_ingestion_contracts.BulkImportState | None:
     """Read a bulk-import job's resume state, for the background executor.
 

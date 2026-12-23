@@ -184,6 +184,15 @@
         "title": "No s'han pogut obtenir les dades de salut",
         "body": "No s'han pogut obtenir les dades de salut de {provider} del {start} al {end}."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importació finalitzada",
+        "body": "Fitxers importats: {imported}. Ja presents: {skipped}. Fallits: {failed}."
+      },
+      "failed": {
+        "title": "La importació ha fallat"
+      }
     }
   }
 }

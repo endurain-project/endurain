@@ -437,6 +437,10 @@
         "none": "Nessun file originale viene conservato. I file già salvati vengono eliminati alla prossima esecuzione giornaliera e l'eliminazione non può essere annullata."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importa ogni ora i nuovi file dalle cartelle di importazione degli utenti",
+      "folderScanHint": "I file di attività che gli utenti inseriscono nella propria cartella di importazione massiva sul server vengono importati automaticamente e poi rimossi dalla cartella."
+    },
     "signup": {
       "title": "Registrazione",
       "enabled": "Consenti nuove registrazioni",

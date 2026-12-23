@@ -510,6 +510,19 @@ class BulkImportState:
 
 
 @dataclass(frozen=True)
+class LastFolderImport:
+    """When a user's server folder was last imported, and whether that failed as a whole.
+
+    Attributes:
+        created_at: When the import was requested.
+        failed: Whether it failed as a whole.
+    """
+
+    created_at: datetime
+    failed: bool
+
+
+@dataclass(frozen=True)
 class RangeRefreshEnd:
     """How a date-range provider refresh ended, as its job row recorded it.
 

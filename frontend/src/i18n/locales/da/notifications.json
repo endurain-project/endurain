@@ -184,6 +184,15 @@
         "title": "Sundhedsdataene kunne ikke hentes",
         "body": "Sundhedsdata fra {provider} fra {start} til {end} kunne ikke hentes."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import fuldført",
+        "body": "Importerede filer: {imported}. Fandtes allerede: {skipped}. Mislykkede: {failed}."
+      },
+      "failed": {
+        "title": "Importen mislykkedes"
+      }
     }
   }
 }

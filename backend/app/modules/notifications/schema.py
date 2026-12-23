@@ -164,6 +164,30 @@ class ProviderSyncFinishedNotificationOptions(NotificationOptions):
     error_code: StrictStr | None = Field(default=None, description="Why the sync failed, when it records a reason")
 
 
+class BulkImportFinishedNotificationOptions(NotificationOptions):
+    """Options of the notification that a bulk import ended.
+
+    Attributes:
+        import_source: How the imported files were laid out: plain activity files or a provider's export.
+        outcome: Whether the import ran to its end or failed as a whole.
+        error_code: Why it failed as a whole.
+        files_imported: Files that added something.
+        files_skipped: Files that added nothing, because everything in them was already stored.
+        files_failed: Files that could not be imported.
+    """
+
+    import_source: Literal["generic", "strava", "garmin"] = Field(
+        ..., description="How the imported files were laid out: plain activity files or a provider's export"
+    )
+    outcome: Literal["succeeded", "failed"] = Field(
+        ..., description="Whether the import ran to its end, even with files that failed, or failed as a whole"
+    )
+    error_code: StrictStr | None = Field(default=None, description="Why the import failed as a whole")
+    files_imported: StrictInt = Field(..., ge=0, description="Files that added something")
+    files_skipped: StrictInt = Field(..., ge=0, description="Files whose activities were all already stored")
+    files_failed: StrictInt = Field(..., ge=0, description="Files that could not be imported")
+
+
 class IdpLinkedNotificationOptions(NotificationOptions):
     """Options of the notification that a sign-in provider was linked.
 
@@ -298,6 +322,13 @@ class ProviderSyncFinishedNotificationRead(_NotificationReadBase):
     options: ProviderSyncFinishedNotificationOptions
 
 
+class BulkImportFinishedNotificationRead(_NotificationReadBase):
+    """A bulk-import-finished notification."""
+
+    type: Literal[_Type.BULK_IMPORT_FINISHED] = Field(..., description="Type of the notification")
+    options: BulkImportFinishedNotificationOptions
+
+
 class StravaTokenExpiredNotificationRead(_NotificationReadBase):
     """A Strava-unlinked notification."""
 
@@ -334,6 +365,7 @@ NotificationRead = Annotated[
     | AccountNoticeNotificationRead
     | GarminTokenExpiredNotificationRead
     | ProviderSyncFinishedNotificationRead
+    | BulkImportFinishedNotificationRead
     | StravaTokenExpiredNotificationRead
     | IdpLinkedNotificationRead
     | AccountSecurityChangedNotificationRead

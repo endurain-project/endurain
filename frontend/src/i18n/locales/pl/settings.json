@@ -437,6 +437,10 @@
         "none": "Żaden oryginalny plik nie jest przechowywany. Pliki już zapisane zostaną usunięte podczas następnego codziennego uruchomienia, a usunięcia nie można cofnąć."
       }
     },
+    "bulkImport": {
+      "folderScan": "Co godzinę importuj nowe pliki z folderów importu użytkowników",
+      "folderScanHint": "Pliki aktywności, które użytkownicy umieszczają w swoim folderze importu zbiorczego na serwerze, są importowane automatycznie, a następnie usuwane z folderu."
+    },
     "signup": {
       "title": "Rejestracja",
       "enabled": "Zezwalaj na rejestrację nowych użytkowników",

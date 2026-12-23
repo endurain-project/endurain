@@ -184,6 +184,15 @@
         "title": "Datele de sănătate nu au putut fi preluate",
         "body": "Datele de sănătate {provider} din {start} până în {end} nu au putut fi preluate."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import finalizat",
+        "body": "Fișiere importate: {imported}. Deja prezente: {skipped}. Eșuate: {failed}."
+      },
+      "failed": {
+        "title": "Importul a eșuat"
+      }
     }
   }
 }

@@ -54,6 +54,7 @@ ADMIN_USER_PROMOTED_NOTIFICATION_SUBSCRIBER_ID = "users.notify_admin_user_promot
 ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID = "activity_social.notify_like_created"
 ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID = "activity_social.notify_comment_created"
 RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID = "activity_ingestion.notify_range_refresh_finished"
+BULK_IMPORT_FINISHED_NOTIFICATION_SUBSCRIBER_ID = "activity_ingestion.notify_bulk_import_finished"
 
 
 def _notify_and_push(
@@ -462,6 +463,33 @@ def notify_range_refresh_finished_for_event(event: Event) -> None:
         )
 
 
+def notify_bulk_import_finished_for_event(event: Event) -> None:
+    """Notify the user that their bulk import ended, whatever its outcome."""
+    payload = platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    options = notifications_schema.BulkImportFinishedNotificationOptions.model_validate(
+        {
+            "import_source": payload.import_source,
+            "outcome": payload.outcome,
+            "error_code": payload.error_code,
+            "files_imported": payload.files_imported,
+            "files_skipped": payload.files_skipped,
+            "files_failed": payload.files_failed,
+        }
+    )
+    created = _notify_and_push(
+        event,
+        payload.user_id,
+        lambda db: notifications_service.create_bulk_import_finished_notification(
+            payload.user_id, options, event.event_id, db
+        ),
+    )
+    if created:
+        logger.debug(
+            "Created import-finished notification",
+            extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
+        )
+
+
 def clear_follower_request_notification_for_event(event: Event) -> None:
     """Take back the follow-request notification once the request is gone unaccepted.
 
@@ -505,6 +533,7 @@ on_admin_user_promoted_notify = best_effort(notify_admin_user_promoted_for_event
 on_activity_like_created_notify = best_effort(notify_activity_like_created_for_event)
 on_activity_comment_created_notify = best_effort(notify_activity_comment_created_for_event)
 on_range_refresh_finished_notify = best_effort(notify_range_refresh_finished_for_event)
+on_bulk_import_finished_notify = best_effort(notify_bulk_import_finished_for_event)
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:
@@ -528,6 +557,7 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     events.subscribe(activity_social_events.ACTIVITY_LIKE_CREATED, on_activity_like_created_notify)
     events.subscribe(activity_social_events.ACTIVITY_COMMENT_CREATED, on_activity_comment_created_notify)
     events.subscribe(activity_ingestion_events.ACTIVITY_RANGE_REFRESH_FINISHED, on_range_refresh_finished_notify)
+    events.subscribe(activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED, on_bulk_import_finished_notify)
 
 
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
@@ -626,4 +656,9 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         activity_ingestion_events.ACTIVITY_RANGE_REFRESH_FINISHED,
         RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
         notify_range_refresh_finished_for_event,
+    )
+    registry.register(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
+        BULK_IMPORT_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        notify_bulk_import_finished_for_event,
     )

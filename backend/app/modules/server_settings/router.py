@@ -75,7 +75,7 @@ def edit_server_settings(
     original activity files or of the job history also needs the administrator's
     own step-up verification in `step_up`; any other change needs none. The body replaces
     the whole configuration; only the API keys, `audit_retention_days`, `audit_legal_hold`,
-    `event_log_retention_days` and `jobs_retention_days` may be omitted, which
+    `event_log_retention_days`, `jobs_retention_days` and `bulk_import_folder_scan_enabled` may be omitted, which
     keeps the stored ones. ``If-Match`` with the ETag from the read is required: a request without it is
     refused with 428, and a stale tag with 412 rather than reverting an admin who saved
     in between.

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { bulkImportFailureKey } from '@/features/import/services/failure'
 import { type ActivityIngestionJob, isTerminalIngestionJob } from '@/features/upload/types'
 
 const props = defineProps<{ job: ActivityIngestionJob }>()
@@ -42,14 +43,9 @@ const stagingFailed = computed(() => props.job.status === 'failed')
  * The failure text for the job's error code: the one that names the source's own files where there is one, and the
  * generic one for a code the client does not know.
  */
-const failureText = computed(() => {
-  const code = props.job.error_code
-  const key = [
-    `settings.import.${props.job.import_source}.failure.${code}`,
-    `settings.import.job.failure.${code}`,
-  ].find((candidate) => te(candidate))
-  return t(key ?? 'settings.import.job.failed')
-})
+const failureText = computed(() =>
+  t(bulkImportFailureKey(props.job.import_source, props.job.error_code, (key) => te(key))),
+)
 </script>
 
 <template>

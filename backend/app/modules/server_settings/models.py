@@ -59,6 +59,7 @@ class ServerSettings(Base):
         event_log_retention_days: Days after which event log records are pruned (0 - never).
         jobs_retention_days: Days after which finished job records, ingestion job records included, and failed
             bulk-import files are deleted (0 - never).
+        bulk_import_folder_scan_enabled: Import the files users put in their bulk-import folders without being asked.
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
     """
 
@@ -295,6 +296,12 @@ class ServerSettings(Base):
         server_default=text(str(server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS)),
         nullable=False,
         comment="Days after which event log records are pruned (0 - never)",
+    )
+    bulk_import_folder_scan_enabled: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Import the files in the users' bulk-import folders on a schedule (true - yes, false - no)",
     )
     jobs_retention_days: Mapped[int] = mapped_column(
         default=server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,

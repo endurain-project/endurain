@@ -184,6 +184,15 @@
         "title": "無法擷取健康資料",
         "body": "無法擷取 {provider} 在 {start} 至 {end} 的健康資料。"
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "匯入完成",
+        "body": "已匯入檔案：{imported}。已存在：{skipped}。失敗：{failed}。"
+      },
+      "failed": {
+        "title": "匯入失敗"
+      }
     }
   }
 }

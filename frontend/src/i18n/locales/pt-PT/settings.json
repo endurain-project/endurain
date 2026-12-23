@@ -437,6 +437,10 @@
         "none": "Nenhum ficheiro original é mantido. Os ficheiros já guardados são eliminados na próxima execução diária e a eliminação não pode ser anulada."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importar de hora em hora os novos ficheiros das pastas de importação dos utilizadores",
+      "folderScanHint": "Os ficheiros de atividade que os utilizadores colocam na sua própria pasta de importação em massa no servidor são importados automaticamente e depois removidos da pasta."
+    },
     "signup": {
       "title": "Registo",
       "enabled": "Permitir novos registos",

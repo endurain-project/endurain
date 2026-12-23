@@ -215,7 +215,10 @@ def catch_up_bulk_import_for_event(event: Event) -> None:
     Args:
         event: The ``activity.bulk_import_finished`` event.
     """
-    platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    payload = platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    if not payload.files_imported:
+        logger.debug("Skipped the training load catch-up of a bulk import that added nothing")
+        return
     training_load_scheduled_jobs.run_bulk_import_catch_up()
     logger.debug("Handled the end of a bulk import for training load")
 
@@ -226,7 +229,10 @@ def _schedule_catch_up_on_bus(event: Event) -> None:
     Args:
         event: The ``activity.bulk_import_finished`` event.
     """
-    platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    payload = platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    if not payload.files_imported:
+        logger.debug("Skipped the training load catch-up of a bulk import that added nothing")
+        return
     training_load_scheduled_jobs.schedule_bulk_import_catch_up()
 
 

@@ -184,6 +184,15 @@
         "title": "Nepavyko gauti sveikatos duomenų",
         "body": "Nepavyko gauti {provider} sveikatos duomenų nuo {start} iki {end}."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importavimas baigtas",
+        "body": "Importuota failų: {imported}. Jau buvo: {skipped}. Nepavyko: {failed}."
+      },
+      "failed": {
+        "title": "Importuoti nepavyko"
+      }
     }
   }
 }

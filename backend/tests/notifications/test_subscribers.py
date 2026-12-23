@@ -279,6 +279,30 @@ _DELIVERIES = {
             "error_code": None,
         },
     ),
+    "bulk-import-finished": Delivery(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
+        notifications_subscribers.BULK_IMPORT_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "job_id": "44444444-4444-4444-8444-444444444444",
+            "import_source": "garmin",
+            "outcome": "succeeded",
+            "error_code": None,
+            "files_imported": 12,
+            "files_skipped": 3,
+            "files_failed": 1,
+        },
+        _TYPES.BULK_IMPORT_FINISHED,
+        notifications_constants.BULK_IMPORT_FINISHED_WS_MESSAGE,
+        lambda _named, _idp_name: {
+            "import_source": "garmin",
+            "outcome": "succeeded",
+            "error_code": None,
+            "files_imported": 12,
+            "files_skipped": 3,
+            "files_failed": 1,
+        },
+    ),
 }
 
 
@@ -455,7 +479,7 @@ def test_every_consumer_is_registered_for_both_delivery_paths(durable):
         notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID,
         notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID,
     } < registered
-    assert len(registered) == 19
+    assert len(registered) == 20
 
 
 def test_a_malformed_event_fails_the_durable_job_and_is_absorbed_on_the_bus(db, hints, durable, bus):

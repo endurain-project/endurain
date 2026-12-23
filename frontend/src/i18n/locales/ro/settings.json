@@ -437,6 +437,10 @@
         "none": "Niciun fișier original nu este păstrat. Fișierele deja salvate sunt șterse la următoarea rulare zilnică, iar ștergerea nu poate fi anulată."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importă în fiecare oră fișierele noi din folderele de import ale utilizatorilor",
+      "folderScanHint": "Fișierele de activitate pe care utilizatorii le pun în propriul folder de import în masă de pe server sunt importate automat și apoi eliminate din folder."
+    },
     "signup": {
       "title": "Înregistrare",
       "enabled": "Permite înscrierea de noi utilizatori",

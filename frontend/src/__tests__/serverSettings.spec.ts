@@ -65,6 +65,7 @@ function makeSettingsDto(overrides: Partial<ServerSettingsDto> = {}): ServerSett
     refresh_token_expire_days: 7,
     api_key_max_lifetime_days: 365,
     read_notification_retention_days: 90,
+    bulk_import_folder_scan_enabled: true,
     activity_file_retention: 'forever',
     activity_file_retention_days: 365,
     audit_retention_days: 90,
@@ -147,6 +148,7 @@ describe('mapServerSettings', () => {
       refreshTokenExpireDays: 7,
       apiKeyMaxLifetimeDays: 365,
       readNotificationRetentionDays: 90,
+      bulkImportFolderScanEnabled: true,
       activityFileRetention: 'forever',
       activityFileRetentionDays: 365,
       geocodingApiKeySet: false,
@@ -264,6 +266,7 @@ describe('toServerSettingsWire', () => {
       refresh_token_expire_days: 7,
       api_key_max_lifetime_days: 365,
       read_notification_retention_days: 90,
+      bulk_import_folder_scan_enabled: true,
       activity_file_retention: 'forever',
       activity_file_retention_days: 365,
     })

@@ -437,6 +437,10 @@
         "none": "Nobena izvirna datoteka se ne hrani. Že shranjene datoteke se izbrišejo ob naslednjem dnevnem zagonu, brisanja pa ni mogoče razveljaviti."
       }
     },
+    "bulkImport": {
+      "folderScan": "Vsako uro uvozi nove datoteke iz map za uvoz uporabnikov",
+      "folderScanHint": "Datoteke aktivnosti, ki jih uporabniki dajo v svojo mapo za množični uvoz na strežniku, se samodejno uvozijo in nato odstranijo iz mape."
+    },
     "signup": {
       "title": "Registracija",
       "enabled": "Dovoli registracijo novih uporabnikov",

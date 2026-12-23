@@ -111,6 +111,17 @@ class TestTypedOptions:
                     "error_code": None,
                 },
             ),
+            (
+                "bulk_import_finished",
+                {
+                    "import_source": "generic",
+                    "outcome": "failed",
+                    "error_code": "no_activities_found",
+                    "files_imported": 0,
+                    "files_skipped": 0,
+                    "files_failed": 0,
+                },
+            ),
             ("idp_linked", {"idp_id": str(IDP_ID), "idp_name": None}),
             ("account_security_changed", {"change": "password"}),
             ("account_security_changed", {"change": "idp_unlinked", "idp_id": str(IDP_ID), "idp_name": "Keycloak"}),
@@ -201,6 +212,21 @@ class TestTypedOptions:
 
         with pytest.raises(ValidationError):
             self._read("provider_sync_finished", options)
+
+    @pytest.mark.parametrize(
+        "change", [{"import_source": "polar"}, {"outcome": "running"}, {"files_imported": -1}, {"files_failed": None}]
+    )
+    def test_a_bulk_import_finished_notice_refuses_a_value_it_does_not_know(self, change):
+        options = {
+            "import_source": "strava",
+            "outcome": "succeeded",
+            "files_imported": 1,
+            "files_skipped": 0,
+            "files_failed": 0,
+        } | change
+
+        with pytest.raises(ValidationError):
+            self._read("bulk_import_finished", options)
 
     def test_the_retired_duplicate_activity_type_is_gone(self):
         import modules.notifications.constants as notifications_constants

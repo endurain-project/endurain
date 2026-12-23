@@ -184,6 +184,15 @@
         "title": "Zdravotní data se nepodařilo načíst",
         "body": "Zdravotní data ze služby {provider} od {start} do {end} se nepodařilo načíst."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import dokončen",
+        "body": "Importované soubory: {imported}. Již přítomné: {skipped}. Neúspěšné: {failed}."
+      },
+      "failed": {
+        "title": "Import selhal"
+      }
     }
   }
 }

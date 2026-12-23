@@ -184,6 +184,15 @@
         "title": "Zdravstvene podatke nije moguće preuzeti",
         "body": "Zdravstvene podatke sa servisa {provider} od {start} do {end} nije moguće preuzeti."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Uvoz je završen",
+        "body": "Uvezeni fajlovi: {imported}. Već postoje: {skipped}. Neuspeli: {failed}."
+      },
+      "failed": {
+        "title": "Uvoz nije uspeo"
+      }
     }
   }
 }

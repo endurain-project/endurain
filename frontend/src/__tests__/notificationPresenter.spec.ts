@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   Activity,
   Bell,
+  FolderInput,
   KeyRound,
   LockKeyhole,
   LogIn,
@@ -142,6 +143,54 @@ describe('presentNotification', () => {
     expect(result.icon).toBe(Unplug)
     expect(result.titleKey).toBe('notifications.types.stravaTokenExpired.title')
     expect(result.to).toEqual({ name: 'settings', query: { tab: 'integrations' } })
+  })
+
+  it('presents a finished bulk import with what happened to its files', () => {
+    const result = presentNotification(
+      make('bulk_import_finished', {
+        import_source: 'garmin',
+        outcome: 'succeeded',
+        error_code: null,
+        files_imported: 12,
+        files_skipped: 3,
+        files_failed: 0,
+      }),
+    )
+
+    expect(result.icon).toBe(FolderInput)
+    expect(result.to).toEqual({ name: 'settings-import' })
+    expect(i18n.global.t(result.titleKey)).toBe('Import finished')
+    expect(i18n.global.t(result.bodyKey, result.bodyParams ?? {})).toBe(
+      'Files imported: 12. Already present: 3. Failed: 0.',
+    )
+  })
+
+  it.each([
+    ['generic', 'no_activities_found', 'The import failed: no activities were found.'],
+    [
+      'garmin',
+      'missing_manifest',
+      'The import failed: the export has no summarizedActivities.json.',
+    ],
+    ['strava', 'missing_manifest', 'The import failed: the export has no activities.csv.'],
+    ['generic', 'a_code_of_a_newer_server', 'The import could not be completed.'],
+    ['generic', null, 'The import could not be completed.'],
+  ] as const)('says why a %s import failed with %s', (import_source, error_code, text) => {
+    const result = presentNotification(
+      make('bulk_import_finished', {
+        import_source,
+        outcome: 'failed',
+        error_code,
+        files_imported: 0,
+        files_skipped: 0,
+        files_failed: 0,
+      }),
+      { hasMessage: (key) => i18n.global.te(key) },
+    )
+
+    expect(result.icon).toBe(FolderInput)
+    expect(i18n.global.t(result.titleKey)).toBe('Import failed')
+    expect(i18n.global.t(result.bodyKey)).toBe(text)
   })
 
   it.each([

@@ -437,6 +437,10 @@
         "none": "Es wird keine Originaldatei behalten. Die bereits gespeicherten Dateien werden beim nächsten täglichen Lauf gelöscht, und das Löschen lässt sich nicht rückgängig machen."
       }
     },
+    "bulkImport": {
+      "folderScan": "Neue Dateien aus den Importordnern der Benutzer stündlich importieren",
+      "folderScanHint": "Aktivitätsdateien, die Benutzer in ihren eigenen Massenimport-Ordner auf dem Server legen, werden automatisch importiert und danach aus dem Ordner entfernt."
+    },
     "signup": {
       "title": "Registrierung",
       "enabled": "Neue Benutzerregistrierungen erlauben",

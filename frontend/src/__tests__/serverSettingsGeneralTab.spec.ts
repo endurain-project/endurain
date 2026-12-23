@@ -69,6 +69,7 @@ function makeSettings(overrides: Partial<ServerSettings> = {}): ServerSettings {
     refreshTokenExpireDays: 7,
     apiKeyMaxLifetimeDays: 365,
     readNotificationRetentionDays: 90,
+    bulkImportFolderScanEnabled: false,
     activityFileRetention: 'forever',
     activityFileRetentionDays: 365,
     geocodingApiKeySet: false,
@@ -162,6 +163,19 @@ describe('GeneralTab audit trail retention', () => {
     await form.confirmStepUp(STEP_UP)
 
     expect(mutateAsync.mock.calls[0]?.[0].settings).toMatchObject({ activityFileRetention: 'none' })
+  })
+
+  it('saves the scan of the import folders without a step-up', async () => {
+    const { wrapper, form } = mountGeneralTab()
+
+    await wrapper.get('[data-setting="bulk-import-folder-scan"] input').setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(form.isStepUpOpen.value).toBe(false)
+    expect(mutateAsync.mock.calls[0]?.[0].settings).toMatchObject({
+      bulkImportFolderScanEnabled: true,
+    })
   })
 
   it('takes the number of days only while the files are kept for a number of days', async () => {

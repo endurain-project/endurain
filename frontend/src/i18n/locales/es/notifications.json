@@ -184,6 +184,15 @@
         "title": "No se pudieron recuperar los datos de salud",
         "body": "No se pudieron recuperar los datos de salud de {provider} del {start} al {end}."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importación finalizada",
+        "body": "Archivos importados: {imported}. Ya existentes: {skipped}. Fallidos: {failed}."
+      },
+      "failed": {
+        "title": "La importación ha fallado"
+      }
     }
   }
 }

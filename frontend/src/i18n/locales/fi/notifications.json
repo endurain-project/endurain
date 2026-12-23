@@ -184,6 +184,15 @@
         "title": "Terveystietoja ei voitu hakea",
         "body": "Palvelun {provider} terveystietoja ajalta {start}–{end} ei voitu hakea."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Tuonti valmis",
+        "body": "Tuotuja tiedostoja: {imported}. Jo olemassa: {skipped}. Epäonnistuneita: {failed}."
+      },
+      "failed": {
+        "title": "Tuonti epäonnistui"
+      }
     }
   }
 }

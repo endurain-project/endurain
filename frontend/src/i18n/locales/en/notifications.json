@@ -184,6 +184,15 @@
         "title": "Health data could not be retrieved",
         "body": "{provider} health data from {start} to {end} could not be retrieved."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import finished",
+        "body": "Files imported: {imported}. Already present: {skipped}. Failed: {failed}."
+      },
+      "failed": {
+        "title": "Import failed"
+      }
     }
   }
 }

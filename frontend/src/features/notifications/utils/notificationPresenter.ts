@@ -1,6 +1,7 @@
 import {
   Activity,
   Bell,
+  FolderInput,
   KeyRound,
   LockKeyhole,
   LogIn,
@@ -19,6 +20,7 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import type { Notification } from '@/features/notifications/types'
 
+import { bulkImportFailureKey } from '@/features/import/services/failure'
 import { formatMediumDate } from '@/utils/datetime'
 
 /**
@@ -78,6 +80,8 @@ export interface NotificationPresenterContext {
   currentUserId?: string | null
   /** The viewer's locale, used to format dates a notification names. */
   locale?: string
+  /** Tells whether a message exists (vue-i18n's `te`), used to name why an import failed. */
+  hasMessage?: (key: string) => boolean
 }
 
 /**
@@ -189,6 +193,34 @@ export function presentNotification(
           end: formatMediumDate(end_date, context.locale, 'UTC'),
         },
         to: { name: 'settings', query: { tab: 'integrations' } },
+      }
+    }
+    case 'bulk_import_finished': {
+      const { outcome, import_source, error_code, files_imported, files_skipped, files_failed } =
+        notification.options
+      const to = { name: 'settings-import' }
+      if (outcome === 'failed') {
+        return {
+          icon: FolderInput,
+          titleKey: `${base}.bulkImportFinished.failed.title`,
+          bodyKey: bulkImportFailureKey(
+            import_source,
+            error_code,
+            context.hasMessage ?? (() => false),
+          ),
+          to,
+        }
+      }
+      return {
+        icon: FolderInput,
+        titleKey: `${base}.bulkImportFinished.succeeded.title`,
+        bodyKey: `${base}.bulkImportFinished.succeeded.body`,
+        bodyParams: {
+          imported: String(files_imported),
+          skipped: String(files_skipped),
+          failed: String(files_failed),
+        },
+        to,
       }
     }
     case 'strava_token_expired': {

@@ -184,6 +184,15 @@
         "title": "Terviseandmeid ei õnnestunud tuua",
         "body": "Teenuse {provider} terviseandmeid ajavahemikust {start} kuni {end} ei õnnestunud tuua."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import lõpetatud",
+        "body": "Imporditud faile: {imported}. Juba olemas: {skipped}. Ebaõnnestunud: {failed}."
+      },
+      "failed": {
+        "title": "Import ebaõnnestus"
+      }
     }
   }
 }

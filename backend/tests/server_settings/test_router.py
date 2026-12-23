@@ -303,6 +303,35 @@ class TestRecordRetention:
         assert _stored(committed_sessions).version == 1
 
 
+class TestBulkImportFolderScan:
+    def test_it_is_switched_on_without_a_step_up_and_audited_by_name(self, admin_client, committed_sessions):
+        response = put_settings(admin_client, bulk_import_folder_scan_enabled=True)
+
+        assert response.status_code == 200
+        assert response.json()["bulk_import_folder_scan_enabled"] is True
+        assert _stored(committed_sessions).bulk_import_folder_scan_enabled is True
+        [entry] = _audit_rows(committed_sessions, "server_settings.settings.update")
+        assert entry.details == {"changed_fields": ["bulk_import_folder_scan_enabled"]}
+
+    def test_a_body_without_the_field_keeps_the_stored_value(self, admin_client, committed_sessions):
+        put_settings(admin_client, bulk_import_folder_scan_enabled=True)
+        body = editable_settings(admin_client, num_records_per_page=50)
+        del body["bulk_import_folder_scan_enabled"]
+
+        response = admin_client.put(SETTINGS_URL, json=body, headers={"If-Match": '"2"'})
+
+        assert response.status_code == 200
+        stored = _stored(committed_sessions)
+        assert (stored.num_records_per_page, stored.bulk_import_folder_scan_enabled) == (50, True)
+
+    @pytest.mark.parametrize("value", [None, 1, "true"])
+    def test_a_refused_value_is_a_422_and_writes_nothing(self, admin_client, committed_sessions, value):
+        response = put_settings(admin_client, bulk_import_folder_scan_enabled=value)
+
+        assert response.status_code == 422
+        assert _stored(committed_sessions).version == 1
+
+
 class TestApiKeys:
     def test_a_new_api_key_is_stored_encrypted_and_never_returned(self, admin_client, committed_sessions):
         response = put_settings(admin_client, tileserver_api_key="tile-key")

@@ -54,7 +54,7 @@ class ActivityIngestionJob(Base):
             silently answering with the wrong job.
         filename: Original client-supplied filename for an upload, or the dropped
             file's name for a bulk import, kept for display only and never used
-            to build a filesystem path. Null for a refresh.
+            to build a filesystem path. Null for a refresh and for a bulk import of the user's server folder.
         staged_key: Storage key of the uploaded blob awaiting parsing, cleared
             once consumed. Null for a refresh.
         import_source: For a bulk import, the archive format it reads

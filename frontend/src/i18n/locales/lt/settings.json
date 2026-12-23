@@ -437,6 +437,10 @@
         "none": "Jokie pirminiai failai nesaugomi. Jau išsaugoti failai ištrinami per kitą kasdienį paleidimą, o ištrynimo atšaukti negalima."
       }
     },
+    "bulkImport": {
+      "folderScan": "Kas valandą importuoti naujus failus iš naudotojų importavimo aplankų",
+      "folderScanHint": "Veiklų failai, kuriuos naudotojai įkelia į savo masinio importavimo aplanką serveryje, importuojami automatiškai ir po to pašalinami iš aplanko."
+    },
     "signup": {
       "title": "Registracija",
       "enabled": "Leisti naujų naudotojų registracijas",

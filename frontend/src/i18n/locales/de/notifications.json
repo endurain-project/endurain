@@ -184,6 +184,15 @@
         "title": "Gesundheitsdaten konnten nicht abgerufen werden",
         "body": "Die Gesundheitsdaten von {provider} vom {start} bis {end} konnten nicht abgerufen werden."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import abgeschlossen",
+        "body": "Importierte Dateien: {imported}. Bereits vorhanden: {skipped}. Fehlgeschlagen: {failed}."
+      },
+      "failed": {
+        "title": "Import fehlgeschlagen"
+      }
     }
   }
 }

@@ -92,6 +92,10 @@ Files of activities that still wait to be recomputed, such as activities importe
 
 How long the audit trail is kept, and whether a legal hold stops its deletion, are not on this page. They are changed through the API; see [Audit trail](../getting-started/advanced-setup.md#audit-trail). So is how long the event log and the job history are kept; see [Event log and job history retention](../getting-started/advanced-setup.md#event-log-and-job-history-retention).
 
+### Bulk import
+
+**Import new files from the users' import folders every hour** makes Endurain import the activity files that users, or programs of theirs, put in their own [bulk import folder](importing.md#importing-the-folder-automatically) on the server, without anyone starting the import. It is off by default, because the imported files are removed from the folders.
+
 ### Public sharing
 
 Public links and whether they show the owner. See [Sharing, privacy and followers](sharing-and-privacy.md#public-links).

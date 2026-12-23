@@ -184,6 +184,15 @@
         "title": "Nie udało się pobrać danych zdrowotnych",
         "body": "Nie udało się pobrać danych zdrowotnych z {provider} od {start} do {end}."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import zakończony",
+        "body": "Zaimportowane pliki: {imported}. Już obecne: {skipped}. Nieudane: {failed}."
+      },
+      "failed": {
+        "title": "Import nie powiódł się"
+      }
     }
   }
 }

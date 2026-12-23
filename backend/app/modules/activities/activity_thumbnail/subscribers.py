@@ -205,7 +205,10 @@ def catch_up_bulk_import_for_event(event: Event) -> None:
     Args:
         event: The ``activity.bulk_import_finished`` event.
     """
-    platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    payload = platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    if not payload.files_imported:
+        logger.debug("Skipped the thumbnail catch-up of a bulk import that added nothing")
+        return
     _backfill_missing_thumbnails()
     logger.debug("Handled the end of a bulk import for thumbnails")
 

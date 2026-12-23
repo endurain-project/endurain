@@ -348,6 +348,10 @@ _AUDIT_RETENTION_DAYS_DESCRIPTION = (
     "Days after which the audit trail is pruned: 0 keeps everything, otherwise 30 to 3650. A shorter retention also "
     "deletes the days already recorded, for good"
 )
+_BULK_IMPORT_FOLDER_SCAN_DESCRIPTION = (
+    "Import the activity files in each active user's bulk-import folder every hour, and remove them from the folder "
+    "once they are staged (true - yes, false - no)"
+)
 _AUDIT_LEGAL_HOLD_DESCRIPTION = "Suspend all pruning of the audit trail (true - yes, false - no)"
 
 #: How long the event log or the job history is kept, in days: 0 keeps everything, up to the platform's own limit.
@@ -407,10 +411,10 @@ class ServerSettingsEdit(
     """Request body for editing the server settings.
 
     A full replacement: every setting is required except the API keys, which are never returned, and the audit
-    retention, legal hold, event log retention and job retention, which a client written for v0.22 does not know.
-    Omitting one of those keeps its stored value, because a write applies only the fields that were set. The row id and
-    the login-photo flag are not here: the id is fixed (singleton) and the flag is set only by the login-photo upload
-    and delete routes, so a stale form can never reset it.
+    retention, legal hold, event log retention, job retention and the bulk-import folder scan, which a client written
+    for v0.22 does not know. Omitting one of those keeps its stored value, because a write applies only the fields
+    that were set. The row id and the login-photo flag are not here: the id is fixed (singleton) and the flag is set
+    only by the login-photo upload and delete routes, so a stale form can never reset it.
 
     Attributes:
         tileserver_api_key: Plain-text API key for the tile server; stored encrypted
@@ -432,6 +436,8 @@ class ServerSettingsEdit(
         event_log_retention_days: Days after which event log records are pruned; omit it to keep the stored value.
         jobs_retention_days: Days after which finished job records and failed bulk-import files are deleted; omit it
             to keep the stored value.
+        bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour; omit it to
+            keep the stored value.
     """
 
     # Capped so the Fernet token (about 1.37x the plain length) fits the 512-char column.
@@ -489,6 +495,9 @@ class ServerSettingsEdit(
     jobs_retention_days: RecordRetentionDays = Field(
         default_factory=lambda: server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
         description=f"{_JOBS_RETENTION_DAYS_DESCRIPTION}. Omit to keep the stored value",
+    )
+    bulk_import_folder_scan_enabled: StrictBool = Field(
+        default_factory=bool, description=f"{_BULK_IMPORT_FOLDER_SCAN_DESCRIPTION}. Omit to keep the stored value"
     )
 
 
@@ -579,6 +588,7 @@ class ServerSettingsAdminRead(
         signup_require_email_verification: Require email verification for new sign-ups.
         password_breach_check_enabled: Refuse a new password found in a known data breach.
         require_mfa: Which accounts must have MFA (off, administrators, everyone).
+        bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour.
         step_up_fields: The settings whose change needs the administrator's step-up; read-only.
         logs_viewer_enabled: Whether the server log can be read through the API on this deployment; read-only.
         admin_console_url: Admin console to link to (ADMIN_CONSOLE_URL), empty outside the distributed profile;
@@ -621,6 +631,7 @@ class ServerSettingsAdminRead(
             "only enrol it and sign out"
         ),
     )
+    bulk_import_folder_scan_enabled: StrictBool = Field(..., description=_BULK_IMPORT_FOLDER_SCAN_DESCRIPTION)
     step_up_fields: list[StrictStr] = Field(
         ..., description="The settings whose change needs the administrator's step-up"
     )

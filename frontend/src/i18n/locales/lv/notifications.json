@@ -184,6 +184,15 @@
         "title": "Veselības datus neizdevās iegūt",
         "body": "{provider} veselības datus no {start} līdz {end} neizdevās iegūt."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Imports pabeigts",
+        "body": "Importētie faili: {imported}. Jau esoši: {skipped}. Neizdevās: {failed}."
+      },
+      "failed": {
+        "title": "Imports neizdevās"
+      }
     }
   }
 }

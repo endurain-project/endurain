@@ -105,6 +105,7 @@ function toFormValues(settings: ServerSettings): ServerSettingsFormValues {
     refreshTokenExpireDays: String(settings.refreshTokenExpireDays),
     apiKeyMaxLifetimeDays: String(settings.apiKeyMaxLifetimeDays),
     readNotificationRetentionDays: String(settings.readNotificationRetentionDays),
+    bulkImportFolderScanEnabled: settings.bulkImportFolderScanEnabled,
     activityFileRetention: settings.activityFileRetention,
     activityFileRetentionDays: String(settings.activityFileRetentionDays),
   }

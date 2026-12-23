@@ -1267,6 +1267,34 @@ class TestAFolderAnotherProcessChanges:
         (warning,) = _not_removed_warnings(caplog)
         assert warning.file == "a.gpx"
 
+    def test_a_file_still_being_written_when_it_was_packed_is_left_in_place(
+        self, me, committed_sessions, storage, isolation, durable_jobs, caplog
+    ):
+        whole = _ride(1)
+        folder = _drop_folder(me.user.id, {"a.gpx": whole[:100], "b.gpx": _ride(2)})
+        with committed_sessions() as db:
+            job = stage_job(db, me.user.id, kind=_Kind.BULK_IMPORT, import_source="generic")
+            db.commit()
+
+        def finish_the_copy() -> None:
+            with (folder / "a.gpx").open("ab") as copy:
+                copy.write(whole[100:])
+
+        with caplog.at_level(logging.WARNING, logger=bulk.logger.name):
+            bulk.feed_archive_from_directory(
+                job.id,
+                me.user.id,
+                "generic",
+                str(folder),
+                _ChangesTheFolderWhileStaging(storage, finish_the_copy),
+                isolation,
+            )
+
+        assert (folder / "a.gpx").read_bytes() == whole
+        assert not (folder / "b.gpx").exists()
+        (warning,) = _not_removed_warnings(caplog)
+        assert warning.file == "a.gpx"
+
 
 def _beat_warnings(caplog) -> list[logging.LogRecord]:
     return [record for record in caplog.records if "Could not touch a bulk import" in record.getMessage()]

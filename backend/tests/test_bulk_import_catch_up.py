@@ -25,11 +25,20 @@ _CATCH_UPS = {
     "activity_geocoding.catch_up_bulk_import",
     "activity_thumbnail.catch_up_bulk_import",
 }
+_NOTIFICATION = "activity_ingestion.notify_bulk_import_finished"
 _AFTER_EFFORTS = "training_threshold_detection.catch_up_efforts"
 
 
-def _finished():
-    payload = ingestion_events.BulkImportFinishedPayload(user_id=uuid.uuid4(), job_id=uuid.uuid4())
+def _finished(*, files_imported: int = 1):
+    payload = ingestion_events.BulkImportFinishedPayload(
+        user_id=uuid.uuid4(),
+        job_id=uuid.uuid4(),
+        import_source="generic",
+        outcome="succeeded",
+        files_imported=files_imported,
+        files_skipped=1,
+        files_failed=0,
+    )
     return new_event(ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED, payload.model_dump(mode="json"), source="test")
 
 
@@ -97,7 +106,9 @@ class TestRegistration:
         registry = _durable()
         nets = {net.subscriber_id: net for module in runtime_module_registry.MODULES for net in module.nets}
 
-        assert set(registry.subscribers_for(ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED)) == _CATCH_UPS
+        assert set(registry.subscribers_for(ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED)) == _CATCH_UPS | {
+            _NOTIFICATION
+        }
         assert registry.subscribers_for(training_load_events.TRAINING_LOAD_EFFORTS_CAUGHT_UP) == (_AFTER_EFFORTS,)
         for subscriber_id in _CATCH_UPS | {_AFTER_EFFORTS}:
             assert registry.queue_for(subscriber_id) == core_job_queues.ENRICHMENT
@@ -107,7 +118,7 @@ class TestRegistration:
         quick, network = _bus("register_bus"), _bus("register_bus_enrichment")
         event = ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED
 
-        assert (len(quick.handlers[event]), len(network.handlers[event])) == (2, 2)
+        assert (len(quick.handlers[event]), len(network.handlers[event])) == (3, 2)
         assert len(quick.handlers[training_load_events.TRAINING_LOAD_EFFORTS_CAUGHT_UP]) == 1
 
     def test_what_runs_on_the_network_pool_is_what_the_durable_profile_puts_on_the_enrichment_queue(self):
@@ -168,6 +179,18 @@ class TestOnTheBus:
         # A running scheduler replaces a waiting job of the same id; this one is not running and lists them all.
         assert sorted(set(queued())) == ["endurain_calorie_sweep_oneshot", "endurain_training_load_catch_up_oneshot"]
 
+    def test_an_import_that_added_nothing_runs_no_net(self, ran, queued):
+        events = platform_runtime.get_active_platform().events
+        for module in runtime_module_registry.MODULES:
+            for register in (module.register_bus, module.register_bus_enrichment):
+                if register is not None:
+                    register(events)
+
+        events.publish(_finished(files_imported=0))
+
+        assert queued() == []
+        assert ran == []
+
 
 class TestOnTheDurablePath:
     @pytest.mark.parametrize(
@@ -183,6 +206,12 @@ class TestOnTheDurablePath:
         _durable().get(subscriber_id)(_finished())
 
         assert ran == expected
+
+    @pytest.mark.parametrize("subscriber_id", sorted(_CATCH_UPS))
+    def test_an_import_that_added_nothing_runs_no_net(self, ran, subscriber_id):
+        _durable().get(subscriber_id)(_finished(files_imported=0))
+
+        assert ran == []
 
     def test_detection_runs_once_the_efforts_are_caught_up(self, ran):
         _durable().get(_AFTER_EFFORTS)(_efforts_caught_up())

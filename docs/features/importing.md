@@ -13,7 +13,7 @@ Each can be started two ways:
 - **Upload a ZIP.** Works everywhere, including a hosted instance where you have no access to the server. The ZIP may be at most 500 MiB, hold at most 100,000 files, each at most 200 MiB, and unpack to at most 2 GiB. A ZIP over those limits is refused; use your folder for it.
 - **Import from your folder on the server.** For self-hosted installs, and for exports too large to upload: the folder may hold up to 100,000 files, each at most 200 MiB, 8 GiB in all. Put the files in your own folder on the server and start the import from the page. The files you put there are packed and staged first, and the activity files are removed from the folder only once they are safely staged, so a failure leaves them where you left them. A provider export's `activities.csv` and photos (`media/`), and a Garmin export's activity summary and gear list, stay in the folder, so you can import the rest of the activity files later; delete them yourself after the last import. A folder that is not the export you chose, such as a Strava export without its `activities.csv` or a Garmin export without its activity summary, fails the import before anything is staged and stays as it was.
 
-Both start a background import and show its progress on the page. When it finishes, the page shows how many files were imported, how many were already present and how many failed, out of the total, and names the failed files (up to 100). It also says how many files were left out because they hold no activity: a watch writes `.fit` files of its sleep, daily monitoring, courses and settings too, and those are neither imported nor counted as failed. You can leave the page; the import continues. A bulk import sends no notification for each activity it imports, and none when it finishes: the result is on the import page. Only one bulk import runs per user at a time.
+Both start a background import and show its progress on the page. When it finishes, the page shows how many files were imported, how many were already present and how many failed, out of the total, and names the failed files (up to 100). It also says how many files were left out because they hold no activity: a watch writes `.fit` files of its sleep, daily monitoring, courses and settings too, and those are neither imported nor counted as failed. You can leave the page; the import continues. A bulk import sends no notification for each activity it imports, and one when it ends: how many files were imported, already present and failed, or why the import failed as a whole. Only one bulk import runs per user at a time.
 
 ## Duplicate detection
 
@@ -38,6 +38,17 @@ Choose "Import" in the settings menu, then either upload a ZIP of activity files
 The folder is chosen by the account that starts the import, so each user only ever imports the files in their own folder. Files placed in another user's folder are never read. Links, files with a second hard link, files on another mounted disk and anything that is not a plain file are skipped and left where they are, so a folder can never import or remove a file that lives elsewhere on the server.
 
 Files with the extensions .fit, .tcx, .gpx and .gz are imported; other files are ignored and left alone. Folders inside the ZIP or the import folder are fine.
+
+A file that changes while the folder is being imported, such as one that is still being copied, is not removed. Import the folder again once the copy is complete.
+
+### Importing the folder automatically
+
+An administrator can switch on **Import new files from the users' import folders every hour** in [Server settings](server-settings.md#bulk-import). It is off by default. Endurain then looks at every active user's folder about once an hour and imports what is there, exactly as if the user had started the import, so another program can deliver activities by saving files there.
+
+- **Only this folder is read.** The Strava and Garmin export folders are always imported by hand.
+- **A file has to be unchanged for 2 minutes.** A newer one waits for the next scan, so a file that is still being copied is not imported half-written. A program that needs longer should write to a name that starts with a dot, which is ignored, and rename the file when it is complete.
+- **Imported files are removed from the folder**, so keep your own copy if you need one. A file that cannot be read as an activity is removed too and kept in `bulk_import_errors`, as described below.
+- **Files that stay behind are not imported over and over.** When an import fails as a whole, for example because the folder is too large or a file cannot be opened, the files stay and the folder is tried again when something in it changes, or after 24 hours. When the files cannot be removed because the folder is read-only, they are imported once and then left until something changes.
 
 ### Notes on the generic bulk import
 

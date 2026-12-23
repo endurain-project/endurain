@@ -437,6 +437,10 @@
         "none": "Non se conserva ningún ficheiro orixinal. Os ficheiros xa gardados elimínanse na seguinte execución diaria, e a eliminación non se pode desfacer."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importar cada hora os ficheiros novos dos cartafoles de importación dos usuarios",
+      "folderScanHint": "Os ficheiros de actividade que os usuarios poñen no seu propio cartafol de importación masiva do servidor impórtanse automaticamente e despois elimínanse do cartafol."
+    },
     "signup": {
       "title": "Rexistro",
       "enabled": "Permitir novos rexistros de usuarios",

@@ -31,6 +31,7 @@ import uuid
 import zipfile
 from collections.abc import Callable, Collection, Generator
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from enum import StrEnum
 from functools import partial
 
@@ -59,6 +60,8 @@ import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.activities.activity_ingestion.service as activity_ingestion_service
 import modules.activities.activity_ingestion.staging as activity_ingestion_staging
 import modules.activities.activity_ingestion.upload_entry_service as activity_ingestion_upload_entry_service
+import modules.server_settings.integration_service as server_settings_integration
+import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -96,6 +99,13 @@ _PACK_CHUNK_BYTES = 1024 * 1024
 # While a folder is packed and staged, the job is touched this often. The stale-job reaper fails a
 # folder import that has been quiet for longer than a few of these, so it must stay well below that.
 _HEARTBEAT_SECONDS = 60.0
+
+# The scheduled scan leaves a file alone until it has been unchanged for this long, so one that is still being copied
+# into the folder is not imported half-written.
+_SETTLE_SECONDS = 120.0
+# A folder whose last import failed is tried again after this long although nothing in it changed, in case the cause
+# was the server's. Its owner is notified of every failure, so this is also how often they hear of it.
+_FAILED_SCAN_RETRY = timedelta(hours=24)
 
 
 class _MemberResult(StrEnum):
@@ -574,42 +584,252 @@ def start_from_directory(
         ):
             raise core_exceptions.NoImportableFilesError("There is nothing to import in your import folder")
 
-        job_id = uuid.uuid4()
-        try:
-            activity_ingestion_crud.create_ingestion_job(
-                job_id,
-                user_id,
-                activity_ingestion_constants.IngestionJobKind.BULK_IMPORT,
-                db,
-                import_source=bulk_format.name,
-            )
-            _stage_import_request(
-                job_id,
-                user_id,
-                activity_ingestion_audit_actions.BulkImportOrigin.SERVER_DIRECTORY,
-                bulk_format,
-                None,
-                db,
-            )
-            db.commit()
-        except IntegrityError as err:
-            db.rollback()
-            raise _already_running(activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)) from err
-
-        try:
-            activity_ingestion_dispatch_service.run_on_this_node(
-                feed_archive_from_directory, job_id, user_id, bulk_format.name, directory, storage, isolation
-            )
-        except core_local_pool.PoolFullError:
-            activity_ingestion_service.fail_ingestion_job(
-                job_id, activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, storage
-            )
-            raise
-        logger.info(
-            "Bulk import from the import folder accepted",
-            extra=core_logger.context(console=True, user_id=user_id, job_id=job_id),
+        job_id = _queue_directory_import(
+            user_id,
+            activity_ingestion_audit_actions.BulkImportOrigin.SERVER_DIRECTORY,
+            bulk_format,
+            directory,
+            storage,
+            isolation,
+            db,
         )
         return _job_view(job_id, user_id, db)
+
+
+def _queue_directory_import(
+    user_id: uuid.UUID,
+    origin: activity_ingestion_audit_actions.BulkImportOrigin,
+    bulk_format: activity_ingestion_contracts.BulkImportFormat,
+    directory: str,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+    db: Session,
+    *,
+    settled_before: float | None = None,
+) -> uuid.UUID:
+    """Record the import of a folder and start packing it on this node.
+
+    Args:
+        user_id: The importing user.
+        origin: Who asked for the import, for the audit trail.
+        bulk_format: The format the folder holds.
+        directory: The folder.
+        storage: The blob-storage provider.
+        isolation: The isolation provider the folder's files are parsed on.
+        db: Database session.
+        settled_before: Leave out the files changed after this Unix time; ``None`` takes every file.
+
+    Returns:
+        The queued job's id.
+
+    Raises:
+        ConflictError: When the user already has an import running.
+        PoolFullError: When the in-process pool is full.
+    """
+    job_id = uuid.uuid4()
+    try:
+        activity_ingestion_crud.create_ingestion_job(
+            job_id,
+            user_id,
+            activity_ingestion_constants.IngestionJobKind.BULK_IMPORT,
+            db,
+            import_source=bulk_format.name,
+        )
+        _stage_import_request(job_id, user_id, origin, bulk_format, None, db)
+        db.commit()
+    except IntegrityError as err:
+        db.rollback()
+        raise _already_running(activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)) from err
+
+    try:
+        activity_ingestion_dispatch_service.run_on_this_node(
+            feed_archive_from_directory,
+            job_id,
+            user_id,
+            bulk_format.name,
+            directory,
+            storage,
+            isolation,
+            settled_before=settled_before,
+        )
+    except core_local_pool.PoolFullError:
+        activity_ingestion_service.fail_ingestion_job(
+            job_id, activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, storage
+        )
+        raise
+    logger.info(
+        "Bulk import from the import folder accepted",
+        extra=core_logger.context(console=True, user_id=user_id, job_id=job_id, origin=origin.value),
+    )
+    return job_id
+
+
+def scan_import_folders(
+    clock: platform_providers.ClockProvider,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> int:
+    """Queue an import of every active user's plain-file import folder that holds something new, when switched on.
+
+    Only this node's folders are seen, and they are packed on its in-process pool. A folder with nothing ready is
+    passed over without a job or an audit row. When the pool is full the rest wait for the next scan.
+
+    Args:
+        clock: The platform clock provider.
+        storage: The blob-storage provider the archives are staged in.
+        isolation: The isolation provider the files are parsed on.
+
+    Returns:
+        The number of imports queued.
+    """
+    with core_database.SessionLocal() as db:
+        if not server_settings_integration.is_bulk_import_folder_scan_enabled(db):
+            logger.debug("Skipped the import folder scan, which is switched off")
+            return 0
+
+    now = clock.now()
+    queued = 0
+    for user_id in _import_folder_owners():
+        try:
+            activity_ingestion_dispatch_service.require_node_capacity()
+            queued += _import_folder_if_ready(user_id, now, storage, isolation)
+        except core_local_pool.PoolFullError:
+            logger.warning(
+                "Stopped the import folder scan: the import pool is full", extra=core_logger.context(queued=queued)
+            )
+            break
+        except core_exceptions.ConflictError:
+            logger.debug("Skipped an import folder: an import just started", extra=core_logger.context(user_id=user_id))
+    logger.debug("Scanned the import folders", extra=core_logger.context(queued=queued))
+    return queued
+
+
+def _import_folder_owners() -> list[uuid.UUID]:
+    """List whose import folders exist on this node.
+
+    Returns:
+        The ids the folders are named after, in order; a folder named anything else belongs to no user.
+    """
+    owners: list[uuid.UUID] = []
+    with os.scandir(core_config.FILES_BULK_IMPORT_DIR) as entries:
+        for entry in entries:
+            with contextlib.suppress(ValueError):
+                user_id = uuid.UUID(entry.name)
+                if str(user_id) == entry.name and entry.is_dir():
+                    owners.append(user_id)
+    return sorted(owners)
+
+
+def _import_folder_if_ready(
+    user_id: uuid.UUID,
+    now: datetime,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> bool:
+    """Queue the import of one user's folder unless there is nothing to do.
+
+    Args:
+        user_id: The folder's owner.
+        now: The time of the scan.
+        storage: The blob-storage provider.
+        isolation: The isolation provider the files are parsed on.
+
+    Returns:
+        Whether an import was queued.
+
+    Raises:
+        ConflictError: When another import of the user started meanwhile.
+        PoolFullError: When the in-process pool filled meanwhile.
+    """
+    bulk_format = _generic_format()
+    directory = bulk_format.drop_directory(user_id)
+    settled_before = now.timestamp() - _SETTLE_SECONDS
+    changed_at = _ready_folder_change(directory, bulk_format, settled_before)
+    if changed_at is None:
+        return False
+    with core_database.SessionLocal() as db:
+        user = users_integration.get_user(user_id, db)
+        if user is None or not user.active:
+            logger.debug("Skipped the import folder of no active user", extra=core_logger.context(user_id=user_id))
+            return False
+        if activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db) is not None:
+            logger.debug("Skipped an import folder: an import is running", extra=core_logger.context(user_id=user_id))
+            return False
+        last = activity_ingestion_crud.get_last_folder_import(user_id, bulk_format.name, db)
+        if last is not None and not _is_worth_another_import(last, changed_at, now):
+            logger.debug(
+                "Skipped an import folder: nothing changed since its last import",
+                extra=core_logger.context(user_id=user_id),
+            )
+            return False
+        _queue_directory_import(
+            user_id,
+            activity_ingestion_audit_actions.BulkImportOrigin.SCHEDULED_SCAN,
+            bulk_format,
+            directory,
+            storage,
+            isolation,
+            db,
+            settled_before=settled_before,
+        )
+    return True
+
+
+def _is_worth_another_import(
+    last: activity_ingestion_contracts.LastFolderImport, changed_at: float, now: datetime
+) -> bool:
+    """Decide whether a folder that still holds files after an import is imported again.
+
+    An import leaves its files behind when it could not pack them, or could not remove them (a read-only folder), so
+    trying again on every scan would repeat the same end and its notification.
+
+    Args:
+        last: The folder's last import.
+        changed_at: When anything in the folder last changed, as a Unix time.
+        now: The time of the scan.
+
+    Returns:
+        True when the folder changed since the last import read it (a file that was still too new for that import
+        counts as a change), or when that import failed long enough ago.
+    """
+    if changed_at > last.created_at.timestamp() - _SETTLE_SECONDS:
+        return True
+    return last.failed and now - last.created_at >= _FAILED_SCAN_RETRY
+
+
+def _ready_folder_change(
+    directory: str, bulk_format: activity_ingestion_contracts.BulkImportFormat, settled_before: float
+) -> float | None:
+    """Return when a folder last changed, if it holds a file that can be imported now.
+
+    Args:
+        directory: The import folder.
+        bulk_format: The format deciding which files are imported.
+        settled_before: The Unix time after which a changed file is too new to import.
+
+    Returns:
+        The latest change of any file or directory in it, as a Unix time, or ``None`` when no file is ready.
+    """
+    try:
+        folder = os.stat(directory)
+    except OSError:
+        return None
+    changed_at, ready = folder.st_ctime, False
+    for root, dirs, files in os.walk(directory, followlinks=False):
+        for name in (*dirs, *files):
+            path = os.path.join(root, name)
+            try:
+                found = os.lstat(path)
+            except OSError:
+                # It went away while the folder was read.
+                continue
+            changed_at = max(changed_at, found.st_ctime)
+            ready = ready or (
+                _is_packable(found, folder.st_dev)
+                and _is_settled(found, settled_before)
+                and _is_importable(os.path.relpath(path, directory).replace(os.sep, "/"), bulk_format)
+            )
+    return changed_at if ready else None
 
 
 def _folder_file_names(directory: str) -> list[str]:
@@ -635,6 +855,8 @@ def feed_archive_from_directory(
     directory: str,
     storage: platform_providers.StorageProvider,
     isolation: platform_providers.IsolationProvider,
+    *,
+    settled_before: float | None = None,
 ) -> None:
     """Pack a user's import folder into the job's archive, stage it, and start it.
 
@@ -651,6 +873,7 @@ def feed_archive_from_directory(
         directory: The folder to pack.
         storage: The blob-storage provider.
         isolation: The isolation provider the folder's files are parsed on.
+        settled_before: Leave out the files changed after this Unix time; ``None`` takes every file.
     """
     packed: list[_PackedFile] = []
     try:
@@ -659,7 +882,7 @@ def feed_archive_from_directory(
             key = _archive_key(job_id)
             with tempfile.TemporaryDirectory(prefix="bulk-import-pack-") as work_dir:
                 archive_path = os.path.join(work_dir, "import.zip")
-                _pack_directory(directory, archive_path, bulk_format, packed)
+                _pack_directory(directory, archive_path, bulk_format, packed, settled_before=settled_before)
                 # Raises when the folder is not an export of its format, while the user's files are still theirs.
                 with core_file_uploads.open_zip_archive(
                     archive_path, work_dir, nested_archive_patterns=bulk_format.nested_archives
@@ -712,11 +935,60 @@ class _PackedFile:
             a ``/``, so the name splits back into that path.
         device: ``st_dev`` of the file that was packed.
         inode: ``st_ino`` of the file that was packed.
+        size: Its size when it was opened to be packed.
+        modified_ns: Its modification time then, in nanoseconds.
     """
 
     member: str
     device: int
     inode: int
+    size: int
+    modified_ns: int
+
+    def is_still(self, found: os.stat_result) -> bool:
+        """Whether a file is the packed one with the content that was packed.
+
+        Args:
+            found: The status of the file the name points at now.
+
+        Returns:
+            False when it is another file, or was written to since it was opened to be packed.
+        """
+        return (found.st_dev, found.st_ino, found.st_size, found.st_mtime_ns) == (
+            self.device,
+            self.inode,
+            self.size,
+            self.modified_ns,
+        )
+
+
+def _is_packable(found: os.stat_result, device: int) -> bool:
+    """Whether a file of the import folder is a plain file that is only there.
+
+    Args:
+        found: The file's own status, not that of what a link points at.
+        device: The folder's device.
+
+    Returns:
+        False for a link, a file that is not a regular file, one with a second hard link, or one on another device.
+    """
+    return stat.S_ISREG(found.st_mode) and found.st_nlink == 1 and found.st_dev == device
+
+
+def _is_settled(found: os.stat_result, settled_before: float) -> bool:
+    """Whether a file has not changed since a time.
+
+    The change time is used, not the modification time: a copy that keeps the original's modification time makes a file
+    look old while it is written, and every write or rename moves the change time.
+
+    Args:
+        found: The file's status.
+        settled_before: The time, as a Unix time.
+
+    Returns:
+        True when the last change is not after it.
+    """
+    return found.st_ctime <= settled_before
 
 
 def _pack_directory(
@@ -724,6 +996,8 @@ def _pack_directory(
     archive_path: str,
     bulk_format: activity_ingestion_contracts.BulkImportFormat,
     packed: list[_PackedFile],
+    *,
+    settled_before: float | None = None,
 ) -> None:
     """Zip the export's files in a folder, refusing links and anything outside it.
 
@@ -738,6 +1012,7 @@ def _pack_directory(
         archive_path: Where to write the archive.
         bulk_format: The format deciding which files belong to the export.
         packed: Receives every file written, with the identity it had when it was read.
+        settled_before: Leave out the files changed after this Unix time; ``None`` takes every file.
 
     Raises:
         PayloadTooLargeError: When the folder exceeds the archive caps.
@@ -758,6 +1033,8 @@ def _pack_directory(
                         continue
                     try:
                         found = os.fstat(file_fd)
+                        if settled_before is not None and not _is_settled(found, settled_before):
+                            continue
                         total_bytes += found.st_size
                         if total_bytes > core_file_uploads.MAX_ARCHIVE_UNCOMPRESSED_BYTES or len(packed) >= (
                             core_file_uploads.MAX_ARCHIVE_MEMBERS
@@ -766,7 +1043,15 @@ def _pack_directory(
                         _write_member(archive, member, file_fd, found)
                     finally:
                         os.close(file_fd)
-                    packed.append(_PackedFile(member=member, device=found.st_dev, inode=found.st_ino))
+                    packed.append(
+                        _PackedFile(
+                            member=member,
+                            device=found.st_dev,
+                            inode=found.st_ino,
+                            size=found.st_size,
+                            modified_ns=found.st_mtime_ns,
+                        )
+                    )
     finally:
         os.close(root_fd)
 
@@ -790,12 +1075,7 @@ def _open_packable_file(name: str, dir_fd: int, device: int) -> int | None:
         if stat.S_ISREG(listed.st_mode):
             file_fd = os.open(name, _FOLDER_FILE_FLAGS, dir_fd=dir_fd)
             found = os.fstat(file_fd)
-            if (
-                stat.S_ISREG(found.st_mode)
-                and (found.st_dev, found.st_ino) == (listed.st_dev, listed.st_ino)
-                and found.st_nlink == 1
-                and found.st_dev == device
-            ):
+            if (found.st_dev, found.st_ino) == (listed.st_dev, listed.st_ino) and _is_packable(found, device):
                 return file_fd
             os.close(file_fd)
     except OSError as err:
@@ -854,8 +1134,8 @@ def _write_member(archive: zipfile.ZipFile, member: str, file_fd: int, found: os
 def _consume_packed_files(directory: str, packed: list[_PackedFile], user_id: uuid.UUID) -> None:
     """Remove the files of an import folder that its staged archive now holds.
 
-    A file that cannot be removed, or that another process replaced since it was packed, is left in place with a
-    warning.
+    A file that cannot be removed, or that another process replaced or wrote to since it was packed, is left in place
+    with a warning: its archived copy may be incomplete, as of a file that was still being copied into the folder.
 
     Args:
         directory: The import folder.
@@ -875,13 +1155,13 @@ def _consume_packed_files(directory: str, packed: list[_PackedFile], user_id: uu
             continue
         if not removed:
             logger.warning(
-                "Bulk import: a staged file was replaced before it could be removed; it was left in place",
+                "Bulk import: a staged file was changed or replaced before it could be removed; it was left in place",
                 extra=core_logger.context(console=True, user_id=user_id, file=name),
             )
 
 
 def _remove_packed_file(directory: str, entry: _PackedFile) -> bool:
-    """Unlink one packed file, only if its name still points at the file that was packed.
+    """Unlink one packed file, only if its name still points at the file that was packed, unchanged.
 
     The path is followed one directory at a time without following a link, and the name is unlinked relative to
     the directory that was opened, so a directory swapped for a link never leads outside the folder.
@@ -891,7 +1171,7 @@ def _remove_packed_file(directory: str, entry: _PackedFile) -> bool:
         entry: The file that was packed.
 
     Returns:
-        Whether it was removed; False when the name now points at another file.
+        Whether it was removed; False when the name now points at another file or the file was written to.
 
     Raises:
         OSError: When a directory on its path is now a link or gone, or the file cannot be removed.
@@ -904,7 +1184,7 @@ def _remove_packed_file(directory: str, entry: _PackedFile) -> bool:
             os.close(dir_fd)
             dir_fd = child_fd
         found = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
-        if (found.st_dev, found.st_ino) != (entry.device, entry.inode):
+        if not entry.is_still(found):
             return False
         os.unlink(name, dir_fd=dir_fd)
     finally:
@@ -1153,7 +1433,7 @@ def _run_batch(
             job_id,
             state.user_id,
             state.import_source,
-            jasil_audit.Outcome.SUCCESS,
+            None,
             db,
             files_total=files_total,
             files_done=done,

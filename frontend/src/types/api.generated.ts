@@ -4009,7 +4009,7 @@ export interface paths {
          *     original activity files or of the job history also needs the administrator's
          *     own step-up verification in `step_up`; any other change needs none. The body replaces
          *     the whole configuration; only the API keys, `audit_retention_days`, `audit_legal_hold`,
-         *     `event_log_retention_days` and `jobs_retention_days` may be omitted, which
+         *     `event_log_retention_days`, `jobs_retention_days` and `bulk_import_folder_scan_enabled` may be omitted, which
          *     keeps the stored ones. ``If-Match`` with the ETag from the read is required: a request without it is
          *     refused with 428, and a stale tag with 412 rather than reverting an admin who saved
          *     in between.
@@ -7360,6 +7360,88 @@ export interface components {
              * @description Identity provider authorization URL
              */
             authorization_url: string;
+        };
+        /**
+         * BulkImportFinishedNotificationOptions
+         * @description Options of the notification that a bulk import ended.
+         *
+         *     Attributes:
+         *         import_source: How the imported files were laid out: plain activity files or a provider's export.
+         *         outcome: Whether the import ran to its end or failed as a whole.
+         *         error_code: Why it failed as a whole.
+         *         files_imported: Files that added something.
+         *         files_skipped: Files that added nothing, because everything in them was already stored.
+         *         files_failed: Files that could not be imported.
+         */
+        BulkImportFinishedNotificationOptions: {
+            /**
+             * Error Code
+             * @description Why the import failed as a whole
+             */
+            error_code?: string | null;
+            /**
+             * Files Failed
+             * @description Files that could not be imported
+             */
+            files_failed: number;
+            /**
+             * Files Imported
+             * @description Files that added something
+             */
+            files_imported: number;
+            /**
+             * Files Skipped
+             * @description Files whose activities were all already stored
+             */
+            files_skipped: number;
+            /**
+             * Import Source
+             * @description How the imported files were laid out: plain activity files or a provider's export
+             * @enum {string}
+             */
+            import_source: "generic" | "strava" | "garmin";
+            /**
+             * Outcome
+             * @description Whether the import ran to its end, even with files that failed, or failed as a whole
+             * @enum {string}
+             */
+            outcome: "succeeded" | "failed";
+        };
+        /**
+         * BulkImportFinishedNotificationRead
+         * @description A bulk-import-finished notification.
+         */
+        BulkImportFinishedNotificationRead: {
+            /**
+             * Created At
+             * Format: date-time
+             * @description Timestamp of creation
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             * @description Unique notification ID
+             */
+            readonly id: string;
+            options: components["schemas"]["BulkImportFinishedNotificationOptions"];
+            /**
+             * Read
+             * @description Whether notification is read
+             * @default false
+             */
+            read: boolean;
+            /**
+             * @description Type of the notification (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "bulk_import_finished";
+            /**
+             * User Id
+             * Format: uuid
+             * @description FK to user
+             */
+            user_id: string;
         };
         /**
          * CaloriesMethod
@@ -12771,7 +12853,7 @@ export interface components {
          */
         NotificationPage: {
             /** Items */
-            items: (components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["GarminTokenExpiredNotificationRead"] | components["schemas"]["ProviderSyncFinishedNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"])[];
+            items: (components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["GarminTokenExpiredNotificationRead"] | components["schemas"]["ProviderSyncFinishedNotificationRead"] | components["schemas"]["BulkImportFinishedNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"])[];
             /** Next Cursor */
             next_cursor?: string | null;
             /** Num Records */
@@ -13667,6 +13749,7 @@ export interface components {
          *         signup_require_email_verification: Require email verification for new sign-ups.
          *         password_breach_check_enabled: Refuse a new password found in a known data breach.
          *         require_mfa: Which accounts must have MFA (off, administrators, everyone).
+         *         bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour.
          *         step_up_fields: The settings whose change needs the administrator's step-up; read-only.
          *         logs_viewer_enabled: Whether the server log can be read through the API on this deployment; read-only.
          *         admin_console_url: Admin console to link to (ADMIN_CONSOLE_URL), empty outside the distributed profile;
@@ -13705,6 +13788,11 @@ export interface components {
              * @description Days after which the audit trail is pruned: 0 keeps everything, otherwise 30 to 3650. A shorter retention also deletes the days already recorded, for good
              */
             audit_retention_days: number;
+            /**
+             * Bulk Import Folder Scan Enabled
+             * @description Import the activity files in each active user's bulk-import folder every hour, and remove them from the folder once they are staged (true - yes, false - no)
+             */
+            bulk_import_folder_scan_enabled: boolean;
             /** @description Currency (euro, dollar, pound) */
             currency: components["schemas"]["Currency"];
             /**
@@ -13920,6 +14008,11 @@ export interface components {
              * @description Days after which the audit trail is pruned: 0 keeps everything, otherwise 30 to 3650. A shorter retention also deletes the days already recorded, for good. Omit to keep the stored value
              */
             audit_retention_days?: number;
+            /**
+             * Bulk Import Folder Scan Enabled
+             * @description Import the activity files in each active user's bulk-import folder every hour, and remove them from the folder once they are staged (true - yes, false - no). Omit to keep the stored value
+             */
+            bulk_import_folder_scan_enabled?: boolean;
             /** @description Currency (euro, dollar, pound) */
             currency: components["schemas"]["Currency"];
             /**
@@ -30352,7 +30445,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["GarminTokenExpiredNotificationRead"] | components["schemas"]["ProviderSyncFinishedNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"];
+                    "application/json": components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["GarminTokenExpiredNotificationRead"] | components["schemas"]["ProviderSyncFinishedNotificationRead"] | components["schemas"]["BulkImportFinishedNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */

@@ -32,19 +32,27 @@ class BulkImportContinuePayload(VersionedPayload):
     job_id: uuid.UUID
 
 
-# Published when a bulk import that added something ends, succeeded or failed, in the transaction that records its
-# outcome: on the durable profile through the outbox, otherwise on the bus after the commit. The modules that derive
-# data from activities answer it with their own reconciliation net, so what an import's burst of events lost does
-# not wait for the scheduled pass.
+# Published when a bulk import ends, succeeded or failed, in the transaction that records its outcome: on the durable
+# profile through the outbox, otherwise on the bus after the commit. The user is notified of every end. The modules
+# that derive data from activities answer the end of an import that added something with their own reconciliation net,
+# so what its burst of events lost does not wait for the scheduled pass.
 ACTIVITY_BULK_IMPORT_FINISHED = "activity.bulk_import_finished"
 
 
 class BulkImportFinishedPayload(VersionedPayload):
     """Validated payload for the ``activity.bulk_import_finished`` event.
 
+    It carries what happened, because a subscriber reports it to the user and the job row may be pruned before it runs.
+
     Attributes:
         user_id: The user who imported.
         job_id: The ``activity_ingestion_jobs`` row that ended.
+        import_source: The name of the format the files were read as.
+        outcome: Whether the import ran to its end or failed as a whole.
+        error_code: The job's sanitized failure reason; ``None`` when it succeeded.
+        files_imported: Files that added something; ``0`` leaves no derived work behind.
+        files_skipped: Files that were handled and added nothing.
+        files_failed: Files that could not be imported.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -53,6 +61,12 @@ class BulkImportFinishedPayload(VersionedPayload):
 
     user_id: uuid.UUID
     job_id: uuid.UUID
+    import_source: str
+    outcome: Literal["succeeded", "failed"]
+    error_code: str | None = None
+    files_imported: int
+    files_skipped: int
+    files_failed: int
 
 
 # Published once per accepted upload when durable jobs are enabled; a durable

@@ -14,6 +14,7 @@ PRUNE_LOCK_NAME = "activity_ingestion_jobs_prune"
 STALE_JOBS_LOCK_NAME = "activity_ingestion_jobs_fail_stale"
 STAGED_SWEEP_LOCK_NAME = "activity_ingestion_staged_blob_sweep"
 BULK_IMPORT_ERRORS_SWEEP_LOCK_NAME = "activity_ingestion_bulk_import_errors_sweep"
+IMPORT_FOLDER_SCAN_LOCK_NAME = "activity_ingestion_import_folder_scan"
 
 
 def prune_expired_ingestion_jobs() -> None:
@@ -103,8 +104,18 @@ def sweep_stale_bulk_import_errors() -> None:
     activity_ingestion_service.sweep_stale_bulk_import_errors(platform.storage)
 
 
+def scan_import_folders() -> None:
+    """Queue an import of each user's import folder that holds new files, when an administrator switched it on.
+
+    Scheduler-invoked, with no request to carry the providers, so this entry
+    point resolves them.
+    """
+    platform = platform_runtime.get_active_platform()
+    activity_ingestion_bulk_import_service.scan_import_folders(platform.clock, platform.storage, platform.isolation)
+
+
 def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
-    """Return ingestion retention and stale-job jobs.
+    """Return the provider refresh, import folder scan, retention and stale-job jobs.
 
     Returns:
         The jobs to schedule.
@@ -145,5 +156,11 @@ def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
             1440,
             "remove failed bulk-import files past the job retention",
             lock_name=BULK_IMPORT_ERRORS_SWEEP_LOCK_NAME,
+        ),
+        core_scheduler.ScheduledJob(
+            scan_import_folders,
+            60,
+            "import the new files in the users' import folders",
+            lock_name=IMPORT_FOLDER_SCAN_LOCK_NAME,
         ),
     )

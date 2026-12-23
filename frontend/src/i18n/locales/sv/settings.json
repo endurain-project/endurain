@@ -437,6 +437,10 @@
         "none": "Inga originalfiler sparas. De filer som redan har sparats tas bort vid nästa dagliga körning, och borttagningen kan inte ångras."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importera nya filer från användarnas importmappar varje timme",
+      "folderScanHint": "Aktivitetsfiler som användarna lägger i sin egen massimportmapp på servern importeras automatiskt och tas sedan bort från mappen."
+    },
     "signup": {
       "title": "Registrering",
       "enabled": "Tillåt nya användarregistreringar",

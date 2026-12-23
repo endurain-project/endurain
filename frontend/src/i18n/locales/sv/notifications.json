@@ -184,6 +184,15 @@
         "title": "Hälsodatan kunde inte hämtas",
         "body": "Hälsodata från {provider} från {start} till {end} kunde inte hämtas."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importen är klar",
+        "body": "Importerade filer: {imported}. Fanns redan: {skipped}. Misslyckades: {failed}."
+      },
+      "failed": {
+        "title": "Importen misslyckades"
+      }
     }
   }
 }

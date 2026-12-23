@@ -437,6 +437,10 @@
         "none": "No original file is kept. The files already stored are deleted at the next daily run, and the deletion cannot be undone."
       }
     },
+    "bulkImport": {
+      "folderScan": "Import new files from the users' import folders every hour",
+      "folderScanHint": "Activity files that users put in their own bulk import folder on the server are imported automatically and then removed from the folder."
+    },
     "signup": {
       "title": "Registration",
       "enabled": "Allow new user sign-ups",

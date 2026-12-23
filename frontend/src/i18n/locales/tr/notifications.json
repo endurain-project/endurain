@@ -184,6 +184,15 @@
         "title": "Sağlık verileri alınamadı",
         "body": "{provider} sağlık verileri ({start} - {end}) alınamadı."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "İçe aktarma tamamlandı",
+        "body": "İçe aktarılan dosyalar: {imported}. Zaten mevcut: {skipped}. Başarısız: {failed}."
+      },
+      "failed": {
+        "title": "İçe aktarma başarısız oldu"
+      }
     }
   }
 }

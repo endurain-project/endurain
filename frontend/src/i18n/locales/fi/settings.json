@@ -437,6 +437,10 @@
         "none": "Alkuperäisiä tiedostoja ei säilytetä. Jo tallennetut tiedostot poistetaan seuraavalla päivittäisellä ajolla, eikä poistoa voi perua."
       }
     },
+    "bulkImport": {
+      "folderScan": "Tuo uudet tiedostot käyttäjien tuontikansioista tunnin välein",
+      "folderScanHint": "Aktiviteettitiedostot, jotka käyttäjät lisäävät omaan joukkotuontikansioonsa palvelimella, tuodaan automaattisesti ja poistetaan sitten kansiosta."
+    },
     "signup": {
       "title": "Rekisteröityminen",
       "enabled": "Salli uusien käyttäjien rekisteröityminen",

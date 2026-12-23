@@ -184,6 +184,15 @@
         "title": "Helsedataene kunne ikke hentes",
         "body": "Helsedataene fra {provider} fra {start} til {end} kunne ikke hentes."
       }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importen er fullført",
+        "body": "Importerte filer: {imported}. Fantes allerede: {skipped}. Mislyktes: {failed}."
+      },
+      "failed": {
+        "title": "Importen mislyktes"
+      }
     }
   }
 }

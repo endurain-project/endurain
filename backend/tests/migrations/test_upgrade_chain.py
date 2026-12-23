@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "7e2f4b8d6a13"
+_HEAD_REVISION = "4b9d1f6c2e85"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -96,13 +96,15 @@ _SERVER_SETTINGS_SEED = {
     "activity_file_retention": "forever",
     "activity_file_retention_days": 365,
 }
-#: v0.23 adds the audit retention, the legal hold and the retention of the event log and the job history.
+#: v0.23 adds the audit retention, the legal hold, the retention of the event log and the job history, and the scan of
+#: the import folders.
 _HEAD_SERVER_SETTINGS_SEED = {
     **_SERVER_SETTINGS_SEED,
     "audit_retention_days": 90,
     "audit_legal_hold": False,
     "event_log_retention_days": 90,
     "jobs_retention_days": 90,
+    "bulk_import_folder_scan_enabled": False,
 }
 _MAIL_SETTINGS_SEED = {
     "id": 1,
@@ -251,6 +253,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "server_settings", "audit_legal_hold"),
         ("add_column", "server_settings", "event_log_retention_days"),
         ("add_column", "server_settings", "jobs_retention_days"),
+        ("add_column", "server_settings", "bulk_import_folder_scan_enabled"),
     }
     # v0.23 drops the gear columns, the max heart rate, the legacy idempotency key and the legacy provider id columns.
     assert removed == {

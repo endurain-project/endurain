@@ -35,6 +35,7 @@ class TestSeededRows:
         assert stored.require_mfa == "off"
         assert stored.password_breach_check_enabled is False
         assert stored.signup_sso_enabled is False
+        assert stored.bulk_import_folder_scan_enabled is False
         assert stored.session_absolute_timeout_hours == 720
         assert stored.api_key_max_lifetime_days == 365
         assert (stored.tileserver_api_key, stored.geocoding_api_key) == (None, None)

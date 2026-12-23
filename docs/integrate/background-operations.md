@@ -124,6 +124,10 @@ A `garmin` import first creates the gear in the export's `*_gear.json`, skipping
 
 Poll `GET /jobs/{job_id}` and read `files_done` and `files_failed` against `files_total`. A file that cannot be read counts as failed and does not stop the import. Running the same archive again counts every file in `files_skipped`. A Strava export's activities without a file are counted with the files, after them, and `files_total` grows once when the import first reads `activities.csv`.
 
+When the import ends, whatever its outcome, Endurain creates a `bulk_import_finished` [notification](api-reference.md) for you.
+
+An administrator can have the server import the users' folders every hour (`bulk_import_folder_scan_enabled` in the server settings). Such an import is an `activity_bulk_import` job like any other, with `import_source` `generic`: `GET /jobs` lists it, and a bulk import you start while it runs is a `409`.
+
 - `409` when you already have a bulk import running. One runs per user. The problem document carries `job_id`, the running import, and the response carries `Content-Location` naming it, so a client that lost the `202` picks the import up again from there.
 - `400` for an unknown `source`, a name that is not `.zip` or an archive the server refuses as unsafe or malformed (`urn:endurain:error:invalid-input`). The problem types below are also `400`, and a client branches on them:
   - `urn:endurain:error:no-importable-files`: the archive, or your folder, has no activity file of the `source`'s layout.

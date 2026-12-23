@@ -437,6 +437,10 @@
         "none": "Ühtegi algfaili ei säilitata. Juba salvestatud failid kustutatakse järgmisel päevasel käivitusel ja kustutamist ei saa tagasi võtta."
       }
     },
+    "bulkImport": {
+      "folderScan": "Impordi kasutajate impordikaustadest uued failid iga tund",
+      "folderScanHint": "Tegevusfailid, mille kasutajad panevad serveris oma hulgiimpordi kausta, imporditakse automaatselt ja eemaldatakse seejärel kaustast."
+    },
     "signup": {
       "title": "Registreerimine",
       "enabled": "Luba uute kasutajate registreerumine",
