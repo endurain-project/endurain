@@ -120,6 +120,14 @@ Send an [`Idempotency-Key`](idempotency.md) header, a quoted string of up to 255
 
 `POST /activities/bulk-import?source=generic` takes a `.zip` archive in `file`. `source` is `generic` (the default, every supported activity file in the archive) or a provider export: `strava` (a Strava bulk export, named by its `activities.csv`) or `garmin` (a Garmin data export as Garmin sends it, named by its `*_summarizedActivities.json`; the activity files are read from its `UploadedFiles_*.zip`, or from the archive itself when those are extracted). `POST /activities/bulk-import/folder?source=...` imports the files that are in your own folder on the server instead, and removes the activity files from the folder once they are safely staged. A provider export's manifest, gear files, health files and photos stay in the folder, so a later import of the rest of its activity files still finds them.
 
+An import needs the scope for everything its `source` writes, whatever the archive holds, or it is `403` with the scopes in `missing_scopes`:
+
+| `source` | Scopes |
+| -------- | ------ |
+| `generic` | `activities:write` |
+| `strava` | `activities:write`, `gears:write` |
+| `garmin` | `activities:write`, `gears:write`, `health:write` |
+
 A `strava` import first creates the gear and bike components in the export's `bikes.csv`, `shoes.csv` and `components.csv`, each optional and at the top level, then imports the activities, which link to that gear by name. It does so like `POST /strava/import/gear` and `POST /strava/import/components`: gear you already have is skipped.
 
 A `garmin` import first creates the gear in the export's `*_gear.json`, skipping what you have by its Garmin Connect id or its name, then imports the activities, and last sets your default gear for the activity types that have none. Each takes its name, description, type, perceived exertion, feeling and gear from its entry in the summary, and so does each leg of a multisport activity.
@@ -143,7 +151,7 @@ An administrator can have the server import the users' folders every hour (`bulk
 
 ### Undo a bulk import
 
-An import records each activity, gear, gear component and health record it created or added to. All three routes need `activities:write` and no other scope, also for the gear and health records of an import, take the import's job id, and answer `404` for an id that is not one of your bulk imports.
+An import records each activity, gear, gear component and health record it created or added to. All three routes need the [scopes that starting the import needs](#bulk-import), so `gears:write` too for a `strava` import and `gears:write` and `health:write` too for a `garmin` one. They take the import's job id, and answer `404` for an id that is not one of your bulk imports.
 
 - `GET /activities/bulk-import/{job_id}` sums it up: `total` is what the import touched and still exists, `undo_deletes` and `undo_keeps` split it by what an undo would do, each with counts of `activities`, `gear`, `components` and `health_records`. `undo_deletes_changed` counts the activities in `undo_deletes` that were changed since the import. `undo_until` is when the import's record is removed and it can no longer be undone; it is `null` while the import runs and when the server keeps job history forever.
 - `GET /activities/bulk-import/{job_id}/items` pages through them, the activities first. `kind` is `activity`, `gear`, `component`, `steps`, `weight` or `sleep`; a health record has its day in `date` and no `name`. `outcome` is `created`, `attached` (its file was added to an activity you had, or its values to a health record that lacked them), `replaced` (a better recording recomputed an activity you had) or `regrouped` (a multisport activity stored around activities you had). `kept_reason` is `null` for an item an undo deletes, or `not_created`, `multisport_leg`, `later_import`, `other_source`, `gear_in_use`, `gear_has_other_components` or `gear_kept`.

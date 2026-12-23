@@ -28,6 +28,7 @@ import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_ingestion.audit_actions as activity_ingestion_audit_actions
+import modules.activities.activity_ingestion.bulk_import_service as activity_ingestion_bulk_import_service
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.crud as activity_ingestion_crud
@@ -228,6 +229,26 @@ def _undo_until(finished_at: datetime | None, db: Session) -> datetime | None:
     """Return when an import's record is pruned, and with it the way to undo it; None when no prune is due."""
     retention_days = server_settings_integration.get_record_retention(db).jobs_days
     return finished_at + timedelta(days=retention_days) if finished_at is not None and retention_days else None
+
+
+def scopes_beyond_activities(import_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> tuple[str, ...]:
+    """Return the scopes reading or undoing a user's bulk import needs besides ``activities:write``.
+
+    Args:
+        import_id: The bulk import.
+        user_id: The authenticated user.
+        db: Database session.
+
+    Returns:
+        The scopes that starting the import needs.
+
+    Raises:
+        NotFoundError: If the user has no such bulk import.
+    """
+    source = _get_import(import_id, user_id, db).import_source
+    return activity_ingestion_bulk_import_service.scopes_beyond_activities(
+        source or activity_ingestion_bulk_import_service.GENERIC_FORMAT_NAME
+    )
 
 
 def read_import(import_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> activity_ingestion_schema.BulkImportRead:

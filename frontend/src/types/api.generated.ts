@@ -83,7 +83,7 @@ export interface paths {
         put?: never;
         /**
          * Create Bulk Import From Archive
-         * @description Import every activity file in an uploaded ZIP archive.
+         * @description Import an uploaded ZIP archive: its activity files, and the gear and health records of a provider export.
          *
          *     Returns ``202`` once the archive is stored and queued: nothing inside it is
          *     read in the request beyond its directory listing. Poll
@@ -96,6 +96,9 @@ export interface paths {
          *
          *     Send an ``Idempotency-Key`` to make a retry safe: a repeat of the same archive and ``source`` returns the
          *     original job instead of starting another, and the same key with a different archive is ``422``.
+         *
+         *     Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
+         *     `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
          */
         post: operations["create_bulk_import_from_archive"];
         delete?: never;
@@ -125,6 +128,9 @@ export interface paths {
          *
          *     One bulk import runs per user at a time; a second request while one is running
          *     is answered ``409`` with the running job's ``job_id`` and a ``Content-Location`` naming it.
+         *
+         *     Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
+         *     `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
          */
         post: operations["create_bulk_import_from_folder"];
         delete?: never;
@@ -146,6 +152,9 @@ export interface paths {
          *
          *     `job_id` is the import's job. An import made before v0.23 recorded nothing, so all its counts are 0. The import's
          *     progress is read with `GET /jobs/{job_id}`.
+         *
+         *     Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+         *     import, and `health:write` for a `garmin` import.
          */
         get: operations["read_bulk_import"];
         put?: never;
@@ -165,10 +174,13 @@ export interface paths {
         };
         /**
          * List Bulk Import Items
-         * @description Retrieve one page of the activities, gear and components a bulk import created or added to.
+         * @description Retrieve one page of the activities, gear, components and health records a bulk import created or added to.
          *
          *     The activities come first. An item deleted since the import is not listed, and `kept_reason` says why an undo
          *     would leave an item.
+         *
+         *     Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+         *     import, and `health:write` for a `garmin` import.
          */
         get: operations["list_bulk_import_items"];
         put?: never;
@@ -197,6 +209,9 @@ export interface paths {
          *     poll `GET /jobs/{job_id}` for progress.
          *
          *     While the import or an undo of it is running the answer is `409`, with a `Content-Location` naming the running job.
+         *
+         *     Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+         *     import, and `health:write` for a `garmin` import.
          */
         post: operations["undo_bulk_import"];
         delete?: never;

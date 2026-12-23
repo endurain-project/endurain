@@ -249,6 +249,25 @@ def resolve_format(name: str) -> activity_ingestion_contracts.BulkImportFormat:
     return found
 
 
+def scopes_beyond_activities(source: str) -> tuple[str, ...]:
+    """Return the scopes a bulk import of a source needs besides ``activities:write``.
+
+    They follow what the format writes, not what one archive holds, so a client knows them before it sends anything.
+
+    Args:
+        source: The format identifier a client selected.
+
+    Returns:
+        ``gears:write`` for a format that imports gear and ``health:write`` for one that imports health records.
+
+    Raises:
+        InvalidInputError: When no such format is registered in this process.
+    """
+    bulk_format = resolve_format(source)
+    writes = (("gears:write", bulk_format.import_gear), ("health:write", bulk_format.import_health))
+    return tuple(scope for scope, hook in writes if hook is not None)
+
+
 def _archive_key(job_id: uuid.UUID) -> str:
     """Return the staged-upload key a job's archive is held under.
 
