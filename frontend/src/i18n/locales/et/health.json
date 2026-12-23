@@ -67,7 +67,6 @@
     "subtitle": "Jälgi oma kaalu ja keha koostist aja jooksul",
     "logButton": "Logi kaal",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "toggleDetails": "Lülita keha koostise üksikasjad",
     "chartTitle": "Kaalu trend",
     "chartWeightSeries": "Kaal",
@@ -148,7 +147,6 @@
     "subtitle": "Jälgi oma igapäevast sammude arvu aja jooksul",
     "logButton": "Logi sammud",
     "targetButton": "Sea eesmärk",
-    "sourceCount": "{count} allikas | {count} allikat",
     "chartTitle": "Sammude trend",
     "chartStepsSeries": "Sammud",
     "chartTargetSeries": "Eesmärk",
@@ -179,8 +177,7 @@
       "close": "Sulge",
       "createSuccess": "Sammud logitud.",
       "updateSuccess": "Sammude kirje uuendatud.",
-      "saveError": "Sinu sammude kirjet ei õnnestunud salvestada. Palun proovi uuesti.",
-      "dateTaken": "Oled selle päeva sammud juba sisestanud. Muuda selle asemel seda kirjet."
+      "saveError": "Sinu sammude kirjet ei õnnestunud salvestada. Palun proovi uuesti."
     },
     "target": {
       "title": "Sea sammude eesmärk",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Puhkeoleku pulss",
     "subtitle": "Jälgi oma puhkeoleku pulssi aja jooksul",
-    "sourceGarmin": "Garmin Connectist",
     "chartTitle": "Puhkeoleku pulsi trend",
     "chartSeries": "Puhkeoleku pulss",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Jälgi oma une kestust ja kvaliteeti aja jooksul",
     "logButton": "Logi uni",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "toggleDetails": "Lülita une üksikasjad",
     "chartTitle": "Une trend",
     "chartSleepSeries": "Uni",
@@ -411,7 +406,6 @@
     "subtitle": "Jälgi oma igapäevast veetarbimist aja jooksul",
     "logButton": "Logi vesi",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "chartTitle": "Veetarbimise trend",
     "chartWaterSeries": "Vesi",
     "chartTargetSeries": "Eesmärk",
@@ -442,8 +436,7 @@
       "close": "Sulge",
       "createSuccess": "Vesi logitud.",
       "updateSuccess": "Veekirje uuendatud.",
-      "saveError": "Sinu veekirjet ei õnnestunud salvestada. Palun proovi uuesti.",
-      "dayTakenError": "Sellel päeval on veekirje juba olemas. Muuda seda, selle asemel et lisada uut."
+      "saveError": "Sinu veekirjet ei õnnestunud salvestada. Palun proovi uuesti."
     },
     "target": {
       "title": "Sea vee eesmärk",
@@ -689,10 +682,12 @@
     "listTitle": "Allikad",
     "added": "Lisatud {date}",
     "noKey": "Võti puudub",
+    "count": "{count} allikas | {count} allikat",
     "save": "Salvesta",
     "cancel": "Tühista",
     "close": "Sulge",
     "saveError": "Muudatust ei õnnestunud salvestada. Palun proovi uuesti.",
+    "dateTaken": "Sul on selle päeva kohta juba kirje. Muuda selle asemel seda kirjet.",
     "label": {
       "manual": "Sisestatud Endurainis",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API-võti on muudetud."
     },
     "priority": {
-      "steps": "Allikate järjekord sammude jaoks",
+      "title": "Allikate järjekord",
       "explanation": "Kui päeval on andmeid mitmest allikast, kasutatakse esimest andmetega allikat. Järjekorra muutmine muudab ka möödunud päevi.",
       "moveUp": "Liiguta üles: {source}",
       "moveDown": "Liiguta alla: {source}",

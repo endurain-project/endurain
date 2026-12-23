@@ -105,13 +105,21 @@ export interface HealthChartSeries {
   points: HealthChartPoint[]
 }
 
+/** What the record of a metric that several data sources can write says about its source. */
+export interface HealthSourcedEntry {
+  /** The record id (needed to edit/delete). */
+  id: string
+  /** The data source the record belongs to. */
+  dataSourceId: string
+  /** What kind of source supplied the record; only a `manual` one can be edited here. */
+  source: Schemas['DataSourceKind']
+}
+
 /**
  * A single weight measurement. All masses are stored in kilograms (the backend
  * canonical unit); the UI converts to the viewer's units at the boundary.
  */
-export interface WeightEntry {
-  /** The record id (needed to edit/delete). */
-  id: string
+export interface WeightEntry extends HealthSourcedEntry {
   /** The owning user's id (echoed back on edit). */
   userId: string
   /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
@@ -130,8 +138,6 @@ export interface WeightEntry {
   boneMassKg: number | null
   /** Muscle mass in kilograms, or `null`. */
   muscleMassKg: number | null
-  /** Integration that supplied the record (e.g. `garmin`), or `null` if manual. */
-  source: string | null
 }
 
 /**
@@ -153,30 +159,16 @@ export interface WeightEntryInput {
   muscleMassKg: number | null
 }
 
-/** One page of the paginated weight history. */
-export interface WeightPage {
-  /** The weight entries on this page (newest first). */
-  records: WeightEntry[]
-  /** Total entries across all pages, for pagination. */
-  total: number
-}
-
 /** A single step-count measurement: the one record a data source has for a day. */
-export interface StepsEntry {
-  /** The record id (needed to edit/delete). */
-  id: string
+export interface StepsEntry extends HealthSourcedEntry {
   /** The owning user's id (echoed back on edit). */
   userId: string
   /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
   version: number
-  /** The data source the record belongs to. */
-  dataSourceId: string
   /** Measurement date as a `yyyy-mm-dd` string, or `null`. */
   date: string | null
   /** Step count for the day, or `null`. */
   steps: number | null
-  /** What kind of source supplied the record; only a `manual` one can be edited here. */
-  source: Schemas['HealthStepsRead']['source']
 }
 
 /** Fields captured by the add/edit steps form, decoupled from the wire payload. */
@@ -233,9 +225,7 @@ export interface HealthSourcePriority {
 }
 
 /** A single daily water-intake measurement (stored in millilitres). */
-export interface WaterEntry {
-  /** The record id (needed to edit/delete). */
-  id: string
+export interface WaterEntry extends HealthSourcedEntry {
   /** The owning user's id (echoed back on edit). */
   userId: string
   /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
@@ -244,8 +234,6 @@ export interface WaterEntry {
   date: string | null
   /** Water consumed for the day in millilitres, or `null`. */
   amountMl: number | null
-  /** Integration that supplied the record (e.g. `garmin`), or `null` if manual. */
-  source: string | null
 }
 
 /** Fields captured by the add/edit water form, decoupled from the wire payload. */
@@ -254,14 +242,6 @@ export interface WaterEntryInput {
   date: string | null
   /** Water consumed for the day in millilitres. */
   amountMl: number
-}
-
-/** One page of the paginated water history. */
-export interface WaterPage {
-  /** The water entries on this page (newest first). */
-  records: WaterEntry[]
-  /** Total entries across all pages, for pagination. */
-  total: number
 }
 
 /**
@@ -312,23 +292,11 @@ export interface PoopPage {
  * read-only view derived from the sleep records (the backend stores resting
  * heart rate as a field on each sleep session), so there is no input shape.
  */
-export interface RestingHeartRateEntry {
-  /** The underlying sleep record id (used as the list key). */
-  id: string
+export interface RestingHeartRateEntry extends HealthSourcedEntry {
   /** Measurement date as a `yyyy-mm-dd` string, or `null`. */
   date: string | null
   /** Resting heart rate in beats per minute, or `null`. */
   restingHeartRate: number | null
-  /** Integration that supplied the record (e.g. `garmin`), or `null` if manual. */
-  source: string | null
-}
-
-/** One page of the paginated resting-heart-rate history. */
-export interface RestingHeartRatePage {
-  /** The resting-heart-rate entries on this page (newest first). */
-  records: RestingHeartRateEntry[]
-  /** Total entries across all pages, for pagination. */
-  total: number
 }
 
 /** A fasting protocol (e.g. `16:8`) or `custom` for a user-defined duration. */
@@ -432,9 +400,7 @@ export interface SleepStage {
  * manual entry can fill in part. All durations are stored in seconds. The stage timeline is left
  * out of the list; {@link SleepEntry} carries it.
  */
-export interface SleepListEntry {
-  /** The record id (needed to edit/delete). */
-  id: string
+export interface SleepListEntry extends HealthSourcedEntry {
   /** The owning user's id (echoed back on edit). */
   userId: string
   /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
@@ -499,8 +465,6 @@ export interface SleepListEntry {
   awakeCount: number | null
   /** Whether the night has a stage timeline; the stages come from the single-record read. */
   hasSleepStages: boolean
-  /** Integration that supplied the record (e.g. `garmin`), or `null` if manual. */
-  source: string | null
 }
 
 /** A single night's sleep session as the single-record read returns it: the list row plus its stages. */
@@ -551,12 +515,4 @@ export interface SleepEntryInput {
   awakeCount: number | null
   /** Per-stage timeline segments to persist. Empty when none entered. */
   sleepStages: SleepStage[]
-}
-
-/** One page of the paginated sleep history. */
-export interface SleepPage {
-  /** The sleep entries on this page (newest first). */
-  records: SleepListEntry[]
-  /** Total entries across all pages, for pagination. */
-  total: number
 }

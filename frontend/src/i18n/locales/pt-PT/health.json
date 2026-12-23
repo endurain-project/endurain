@@ -67,7 +67,6 @@
     "subtitle": "Regista o teu peso e composição corporal ao longo do tempo",
     "logButton": "Registar peso",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostrar/ocultar detalhes da composição corporal",
     "chartTitle": "Tendência do peso",
     "chartWeightSeries": "Peso",
@@ -148,7 +147,6 @@
     "subtitle": "Regista o teu número de passos diários ao longo do tempo",
     "logButton": "Registar passos",
     "targetButton": "Definir objetivo",
-    "sourceCount": "{count} fonte | {count} fontes",
     "chartTitle": "Tendência de passos",
     "chartStepsSeries": "Passos",
     "chartTargetSeries": "Objetivo",
@@ -179,8 +177,7 @@
       "close": "Fechar",
       "createSuccess": "Passos registados.",
       "updateSuccess": "Entrada de passos atualizada.",
-      "saveError": "Não foi possível guardar a entrada de passos. Tenta novamente.",
-      "dateTaken": "Já introduziste os passos deste dia. Edita antes essa entrada."
+      "saveError": "Não foi possível guardar a entrada de passos. Tenta novamente."
     },
     "target": {
       "title": "Definir objetivo de passos",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "FC em repouso",
     "subtitle": "Regista a tua frequência cardíaca em repouso ao longo do tempo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendência da FC em repouso",
     "chartSeries": "FC em repouso",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Regista a duração e qualidade do teu sono ao longo do tempo",
     "logButton": "Registar sono",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostrar/ocultar detalhes do sono",
     "chartTitle": "Tendência do sono",
     "chartSleepSeries": "Sono",
@@ -411,7 +406,6 @@
     "subtitle": "Regista a tua ingestão diária de água ao longo do tempo",
     "logButton": "Registar água",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendência de ingestão de água",
     "chartWaterSeries": "Água",
     "chartTargetSeries": "Objetivo",
@@ -442,8 +436,7 @@
       "close": "Fechar",
       "createSuccess": "Água registada.",
       "updateSuccess": "Entrada de água atualizada.",
-      "saveError": "Não foi possível guardar a entrada de água. Tenta novamente.",
-      "dayTakenError": "Já existe um registo de água para esse dia. Edita-o em vez de adicionar outro."
+      "saveError": "Não foi possível guardar a entrada de água. Tenta novamente."
     },
     "target": {
       "title": "Definir objetivo de água",
@@ -689,10 +682,12 @@
     "listTitle": "Fontes",
     "added": "Adicionada a {date}",
     "noKey": "Sem chave",
+    "count": "{count} fonte | {count} fontes",
     "save": "Guardar",
     "cancel": "Cancelar",
     "close": "Fechar",
     "saveError": "Não foi possível guardar a alteração. Tenta novamente.",
+    "dateTaken": "Já tens uma entrada para este dia. Edita antes essa entrada.",
     "label": {
       "manual": "Introduzido no Endurain",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "Chave de API alterada."
     },
     "priority": {
-      "steps": "Ordem das fontes para os passos",
+      "title": "Ordem das fontes",
       "explanation": "Quando um dia tem dados de mais do que uma fonte, é usada a primeira fonte com dados. Mudar a ordem também altera os dias passados.",
       "moveUp": "Mover {source} para cima",
       "moveDown": "Mover {source} para baixo",

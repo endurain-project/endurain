@@ -62,6 +62,7 @@ describe('HealthStepsFormDialog', () => {
     expect(wrapper.emitted('error')).toBeUndefined()
     expect(wrapper.emitted('success')).toHaveLength(1)
   })
+
   it('says that the day already has an entry of the user', async () => {
     vi.mocked(apiFetch).mockRejectedValue(
       new HttpError(409, 'Conflict', null, 'urn:endurain:error:conflict'),
@@ -72,7 +73,7 @@ describe('HealthStepsFormDialog', () => {
     await flushPromises()
 
     expect(wrapper.emitted('error')).toEqual([
-      ['You already entered steps for this day. Edit that entry instead.'],
+      ['You already have an entry for this day. Edit that entry instead.'],
     ])
   })
 })

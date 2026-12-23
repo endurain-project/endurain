@@ -67,7 +67,6 @@
     "subtitle": "Verfolge dein Gewicht und deine Körperzusammensetzung im Zeitverlauf",
     "logButton": "Gewicht eintragen",
     "targetButton": "Ziel setzen",
-    "sourceGarmin": "Von Garmin Connect",
     "toggleDetails": "Details zur Körperzusammensetzung ein-/ausblenden",
     "chartTitle": "Gewichtstrend",
     "chartWeightSeries": "Gewicht",
@@ -148,7 +147,6 @@
     "subtitle": "Verfolge deine tägliche Schrittzahl im Zeitverlauf",
     "logButton": "Schritte eintragen",
     "targetButton": "Ziel setzen",
-    "sourceCount": "{count} Quelle | {count} Quellen",
     "chartTitle": "Schritttrend",
     "chartStepsSeries": "Schritte",
     "chartTargetSeries": "Ziel",
@@ -179,8 +177,7 @@
       "close": "Schließen",
       "createSuccess": "Schritte eingetragen.",
       "updateSuccess": "Schritteintrag aktualisiert.",
-      "saveError": "Dein Schritteintrag konnte nicht gespeichert werden. Bitte versuche es erneut.",
-      "dateTaken": "Du hast für diesen Tag bereits Schritte eingetragen. Bearbeite stattdessen diesen Eintrag."
+      "saveError": "Dein Schritteintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
     },
     "target": {
       "title": "Schrittziel setzen",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Ruheherzfrequenz",
     "subtitle": "Verfolge deine Ruheherzfrequenz im Zeitverlauf",
-    "sourceGarmin": "Von Garmin Connect",
     "chartTitle": "Ruheherzfrequenz-Trend",
     "chartSeries": "Ruheherzfrequenz",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Verfolge Schlafdauer und -qualität im Zeitverlauf",
     "logButton": "Schlaf eintragen",
     "targetButton": "Ziel setzen",
-    "sourceGarmin": "Von Garmin Connect",
     "toggleDetails": "Schlafdetails ein-/ausblenden",
     "chartTitle": "Schlaftrend",
     "chartSleepSeries": "Schlaf",
@@ -411,7 +406,6 @@
     "subtitle": "Verfolge deine tägliche Wasseraufnahme im Zeitverlauf",
     "logButton": "Wasser eintragen",
     "targetButton": "Ziel setzen",
-    "sourceGarmin": "Von Garmin Connect",
     "chartTitle": "Wasseraufnahme-Trend",
     "chartWaterSeries": "Wasser",
     "chartTargetSeries": "Ziel",
@@ -442,8 +436,7 @@
       "close": "Schließen",
       "createSuccess": "Wasser eingetragen.",
       "updateSuccess": "Wassereintrag aktualisiert.",
-      "saveError": "Dein Wassereintrag konnte nicht gespeichert werden. Bitte versuche es erneut.",
-      "dayTakenError": "Für diesen Tag gibt es bereits einen Wassereintrag. Bearbeite ihn, statt einen weiteren hinzuzufügen."
+      "saveError": "Dein Wassereintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
     },
     "target": {
       "title": "Wasserziel setzen",
@@ -689,10 +682,12 @@
     "listTitle": "Quellen",
     "added": "Hinzugefügt am {date}",
     "noKey": "Kein Schlüssel",
+    "count": "{count} Quelle | {count} Quellen",
     "save": "Speichern",
     "cancel": "Abbrechen",
     "close": "Schließen",
     "saveError": "Deine Änderung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+    "dateTaken": "Du hast für diesen Tag bereits einen Eintrag. Bearbeite stattdessen diesen Eintrag.",
     "label": {
       "manual": "In Endurain eingetragen",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API-Schlüssel geändert."
     },
     "priority": {
-      "steps": "Reihenfolge der Quellen für Schritte",
+      "title": "Reihenfolge der Quellen",
       "explanation": "Wenn ein Tag Daten aus mehreren Quellen hat, wird die erste Quelle mit Daten verwendet. Eine Änderung der Reihenfolge ändert auch vergangene Tage.",
       "moveUp": "{source} nach oben verschieben",
       "moveDown": "{source} nach unten verschieben",

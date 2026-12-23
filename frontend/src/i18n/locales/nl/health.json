@@ -67,7 +67,6 @@
     "subtitle": "Volg je gewicht en lichaamssamenstelling over tijd",
     "logButton": "Gewicht registreren",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "toggleDetails": "Lichaamssamenstelling tonen/verbergen",
     "chartTitle": "Gewichtstrend",
     "chartWeightSeries": "Gewicht",
@@ -148,7 +147,6 @@
     "subtitle": "Volg je dagelijkse stappentelling over tijd",
     "logButton": "Stappen registreren",
     "targetButton": "Target instellen",
-    "sourceCount": "{count} bron | {count} bronnen",
     "chartTitle": "Stappentrend",
     "chartStepsSeries": "Stappen",
     "chartTargetSeries": "Doel",
@@ -179,8 +177,7 @@
       "close": "Sluiten",
       "createSuccess": "Stappen geregistreerd.",
       "updateSuccess": "Stappenvermelding bijgewerkt.",
-      "saveError": "Stappenvermelding kon niet worden opgeslagen. Probeer het opnieuw.",
-      "dateTaken": "Je hebt voor deze dag al stappen ingevoerd. Bewerk die vermelding."
+      "saveError": "Stappenvermelding kon niet worden opgeslagen. Probeer het opnieuw."
     },
     "target": {
       "title": "Stappentarget instellen",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Rusthartslag",
     "subtitle": "Volg je rusthartslag over tijd",
-    "sourceGarmin": "Van Garmin Connect",
     "chartTitle": "Rusthartslag-trend",
     "chartSeries": "Rusthartslag",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Volg je slaapduur en -kwaliteit over tijd",
     "logButton": "Slaap registreren",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "toggleDetails": "Slaapdetails tonen/verbergen",
     "chartTitle": "Slaaptrend",
     "chartSleepSeries": "Slaap",
@@ -411,7 +406,6 @@
     "subtitle": "Volg je dagelijkse waterinname over tijd",
     "logButton": "Water registreren",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "chartTitle": "Waterinname-trend",
     "chartWaterSeries": "Water",
     "chartTargetSeries": "Doel",
@@ -442,8 +436,7 @@
       "close": "Sluiten",
       "createSuccess": "Water geregistreerd.",
       "updateSuccess": "Watervermelding bijgewerkt.",
-      "saveError": "Watervermelding kon niet worden opgeslagen. Probeer het opnieuw.",
-      "dayTakenError": "Voor die dag bestaat al een waterregistratie. Bewerk die in plaats van een nieuwe toe te voegen."
+      "saveError": "Watervermelding kon niet worden opgeslagen. Probeer het opnieuw."
     },
     "target": {
       "title": "Waterinname-target instellen",
@@ -689,10 +682,12 @@
     "listTitle": "Bronnen",
     "added": "Toegevoegd op {date}",
     "noKey": "Geen sleutel",
+    "count": "{count} bron | {count} bronnen",
     "save": "Opslaan",
     "cancel": "Annuleren",
     "close": "Sluiten",
     "saveError": "Je wijziging kon niet worden opgeslagen. Probeer het opnieuw.",
+    "dateTaken": "Je hebt al een vermelding voor deze dag. Bewerk die vermelding.",
     "label": {
       "manual": "Ingevoerd in Endurain",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API-sleutel gewijzigd."
     },
     "priority": {
-      "steps": "Volgorde van bronnen voor stappen",
+      "title": "Volgorde van bronnen",
       "explanation": "Als een dag gegevens uit meer dan één bron heeft, wordt de eerste bron met gegevens gebruikt. De volgorde wijzigen verandert ook eerdere dagen.",
       "moveUp": "{source} omhoog verplaatsen",
       "moveDown": "{source} omlaag verplaatsen",

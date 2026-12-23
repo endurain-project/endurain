@@ -13,6 +13,7 @@ import { inputFieldClass } from '@/components/ui/input/fieldClasses'
 import { useForm } from '@/composables/useForm'
 import { applyServerFieldErrors } from '@/services/fieldErrors'
 import { isStaleWrite } from '@/services/ifMatch'
+import { isProblem } from '@/services/problems'
 import { todayIsoDate } from '@/utils/datetime'
 import { toNumberOrNull } from '@/utils/number'
 import { baseValueUnlessEdited, kgToLbs, lbsToKg } from '@/utils/units'
@@ -146,8 +147,12 @@ async function submitForm(values: WeightFormValues): Promise<void> {
     }
     if (isStaleWrite(error)) {
       open.value = false
+      emit('error', t('app.staleError'))
+    } else if (isProblem(error, 'conflict')) {
+      emit('error', t('health.sources.dateTaken'))
+    } else {
+      emit('error', t('health.weight.form.saveError'))
     }
-    emit('error', isStaleWrite(error) ? t('app.staleError') : t('health.weight.form.saveError'))
   }
 }
 

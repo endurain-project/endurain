@@ -67,7 +67,6 @@
     "subtitle": "Seuraa painoasi ja kehonkoostumustasi ajan myötä",
     "logButton": "Kirjaa paino",
     "targetButton": "Aseta tavoite",
-    "sourceGarmin": "Garmin Connectista",
     "toggleDetails": "Näytä/piilota kehonkoostumustiedot",
     "chartTitle": "Painon kehitys",
     "chartWeightSeries": "Paino",
@@ -148,7 +147,6 @@
     "subtitle": "Seuraa päivittäistä askelmäärääsi ajan myötä",
     "logButton": "Kirjaa askeleet",
     "targetButton": "Aseta tavoite",
-    "sourceCount": "{count} lähde | {count} lähdettä",
     "chartTitle": "Askelten kehitys",
     "chartStepsSeries": "Askeleet",
     "chartTargetSeries": "Tavoite",
@@ -179,8 +177,7 @@
       "close": "Sulje",
       "createSuccess": "Askeleet kirjattu.",
       "updateSuccess": "Askelmerkintä päivitetty.",
-      "saveError": "Askelmerkintääsi ei voitu tallentaa. Yritä uudelleen.",
-      "dateTaken": "Olet jo kirjannut tämän päivän askeleet. Muokkaa sen sijaan kyseistä merkintää."
+      "saveError": "Askelmerkintääsi ei voitu tallentaa. Yritä uudelleen."
     },
     "target": {
       "title": "Aseta askeltavoite",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Leposyke",
     "subtitle": "Seuraa leposykettäsi ajan myötä",
-    "sourceGarmin": "Garmin Connectista",
     "chartTitle": "Leposykkeen kehitys",
     "chartSeries": "Leposyke",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Seuraa unesi kestoa ja laatua ajan myötä",
     "logButton": "Kirjaa uni",
     "targetButton": "Aseta tavoite",
-    "sourceGarmin": "Garmin Connectista",
     "toggleDetails": "Näytä/piilota unen tiedot",
     "chartTitle": "Unen kehitys",
     "chartSleepSeries": "Uni",
@@ -411,7 +406,6 @@
     "subtitle": "Seuraa päivittäistä vedenjuontiasi ajan myötä",
     "logButton": "Kirjaa vesi",
     "targetButton": "Aseta tavoite",
-    "sourceGarmin": "Garmin Connectista",
     "chartTitle": "Vedenjuonnin kehitys",
     "chartWaterSeries": "Vesi",
     "chartTargetSeries": "Tavoite",
@@ -442,8 +436,7 @@
       "close": "Sulje",
       "createSuccess": "Vesi kirjattu.",
       "updateSuccess": "Vesimerkintä päivitetty.",
-      "saveError": "Vesimerkintääsi ei voitu tallentaa. Yritä uudelleen.",
-      "dayTakenError": "Tälle päivälle on jo vesimerkintä. Muokkaa sitä uuden lisäämisen sijaan."
+      "saveError": "Vesimerkintääsi ei voitu tallentaa. Yritä uudelleen."
     },
     "target": {
       "title": "Aseta vesitavoite",
@@ -689,10 +682,12 @@
     "listTitle": "Lähteet",
     "added": "Lisätty {date}",
     "noKey": "Ei avainta",
+    "count": "{count} lähde | {count} lähdettä",
     "save": "Tallenna",
     "cancel": "Peruuta",
     "close": "Sulje",
     "saveError": "Muutosta ei voitu tallentaa. Yritä uudelleen.",
+    "dateTaken": "Sinulla on jo merkintä tälle päivälle. Muokkaa sen sijaan kyseistä merkintää.",
     "label": {
       "manual": "Syötetty Endurainissa",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API-avain vaihdettu."
     },
     "priority": {
-      "steps": "Askelten lähteiden järjestys",
+      "title": "Lähteiden järjestys",
       "explanation": "Kun päivällä on tietoja useammasta kuin yhdestä lähteestä, käytetään ensimmäistä lähdettä, jossa on tietoja. Järjestyksen muuttaminen muuttaa myös menneitä päiviä.",
       "moveUp": "Siirrä ylös: {source}",
       "moveDown": "Siirrä alas: {source}",

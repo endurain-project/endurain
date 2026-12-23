@@ -133,8 +133,8 @@ async function submitForm(values: WaterFormValues): Promise<void> {
     if (isStaleWrite(error)) {
       open.value = false
       emit('error', t('app.staleError'))
-    } else if (!props.entry && isProblem(error, 'conflict')) {
-      emit('error', t('health.water.form.dayTakenError'))
+    } else if (isProblem(error, 'conflict')) {
+      emit('error', t('health.sources.dateTaken'))
     } else {
       emit('error', t('health.water.form.saveError'))
     }

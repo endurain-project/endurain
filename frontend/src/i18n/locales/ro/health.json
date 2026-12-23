@@ -67,7 +67,6 @@
     "subtitle": "Urmărește-ți greutatea și compoziția corporală de-a lungul timpului",
     "logButton": "Înregistrează greutatea",
     "targetButton": "Setează obiectivul",
-    "sourceGarmin": "De la Garmin Connect",
     "toggleDetails": "Comută detaliile compoziției corporale",
     "chartTitle": "Tendința greutății",
     "chartWeightSeries": "Greutate",
@@ -148,7 +147,6 @@
     "subtitle": "Urmărește-ți numărul zilnic de pași de-a lungul timpului",
     "logButton": "Înregistrează pașii",
     "targetButton": "Setează obiectivul",
-    "sourceCount": "{count} sursă | {count} surse | {count} de surse",
     "chartTitle": "Tendința pașilor",
     "chartStepsSeries": "Pași",
     "chartTargetSeries": "Obiectiv",
@@ -179,8 +177,7 @@
       "close": "Închide",
       "createSuccess": "Pași înregistrați.",
       "updateSuccess": "Înregistrarea de pași a fost actualizată.",
-      "saveError": "Nu am putut salva înregistrarea ta de pași. Te rugăm să încerci din nou.",
-      "dateTaken": "Ai introdus deja pașii pentru această zi. Editează acea înregistrare."
+      "saveError": "Nu am putut salva înregistrarea ta de pași. Te rugăm să încerci din nou."
     },
     "target": {
       "title": "Setează obiectivul de pași",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Puls în repaus",
     "subtitle": "Urmărește-ți pulsul în repaus de-a lungul timpului",
-    "sourceGarmin": "De la Garmin Connect",
     "chartTitle": "Tendința pulsului în repaus",
     "chartSeries": "Puls în repaus",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Urmărește-ți durata și calitatea somnului de-a lungul timpului",
     "logButton": "Înregistrează somnul",
     "targetButton": "Setează obiectivul",
-    "sourceGarmin": "De la Garmin Connect",
     "toggleDetails": "Comută detaliile somnului",
     "chartTitle": "Tendința somnului",
     "chartSleepSeries": "Somn",
@@ -411,7 +406,6 @@
     "subtitle": "Urmărește-ți aportul zilnic de apă de-a lungul timpului",
     "logButton": "Înregistrează apa",
     "targetButton": "Setează obiectivul",
-    "sourceGarmin": "De la Garmin Connect",
     "chartTitle": "Tendința aportului de apă",
     "chartWaterSeries": "Apă",
     "chartTargetSeries": "Obiectiv",
@@ -442,8 +436,7 @@
       "close": "Închide",
       "createSuccess": "Apă înregistrată.",
       "updateSuccess": "Înregistrarea de apă a fost actualizată.",
-      "saveError": "Nu am putut salva înregistrarea ta de apă. Te rugăm să încerci din nou.",
-      "dayTakenError": "Există deja o înregistrare de apă pentru acea zi. Editeaz-o în loc să adaugi alta."
+      "saveError": "Nu am putut salva înregistrarea ta de apă. Te rugăm să încerci din nou."
     },
     "target": {
       "title": "Setează obiectivul de apă",
@@ -689,10 +682,12 @@
     "listTitle": "Surse",
     "added": "Adăugată pe {date}",
     "noKey": "Fără cheie",
+    "count": "{count} sursă | {count} surse | {count} de surse",
     "save": "Salvează",
     "cancel": "Anulează",
     "close": "Închide",
     "saveError": "Nu am putut salva modificarea. Te rugăm să încerci din nou.",
+    "dateTaken": "Ai deja o înregistrare pentru această zi. Editează acea înregistrare.",
     "label": {
       "manual": "Introdus în Endurain",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "Cheia API a fost schimbată."
     },
     "priority": {
-      "steps": "Ordinea surselor pentru pași",
+      "title": "Ordinea surselor",
       "explanation": "Când o zi are date din mai multe surse, se folosește prima sursă cu date. Schimbarea ordinii modifică și zilele trecute.",
       "moveUp": "Mută în sus: {source}",
       "moveDown": "Mută în jos: {source}",

@@ -67,7 +67,6 @@
     "subtitle": "Kilonuzu ve vücut kompozisyonunuzu zaman içinde takip edin",
     "logButton": "Kilo kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "toggleDetails": "Vücut kompozisyonu ayrıntılarını aç/kapat",
     "chartTitle": "Kilo eğilimi",
     "chartWeightSeries": "Kilo",
@@ -148,7 +147,6 @@
     "subtitle": "Günlük adım sayınızı zaman içinde takip edin",
     "logButton": "Adım kaydet",
     "targetButton": "Hedef belirle",
-    "sourceCount": "{count} kaynak | {count} kaynak",
     "chartTitle": "Adım eğilimi",
     "chartStepsSeries": "Adımlar",
     "chartTargetSeries": "Hedef",
@@ -179,8 +177,7 @@
       "close": "Kapat",
       "createSuccess": "Adımlar kaydedildi.",
       "updateSuccess": "Adım kaydı güncellendi.",
-      "saveError": "Adım kaydınız kaydedilemedi. Lütfen tekrar deneyin.",
-      "dateTaken": "Bu gün için zaten adım girdiniz. Bunun yerine o kaydı düzenleyin."
+      "saveError": "Adım kaydınız kaydedilemedi. Lütfen tekrar deneyin."
     },
     "target": {
       "title": "Adım hedefi belirle",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Dinlenme kalp atış hızı",
     "subtitle": "Dinlenme kalp atış hızınızı zaman içinde takip edin",
-    "sourceGarmin": "Garmin Connect'ten",
     "chartTitle": "Dinlenme kalp atış hızı eğilimi",
     "chartSeries": "Dinlenme kalp atış hızı",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Uyku sürenizi ve kalitenizi zaman içinde takip edin",
     "logButton": "Uyku kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "toggleDetails": "Uyku ayrıntılarını aç/kapat",
     "chartTitle": "Uyku eğilimi",
     "chartSleepSeries": "Uyku",
@@ -411,7 +406,6 @@
     "subtitle": "Günlük su tüketiminizi zaman içinde takip edin",
     "logButton": "Su kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "chartTitle": "Su tüketimi eğilimi",
     "chartWaterSeries": "Su",
     "chartTargetSeries": "Hedef",
@@ -442,8 +436,7 @@
       "close": "Kapat",
       "createSuccess": "Su kaydedildi.",
       "updateSuccess": "Su kaydı güncellendi.",
-      "saveError": "Su kaydınız kaydedilemedi. Lütfen tekrar deneyin.",
-      "dayTakenError": "Bu gün için zaten bir su kaydı var. Yeni kayıt eklemek yerine mevcut kaydı düzenleyin."
+      "saveError": "Su kaydınız kaydedilemedi. Lütfen tekrar deneyin."
     },
     "target": {
       "title": "Su hedefi belirle",
@@ -689,10 +682,12 @@
     "listTitle": "Kaynaklar",
     "added": "Eklenme: {date}",
     "noKey": "Anahtar yok",
+    "count": "{count} kaynak | {count} kaynak",
     "save": "Kaydet",
     "cancel": "İptal",
     "close": "Kapat",
     "saveError": "Değişikliğiniz kaydedilemedi. Lütfen tekrar deneyin.",
+    "dateTaken": "Bu gün için zaten bir kaydınız var. Bunun yerine o kaydı düzenleyin.",
     "label": {
       "manual": "Endurain'de girildi",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API anahtarı değiştirildi."
     },
     "priority": {
-      "steps": "Adımlar için kaynak sırası",
+      "title": "Kaynak sırası",
       "explanation": "Bir günde birden fazla kaynaktan veri varsa, verisi olan ilk kaynak kullanılır. Sırayı değiştirmek geçmiş günleri de değiştirir.",
       "moveUp": "Yukarı taşı: {source}",
       "moveDown": "Aşağı taşı: {source}",

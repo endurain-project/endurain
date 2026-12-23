@@ -67,7 +67,6 @@
     "subtitle": "Spåra din vikt och kroppssammansättning över tid",
     "logButton": "Logga vikt",
     "targetButton": "Ange mål",
-    "sourceGarmin": "Från Garmin Connect",
     "toggleDetails": "Visa/dölj kroppssammansättning",
     "chartTitle": "Viktutveckling",
     "chartWeightSeries": "Vikt",
@@ -148,7 +147,6 @@
     "subtitle": "Spåra ditt dagliga stegantal över tid",
     "logButton": "Logga steg",
     "targetButton": "Ange mål",
-    "sourceCount": "{count} källa | {count} källor",
     "chartTitle": "Stegutveckling",
     "chartStepsSeries": "Steg",
     "chartTargetSeries": "Mål",
@@ -179,8 +177,7 @@
       "close": "Stäng",
       "createSuccess": "Steg loggade.",
       "updateSuccess": "Stegpost uppdaterad.",
-      "saveError": "Kunde inte spara din stegpost. Försök igen.",
-      "dateTaken": "Du har redan angett steg för den här dagen. Redigera den posten i stället."
+      "saveError": "Kunde inte spara din stegpost. Försök igen."
     },
     "target": {
       "title": "Ange stegmål",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Vilopuls",
     "subtitle": "Spåra din vilopuls över tid",
-    "sourceGarmin": "Från Garmin Connect",
     "chartTitle": "Vilopulsutveckling",
     "chartSeries": "Vilopuls",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Spåra sömnlängd och sömnkvalitet över tid",
     "logButton": "Logga sömn",
     "targetButton": "Ange mål",
-    "sourceGarmin": "Från Garmin Connect",
     "toggleDetails": "Visa/dölj sömndetaljer",
     "chartTitle": "Sömnutveckling",
     "chartSleepSeries": "Sömn",
@@ -411,7 +406,6 @@
     "subtitle": "Spåra ditt dagliga vattenintag över tid",
     "logButton": "Logga vatten",
     "targetButton": "Ange mål",
-    "sourceGarmin": "Från Garmin Connect",
     "chartTitle": "Vattenintagutveckling",
     "chartWaterSeries": "Vatten",
     "chartTargetSeries": "Mål",
@@ -442,8 +436,7 @@
       "close": "Stäng",
       "createSuccess": "Vatten loggat.",
       "updateSuccess": "Vattenpost uppdaterad.",
-      "saveError": "Kunde inte spara din vattenpost. Försök igen.",
-      "dayTakenError": "Det finns redan en vattenpost för den dagen. Redigera den i stället för att lägga till en till."
+      "saveError": "Kunde inte spara din vattenpost. Försök igen."
     },
     "target": {
       "title": "Ange vattenmål",
@@ -689,10 +682,12 @@
     "listTitle": "Källor",
     "added": "Tillagd {date}",
     "noKey": "Ingen nyckel",
+    "count": "{count} källa | {count} källor",
     "save": "Spara",
     "cancel": "Avbryt",
     "close": "Stäng",
     "saveError": "Kunde inte spara din ändring. Försök igen.",
+    "dateTaken": "Du har redan en post för den här dagen. Redigera den posten i stället.",
     "label": {
       "manual": "Angivet i Endurain",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API-nyckeln har bytts."
     },
     "priority": {
-      "steps": "Källordning för steg",
+      "title": "Källornas ordning",
       "explanation": "När en dag har data från mer än en källa används den första källan med data. Om du ändrar ordningen ändras även tidigare dagar.",
       "moveUp": "Flytta upp {source}",
       "moveDown": "Flytta ner {source}",

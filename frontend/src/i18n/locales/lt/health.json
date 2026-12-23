@@ -67,7 +67,6 @@
     "subtitle": "Stebėkite savo svorį ir kūno sudėtį laikui bėgant",
     "logButton": "Įrašyti svorį",
     "targetButton": "Nustatyti tikslą",
-    "sourceGarmin": "Iš Garmin Connect",
     "toggleDetails": "Perjungti kūno sudėties detales",
     "chartTitle": "Svorio tendencija",
     "chartWeightSeries": "Svoris",
@@ -148,7 +147,6 @@
     "subtitle": "Stebėkite savo kasdienį žingsnių skaičių laikui bėgant",
     "logButton": "Įrašyti žingsnius",
     "targetButton": "Nustatyti tikslą",
-    "sourceCount": "{count} šaltinis | {count} šaltiniai | {count} šaltinių",
     "chartTitle": "Žingsnių tendencija",
     "chartStepsSeries": "Žingsniai",
     "chartTargetSeries": "Tikslas",
@@ -179,8 +177,7 @@
       "close": "Uždaryti",
       "createSuccess": "Žingsniai įrašyti.",
       "updateSuccess": "Žingsnių įrašas atnaujintas.",
-      "saveError": "Nepavyko išsaugoti žingsnių įrašo. Bandykite dar kartą.",
-      "dateTaken": "Šios dienos žingsnius jau įvedėte. Redaguokite tą įrašą."
+      "saveError": "Nepavyko išsaugoti žingsnių įrašo. Bandykite dar kartą."
     },
     "target": {
       "title": "Nustatyti žingsnių tikslą",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Ramybės pulsas",
     "subtitle": "Stebėkite savo ramybės pulsą laikui bėgant",
-    "sourceGarmin": "Iš Garmin Connect",
     "chartTitle": "Ramybės pulso tendencija",
     "chartSeries": "Ramybės pulsas",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Stebėkite savo miego trukmę ir kokybę laikui bėgant",
     "logButton": "Įrašyti miegą",
     "targetButton": "Nustatyti tikslą",
-    "sourceGarmin": "Iš Garmin Connect",
     "toggleDetails": "Perjungti miego detales",
     "chartTitle": "Miego tendencija",
     "chartSleepSeries": "Miegas",
@@ -411,7 +406,6 @@
     "subtitle": "Stebėkite savo kasdienį vandens suvartojimą laikui bėgant",
     "logButton": "Įrašyti vandenį",
     "targetButton": "Nustatyti tikslą",
-    "sourceGarmin": "Iš Garmin Connect",
     "chartTitle": "Vandens suvartojimo tendencija",
     "chartWaterSeries": "Vanduo",
     "chartTargetSeries": "Tikslas",
@@ -442,8 +436,7 @@
       "close": "Uždaryti",
       "createSuccess": "Vanduo įrašytas.",
       "updateSuccess": "Vandens įrašas atnaujintas.",
-      "saveError": "Nepavyko išsaugoti vandens įrašo. Bandykite dar kartą.",
-      "dayTakenError": "Šiai dienai vandens įrašas jau yra. Redaguokite jį vietoj naujo pridėjimo."
+      "saveError": "Nepavyko išsaugoti vandens įrašo. Bandykite dar kartą."
     },
     "target": {
       "title": "Nustatyti vandens tikslą",
@@ -689,10 +682,12 @@
     "listTitle": "Šaltiniai",
     "added": "Pridėta {date}",
     "noKey": "Nėra rakto",
+    "count": "{count} šaltinis | {count} šaltiniai | {count} šaltinių",
     "save": "Išsaugoti",
     "cancel": "Atšaukti",
     "close": "Uždaryti",
     "saveError": "Nepavyko išsaugoti pakeitimo. Bandykite dar kartą.",
+    "dateTaken": "Šiai dienai jau turite įrašą. Redaguokite tą įrašą.",
     "label": {
       "manual": "Įvesta „Endurain“",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API raktas pakeistas."
     },
     "priority": {
-      "steps": "Žingsnių šaltinių tvarka",
+      "title": "Šaltinių tvarka",
       "explanation": "Kai dienai yra duomenų iš kelių šaltinių, naudojamas pirmas šaltinis, turintis duomenų. Pakeitus tvarką, pasikeičia ir praėjusios dienos.",
       "moveUp": "Perkelti aukštyn: {source}",
       "moveDown": "Perkelti žemyn: {source}",

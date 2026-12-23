@@ -67,7 +67,6 @@
     "subtitle": "Kövesd nyomon a testsúlyodat és testösszetételedet az idő múlásával",
     "logButton": "Testsúly rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "toggleDetails": "Testösszetétel részleteinek ki-/bekapcsolása",
     "chartTitle": "Testsúly trendje",
     "chartWeightSeries": "Testsúly",
@@ -148,7 +147,6 @@
     "subtitle": "Kövesd nyomon a napi lépésszámodat az idő múlásával",
     "logButton": "Lépések rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceCount": "{count} forrás | {count} forrás",
     "chartTitle": "Lépések trendje",
     "chartStepsSeries": "Lépések",
     "chartTargetSeries": "Cél",
@@ -179,8 +177,7 @@
       "close": "Bezárás",
       "createSuccess": "Lépések rögzítve.",
       "updateSuccess": "Lépésbejegyzés frissítve.",
-      "saveError": "Nem sikerült menteni a lépésbejegyzést. Kérjük, próbáld újra.",
-      "dateTaken": "Erre a napra már rögzítettél lépéseket. Inkább azt a bejegyzést szerkeszd."
+      "saveError": "Nem sikerült menteni a lépésbejegyzést. Kérjük, próbáld újra."
     },
     "target": {
       "title": "Lépéscél beállítása",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Nyugalmi pulzusszám",
     "subtitle": "Kövesd nyomon a nyugalmi pulzusszámodat az idő múlásával",
-    "sourceGarmin": "A Garmin Connectből",
     "chartTitle": "Nyugalmi pulzusszám trendje",
     "chartSeries": "Nyugalmi pulzusszám",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Kövesd nyomon az alvásod időtartamát és minőségét az idő múlásával",
     "logButton": "Alvás rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "toggleDetails": "Alvás részleteinek ki-/bekapcsolása",
     "chartTitle": "Alvás trendje",
     "chartSleepSeries": "Alvás",
@@ -411,7 +406,6 @@
     "subtitle": "Kövesd nyomon a napi folyadékbeviteledet az idő múlásával",
     "logButton": "Folyadék rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "chartTitle": "Folyadékbevitel trendje",
     "chartWaterSeries": "Folyadék",
     "chartTargetSeries": "Cél",
@@ -442,8 +436,7 @@
       "close": "Bezárás",
       "createSuccess": "Folyadék rögzítve.",
       "updateSuccess": "Folyadékbejegyzés frissítve.",
-      "saveError": "Nem sikerült menteni a folyadékbejegyzést. Kérjük, próbáld újra.",
-      "dayTakenError": "Erre a napra már van vízbevitel-bejegyzés. Szerkeszd azt új hozzáadása helyett."
+      "saveError": "Nem sikerült menteni a folyadékbejegyzést. Kérjük, próbáld újra."
     },
     "target": {
       "title": "Folyadékcél beállítása",
@@ -689,10 +682,12 @@
     "listTitle": "Források",
     "added": "Hozzáadva: {date}",
     "noKey": "Nincs kulcs",
+    "count": "{count} forrás | {count} forrás",
     "save": "Mentés",
     "cancel": "Mégse",
     "close": "Bezárás",
     "saveError": "Nem sikerült menteni a módosítást. Kérjük, próbáld újra.",
+    "dateTaken": "Erre a napra már van bejegyzésed. Inkább azt a bejegyzést szerkeszd.",
     "label": {
       "manual": "Az Endurainben rögzítve",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API-kulcs módosítva."
     },
     "priority": {
-      "steps": "Források sorrendje a lépésekhez",
+      "title": "Források sorrendje",
       "explanation": "Ha egy naphoz több forrásból is van adat, az első adatot tartalmazó forrás számít. A sorrend módosítása a korábbi napokat is megváltoztatja.",
       "moveUp": "Mozgatás felfelé: {source}",
       "moveDown": "Mozgatás lefelé: {source}",

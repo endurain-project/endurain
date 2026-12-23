@@ -67,7 +67,6 @@
     "subtitle": "Śledź swoją wagę i skład ciała w czasie",
     "logButton": "Zapisz wagę",
     "targetButton": "Ustaw cel",
-    "sourceGarmin": "Z Garmin Connect",
     "toggleDetails": "Przełącz szczegóły składu ciała",
     "chartTitle": "Trend wagi",
     "chartWeightSeries": "Waga",
@@ -148,7 +147,6 @@
     "subtitle": "Śledź dzienną liczbę kroków w czasie",
     "logButton": "Zapisz kroki",
     "targetButton": "Ustaw cel",
-    "sourceCount": "{count} źródło | {count} źródła | {count} źródeł",
     "chartTitle": "Trend kroków",
     "chartStepsSeries": "Kroki",
     "chartTargetSeries": "Cel",
@@ -179,8 +177,7 @@
       "close": "Zamknij",
       "createSuccess": "Zapisano kroki.",
       "updateSuccess": "Zaktualizowano wpis kroków.",
-      "saveError": "Nie udało się zapisać wpisu kroków. Spróbuj ponownie.",
-      "dateTaken": "Kroki dla tego dnia są już wpisane. Edytuj tamten wpis."
+      "saveError": "Nie udało się zapisać wpisu kroków. Spróbuj ponownie."
     },
     "target": {
       "title": "Ustaw cel kroków",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Tętno spoczynkowe",
     "subtitle": "Śledź swoje tętno spoczynkowe w czasie",
-    "sourceGarmin": "Z Garmin Connect",
     "chartTitle": "Trend tętna spoczynkowego",
     "chartSeries": "Tętno spoczynkowe",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Śledź długość i jakość snu w czasie",
     "logButton": "Zapisz sen",
     "targetButton": "Ustaw cel",
-    "sourceGarmin": "Z Garmin Connect",
     "toggleDetails": "Przełącz szczegóły snu",
     "chartTitle": "Trend snu",
     "chartSleepSeries": "Sen",
@@ -411,7 +406,6 @@
     "subtitle": "Śledź dzienne spożycie wody w czasie",
     "logButton": "Zapisz wodę",
     "targetButton": "Ustaw cel",
-    "sourceGarmin": "Z Garmin Connect",
     "chartTitle": "Trend spożycia wody",
     "chartWaterSeries": "Woda",
     "chartTargetSeries": "Cel",
@@ -442,8 +436,7 @@
       "close": "Zamknij",
       "createSuccess": "Zapisano wodę.",
       "updateSuccess": "Zaktualizowano wpis wody.",
-      "saveError": "Nie udało się zapisać wpisu wody. Spróbuj ponownie.",
-      "dayTakenError": "Wpis o wodzie dla tego dnia już istnieje. Edytuj go zamiast dodawać kolejny."
+      "saveError": "Nie udało się zapisać wpisu wody. Spróbuj ponownie."
     },
     "target": {
       "title": "Ustaw cel wody",
@@ -689,10 +682,12 @@
     "listTitle": "Źródła",
     "added": "Dodano {date}",
     "noKey": "Brak klucza",
+    "count": "{count} źródło | {count} źródła | {count} źródeł",
     "save": "Zapisz",
     "cancel": "Anuluj",
     "close": "Zamknij",
     "saveError": "Nie udało się zapisać zmiany. Spróbuj ponownie.",
+    "dateTaken": "Masz już wpis dla tego dnia. Edytuj tamten wpis.",
     "label": {
       "manual": "Wpisane w Endurain",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "Zmieniono klucz API."
     },
     "priority": {
-      "steps": "Kolejność źródeł dla kroków",
+      "title": "Kolejność źródeł",
       "explanation": "Gdy dzień ma dane z więcej niż jednego źródła, używane jest pierwsze źródło z danymi. Zmiana kolejności zmienia też minione dni.",
       "moveUp": "Przesuń w górę: {source}",
       "moveDown": "Przesuń w dół: {source}",

@@ -67,7 +67,6 @@
     "subtitle": "Fes un seguiment del teu pes i composició corporal al llarg del temps",
     "logButton": "Registra el pes",
     "targetButton": "Estableix objectiu",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostra/amaga els detalls de composició corporal",
     "chartTitle": "Tendència del pes",
     "chartWeightSeries": "Pes",
@@ -148,7 +147,6 @@
     "subtitle": "Fes un seguiment del teu recompte diari de passos al llarg del temps",
     "logButton": "Registra els passos",
     "targetButton": "Estableix objectiu",
-    "sourceCount": "{count} font | {count} fonts",
     "chartTitle": "Tendència de passos",
     "chartStepsSeries": "Passos",
     "chartTargetSeries": "Objectiu",
@@ -179,8 +177,7 @@
       "close": "Tanca",
       "createSuccess": "Passos registrats.",
       "updateSuccess": "Entrada de passos actualitzada.",
-      "saveError": "No s'ha pogut desar l'entrada de passos. Torna-ho a intentar.",
-      "dateTaken": "Ja has introduït els passos d'aquest dia. Edita aquella entrada."
+      "saveError": "No s'ha pogut desar l'entrada de passos. Torna-ho a intentar."
     },
     "target": {
       "title": "Estableix l'objectiu de passos",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Freqüència cardíaca en repòs",
     "subtitle": "Fes un seguiment de la teva freqüència cardíaca en repòs al llarg del temps",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendència de la FC en repòs",
     "chartSeries": "FC en repòs",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Fes un seguiment de la durada i qualitat del teu son al llarg del temps",
     "logButton": "Registra el son",
     "targetButton": "Estableix objectiu",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostra/amaga els detalls del son",
     "chartTitle": "Tendència del son",
     "chartSleepSeries": "Son",
@@ -411,7 +406,6 @@
     "subtitle": "Fes un seguiment de la teva ingesta diària d'aigua al llarg del temps",
     "logButton": "Registra l'aigua",
     "targetButton": "Estableix objectiu",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendència de la ingesta d'aigua",
     "chartWaterSeries": "Aigua",
     "chartTargetSeries": "Objectiu",
@@ -442,8 +436,7 @@
       "close": "Tanca",
       "createSuccess": "Aigua registrada.",
       "updateSuccess": "Entrada d'aigua actualitzada.",
-      "saveError": "No s'ha pogut desar l'entrada d'aigua. Torna-ho a intentar.",
-      "dayTakenError": "Ja existeix un registre d'aigua per a aquest dia. Edita'l en lloc d'afegir-ne un altre."
+      "saveError": "No s'ha pogut desar l'entrada d'aigua. Torna-ho a intentar."
     },
     "target": {
       "title": "Estableix l'objectiu d'aigua",
@@ -689,10 +682,12 @@
     "listTitle": "Fonts",
     "added": "Afegida el {date}",
     "noKey": "Sense clau",
+    "count": "{count} font | {count} fonts",
     "save": "Desa",
     "cancel": "Cancel·la",
     "close": "Tanca",
     "saveError": "No s'ha pogut desar el canvi. Torna-ho a intentar.",
+    "dateTaken": "Ja tens una entrada per a aquest dia. Edita aquella entrada.",
     "label": {
       "manual": "Introduït a Endurain",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "S'ha canviat la clau API."
     },
     "priority": {
-      "steps": "Ordre de les fonts per als passos",
+      "title": "Ordre de les fonts",
       "explanation": "Quan un dia té dades de més d'una font, s'utilitza la primera font amb dades. Canviar l'ordre també canvia els dies passats.",
       "moveUp": "Mou {source} amunt",
       "moveDown": "Mou {source} avall",

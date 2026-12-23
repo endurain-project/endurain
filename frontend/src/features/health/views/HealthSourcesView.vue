@@ -27,9 +27,7 @@ const isError = computed(() => queries.some((query) => query.isError.value))
 const isPending = computed(() => queries.some((query) => query.isPending.value))
 
 const sources = computed(() => sourcesQuery.data.value ?? [])
-const stepsPriority = computed(() =>
-  prioritiesQuery.data.value?.find(({ metric }) => metric === 'steps'),
-)
+const priorities = computed(() => prioritiesQuery.data.value ?? [])
 
 /** Reads again whatever failed to load. */
 function retry(): void {
@@ -128,13 +126,24 @@ function openKey(source: HealthDataSource): void {
         </ul>
       </Card>
 
-      <HealthSourcePriorityCard
-        v-if="stepsPriority"
-        :title="t('health.sources.priority.steps')"
-        :priority="stepsPriority"
-        :sources="sources"
-        :source-label="sourceLabel"
-      />
+      <section class="flex flex-col gap-3" aria-labelledby="health-source-order">
+        <header class="flex flex-col gap-1">
+          <h2 id="health-source-order" class="text-section-heading">
+            {{ t('health.sources.priority.title') }}
+          </h2>
+          <p class="text-hint">{{ t('health.sources.priority.explanation') }}</p>
+        </header>
+        <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <HealthSourcePriorityCard
+            v-for="priority in priorities"
+            :key="priority.metric"
+            :title="t(`health.${priority.metric}.title`)"
+            :priority="priority"
+            :sources="sources"
+            :source-label="sourceLabel"
+          />
+        </div>
+      </section>
     </template>
 
     <template v-if="editedSource">

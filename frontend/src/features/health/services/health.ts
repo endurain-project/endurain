@@ -19,13 +19,13 @@ import type {
   HealthDataSourceInput,
   HealthDay,
   HealthInterval,
+  HealthSourcedEntry,
   HealthSourceMetric,
   HealthSourcePriority,
   HealthTargets,
   PoopEntry,
   PoopEntryInput,
   RestingHeartRateEntry,
-  RestingHeartRatePage,
   SleepEntry,
   SleepEntryInput,
   SleepListEntry,
@@ -54,7 +54,6 @@ type HealthPoopDto = Schemas['HealthPoopRead']
 type HealthSleepDto = Schemas['HealthSleepRead']
 type HealthSleepListDto = Schemas['HealthSleepListItem']
 type HealthChartSeriesDto = Schemas['HealthChartSeries']
-type HealthStepsDayDto = Schemas['HealthDayRead_HealthStepsRead_']
 type HealthDataSourceDto = Schemas['HealthDataSourceRead']
 type HealthSourcePriorityDto = Schemas['HealthSourcePriorityRead']
 
@@ -193,6 +192,40 @@ async function fetchHealthHistoryPage<Dto, Entry>(
     { signal },
   )
   return { records: response.items.map(mapEntry), total: response.total }
+}
+
+/** The day shape the `/days` endpoint of every metric with several data sources answers with. */
+interface HealthDayDto<Dto> {
+  /** The day as `yyyy-mm-dd`. */
+  date: string
+  /** The day's records, the one used for the day first. */
+  records: Dto[]
+}
+
+/**
+ * Builds the reader of a metric's history by day, each day with the record of every data source.
+ *
+ * @param resource - The `/health/<resource>` path segment.
+ * @param mapEntry - Maps a raw record to the clean domain entry.
+ * @param filters - Metric-specific filters to send with every request.
+ * @returns A `(params, signal)` reader of one page of days, newest first; its total counts days.
+ */
+function createHealthDaysReader<Dto, Entry>(
+  resource: string,
+  mapEntry: (dto: Dto) => Entry,
+  filters?: Record<string, string>,
+) {
+  return (
+    params: HealthListParams,
+    signal?: AbortSignal,
+  ): Promise<HealthHistoryPage<HealthDay<Entry>>> =>
+    fetchHealthHistoryPage(
+      `${resource}/days`,
+      params,
+      (dto: HealthDayDto<Dto>) => ({ date: dto.date, records: dto.records.map(mapEntry) }),
+      signal,
+      filters,
+    )
 }
 
 /** Endpoint of each metric's aggregated chart series, relative to `/health`. */
@@ -334,6 +367,13 @@ function createHealthTargetUpdater<Field extends keyof Schemas['HealthTargetsUpd
     updateHealthTargets({ [field]: value } as Schemas['HealthTargetsUpdate'], version)
 }
 
+/** Maps what a raw record says about its data source. */
+function mapSource(
+  dto: Pick<HealthStepsDto, 'data_source_id' | 'source'>,
+): Pick<HealthSourcedEntry, 'dataSourceId' | 'source'> {
+  return { dataSourceId: dto.data_source_id, source: dto.source }
+}
+
 /** Maps a raw weight DTO to the clean {@link WeightEntry} model. */
 function mapWeightEntry(dto: HealthWeightDto): WeightEntry {
   return {
@@ -347,7 +387,7 @@ function mapWeightEntry(dto: HealthWeightDto): WeightEntry {
     bodyWaterPct: dto.body_water_percent ?? null,
     boneMassKg: dto.bone_mass_kg ?? null,
     muscleMassKg: dto.muscle_mass_kg ?? null,
-    source: dto.source ?? null,
+    ...mapSource(dto),
   }
 }
 
@@ -371,9 +411,9 @@ function toWeightWireFields(input: WeightEntryInput): Schemas['HealthWeightCreat
 
 const weightService = createHealthCrudService('weight', mapWeightEntry, toWeightWireFields)
 
-/** Fetches one filtered page of the user's weight history. */
-export const fetchWeightEntries = weightService.fetch
-/** Creates a weight entry; a day that already has one is refused with `409`. */
+/** Fetches one filtered page of the user's days with a weight, each with every source's record. */
+export const fetchWeightDays = createHealthDaysReader('weight', mapWeightEntry)
+/** Creates a weight entry, which is refused when the user already entered one for the day. */
 export const createWeightEntry = weightService.create
 /** Updates an existing weight entry (echoing id + user_id). */
 export const updateWeightEntry = weightService.update
@@ -388,10 +428,9 @@ function mapStepsEntry(dto: HealthStepsDto): StepsEntry {
     id: dto.id,
     userId: dto.user_id,
     version: rowVersion(dto.version),
-    dataSourceId: dto.data_source_id,
     date: dto.date ?? null,
     steps: dto.steps ?? null,
-    source: dto.source,
+    ...mapSource(dto),
   }
 }
 
@@ -411,25 +450,8 @@ function toStepsWireFields(input: StepsEntryInput): Schemas['HealthStepsCreate']
 
 const stepsService = createHealthCrudService('steps', mapStepsEntry, toStepsWireFields)
 
-/**
- * Fetches one filtered page of the user's days with steps, each with the record of every data source.
- *
- * @param params - The page and time window.
- * @param signal - Optional abort signal for cancellation.
- * @returns The page of days, newest first, and the total number of days.
- * @throws {HttpError} When the request fails.
- */
-export function fetchStepsDays(
-  params: HealthListParams,
-  signal?: AbortSignal,
-): Promise<HealthHistoryPage<HealthDay<StepsEntry>>> {
-  return fetchHealthHistoryPage(
-    'steps/days',
-    params,
-    (dto: HealthStepsDayDto) => ({ date: dto.date, records: dto.records.map(mapStepsEntry) }),
-    signal,
-  )
-}
+/** Fetches one filtered page of the user's days with steps, each with every source's record. */
+export const fetchStepsDays = createHealthDaysReader('steps', mapStepsEntry)
 /** Creates a steps entry, which is refused when the user already entered one for the day. */
 export const createStepsEntry = stepsService.create
 /** Updates an existing steps entry (echoing id + user_id). */
@@ -447,7 +469,7 @@ function mapWaterEntry(dto: HealthWaterDto): WaterEntry {
     version: rowVersion(dto.version),
     date: dto.date ?? null,
     amountMl: dto.amount_ml ?? null,
-    source: dto.source ?? null,
+    ...mapSource(dto),
   }
 }
 
@@ -467,9 +489,9 @@ function toWaterWireFields(input: WaterEntryInput): Schemas['HealthWaterCreate']
 
 const waterService = createHealthCrudService('water', mapWaterEntry, toWaterWireFields)
 
-/** Fetches one filtered page of the user's water history. */
-export const fetchWaterEntries = waterService.fetch
-/** Creates a water entry; a day that already has one is refused with `409`, so edit that entry. */
+/** Fetches one filtered page of the user's days with water, each with every source's record. */
+export const fetchWaterDays = createHealthDaysReader('water', mapWaterEntry)
+/** Creates a water entry, which is refused when the user already entered one for the day. */
 export const createWaterEntry = waterService.create
 /** Updates an existing water entry (echoing id + user_id). */
 export const updateWaterEntry = waterService.update
@@ -530,30 +552,19 @@ function mapRhrEntry(dto: HealthSleepListDto): RestingHeartRateEntry {
     id: dto.id,
     date: dto.date ?? null,
     restingHeartRate: dto.resting_heart_rate ?? null,
-    source: dto.source ?? null,
+    ...mapSource(dto),
   }
 }
 
 /**
- * Fetches one page of the authenticated user's resting-heart-rate history.
+ * Fetches one page of the user's days with a resting heart rate.
  *
- * RHR has no endpoint of its own: the backend records it as a field on each
- * sleep session, so this reads the sleep history filtered to the nights that
- * carry a resting heart rate. The page and its `total` count the same nights.
- *
- * @param params - Page number, size, and the interval filter.
- * @param signal - Optional abort signal for cancellation.
- * @returns The page's resting-heart-rate entries (mapped) plus the total count.
- * @throws {HttpError} When the request fails.
+ * RHR has no endpoint of its own: the backend records it as a field on each sleep session, so this
+ * reads the sleep history filtered to the days whose used night carries a resting heart rate.
  */
-export async function fetchRhrEntries(
-  { page, numRecords, interval }: HealthListParams,
-  signal?: AbortSignal,
-): Promise<RestingHeartRatePage> {
-  return fetchHealthHistoryPage('sleep', { page, numRecords, interval }, mapRhrEntry, signal, {
-    has_resting_heart_rate: 'true',
-  })
-}
+export const fetchRhrDays = createHealthDaysReader('sleep', mapRhrEntry, {
+  has_resting_heart_rate: 'true',
+})
 
 /** Maps a raw fasting DTO to the clean {@link FastingEntry} model. */
 function mapFastingEntry(dto: HealthFastingReadDto): FastingEntry {
@@ -755,7 +766,7 @@ function mapSleepFields(
     highestRespiration: dto.highest_respiration ?? null,
     avgSleepStress: dto.avg_sleep_stress ?? null,
     awakeCount: dto.awake_count ?? null,
-    source: dto.source ?? null,
+    ...mapSource(dto),
   }
 }
 
@@ -821,19 +832,10 @@ function toSleepWireFields(input: SleepEntryInput): Schemas['HealthSleepCreate']
 const sleepService = createHealthCrudService('sleep', mapSleepEntry, toSleepWireFields)
 
 /**
- * Fetches one filtered page of the user's sleep history. The rows carry no stage timeline.
- *
- * @param params - Page number, size, and the interval filter.
- * @param signal - Optional abort signal for cancellation.
- * @returns The page's sleep rows (mapped) plus the total count.
- * @throws {HttpError} When the request fails.
+ * Fetches one filtered page of the user's days with sleep, each with every source's night. The
+ * records carry no stage timeline.
  */
-export function fetchSleepEntries(
-  params: HealthListParams,
-  signal?: AbortSignal,
-): Promise<HealthHistoryPage<SleepListEntry>> {
-  return fetchHealthHistoryPage('sleep', params, mapSleepListEntry, signal)
-}
+export const fetchSleepDays = createHealthDaysReader('sleep', mapSleepListEntry)
 
 /**
  * Fetches one sleep record with its stage timeline. The entry's version is the one an edit sends
@@ -848,7 +850,7 @@ export async function fetchSleepEntry(id: string, signal?: AbortSignal): Promise
   const dto = await apiFetch<HealthSleepDto>(`/health/sleep/${id}`, { signal })
   return mapSleepEntry(dto)
 }
-/** Creates (or updates the existing same-date) sleep entry. */
+/** Creates a sleep entry, which is refused when the user already entered one for the day. */
 export const createSleepEntry = sleepService.create
 /** Updates an existing sleep entry (echoing id + user_id). */
 export const updateSleepEntry = sleepService.update

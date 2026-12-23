@@ -15,10 +15,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useChartProvider } from '@/composables/useChartProvider'
 import { useListPagination } from '@/composables/useListPagination'
 import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPage'
-import { useHealthChartQuery, useRhrEntriesQuery } from '@/features/health/composables/useHealth'
+import { useDataSourceLabels } from '@/features/health/composables/useDataSourceLabels'
+import { useHealthChartQuery, useRhrDaysQuery } from '@/features/health/composables/useHealth'
 
 const { t } = useI18n()
 const chart = useChartProvider()
+const { labelOf } = useDataSourceLabels()
 
 /** Selectable time windows for the resting-heart-rate history, in display order. */
 const INTERVAL_OPTIONS: HealthInterval[] = [
@@ -35,12 +37,14 @@ const page = ref(1)
 // Page size follows the server's enforced `num_records_per_page` setting.
 const { recordsPerPage } = useRecordsPerPage()
 
-const listQuery = useRhrEntriesQuery(page, recordsPerPage, interval)
+const listQuery = useRhrDaysQuery(page, recordsPerPage, interval)
 const chartQuery = useHealthChartQuery('rhr', interval)
 
-/** Resting-heart-rate entries on the current page (newest first). */
-const entries = computed(() => listQuery.data.value?.records ?? [])
-/** Server-reported total across all pages. */
+/** The night used for each day on the current page (newest first), which gives its heart rate. */
+const entries = computed(() =>
+  (listQuery.data.value?.records ?? []).flatMap((day) => day.records.slice(0, 1)),
+)
+/** Server-reported number of days across all pages. */
 const totalCount = computed(() => listQuery.data.value?.total ?? 0)
 
 // Numbered pagination: derives the page count and clamps the page when the
@@ -123,7 +127,7 @@ watch(interval, resetPage)
 
       <ul class="divide-y divide-border">
         <li v-for="entry in entries" :key="entry.id">
-          <HealthRestingHeartRateListItem :entry="entry" />
+          <HealthRestingHeartRateListItem :entry="entry" :label-of="labelOf" />
         </li>
       </ul>
     </ListPanel>

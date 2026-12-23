@@ -96,7 +96,8 @@ const waterEntry: WaterEntry = {
   version: 2,
   date: '2026-10-30',
   amountMl: 500,
-  source: null,
+  dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+  source: 'manual',
 }
 
 vi.mock('@/features/health/composables/useHealth', async (importOriginal) => {
@@ -110,7 +111,8 @@ vi.mock('@/features/health/composables/useHealth', async (importOriginal) => {
   return {
     ...(await importOriginal<typeof import('@/features/health/composables/useHealth')>()),
     useHealthTargetsQuery: () => settled(null),
-    useWaterEntriesQuery: () => settled({ records: [waterEntry], total: 1 }),
+    useWaterDaysQuery: () =>
+      settled({ records: [{ date: '2026-10-30', records: [waterEntry] }], total: 1 }),
     useHealthChartQuery: () => settled(undefined),
     useDeleteWaterEntryMutation: () => ({
       mutate: (_vars: unknown, options: { onError: (error: unknown) => void }) =>
@@ -119,6 +121,10 @@ vi.mock('@/features/health/composables/useHealth', async (importOriginal) => {
     }),
   }
 })
+
+vi.mock('@/features/health/composables/useDataSourceLabels', () => ({
+  useDataSourceLabels: () => ({ labelOf: () => '' }),
+}))
 
 vi.mock('@/features/auth/composables/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: ref({ units: 'metric' }) }),

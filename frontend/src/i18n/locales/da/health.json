@@ -67,7 +67,6 @@
     "subtitle": "Følg din vægt og kropssammensætning over tid",
     "logButton": "Registrér vægt",
     "targetButton": "Sæt mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "toggleDetails": "Slå detaljer om kropssammensætning til/fra",
     "chartTitle": "Vægttendens",
     "chartWeightSeries": "Vægt",
@@ -148,7 +147,6 @@
     "subtitle": "Følg dit daglige antal skridt over tid",
     "logButton": "Registrér skridt",
     "targetButton": "Sæt mål",
-    "sourceCount": "{count} kilde | {count} kilder",
     "chartTitle": "Skridttendens",
     "chartStepsSeries": "Skridt",
     "chartTargetSeries": "Mål",
@@ -179,8 +177,7 @@
       "close": "Luk",
       "createSuccess": "Skridt registreret.",
       "updateSuccess": "Skridtpost opdateret.",
-      "saveError": "Kunne ikke gemme din skridtpost. Prøv venligst igen.",
-      "dateTaken": "Du har allerede angivet skridt for denne dag. Rediger den post i stedet."
+      "saveError": "Kunne ikke gemme din skridtpost. Prøv venligst igen."
     },
     "target": {
       "title": "Sæt skridtmål",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Hvilepuls",
     "subtitle": "Følg din hvilepuls over tid",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Hvilepulstendens",
     "chartSeries": "Hvilepuls",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Følg din søvnvarighed og -kvalitet over tid",
     "logButton": "Registrér søvn",
     "targetButton": "Sæt mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "toggleDetails": "Slå søvndetaljer til/fra",
     "chartTitle": "Søvntendens",
     "chartSleepSeries": "Søvn",
@@ -411,7 +406,6 @@
     "subtitle": "Følg dit daglige vandindtag over tid",
     "logButton": "Registrér vand",
     "targetButton": "Sæt mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Vandindtagstendens",
     "chartWaterSeries": "Vand",
     "chartTargetSeries": "Mål",
@@ -442,8 +436,7 @@
       "close": "Luk",
       "createSuccess": "Vand registreret.",
       "updateSuccess": "Vandpost opdateret.",
-      "saveError": "Kunne ikke gemme din vandpost. Prøv venligst igen.",
-      "dayTakenError": "Der findes allerede en vandregistrering for den dag. Rediger den i stedet for at tilføje en ny."
+      "saveError": "Kunne ikke gemme din vandpost. Prøv venligst igen."
     },
     "target": {
       "title": "Sæt vandmål",
@@ -689,10 +682,12 @@
     "listTitle": "Kilder",
     "added": "Tilføjet {date}",
     "noKey": "Ingen nøgle",
+    "count": "{count} kilde | {count} kilder",
     "save": "Gem",
     "cancel": "Annullér",
     "close": "Luk",
     "saveError": "Kunne ikke gemme din ændring. Prøv venligst igen.",
+    "dateTaken": "Du har allerede en post for denne dag. Rediger den post i stedet.",
     "label": {
       "manual": "Indtastet i Endurain",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API-nøglen er skiftet."
     },
     "priority": {
-      "steps": "Kildernes rækkefølge for skridt",
+      "title": "Kildernes rækkefølge",
       "explanation": "Når en dag har data fra mere end én kilde, bruges den første kilde med data. Hvis du ændrer rækkefølgen, ændres tidligere dage også.",
       "moveUp": "Flyt {source} op",
       "moveDown": "Flyt {source} ned",

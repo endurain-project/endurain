@@ -67,7 +67,6 @@
     "subtitle": "Suivez votre poids et votre composition corporelle dans le temps",
     "logButton": "Enregistrer le poids",
     "targetButton": "Définir un objectif",
-    "sourceGarmin": "Depuis Garmin Connect",
     "toggleDetails": "Afficher/masquer les détails de composition corporelle",
     "chartTitle": "Évolution du poids",
     "chartWeightSeries": "Poids",
@@ -148,7 +147,6 @@
     "subtitle": "Suivez votre nombre de pas quotidiens dans le temps",
     "logButton": "Enregistrer les pas",
     "targetButton": "Définir un objectif",
-    "sourceCount": "{count} source | {count} sources",
     "chartTitle": "Évolution des pas",
     "chartStepsSeries": "Pas",
     "chartTargetSeries": "Objectif",
@@ -179,8 +177,7 @@
       "close": "Fermer",
       "createSuccess": "Pas enregistrés.",
       "updateSuccess": "Entrée de pas mise à jour.",
-      "saveError": "Impossible d'enregistrer vos pas. Veuillez réessayer.",
-      "dateTaken": "Vous avez déjà saisi des pas pour ce jour. Modifiez plutôt cette entrée."
+      "saveError": "Impossible d'enregistrer vos pas. Veuillez réessayer."
     },
     "target": {
       "title": "Définir un objectif de pas",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Fréquence cardiaque au repos",
     "subtitle": "Suivez votre fréquence cardiaque au repos dans le temps",
-    "sourceGarmin": "Depuis Garmin Connect",
     "chartTitle": "Évolution de la FC au repos",
     "chartSeries": "FC au repos",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Suivez la durée et la qualité de votre sommeil dans le temps",
     "logButton": "Enregistrer le sommeil",
     "targetButton": "Définir un objectif",
-    "sourceGarmin": "Depuis Garmin Connect",
     "toggleDetails": "Afficher/masquer les détails de sommeil",
     "chartTitle": "Évolution du sommeil",
     "chartSleepSeries": "Sommeil",
@@ -411,7 +406,6 @@
     "subtitle": "Suivez votre consommation d'eau quotidienne dans le temps",
     "logButton": "Enregistrer l'eau",
     "targetButton": "Définir un objectif",
-    "sourceGarmin": "Depuis Garmin Connect",
     "chartTitle": "Évolution de l'hydratation",
     "chartWaterSeries": "Eau",
     "chartTargetSeries": "Objectif",
@@ -442,8 +436,7 @@
       "close": "Fermer",
       "createSuccess": "Eau enregistrée.",
       "updateSuccess": "Entrée d'eau mise à jour.",
-      "saveError": "Impossible d'enregistrer votre consommation d'eau. Veuillez réessayer.",
-      "dayTakenError": "Une entrée d'eau existe déjà pour ce jour. Modifiez-la au lieu d'en ajouter une autre."
+      "saveError": "Impossible d'enregistrer votre consommation d'eau. Veuillez réessayer."
     },
     "target": {
       "title": "Définir un objectif d'hydratation",
@@ -689,10 +682,12 @@
     "listTitle": "Sources",
     "added": "Ajoutée le {date}",
     "noKey": "Aucune clé",
+    "count": "{count} source | {count} sources",
     "save": "Enregistrer",
     "cancel": "Annuler",
     "close": "Fermer",
     "saveError": "Impossible d'enregistrer votre modification. Veuillez réessayer.",
+    "dateTaken": "Vous avez déjà une entrée pour ce jour. Modifiez plutôt cette entrée.",
     "label": {
       "manual": "Saisi dans Endurain",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "Clé API changée."
     },
     "priority": {
-      "steps": "Ordre des sources pour les pas",
+      "title": "Ordre des sources",
       "explanation": "Lorsqu'un jour a des données de plusieurs sources, la première source avec des données est utilisée. Changer l'ordre modifie aussi les jours passés.",
       "moveUp": "Monter {source}",
       "moveDown": "Descendre {source}",

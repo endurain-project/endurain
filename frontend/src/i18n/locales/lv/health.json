@@ -67,7 +67,6 @@
     "subtitle": "Izsekojiet savu svaru un ķermeņa uzbūvi laika gaitā",
     "logButton": "Reģistrēt svaru",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "toggleDetails": "Pārslēgt ķermeņa uzbūves detaļas",
     "chartTitle": "Svara tendence",
     "chartWeightSeries": "Svars",
@@ -148,7 +147,6 @@
     "subtitle": "Izsekojiet savu ikdienas soļu skaitu laika gaitā",
     "logButton": "Reģistrēt soļus",
     "targetButton": "Iestatīt mērķi",
-    "sourceCount": "{count} avotu | {count} avots | {count} avoti",
     "chartTitle": "Soļu tendence",
     "chartStepsSeries": "Soļi",
     "chartTargetSeries": "Mērķis",
@@ -179,8 +177,7 @@
       "close": "Aizvērt",
       "createSuccess": "Soļi reģistrēti.",
       "updateSuccess": "Soļu ieraksts atjaunināts.",
-      "saveError": "Neizdevās saglabāt jūsu soļu ierakstu. Lūdzu, mēģiniet vēlreiz.",
-      "dateTaken": "Jūs jau esat ievadījis soļus šai dienai. Rediģējiet to ierakstu."
+      "saveError": "Neizdevās saglabāt jūsu soļu ierakstu. Lūdzu, mēģiniet vēlreiz."
     },
     "target": {
       "title": "Iestatīt soļu mērķi",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Miera sirdsdarbība",
     "subtitle": "Izsekojiet savu miera sirdsdarbību laika gaitā",
-    "sourceGarmin": "No Garmin Connect",
     "chartTitle": "Miera sirdsdarbības tendence",
     "chartSeries": "Miera sirdsdarbība",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Izsekojiet sava miega ilgumu un kvalitāti laika gaitā",
     "logButton": "Reģistrēt miegu",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "toggleDetails": "Pārslēgt miega detaļas",
     "chartTitle": "Miega tendence",
     "chartSleepSeries": "Miegs",
@@ -411,7 +406,6 @@
     "subtitle": "Izsekojiet savu ikdienas ūdens patēriņu laika gaitā",
     "logButton": "Reģistrēt ūdeni",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "chartTitle": "Ūdens patēriņa tendence",
     "chartWaterSeries": "Ūdens",
     "chartTargetSeries": "Mērķis",
@@ -442,8 +436,7 @@
       "close": "Aizvērt",
       "createSuccess": "Ūdens reģistrēts.",
       "updateSuccess": "Ūdens ieraksts atjaunināts.",
-      "saveError": "Neizdevās saglabāt jūsu ūdens ierakstu. Lūdzu, mēģiniet vēlreiz.",
-      "dayTakenError": "Šai dienai ūdens ieraksts jau pastāv. Rediģējiet to, nevis pievienojiet jaunu."
+      "saveError": "Neizdevās saglabāt jūsu ūdens ierakstu. Lūdzu, mēģiniet vēlreiz."
     },
     "target": {
       "title": "Iestatīt ūdens mērķi",
@@ -689,10 +682,12 @@
     "listTitle": "Avoti",
     "added": "Pievienots {date}",
     "noKey": "Nav atslēgas",
+    "count": "{count} avotu | {count} avots | {count} avoti",
     "save": "Saglabāt",
     "cancel": "Atcelt",
     "close": "Aizvērt",
     "saveError": "Neizdevās saglabāt izmaiņas. Lūdzu, mēģiniet vēlreiz.",
+    "dateTaken": "Jums jau ir ieraksts par šo dienu. Rediģējiet to ierakstu.",
     "label": {
       "manual": "Ievadīts Endurain",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API atslēga nomainīta."
     },
     "priority": {
-      "steps": "Avotu secība soļiem",
+      "title": "Avotu secība",
       "explanation": "Ja dienai ir dati no vairākiem avotiem, tiek izmantots pirmais avots ar datiem. Mainot secību, mainās arī iepriekšējās dienas.",
       "moveUp": "Pārvietot augšup: {source}",
       "moveDown": "Pārvietot lejup: {source}",

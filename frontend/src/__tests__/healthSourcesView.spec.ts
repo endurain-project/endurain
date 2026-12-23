@@ -72,6 +72,8 @@ function page<Item>(items: Item[]) {
 
 let sources: Schemas['HealthDataSourceRead'][]
 let priority: Schemas['HealthSourcePriorityRead']
+/** The orders of the metrics other than the one under test. */
+let otherPriorities: Schemas['HealthSourcePriorityRead'][]
 /** What a write answers with; throws to refuse it. */
 let answerWrite: () => unknown
 
@@ -148,13 +150,14 @@ describe('HealthSourcesView', () => {
       source({ id: SCALE, kind: 'client', api_key_id: OTHER_KEY }),
     ]
     priority = { metric: 'steps', data_source_ids: [MANUAL, GARMIN, WATCH, SCALE], version: 7 }
+    otherPriorities = []
     answerWrite = () => ({})
     vi.mocked(apiFetch).mockImplementation((path: string, init) => {
       if (init?.method !== undefined) {
         return Promise.resolve().then(answerWrite) as never
       }
       if (path.startsWith('/health/data-sources/priorities')) {
-        return Promise.resolve(page([priority])) as never
+        return Promise.resolve(page([priority, ...otherPriorities])) as never
       }
       if (path.startsWith('/health/data-sources')) {
         return Promise.resolve(page(sources)) as never
@@ -303,6 +306,38 @@ describe('HealthSourcesView', () => {
     ])
     expect(toasts.success).toHaveBeenCalledWith('Source order saved.')
     expect(button(wrapper, 'Save').attributes('disabled')).toBeDefined()
+  })
+
+  it('shows the order of every metric and saves the one that changed', async () => {
+    otherPriorities = (['weight', 'water', 'sleep'] as const).map((metric) => ({
+      metric,
+      data_source_ids: [GARMIN, MANUAL, WATCH, SCALE],
+      version: 2,
+    }))
+    const wrapper = await mountView()
+
+    const cards = wrapper.findAll('section[aria-label]').filter((card) => card.find('ol').exists())
+    expect(cards.map((card) => card.attributes('aria-label'))).toEqual([
+      'Steps',
+      'Weight',
+      'Water intake',
+      'Sleep',
+    ])
+    expect(cards[1]!.get('ol > li').text()).toContain('Garmin Connect')
+
+    await cards[1]!.get('[aria-label="Move Entered in Endurain up"]').trigger('click')
+    const save = cards[1]!.findAll('button').find((item) => item.text() === 'Save')!
+    await save.trigger('click')
+    await flushPromises()
+
+    expect(writes()).toEqual([
+      [
+        '/health/data-sources/priorities/weight',
+        'PUT',
+        '"2"',
+        { data_source_ids: [MANUAL, GARMIN, WATCH, SCALE] },
+      ],
+    ])
   })
 
   it('shows the current order after a stale save', async () => {

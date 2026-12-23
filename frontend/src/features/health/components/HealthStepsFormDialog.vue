@@ -113,7 +113,7 @@ async function submitForm(values: StepsFormValues): Promise<void> {
       open.value = false
       emit('error', t('app.staleError'))
     } else if (isProblem(error, 'conflict')) {
-      emit('error', t('health.steps.form.dateTaken'))
+      emit('error', t('health.sources.dateTaken'))
     } else {
       emit('error', t('health.steps.form.saveError'))
     }

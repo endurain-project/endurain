@@ -67,7 +67,6 @@
     "subtitle": "Pratite svoju težinu i telesni sastav tokom vremena",
     "logButton": "Zabeleži težinu",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "toggleDetails": "Uključi/isključi detalje telesnog sastava",
     "chartTitle": "Trend težine",
     "chartWeightSeries": "Težina",
@@ -148,7 +147,6 @@
     "subtitle": "Pratite svoj dnevni broj koraka tokom vremena",
     "logButton": "Zabeleži korake",
     "targetButton": "Postavi cilj",
-    "sourceCount": "{count} izvor | {count} izvora | {count} izvora",
     "chartTitle": "Trend koraka",
     "chartStepsSeries": "Koraci",
     "chartTargetSeries": "Cilj",
@@ -179,8 +177,7 @@
       "close": "Zatvori",
       "createSuccess": "Koraci su zabeleženi.",
       "updateSuccess": "Unos koraka je ažuriran.",
-      "saveError": "Nije moguće sačuvati unos koraka. Pokušajte ponovo.",
-      "dateTaken": "Već ste uneli korake za ovaj dan. Umesto toga izmenite taj unos."
+      "saveError": "Nije moguće sačuvati unos koraka. Pokušajte ponovo."
     },
     "target": {
       "title": "Postavi cilj koraka",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Puls u mirovanju",
     "subtitle": "Pratite svoj puls u mirovanju tokom vremena",
-    "sourceGarmin": "Iz Garmin Connect",
     "chartTitle": "Trend pulsa u mirovanju",
     "chartSeries": "Puls u mirovanju",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Pratite trajanje i kvalitet sna tokom vremena",
     "logButton": "Zabeleži san",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "toggleDetails": "Uključi/isključi detalje sna",
     "chartTitle": "Trend sna",
     "chartSleepSeries": "San",
@@ -411,7 +406,6 @@
     "subtitle": "Pratite svoj dnevni unos vode tokom vremena",
     "logButton": "Zabeleži vodu",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "chartTitle": "Trend unosa vode",
     "chartWaterSeries": "Voda",
     "chartTargetSeries": "Cilj",
@@ -442,8 +436,7 @@
       "close": "Zatvori",
       "createSuccess": "Voda je zabeležena.",
       "updateSuccess": "Unos vode je ažuriran.",
-      "saveError": "Nije moguće sačuvati unos vode. Pokušajte ponovo.",
-      "dayTakenError": "Unos vode za taj dan već postoji. Izmenite ga umesto dodavanja novog."
+      "saveError": "Nije moguće sačuvati unos vode. Pokušajte ponovo."
     },
     "target": {
       "title": "Postavi cilj vode",
@@ -689,10 +682,12 @@
     "listTitle": "Izvori",
     "added": "Dodato {date}",
     "noKey": "Bez ključa",
+    "count": "{count} izvor | {count} izvora | {count} izvora",
     "save": "Sačuvaj",
     "cancel": "Otkaži",
     "close": "Zatvori",
     "saveError": "Nije moguće sačuvati izmenu. Pokušajte ponovo.",
+    "dateTaken": "Već imate unos za ovaj dan. Umesto toga izmenite taj unos.",
     "label": {
       "manual": "Uneto u Endurain",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API ključ je promenjen."
     },
     "priority": {
-      "steps": "Redosled izvora za korake",
+      "title": "Redosled izvora",
       "explanation": "Kada dan ima podatke iz više izvora, koristi se prvi izvor sa podacima. Promena redosleda menja i prošle dane.",
       "moveUp": "Pomeri nagore: {source}",
       "moveDown": "Pomeri nadole: {source}",

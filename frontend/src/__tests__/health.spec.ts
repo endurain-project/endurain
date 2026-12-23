@@ -31,12 +31,12 @@ import {
   fetchHealthChart,
   fetchHealthDashboard,
   fetchPoopEntries,
-  fetchRhrEntries,
-  fetchSleepEntries,
+  fetchRhrDays,
+  fetchSleepDays,
   fetchSleepEntry,
   fetchStepsDays,
-  fetchWaterEntries,
-  fetchWeightEntries,
+  fetchWaterDays,
+  fetchWeightDays,
   updateFastingEntry,
   updateFastingTarget,
   updatePoopEntry,
@@ -117,6 +117,7 @@ function makeWeightDto(
   return {
     id: '00000000-0000-4000-8000-000000000005',
     user_id: '00000000-0000-4000-8000-000000000009',
+    data_source_id: '00000000-0000-4000-8000-0000000000d1',
     version: 1,
     updated_at: UPDATED_AT,
     date: '2026-06-25',
@@ -188,30 +189,36 @@ describe('weight service requests', () => {
     vi.mocked(apiFetch).mockReset()
   })
 
-  it('fetchWeightEntries builds the paginated, filtered URL and maps records', async () => {
+  it('fetchWeightDays builds the paginated, filtered URL and maps the records of each day', async () => {
     vi.mocked(apiFetch).mockResolvedValue({
-      total: 2,
+      total: 1,
       page: 2,
       num_records: 25,
       items: [
-        makeWeightDto(),
-        makeWeightDto({
-          id: '00000000-0000-4000-8000-000000000006',
-          source: 'manual',
-          weight_kg: null,
-          bmi: null,
-        }),
+        {
+          date: '2026-06-25',
+          records: [
+            makeWeightDto(),
+            makeWeightDto({
+              id: '00000000-0000-4000-8000-000000000006',
+              source: 'manual',
+              weight_kg: null,
+              bmi: null,
+            }),
+          ],
+        },
       ],
-    } satisfies Schemas['Page_HealthWeightRead_'])
+    } satisfies Schemas['Page_HealthDayRead_HealthWeightRead__'])
 
-    const page = await fetchWeightEntries({ page: 2, numRecords: 25, interval: 'last_30_days' })
+    const page = await fetchWeightDays({ page: 2, numRecords: 25, interval: 'last_30_days' })
 
     expect(apiFetch).toHaveBeenCalledWith(
-      '/health/weight?page_number=2&num_records=25&interval=last_30_days',
+      '/health/weight/days?page_number=2&num_records=25&interval=last_30_days',
       { signal: undefined },
     )
-    expect(page.total).toBe(2)
-    expect(page.records[0]).toEqual({
+    expect(page.total).toBe(1)
+    expect(page.records.map((day) => day.date)).toEqual(['2026-06-25'])
+    expect(page.records[0]!.records[0]).toEqual({
       id: '00000000-0000-4000-8000-000000000005',
       userId: '00000000-0000-4000-8000-000000000009',
       version: 1,
@@ -222,9 +229,10 @@ describe('weight service requests', () => {
       bodyWaterPct: 55.2,
       boneMassKg: 3.2,
       muscleMassKg: 34.1,
+      dataSourceId: '00000000-0000-4000-8000-0000000000d1',
       source: 'garmin',
     })
-    expect(page.records[1]).toMatchObject({
+    expect(page.records[0]!.records[1]).toMatchObject({
       id: '00000000-0000-4000-8000-000000000006',
       weightKg: null,
       bmi: null,
@@ -469,6 +477,7 @@ function makeWaterDto(
   return {
     id: '00000000-0000-4000-8000-000000000005',
     user_id: '00000000-0000-4000-8000-000000000009',
+    data_source_id: '00000000-0000-4000-8000-0000000000d1',
     version: 1,
     updated_at: UPDATED_AT,
     date: '2026-06-25',
@@ -489,37 +498,44 @@ describe('water service requests', () => {
     vi.mocked(apiFetch).mockReset()
   })
 
-  it('fetchWaterEntries builds the paginated, filtered URL and maps records', async () => {
+  it('fetchWaterDays builds the paginated, filtered URL and maps the records of each day', async () => {
     vi.mocked(apiFetch).mockResolvedValue({
-      total: 2,
+      total: 1,
       page: 2,
       num_records: 25,
       items: [
-        makeWaterDto(),
-        makeWaterDto({
-          id: '00000000-0000-4000-8000-000000000006',
-          source: 'manual',
-          amount_ml: null,
-        }),
+        {
+          date: '2026-06-25',
+          records: [
+            makeWaterDto(),
+            makeWaterDto({
+              id: '00000000-0000-4000-8000-000000000006',
+              source: 'manual',
+              amount_ml: null,
+            }),
+          ],
+        },
       ],
-    } satisfies Schemas['Page_HealthWaterRead_'])
+    } satisfies Schemas['Page_HealthDayRead_HealthWaterRead__'])
 
-    const page = await fetchWaterEntries({ page: 2, numRecords: 25, interval: 'last_30_days' })
+    const page = await fetchWaterDays({ page: 2, numRecords: 25, interval: 'last_30_days' })
 
     expect(apiFetch).toHaveBeenCalledWith(
-      '/health/water?page_number=2&num_records=25&interval=last_30_days',
+      '/health/water/days?page_number=2&num_records=25&interval=last_30_days',
       { signal: undefined },
     )
-    expect(page.total).toBe(2)
-    expect(page.records[0]).toEqual({
+    expect(page.total).toBe(1)
+    expect(page.records.map((day) => day.date)).toEqual(['2026-06-25'])
+    expect(page.records[0]!.records[0]).toEqual({
       id: '00000000-0000-4000-8000-000000000005',
       userId: '00000000-0000-4000-8000-000000000009',
       version: 1,
       date: '2026-06-25',
       amountMl: 1500,
+      dataSourceId: '00000000-0000-4000-8000-0000000000d1',
       source: 'garmin',
     })
-    expect(page.records[1]).toMatchObject({
+    expect(page.records[0]!.records[1]).toMatchObject({
       id: '00000000-0000-4000-8000-000000000006',
       amountMl: null,
       source: 'manual',
@@ -759,6 +775,7 @@ function makeSleepDto(
     id: '00000000-0000-4000-8000-000000000005',
     has_sleep_stages: false,
     user_id: '00000000-0000-4000-8000-000000000009',
+    data_source_id: '00000000-0000-4000-8000-0000000000d1',
     version: 1,
     updated_at: UPDATED_AT,
     date: '2026-06-25',
@@ -773,56 +790,42 @@ describe('resting heart rate service requests', () => {
     vi.mocked(apiFetch).mockReset()
   })
 
-  it('fetchRhrEntries reads the sleep history and maps records', async () => {
+  it('fetchRhrDays reads the sleep history and maps the records of each day', async () => {
     vi.mocked(apiFetch).mockResolvedValue({
-      total: 2,
+      total: 1,
       page: 2,
       num_records: 25,
       items: [
-        makeSleepDto(),
-        makeSleepDto({ id: '00000000-0000-4000-8000-000000000006', source: 'manual' }),
+        {
+          date: '2026-06-25',
+          records: [
+            makeSleepDto(),
+            makeSleepDto({ id: '00000000-0000-4000-8000-000000000006', source: 'manual' }),
+          ],
+        },
       ],
-    } satisfies Schemas['Page_HealthSleepListItem_'])
+    } satisfies Schemas['Page_HealthDayRead_HealthSleepListItem__'])
 
-    const page = await fetchRhrEntries({ page: 2, numRecords: 25, interval: 'last_30_days' })
+    const page = await fetchRhrDays({ page: 2, numRecords: 25, interval: 'last_30_days' })
 
     expect(apiFetch).toHaveBeenCalledWith(
-      '/health/sleep?page_number=2&num_records=25&interval=last_30_days&has_resting_heart_rate=true',
+      '/health/sleep/days?page_number=2&num_records=25&interval=last_30_days&has_resting_heart_rate=true',
       { signal: undefined },
     )
-    expect(page.total).toBe(2)
-    expect(page.records[0]).toEqual({
+    expect(page.total).toBe(1)
+    expect(page.records.map((day) => day.date)).toEqual(['2026-06-25'])
+    expect(page.records[0]!.records[0]).toEqual({
       id: '00000000-0000-4000-8000-000000000005',
       date: '2026-06-25',
       restingHeartRate: 52,
+      dataSourceId: '00000000-0000-4000-8000-0000000000d1',
       source: 'garmin',
     })
-    expect(page.records[1]).toMatchObject({
+    expect(page.records[0]!.records[1]).toMatchObject({
       id: '00000000-0000-4000-8000-000000000006',
       restingHeartRate: 52,
       source: 'manual',
     })
-  })
-
-  it('fetchRhrEntries returns the page and total the server filtered', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({
-      total: 3,
-      page: 1,
-      num_records: 2,
-      items: [
-        makeSleepDto(),
-        makeSleepDto({ id: '00000000-0000-4000-8000-000000000006', resting_heart_rate: 50 }),
-      ],
-    } satisfies Schemas['Page_HealthSleepListItem_'])
-
-    const page = await fetchRhrEntries({ page: 1, numRecords: 2, interval: 'all_time' })
-
-    // The server keeps only nights with a resting heart rate, so the page is full and the total is theirs.
-    expect(page.records.map((entry) => entry.id)).toEqual([
-      '00000000-0000-4000-8000-000000000005',
-      '00000000-0000-4000-8000-000000000006',
-    ])
-    expect(page.total).toBe(3)
   })
 })
 
@@ -1088,6 +1091,7 @@ function makeFullSleepDto(
   return {
     id: '00000000-0000-4000-8000-000000000005',
     user_id: '00000000-0000-4000-8000-000000000009',
+    data_source_id: '00000000-0000-4000-8000-0000000000d1',
     version: 1,
     updated_at: UPDATED_AT,
     date: '2026-06-25',
@@ -1182,30 +1186,36 @@ describe('sleep service requests', () => {
     vi.mocked(apiFetch).mockReset()
   })
 
-  it('fetchSleepEntries builds the paginated, filtered URL and maps records', async () => {
+  it('fetchSleepDays builds the paginated, filtered URL and maps the records of each day', async () => {
     vi.mocked(apiFetch).mockResolvedValue({
-      total: 2,
+      total: 1,
       page: 2,
       num_records: 25,
       items: [
-        makeSleepListDto(),
-        makeSleepListDto({
-          id: '00000000-0000-4000-8000-000000000006',
-          source: 'manual',
-          hrv_status: null,
-          has_sleep_stages: false,
-        }),
+        {
+          date: '2026-06-25',
+          records: [
+            makeSleepListDto(),
+            makeSleepListDto({
+              id: '00000000-0000-4000-8000-000000000006',
+              source: 'manual',
+              hrv_status: null,
+              has_sleep_stages: false,
+            }),
+          ],
+        },
       ],
-    } satisfies Schemas['Page_HealthSleepListItem_'])
+    } satisfies Schemas['Page_HealthDayRead_HealthSleepListItem__'])
 
-    const page = await fetchSleepEntries({ page: 2, numRecords: 25, interval: 'last_30_days' })
+    const page = await fetchSleepDays({ page: 2, numRecords: 25, interval: 'last_30_days' })
 
     expect(apiFetch).toHaveBeenCalledWith(
-      '/health/sleep?page_number=2&num_records=25&interval=last_30_days',
+      '/health/sleep/days?page_number=2&num_records=25&interval=last_30_days',
       { signal: undefined },
     )
-    expect(page.total).toBe(2)
-    expect(page.records[0]).toEqual({
+    expect(page.total).toBe(1)
+    expect(page.records.map((day) => day.date)).toEqual(['2026-06-25'])
+    expect(page.records[0]!.records[0]).toEqual({
       id: '00000000-0000-4000-8000-000000000005',
       userId: '00000000-0000-4000-8000-000000000009',
       version: 1,
@@ -1239,10 +1249,11 @@ describe('sleep service requests', () => {
       avgSleepStress: 25,
       awakeCount: 3,
       hasSleepStages: true,
+      dataSourceId: '00000000-0000-4000-8000-0000000000d1',
       source: 'garmin',
     })
-    expect(page.records[0]).not.toHaveProperty('sleepStages')
-    expect(page.records[1]).toMatchObject({
+    expect(page.records[0]!.records[0]).not.toHaveProperty('sleepStages')
+    expect(page.records[0]!.records[1]).toMatchObject({
       id: '00000000-0000-4000-8000-000000000006',
       source: 'manual',
       hrvStatus: null,

@@ -57,11 +57,11 @@ import {
   fetchHealthTargets,
   fetchSourcePriorities,
   fetchStepsDays,
-  fetchWaterEntries,
-  fetchWeightEntries,
+  fetchWaterDays,
+  fetchWeightDays,
   fetchPoopEntries,
-  fetchRhrEntries,
-  fetchSleepEntries,
+  fetchRhrDays,
+  fetchSleepDays,
   fetchSleepEntry,
   replaceSourcePriority,
   updateDataSource,
@@ -262,27 +262,21 @@ function useHealthTargetMutation<TVariables>(
 }
 
 /**
- * One page of the authenticated user's weight history, filtered to the chosen
+ * One page of the authenticated user's days with a weight, filtered to the chosen
  * interval. Keyed on page + size + interval; uses `keepPreviousData` so paging
  * keeps the current rows visible until the next page resolves. Gated on auth.
  *
  * @param page - Reactive 1-based page number.
  * @param pageSize - Reactive records-per-page (from server settings).
  * @param interval - Reactive time window to filter the history to.
- * @returns The TanStack Query result for the current weight-history page.
+ * @returns The TanStack Query result for the current page of days.
  */
-export function useWeightEntriesQuery(
+export function useWeightDaysQuery(
   page: MaybeRefOrGetter<number>,
   pageSize: MaybeRefOrGetter<number>,
   interval: MaybeRefOrGetter<WeightInterval>,
 ) {
-  return useHealthEntriesQuery(
-    queryKeys.health.weight,
-    fetchWeightEntries,
-    page,
-    pageSize,
-    interval,
-  )
+  return useHealthEntriesQuery(queryKeys.health.weight, fetchWeightDays, page, pageSize, interval)
 }
 
 /**
@@ -396,21 +390,21 @@ export function useUpdateStepsTargetMutation() {
 }
 
 /**
- * One page of the authenticated user's water history, filtered to the chosen
+ * One page of the authenticated user's days with water, filtered to the chosen
  * interval. Keyed on page + size + interval; uses `keepPreviousData` so paging
  * keeps the current rows visible until the next page resolves. Gated on auth.
  *
  * @param page - Reactive 1-based page number.
  * @param pageSize - Reactive records-per-page (from server settings).
  * @param interval - Reactive time window to filter the history to.
- * @returns The TanStack Query result for the current water-history page.
+ * @returns The TanStack Query result for the current page of days.
  */
-export function useWaterEntriesQuery(
+export function useWaterDaysQuery(
   page: MaybeRefOrGetter<number>,
   pageSize: MaybeRefOrGetter<number>,
   interval: MaybeRefOrGetter<HealthInterval>,
 ) {
-  return useHealthEntriesQuery(queryKeys.health.water, fetchWaterEntries, page, pageSize, interval)
+  return useHealthEntriesQuery(queryKeys.health.water, fetchWaterDays, page, pageSize, interval)
 }
 
 /**
@@ -525,7 +519,7 @@ export function useUpdatePoopTargetMutation() {
 }
 
 /**
- * One page of the authenticated user's resting-heart-rate history, filtered to
+ * One page of the authenticated user's days with a resting heart rate, filtered to
  * the chosen interval. RHR is a read-only view derived from the sleep records,
  * so this zone exposes only a query (no mutations). Keyed on page + size +
  * interval; uses `keepPreviousData` so paging keeps the current rows visible
@@ -534,14 +528,14 @@ export function useUpdatePoopTargetMutation() {
  * @param page - Reactive 1-based page number.
  * @param pageSize - Reactive records-per-page (from server settings).
  * @param interval - Reactive time window to filter the history to.
- * @returns The TanStack Query result for the current resting-heart-rate page.
+ * @returns The TanStack Query result for the current page of days.
  */
-export function useRhrEntriesQuery(
+export function useRhrDaysQuery(
   page: MaybeRefOrGetter<number>,
   pageSize: MaybeRefOrGetter<number>,
   interval: MaybeRefOrGetter<HealthInterval>,
 ) {
-  return useHealthEntriesQuery(queryKeys.health.rhr, fetchRhrEntries, page, pageSize, interval)
+  return useHealthEntriesQuery(queryKeys.health.rhr, fetchRhrDays, page, pageSize, interval)
 }
 
 /**
@@ -669,21 +663,21 @@ export function useUpdateFastingTargetMutation() {
 }
 
 /**
- * One page of the authenticated user's sleep history, filtered to the chosen
+ * One page of the authenticated user's days with sleep, filtered to the chosen
  * interval. Keyed on page + size + interval; uses `keepPreviousData` so paging
  * keeps the current rows visible until the next page resolves. Gated on auth.
  *
  * @param page - Reactive 1-based page number.
  * @param pageSize - Reactive records-per-page (from server settings).
  * @param interval - Reactive time window to filter the history to.
- * @returns The TanStack Query result for the current sleep-history page.
+ * @returns The TanStack Query result for the current page of days.
  */
-export function useSleepEntriesQuery(
+export function useSleepDaysQuery(
   page: MaybeRefOrGetter<number>,
   pageSize: MaybeRefOrGetter<number>,
   interval: MaybeRefOrGetter<HealthInterval>,
 ) {
-  return useHealthEntriesQuery(queryKeys.health.sleep, fetchSleepEntries, page, pageSize, interval)
+  return useHealthEntriesQuery(queryKeys.health.sleep, fetchSleepDays, page, pageSize, interval)
 }
 
 /**

@@ -4,16 +4,18 @@ import { useI18n } from 'vue-i18n'
 
 import type { RestingHeartRateEntry } from '@/features/health/types'
 
-import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
+import HealthSourceLabel from '@/features/health/components/HealthSourceLabel.vue'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { formatHealthEntryDate, formatRestingHeartRate } from '@/features/health/utils/healthFormat'
 
 const props = defineProps<{
   /** The resting-heart-rate entry to render. */
   entry: RestingHeartRateEntry
+  /** Names the data source with an id. */
+  labelOf: (dataSourceId: string) => string
 }>()
 
-const { t, locale } = useI18n()
+const { locale } = useI18n()
 const { unitLabel } = useUnitFormat()
 
 /** Primary heart-rate string, or an em dash when the entry carries no value. */
@@ -24,19 +26,17 @@ const rhrLabel = computed(() =>
 )
 
 const dateLabel = computed(() => formatHealthEntryDate(props.entry.date, locale.value))
-const fromGarmin = computed(() => props.entry.source === 'garmin')
 </script>
 
 <template>
   <div class="px-4 py-3">
-    <div class="flex items-center justify-between gap-3">
+    <div class="flex min-w-0 items-center gap-2">
       <p class="text-item-title">{{ rhrLabel }}</p>
-      <img
-        v-if="fromGarmin"
-        :src="INTEGRATION_LOGOS.garminApp"
-        :alt="t('health.rhr.sourceGarmin')"
-        :title="t('health.rhr.sourceGarmin')"
-        class="size-4 shrink-0"
+      <HealthSourceLabel
+        v-if="entry.source !== 'manual'"
+        class="text-hint"
+        :kind="entry.source"
+        :label="labelOf(entry.dataSourceId)"
       />
     </div>
     <p class="text-hint">{{ dateLabel }}</p>

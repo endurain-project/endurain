@@ -67,7 +67,6 @@
     "subtitle": "Følg vekten og kroppssammensetningen din over tid",
     "logButton": "Registrer vekt",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "toggleDetails": "Veksle detaljer om kroppssammensetning",
     "chartTitle": "Vekttrend",
     "chartWeightSeries": "Vekt",
@@ -148,7 +147,6 @@
     "subtitle": "Følg det daglige skrittantallet ditt over tid",
     "logButton": "Registrer skritt",
     "targetButton": "Sett mål",
-    "sourceCount": "{count} kilde | {count} kilder",
     "chartTitle": "Skritttrend",
     "chartStepsSeries": "Skritt",
     "chartTargetSeries": "Mål",
@@ -179,8 +177,7 @@
       "close": "Lukk",
       "createSuccess": "Skritt registrert.",
       "updateSuccess": "Skrittoppføring oppdatert.",
-      "saveError": "Kunne ikke lagre skrittoppføringen din. Vennligst prøv igjen.",
-      "dateTaken": "Du har allerede registrert skritt for denne dagen. Rediger den oppføringen i stedet."
+      "saveError": "Kunne ikke lagre skrittoppføringen din. Vennligst prøv igjen."
     },
     "target": {
       "title": "Sett skrittmål",
@@ -215,7 +212,6 @@
   "rhr": {
     "title": "Hvilepuls",
     "subtitle": "Følg hvilepulsen din over tid",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Hvilepulstrend",
     "chartSeries": "Hvilepuls",
     "interval": {
@@ -241,7 +237,6 @@
     "subtitle": "Følg søvnvarigheten og -kvaliteten din over tid",
     "logButton": "Registrer søvn",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "toggleDetails": "Veksle søvndetaljer",
     "chartTitle": "Søvntrend",
     "chartSleepSeries": "Søvn",
@@ -411,7 +406,6 @@
     "subtitle": "Følg det daglige vanninntaket ditt over tid",
     "logButton": "Registrer vann",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Vanninntakstrend",
     "chartWaterSeries": "Vann",
     "chartTargetSeries": "Mål",
@@ -442,8 +436,7 @@
       "close": "Lukk",
       "createSuccess": "Vann registrert.",
       "updateSuccess": "Vannoppføring oppdatert.",
-      "saveError": "Kunne ikke lagre vannoppføringen din. Vennligst prøv igjen.",
-      "dayTakenError": "Det finnes allerede en vannregistrering for den dagen. Rediger den i stedet for å legge til en ny."
+      "saveError": "Kunne ikke lagre vannoppføringen din. Vennligst prøv igjen."
     },
     "target": {
       "title": "Sett vannmål",
@@ -689,10 +682,12 @@
     "listTitle": "Kilder",
     "added": "Lagt til {date}",
     "noKey": "Ingen nøkkel",
+    "count": "{count} kilde | {count} kilder",
     "save": "Lagre",
     "cancel": "Avbryt",
     "close": "Lukk",
     "saveError": "Kunne ikke lagre endringen. Vennligst prøv igjen.",
+    "dateTaken": "Du har allerede en oppføring for denne dagen. Rediger den oppføringen i stedet.",
     "label": {
       "manual": "Registrert i Endurain",
       "garmin": "Garmin Connect",
@@ -715,7 +710,7 @@
       "success": "API-nøkkelen er byttet."
     },
     "priority": {
-      "steps": "Kilderekkefølge for skritt",
+      "title": "Rekkefølge på kildene",
       "explanation": "Når en dag har data fra mer enn én kilde, brukes den første kilden med data. Hvis du endrer rekkefølgen, endres også tidligere dager.",
       "moveUp": "Flytt {source} opp",
       "moveDown": "Flytt {source} ned",

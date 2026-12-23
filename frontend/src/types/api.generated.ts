@@ -1795,8 +1795,9 @@ export interface paths {
          * Read Health Sleep All Pagination
          * @description Retrieve health sleep records for the authenticated user.
          *
-         *     One page of records, newest first, optionally limited to an interval and to nights with or without a
-         *     resting heart rate; the total counts the same records. A record carries ``has_sleep_stages``, not its
+         *     One page of every source's records, newest first, optionally limited to an interval and to nights with or
+         *     without a resting heart rate; the total counts the same records. A date appears once per data source that has a
+         *     record for it; `GET /health/sleep/days` groups them by day. A record carries ``has_sleep_stages``, not its
          *     stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is restricted to users with the
          *     'health:read' scope.
          */
@@ -1806,7 +1807,8 @@ export interface paths {
          * Create Health Sleep
          * @description Create health sleep data for a user.
          *
-         *     A date that already has a record is answered with a 409; change it with ``PATCH /{id}``.
+         *     The record belongs to your credential's data source: `manual` for a session, the key's own `client` source for an
+         *     API key. A date that source already has a record for is answered with a 409; change it with ``PATCH /{id}``.
          */
         post: operations["create_health_sleep"];
         delete?: never;
@@ -1827,7 +1829,8 @@ export interface paths {
          * @description Chart the authenticated user's total sleep seconds over an interval.
          *
          *     One aggregated point per day, week or month depending on the interval, so the response stays small
-         *     however long the history. Access is restricted to users with the 'health:read' scope.
+         *     however long the history. A day counts once, with the value of the first source in your order. Access is
+         *     restricted to users with the 'health:read' scope.
          */
         get: operations["read_health_sleep_chart"];
         put?: never;
@@ -1850,9 +1853,35 @@ export interface paths {
          * @description Chart the authenticated user's resting heart rate over an interval.
          *
          *     One aggregated point per day, week or month depending on the interval, so the response stays small
-         *     however long the history. Access is restricted to users with the 'health:read' scope.
+         *     however long the history. A day counts once, with the value of the first source in your order. Access is
+         *     restricted to users with the 'health:read' scope.
          */
         get: operations["read_health_sleep_resting_heart_rate_chart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/sleep/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Health Sleep Days
+         * @description Retrieve the authenticated user's sleep by day, newest first.
+         *
+         *     One item per date, with every source's record in your order of data sources; the first is the day's value.
+         *     `total` counts days. The filter on the resting heart rate looks at the day's value only. A record carries
+         *     ``has_sleep_stages``, not its stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is restricted to
+         *     users with the 'health:read' scope.
+         */
+        get: operations["read_health_sleep_days"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1879,8 +1908,8 @@ export interface paths {
          * Delete Health Sleep
          * @description Delete a health sleep record for the authenticated user.
          *
-         *     This endpoint removes a specific health sleep entry from the database for the user
-         *     identified by the access token. The user must have 'health:write' scope permission.
+         *     This endpoint removes a specific health sleep entry, whichever data source wrote it, from the database for the
+         *     user identified by the access token. The user must have 'health:write' scope permission.
          */
         delete: operations["delete_health_sleep"];
         options?: never;
@@ -1889,8 +1918,8 @@ export interface paths {
          * Edit Health Sleep
          * @description Edit health sleep data for a user.
          *
-         *     This endpoint updates existing health sleep records in the database for the authenticated user.
-         *     Requires 'health:write' scope for authorization.
+         *     A credential changes only the records of its own data source; a record of another source answers 403. Requires
+         *     'health:write' scope for authorization.
          */
         patch: operations["edit_health_sleep"];
         trace?: never;
@@ -2070,8 +2099,9 @@ export interface paths {
          * Read Health Water All Pagination
          * @description Retrieve paginated water intake records for the user.
          *
-         *     One page of records, newest first, optionally limited to an interval. Access is
-         *     restricted to users with the 'health:read' scope.
+         *     One page of every source's records, newest first, optionally limited to an interval. A date appears once per
+         *     data source that has a record for it; `GET /health/water/days` groups them by day. Access is restricted to users
+         *     with the 'health:read' scope.
          */
         get: operations["read_health_water_all_pagination"];
         put?: never;
@@ -2079,7 +2109,9 @@ export interface paths {
          * Create Health Water
          * @description Record a water intake for the user's day.
          *
-         *     The intake is added to the day's total, so several intakes in one day are all counted.
+         *     The record belongs to your credential's data source: `manual` for a session, the key's own `client` source for an
+         *     API key. A date that source already has a record for is answered with a 409; change it with ``PATCH /{id}``.
+         *     The amount is that source's total for the day, not an intake to add to it.
          */
         post: operations["create_health_water"];
         delete?: never;
@@ -2100,9 +2132,33 @@ export interface paths {
          * @description Chart the authenticated user's water intake over an interval.
          *
          *     One aggregated point per day, week or month depending on the interval, so the response stays small
-         *     however long the history. Access is restricted to users with the 'health:read' scope.
+         *     however long the history. A day counts once, with the value of the first source in your order. Access is
+         *     restricted to users with the 'health:read' scope.
          */
         get: operations["read_health_water_chart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/water/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Health Water Days
+         * @description Retrieve the authenticated user's water intake by day, newest first.
+         *
+         *     One item per date, with every source's record in your order of data sources; the first is the day's value.
+         *     `total` counts days. Access is restricted to users with the 'health:read' scope.
+         */
+        get: operations["read_health_water_days"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2127,7 +2183,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Health Water
-         * @description Delete a water intake record for the authenticated user.
+         * @description Delete a water intake record of the authenticated user, whichever data source wrote it.
          */
         delete: operations["delete_health_water"];
         options?: never;
@@ -2135,6 +2191,9 @@ export interface paths {
         /**
          * Edit Health Water
          * @description Edit an existing water intake record.
+         *
+         *     A credential changes only the records of its own data source; a record of another source answers 403. Requires
+         *     'health:write' scope for authorization.
          */
         patch: operations["edit_health_water"];
         trace?: never;
@@ -2150,8 +2209,9 @@ export interface paths {
          * Read Health Weight All Pagination
          * @description Retrieve paginated health weight records for the authenticated user.
          *
-         *     One page of records, newest first, optionally limited to an interval. Access is
-         *     restricted to users with the 'health:read' scope.
+         *     One page of every source's records, newest first, optionally limited to an interval. A date appears once per
+         *     data source that has a record for it; `GET /health/weight/days` groups them by day. Access is restricted to users
+         *     with the 'health:read' scope.
          */
         get: operations["read_health_weight_all_pagination"];
         put?: never;
@@ -2159,7 +2219,8 @@ export interface paths {
          * Create Health Weight
          * @description Create a health weight record for the authenticated user.
          *
-         *     A date that already has a record is answered with a 409; change it with ``PATCH /{id}``.
+         *     The record belongs to your credential's data source: `manual` for a session, the key's own `client` source for an
+         *     API key. A date that source already has a record for is answered with a 409; change it with ``PATCH /{id}``.
          */
         post: operations["create_health_weight"];
         delete?: never;
@@ -2180,9 +2241,33 @@ export interface paths {
          * @description Chart the authenticated user's weight over an interval.
          *
          *     One aggregated point per day, week or month depending on the interval, so the response stays small
-         *     however long the history. Access is restricted to users with the 'health:read' scope.
+         *     however long the history. A day counts once, with the value of the first source in your order. Access is
+         *     restricted to users with the 'health:read' scope.
          */
         get: operations["read_health_weight_chart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/weight/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Health Weight Days
+         * @description Retrieve the authenticated user's weight by day, newest first.
+         *
+         *     One item per date, with every source's record in your order of data sources; the first is the day's value.
+         *     `total` counts days. Access is restricted to users with the 'health:read' scope.
+         */
+        get: operations["read_health_weight_days"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2209,8 +2294,8 @@ export interface paths {
          * Delete Health Weight
          * @description Delete a health weight entry for the authenticated user.
          *
-         *     This endpoint allows users to delete their own health weight records. It requires
-         *     the 'health:write' scope for authorization.
+         *     This endpoint allows users to delete their own health weight records, whichever data source wrote them. It
+         *     requires the 'health:write' scope for authorization.
          */
         delete: operations["delete_health_weight"];
         options?: never;
@@ -2219,8 +2304,8 @@ export interface paths {
          * Edit Health Weight
          * @description Edit a health weight entry for the authenticated user.
          *
-         *     This endpoint allows users with 'health:write' scope to update an existing
-         *     health weight record in the database.
+         *     A credential changes only the records of its own data source; a record of another source answers 403. Requires
+         *     'health:write' scope for authorization.
          */
         patch: operations["edit_health_weight"];
         trace?: never;
@@ -9499,6 +9584,20 @@ export interface components {
              */
             name?: string | null;
         };
+        /** HealthDayRead[HealthSleepListItem] */
+        HealthDayRead_HealthSleepListItem_: {
+            /**
+             * Date
+             * Format: date
+             * @description The day
+             */
+            date: string;
+            /**
+             * Records
+             * @description Every source's record of the day, in your order of data sources; the first is the day's value
+             */
+            records: components["schemas"]["HealthSleepListItem"][];
+        };
         /** HealthDayRead[HealthStepsRead] */
         HealthDayRead_HealthStepsRead_: {
             /**
@@ -9512,6 +9611,34 @@ export interface components {
              * @description Every source's record of the day, in your order of data sources; the first is the day's value
              */
             records: components["schemas"]["HealthStepsRead"][];
+        };
+        /** HealthDayRead[HealthWaterRead] */
+        HealthDayRead_HealthWaterRead_: {
+            /**
+             * Date
+             * Format: date
+             * @description The day
+             */
+            date: string;
+            /**
+             * Records
+             * @description Every source's record of the day, in your order of data sources; the first is the day's value
+             */
+            records: components["schemas"]["HealthWaterRead"][];
+        };
+        /** HealthDayRead[HealthWeightRead] */
+        HealthDayRead_HealthWeightRead_: {
+            /**
+             * Date
+             * Format: date
+             * @description The day
+             */
+            date: string;
+            /**
+             * Records
+             * @description Every source's record of the day, in your order of data sources; the first is the day's value
+             */
+            records: components["schemas"]["HealthWeightRead"][];
         };
         /**
          * HealthFastingChange
@@ -10240,6 +10367,12 @@ export interface components {
              */
             awake_sleep_seconds?: number | null;
             /**
+             * Data Source Id
+             * Format: uuid
+             * @description Data source that wrote the record, set by the server
+             */
+            data_source_id: string;
+            /**
              * Date
              * @description Calendar date of the sleep session
              */
@@ -10360,7 +10493,7 @@ export interface components {
             /** @description Sleep stress score */
             sleep_stress_score?: components["schemas"]["SleepScore"] | null;
             /**
-             * @description Source of the sleep data
+             * @description Kind of the data source
              * @default manual
              */
             source: components["schemas"]["modules__health__health_sleep__schema__Source"];
@@ -10440,6 +10573,12 @@ export interface components {
              * @description Duration of awake time in seconds
              */
             awake_sleep_seconds?: number | null;
+            /**
+             * Data Source Id
+             * Format: uuid
+             * @description Data source that wrote the record, set by the server
+             */
+            data_source_id: string;
             /**
              * Date
              * @description Calendar date of the sleep session
@@ -10561,7 +10700,7 @@ export interface components {
             /** @description Sleep stress score */
             sleep_stress_score?: components["schemas"]["SleepScore"] | null;
             /**
-             * @description Source of the sleep data
+             * @description Kind of the data source
              * @default manual
              */
             source: components["schemas"]["modules__health__health_sleep__schema__Source"];
@@ -11187,7 +11326,8 @@ export interface components {
          * @description Schema for reading a water intake record.
          *
          *     Attributes:
-         *         source: Source of the water intake data.
+         *         source: Kind of the data source.
+         *         data_source_id: The data source that wrote the record.
          *         id: Unique identifier for the water intake record.
          *         user_id: Foreign key reference to the user.
          */
@@ -11197,6 +11337,12 @@ export interface components {
              * @description Water consumed in milliliters
              */
             amount_ml?: number | null;
+            /**
+             * Data Source Id
+             * Format: uuid
+             * @description Data source that wrote the record, set by the server
+             */
+            data_source_id: string;
             /**
              * Date
              * @description Calendar date of the water intake
@@ -11209,7 +11355,7 @@ export interface components {
              */
             readonly id: string;
             /**
-             * @description Source of the water intake data
+             * @description Kind of the data source
              * @default manual
              */
             source: components["schemas"]["modules__health__health_water__schema__Source"];
@@ -11370,7 +11516,8 @@ export interface components {
          *
          *     Attributes:
          *         date (datetime_date): The date of the measurement; every stored record has one.
-         *         source (Source | None): The source or device from which the weight data was obtained.
+         *         source (Source): Kind of the data source: manual entry, Garmin Connect or an API key.
+         *         data_source_id (uuid.UUID): The data source that wrote the record.
          *         id (uuid.UUID): Unique identifier for the weight record to update.
          *         user_id (uuid.UUID): Foreign key reference to the user.
          */
@@ -11395,6 +11542,12 @@ export interface components {
              * @description Bone mass in kilograms
              */
             bone_mass_kg?: number | null;
+            /**
+             * Data Source Id
+             * Format: uuid
+             * @description Data source that wrote the record, set by the server
+             */
+            data_source_id: string;
             /**
              * Date
              * Format: date
@@ -11423,7 +11576,7 @@ export interface components {
              */
             physique_rating?: number | null;
             /**
-             * @description Source of the weight data
+             * @description Kind of the data source
              * @default manual
              */
             source: components["schemas"]["modules__health__health_weight__schema__Source"];
@@ -13630,10 +13783,49 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[HealthDayRead[HealthSleepListItem]] */
+        Page_HealthDayRead_HealthSleepListItem__: {
+            /** Items */
+            items: components["schemas"]["HealthDayRead_HealthSleepListItem_"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
         /** Page[HealthDayRead[HealthStepsRead]] */
         Page_HealthDayRead_HealthStepsRead__: {
             /** Items */
             items: components["schemas"]["HealthDayRead_HealthStepsRead_"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[HealthDayRead[HealthWaterRead]] */
+        Page_HealthDayRead_HealthWaterRead__: {
+            /** Items */
+            items: components["schemas"]["HealthDayRead_HealthWaterRead_"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[HealthDayRead[HealthWeightRead]] */
+        Page_HealthDayRead_HealthWeightRead__: {
+            /** Items */
+            items: components["schemas"]["HealthDayRead_HealthWeightRead_"][];
             /** Next */
             next?: number | null;
             /** Num Records */
@@ -18089,9 +18281,10 @@ export interface components {
          *     Attributes:
          *         MANUAL: Sleep data entered manually.
          *         GARMIN: Sleep data sourced from Garmin devices or services.
+         *         CLIENT: Data an API key wrote.
          * @enum {string}
          */
-        modules__health__health_sleep__schema__Source: "manual" | "garmin";
+        modules__health__health_sleep__schema__Source: "manual" | "garmin" | "client";
         /**
          * Source
          * @description An enumeration representing supported sources for the application.
@@ -18110,9 +18303,10 @@ export interface components {
          *     Attributes:
          *         MANUAL: Manually entered water intake data.
          *         GARMIN: Garmin fitness tracking platform as a data source.
+         *         CLIENT: Data an API key wrote.
          * @enum {string}
          */
-        modules__health__health_water__schema__Source: "manual" | "garmin";
+        modules__health__health_water__schema__Source: "manual" | "garmin" | "client";
         /**
          * Source
          * @description Enumeration of data sources for health weight records.
@@ -18120,9 +18314,10 @@ export interface components {
          *     Attributes:
          *         MANUAL: Manually entered data.
          *         GARMIN: Garmin fitness tracking platform as a data source.
+         *         CLIENT: Data an API key wrote.
          * @enum {string}
          */
-        modules__health__health_weight__schema__Source: "manual" | "garmin";
+        modules__health__health_weight__schema__Source: "manual" | "garmin" | "client";
         /**
          * Interval
          * @description Recurrence intervals for user goals.
@@ -27917,6 +28112,101 @@ export interface operations {
             };
         };
     };
+    read_health_sleep_days: {
+        parameters: {
+            query?: {
+                /** @description Look back from today over this interval; ignored when `start_date` or `end_date` is given */
+                interval?: components["schemas"]["modules__health__constants__Interval"] | null;
+                /** @description Keep only days whose night has (`true`) or lacks (`false`) a resting heart rate */
+                has_resting_heart_rate?: boolean | null;
+                page_number?: number | null;
+                num_records?: number | null;
+                /** @description First day to include (inclusive, `YYYY-MM-DD`). */
+                start_date?: string | null;
+                /** @description Last day to include (inclusive, `YYYY-MM-DD`). Defaults to no upper bound. */
+                end_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_HealthDayRead_HealthSleepListItem__"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     read_health_sleep_by_id: {
         parameters: {
             query?: never;
@@ -29676,6 +29966,99 @@ export interface operations {
             };
         };
     };
+    read_health_water_days: {
+        parameters: {
+            query?: {
+                /** @description Look back from today over this interval; ignored when `start_date` or `end_date` is given */
+                interval?: components["schemas"]["modules__health__constants__Interval"] | null;
+                page_number?: number | null;
+                num_records?: number | null;
+                /** @description First day to include (inclusive, `YYYY-MM-DD`). */
+                start_date?: string | null;
+                /** @description Last day to include (inclusive, `YYYY-MM-DD`). Defaults to no upper bound. */
+                end_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_HealthDayRead_HealthWaterRead__"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     read_health_water_by_id: {
         parameters: {
             query?: never;
@@ -30292,6 +30675,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthChartSeries"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_health_weight_days: {
+        parameters: {
+            query?: {
+                /** @description Look back from today over this interval; ignored when `start_date` or `end_date` is given */
+                interval?: components["schemas"]["modules__health__constants__Interval"] | null;
+                page_number?: number | null;
+                num_records?: number | null;
+                /** @description First day to include (inclusive, `YYYY-MM-DD`). */
+                start_date?: string | null;
+                /** @description Last day to include (inclusive, `YYYY-MM-DD`). Defaults to no upper bound. */
+                end_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_HealthDayRead_HealthWeightRead__"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */

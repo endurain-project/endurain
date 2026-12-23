@@ -89,7 +89,7 @@ function save(): void {
 
 <template>
   <Card as="section" class="flex flex-col gap-3" :aria-label="title">
-    <h2 class="text-card-heading">{{ title }}</h2>
+    <h3 class="text-card-heading">{{ title }}</h3>
     <ol ref="list" class="divide-y divide-border">
       <li
         v-for="(source, index) in orderedSources"
@@ -122,7 +122,6 @@ function save(): void {
         </div>
       </li>
     </ol>
-    <p class="text-hint">{{ t('health.sources.priority.explanation') }}</p>
     <Button
       class="self-start"
       :disabled="!isChanged || replaceMutation.isPending.value"
