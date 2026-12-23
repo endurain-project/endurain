@@ -90,5 +90,10 @@
     "loadError": "Šo attēlu neizdevās atvērt. Izvēlieties JPEG, PNG vai WebP attēlu.",
     "exportError": "Fotoattēlu neizdevās sagatavot. Mēģiniet vēlreiz.",
     "tooSmall": "Šis fotoattēls ir pārāk mazs. Izvēlieties vismaz {size} × {size} pikseļu fotoattēlu."
+  },
+  "upload": {
+    "uploading": "Notiek augšupielāde…",
+    "checking": "Fails tiek pārbaudīts…",
+    "keepOpen": "Turiet šo cilni atvērtu, līdz augšupielāde ir pabeigta."
   }
 }

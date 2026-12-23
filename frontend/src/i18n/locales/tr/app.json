@@ -90,5 +90,10 @@
     "loadError": "Bu görüntü açılamadı. JPEG, PNG veya WebP biçiminde bir görüntü seçin.",
     "exportError": "Fotoğraf hazırlanamadı. Lütfen tekrar deneyin.",
     "tooSmall": "Bu fotoğraf çok küçük. En az {size} × {size} piksel boyutunda bir fotoğraf seçin."
+  },
+  "upload": {
+    "uploading": "Yükleniyor…",
+    "checking": "Dosya kontrol ediliyor…",
+    "keepOpen": "Yükleme bitene kadar bu sekmeyi açık tutun."
   }
 }

@@ -90,5 +90,10 @@
     "loadError": "No s'ha pogut obrir aquesta imatge. Tria una imatge JPEG, PNG o WebP.",
     "exportError": "No s'ha pogut preparar la foto. Torna-ho a provar.",
     "tooSmall": "Aquesta foto és massa petita. Tria'n una d'almenys {size} × {size} píxels."
+  },
+  "upload": {
+    "uploading": "Pujant…",
+    "checking": "Comprovant el fitxer…",
+    "keepOpen": "Mantén aquesta pestanya oberta fins que acabi la pujada."
   }
 }

@@ -90,5 +90,10 @@
     "loadError": "Seda pilti ei õnnestunud avada. Vali JPEG-, PNG- või WebP-pilt.",
     "exportError": "Fotot ei õnnestunud ette valmistada. Proovi uuesti.",
     "tooSmall": "See foto on liiga väike. Vali vähemalt {size} × {size} piksli suurune foto."
+  },
+  "upload": {
+    "uploading": "Üleslaadimine…",
+    "checking": "Faili kontrollimine…",
+    "keepOpen": "Hoia see vahekaart avatud, kuni üleslaadimine on lõppenud."
   }
 }

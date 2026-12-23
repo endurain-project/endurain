@@ -38,12 +38,12 @@ export async function bulkImportFromFolder(
  * Resolves when the server has the archive, not when it is imported: the import
  * runs in batches on a worker and the returned job is polled for progress. The
  * original filename is only the multipart part name; the server names the stored
- * file itself.
+ * file itself. The call sends an `Idempotency-Key`, so the replay after a 401 refresh returns the first
+ * request's job instead of starting the import twice.
  *
  * @param file - The ZIP archive.
  * @param source - The archive's layout.
- * @param options - Optional abort signal. The call sends an `Idempotency-Key`, so the replay after a
- *   401 refresh returns the first request's job instead of starting the import twice.
+ * @param onProgress - Told the whole percentage of the archive sent so far.
  * @returns The accepted import job, in the pending state.
  * @throws {HttpError} `409` when an import is already running, `400` when the
  *   archive holds nothing importable, `413` when it is too large.
@@ -51,17 +51,17 @@ export async function bulkImportFromFolder(
 export async function bulkImportFromArchive(
   file: File,
   source: BulkImportSource,
-  options: { signal?: AbortSignal } = {},
+  onProgress: (percent: number) => void,
 ): Promise<ActivityIngestionJob> {
   const formData = new FormData()
   formData.append(UPLOAD_FIELD, file, file.name)
   return apiFetch<ActivityIngestionJob>(`/activities/bulk-import?source=${source}`, {
     method: 'POST',
     body: formData,
-    signal: options.signal,
     idempotent: true,
-    // An archive can be hundreds of MiB; cancellation is the caller's signal.
+    // An archive can be hundreds of MiB.
     timeoutMs: 0,
+    onUploadProgress: onProgress,
   })
 }
 

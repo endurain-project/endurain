@@ -58,11 +58,16 @@ describe('data transfer service requests', () => {
     })
     const file = new File(['x'], 'export.zip', { type: 'application/zip' })
 
-    await importProfileData(file)
+    const onProgress = vi.fn<(percent: number) => void>()
+    await importProfileData(file, onProgress)
 
     expect(apiFetch).toHaveBeenCalledWith(
       '/profile/import',
-      expect.objectContaining({ method: 'POST', timeoutMs: 0 }),
+      expect.objectContaining({
+        method: 'POST',
+        timeoutMs: 0,
+        onUploadProgress: onProgress,
+      }),
     )
     expect(body).toBeInstanceOf(FormData)
     const uploaded = (body as FormData).get('file')

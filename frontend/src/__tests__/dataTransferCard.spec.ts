@@ -10,6 +10,7 @@ import DataTransferCard from '@/features/profile/components/DataTransferCard.vue
 import { HttpError } from '@/services/http'
 
 const importStatus = ref<ProfileImportStatus | null>(null)
+const importPercent = ref<number | null>(null)
 const exportMutate = vi.fn<(...args: unknown[]) => void>()
 const toastError = vi.fn<(message: string) => void>()
 const toastSuccess = vi.fn<(message: string) => void>()
@@ -33,7 +34,7 @@ vi.mock('@/features/security/composables/useLinkedAccounts', () => ({
 vi.mock('@/features/profile/composables/useDataTransfer', () => ({
   useExportProfileMutation: () => ({ mutate: exportMutate, isPending: ref(false) }),
   useDownloadProfileExportMutation: () => ({ mutate: vi.fn<() => void>(), isPending: ref(false) }),
-  useImportProfileMutation: () => ({ mutate: vi.fn<() => void>(), isPending: ref(false) }),
+  useImportProfileMutation: () => ({ mutate: vi.fn<() => void>(), percent: importPercent }),
   useProfileExportQuery: () => computed(() => null),
   useProfileImportQuery: () => computed(() => importStatus.value),
 }))
@@ -117,6 +118,23 @@ describe('DataTransferCard', () => {
     expect(wrapper.get('[role="status"]').text()).toBe(
       "The import didn't complete: the archive was exported by a newer Endurain version. Nothing was imported; update this server first.",
     )
+    importStatus.value = null
+  })
+
+  it('shows the progress of an upload in place of the last import, and allows no second one', async () => {
+    importStatus.value = {
+      status: 'failed',
+      error_code: 'wrong_account',
+      imported: null,
+    } as ProfileImportStatus
+    importPercent.value = 42
+    const wrapper = mountCard()
+
+    expect(wrapper.text()).toContain('42%')
+    expect(wrapper.text()).not.toContain("The import didn't complete")
+    const importButton = wrapper.findAll('button').find((b) => b.text() === 'Import data')
+    expect(importButton!.attributes('disabled')).toBeDefined()
+    importPercent.value = null
     importStatus.value = null
   })
 

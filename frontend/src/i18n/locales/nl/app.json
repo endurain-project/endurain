@@ -90,5 +90,10 @@
     "loadError": "Deze afbeelding kan niet worden geopend. Kies een JPEG-, PNG- of WebP-afbeelding.",
     "exportError": "De foto kon niet worden voorbereid. Probeer het opnieuw.",
     "tooSmall": "Deze foto is te klein. Kies er een van minstens {size} × {size} pixels."
+  },
+  "upload": {
+    "uploading": "Uploaden…",
+    "checking": "Bestand controleren…",
+    "keepOpen": "Houd dit tabblad open tot het uploaden klaar is."
   }
 }

@@ -90,5 +90,10 @@
     "loadError": "Te slike ni bilo mogoče odpreti. Izberite sliko JPEG, PNG ali WebP.",
     "exportError": "Fotografije ni bilo mogoče pripraviti. Poskusite znova.",
     "tooSmall": "Ta fotografija je premajhna. Izberite fotografijo velikosti vsaj {size} × {size} slikovnih pik."
+  },
+  "upload": {
+    "uploading": "Nalaganje…",
+    "checking": "Preverjanje datoteke…",
+    "keepOpen": "Pusti ta zavihek odprt, dokler se nalaganje ne konča."
   }
 }

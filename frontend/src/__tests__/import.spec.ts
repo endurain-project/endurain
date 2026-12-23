@@ -37,11 +37,16 @@ describe('import service', () => {
     vi.mocked(apiFetch).mockResolvedValueOnce(job)
     const archive = new File(['zip'], 'export.zip', { type: 'application/zip' })
 
-    await expect(bulkImportFromArchive(archive, 'generic')).resolves.toBe(job)
+    const onProgress = vi.fn<(percent: number) => void>()
+    await expect(bulkImportFromArchive(archive, 'generic', onProgress)).resolves.toBe(job)
 
     const [path, options] = vi.mocked(apiFetch).mock.calls[0]!
     expect(path).toBe('/activities/bulk-import?source=generic')
-    expect(options).toMatchObject({ method: 'POST', timeoutMs: 0 })
+    expect(options).toMatchObject({
+      method: 'POST',
+      timeoutMs: 0,
+      onUploadProgress: onProgress,
+    })
     const body = (options as { body: FormData }).body
     expect(body).toBeInstanceOf(FormData)
     expect((body.get('file') as File).name).toBe('export.zip')
@@ -50,7 +55,7 @@ describe('import service', () => {
   it('bulkImportFromArchive is an idempotent call, and the folder import is not', async () => {
     const archive = new File(['zip'], 'export.zip', { type: 'application/zip' })
 
-    await bulkImportFromArchive(archive, 'generic')
+    await bulkImportFromArchive(archive, 'generic', () => {})
     await bulkImportFromFolder('generic')
 
     const [, archiveOptions] = vi.mocked(apiFetch).mock.calls[0]!

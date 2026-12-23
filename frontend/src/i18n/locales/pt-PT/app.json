@@ -90,5 +90,10 @@
     "loadError": "Não foi possível abrir esta imagem. Escolhe uma imagem JPEG, PNG ou WebP.",
     "exportError": "Não foi possível preparar a foto. Tenta novamente.",
     "tooSmall": "Esta foto é demasiado pequena. Escolhe uma com pelo menos {size} × {size} píxeis."
+  },
+  "upload": {
+    "uploading": "A carregar…",
+    "checking": "A verificar o ficheiro…",
+    "keepOpen": "Mantém este separador aberto até o carregamento terminar."
   }
 }

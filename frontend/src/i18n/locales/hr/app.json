@@ -90,5 +90,10 @@
     "loadError": "Ovu sliku nije moguće otvoriti. Odaberite sliku u formatu JPEG, PNG ili WebP.",
     "exportError": "Fotografiju nije moguće pripremiti. Pokušajte ponovno.",
     "tooSmall": "Ova je fotografija premala. Odaberite fotografiju od najmanje {size} × {size} piksela."
+  },
+  "upload": {
+    "uploading": "Prijenos…",
+    "checking": "Provjera datoteke…",
+    "keepOpen": "Ostavite ovu karticu otvorenom dok prijenos ne završi."
   }
 }

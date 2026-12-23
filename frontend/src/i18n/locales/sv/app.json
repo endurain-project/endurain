@@ -90,5 +90,10 @@
     "loadError": "Bilden kunde inte öppnas. Välj en JPEG-, PNG- eller WebP-bild.",
     "exportError": "Fotot kunde inte förberedas. Försök igen.",
     "tooSmall": "Fotot är för litet. Välj ett som är minst {size} × {size} pixlar."
+  },
+  "upload": {
+    "uploading": "Laddar upp…",
+    "checking": "Kontrollerar filen…",
+    "keepOpen": "Håll den här fliken öppen tills uppladdningen är klar."
   }
 }

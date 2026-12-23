@@ -90,5 +90,10 @@
     "loadError": "Nie udało się otworzyć tego obrazu. Wybierz obraz JPEG, PNG lub WebP.",
     "exportError": "Nie udało się przygotować zdjęcia. Spróbuj ponownie.",
     "tooSmall": "To zdjęcie jest za małe. Wybierz zdjęcie o rozmiarze co najmniej {size} × {size} pikseli."
+  },
+  "upload": {
+    "uploading": "Przesyłanie…",
+    "checking": "Sprawdzanie pliku…",
+    "keepOpen": "Nie zamykaj tej karty, dopóki przesyłanie się nie zakończy."
   }
 }

@@ -90,5 +90,10 @@
     "loadError": "Ezt a képet nem sikerült megnyitni. Válassz JPEG, PNG vagy WebP formátumú képet.",
     "exportError": "Nem sikerült előkészíteni a fényképet. Próbáld újra.",
     "tooSmall": "Ez a fénykép túl kicsi. Válassz legalább {size} × {size} képpontos fényképet."
+  },
+  "upload": {
+    "uploading": "Feltöltés…",
+    "checking": "Fájl ellenőrzése…",
+    "keepOpen": "Tartsd nyitva ezt a lapot, amíg a feltöltés befejeződik."
   }
 }

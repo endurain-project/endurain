@@ -90,5 +90,10 @@
     "loadError": "Šio vaizdo nepavyko atidaryti. Pasirinkite JPEG, PNG arba WebP vaizdą.",
     "exportError": "Nepavyko paruošti nuotraukos. Bandykite dar kartą.",
     "tooSmall": "Ši nuotrauka per maža. Pasirinkite bent {size} × {size} pikselių nuotrauką."
+  },
+  "upload": {
+    "uploading": "Įkeliama…",
+    "checking": "Failas tikrinamas…",
+    "keepOpen": "Laikykite šį skirtuką atidarytą, kol įkėlimas bus baigtas."
   }
 }

@@ -90,5 +90,10 @@
     "loadError": "無法開啟此圖片。請選擇 JPEG、PNG 或 WebP 圖片。",
     "exportError": "無法處理照片，請再試一次。",
     "tooSmall": "這張照片太小。請選擇至少 {size} × {size} 像素的照片。"
+  },
+  "upload": {
+    "uploading": "上傳中…",
+    "checking": "正在檢查檔案…",
+    "keepOpen": "上傳完成前請保持此分頁開啟。"
   }
 }

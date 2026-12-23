@@ -615,3 +615,166 @@ describe('apiFetch while the server upgrades its stored data', () => {
     expect(onUpgrade).not.toHaveBeenCalled()
   })
 })
+
+describe('apiFetch with onUploadProgress', () => {
+  /** A stand-in for the browser's XMLHttpRequest, which jsdom would send to the network. */
+  class FakeXhr {
+    static sent: FakeXhr[] = []
+    upload: { onprogress?: (event: Partial<ProgressEvent>) => void } = {}
+    onload?: () => void
+    onerror?: () => void
+    onabort?: () => void
+    withCredentials = false
+    responseType = ''
+    status = 0
+    statusText = ''
+    response: Uint8Array | null = null
+    body: unknown
+    method = ''
+    url = ''
+    headers = new Headers()
+    responseHeaders = ''
+
+    open(method: string, url: string): void {
+      this.method = method
+      this.url = url
+    }
+    setRequestHeader(name: string, value: string): void {
+      this.headers.set(name, value)
+    }
+    getAllResponseHeaders(): string {
+      return this.responseHeaders
+    }
+    send(body: unknown): void {
+      this.body = body
+      FakeXhr.sent.push(this)
+    }
+    abort(): void {
+      this.onabort?.()
+    }
+    answer(status: number, body?: unknown, headers = ''): void {
+      this.status = status
+      this.response = new TextEncoder().encode(body === undefined ? '' : JSON.stringify(body))
+      this.responseHeaders = headers
+      this.onload?.()
+    }
+  }
+
+  const onUploadProgress = vi.fn<(percent: number) => void>()
+
+  /** Waits for the nth request to be sent. */
+  async function sentRequest(index = 0): Promise<FakeXhr> {
+    await vi.waitFor(() => expect(FakeXhr.sent.length).toBeGreaterThan(index))
+    return FakeXhr.sent[index]!
+  }
+
+  function upload(options: Parameters<typeof apiFetch>[1] = {}) {
+    const body = new FormData()
+    body.append('file', new File(['zip'], 'a.zip'))
+    return apiFetch<{ id: string }>('/upload', {
+      method: 'POST',
+      body,
+      timeoutMs: 0,
+      onUploadProgress,
+      ...options,
+    })
+  }
+
+  beforeEach(() => {
+    FakeXhr.sent = []
+    onUploadProgress.mockReset()
+    vi.stubGlobal('XMLHttpRequest', FakeXhr)
+  })
+
+  it('reports the percentage sent and resolves with the answer', async () => {
+    const result = upload()
+    const request = await sentRequest()
+    request.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 3 })
+    request.upload.onprogress?.({ lengthComputable: false, loaded: 2, total: 0 })
+    request.upload.onprogress?.({ lengthComputable: true, loaded: 3, total: 3 })
+    request.answer(202, { id: 'job' })
+
+    await expect(result).resolves.toEqual({ id: 'job' })
+    expect(onUploadProgress.mock.calls).toEqual([[33], [100]])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('sends what a request without progress sends', async () => {
+    const result = upload()
+    const request = await sentRequest()
+    request.answer(202, { id: 'job' })
+    await result
+
+    expect([request.method, request.url, request.withCredentials]).toEqual([
+      'POST',
+      '/upload',
+      true,
+    ])
+    expect(request.body).toBeInstanceOf(FormData)
+    expect(request.headers.get('Authorization')).toBe('Bearer access-old')
+    expect(request.headers.get('X-Client-Type')).toBe('web')
+    // The browser adds it with the multipart boundary.
+    expect(request.headers.has('Content-Type')).toBe(false)
+  })
+
+  it('throws the same HttpError for a refusal', async () => {
+    const result = upload().catch((caught: unknown) => caught)
+    const request = await sentRequest()
+    request.answer(
+      503,
+      { type: 'urn:endurain:error:service-unavailable', detail: 'Busy' },
+      'content-type: application/problem+json\r\nretry-after: 7\r\n',
+    )
+
+    const error = (await result) as HttpError
+    expect(error).toBeInstanceOf(HttpError)
+    expect([error.status, error.detail, error.type, error.retryAfterSeconds]).toEqual([
+      503,
+      'Busy',
+      'urn:endurain:error:service-unavailable',
+      7,
+    ])
+  })
+
+  it('refreshes an expired token once and sends the file again with the same idempotency key', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(refreshTokenResponse))
+    const result = upload({ idempotent: true })
+    const first = await sentRequest()
+    first.answer(401, { type: INVALID_TOKEN })
+    const second = await sentRequest(1)
+    second.answer(202, { id: 'job' })
+
+    await expect(result).resolves.toEqual({ id: 'job' })
+    expect(second.headers.get('Idempotency-Key')).toBe(first.headers.get('Idempotency-Key'))
+    expect(second.headers.get('Idempotency-Key')).toBeTruthy()
+  })
+
+  it('answers with nothing for a 204', async () => {
+    const result = upload()
+    const request = await sentRequest()
+    request.answer(204)
+
+    await expect(result).resolves.toBeUndefined()
+  })
+
+  it('rejects when the connection is lost', async () => {
+    const result = upload()
+    const request = await sentRequest()
+    request.onerror?.()
+
+    await expect(result).rejects.toBeInstanceOf(TypeError)
+  })
+
+  it('stops when the caller aborts, before or while it sends', async () => {
+    const controller = new AbortController()
+    const result = upload({ signal: controller.signal })
+    await sentRequest()
+    controller.abort()
+
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(upload({ signal: controller.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    })
+    expect(FakeXhr.sent).toHaveLength(1)
+  })
+})

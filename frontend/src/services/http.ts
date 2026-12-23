@@ -49,6 +49,11 @@ export interface ApiFetchOptions extends RequestInit {
    * answered with the first outcome instead of creating the resource twice. The key is generated once per call.
    */
   idempotent?: boolean
+  /**
+   * Called with the whole percentage (0–100) of the body sent so far; 100 means the server has all of it and its
+   * answer is awaited. A replay after a 401 refresh starts again from the beginning.
+   */
+  onUploadProgress?: (percent: number) => void
 }
 
 /** Error thrown for non-2xx API responses, carrying the HTTP status. */
@@ -306,6 +311,54 @@ async function refreshAuthTokens(): Promise<AuthTokenResponse> {
 }
 
 /**
+ * Sends a request like `fetch`, reporting how much of its body was sent, which `fetch` cannot tell.
+ *
+ * @param url - The absolute or same-origin URL.
+ * @param init - The method, headers, body and abort signal; credentials are always included.
+ * @param onUploadProgress - Called with the whole percentage of the body sent so far.
+ * @returns The response, as `fetch` would resolve it.
+ * @throws {TypeError} When the network fails.
+ * @throws {unknown} The signal's reason when the request is aborted.
+ */
+function fetchWithUploadProgress(
+  url: string,
+  init: { method?: string; headers: Headers; body?: BodyInit | null; signal?: AbortSignal },
+  onUploadProgress: (percent: number) => void,
+): Promise<Response> {
+  const { signal } = init
+  return new Promise((resolve, reject) => {
+    signal?.throwIfAborted()
+    const request = new XMLHttpRequest()
+    request.open(init.method ?? 'GET', url)
+    request.withCredentials = true
+    request.responseType = 'arraybuffer'
+    init.headers.forEach((value, name) => request.setRequestHeader(name, value))
+    request.upload.onprogress = ({ lengthComputable, loaded, total }) => {
+      if (lengthComputable) {
+        onUploadProgress(Math.floor((loaded / total) * 100))
+      }
+    }
+    request.onload = () => {
+      const headers = new Headers()
+      for (const line of request.getAllResponseHeaders().split('\r\n')) {
+        const separator = line.indexOf(':')
+        if (separator > 0) {
+          headers.append(line.slice(0, separator), line.slice(separator + 1).trim())
+        }
+      }
+      const { status, statusText } = request
+      // A Response refuses a body, even an empty one, for a status that has none.
+      const body = status === 204 ? null : (request.response as ArrayBuffer)
+      resolve(new Response(body, { status, statusText, headers }))
+    }
+    request.onerror = () => reject(new TypeError('Failed to fetch'))
+    request.onabort = () => reject(signal?.reason)
+    signal?.addEventListener('abort', () => request.abort(), { once: true })
+    request.send(init.body as XMLHttpRequestBodyInit | null | undefined)
+  })
+}
+
+/**
  * Performs one request without retry handling.
  *
  * @typeParam T - Expected response body.
@@ -315,12 +368,12 @@ async function refreshAuthTokens(): Promise<AuthTokenResponse> {
  * @throws {HttpError} When the response status is not 2xx.
  */
 async function rawApiFetch<T>(path: string, init: ApiFetchOptions = {}): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    credentials: 'include',
-    headers: buildHeaders(init),
-    signal: buildSignal(init),
-  })
+  const url = `${API_BASE_URL}${path}`
+  const headers = buildHeaders(init)
+  const signal = buildSignal(init)
+  const response = init.onUploadProgress
+    ? await fetchWithUploadProgress(url, { ...init, headers, signal }, init.onUploadProgress)
+    : await fetch(url, { ...init, credentials: 'include', headers, signal })
 
   if (!response.ok) {
     const parsed = await parseError(response)
@@ -380,6 +433,8 @@ async function rawApiFetch<T>(path: string, init: ApiFetchOptions = {}): Promise
  *
  * With `idempotent: true` the call sends one `Idempotency-Key` (a quoted UUID) that the 401 replay reuses, so a repeat
  * of the call that the server already served is answered with its first outcome.
+ *
+ * With `onUploadProgress` the caller is told how much of the body was sent; everything else stays the same.
  *
  * A 403 whose problem type is `urn:endurain:error:mfa-enrolment-required` (the server requires MFA of this
  * account, which has none) signals the handler registered with `onMfaEnrolmentRequired`, then is thrown as-is.

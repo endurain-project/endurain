@@ -90,5 +90,10 @@
     "loadError": "Tento obrázek nelze otevřít. Vyberte obrázek JPEG, PNG nebo WebP.",
     "exportError": "Fotografii se nepodařilo připravit. Zkuste to znovu.",
     "tooSmall": "Tato fotografie je příliš malá. Vyberte fotografii o velikosti alespoň {size} × {size} pixelů."
+  },
+  "upload": {
+    "uploading": "Nahrávání…",
+    "checking": "Kontrola souboru…",
+    "keepOpen": "Nechte tuto kartu otevřenou, dokud se nahrávání nedokončí."
   }
 }

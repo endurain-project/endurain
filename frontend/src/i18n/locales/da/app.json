@@ -90,5 +90,10 @@
     "loadError": "Billedet kunne ikke åbnes. Vælg et JPEG-, PNG- eller WebP-billede.",
     "exportError": "Billedet kunne ikke klargøres. Prøv igen.",
     "tooSmall": "Billedet er for lille. Vælg et på mindst {size} × {size} pixels."
+  },
+  "upload": {
+    "uploading": "Uploader…",
+    "checking": "Kontrollerer filen…",
+    "keepOpen": "Hold denne fane åben, indtil uploaden er færdig."
   }
 }

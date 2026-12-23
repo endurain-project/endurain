@@ -3,6 +3,7 @@ import { type QueryClient, useMutation, useQueryClient } from '@tanstack/vue-que
 
 import { invalidateActivityData } from '@/composables/useInvalidatingMutation'
 import { useJobQuery, useLatestJobQuery } from '@/composables/useJobQuery'
+import { useTrackedUpload } from '@/composables/useTrackedUpload'
 import { isTerminalJobState, refreshLatestJobOnConflict, seedJob } from '@/services/jobStatus'
 import { queryKeys } from '@/services/queryKeys'
 import {
@@ -40,14 +41,32 @@ export function useBulkImportFromFolderMutation() {
   })
 }
 
-/** Uploads a ZIP archive for bulk import. */
-export function useBulkImportFromArchiveMutation() {
+/**
+ * Uploads a ZIP archive for bulk import. The upload goes on when the user leaves the page, so the outcome is
+ * reported through the callbacks given here, which run even then, unlike those given to `mutate`.
+ *
+ * @param source - The archive's layout.
+ * @param callbacks - Report to the user that the import was accepted, or why not.
+ * @returns The mutation, which takes the archive, and the percentage sent, `null` when no upload runs.
+ */
+export function useBulkImportFromArchiveMutation(
+  source: BulkImportSource,
+  callbacks: { onAccepted: () => void; onError: (error: Error) => void },
+) {
   const client = useQueryClient()
-  return useMutation<ActivityIngestionJob, Error, { file: File; source: BulkImportSource }>({
-    mutationFn: ({ file, source }) => bulkImportFromArchive(file, source),
-    onSuccess: (job) => showAcceptedImport(client, job),
-    onError: (error) => refreshLatestJobOnConflict(client, 'activity_bulk_import', error),
+  const { percent, track } = useTrackedUpload(`bulk-import:${source}`)
+  const mutation = useMutation<ActivityIngestionJob, Error, File>({
+    mutationFn: (file) => track((onProgress) => bulkImportFromArchive(file, source, onProgress)),
+    onSuccess: (job) => {
+      showAcceptedImport(client, job)
+      callbacks.onAccepted()
+    },
+    onError: (error) => {
+      refreshLatestJobOnConflict(client, 'activity_bulk_import', error)
+      callbacks.onError(error)
+    },
   })
+  return { ...mutation, percent }
 }
 
 /**

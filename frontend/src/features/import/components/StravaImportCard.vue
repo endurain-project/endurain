@@ -15,6 +15,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
+import { Spinner } from '@/components/ui/spinner'
+import UploadProgress from '@/components/UploadProgress.vue'
 import { useToasts } from '@/composables/useToasts'
 import BulkImportProgress from '@/features/import/components/BulkImportProgress.vue'
 import {
@@ -34,7 +36,10 @@ const { t } = useI18n()
 const toasts = useToasts()
 
 const fromFolder = useBulkImportFromFolderMutation()
-const fromArchive = useBulkImportFromArchiveMutation()
+const { mutate: importArchive, percent } = useBulkImportFromArchiveMutation('strava', {
+  onAccepted,
+  onError: onActivitiesError,
+})
 const bikesMutation = useImportStravaBikesMutation()
 const shoesMutation = useImportStravaShoesMutation()
 const componentsMutation = useImportStravaComponentsMutation()
@@ -46,16 +51,16 @@ const pendingChoice = ref<PendingChoice | null>(null)
 const importing = computed(
   () =>
     fromFolder.isPending.value ||
-    fromArchive.isPending.value ||
+    percent.value !== null ||
     (job.value !== null && !isTerminalIngestionJob(job.value)),
 )
-const isPending = computed(
+const isUploadingCsv = computed(
   () =>
-    importing.value ||
     bikesMutation.isPending.value ||
     shoesMutation.isPending.value ||
     componentsMutation.isPending.value,
 )
+const isPending = computed(() => importing.value || isUploadingCsv.value)
 const accept = computed(() =>
   pendingChoice.value === 'archive' ? '.zip,application/zip' : '.csv,text/csv',
 )
@@ -93,10 +98,7 @@ function onFileChosen(event: Event): void {
     return
   }
   if (choice === 'archive') {
-    fromArchive.mutate(
-      { file, source: 'strava' },
-      { onSuccess: onAccepted, onError: onActivitiesError },
-    )
+    importArchive(file)
   } else if (choice === 'bikes') {
     bikesMutation.mutate(file, {
       onSuccess: (result) => toasts.success(t('settings.import.strava.bikesSuccess', result)),
@@ -171,6 +173,11 @@ function onFileChosen(event: Event): void {
       </RouterLink>
     </Alert>
 
-    <BulkImportProgress v-if="job" :job="job" />
+    <p v-if="isUploadingCsv" role="status" class="flex items-center gap-2 text-hint">
+      <Spinner size="sm" />
+      {{ t('app.upload.uploading') }}
+    </p>
+    <UploadProgress v-if="percent !== null" :percent="percent" />
+    <BulkImportProgress v-else-if="job" :job="job" />
   </Card>
 </template>

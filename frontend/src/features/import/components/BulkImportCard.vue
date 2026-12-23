@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
+import UploadProgress from '@/components/UploadProgress.vue'
 import { useToasts } from '@/composables/useToasts'
 import BulkImportProgress from '@/features/import/components/BulkImportProgress.vue'
 import {
@@ -54,7 +55,10 @@ const { t } = useI18n()
 const toasts = useToasts()
 
 const fromFolder = useBulkImportFromFolderMutation()
-const fromArchive = useBulkImportFromArchiveMutation()
+const { mutate: importArchive, percent } = useBulkImportFromArchiveMutation(props.source, {
+  onAccepted,
+  onError,
+})
 
 const texts = computed(() => TEXTS[props.source])
 const job = useBulkImportJob(props.source)
@@ -63,7 +67,7 @@ const archiveInput = ref<HTMLInputElement | null>(null)
 const running = computed(
   () =>
     fromFolder.isPending.value ||
-    fromArchive.isPending.value ||
+    percent.value !== null ||
     (job.value !== null && !isTerminalIngestionJob(job.value)),
 )
 
@@ -94,7 +98,7 @@ function onArchiveChosen(event: Event): void {
   if (!file) {
     return
   }
-  fromArchive.mutate({ file, source: props.source }, { onSuccess: onAccepted, onError })
+  importArchive(file)
 }
 </script>
 
@@ -147,6 +151,7 @@ function onArchiveChosen(event: Event): void {
       </DropdownMenu>
     </div>
 
-    <BulkImportProgress v-if="job" :job="job" />
+    <UploadProgress v-if="percent !== null" :percent="percent" />
+    <BulkImportProgress v-else-if="job" :job="job" />
   </Card>
 </template>

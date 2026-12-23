@@ -90,5 +90,10 @@
     "loadError": "Tätä kuvaa ei voitu avata. Valitse JPEG-, PNG- tai WebP-kuva.",
     "exportError": "Kuvan valmistelu epäonnistui. Yritä uudelleen.",
     "tooSmall": "Kuva on liian pieni. Valitse kuva, joka on vähintään {size} × {size} pikseliä."
+  },
+  "upload": {
+    "uploading": "Ladataan…",
+    "checking": "Tarkistetaan tiedostoa…",
+    "keepOpen": "Pidä tämä välilehti auki, kunnes lataus on valmis."
   }
 }

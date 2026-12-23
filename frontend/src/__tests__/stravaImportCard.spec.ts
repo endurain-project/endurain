@@ -1,18 +1,20 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { mount, RouterLinkStub } from '@vue/test-utils'
 
 import i18n from '@/i18n'
 import StravaImportCard from '@/features/import/components/StravaImportCard.vue'
 
 const mutation = { isPending: ref(false), mutate: vi.fn<() => void>() }
+const bikesPending = ref(false)
+const percent = ref<number | null>(null)
 
 vi.mock('@/features/import/composables/useImport', () => ({
-  useBulkImportFromArchiveMutation: () => mutation,
+  useBulkImportFromArchiveMutation: () => ({ ...mutation, percent }),
   useBulkImportFromFolderMutation: () => mutation,
   useBulkImportJob: () => ref(null),
-  useImportStravaBikesMutation: () => mutation,
+  useImportStravaBikesMutation: () => ({ ...mutation, isPending: bikesPending }),
   useImportStravaShoesMutation: () => mutation,
   useImportStravaComponentsMutation: () => mutation,
 }))
@@ -51,5 +53,25 @@ describe('StravaImportCard import menu', () => {
     expect(items).toContain('Import everything (upload ZIP)')
     expect(items).toContain('Import everything (server folder)')
     expect(wrapper.text()).toContain('activities, photos and gear')
+  })
+})
+
+describe('StravaImportCard uploads', () => {
+  it('shows the progress of the export and that a gear file is uploading', async () => {
+    const wrapper = mount(StravaImportCard, {
+      global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
+    })
+    expect(wrapper.text()).not.toContain('Uploading…')
+
+    bikesPending.value = true
+    await nextTick()
+    expect(wrapper.text()).toContain('Uploading…')
+    expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
+
+    bikesPending.value = false
+    percent.value = 42
+    await nextTick()
+    expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('42')
+    percent.value = null
   })
 })

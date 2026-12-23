@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Spinner } from '@/components/ui/spinner'
 import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
 import {
@@ -146,6 +147,14 @@ async function confirmDelete(): Promise<void> {
 </script>
 
 <template>
+  <span
+    v-if="uploadMutation.isPending.value"
+    role="status"
+    class="flex items-center gap-1 text-hint"
+  >
+    <Spinner size="sm" />
+    <span class="sr-only sm:not-sr-only">{{ t('app.upload.uploading') }}</span>
+  </span>
   <DropdownMenu>
     <DropdownMenuTrigger
       class="flex cursor-pointer items-center rounded-input p-1 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
@@ -154,7 +163,7 @@ async function confirmDelete(): Promise<void> {
       <EllipsisVertical class="size-5" />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">
-      <DropdownMenuItem @select="openFilePicker">
+      <DropdownMenuItem :disabled="uploadMutation.isPending.value" @select="openFilePicker">
         <ImagePlus class="size-4" />
         <span>{{ t('activities.media.addMedia') }}</span>
       </DropdownMenuItem>

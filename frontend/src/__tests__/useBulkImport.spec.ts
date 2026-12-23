@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ActivityIngestionJob } from '@/features/upload/types'
 
 import i18n from '@/i18n'
+import { useToasts } from '@/composables/useToasts'
 import BulkImportCard from '@/features/import/components/BulkImportCard.vue'
 import BulkImportProgress from '@/features/import/components/BulkImportProgress.vue'
 import {
@@ -61,7 +62,10 @@ function mountComposables(queryClient: QueryClient, source: BulkImportSource = '
     defineComponent({
       setup() {
         job = useBulkImportJob(source)
-        archive = useBulkImportFromArchiveMutation()
+        archive = useBulkImportFromArchiveMutation(source, {
+          onAccepted: () => {},
+          onError: () => {},
+        })
         folder = useBulkImportFromFolderMutation()
         return () => h('div')
       },
@@ -118,9 +122,7 @@ describe('useBulkImportJob', () => {
     expect(job.value?.id).toBe('00000000-0000-4000-8000-0000000000b1')
 
     vi.mocked(listJobs).mockResolvedValue({ items: [], num_records: 0 })
-    await expect(
-      archive.mutateAsync({ file: new File(['x'], 'a.zip'), source: 'generic' }),
-    ).rejects.toBe(conflict)
+    await expect(archive.mutateAsync(new File(['x'], 'a.zip'))).rejects.toBe(conflict)
   })
 })
 
@@ -438,6 +440,64 @@ describe('BulkImportCard', () => {
     expect(items).toContain(`${what} (upload ZIP)`)
     expect(items).toContain(`${what} (server folder)`)
     expect(card.get('input[type="file"]').attributes('aria-label')).toBe(`${what} (upload ZIP)`)
+  })
+
+  /** Chooses an archive on the card, as the file picker does. */
+  async function chooseArchive(card: ReturnType<typeof mountCard>) {
+    const input = card.get('input[type="file"]')
+    Object.defineProperty(input.element, 'files', { value: [new File(['x'], 'export.zip')] })
+    await input.trigger('change')
+    await flushPromises()
+  }
+
+  it('shows the upload, also after the user left the page and came back', async () => {
+    vi.mocked(listJobs).mockResolvedValue({ items: [], num_records: 0 })
+    let accept!: (job: ActivityIngestionJob) => void
+    vi.mocked(bulkImportFromArchive).mockReturnValue(
+      new Promise((resolve) => {
+        accept = resolve
+      }),
+    )
+    const card = mountCard('garmin')
+    expect(card.find('[role="progressbar"]').exists()).toBe(false)
+    await chooseArchive(card)
+    expect(card.text()).toContain('Uploading…')
+    const menuButton = () => wrapper!.findAll('button').find((item) => item.text() === 'Import')!
+    expect(menuButton().attributes('disabled')).toBeDefined()
+
+    card.unmount()
+    vi.mocked(bulkImportFromArchive).mock.calls[0]![2](42)
+    const again = mountCard('garmin')
+    await flushPromises()
+    expect(again.text()).toContain('42%')
+    expect(menuButton().attributes('disabled')).toBeDefined()
+
+    accept(running)
+    await flushPromises()
+    expect(again.text()).not.toContain('Uploading…')
+  })
+
+  it('tells the user of an upload that failed after they left the page', async () => {
+    vi.mocked(listJobs).mockResolvedValue({ items: [], num_records: 0 })
+    let fail!: (error: Error) => void
+    vi.mocked(bulkImportFromArchive).mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = reject
+      }),
+    )
+    const card = mountCard('generic')
+    await chooseArchive(card)
+    card.unmount()
+
+    fail(new TypeError('Failed to fetch'))
+    await flushPromises()
+
+    const { toasts, dismiss } = useToasts()
+    expect(toasts.value.map(({ kind, message }) => [kind, message])).toContainEqual([
+      'error',
+      "Couldn't start the import. Please try again.",
+    ])
+    toasts.value.forEach(({ id }) => dismiss(id))
   })
 
   it('uploads an archive with the layout of its source', async () => {
