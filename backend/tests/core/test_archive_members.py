@@ -156,3 +156,67 @@ class TestSaveTextUpload:
             file_uploads.save_text_upload_sync(upload, upload_dir=str(tmp_path), filename="gear.csv", max_bytes=10)
 
         assert list(tmp_path.iterdir()) == []
+
+
+class TestAnOpenArchive:
+    """``open_zip_archive`` reads the files of an archive and of the ZIPs inside it that the caller names."""
+
+    _PATTERNS = ("parts/*.zip",)
+
+    def _open(self, tmp_path, members: dict[str, bytes], **options):
+        work_dir = tmp_path / "work"
+        work_dir.mkdir()
+        return file_uploads.open_zip_archive(
+            _zip(tmp_path, members), str(work_dir), nested_archive_patterns=self._PATTERNS, **options
+        )
+
+    @staticmethod
+    def _bytes(members: dict[str, bytes]) -> bytes:
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            for name, data in members.items():
+                archive.writestr(name, data)
+        return buffer.getvalue()
+
+    def test_a_named_zip_is_replaced_by_its_files_and_another_stays_a_file(self, tmp_path):
+        part = self._bytes({"a.fit": b"one", "deep\\b.fit": b"two"})
+        with self._open(tmp_path, {"parts/1.zip": part, "other.zip": part, "c.fit": b"three"}) as archive:
+            assert sorted(archive.members) == ["c.fit", "other.zip", "parts/1.zip/a.fit", "parts/1.zip/deep/b.fit"]
+            assert archive.members["parts/1.zip/a.fit"].nested_in == "parts/1.zip"
+            assert archive.members["c.fit"].nested_in is None
+            assert archive.read("parts/1.zip/deep/b.fit", max_bytes=10) == b"two"
+            assert archive.read_head("c.fit", 2) == b"th"
+            assert archive.copy("parts/1.zip/a.fit", tmp_path / "out") == 3
+        assert (tmp_path / "out").read_bytes() == b"one"
+
+    @pytest.mark.parametrize("name", ["../evil.fit", "/abs.fit"])
+    def test_an_entry_of_a_named_zip_that_could_escape_is_refused(self, tmp_path, name):
+        with (
+            pytest.raises(core_exceptions.InvalidInputError),
+            self._open(tmp_path, {"parts/1.zip": self._bytes({name: b"x"})}),
+        ):
+            pass
+
+    def test_a_damaged_named_zip_is_refused(self, tmp_path):
+        with pytest.raises(core_exceptions.InvalidInputError), self._open(tmp_path, {"parts/1.zip": b"PK damaged"}):
+            pass
+
+    def test_the_entry_cap_holds_for_all_of_them_together(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(file_uploads, "MAX_ARCHIVE_MEMBERS", 4)
+        part = self._bytes({"a.fit": b"x", "b.fit": b"y"})
+
+        with (
+            pytest.raises(core_exceptions.InvalidInputError, match="maximum allowed is 4"),
+            self._open(tmp_path, {"parts/1.zip": part, "parts/2.zip": part}),
+        ):
+            pass
+
+    def test_the_size_cap_holds_for_all_of_them_together(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(file_uploads, "MAX_ARCHIVE_UNCOMPRESSED_BYTES", 3000)
+        part = self._bytes({"a.fit": b"x" * 1000})
+
+        with (
+            pytest.raises(core_exceptions.PayloadTooLargeError),
+            self._open(tmp_path, {"parts/1.zip": part, "parts/2.zip": part}),
+        ):
+            pass

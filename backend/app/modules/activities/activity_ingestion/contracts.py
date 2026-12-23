@@ -406,6 +406,10 @@ class BulkImportFormat:
             :meth:`BulkImportSource.fileless_entries`), so an archive or folder that passes ``check_layout`` is
             accepted with no activity file, its job counting the manifest's entries. Only for a format whose
             ``check_layout`` confirms the manifest, as the request does not read it.
+        nested_archives: Which ZIPs inside the archive hold members of the export, as patterns
+            :func:`core.file_uploads.is_opened_archive` reads. Each one's files are members of the archive, named by
+            the ZIP's path and their own; a ZIP no pattern names stays closed, and so does one inside an opened ZIP.
+            The upload check inspects the same ones.
         import_gear: Imports the gear the export lists, from ``(user_id, read_member, member_names, db)``, before
             the job builds its source, so the activities can be linked to it. It stages the gear and the audit rows
             of that import in the session it is given and never commits. Raises an ``InvalidInputError`` (or a
@@ -420,6 +424,7 @@ class BulkImportFormat:
     build_source: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str]], BulkImportSource]
     check_layout: Callable[[Collection[str]], None] | None = None
     entries_without_files: bool = False
+    nested_archives: tuple[str, ...] = ()
     import_gear: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str], Session], GearImportCounts] | None = None
 
 

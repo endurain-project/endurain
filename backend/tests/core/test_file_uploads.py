@@ -1763,7 +1763,7 @@ class TestBulkArchiveUpload:
             upload.file.close()
 
     def test_the_importer_cap_on_members_is_the_validators_cap(self):
-        limits = core_file_uploads._bulk_archive_validator.config.limits
+        limits = core_file_uploads._bulk_archive_validator().config.limits
 
         assert limits.max_number_files_same_type == core_file_uploads.MAX_ARCHIVE_MEMBERS
         assert limits.max_zip_entries == core_file_uploads.MAX_ARCHIVE_MEMBERS

@@ -5789,7 +5789,8 @@ export interface components {
          *         filename: Original client filename; only set for uploads and
          *             bulk-import files.
          *         import_source: For a bulk import, the archive format it reads.
-         *         files_total: For a bulk import, importable files in its archive.
+         *         files_total: For a bulk import, importable files in its archive. Can change until the import has read the
+         *             archive, and is ``None`` before that when the files are in ZIPs inside it.
          *         files_done: For a bulk import, files handled without error so far, those that added nothing included.
          *         files_failed: For a bulk import, files that could not be imported. A
          *             finished import with failures still ends ``succeeded``.

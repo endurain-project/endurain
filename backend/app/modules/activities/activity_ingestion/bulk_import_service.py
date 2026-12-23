@@ -22,7 +22,6 @@ Provider exports register a :class:`BulkImportFormat`; this module names none.
 
 import contextlib
 import errno
-import lzma
 import os
 import stat
 import tempfile
@@ -30,7 +29,6 @@ import threading
 import time
 import uuid
 import zipfile
-import zlib
 from collections.abc import Callable, Collection, Generator
 from dataclasses import dataclass
 from enum import StrEnum
@@ -75,17 +73,6 @@ _OPERATOR_ERRORS = (
 
 #: Failures of the database or the storage backend, not of one file: a batch that meets one is retried.
 _OUTAGE_ERRORS = (OperationalError, InterfaceError, platform_providers.StorageBackendUnavailableError)
-
-#: What reading a damaged, unsupported or encrypted archive member raises besides ``DomainError``
-#: (``RuntimeError`` is an encrypted member, and the base of ``StorageBackendUnavailableError``).
-UNREADABLE_MEMBER_ERRORS = (
-    zipfile.BadZipFile,
-    zlib.error,
-    lzma.LZMAError,
-    EOFError,
-    NotImplementedError,
-    RuntimeError,
-)
 
 _ARCHIVE_KEY_PREFIX = "bulk-"
 
@@ -175,6 +162,21 @@ def is_activity_file_member(member_name: str) -> bool:
     if not base or base.startswith(".") or member_name.startswith("__MACOSX/"):
         return False
     return os.path.splitext(base)[1].lower() in core_config.SUPPORTED_FILE_FORMATS
+
+
+def _is_importable(member_name: str, bulk_format: activity_ingestion_contracts.BulkImportFormat) -> bool:
+    """Whether a file of an archive or folder is something to import: an activity file, or a ZIP that holds them.
+
+    Args:
+        member_name: The file's ``/``-separated path.
+        bulk_format: The format it is read as.
+
+    Returns:
+        True for an activity file and for a ZIP the format opens.
+    """
+    return bulk_format.is_activity_member(member_name) or core_file_uploads.is_opened_archive(
+        member_name, bulk_format.nested_archives
+    )
 
 
 def _generic_format() -> activity_ingestion_contracts.BulkImportFormat:
@@ -389,7 +391,7 @@ def accept_archive(
     """Stage an uploaded archive and queue it for import.
 
     The request validates the archive's shape from its directory listing only; no
-    member is read. The import itself runs on a worker.
+    member is read, so the files of a ZIP inside it are not counted yet. The import itself runs on a worker.
 
     When the caller supplies an ``Idempotency-Key``, a replay of the same archive and source returns the
     original job in whatever state it has now, even while that import is the one running, and the same
@@ -445,6 +447,7 @@ def accept_archive(
             kind=core_file_uploads.UploadKind.BULK_ARCHIVE,
             upload_dir=core_config.FILES_UPLOAD_INCOMING_DIR,
             filename=f"{uuid.uuid4().hex}.zip",
+            nested_archive_patterns=bulk_format.nested_archives,
         )
         job_id = uuid.uuid4()
         key = _archive_key(job_id)
@@ -457,11 +460,15 @@ def accept_archive(
                     extra=core_logger.context(user_id=user_id, job_id=prior[0].id),
                 )
                 return prior[0]
-            members = core_file_uploads.list_zip_members(incoming_path)
+            members = core_file_uploads.list_zip_members(
+                incoming_path, nested_archive_patterns=bulk_format.nested_archives
+            )
             if bulk_format.check_layout is not None:
                 bulk_format.check_layout([member.name for member in members])
-            files_total = sum(1 for member in members if bulk_format.is_activity_member(member.name))
-            if files_total == 0 and not bulk_format.entries_without_files:
+            importable = [member.name for member in members if _is_importable(member.name, bulk_format)]
+            # How many files the ZIPs inside the archive hold is known once a worker opens them.
+            files_total = len(importable) if all(map(bulk_format.is_activity_member, importable)) else None
+            if not importable and not bulk_format.entries_without_files:
                 raise core_exceptions.NoImportableFilesError("The archive contains no importable files")
             with open(incoming_path, "rb") as handle:
                 storage.save_stream(
@@ -561,7 +568,7 @@ def start_from_directory(
         if bulk_format.check_layout is not None and names:
             bulk_format.check_layout(names)
         # A folder of a format that takes entries from its manifest has passed the layout check once it holds a file.
-        if not any(bulk_format.is_activity_member(name) for name in names) and not (
+        if not any(_is_importable(name, bulk_format) for name in names) and not (
             bulk_format.entries_without_files and names
         ):
             raise core_exceptions.NoImportableFilesError("There is nothing to import in your import folder")
@@ -651,11 +658,13 @@ def feed_archive_from_directory(
             key = _archive_key(job_id)
             with tempfile.TemporaryDirectory(prefix="bulk-import-pack-") as work_dir:
                 archive_path = os.path.join(work_dir, "import.zip")
-                files_total = _pack_directory(directory, archive_path, bulk_format, packed)
-                members = {member.name: member for member in core_file_uploads.list_zip_members(archive_path)}
+                _pack_directory(directory, archive_path, bulk_format, packed)
                 # Raises when the folder is not an export of its format, while the user's files are still theirs.
-                with zipfile.ZipFile(archive_path) as archive:
-                    bulk_format.build_source(user_id, _member_reader(archive, members), members)
+                with core_file_uploads.open_zip_archive(
+                    archive_path, work_dir, nested_archive_patterns=bulk_format.nested_archives
+                ) as archive:
+                    bulk_format.build_source(user_id, _member_reader(archive), archive.members)
+                    files_total = sum(map(bulk_format.is_activity_member, archive.members))
                 with open(archive_path, "rb") as handle:
                     storage.save_stream(
                         activity_ingestion_upload_entry_service.UPLOAD_STAGING_STORAGE_AREA,
@@ -687,9 +696,7 @@ def feed_archive_from_directory(
 
     # Only now does the staged archive own the files, so consuming them is safe. The manifest and the media stay:
     # a later import of the same folder, with more activity files, reads them again.
-    _consume_packed_files(
-        directory, [entry for entry in packed if bulk_format.is_activity_member(entry.member)], user_id
-    )
+    _consume_packed_files(directory, [entry for entry in packed if _is_importable(entry.member, bulk_format)], user_id)
 
     if not activity_ingestion_dispatch_service.worker_retries():
         run_bulk_import_job(job_id, storage, isolation)
@@ -716,7 +723,7 @@ def _pack_directory(
     archive_path: str,
     bulk_format: activity_ingestion_contracts.BulkImportFormat,
     packed: list[_PackedFile],
-) -> int:
+) -> None:
     """Zip the export's files in a folder, refusing links and anything outside it.
 
     Another process may change the folder while it is packed, so no file is reached by its path twice: the walk
@@ -728,17 +735,13 @@ def _pack_directory(
     Args:
         directory: The folder to pack.
         archive_path: Where to write the archive.
-        bulk_format: The format deciding which members count as activity files.
+        bulk_format: The format deciding which files belong to the export.
         packed: Receives every file written, with the identity it had when it was read.
-
-    Returns:
-        The number of importable files packed.
 
     Raises:
         PayloadTooLargeError: When the folder exceeds the archive caps.
     """
     total_bytes = 0
-    importable = 0
     root_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
     try:
         root_device = os.fstat(root_fd).st_dev
@@ -763,11 +766,8 @@ def _pack_directory(
                     finally:
                         os.close(file_fd)
                     packed.append(_PackedFile(member=member, device=found.st_dev, inode=found.st_ino))
-                    if bulk_format.is_activity_member(member):
-                        importable += 1
     finally:
         os.close(root_fd)
-    return importable
 
 
 def _open_packable_file(name: str, dir_fd: int, device: int) -> int | None:
@@ -1024,16 +1024,19 @@ def _run_batch(
     Raises:
         JobClaimLostError: When another worker claimed the job, or it was closed, while the batch ran.
     """
+
+    def fail(code: activity_ingestion_constants.IngestionJobErrorCode) -> None:
+        """Fail the job for good and discard its archive.
+
+        Args:
+            code: Why the import cannot go on.
+        """
+        activity_ingestion_service.fail_ingestion_job(job_id, code, storage, staged_key, claim_token=claim_token)
+
     try:
         bulk_format = resolve_format(state.import_source)
     except core_exceptions.InvalidInputError:
-        activity_ingestion_service.fail_ingestion_job(
-            job_id,
-            activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED,
-            storage,
-            staged_key,
-            claim_token=claim_token,
-        )
+        fail(activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED)
         return False
 
     max_files = _batch_max_files()
@@ -1047,20 +1050,26 @@ def _run_batch(
             archive_path,
             storage,
         ):
-            activity_ingestion_service.fail_ingestion_job(
-                job_id,
-                activity_ingestion_constants.IngestionJobErrorCode.INVALID_FILE,
-                storage,
-                staged_key,
-                claim_token=claim_token,
-            )
+            fail(activity_ingestion_constants.IngestionJobErrorCode.INVALID_FILE)
             return False
 
-        # Members match and resume by their normalised name; the archive opens them by the name it stores.
-        listed = {member.name: member for member in core_file_uploads.list_zip_members(archive_path)}
-        members = sorted(name for name in listed if bulk_format.is_activity_member(name))
+        with contextlib.ExitStack() as opened:
+            try:
+                archive = opened.enter_context(
+                    core_file_uploads.open_zip_archive(
+                        archive_path, work_dir, nested_archive_patterns=bulk_format.nested_archives
+                    )
+                )
+            except core_exceptions.DomainError as err:
+                _log_bulk_failure("Bulk import: the archive cannot be read", err, job_id=job_id)
+                fail(activity_ingestion_service.error_code_for(err))
+                return False
 
-        with zipfile.ZipFile(archive_path) as archive:
+            members = sorted(filter(bulk_format.is_activity_member, archive.members))
+            if not members and not bulk_format.entries_without_files:
+                fail(activity_ingestion_constants.IngestionJobErrorCode.NO_ACTIVITIES_FOUND)
+                return False
+
             if (
                 bulk_format.import_gear is not None
                 and state.gear_created is None
@@ -1068,8 +1077,8 @@ def _run_batch(
                     job_id,
                     state.user_id,
                     bulk_format.import_gear,
-                    _member_reader(archive, listed),
-                    listed,
+                    _member_reader(archive),
+                    archive.members,
                     staged_key,
                     claim_token,
                     storage,
@@ -1077,19 +1086,13 @@ def _run_batch(
             ):
                 return False
             try:
-                source = bulk_format.build_source(state.user_id, _member_reader(archive, listed), listed)
+                source = bulk_format.build_source(state.user_id, _member_reader(archive), archive.members)
             except core_exceptions.DomainError as err:
                 logger.warning(
                     "Bulk import archive is not a valid export",
                     extra=core_logger.context(console=True, job_id=job_id, reason=err.detail),
                 )
-                activity_ingestion_service.fail_ingestion_job(
-                    job_id,
-                    activity_ingestion_service.error_code_for(err),
-                    storage,
-                    staged_key,
-                    claim_token=claim_token,
-                )
+                fail(activity_ingestion_service.error_code_for(err))
                 return False
 
             # The files come first, then the manifest's entries without a file; the cursor names the last one handled.
@@ -1098,7 +1101,7 @@ def _run_batch(
             pending = _pending(members, entries, state.cursor)
             files_total = len(members) + len(entries)
             if files_total != state.files_total:
-                # The accepted total counts the archive's files; the manifest, read here, adds its entries.
+                # The accepted total counts the archive's own files; the ZIPs inside it and the manifest are read here.
                 _save_total(job_id, claim_token, files_total)
 
             done, failed, skipped = state.files_done, state.files_failed, state.files_skipped
@@ -1106,13 +1109,14 @@ def _run_batch(
             failed_files = list(state.failed_files)
             cursor, handled = state.cursor, 0
             for name in pending:
-                if handled >= max_files or (deadline is not None and time.monotonic() >= deadline):
+                # Opening a large archive can take the whole time budget, so a batch always imports one file.
+                if handled >= max_files or (handled and deadline is not None and time.monotonic() >= deadline):
                     break
                 if name not in entry_ids:
                     result, member_unmatched = _import_member(
-                        archive, listed[name], state.user_id, source, job_id, storage, isolation
+                        archive, archive.members[name], state.user_id, source, job_id, storage, isolation
                     )
-                    failed_name = os.path.basename(listed[name].name)
+                    failed_name = _failed_name(archive.members[name])
                 else:
                     result, member_unmatched = _import_entry(name, state.user_id, source, job_id), 0
                     failed_name = name
@@ -1265,14 +1269,11 @@ def _save_total(job_id: uuid.UUID, claim_token: uuid.UUID, files_total: int) -> 
     logger.debug("Bulk import total saved", extra=core_logger.context(job_id=job_id, total=files_total))
 
 
-def _member_reader(
-    archive: zipfile.ZipFile, members: dict[str, core_file_uploads.ZipMember]
-) -> activity_ingestion_contracts.ArchiveMemberReader:
+def _member_reader(archive: core_file_uploads.ZipArchive) -> activity_ingestion_contracts.ArchiveMemberReader:
     """Build the reader a format uses to reach its manifest and sidecar files.
 
     Args:
         archive: The open archive.
-        members: The archive's members by their normalised name.
 
     Returns:
         A callable returning a member's bytes, or ``None`` when it is absent.
@@ -1291,14 +1292,13 @@ def _member_reader(
         Raises:
             PayloadTooLargeError: When the member is larger than the limit, by its header or once inflated.
         """
-        try:
-            info = archive.getinfo(members[member_name].stored_name)
-        except KeyError:
+        member = archive.members.get(member_name)
+        if member is None:
             return None
         limit = min(max_bytes, core_file_uploads.MAX_READ_MEMBER_BYTES)
-        if info.file_size > limit:
+        if member.size > limit:
             raise core_exceptions.PayloadTooLargeError("Archive entry exceeds the allowed size")
-        return core_file_uploads.read_zip_member(archive, members[member_name].stored_name, max_bytes=limit)
+        return archive.read(member_name, max_bytes=limit)
 
     return read
 
@@ -1321,7 +1321,7 @@ def _log_bulk_failure(message: str, err: Exception, **fields: object) -> None:
 
 
 def _import_member(
-    archive: zipfile.ZipFile,
+    archive: core_file_uploads.ZipArchive,
     member: core_file_uploads.ZipMember,
     user_id: uuid.UUID,
     source: activity_ingestion_contracts.BulkImportSource,
@@ -1364,7 +1364,7 @@ def _import_member(
         # with the same name in different folders cannot collide.
         path = os.path.join(member_dir, base_name)
         try:
-            core_file_uploads.copy_zip_member(archive, member.stored_name, path)
+            archive.copy(member.name, path)
             with core_database.SessionLocal() as db:
                 stored = activity_ingestion_pipeline_service.validate_prepare_and_store_file(
                     user_id, path, db, source=source, storage=storage, isolation=isolation
@@ -1426,8 +1426,21 @@ def _import_entry(
     return _MemberResult.IMPORTED if stored.added else _MemberResult.SKIPPED
 
 
+def _failed_name(member: core_file_uploads.ZipMember) -> str:
+    """Return the name a failed file is reported and kept under.
+
+    Args:
+        member: The file.
+
+    Returns:
+        Its base name, after that of the ZIP inside the archive it is in: two of those may hold the same name.
+    """
+    base_name = os.path.basename(member.name)
+    return base_name if member.nested_in is None else f"{os.path.basename(member.nested_in)}/{base_name}"
+
+
 def _keep_failed_member(
-    archive: zipfile.ZipFile,
+    archive: core_file_uploads.ZipArchive,
     member: core_file_uploads.ZipMember,
     user_id: uuid.UUID,
     job_id: uuid.UUID,
@@ -1445,16 +1458,16 @@ def _keep_failed_member(
     try:
         with tempfile.TemporaryDirectory(prefix="bulk-failed-") as work_dir:
             path = os.path.join(work_dir, "member")
-            core_file_uploads.copy_zip_member(archive, member.stored_name, path)
+            archive.copy(member.name, path)
             with open(path, "rb") as handle:
                 storage.save_stream(
                     activity_ingestion_constants.BULK_IMPORT_ERROR_STORAGE_AREA,
-                    f"{activity_ingestion_constants.bulk_import_error_prefix(user_id)}{job_id}/{os.path.basename(member.name)}",
+                    f"{activity_ingestion_constants.bulk_import_error_prefix(user_id)}{job_id}/{_failed_name(member)}",
                     handle,
                 )
     except (
         core_exceptions.DomainError,
-        *UNREADABLE_MEMBER_ERRORS,
+        *core_file_uploads.UNREADABLE_MEMBER_ERRORS,
         OSError,
         ValueError,
     ) as err:

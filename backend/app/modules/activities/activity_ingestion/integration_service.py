@@ -15,6 +15,7 @@ import jasil.providers as platform_providers
 import jasil.runtime as platform_runtime
 from sqlalchemy.orm import Session
 
+import core.file_uploads as core_file_uploads
 import core.job_status as core_job_status
 import core.logger as core_logger
 import core.sync_range as core_sync_range
@@ -51,7 +52,7 @@ BulkImportFormat = activity_ingestion_contracts.BulkImportFormat
 ArchiveMemberReader = activity_ingestion_contracts.ArchiveMemberReader
 GearImportCounts = activity_ingestion_contracts.GearImportCounts
 is_activity_file_member = activity_ingestion_bulk_import_service.is_activity_file_member
-UNREADABLE_MEMBER_ERRORS = activity_ingestion_bulk_import_service.UNREADABLE_MEMBER_ERRORS
+UNREADABLE_MEMBER_ERRORS = core_file_uploads.UNREADABLE_MEMBER_ERRORS
 IngestionSource = activity_ingestion_contracts.IngestionSource
 WindowStoppedError = activity_ingestion_contracts.WindowStoppedError
 
