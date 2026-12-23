@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Garmin importavimas",
       "subtitle": "Importuokite Garmin duomenų eksporto veiklas ir įrangą iš jo ZIP arba savo aplanko serveryje",
+      "upload": "Importuoti veiklas ir įrangą (įkelti ZIP)",
+      "folder": "Importuoti veiklas ir įrangą (serverio aplankas)",
       "startError": {
         "missingManifest": "Tai nėra pilnas Garmin duomenų eksportas: trūksta summarizedActivities.json."
       },

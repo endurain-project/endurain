@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Uvoz Garmin",
       "subtitle": "Uvozi dejavnosti in opremo iz Garminovega izvoza podatkov iz njegovega ZIP-a ali svoje mape na strežniku",
+      "upload": "Uvozi aktivnosti in opremo (naloži ZIP)",
+      "folder": "Uvozi aktivnosti in opremo (mapa na strežniku)",
       "startError": {
         "missingManifest": "To ni popoln Garminov izvoz podatkov: manjka summarizedActivities.json."
       },

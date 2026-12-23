@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Garmin-tuonti",
       "subtitle": "Tuo Garminin tietoviennin suoritukset ja varusteet sen ZIP-tiedostosta tai kansiostasi palvelimella",
+      "upload": "Tuo aktiviteetit ja varusteet (lähetä ZIP)",
+      "folder": "Tuo aktiviteetit ja varusteet (palvelimen kansio)",
       "startError": {
         "missingManifest": "Tämä ei ole täydellinen Garminin tietovienti: summarizedActivities.json puuttuu."
       },

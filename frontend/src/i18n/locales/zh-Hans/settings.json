@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Garmin 导入",
       "subtitle": "从 Garmin 数据导出的 ZIP 或你在服务器上的文件夹导入其中的活动和装备",
+      "upload": "导入活动和装备（上传 ZIP）",
+      "folder": "导入活动和装备（服务器文件夹）",
       "startError": {
         "missingManifest": "这不是完整的 Garmin 数据导出：缺少 summarizedActivities.json。"
       },

@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Garmin imports",
       "subtitle": "Importējiet Garmin datu eksporta aktivitātes un aprīkojumu no tā ZIP vai savas mapes serverī",
+      "upload": "Importēt aktivitātes un inventāru (augšupielādēt ZIP)",
+      "folder": "Importēt aktivitātes un inventāru (servera mape)",
       "startError": {
         "missingManifest": "Tas nav pilns Garmin datu eksports: trūkst summarizedActivities.json."
       },

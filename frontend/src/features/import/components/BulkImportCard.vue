@@ -31,9 +31,23 @@ const props = defineProps<{
   source: CardSource
 }>()
 
-const HEADINGS: Record<CardSource, { title: string; subtitle: string }> = {
-  generic: { title: 'settings.import.bulk.title', subtitle: 'settings.import.bulk.subtitle' },
-  garmin: { title: 'settings.import.garmin.title', subtitle: 'settings.import.garmin.subtitle' },
+/** The texts of each card; a Garmin export also brings its gear, which its menu items say. */
+const TEXTS: Record<
+  CardSource,
+  { title: string; subtitle: string; upload: string; folder: string }
+> = {
+  generic: {
+    title: 'settings.import.bulk.title',
+    subtitle: 'settings.import.bulk.subtitle',
+    upload: 'settings.import.activitiesUpload',
+    folder: 'settings.import.activitiesFolder',
+  },
+  garmin: {
+    title: 'settings.import.garmin.title',
+    subtitle: 'settings.import.garmin.subtitle',
+    upload: 'settings.import.garmin.upload',
+    folder: 'settings.import.garmin.folder',
+  },
 }
 
 const { t } = useI18n()
@@ -42,7 +56,7 @@ const toasts = useToasts()
 const fromFolder = useBulkImportFromFolderMutation()
 const fromArchive = useBulkImportFromArchiveMutation()
 
-const heading = computed(() => HEADINGS[props.source])
+const texts = computed(() => TEXTS[props.source])
 const job = useBulkImportJob(props.source)
 const archiveInput = ref<HTMLInputElement | null>(null)
 
@@ -91,7 +105,7 @@ function onArchiveChosen(event: Event): void {
         <img
           v-if="source === 'garmin'"
           :src="INTEGRATION_LOGOS.garminApp"
-          :alt="t(heading.title)"
+          :alt="t(texts.title)"
           class="size-10 shrink-0 object-contain rounded"
         />
         <div
@@ -101,8 +115,8 @@ function onArchiveChosen(event: Event): void {
           <FolderInput class="size-5" aria-hidden="true" />
         </div>
         <div class="min-w-0">
-          <h2 class="text-card-heading">{{ t(heading.title) }}</h2>
-          <p class="text-hint">{{ t(heading.subtitle) }}</p>
+          <h2 class="text-card-heading">{{ t(texts.title) }}</h2>
+          <p class="text-hint">{{ t(texts.subtitle) }}</p>
         </div>
       </div>
 
@@ -111,7 +125,7 @@ function onArchiveChosen(event: Event): void {
         type="file"
         accept=".zip,application/zip"
         class="hidden"
-        :aria-label="t('settings.import.activitiesUpload')"
+        :aria-label="t(texts.upload)"
         @change="onArchiveChosen"
       />
 
@@ -124,10 +138,10 @@ function onArchiveChosen(event: Event): void {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-64">
           <DropdownMenuItem @select="chooseArchive">
-            {{ t('settings.import.activitiesUpload') }}
+            {{ t(texts.upload) }}
           </DropdownMenuItem>
           <DropdownMenuItem @select="importFromFolder">
-            {{ t('settings.import.activitiesFolder') }}
+            {{ t(texts.folder) }}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Import Garmin",
       "subtitle": "Importă activitățile și echipamentul dintr-un export de date Garmin din ZIP-ul lui sau din folderul tău de pe server",
+      "upload": "Importă activități și echipament (încarcă ZIP)",
+      "folder": "Importă activități și echipament (folder de pe server)",
       "startError": {
         "missingManifest": "Acesta nu este un export de date Garmin complet: lipsește summarizedActivities.json."
       },

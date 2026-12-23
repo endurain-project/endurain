@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Importazione Garmin",
       "subtitle": "Importa attività e attrezzatura di un'esportazione dati Garmin dal suo ZIP o dalla tua cartella sul server",
+      "upload": "Importa attività e attrezzatura (carica ZIP)",
+      "folder": "Importa attività e attrezzatura (cartella del server)",
       "startError": {
         "missingManifest": "Questa non è un'esportazione dati Garmin completa: manca summarizedActivities.json."
       },

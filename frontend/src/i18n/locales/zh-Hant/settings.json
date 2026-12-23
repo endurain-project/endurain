@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Garmin 匯入",
       "subtitle": "從 Garmin 資料匯出的 ZIP 或你在伺服器上的資料夾匯入其中的活動和裝備",
+      "upload": "匯入活動和裝備（上傳 ZIP）",
+      "folder": "匯入活動和裝備（伺服器資料夾）",
       "startError": {
         "missingManifest": "這不是完整的 Garmin 資料匯出：缺少 summarizedActivities.json。"
       },

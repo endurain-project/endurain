@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Import z Garminu",
       "subtitle": "Importujte aktivity a vybavení z exportu dat z Garminu z jeho ZIPu nebo ze své složky na serveru",
+      "upload": "Importovat aktivity a vybavení (nahrát ZIP)",
+      "folder": "Importovat aktivity a vybavení (složka na serveru)",
       "startError": {
         "missingManifest": "Toto není úplný export dat z Garminu: chybí summarizedActivities.json."
       },

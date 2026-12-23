@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Garminist importimine",
       "subtitle": "Impordi Garmini andmeekspordi tegevused ja varustus selle ZIP-failist või oma kaustast serveris",
+      "upload": "Impordi tegevused ja varustus (laadi ZIP üles)",
+      "folder": "Impordi tegevused ja varustus (serveri kaust)",
       "startError": {
         "missingManifest": "See ei ole täielik Garmini andmeeksport: summarizedActivities.json puudub."
       },

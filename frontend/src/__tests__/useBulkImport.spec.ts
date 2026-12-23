@@ -419,11 +419,25 @@ describe('BulkImportCard', () => {
     expect(card.text()).toContain('Garmin import')
     const folderItem = card
       .findAll('button')
-      .find((button) => button.text() === 'Import activities (server folder)')
+      .find((button) => button.text() === 'Import activities and gear (server folder)')
     await folderItem!.trigger('click')
     await flushPromises()
 
     expect(bulkImportFromFolder).toHaveBeenCalledWith('garmin')
+  })
+
+  it.each([
+    ['garmin', 'Import activities and gear'],
+    ['generic', 'Import activities'],
+  ] as const)('says what a %s import brings in', async (source, what) => {
+    vi.mocked(listJobs).mockResolvedValue({ items: [], num_records: 0 })
+    const card = mountCard(source)
+    await flushPromises()
+
+    const items = card.findAll('button').map((button) => button.text())
+    expect(items).toContain(`${what} (upload ZIP)`)
+    expect(items).toContain(`${what} (server folder)`)
+    expect(card.get('input[type="file"]').attributes('aria-label')).toBe(`${what} (upload ZIP)`)
   })
 
   it('uploads an archive with the layout of its source', async () => {

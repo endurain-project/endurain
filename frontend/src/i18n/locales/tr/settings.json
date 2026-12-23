@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Garmin içe aktarma",
       "subtitle": "Bir Garmin veri dışa aktarımının etkinliklerini ve ekipmanını ZIP dosyasından veya sunucudaki klasörünüzden içe aktarın",
+      "upload": "Etkinlikleri ve ekipmanı içe aktar (ZIP yükle)",
+      "folder": "Etkinlikleri ve ekipmanı içe aktar (sunucu klasörü)",
       "startError": {
         "missingManifest": "Bu eksiksiz bir Garmin veri dışa aktarımı değil: summarizedActivities.json eksik."
       },

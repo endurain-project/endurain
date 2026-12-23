@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Garmin importálás",
       "subtitle": "Garmin adatexport tevékenységeinek és felszerelésének importálása a ZIP-jéből vagy a kiszolgálón lévő mappádból",
+      "upload": "Tevékenységek és felszerelés importálása (ZIP feltöltése)",
+      "folder": "Tevékenységek és felszerelés importálása (szervermappa)",
       "startError": {
         "missingManifest": "Ez nem teljes Garmin adatexport: hiányzik a summarizedActivities.json."
       },

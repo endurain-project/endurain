@@ -1201,6 +1201,8 @@
     "garmin": {
       "title": "Garmin-import",
       "subtitle": "Importer aktiviteter og utstyr fra en Garmin-dataeksport fra ZIP-filen eller mappen din på serveren",
+      "upload": "Importer aktiviteter og utstyr (last opp ZIP)",
+      "folder": "Importer aktiviteter og utstyr (servermappe)",
       "startError": {
         "missingManifest": "Dette er ikke en komplett Garmin-dataeksport: summarizedActivities.json mangler."
       },
