@@ -83,6 +83,7 @@ import modules.garmin.router as garmin_router
 import modules.gears.gear.router as gear_router
 import modules.gears.gear_components.router as gear_components_router
 import modules.health.health_dashboard.router as health_dashboard_router
+import modules.health.health_data_sources.router as health_data_sources_router
 import modules.health.health_fasting.router as health_fasting_router
 import modules.health.health_poop.router as health_poop_router
 import modules.health.health_sleep.router as health_sleep_router
@@ -344,6 +345,14 @@ _TIERED_ENDPOINTS = [
     pytest.param(health_sleep_router.create_health_sleep, core_rate_limit.WRITE, id="health-sleep-create"),
     pytest.param(health_sleep_router.edit_health_sleep, core_rate_limit.WRITE, id="health-sleep-edit"),
     pytest.param(health_sleep_router.delete_health_sleep, core_rate_limit.WRITE, id="health-sleep-delete"),
+    pytest.param(
+        health_data_sources_router.edit_health_data_source, core_rate_limit.WRITE, id="health-data-source-edit"
+    ),
+    pytest.param(
+        health_data_sources_router.replace_health_source_priority,
+        core_rate_limit.WRITE,
+        id="health-source-priority-replace",
+    ),
     pytest.param(health_steps_router.create_health_steps, core_rate_limit.WRITE, id="health-steps-create"),
     pytest.param(health_steps_router.edit_health_steps, core_rate_limit.WRITE, id="health-steps-edit"),
     pytest.param(health_steps_router.delete_health_steps, core_rate_limit.WRITE, id="health-steps-delete"),
@@ -409,14 +418,18 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(health_fasting_router.read_fasting_stats, core_rate_limit.EXPENSIVE_READ, id="health-fasting-stats"),
     pytest.param(health_poop_router.read_health_poop_chart, core_rate_limit.EXPENSIVE_READ, id="health-poop-chart"),
+    pytest.param(health_sleep_router.read_health_sleep_days, core_rate_limit.EXPENSIVE_READ, id="health-sleep-days"),
     pytest.param(health_sleep_router.read_health_sleep_chart, core_rate_limit.EXPENSIVE_READ, id="health-sleep-chart"),
     pytest.param(
         health_sleep_router.read_health_sleep_resting_heart_rate_chart,
         core_rate_limit.EXPENSIVE_READ,
         id="health-sleep-resting-heart-rate-chart",
     ),
+    pytest.param(health_steps_router.read_health_steps_days, core_rate_limit.EXPENSIVE_READ, id="health-steps-days"),
     pytest.param(health_steps_router.read_health_steps_chart, core_rate_limit.EXPENSIVE_READ, id="health-steps-chart"),
+    pytest.param(health_water_router.read_health_water_days, core_rate_limit.EXPENSIVE_READ, id="health-water-days"),
     pytest.param(health_water_router.read_health_water_chart, core_rate_limit.EXPENSIVE_READ, id="health-water-chart"),
+    pytest.param(health_weight_router.read_health_weight_days, core_rate_limit.EXPENSIVE_READ, id="health-weight-days"),
     pytest.param(
         health_weight_router.read_health_weight_chart, core_rate_limit.EXPENSIVE_READ, id="health-weight-chart"
     ),

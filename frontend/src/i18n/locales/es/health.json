@@ -16,7 +16,8 @@
     "weight": "Peso",
     "fasting": "Ayuno",
     "water": "Ingesta de agua",
-    "poop": "Deposiciones"
+    "poop": "Deposiciones",
+    "sources": "Fuentes"
   },
   "dashboard": {
     "title": "Panel",
@@ -66,7 +67,6 @@
     "subtitle": "Registra tu peso y composición corporal a lo largo del tiempo",
     "logButton": "Registrar peso",
     "targetButton": "Establecer objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostrar u ocultar detalles de composición corporal",
     "chartTitle": "Tendencia de peso",
     "chartWeightSeries": "Peso",
@@ -147,7 +147,6 @@
     "subtitle": "Registra tu recuento diario de pasos a lo largo del tiempo",
     "logButton": "Registrar pasos",
     "targetButton": "Establecer objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendencia de pasos",
     "chartStepsSeries": "Pasos",
     "chartTargetSeries": "Objetivo",
@@ -213,7 +212,6 @@
   "rhr": {
     "title": "Frecuencia cardíaca en reposo",
     "subtitle": "Registra tu frecuencia cardíaca en reposo a lo largo del tiempo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendencia de FC en reposo",
     "chartSeries": "Frecuencia cardíaca en reposo",
     "interval": {
@@ -239,7 +237,6 @@
     "subtitle": "Registra la duración y calidad de tu sueño a lo largo del tiempo",
     "logButton": "Registrar sueño",
     "targetButton": "Establecer objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostrar u ocultar detalles del sueño",
     "chartTitle": "Tendencia de sueño",
     "chartSleepSeries": "Sueño",
@@ -409,7 +406,6 @@
     "subtitle": "Registra tu ingesta diaria de agua a lo largo del tiempo",
     "logButton": "Registrar agua",
     "targetButton": "Establecer objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendencia de ingesta de agua",
     "chartWaterSeries": "Agua",
     "chartTargetSeries": "Objetivo",
@@ -440,8 +436,7 @@
       "close": "Cerrar",
       "createSuccess": "Agua registrada.",
       "updateSuccess": "Entrada de agua actualizada.",
-      "saveError": "No se pudo guardar tu entrada de agua. Inténtalo de nuevo.",
-      "dayTakenError": "Ya existe un registro de agua para ese día. Edítalo en lugar de añadir otro."
+      "saveError": "No se pudo guardar tu entrada de agua. Inténtalo de nuevo."
     },
     "target": {
       "title": "Establecer objetivo de agua",
@@ -679,6 +674,52 @@
       "close": "Cerrar",
       "success": "Sesión de ayuno eliminada.",
       "error": "No se pudo eliminar la sesión de ayuno. Inténtalo de nuevo."
+    }
+  },
+  "sources": {
+    "title": "Fuentes de datos",
+    "subtitle": "De dónde vienen tus datos de salud y qué fuente se usa primero",
+    "listTitle": "Fuentes",
+    "added": "Añadida el {date}",
+    "noKey": "Sin clave",
+    "count": "{count} fuente | {count} fuentes",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "saveError": "No se pudo guardar el cambio. Inténtalo de nuevo.",
+    "dateTaken": "Ya tienes una entrada para este día. Edita esa entrada en su lugar.",
+    "label": {
+      "manual": "Introducido en Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Clave API {prefix}",
+      "unnamed": "Fuente sin nombre"
+    },
+    "rename": {
+      "button": "Cambiar nombre",
+      "title": "Cambiar el nombre de la fuente de datos",
+      "description": "Ponle a esta fuente un nombre que reconozcas.",
+      "name": "Nombre",
+      "hint": "Déjalo vacío para mostrar la clave API.",
+      "success": "Se ha cambiado el nombre de la fuente de datos."
+    },
+    "changeKey": {
+      "button": "Cambiar clave",
+      "title": "Cambiar clave API",
+      "description": "Los registros escritos con la clave que elijas pertenecen a esta fuente a partir de ahora. Una clave que usa otra fuente pasa a esta.",
+      "key": "Clave API",
+      "success": "Clave API cambiada."
+    },
+    "priority": {
+      "title": "Orden de las fuentes",
+      "explanation": "Cuando un día tiene datos de más de una fuente, se usa la primera fuente con datos. Cambiar el orden también cambia los días pasados.",
+      "moveUp": "Subir {source}",
+      "moveDown": "Bajar {source}",
+      "success": "Orden de las fuentes guardado."
+    },
+    "error": {
+      "title": "No se pudieron cargar tus fuentes de datos",
+      "description": "Algo salió mal al cargar tus fuentes de datos. Inténtalo de nuevo.",
+      "retry": "Intentar de nuevo"
     }
   }
 }

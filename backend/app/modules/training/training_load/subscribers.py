@@ -2,8 +2,9 @@
 
 An activity created, or one whose analysis was applied, gets its effort settled. Every change of what the loads read
 then recomputes the owner's stored daily loads: an activity created, updated in a column a load reads or deleted, the
-entered or detected thresholds, a night's sleep, the body profile and the training load settings. A settle and a
-settings write request the recompute in their own transaction; any other change is requested here.
+entered or detected thresholds, a night's sleep, the order of the sleep sources, the body profile and the training load
+settings. A settle and a settings write request the recompute in their own transaction; any other change is requested
+here.
 
 A durable ``*_for_event`` core **raises** so the durable-job runner can retry and eventually dead-letter, and an
 ``on_*`` bus subscriber **swallows** so a failed settle or recompute never breaks activity import. The hourly sweeps
@@ -25,6 +26,8 @@ import core.job_queues as core_job_queues
 import core.logger as core_logger
 import modules.activities.activity.events as activity_events
 import modules.activities.activity_ingestion.events as activity_ingestion_events
+import modules.health.health_data_sources.constants as health_data_sources_constants
+import modules.health.health_data_sources.events as health_data_sources_events
 import modules.health.health_sleep.events as health_sleep_events
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_load.events as training_load_events
@@ -43,6 +46,7 @@ DELETED_SUBSCRIBER_ID = "training_load.recompute_activity_deleted"
 ENTERED_THRESHOLDS_SUBSCRIBER_ID = "training_load.recompute_entered_thresholds_changed"
 DETECTED_THRESHOLDS_SUBSCRIBER_ID = "training_load.recompute_detected_thresholds_changed"
 SLEEP_SUBSCRIBER_ID = "training_load.recompute_sleep_changed"
+SLEEP_PRIORITY_SUBSCRIBER_ID = "training_load.recompute_sleep_priority_changed"
 BODY_PROFILE_SUBSCRIBER_ID = "training_load.recompute_body_profile_changed"
 SETTINGS_SUBSCRIBER_ID = "training_load.recompute_settings_changed"
 CATCH_UP_SUBSCRIBER_ID = "training_load.catch_up_bulk_import"
@@ -53,6 +57,7 @@ RECOMPUTE_SUBSCRIBER_IDS = (
     ENTERED_THRESHOLDS_SUBSCRIBER_ID,
     DETECTED_THRESHOLDS_SUBSCRIBER_ID,
     SLEEP_SUBSCRIBER_ID,
+    SLEEP_PRIORITY_SUBSCRIBER_ID,
     BODY_PROFILE_SUBSCRIBER_ID,
     SETTINGS_SUBSCRIBER_ID,
 )
@@ -178,6 +183,25 @@ def recompute_sleep_for_event(event: Event) -> None:
     )
 
 
+def recompute_sleep_priority_for_event(event: Event) -> None:
+    """Recompute the daily loads of a user who reordered their sources of sleep; raises on failure.
+
+    Another order may pick another night, and its resting heart rate, for any past date. An order for another metric
+    changes no night.
+
+    Args:
+        event: The ``health_data_sources.priority_changed`` event.
+    """
+    payload = platform_event_versioning.parse_payload(health_data_sources_events.PriorityChangedPayload, event)
+    if payload.metric is not health_data_sources_constants.HealthMetric.SLEEP:
+        return
+    _recompute(payload.user_id, request=True)
+    logger.debug(
+        "Recomputed the daily training loads for another order of the sleep sources",
+        extra=core_logger.context(user_id=payload.user_id),
+    )
+
+
 def recompute_body_profile_for_event(event: Event) -> None:
     """Recompute the daily loads of a user whose body profile changed; raises on failure.
 
@@ -244,6 +268,7 @@ on_activity_deleted_recompute = best_effort(recompute_deleted_for_event)
 on_entered_thresholds_changed_recompute = best_effort(recompute_entered_thresholds_for_event)
 on_detected_thresholds_changed_recompute = best_effort(recompute_detected_thresholds_for_event)
 on_sleep_changed_recompute = best_effort(recompute_sleep_for_event)
+on_sleep_priority_changed_recompute = best_effort(recompute_sleep_priority_for_event)
 on_body_profile_changed_recompute = best_effort(recompute_body_profile_for_event)
 on_settings_changed_recompute = best_effort(recompute_settings_for_event)
 on_bulk_import_finished_catch_up = best_effort(_schedule_catch_up_on_bus)
@@ -265,6 +290,9 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
         training_thresholds_events.TRAINING_THRESHOLDS_DETECTED_CHANGED, on_detected_thresholds_changed_recompute
     )
     events.subscribe(health_sleep_events.HEALTH_SLEEP_CHANGED, on_sleep_changed_recompute)
+    events.subscribe(
+        health_data_sources_events.HEALTH_DATA_SOURCE_PRIORITY_CHANGED, on_sleep_priority_changed_recompute
+    )
     events.subscribe(users_events.USERS_BODY_PROFILE_CHANGED, on_body_profile_changed_recompute)
     events.subscribe(training_load_events.TRAINING_LOAD_SETTINGS_CHANGED, on_settings_changed_recompute)
     events.subscribe(activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED, on_bulk_import_finished_catch_up)
@@ -290,6 +318,11 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         recompute_detected_thresholds_for_event,
     )
     registry.register(health_sleep_events.HEALTH_SLEEP_CHANGED, SLEEP_SUBSCRIBER_ID, recompute_sleep_for_event)
+    registry.register(
+        health_data_sources_events.HEALTH_DATA_SOURCE_PRIORITY_CHANGED,
+        SLEEP_PRIORITY_SUBSCRIBER_ID,
+        recompute_sleep_priority_for_event,
+    )
     registry.register(
         users_events.USERS_BODY_PROFILE_CHANGED, BODY_PROFILE_SUBSCRIBER_ID, recompute_body_profile_for_event
     )

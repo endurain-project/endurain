@@ -80,6 +80,8 @@ A range has no length limit, but it cannot start before 2000-01-01 or end in the
 
 Duplicates are skipped by Garmin's activity id, so retrieving the same range twice is safe. See [Importing data](importing.md#duplicate-detection).
 
+Body composition, steps and sleep from Garmin Connect are stored next to what you or an app entered for the same day, and [the order of your sources](health.md#data-sources) decides which record is used. Before v0.23 a sync skipped a day that already had a record from another source. To get those days back, run **Retrieve health data** for that range.
+
 ### Disconnecting
 
 **Disconnect** asks for your password (and MFA code, if enabled), or a fresh sign-in with your identity provider, then removes the stored tokens or key and the gear sync setting. Everything already imported is kept.

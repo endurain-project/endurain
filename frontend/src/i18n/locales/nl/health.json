@@ -16,7 +16,8 @@
     "weight": "Gewicht",
     "fasting": "Vasten",
     "water": "Waterinname",
-    "poop": "Stoelgang"
+    "poop": "Stoelgang",
+    "sources": "Bronnen"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -66,7 +67,6 @@
     "subtitle": "Volg je gewicht en lichaamssamenstelling over tijd",
     "logButton": "Gewicht registreren",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "toggleDetails": "Lichaamssamenstelling tonen/verbergen",
     "chartTitle": "Gewichtstrend",
     "chartWeightSeries": "Gewicht",
@@ -147,7 +147,6 @@
     "subtitle": "Volg je dagelijkse stappentelling over tijd",
     "logButton": "Stappen registreren",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "chartTitle": "Stappentrend",
     "chartStepsSeries": "Stappen",
     "chartTargetSeries": "Doel",
@@ -213,7 +212,6 @@
   "rhr": {
     "title": "Rusthartslag",
     "subtitle": "Volg je rusthartslag over tijd",
-    "sourceGarmin": "Van Garmin Connect",
     "chartTitle": "Rusthartslag-trend",
     "chartSeries": "Rusthartslag",
     "interval": {
@@ -239,7 +237,6 @@
     "subtitle": "Volg je slaapduur en -kwaliteit over tijd",
     "logButton": "Slaap registreren",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "toggleDetails": "Slaapdetails tonen/verbergen",
     "chartTitle": "Slaaptrend",
     "chartSleepSeries": "Slaap",
@@ -409,7 +406,6 @@
     "subtitle": "Volg je dagelijkse waterinname over tijd",
     "logButton": "Water registreren",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "chartTitle": "Waterinname-trend",
     "chartWaterSeries": "Water",
     "chartTargetSeries": "Doel",
@@ -440,8 +436,7 @@
       "close": "Sluiten",
       "createSuccess": "Water geregistreerd.",
       "updateSuccess": "Watervermelding bijgewerkt.",
-      "saveError": "Watervermelding kon niet worden opgeslagen. Probeer het opnieuw.",
-      "dayTakenError": "Voor die dag bestaat al een waterregistratie. Bewerk die in plaats van een nieuwe toe te voegen."
+      "saveError": "Watervermelding kon niet worden opgeslagen. Probeer het opnieuw."
     },
     "target": {
       "title": "Waterinname-target instellen",
@@ -679,6 +674,52 @@
       "close": "Sluiten",
       "success": "Vastensessie verwijderd.",
       "error": "Vastensessie kon niet worden verwijderd. Probeer het opnieuw."
+    }
+  },
+  "sources": {
+    "title": "Gegevensbronnen",
+    "subtitle": "Waar je gezondheidsgegevens vandaan komen en welke bron eerst wordt gebruikt",
+    "listTitle": "Bronnen",
+    "added": "Toegevoegd op {date}",
+    "noKey": "Geen sleutel",
+    "count": "{count} bron | {count} bronnen",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "saveError": "Je wijziging kon niet worden opgeslagen. Probeer het opnieuw.",
+    "dateTaken": "Je hebt al een vermelding voor deze dag. Bewerk die vermelding.",
+    "label": {
+      "manual": "Ingevoerd in Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API-sleutel {prefix}",
+      "unnamed": "Naamloze bron"
+    },
+    "rename": {
+      "button": "Naam wijzigen",
+      "title": "Naam van gegevensbron wijzigen",
+      "description": "Geef deze bron een naam die je herkent.",
+      "name": "Naam",
+      "hint": "Laat leeg om in plaats daarvan de API-sleutel te tonen.",
+      "success": "Naam van gegevensbron gewijzigd."
+    },
+    "changeKey": {
+      "button": "Sleutel wijzigen",
+      "title": "API-sleutel wijzigen",
+      "description": "Vermeldingen die met de gekozen sleutel worden geschreven, horen vanaf nu bij deze bron. Een sleutel die een andere bron gebruikt, verhuist naar deze.",
+      "key": "API-sleutel",
+      "success": "API-sleutel gewijzigd."
+    },
+    "priority": {
+      "title": "Volgorde van bronnen",
+      "explanation": "Als een dag gegevens uit meer dan één bron heeft, wordt de eerste bron met gegevens gebruikt. De volgorde wijzigen verandert ook eerdere dagen.",
+      "moveUp": "{source} omhoog verplaatsen",
+      "moveDown": "{source} omlaag verplaatsen",
+      "success": "Volgorde van bronnen opgeslagen."
+    },
+    "error": {
+      "title": "Je gegevensbronnen konden niet worden geladen",
+      "description": "Er is iets misgegaan bij het laden van je gegevensbronnen. Probeer het opnieuw.",
+      "retry": "Opnieuw proberen"
     }
   }
 }

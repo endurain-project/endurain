@@ -70,6 +70,10 @@ export const queryKeys = {
      * @returns A weight-history list key scoped to the given filters.
      */
     weight: (filters: Record<string, unknown> = {}) => ['health', 'weight', filters] as const,
+    /** Every source of the user's health data. */
+    dataSources: () => ['health', 'dataSources'] as const,
+    /** The order the data sources are used in, per metric. */
+    sourcePriorities: () => ['health', 'sourcePriorities'] as const,
     /** Broad prefix for every paginated steps-history query. */
     stepsLists: () => ['health', 'steps'] as const,
     /**

@@ -21,16 +21,18 @@ import { useListPagination } from '@/composables/useListPagination'
 import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
 import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPage'
+import { useDataSourceLabels } from '@/features/health/composables/useDataSourceLabels'
 import {
   useDeleteSleepEntryMutation,
   useHealthTargetsQuery,
-  useSleepEntriesQuery,
+  useSleepDaysQuery,
   useHealthChartQuery,
 } from '@/features/health/composables/useHealth'
 
 const { t } = useI18n()
 const toasts = useToasts()
 const chart = useChartProvider()
+const { labelOf } = useDataSourceLabels()
 
 /** Selectable time windows for the sleep history, in display order. */
 const INTERVAL_OPTIONS: HealthInterval[] = [
@@ -51,12 +53,12 @@ const targetsQuery = useHealthTargetsQuery()
 const targets = computed(() => targetsQuery.data.value ?? null)
 const targetSeconds = computed(() => targets.value?.sleepSeconds ?? null)
 
-const listQuery = useSleepEntriesQuery(page, recordsPerPage, interval)
+const listQuery = useSleepDaysQuery(page, recordsPerPage, interval)
 const chartQuery = useHealthChartQuery('sleep', interval)
 
-/** Sleep entries on the current page (newest first). */
-const entries = computed(() => listQuery.data.value?.records ?? [])
-/** Server-reported total across all pages. */
+/** Days with sleep on the current page (newest first), each with the record of every source. */
+const days = computed(() => listQuery.data.value?.records ?? [])
+/** Server-reported number of days across all pages. */
 const totalCount = computed(() => listQuery.data.value?.total ?? 0)
 
 // Numbered pagination: derives the page count and clamps the page when the
@@ -65,7 +67,7 @@ const { totalPages, reset: resetPage } = useListPagination(page, totalCount, rec
 
 const isPending = computed(() => listQuery.isPending.value)
 const isError = computed(() => listQuery.isError.value)
-const isEmpty = computed(() => !isPending.value && !isError.value && entries.value.length === 0)
+const isEmpty = computed(() => !isPending.value && !isError.value && days.value.length === 0)
 
 /**
  * The whole interval's chart series, independent of the list's page. `null` when no chart
@@ -213,8 +215,13 @@ function confirmDelete(): void {
       </template>
 
       <ul class="divide-y divide-border">
-        <li v-for="entry in entries" :key="entry.id">
-          <HealthSleepListItem :entry="entry" @edit="openEdit" @delete="openDelete" />
+        <li v-for="day in days" :key="day.date">
+          <HealthSleepListItem
+            :day="day"
+            :label-of="labelOf"
+            @edit="openEdit"
+            @delete="openDelete"
+          />
         </li>
       </ul>
     </ListPanel>

@@ -4,7 +4,7 @@ The writes stage; the caller owns the unit of work and commits.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
@@ -17,24 +17,24 @@ import modules.health.record_crud as health_record_crud
 import modules.users.users_profile.contracts as users_profile_contracts
 
 
-def get_health_steps_by_date(user_id: uuid.UUID, date: str, db: Session) -> health_steps_schema.HealthStepsRead | None:
-    """Return a user's steps record for a date, or ``None``.
+def get_resolved_health_steps(user_id: uuid.UUID, day: date, db: Session) -> health_steps_schema.HealthStepsRead | None:
+    """Return the steps record that gives a day's value, or ``None``.
 
     Args:
         user_id: The record's owner.
-        date: The record's date.
+        day: The day.
         db: Database session.
 
     Returns:
-        The record, or ``None``.
+        The record of the first data source, in the user's order, that has one for the day.
     """
-    return health_steps_crud.get_health_steps_by_date_and_user_id(user_id, date, db)
+    return health_steps_service.get_resolved_health_steps(user_id, day, db)
 
 
 def upsert_health_steps(
     user_id: uuid.UUID, health_steps: health_steps_contracts.HealthStepsImport, db: Session
 ) -> health_steps_schema.HealthStepsRead:
-    """Stage a steps record for a user, or an update to their record for the same date.
+    """Stage a steps record of a user's manual or Garmin Connect source, or an update to that source's record.
 
     Args:
         user_id: The record's owner.

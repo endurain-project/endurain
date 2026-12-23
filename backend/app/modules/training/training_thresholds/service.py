@@ -262,17 +262,19 @@ def load_timeline(
 
     Returns:
         The athlete's recorded values and birthdate, and the nights whose resting heart rate any of those dates
-        measure from.
+        measure from; all empty for a user who no longer exists.
     """
+    user = users_integration.get_user(user_id, db)
+    if user is None:
+        return training_thresholds_contracts.ThresholdTimeline(recorded=(), birthdate=None, resting_nights=())
     start = (
         None
         if first_day is None
         else first_day - timedelta(days=training_thresholds_constants.MEASURED_RESTING_HR_WINDOW_DAYS - 1)
     )
-    user = users_integration.get_user(user_id, db)
     return training_thresholds_contracts.ThresholdTimeline(
         recorded=tuple(training_thresholds_crud.list_thresholds(user_id, db)),
-        birthdate=user.birthdate if user is not None else None,
+        birthdate=user.birthdate,
         resting_nights=tuple(health_sleep_integration.list_resting_heart_rates(user_id, start, last_day, db)),
     )
 

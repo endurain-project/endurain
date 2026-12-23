@@ -9,6 +9,7 @@ from datetime import date
 import pytest
 
 import core.date_range as core_date_range
+import modules.health.constants as health_constants
 import modules.health.health_sleep.service as sleep_service
 from tests._factories.health import make_health_sleep
 from tests._factories.users import make_user
@@ -57,3 +58,26 @@ def test_the_list_flags_the_stages_without_carrying_them(db, user):
 
     assert [item.has_sleep_stages for item in page.items] == [False, False, True]
     assert all("sleep_stages" not in item.model_dump() for item in page.items)
+
+
+def _days(db, user, **filters):
+    page = sleep_service.list_health_sleep_days(user.id, db, page_number=1, num_records=2, **filters)
+    return page.total, [(day.date.day, [night.resting_heart_rate for night in day.records]) for day in page.items]
+
+
+def test_a_day_is_kept_by_the_resting_heart_rate_of_the_night_that_gives_its_value(db, user, other):
+    """The days listed are the ones the resting heart rate chart has a point for."""
+    for day, manual, garmin in ((1, 50, 60), (2, None, 60), (3, 52, None), (4, None, None), (5, 54, 64)):
+        make_health_sleep(db, user.id, date=date(2026, 3, day), resting_heart_rate=manual)
+        make_health_sleep(db, user.id, date=date(2026, 3, day), resting_heart_rate=garmin, source="garmin")
+    make_health_sleep(db, other.id, date=date(2026, 3, 6), resting_heart_rate=60)
+
+    assert _days(db, user, has_resting_heart_rate=True) == (3, [(5, [54, 64]), (3, [52, None])])
+    assert _days(db, user, has_resting_heart_rate=False) == (2, [(4, [None, None]), (2, [None, 60])])
+    assert _days(db, user) == (5, [(5, [54, 64]), (4, [None, None])])
+
+    march = core_date_range.DateRange(start_date=date(2026, 3, 1), end_date=date(2026, 3, 31))
+    chart = sleep_service.get_health_sleep_resting_heart_rate_chart(
+        user.id, health_constants.Interval.LAST_7_DAYS, db, date_range=march
+    )
+    assert [(point.date.day, point.value) for point in chart.points] == [(1, 50.0), (3, 52.0), (5, 54.0)]

@@ -165,6 +165,19 @@ describe('HealthSleepFormDialog stage consistency', () => {
     expect(apiFetch).toHaveBeenCalledTimes(1)
   })
 
+  it('says that the day already has an entry of the user', async () => {
+    vi.mocked(apiFetch).mockRejectedValue(
+      new HttpError(409, 'Conflict', null, 'urn:endurain:error:conflict'),
+    )
+    const wrapper = await openDialog()
+    await setInput(wrapper, 'input[type="number"]', '7')
+    await submit(wrapper)
+
+    expect(wrapper.emitted('error')).toEqual([
+      ['You already have an entry for this day. Edit that entry instead.'],
+    ])
+  })
+
   it('shows a specific message when the server refuses the figures', async () => {
     vi.mocked(apiFetch).mockRejectedValue(
       new HttpError(400, 'Bad Request', null, 'urn:endurain:error:invalid-input'),

@@ -114,6 +114,7 @@ class TestStoredRowsStayReadable:
             updated_at="2024-01-01T00:00:00Z",
             id=uuid.uuid4(),
             user_id=uuid.uuid4(),
+            data_source_id=uuid.uuid4(),
             date=date(9999, 12, 31),
             amount_ml=1.0,
         )
@@ -135,6 +136,7 @@ class TestStoredRowsStayReadable:
             updated_at="2024-01-01T00:00:00Z",
             id=uuid.uuid4(),
             user_id=uuid.uuid4(),
+            data_source_id=uuid.uuid4(),
             date=date(9999, 1, 1),
             sleep_stages=[{"stage_type": "light", "start_time_gmt": datetime(9999, 1, 1, tzinfo=UTC)}],
         )

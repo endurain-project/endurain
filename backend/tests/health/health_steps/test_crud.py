@@ -14,7 +14,7 @@ import modules.health.health_steps.crud as health_steps_crud
 import modules.health.health_steps.models as health_steps_models
 import modules.health.health_steps.schema as health_steps_schema
 import modules.health.models as health_models
-from tests._factories.health import make_health_steps
+from tests._factories.health import make_health_steps, manual_source
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -41,16 +41,16 @@ def other(db):
 class TestCreate:
     def test_the_record_is_stored_for_the_user_with_its_values(self, db, user):
         created = health_steps_crud.create_health_steps(
-            user.id, health_steps_schema.HealthStepsCreate(date=_DAY, steps=5000), db
+            user.id, manual_source(db, user.id), health_steps_schema.HealthStepsCreate(date=_DAY, steps=5000), db
         )
 
         row = _stored(db, created.id)
         assert (row.user_id, row.date, float(row.steps), row.source, row.version) == (user.id, _DAY, 5000, "manual", 1)
 
-    def test_a_second_record_on_a_day_is_a_conflict(self, db, user):
+    def test_a_sources_second_record_on_a_day_is_a_conflict(self, db, user):
         make_health_steps(db, user.id, date=_DAY)
 
-        with pytest.raises(core_exceptions.ConflictError, match="Duplicate entry") as err:
+        with pytest.raises(core_exceptions.ConflictError, match="This source already has a record") as err:
             make_health_steps(db, user.id, date=_DAY, steps=9000)
 
         assert str(_DAY) in str(err.value)
@@ -61,16 +61,26 @@ class TestCreate:
 
         assert (mine.id != theirs.id, mine.user_id, theirs.user_id) == (True, user.id, other.id)
 
-    def test_the_database_holds_one_record_per_user_and_day(self, db, user):
+    def test_the_database_holds_one_record_per_user_day_and_source(self, db, user):
         make_health_steps(db, user.id, date=_DAY)
 
-        with pytest.raises(IntegrityError, match="uq_health_steps_user_date"):
-            db.add(health_steps_models.HealthSteps(user_id=user.id, date=_DAY, steps=9000))
+        make_health_steps(db, user.id, date=_DAY, source="garmin")
+
+        with pytest.raises(IntegrityError, match="uq_health_steps_user_date_source"):
+            db.add(
+                health_steps_models.HealthSteps(
+                    user_id=user.id, date=_DAY, steps=9000, data_source_id=manual_source(db, user.id).id
+                )
+            )
             db.flush()
 
     def test_a_record_needs_a_value(self, db, user):
-        with pytest.raises(IntegrityError):
-            db.add(health_steps_models.HealthSteps(user_id=user.id, date=_DAY))
+        with pytest.raises(IntegrityError, match='null value in column "steps"'):
+            db.add(
+                health_steps_models.HealthSteps(
+                    user_id=user.id, date=_DAY, data_source_id=manual_source(db, user.id).id
+                )
+            )
             db.flush()
 
     def test_deleting_the_user_deletes_their_records(self, db, user):
@@ -82,13 +92,16 @@ class TestCreate:
 
 
 class TestRead:
-    def test_a_record_is_found_by_its_date_and_only_for_its_owner(self, db, user, other):
+    def test_a_record_is_found_by_its_date_and_source_and_only_for_its_owner(self, db, user, other):
         record = make_health_steps(db, user.id, date=_DAY)
         make_health_steps(db, other.id, date=_DAY - timedelta(days=1))
 
-        find = health_steps_crud.get_health_steps_by_date_and_user_id
-        assert find(user.id, _DAY.isoformat(), db) == record
-        assert find(other.id, _DAY.isoformat(), db) is None
+        garmin = make_health_steps(db, user.id, date=_DAY, source="garmin")
+
+        find = health_steps_crud.get_health_steps_by_date_and_source
+        assert find(user.id, _DAY.isoformat(), record.data_source_id, db) == record
+        assert find(user.id, _DAY.isoformat(), garmin.data_source_id, db) == garmin
+        assert find(other.id, _DAY.isoformat(), record.data_source_id, db) is None
 
     def test_the_records_come_newest_first_bounded_and_paged_and_only_the_users(self, db, user, other):
         for day in range(1, 8):
@@ -110,7 +123,7 @@ class TestChart:
         make_health_steps(db, other.id, date=date(2025, 3, 1), steps=12000 * 10)
 
         points = health_steps_crud.get_health_steps_chart(
-            user.id, date(2025, 3, 1), date(2025, 3, 31), health_constants.ChartBucket.MONTH, db
+            user.id, [], date(2025, 3, 1), date(2025, 3, 31), health_constants.ChartBucket.MONTH, db
         )
 
         assert [(p.date, p.value) for p in points] == [(date(2025, 3, 1), (5000 + 12000) / 2)]
@@ -120,7 +133,7 @@ class TestChart:
             make_health_steps(db, user.id, date=date(2025, 3, day), steps=value)
 
         points = health_steps_crud.get_health_steps_chart(
-            user.id, date(2025, 3, 1), date(2025, 3, 5), health_constants.ChartBucket.DAY, db
+            user.id, [], date(2025, 3, 1), date(2025, 3, 5), health_constants.ChartBucket.DAY, db
         )
 
         assert [(p.date.day, p.value) for p in points] == [(1, 5000), (3, 9000)]
@@ -178,7 +191,7 @@ class TestEdit:
         make_health_steps(db, user.id, date=date(2025, 3, 1))
         moved = make_health_steps(db, user.id, date=date(2025, 3, 2))
 
-        with pytest.raises(core_exceptions.ConflictError, match="Another record already exists for that date"):
+        with pytest.raises(core_exceptions.ConflictError, match="This source already has a record for 2025-03-01"):
             self._edit(db, user.id, moved, date=date(2025, 3, 1))
 
 

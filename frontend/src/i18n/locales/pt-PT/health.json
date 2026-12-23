@@ -16,7 +16,8 @@
     "weight": "Peso",
     "fasting": "Jejum",
     "water": "Ingestão de água",
-    "poop": "Movimentos intestinais"
+    "poop": "Movimentos intestinais",
+    "sources": "Fontes"
   },
   "dashboard": {
     "title": "Painel",
@@ -66,7 +67,6 @@
     "subtitle": "Regista o teu peso e composição corporal ao longo do tempo",
     "logButton": "Registar peso",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostrar/ocultar detalhes da composição corporal",
     "chartTitle": "Tendência do peso",
     "chartWeightSeries": "Peso",
@@ -147,7 +147,6 @@
     "subtitle": "Regista o teu número de passos diários ao longo do tempo",
     "logButton": "Registar passos",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendência de passos",
     "chartStepsSeries": "Passos",
     "chartTargetSeries": "Objetivo",
@@ -213,7 +212,6 @@
   "rhr": {
     "title": "FC em repouso",
     "subtitle": "Regista a tua frequência cardíaca em repouso ao longo do tempo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendência da FC em repouso",
     "chartSeries": "FC em repouso",
     "interval": {
@@ -239,7 +237,6 @@
     "subtitle": "Regista a duração e qualidade do teu sono ao longo do tempo",
     "logButton": "Registar sono",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostrar/ocultar detalhes do sono",
     "chartTitle": "Tendência do sono",
     "chartSleepSeries": "Sono",
@@ -409,7 +406,6 @@
     "subtitle": "Regista a tua ingestão diária de água ao longo do tempo",
     "logButton": "Registar água",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendência de ingestão de água",
     "chartWaterSeries": "Água",
     "chartTargetSeries": "Objetivo",
@@ -440,8 +436,7 @@
       "close": "Fechar",
       "createSuccess": "Água registada.",
       "updateSuccess": "Entrada de água atualizada.",
-      "saveError": "Não foi possível guardar a entrada de água. Tenta novamente.",
-      "dayTakenError": "Já existe um registo de água para esse dia. Edita-o em vez de adicionar outro."
+      "saveError": "Não foi possível guardar a entrada de água. Tenta novamente."
     },
     "target": {
       "title": "Definir objetivo de água",
@@ -679,6 +674,52 @@
       "close": "Fechar",
       "success": "Sessão de jejum eliminada.",
       "error": "Não foi possível eliminar a sessão de jejum. Tenta novamente."
+    }
+  },
+  "sources": {
+    "title": "Fontes de dados",
+    "subtitle": "De onde vêm os teus dados de saúde e que fonte é usada primeiro",
+    "listTitle": "Fontes",
+    "added": "Adicionada a {date}",
+    "noKey": "Sem chave",
+    "count": "{count} fonte | {count} fontes",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "saveError": "Não foi possível guardar a alteração. Tenta novamente.",
+    "dateTaken": "Já tens uma entrada para este dia. Edita antes essa entrada.",
+    "label": {
+      "manual": "Introduzido no Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Chave de API {prefix}",
+      "unnamed": "Fonte sem nome"
+    },
+    "rename": {
+      "button": "Mudar o nome",
+      "title": "Mudar o nome da fonte de dados",
+      "description": "Dá a esta fonte um nome que reconheças.",
+      "name": "Nome",
+      "hint": "Deixa vazio para mostrar a chave de API.",
+      "success": "Nome da fonte de dados alterado."
+    },
+    "changeKey": {
+      "button": "Mudar a chave",
+      "title": "Mudar a chave de API",
+      "description": "Os registos escritos com a chave que escolheres pertencem a esta fonte a partir de agora. Uma chave usada por outra fonte passa para esta.",
+      "key": "Chave de API",
+      "success": "Chave de API alterada."
+    },
+    "priority": {
+      "title": "Ordem das fontes",
+      "explanation": "Quando um dia tem dados de mais do que uma fonte, é usada a primeira fonte com dados. Mudar a ordem também altera os dias passados.",
+      "moveUp": "Mover {source} para cima",
+      "moveDown": "Mover {source} para baixo",
+      "success": "Ordem das fontes guardada."
+    },
+    "error": {
+      "title": "Não foi possível carregar as tuas fontes de dados",
+      "description": "Ocorreu um erro ao carregar as tuas fontes de dados. Tenta novamente.",
+      "retry": "Tentar novamente"
     }
   }
 }

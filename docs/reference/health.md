@@ -1,5 +1,17 @@
 # Health API reference
 
+## Health data sources
+
+::: backend.app.modules.health.health_data_sources.router
+    handler: python
+    options:
+      docstring_style: google
+
+::: backend.app.modules.health.health_data_sources.schema
+    handler: python
+    options:
+      docstring_style: google
+
 ## Health sleep
 
 ::: backend.app.modules.health.health_sleep.router

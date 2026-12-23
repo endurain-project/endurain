@@ -4,9 +4,11 @@ from datetime import UTC, date, datetime
 
 import pytest
 
+import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.crud as health_sleep_crud
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_sleep.service as health_sleep_service
+from tests._factories.health import manual_source
 from tests._factories.users import make_user
 
 _START = datetime(2026, 1, 1, 22, 0, tzinfo=UTC)
@@ -40,6 +42,7 @@ class TestStageTimestamps:
     def test_create_stores_stage_timestamps(self, db, user):
         created = health_sleep_crud.create_health_sleep(
             user.id,
+            manual_source(db, user.id),
             health_sleep_schema.HealthSleepCreate(date=date(2026, 1, 1), sleep_stages=_stages((_START, _MIDDLE))),
             db,
         )
@@ -49,7 +52,7 @@ class TestStageTimestamps:
 
     def test_edit_stores_stage_timestamps(self, db, user):
         created = health_sleep_crud.create_health_sleep(
-            user.id, health_sleep_schema.HealthSleepCreate(date=date(2026, 1, 1)), db
+            user.id, manual_source(db, user.id), health_sleep_schema.HealthSleepCreate(date=date(2026, 1, 1)), db
         )
 
         health_sleep_crud.edit_health_sleep(
@@ -65,11 +68,11 @@ class TestStageTimestamps:
     def test_upsert_creates_then_updates_with_stage_timestamps(self, db, user):
         day = date(2026, 1, 1)
         health_sleep_service.stage_upsert_health_sleep(
-            user.id, health_sleep_schema.HealthSleepCreate(date=day, sleep_stages=_stages((_START, _MIDDLE))), db
+            user.id, health_sleep_contracts.HealthSleepImport(date=day, sleep_stages=_stages((_START, _MIDDLE))), db
         )
 
         updated = health_sleep_service.stage_upsert_health_sleep(
-            user.id, health_sleep_schema.HealthSleepCreate(date=day, sleep_stages=_stages((_MIDDLE, _END))), db
+            user.id, health_sleep_contracts.HealthSleepImport(date=day, sleep_stages=_stages((_MIDDLE, _END))), db
         )
 
         _assert_stage_times(health_sleep_crud.get_health_sleep_by_id(user.id, updated.id, db), (_MIDDLE, _END))
@@ -78,7 +81,7 @@ class TestStageTimestamps:
 class TestSleepStagesDump:
     @pytest.mark.parametrize("mode", ["python", "json"])
     def test_dump_is_json_safe_in_every_mode(self, mode):
-        dumped = health_sleep_schema.HealthSleepCreate(sleep_stages=_stages((_START, _MIDDLE))).model_dump(mode=mode)
+        dumped = health_sleep_contracts.HealthSleepImport(sleep_stages=_stages((_START, _MIDDLE))).model_dump(mode=mode)
 
         assert dumped["sleep_stages"][0]["start_time_gmt"] == _START.isoformat().replace("+00:00", "Z")
 
@@ -89,4 +92,4 @@ class TestSleepStagesDump:
         assert array["items"] == {"$ref": "#/$defs/HealthSleepStage"}
 
     def test_no_stages_dump_as_none(self):
-        assert health_sleep_schema.HealthSleepCreate().model_dump()["sleep_stages"] is None
+        assert health_sleep_contracts.HealthSleepImport().model_dump()["sleep_stages"] is None

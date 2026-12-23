@@ -16,7 +16,8 @@
     "weight": "Vekt",
     "fasting": "Faste",
     "water": "Vanninntak",
-    "poop": "Avføring"
+    "poop": "Avføring",
+    "sources": "Kilder"
   },
   "dashboard": {
     "title": "Oversikt",
@@ -66,7 +67,6 @@
     "subtitle": "Følg vekten og kroppssammensetningen din over tid",
     "logButton": "Registrer vekt",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "toggleDetails": "Veksle detaljer om kroppssammensetning",
     "chartTitle": "Vekttrend",
     "chartWeightSeries": "Vekt",
@@ -147,7 +147,6 @@
     "subtitle": "Følg det daglige skrittantallet ditt over tid",
     "logButton": "Registrer skritt",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Skritttrend",
     "chartStepsSeries": "Skritt",
     "chartTargetSeries": "Mål",
@@ -213,7 +212,6 @@
   "rhr": {
     "title": "Hvilepuls",
     "subtitle": "Følg hvilepulsen din over tid",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Hvilepulstrend",
     "chartSeries": "Hvilepuls",
     "interval": {
@@ -239,7 +237,6 @@
     "subtitle": "Følg søvnvarigheten og -kvaliteten din over tid",
     "logButton": "Registrer søvn",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "toggleDetails": "Veksle søvndetaljer",
     "chartTitle": "Søvntrend",
     "chartSleepSeries": "Søvn",
@@ -409,7 +406,6 @@
     "subtitle": "Følg det daglige vanninntaket ditt over tid",
     "logButton": "Registrer vann",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Vanninntakstrend",
     "chartWaterSeries": "Vann",
     "chartTargetSeries": "Mål",
@@ -440,8 +436,7 @@
       "close": "Lukk",
       "createSuccess": "Vann registrert.",
       "updateSuccess": "Vannoppføring oppdatert.",
-      "saveError": "Kunne ikke lagre vannoppføringen din. Vennligst prøv igjen.",
-      "dayTakenError": "Det finnes allerede en vannregistrering for den dagen. Rediger den i stedet for å legge til en ny."
+      "saveError": "Kunne ikke lagre vannoppføringen din. Vennligst prøv igjen."
     },
     "target": {
       "title": "Sett vannmål",
@@ -679,6 +674,52 @@
       "close": "Lukk",
       "success": "Fasteøkt slettet.",
       "error": "Kunne ikke slette fasteøkten. Vennligst prøv igjen."
+    }
+  },
+  "sources": {
+    "title": "Datakilder",
+    "subtitle": "Hvor helsedataene dine kommer fra, og hvilken kilde som brukes først",
+    "listTitle": "Kilder",
+    "added": "Lagt til {date}",
+    "noKey": "Ingen nøkkel",
+    "count": "{count} kilde | {count} kilder",
+    "save": "Lagre",
+    "cancel": "Avbryt",
+    "close": "Lukk",
+    "saveError": "Kunne ikke lagre endringen. Vennligst prøv igjen.",
+    "dateTaken": "Du har allerede en oppføring for denne dagen. Rediger den oppføringen i stedet.",
+    "label": {
+      "manual": "Registrert i Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API-nøkkel {prefix}",
+      "unnamed": "Kilde uten navn"
+    },
+    "rename": {
+      "button": "Gi nytt navn",
+      "title": "Gi datakilden nytt navn",
+      "description": "Gi denne kilden et navn du kjenner igjen.",
+      "name": "Navn",
+      "hint": "La stå tomt for å vise API-nøkkelen i stedet.",
+      "success": "Datakilden har fått nytt navn."
+    },
+    "changeKey": {
+      "button": "Bytt nøkkel",
+      "title": "Bytt API-nøkkel",
+      "description": "Oppføringer skrevet med nøkkelen du velger, hører heretter til denne kilden. En nøkkel som en annen kilde bruker, flyttes til denne.",
+      "key": "API-nøkkel",
+      "success": "API-nøkkelen er byttet."
+    },
+    "priority": {
+      "title": "Rekkefølge på kildene",
+      "explanation": "Når en dag har data fra mer enn én kilde, brukes den første kilden med data. Hvis du endrer rekkefølgen, endres også tidligere dager.",
+      "moveUp": "Flytt {source} opp",
+      "moveDown": "Flytt {source} ned",
+      "success": "Kilderekkefølgen er lagret."
+    },
+    "error": {
+      "title": "Kunne ikke laste inn datakildene dine",
+      "description": "Noe gikk galt under innlasting av datakildene dine. Vennligst prøv igjen.",
+      "retry": "Prøv igjen"
     }
   }
 }

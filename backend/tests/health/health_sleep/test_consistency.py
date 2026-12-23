@@ -10,6 +10,7 @@ import modules.health.health_sleep.contracts as sleep_contracts
 import modules.health.health_sleep.integration_service as sleep_integration
 import modules.health.health_sleep.schema as sleep_schema
 import modules.health.health_sleep.service as sleep_service
+from tests._factories.health import writer
 from tests._factories.users import make_user
 
 _BED = datetime(2026, 1, 1, 22, 0, tzinfo=UTC)
@@ -34,12 +35,12 @@ def user(db):
 
 
 def _create(db, user, **fields):
-    return sleep_service.create_health_sleep(user.id, sleep_schema.HealthSleepCreate(date=_DAY, **fields), db)
+    return sleep_service.create_health_sleep(writer(user.id), sleep_schema.HealthSleepCreate(date=_DAY, **fields), db)
 
 
 def _edit(db, user, record, **changes):
     return sleep_service.edit_health_sleep(
-        user.id,
+        writer(user.id),
         record.id,
         sleep_schema.HealthSleepUpdate(**changes),
         db,

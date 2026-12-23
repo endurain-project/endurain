@@ -4,6 +4,7 @@
  */
 
 import {
+  Cable,
   Droplet,
   Footprints,
   HeartPulse,
@@ -26,4 +27,5 @@ export const HEALTH_ZONES: readonly SectionNavZone[] = [
   { name: 'health-fasting', labelKey: 'health.nav.fasting', icon: Utensils },
   { name: 'health-water', labelKey: 'health.nav.water', icon: Droplet },
   { name: 'health-poop', labelKey: 'health.nav.poop', icon: Toilet },
+  { name: 'health-sources', labelKey: 'health.nav.sources', icon: Cable },
 ]

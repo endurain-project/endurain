@@ -16,7 +16,8 @@
     "weight": "Peso",
     "fasting": "Digiuno",
     "water": "Idratazione",
-    "poop": "Movimenti intestinali"
+    "poop": "Movimenti intestinali",
+    "sources": "Fonti"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -66,7 +67,6 @@
     "subtitle": "Monitora il tuo peso e la composizione corporea nel tempo",
     "logButton": "Registra peso",
     "targetButton": "Imposta obiettivo",
-    "sourceGarmin": "Da Garmin Connect",
     "toggleDetails": "Mostra/nascondi dettagli composizione corporea",
     "chartTitle": "Andamento del peso",
     "chartWeightSeries": "Peso",
@@ -147,7 +147,6 @@
     "subtitle": "Monitora il conteggio giornaliero dei passi nel tempo",
     "logButton": "Registra passi",
     "targetButton": "Imposta obiettivo",
-    "sourceGarmin": "Da Garmin Connect",
     "chartTitle": "Andamento dei passi",
     "chartStepsSeries": "Passi",
     "chartTargetSeries": "Obiettivo",
@@ -213,7 +212,6 @@
   "rhr": {
     "title": "Frequenza cardiaca a riposo",
     "subtitle": "Monitora la tua frequenza cardiaca a riposo nel tempo",
-    "sourceGarmin": "Da Garmin Connect",
     "chartTitle": "Andamento della FC a riposo",
     "chartSeries": "Frequenza cardiaca a riposo",
     "interval": {
@@ -239,7 +237,6 @@
     "subtitle": "Monitora la durata e la qualità del sonno nel tempo",
     "logButton": "Registra sonno",
     "targetButton": "Imposta obiettivo",
-    "sourceGarmin": "Da Garmin Connect",
     "toggleDetails": "Mostra/nascondi dettagli sonno",
     "chartTitle": "Andamento del sonno",
     "chartSleepSeries": "Sonno",
@@ -409,7 +406,6 @@
     "subtitle": "Monitora la tua assunzione giornaliera di acqua nel tempo",
     "logButton": "Registra acqua",
     "targetButton": "Imposta obiettivo",
-    "sourceGarmin": "Da Garmin Connect",
     "chartTitle": "Andamento dell'idratazione",
     "chartWaterSeries": "Acqua",
     "chartTargetSeries": "Obiettivo",
@@ -440,8 +436,7 @@
       "close": "Chiudi",
       "createSuccess": "Acqua registrata.",
       "updateSuccess": "Voce acqua aggiornata.",
-      "saveError": "Impossibile salvare la voce acqua. Riprova.",
-      "dayTakenError": "Esiste già una registrazione di acqua per quel giorno. Modificala invece di aggiungerne un'altra."
+      "saveError": "Impossibile salvare la voce acqua. Riprova."
     },
     "target": {
       "title": "Imposta obiettivo idratazione",
@@ -679,6 +674,52 @@
       "close": "Chiudi",
       "success": "Sessione di digiuno eliminata.",
       "error": "Impossibile eliminare la sessione di digiuno. Riprova."
+    }
+  },
+  "sources": {
+    "title": "Fonti dei dati",
+    "subtitle": "Da dove provengono i tuoi dati sulla salute e quale fonte viene usata per prima",
+    "listTitle": "Fonti",
+    "added": "Aggiunta il {date}",
+    "noKey": "Nessuna chiave",
+    "count": "{count} fonte | {count} fonti",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "saveError": "Impossibile salvare la modifica. Riprova.",
+    "dateTaken": "Hai già una voce per questo giorno. Modifica quella voce.",
+    "label": {
+      "manual": "Inserito in Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Chiave API {prefix}",
+      "unnamed": "Fonte senza nome"
+    },
+    "rename": {
+      "button": "Rinomina",
+      "title": "Rinomina fonte dei dati",
+      "description": "Dai a questa fonte un nome che riconosci.",
+      "name": "Nome",
+      "hint": "Lascia vuoto per mostrare la chiave API.",
+      "success": "Fonte dei dati rinominata."
+    },
+    "changeKey": {
+      "button": "Cambia chiave",
+      "title": "Cambia chiave API",
+      "description": "Le voci scritte con la chiave scelta appartengono d'ora in poi a questa fonte. Una chiave usata da un'altra fonte passa a questa.",
+      "key": "Chiave API",
+      "success": "Chiave API cambiata."
+    },
+    "priority": {
+      "title": "Ordine delle fonti",
+      "explanation": "Quando un giorno ha dati da più di una fonte, viene usata la prima fonte con dati. Cambiare l'ordine modifica anche i giorni passati.",
+      "moveUp": "Sposta {source} in su",
+      "moveDown": "Sposta {source} in giù",
+      "success": "Ordine delle fonti salvato."
+    },
+    "error": {
+      "title": "Impossibile caricare le tue fonti dei dati",
+      "description": "Si è verificato un errore durante il caricamento delle tue fonti dei dati. Riprova.",
+      "retry": "Riprova"
     }
   }
 }

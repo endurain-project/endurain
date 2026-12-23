@@ -273,6 +273,7 @@ class TestConfigureApplication:
             "activities",
             "activity_comments",
             "activity_likes",
+            "health_data_sources",
             "health_weight",
             "health_targets",
             "health_sleep",
@@ -317,6 +318,7 @@ class TestConfigureUserContributors:
         assert users_contributor_registry.erasers() is not None
         hooks = users_contributor_registry.lifecycle_hooks()
         assert hooks.new_user_stagers == (
+            runtime_module_registry.health_data_sources_integration.stage_new_user,
             runtime_module_registry.health_targets_integration.create_health_targets,
             runtime_module_registry.strava_integration.create_strava_rows,
             runtime_module_registry.garmin_integration.create_garmin_link,
@@ -342,6 +344,7 @@ class TestConfigureUserContributors:
             "activities",
             "activity_comments",
             "activity_likes",
+            "health_data_sources",
             "health_weight",
             "health_targets",
             "health_sleep",

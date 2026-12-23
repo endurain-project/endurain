@@ -28,8 +28,10 @@ vi.mock('@/features/health/composables/useHealth', async (importOriginal) => ({
     refetch: vi.fn<() => void>(),
   }),
   useHealthChartQuery: (metric: HealthChartMetric) => ({ data: ref(charts[metric]) }),
-  useWaterEntriesQuery: () => ({ data: ref({ records: waterRecords.value, total: 0 }) }),
-  useWeightEntriesQuery: () => ({ data: ref({ records: [], total: 0 }) }),
+  useWaterDaysQuery: () => ({
+    data: ref({ records: [{ date: TODAY, records: waterRecords.value }], total: 1 }),
+  }),
+  useWeightDaysQuery: () => ({ data: ref({ records: [], total: 0 }) }),
 }))
 vi.mock('@/features/config/composables/useRecordsPerPage', () => ({
   useRecordsPerPage: () => ({ recordsPerPage: ref(25) }),
@@ -235,6 +237,27 @@ describe('HealthDashboardView', () => {
     await button.trigger('click')
 
     expect(wrapper.getComponent({ name: 'HealthWaterFormDialog' }).props('entry')).toEqual(entry)
+  })
+
+  it('logs a new record when only another source has one for today', async () => {
+    dashboard.value = stats({ waterMl: 900 })
+    waterRecords.value = [{ id: 'garmin-water', amountMl: 900, source: 'garmin' } as WaterEntry]
+    const wrapper = mountView()
+
+    const button = wrapper.get('[data-testid="quick-water"]')
+    expect(button.attributes('aria-label')).toBe('Log water')
+    await button.trigger('click')
+
+    expect(wrapper.getComponent({ name: 'HealthWaterFormDialog' }).props('entry')).toBeNull()
+  })
+
+  it('edits the entered record even when another source gives the value of the day', () => {
+    const entered = { id: 'entered', amountMl: 250, source: 'manual' } as WaterEntry
+    waterRecords.value = [{ id: 'garmin', amountMl: 900, source: 'garmin' } as WaterEntry, entered]
+
+    const wrapper = mountView()
+
+    expect(wrapper.getComponent({ name: 'HealthWaterFormDialog' }).props('entry')).toEqual(entered)
   })
 
   it('offers a quick log only on water, bowel movements and weight', () => {

@@ -16,7 +16,8 @@
     "weight": "Waga",
     "fasting": "Post",
     "water": "Spożycie wody",
-    "poop": "Wypróżnienia"
+    "poop": "Wypróżnienia",
+    "sources": "Źródła"
   },
   "dashboard": {
     "title": "Pulpit",
@@ -66,7 +67,6 @@
     "subtitle": "Śledź swoją wagę i skład ciała w czasie",
     "logButton": "Zapisz wagę",
     "targetButton": "Ustaw cel",
-    "sourceGarmin": "Z Garmin Connect",
     "toggleDetails": "Przełącz szczegóły składu ciała",
     "chartTitle": "Trend wagi",
     "chartWeightSeries": "Waga",
@@ -147,7 +147,6 @@
     "subtitle": "Śledź dzienną liczbę kroków w czasie",
     "logButton": "Zapisz kroki",
     "targetButton": "Ustaw cel",
-    "sourceGarmin": "Z Garmin Connect",
     "chartTitle": "Trend kroków",
     "chartStepsSeries": "Kroki",
     "chartTargetSeries": "Cel",
@@ -213,7 +212,6 @@
   "rhr": {
     "title": "Tętno spoczynkowe",
     "subtitle": "Śledź swoje tętno spoczynkowe w czasie",
-    "sourceGarmin": "Z Garmin Connect",
     "chartTitle": "Trend tętna spoczynkowego",
     "chartSeries": "Tętno spoczynkowe",
     "interval": {
@@ -239,7 +237,6 @@
     "subtitle": "Śledź długość i jakość snu w czasie",
     "logButton": "Zapisz sen",
     "targetButton": "Ustaw cel",
-    "sourceGarmin": "Z Garmin Connect",
     "toggleDetails": "Przełącz szczegóły snu",
     "chartTitle": "Trend snu",
     "chartSleepSeries": "Sen",
@@ -409,7 +406,6 @@
     "subtitle": "Śledź dzienne spożycie wody w czasie",
     "logButton": "Zapisz wodę",
     "targetButton": "Ustaw cel",
-    "sourceGarmin": "Z Garmin Connect",
     "chartTitle": "Trend spożycia wody",
     "chartWaterSeries": "Woda",
     "chartTargetSeries": "Cel",
@@ -440,8 +436,7 @@
       "close": "Zamknij",
       "createSuccess": "Zapisano wodę.",
       "updateSuccess": "Zaktualizowano wpis wody.",
-      "saveError": "Nie udało się zapisać wpisu wody. Spróbuj ponownie.",
-      "dayTakenError": "Wpis o wodzie dla tego dnia już istnieje. Edytuj go zamiast dodawać kolejny."
+      "saveError": "Nie udało się zapisać wpisu wody. Spróbuj ponownie."
     },
     "target": {
       "title": "Ustaw cel wody",
@@ -679,6 +674,52 @@
       "close": "Zamknij",
       "success": "Usunięto sesję postu.",
       "error": "Nie udało się usunąć sesji postu. Spróbuj ponownie."
+    }
+  },
+  "sources": {
+    "title": "Źródła danych",
+    "subtitle": "Skąd pochodzą Twoje dane zdrowotne i które źródło jest używane jako pierwsze",
+    "listTitle": "Źródła",
+    "added": "Dodano {date}",
+    "noKey": "Brak klucza",
+    "count": "{count} źródło | {count} źródła | {count} źródeł",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "saveError": "Nie udało się zapisać zmiany. Spróbuj ponownie.",
+    "dateTaken": "Masz już wpis dla tego dnia. Edytuj tamten wpis.",
+    "label": {
+      "manual": "Wpisane w Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Klucz API {prefix}",
+      "unnamed": "Źródło bez nazwy"
+    },
+    "rename": {
+      "button": "Zmień nazwę",
+      "title": "Zmień nazwę źródła danych",
+      "description": "Nadaj temu źródłu nazwę, którą rozpoznasz.",
+      "name": "Nazwa",
+      "hint": "Pozostaw puste, aby zamiast nazwy pokazywać klucz API.",
+      "success": "Zmieniono nazwę źródła danych."
+    },
+    "changeKey": {
+      "button": "Zmień klucz",
+      "title": "Zmień klucz API",
+      "description": "Wpisy zapisane wybranym kluczem należą odtąd do tego źródła. Klucz używany przez inne źródło zostanie przeniesiony do tego.",
+      "key": "Klucz API",
+      "success": "Zmieniono klucz API."
+    },
+    "priority": {
+      "title": "Kolejność źródeł",
+      "explanation": "Gdy dzień ma dane z więcej niż jednego źródła, używane jest pierwsze źródło z danymi. Zmiana kolejności zmienia też minione dni.",
+      "moveUp": "Przesuń w górę: {source}",
+      "moveDown": "Przesuń w dół: {source}",
+      "success": "Zapisano kolejność źródeł."
+    },
+    "error": {
+      "title": "Nie udało się wczytać źródeł danych",
+      "description": "Coś poszło nie tak podczas wczytywania źródeł danych. Spróbuj ponownie.",
+      "retry": "Spróbuj ponownie"
     }
   }
 }

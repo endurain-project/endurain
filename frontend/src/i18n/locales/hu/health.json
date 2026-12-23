@@ -16,7 +16,8 @@
     "weight": "Testsúly",
     "fasting": "Böjt",
     "water": "Folyadékbevitel",
-    "poop": "Székletürítés"
+    "poop": "Székletürítés",
+    "sources": "Források"
   },
   "dashboard": {
     "title": "Irányítópult",
@@ -66,7 +67,6 @@
     "subtitle": "Kövesd nyomon a testsúlyodat és testösszetételedet az idő múlásával",
     "logButton": "Testsúly rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "toggleDetails": "Testösszetétel részleteinek ki-/bekapcsolása",
     "chartTitle": "Testsúly trendje",
     "chartWeightSeries": "Testsúly",
@@ -147,7 +147,6 @@
     "subtitle": "Kövesd nyomon a napi lépésszámodat az idő múlásával",
     "logButton": "Lépések rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "chartTitle": "Lépések trendje",
     "chartStepsSeries": "Lépések",
     "chartTargetSeries": "Cél",
@@ -213,7 +212,6 @@
   "rhr": {
     "title": "Nyugalmi pulzusszám",
     "subtitle": "Kövesd nyomon a nyugalmi pulzusszámodat az idő múlásával",
-    "sourceGarmin": "A Garmin Connectből",
     "chartTitle": "Nyugalmi pulzusszám trendje",
     "chartSeries": "Nyugalmi pulzusszám",
     "interval": {
@@ -239,7 +237,6 @@
     "subtitle": "Kövesd nyomon az alvásod időtartamát és minőségét az idő múlásával",
     "logButton": "Alvás rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "toggleDetails": "Alvás részleteinek ki-/bekapcsolása",
     "chartTitle": "Alvás trendje",
     "chartSleepSeries": "Alvás",
@@ -409,7 +406,6 @@
     "subtitle": "Kövesd nyomon a napi folyadékbeviteledet az idő múlásával",
     "logButton": "Folyadék rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "chartTitle": "Folyadékbevitel trendje",
     "chartWaterSeries": "Folyadék",
     "chartTargetSeries": "Cél",
@@ -440,8 +436,7 @@
       "close": "Bezárás",
       "createSuccess": "Folyadék rögzítve.",
       "updateSuccess": "Folyadékbejegyzés frissítve.",
-      "saveError": "Nem sikerült menteni a folyadékbejegyzést. Kérjük, próbáld újra.",
-      "dayTakenError": "Erre a napra már van vízbevitel-bejegyzés. Szerkeszd azt új hozzáadása helyett."
+      "saveError": "Nem sikerült menteni a folyadékbejegyzést. Kérjük, próbáld újra."
     },
     "target": {
       "title": "Folyadékcél beállítása",
@@ -679,6 +674,52 @@
       "close": "Bezárás",
       "success": "Böjtidőszak törölve.",
       "error": "Nem sikerült törölni a böjtidőszakot. Kérjük, próbáld újra."
+    }
+  },
+  "sources": {
+    "title": "Adatforrások",
+    "subtitle": "Honnan származnak az egészségügyi adataid, és melyik forrás az első",
+    "listTitle": "Források",
+    "added": "Hozzáadva: {date}",
+    "noKey": "Nincs kulcs",
+    "count": "{count} forrás | {count} forrás",
+    "save": "Mentés",
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "saveError": "Nem sikerült menteni a módosítást. Kérjük, próbáld újra.",
+    "dateTaken": "Erre a napra már van bejegyzésed. Inkább azt a bejegyzést szerkeszd.",
+    "label": {
+      "manual": "Az Endurainben rögzítve",
+      "garmin": "Garmin Connect",
+      "apiKey": "API-kulcs: {prefix}",
+      "unnamed": "Névtelen forrás"
+    },
+    "rename": {
+      "button": "Átnevezés",
+      "title": "Adatforrás átnevezése",
+      "description": "Adj a forrásnak egy nevet, amelyet felismersz.",
+      "name": "Név",
+      "hint": "Hagyd üresen, ha inkább az API-kulcsot szeretnéd látni.",
+      "success": "Adatforrás átnevezve."
+    },
+    "changeKey": {
+      "button": "Kulcs módosítása",
+      "title": "API-kulcs módosítása",
+      "description": "A kiválasztott kulccsal írt bejegyzések mostantól ehhez a forráshoz tartoznak. A más forrás által használt kulcs átkerül ide.",
+      "key": "API-kulcs",
+      "success": "API-kulcs módosítva."
+    },
+    "priority": {
+      "title": "Források sorrendje",
+      "explanation": "Ha egy naphoz több forrásból is van adat, az első adatot tartalmazó forrás számít. A sorrend módosítása a korábbi napokat is megváltoztatja.",
+      "moveUp": "Mozgatás felfelé: {source}",
+      "moveDown": "Mozgatás lefelé: {source}",
+      "success": "Források sorrendje mentve."
+    },
+    "error": {
+      "title": "Nem sikerült betölteni az adatforrásaidat",
+      "description": "Hiba történt az adatforrásaid betöltése közben. Kérjük, próbáld újra.",
+      "retry": "Próbáld újra"
     }
   }
 }

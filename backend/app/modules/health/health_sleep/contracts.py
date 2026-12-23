@@ -12,6 +12,7 @@ from pydantic import Field, StrictStr
 
 import core.partial_update as core_partial_update
 import core.types as core_types
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_sleep.schema as health_sleep_schema
 
 
@@ -23,7 +24,7 @@ class HealthSleepStageImport(health_sleep_schema.HealthSleepStageWrite):
     end_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="End time of the stage")
 
 
-class HealthSleepImport(health_sleep_schema.HealthSleepWrite):
+class HealthSleepImport(health_data_sources_contracts.SourcedImport, health_sleep_schema.HealthSleepWrite):
     """Sleep record written by the server itself: a provider sync or a profile import.
 
     Unlike :class:`HealthSleepCreate` it carries the provenance, which a client never sets. Every
@@ -31,14 +32,10 @@ class HealthSleepImport(health_sleep_schema.HealthSleepWrite):
 
     Attributes:
         garminconnect_sleep_id (StrictStr | None): Garmin Connect sleep record ID.
-        source (Source): The source the record came from; ``manual`` when none is given.
     """
 
     garminconnect_sleep_id: StrictStr | None = Field(
         default=None, min_length=1, description="Garmin Connect sleep record ID"
-    )
-    source: health_sleep_schema.Source = Field(
-        default=health_sleep_schema.Source.MANUAL, validate_default=True, description="Source of the sleep data"
     )
     sleep_start_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="Start time of sleep")
     sleep_end_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="End time of sleep")

@@ -239,6 +239,11 @@ const router = createRouter({
           name: 'health-poop',
           component: () => import('@/features/health/views/HealthPoopView.vue'),
         },
+        {
+          path: 'sources',
+          name: 'health-sources',
+          component: () => import('@/features/health/views/HealthSourcesView.vue'),
+        },
       ],
     },
     {

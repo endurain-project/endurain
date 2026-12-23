@@ -14,6 +14,9 @@ from core.database import Base
 class HealthWeight(core_sync.UpdatedAtMixin, Base):
     """User health weight and body composition data.
 
+    A user has one row per date and data source: each source keeps its own record, and the
+    user's order of sources decides which one is the day's value.
+
     Attributes:
         id: Primary key, a random UUID.
         user_id: Foreign key to users table.
@@ -27,12 +30,13 @@ class HealthWeight(core_sync.UpdatedAtMixin, Base):
         physique_rating: Physique rating score.
         visceral_fat: Visceral fat rating.
         metabolic_age: Calculated metabolic age.
-        source: Data source.
+        source: Kind of the data source: ``manual``, ``garmin`` or ``client``.
+        data_source_id: Foreign key referencing health_data_sources.id.
     """
 
     __tablename__ = "health_weight"
     __table_args__ = (
-        UniqueConstraint("user_id", "date", name="uq_health_weight_user_date"),
+        UniqueConstraint("user_id", "date", "data_source_id", name="uq_health_weight_user_date_source"),
         Index("ix_health_weight_user_updated_at_id", "user_id", "updated_at", "id"),
     )
 
@@ -97,6 +101,12 @@ class HealthWeight(core_sync.UpdatedAtMixin, Base):
         server_default="manual",
         default="manual",
         comment="Source of the health weight data",
+    )
+    data_source_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("health_data_sources.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+        comment="Data source that wrote the weight",
     )
 
     version: Mapped[int] = mapped_column(

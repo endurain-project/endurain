@@ -42,7 +42,7 @@ _SECTIONS = {
     "health_poop": (poop_integration, lambda db, uid: health_factories.make_health_poop(db, uid)),
     "health_fasting": (fasting_integration, lambda db, uid: _fast(db, uid)),
 }
-_IDENTITY = {"id", "user_id", "version", "updated_at"}
+_IDENTITY = {"id", "user_id", "version", "updated_at", "data_source_id"}
 
 
 def _content(records):

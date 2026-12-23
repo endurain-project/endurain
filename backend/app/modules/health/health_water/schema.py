@@ -34,10 +34,12 @@ class Source(StrEnum):
     Attributes:
         MANUAL: Manually entered water intake data.
         GARMIN: Garmin fitness tracking platform as a data source.
+        CLIENT: Data an API key wrote.
     """
 
     MANUAL = "manual"
     GARMIN = "garmin"
+    CLIENT = "client"
 
 
 class HealthWaterBase(BaseModel):
@@ -80,7 +82,8 @@ class HealthWaterRead(HealthWaterBase):
     """Schema for reading a water intake record.
 
     Attributes:
-        source: Source of the water intake data.
+        source: Kind of the data source.
+        data_source_id: The data source that wrote the record.
         id: Unique identifier for the water intake record.
         user_id: Foreign key reference to the user.
     """
@@ -88,8 +91,9 @@ class HealthWaterRead(HealthWaterBase):
     source: Source = Field(
         default=Source.MANUAL,
         validate_default=True,
-        description="Source of the water intake data",
+        description="Kind of the data source",
     )
+    data_source_id: uuid.UUID = Field(..., description="Data source that wrote the record, set by the server")
     id: uuid.UUID = Field(
         ...,
         description=("Unique identifier for the water intake record"),

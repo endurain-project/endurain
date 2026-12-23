@@ -19,6 +19,7 @@ import core.dependencies as core_dependencies
 import modules.server_settings.integration_service as server_settings_integration
 import modules.server_settings.schema as server_settings_schema
 from tests._factories.contract import make_activity
+from tests._factories.health import make_client_source
 from tests._factories.users import PASSWORD, make_admin, make_user
 
 _API = core_config.ROOT_PATH
@@ -91,6 +92,13 @@ def _activity(ctx: SimpleNamespace) -> str:
         activity = make_activity(db, ctx.user.id)
         db.commit()
     return f"/activities/{activity.id}"
+
+
+def _data_source(ctx: SimpleNamespace) -> str:
+    with ctx.sessions() as db:
+        source = make_client_source(db, ctx.user.id)
+        db.commit()
+    return f"/health/data-sources/{source.id}"
 
 
 def _provider(ctx: SimpleNamespace) -> str:
@@ -229,6 +237,16 @@ _VERSIONED = [
         "PUT",
         lambda c: {**_GOAL, "goal_distance": 20000},
         deletable=True,
+    ),
+    Versioned("health data source", "/health/data-sources", _data_source, "PATCH", lambda c: {"name": "Watch"}),
+    Versioned(
+        "health source priority",
+        "/health/data-sources/priorities",
+        lambda c: "/health/data-sources/priorities/steps",
+        "PUT",
+        lambda c: {
+            "data_source_ids": [item["id"] for item in c.client.get(f"{_API}/health/data-sources").json()["items"]]
+        },
     ),
     Versioned("targets", "/health/targets", lambda c: "/health/targets", "PATCH", lambda c: {"steps": 9000}),
     Versioned(

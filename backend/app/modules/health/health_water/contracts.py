@@ -7,22 +7,16 @@ from typing import ClassVar
 
 from pydantic import Field
 
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_water.schema as health_water_schema
 
 
-class HealthWaterImport(health_water_schema.HealthWaterCreate):
+class HealthWaterImport(health_data_sources_contracts.SourcedImport, health_water_schema.HealthWaterCreate):
     """Water record written by the server itself: a profile import.
 
     Unlike :class:`HealthWaterCreate` it carries the provenance, which a client never sets. Every
     server-side writer of ``source`` takes ``Health<Kind>Import`` (create) or ``Health<Kind>ImportUpdate``.
-
-    Attributes:
-        source: The source the record came from; ``manual`` when none is given.
     """
-
-    source: health_water_schema.Source = Field(
-        default=health_water_schema.Source.MANUAL, validate_default=True, description="Source of the water intake data"
-    )
 
 
 class HealthWaterImportUpdate(health_water_schema.HealthWaterUpdate):

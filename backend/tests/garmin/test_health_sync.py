@@ -17,8 +17,11 @@ import core.exceptions as core_exceptions
 import core.sync_runner as core_sync_runner
 import modules.garmin.constants as garmin_constants
 import modules.garmin.health_service as garmin_health_service
+import modules.health.health_sleep.integration_service as sleep_integration
 import modules.health.health_sleep.models as sleep_models
+import modules.health.health_steps.integration_service as steps_integration
 import modules.health.health_steps.models as steps_models
+import modules.health.health_weight.integration_service as weight_integration
 import modules.health.health_weight.models as weight_models
 from tests._factories import garmin as garmin_factories
 from tests._factories.health import make_health_sleep, make_health_steps, make_health_weight
@@ -160,7 +163,9 @@ class TestSleep:
         assert account.called("get_sleep_data") == [("2026-09-29",), ("2026-09-30",), ("2026-10-01",)]
         assert len(_rows(committed_sessions, sleep_models.HealthSleep, linked)) == 3
 
-    def test_a_night_another_source_wrote_is_kept(self, account, linked, rate_limits, committed_sessions):
+    def test_a_night_with_a_manual_record_keeps_it_as_the_dates_value_and_gains_a_garmin_one(
+        self, account, linked, rate_limits, committed_sessions
+    ):
         with committed_sessions() as db:
             make_health_sleep(db, linked.id, date=_DAY, total_sleep_seconds=1000)
             db.commit()
@@ -168,8 +173,10 @@ class TestSleep:
 
         _sync(linked, rate_limits)
 
-        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
-        assert (night.source, night.total_sleep_seconds) == ("manual", 1000)
+        nights = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert {(night.source, night.total_sleep_seconds) for night in nights} == {("manual", 1000), ("garmin", 28800)}
+        with committed_sessions() as db:
+            assert sleep_integration.get_resolved_health_sleep(linked.id, _DAY, db).total_sleep_seconds == 1000
 
     def test_a_night_garmin_wrote_is_updated(self, account, linked, rate_limits, committed_sessions):
         account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29", sleepTimeSeconds=20000)
@@ -180,17 +187,6 @@ class TestSleep:
 
         [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
         assert night.total_sleep_seconds == 21000
-
-    def test_a_legacy_night_with_a_garmin_sleep_id_is_updated(self, account, linked, rate_limits, committed_sessions):
-        with committed_sessions() as db:
-            make_health_sleep(db, linked.id, date=_DAY, total_sleep_seconds=1000, garminconnect_sleep_id="123")
-            db.commit()
-        account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29")
-
-        _sync(linked, rate_limits)
-
-        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
-        assert (night.source, night.total_sleep_seconds) == ("garmin", 28800)
 
 
 class TestBodyComposition:
@@ -240,7 +236,9 @@ class TestBodyComposition:
 
         assert _rows(committed_sessions, weight_models.HealthWeight, linked) == []
 
-    def test_a_manual_record_is_kept(self, account, linked, rate_limits, committed_sessions):
+    def test_a_day_with_a_manual_record_keeps_it_as_the_days_value_and_gains_a_garmin_one(
+        self, account, linked, rate_limits, committed_sessions
+    ):
         with committed_sessions() as db:
             make_health_weight(db, linked.id, date=_DAY, weight_kg=80)
             db.commit()
@@ -248,8 +246,13 @@ class TestBodyComposition:
 
         _sync(linked, rate_limits)
 
-        [weight] = _rows(committed_sessions, weight_models.HealthWeight, linked)
-        assert (weight.source, weight.weight_kg) == ("manual", Decimal("80.00"))
+        weights = _rows(committed_sessions, weight_models.HealthWeight, linked)
+        assert {(weight.source, weight.weight_kg) for weight in weights} == {
+            ("manual", Decimal("80.00")),
+            ("garmin", Decimal("75.00")),
+        }
+        with committed_sessions() as db:
+            assert weight_integration.get_latest_health_weight(linked.id, _DAY, db).weight_kg == 80
 
     def test_a_garmin_record_is_updated(self, account, linked, rate_limits, committed_sessions):
         account.body_composition = [garmin_factories.body_composition_entry("2026-09-29", weight_g=70000.0)]
@@ -295,7 +298,9 @@ class TestDailySteps:
 
         assert _rows(committed_sessions, steps_models.HealthSteps, linked) == []
 
-    def test_a_manual_record_is_kept(self, account, linked, rate_limits, committed_sessions):
+    def test_a_day_with_a_manual_record_keeps_it_as_the_days_value_and_gains_a_garmin_one(
+        self, account, linked, rate_limits, committed_sessions
+    ):
         with committed_sessions() as db:
             make_health_steps(db, linked.id, date=_DAY, steps=100)
             db.commit()
@@ -303,8 +308,10 @@ class TestDailySteps:
 
         _sync(linked, rate_limits)
 
-        [steps] = _rows(committed_sessions, steps_models.HealthSteps, linked)
-        assert (steps.source, steps.steps) == ("manual", 100)
+        stored = _rows(committed_sessions, steps_models.HealthSteps, linked)
+        assert {(steps.source, steps.steps) for steps in stored} == {("manual", 100), ("garmin", 9000)}
+        with committed_sessions() as db:
+            assert steps_integration.get_resolved_health_steps(linked.id, _DAY, db).steps == 100
 
     def test_a_garmin_record_is_updated(self, account, linked, rate_limits, committed_sessions):
         account.daily_steps = [garmin_factories.steps_entry("2026-09-29", 100)]

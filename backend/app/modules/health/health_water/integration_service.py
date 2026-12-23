@@ -4,7 +4,7 @@ The writes stage; the caller owns the unit of work and commits.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
@@ -16,18 +16,18 @@ import modules.health.record_crud as health_record_crud
 import modules.users.users_profile.contracts as users_profile_contracts
 
 
-def get_health_water_by_date(user_id: uuid.UUID, date: str, db: Session) -> health_water_schema.HealthWaterRead | None:
-    """Return a user's water intake record for a date, or ``None``.
+def get_resolved_health_water(user_id: uuid.UUID, day: date, db: Session) -> health_water_schema.HealthWaterRead | None:
+    """Return the water record that gives a day's value, or ``None``.
 
     Args:
         user_id: The record's owner.
-        date: The record's date.
+        day: The day.
         db: Database session.
 
     Returns:
-        The record, or ``None``.
+        The record of the first data source, in the user's order, that has one for the day.
     """
-    return health_water_crud.get_health_water_by_date_and_user_id(user_id, date, db)
+    return health_water_service.get_resolved_health_water(user_id, day, db)
 
 
 def profile_section() -> users_profile_contracts.ProfileRecordsSection:

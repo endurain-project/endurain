@@ -14,7 +14,7 @@ import modules.health.health_steps.schema as steps_schema
 import modules.health.health_steps.service as steps_service
 import modules.health.health_weight.crud as weight_crud
 import modules.health.health_weight.models as weight_models
-from tests._factories.health import make_health_weight
+from tests._factories.health import make_health_weight, writer
 from tests._factories.users import make_user
 
 _DAY = date(2026, 10, 1)
@@ -25,18 +25,20 @@ def test_an_edit_with_the_version_it_read_succeeds_and_a_stale_one_is_refused(co
         user = make_user(db)
         db.commit()
     with committed_sessions() as db:
-        created = steps_service.create_health_steps(user.id, steps_schema.HealthStepsCreate(date=_DAY, steps=1000), db)
+        created = steps_service.create_health_steps(
+            writer(user.id), steps_schema.HealthStepsCreate(date=_DAY, steps=1000), db
+        )
     assert created.version == 1
 
     with committed_sessions() as db:
         edited = steps_service.edit_health_steps(
-            user.id, created.id, steps_schema.HealthStepsUpdate(steps=2000), db, if_match='"1"'
+            writer(user.id), created.id, steps_schema.HealthStepsUpdate(steps=2000), db, if_match='"1"'
         )
     assert (edited.steps, edited.version) == (2000, 2)
 
     with committed_sessions() as db, pytest.raises(core_exceptions.PreconditionFailedError):
         steps_service.edit_health_steps(
-            user.id, created.id, steps_schema.HealthStepsUpdate(steps=3000), db, if_match='"1"'
+            writer(user.id), created.id, steps_schema.HealthStepsUpdate(steps=3000), db, if_match='"1"'
         )
 
 

@@ -16,7 +16,8 @@
     "weight": "Vægt",
     "fasting": "Faste",
     "water": "Vandindtag",
-    "poop": "Afføring"
+    "poop": "Afføring",
+    "sources": "Kilder"
   },
   "dashboard": {
     "title": "Oversigt",
@@ -66,7 +67,6 @@
     "subtitle": "Følg din vægt og kropssammensætning over tid",
     "logButton": "Registrér vægt",
     "targetButton": "Sæt mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "toggleDetails": "Slå detaljer om kropssammensætning til/fra",
     "chartTitle": "Vægttendens",
     "chartWeightSeries": "Vægt",
@@ -147,7 +147,6 @@
     "subtitle": "Følg dit daglige antal skridt over tid",
     "logButton": "Registrér skridt",
     "targetButton": "Sæt mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Skridttendens",
     "chartStepsSeries": "Skridt",
     "chartTargetSeries": "Mål",
@@ -213,7 +212,6 @@
   "rhr": {
     "title": "Hvilepuls",
     "subtitle": "Følg din hvilepuls over tid",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Hvilepulstendens",
     "chartSeries": "Hvilepuls",
     "interval": {
@@ -239,7 +237,6 @@
     "subtitle": "Følg din søvnvarighed og -kvalitet over tid",
     "logButton": "Registrér søvn",
     "targetButton": "Sæt mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "toggleDetails": "Slå søvndetaljer til/fra",
     "chartTitle": "Søvntendens",
     "chartSleepSeries": "Søvn",
@@ -409,7 +406,6 @@
     "subtitle": "Følg dit daglige vandindtag over tid",
     "logButton": "Registrér vand",
     "targetButton": "Sæt mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Vandindtagstendens",
     "chartWaterSeries": "Vand",
     "chartTargetSeries": "Mål",
@@ -440,8 +436,7 @@
       "close": "Luk",
       "createSuccess": "Vand registreret.",
       "updateSuccess": "Vandpost opdateret.",
-      "saveError": "Kunne ikke gemme din vandpost. Prøv venligst igen.",
-      "dayTakenError": "Der findes allerede en vandregistrering for den dag. Rediger den i stedet for at tilføje en ny."
+      "saveError": "Kunne ikke gemme din vandpost. Prøv venligst igen."
     },
     "target": {
       "title": "Sæt vandmål",
@@ -679,6 +674,52 @@
       "close": "Luk",
       "success": "Fastesession slettet.",
       "error": "Kunne ikke slette fastesessionen. Prøv venligst igen."
+    }
+  },
+  "sources": {
+    "title": "Datakilder",
+    "subtitle": "Hvor dine sundhedsdata kommer fra, og hvilken kilde der bruges først",
+    "listTitle": "Kilder",
+    "added": "Tilføjet {date}",
+    "noKey": "Ingen nøgle",
+    "count": "{count} kilde | {count} kilder",
+    "save": "Gem",
+    "cancel": "Annullér",
+    "close": "Luk",
+    "saveError": "Kunne ikke gemme din ændring. Prøv venligst igen.",
+    "dateTaken": "Du har allerede en post for denne dag. Rediger den post i stedet.",
+    "label": {
+      "manual": "Indtastet i Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API-nøgle {prefix}",
+      "unnamed": "Unavngivet kilde"
+    },
+    "rename": {
+      "button": "Omdøb",
+      "title": "Omdøb datakilde",
+      "description": "Giv denne kilde et navn, du kan genkende.",
+      "name": "Navn",
+      "hint": "Lad feltet være tomt for at vise API-nøglen i stedet.",
+      "success": "Datakilden er omdøbt."
+    },
+    "changeKey": {
+      "button": "Skift nøgle",
+      "title": "Skift API-nøgle",
+      "description": "Poster skrevet med den nøgle, du vælger, hører fremover til denne kilde. En nøgle, som en anden kilde bruger, flyttes til denne.",
+      "key": "API-nøgle",
+      "success": "API-nøglen er skiftet."
+    },
+    "priority": {
+      "title": "Kildernes rækkefølge",
+      "explanation": "Når en dag har data fra mere end én kilde, bruges den første kilde med data. Hvis du ændrer rækkefølgen, ændres tidligere dage også.",
+      "moveUp": "Flyt {source} op",
+      "moveDown": "Flyt {source} ned",
+      "success": "Kildernes rækkefølge er gemt."
+    },
+    "error": {
+      "title": "Kunne ikke indlæse dine datakilder",
+      "description": "Noget gik galt under indlæsning af dine datakilder. Prøv venligst igen.",
+      "retry": "Prøv igen"
     }
   }
 }

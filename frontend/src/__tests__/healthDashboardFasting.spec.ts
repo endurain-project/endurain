@@ -28,8 +28,8 @@ vi.mock('@/features/health/composables/useHealth', async (importOriginal) => ({
     refetch: vi.fn<() => void>(),
   }),
   useHealthChartQuery: () => ({ data: ref(undefined) }),
-  useWaterEntriesQuery: () => ({ data: ref(undefined) }),
-  useWeightEntriesQuery: () => ({ data: ref(undefined) }),
+  useWaterDaysQuery: () => ({ data: ref(undefined) }),
+  useWeightDaysQuery: () => ({ data: ref(undefined) }),
 }))
 vi.mock('@/features/config/composables/useRecordsPerPage', () => ({
   useRecordsPerPage: () => ({ recordsPerPage: ref(25) }),

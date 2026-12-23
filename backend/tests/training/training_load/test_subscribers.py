@@ -8,6 +8,7 @@ import pytest
 from jasil.events import new_event
 
 import modules.activities.activity.events as activity_events
+import modules.health.health_data_sources.events as health_data_sources_events
 import modules.health.health_sleep.events as health_sleep_events
 import modules.training.training_load.crud as crud
 import modules.training.training_load.events as training_load_events
@@ -40,6 +41,13 @@ def _updated(activity, *changed_fields: str):
         activity_id=activity.id, user_id=activity.user_id, changed_fields=list(changed_fields)
     )
     return new_event(activity_events.ACTIVITY_UPDATED, payload.model_dump(mode="json"), source="test")
+
+
+def _priority_changed(user_id, metric):
+    payload = health_data_sources_events.PriorityChangedPayload(user_id=user_id, metric=metric)
+    return new_event(
+        health_data_sources_events.HEALTH_DATA_SOURCE_PRIORITY_CHANGED, payload.model_dump(mode="json"), source="test"
+    )
 
 
 def _stored(db, activity):
@@ -229,6 +237,23 @@ class TestDailyLoads:
 
         assert set(_days(db, user.id)) == {activity.start_time.date()}
         assert not _pending(db, user.id)
+
+    def test_another_order_of_the_sleep_sources_recomputes_the_users_days(self, db, user, events, activity):
+        _stale(db, user.id)
+        subscribers.register_bus_subscribers(events)
+
+        events.publish(_priority_changed(user.id, "sleep"))
+
+        assert set(_days(db, user.id)) == {activity.start_time.date()}
+        assert not _pending(db, user.id)
+
+    @pytest.mark.parametrize("metric", ["steps", "weight", "water"])
+    def test_another_order_of_another_metrics_sources_recomputes_nothing(self, db, user, activity, metric):
+        _stale(db, user.id)
+
+        subscribers.recompute_sleep_priority_for_event(_priority_changed(user.id, metric))
+
+        assert set(_days(db, user.id)) == {_STALE_DAY}
 
     def test_a_settings_change_recomputes_what_its_write_requested(self, db, user, activity):
         _stale(db, user.id)

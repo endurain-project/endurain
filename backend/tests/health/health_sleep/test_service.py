@@ -16,7 +16,7 @@ import modules.health.health_sleep.events as health_sleep_events
 import modules.health.health_sleep.models as health_sleep_models
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_sleep.service as health_sleep_service
-from tests._factories.health import make_health_sleep
+from tests._factories.health import make_health_sleep, writer
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -43,13 +43,13 @@ def _stored(db, record_id):
 
 def _create(db, user, **fields):
     return health_sleep_service.create_health_sleep(
-        user.id, health_sleep_schema.HealthSleepCreate(**{"date": _DAY, **fields}), db
+        writer(user.id), health_sleep_schema.HealthSleepCreate(**{"date": _DAY, **fields}), db
     )
 
 
 def _edit(db, user, record, *, if_match=None, **changes):
     return health_sleep_service.edit_health_sleep(
-        user.id,
+        writer(user.id),
         record.id,
         health_sleep_schema.HealthSleepUpdate(**changes),
         db,
@@ -139,7 +139,7 @@ class TestEdit:
         record = _create(db, user, **_FULL_NIGHT)
 
         edited = health_sleep_service.edit_health_sleep(
-            user.id,
+            writer(user.id),
             record.id,
             health_sleep_schema.HealthSleepUpdate.model_construct(awake_count=2, sleep_score_overall=1),
             db,
@@ -190,7 +190,11 @@ class TestEdit:
     def test_a_record_that_does_not_exist_is_not_found(self, db, user):
         with pytest.raises(core_exceptions.NotFoundError):
             health_sleep_service.edit_health_sleep(
-                user.id, uuid.uuid4(), health_sleep_schema.HealthSleepUpdate(resting_heart_rate=60), db, if_match='"1"'
+                writer(user.id),
+                uuid.uuid4(),
+                health_sleep_schema.HealthSleepUpdate(resting_heart_rate=60),
+                db,
+                if_match='"1"',
             )
 
 

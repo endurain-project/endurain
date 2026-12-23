@@ -6,10 +6,10 @@ How to write health records, how to read the health lists and charts for a date 
 
 Weight, steps, sleep, water, poop and fasting are written the same way. All paths are under `/health/{metric}`.
 
-- **One record per day** for weight, steps, sleep and water. A `POST` for a day that already has one is `409`, and the day's record is changed with `PATCH /health/{metric}/{id}`. Water does not add to the day: send the new total.
+- **One record per day and data source** for weight, steps, sleep and water (see [Data sources](#data-sources)). A `POST` for a day your source already has is `409`, and the record is changed with `PATCH /health/{metric}/{id}`. Water does not add to the day: send your source's new total.
 - **A date is not in the future.** A record dated after the athlete's own today is `400`, on create and on a `PATCH` that moves it. A poop or fasting time counts as the day it falls on in the athlete's time zone.
 - **`date` may be left out** on weight, steps, sleep and water: the record is for the athlete's today. A weight read back always has its `date`.
-- **`source` is read-only.** Every record answers it: `manual` for what a person entered, `garmin` for what the Garmin sync wrote. A request cannot set it.
+- **`source` is read-only.** Every record answers it: `manual` for what a person entered, `garmin` for what the Garmin sync wrote and, for weight, steps, sleep and water, `client` for what an API key wrote. A request cannot set it.
 - **The unit is in the name** of a measurement: mass `_kg`, duration `_seconds`, volume `_ml` and a percentage `_percent`. Counts, scores and rates keep a plain name.
 
 | Metric | Fields with a unit |
@@ -21,6 +21,46 @@ Weight, steps, sleep, water, poop and fasting are written the same way. All path
 | Targets (`/health/targets`) | `weight_kg`, `sleep_seconds`, `fasting_seconds`, `water_ml`; `steps` and `poop_count` are counts |
 
 A profile export writes these names.
+
+## Data sources
+
+A day can have weight, steps, sleep and water from several places: the user, Garmin Connect and any app that writes with an API key. Each of them is a data source, each keeps its own record of the day, and none overwrites another's. Poop and fasting have no data sources.
+
+**The source follows the credential.** You never name it in a request:
+
+| Credential | The record belongs to |
+| ---------- | --------------------- |
+| A session (the web app or an app the user signed in to) | the user's `manual` source |
+| An API key | that key's own `client` source, created with the first record it writes |
+| The Garmin Connect sync | the user's `garmin` source |
+
+A third-party app that wants its own source must use an [API key](api-keys.md). With a signed-in session its records count as entered by the user.
+
+- **Every weight, steps, sleep and water record carries `data_source_id`**, next to `source`, which is the source's kind.
+- **A conflict is within a source.** A `POST /health/{metric}` for a date your source already has is `409`; another source's record of that date does not matter.
+- **You edit only your own source's records.** `PATCH /health/{metric}/{id}` on another source's record is `403`: `POST` a record of your own for the day instead. `DELETE` works on any of the user's records.
+
+`GET /health/{metric}` lists every record, so a date can appear more than once. `GET /health/{metric}/days` lists one item per day, `{"date": ..., "records": [...]}`, with the record used for the day first; it takes the same window parameters, and its `total` counts days.
+
+### Which source a day uses
+
+The user has an order of data sources for each metric. The first source in the order that has a record for a day gives that day's value in the dashboard, in the chart and as the first record of `/health/{metric}/days`. The whole record is used, never a mix: a night whose first source has no resting heart rate has none, even if another source measured it. Calorie estimates read the weight used, and the training load and thresholds read the resting heart rate of the night used. By default the order is `manual`, `garmin`, then the `client` sources, oldest first. The order applies to past days too, and changing it changes no record, so `GET /sync` reports nothing.
+
+| Route | Does | Scope |
+| ----- | ---- | ----- |
+| `GET /health/data-sources` | Lists the user's data sources, oldest first | `health:read` |
+| `GET /health/data-sources/{data_source_id}` | Reads one, with its `ETag` | `health:read` |
+| `PATCH /health/data-sources/{data_source_id}` | Changes the `name` or `api_key_id` of a `client` source, with `If-Match` | `health:write` |
+| `GET /health/data-sources/priorities` | Lists the order for every metric | `health:read` |
+| `GET /health/data-sources/priorities/{metric}` | Reads the order for one metric, with its `ETag` | `health:read` |
+| `PUT /health/data-sources/priorities/{metric}` | Replaces it with `{"data_source_ids": [...]}`, with `If-Match` | `health:write` |
+
+- **A source outlives its key.** Deleting an API key keeps the source and its records, with `api_key_id: null`. When you replace a key, set the new one's id as the source's `api_key_id` before it writes its first record, and it goes on writing to the same source. A key that already wrote has a source of its own, whose records stay there.
+- **A key writes with one source.** Setting a key that another source has moves it.
+- **A source left out of a `PUT` is still used**, after the ones you named, in the default order. The answer lists them all.
+
+!!! warning "A bridge that wrote health records before v0.23"
+    Weight, steps, sleep and water an API key wrote before v0.23 are stored as `manual`, because the key was not recorded. The key can no longer `PATCH` them (`403`), only delete them. What the key writes from now on forms its own source, and `manual` comes first by default, so an old record hides the new one on the same day. Delete the old records of those days, or move the bridge's source above `manual` under **Health → Sources**.
 
 ## Health lists and charts
 
@@ -39,8 +79,9 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 - **Without any of the three parameters nothing changes.** A list returns every record and a chart covers the last 7 days.
 - **Days are the athlete's own.** Poop records belong to the day they happened in the user's time zone. Fasting sessions belong to the day they started on in the user's time zone.
 - **A list's `total` counts the window**, not only the records on the page.
+- **The weight, steps, sleep and water lists can hold several records of one day**, one per [data source](#data-sources). `GET /health/{metric}/days` groups them by day, and the charts count one per day.
 - **The sleep list leaves out the sleep stages.** A night in `GET /health/sleep` has every field of the record except `sleep_stages`, and `has_sleep_stages` says whether it has any. `GET /health/sleep/{health_sleep_id}` returns the night with its stages; read it before editing them. A night holds at most 1440 stages, one per minute of a day; more is `422`.
-- **The sleep list can keep only the nights with a resting heart rate.** `GET /health/sleep?has_resting_heart_rate=true` returns those nights, and `false` the nights without one; the `total` counts the same nights.
+- **The sleep list can keep only the nights with a resting heart rate.** `GET /health/sleep?has_resting_heart_rate=true` returns those nights, and `false` the nights without one; the `total` counts the same nights. On `GET /health/sleep/days` the filter looks at the night used for each day.
 - **A chart is aggregated.** It answers with a `bucket` (`day`, `week` or `month`, the finest that keeps it to 366 points) and one point per bucket that holds a value, so a long range stays small.
 
 ## The daily dashboard

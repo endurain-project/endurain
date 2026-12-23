@@ -37,6 +37,7 @@ import modules.auth.sessions.models as session_models
 import modules.followers.models as follower_models
 import modules.gears.gear.models as gear_models
 import modules.gears.gear_components.models as gear_component_models
+import modules.health.health_data_sources.models as data_source_models
 import modules.health.health_fasting.models as fasting_models
 import modules.health.health_poop.models as poop_models
 import modules.health.health_sleep.models as sleep_models
@@ -143,6 +144,7 @@ def world(committed_sessions, sign_in) -> World:
         component = gear_factories.make_gear_component(db, a.id, gear.id)
         weight = health_factories.make_health_weight(db, a.id)
         steps = health_factories.make_health_steps(db, a.id)
+        data_source = health_factories.make_client_source(db, a.id)
         water = health_factories.make_health_water(db, a.id)
         sleep = health_factories.make_health_sleep(db, a.id)
         poop = health_factories.make_health_poop(db, a.id)
@@ -177,6 +179,7 @@ def world(committed_sessions, sign_in) -> World:
         "gear_component_id": component.id,
         "health_weight_id": weight.id,
         "health_steps_id": steps.id,
+        "data_source_id": data_source.id,
         "health_water_id": water.id,
         "health_sleep_id": sleep.id,
         "health_poop_id": poop.id,
@@ -214,6 +217,7 @@ def world(committed_sessions, sign_in) -> World:
         (gear_component_models.GearComponents, "id", component.id),
         (weight_models.HealthWeight, "id", weight.id),
         (steps_record_models.HealthSteps, "id", steps.id),
+        (data_source_models.HealthDataSource, "id", data_source.id),
         (water_models.HealthWater, "id", water.id),
         (sleep_models.HealthSleep, "id", sleep.id),
         (poop_models.HealthPoop, "id", poop.id),
@@ -314,6 +318,8 @@ CASES: list[Case] = [
     Case("DELETE /gear-components/{gear_component_id}"),
     *_health("weight", {"weight_kg": 99.0}),
     *_health("steps", {"steps": 1}),
+    Case("GET /health/data-sources/{data_source_id}"),
+    Case("PATCH /health/data-sources/{data_source_id}", body={"name": "hijacked"}),
     *_health("water", {"amount_ml": 1}),
     *_health("sleep", {"total_sleep_seconds": 1}),
     *_health("poop", {"notes": "hijacked"}),

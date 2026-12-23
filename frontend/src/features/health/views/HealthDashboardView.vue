@@ -3,7 +3,13 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Pencil, Plus } from '@lucide/vue'
 
-import type { HealthChartMetric, WaterEntry, WeightEntry } from '@/features/health/types'
+import type {
+  HealthChartMetric,
+  HealthDay,
+  HealthSourcedEntry,
+  WaterEntry,
+  WeightEntry,
+} from '@/features/health/types'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -21,8 +27,8 @@ import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPa
 import {
   useHealthChartQuery,
   useHealthDashboardQuery,
-  useWaterEntriesQuery,
-  useWeightEntriesQuery,
+  useWaterDaysQuery,
+  useWeightDaysQuery,
 } from '@/features/health/composables/useHealth'
 import { dailyValues } from '@/features/health/utils/healthTrend'
 import {
@@ -105,16 +111,29 @@ function progressOf(actual: number | null, target: number | null): number | null
   return actual === null || target === null || target <= 0 ? null : actual / target
 }
 
-// Today's water and weight records, from the same first page the zones list by default: a day holds
-// one of each, so the quick action edits today's record when there is one instead of logging another.
+// What the user entered for water and weight today, from the same first page the zones list by
+// default. The user has one record of each per day, so the quick action edits it when there is one;
+// another source's record is not theirs to edit, so they log one of their own next to it.
 const { recordsPerPage } = useRecordsPerPage()
-const waterQuery = useWaterEntriesQuery(1, recordsPerPage, 'last_7_days')
-const weightQuery = useWeightEntriesQuery(1, recordsPerPage, 'last_7_days')
-const todayWater = computed<WaterEntry | null>(
-  () => waterQuery.data.value?.records.find((entry) => entry.date === today) ?? null,
-)
-const todayWeight = computed<WeightEntry | null>(
-  () => weightQuery.data.value?.records.find((entry) => entry.date === today) ?? null,
+const waterQuery = useWaterDaysQuery(1, recordsPerPage, 'last_7_days')
+const weightQuery = useWeightDaysQuery(1, recordsPerPage, 'last_7_days')
+
+/**
+ * The record the user entered for today.
+ *
+ * @param days - The days read so far, or `undefined` before the read finishes.
+ * @returns The manual record of today, or `null` without one.
+ */
+function enteredToday<Entry extends HealthSourcedEntry>(
+  days: HealthDay<Entry>[] | undefined,
+): Entry | null {
+  const records = days?.find((day) => day.date === today)?.records
+  return records?.find((record) => record.source === 'manual') ?? null
+}
+
+const todayWater = computed<WaterEntry | null>(() => enteredToday(waterQuery.data.value?.records))
+const todayWeight = computed<WeightEntry | null>(() =>
+  enteredToday(weightQuery.data.value?.records),
 )
 
 /** A metric a card can log from the dashboard. */

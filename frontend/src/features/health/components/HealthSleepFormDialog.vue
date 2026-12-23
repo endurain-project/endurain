@@ -254,6 +254,8 @@ async function submitForm(values: SleepFormValues): Promise<void> {
     if (isStaleWrite(error)) {
       open.value = false
       emit('error', t('app.staleError'))
+    } else if (isProblem(error, 'conflict')) {
+      emit('error', t('health.sources.dateTaken'))
     } else if (isProblem(error, 'invalid-input')) {
       emit('error', t('health.sleep.form.inconsistentError'))
     } else {

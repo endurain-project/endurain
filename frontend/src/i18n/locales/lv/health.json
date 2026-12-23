@@ -16,7 +16,8 @@
     "weight": "Svars",
     "fasting": "Badošanās",
     "water": "Ūdens patēriņš",
-    "poop": "Vēdera izeja"
+    "poop": "Vēdera izeja",
+    "sources": "Avoti"
   },
   "dashboard": {
     "title": "Informācijas panelis",
@@ -66,7 +67,6 @@
     "subtitle": "Izsekojiet savu svaru un ķermeņa uzbūvi laika gaitā",
     "logButton": "Reģistrēt svaru",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "toggleDetails": "Pārslēgt ķermeņa uzbūves detaļas",
     "chartTitle": "Svara tendence",
     "chartWeightSeries": "Svars",
@@ -147,7 +147,6 @@
     "subtitle": "Izsekojiet savu ikdienas soļu skaitu laika gaitā",
     "logButton": "Reģistrēt soļus",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "chartTitle": "Soļu tendence",
     "chartStepsSeries": "Soļi",
     "chartTargetSeries": "Mērķis",
@@ -213,7 +212,6 @@
   "rhr": {
     "title": "Miera sirdsdarbība",
     "subtitle": "Izsekojiet savu miera sirdsdarbību laika gaitā",
-    "sourceGarmin": "No Garmin Connect",
     "chartTitle": "Miera sirdsdarbības tendence",
     "chartSeries": "Miera sirdsdarbība",
     "interval": {
@@ -239,7 +237,6 @@
     "subtitle": "Izsekojiet sava miega ilgumu un kvalitāti laika gaitā",
     "logButton": "Reģistrēt miegu",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "toggleDetails": "Pārslēgt miega detaļas",
     "chartTitle": "Miega tendence",
     "chartSleepSeries": "Miegs",
@@ -409,7 +406,6 @@
     "subtitle": "Izsekojiet savu ikdienas ūdens patēriņu laika gaitā",
     "logButton": "Reģistrēt ūdeni",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "chartTitle": "Ūdens patēriņa tendence",
     "chartWaterSeries": "Ūdens",
     "chartTargetSeries": "Mērķis",
@@ -440,8 +436,7 @@
       "close": "Aizvērt",
       "createSuccess": "Ūdens reģistrēts.",
       "updateSuccess": "Ūdens ieraksts atjaunināts.",
-      "saveError": "Neizdevās saglabāt jūsu ūdens ierakstu. Lūdzu, mēģiniet vēlreiz.",
-      "dayTakenError": "Šai dienai ūdens ieraksts jau pastāv. Rediģējiet to, nevis pievienojiet jaunu."
+      "saveError": "Neizdevās saglabāt jūsu ūdens ierakstu. Lūdzu, mēģiniet vēlreiz."
     },
     "target": {
       "title": "Iestatīt ūdens mērķi",
@@ -679,6 +674,52 @@
       "close": "Aizvērt",
       "success": "Badošanās sesija dzēsta.",
       "error": "Neizdevās dzēst badošanās sesiju. Lūdzu, mēģiniet vēlreiz."
+    }
+  },
+  "sources": {
+    "title": "Datu avoti",
+    "subtitle": "No kurienes nāk jūsu veselības dati un kurš avots tiek izmantots pirmais",
+    "listTitle": "Avoti",
+    "added": "Pievienots {date}",
+    "noKey": "Nav atslēgas",
+    "count": "{count} avotu | {count} avots | {count} avoti",
+    "save": "Saglabāt",
+    "cancel": "Atcelt",
+    "close": "Aizvērt",
+    "saveError": "Neizdevās saglabāt izmaiņas. Lūdzu, mēģiniet vēlreiz.",
+    "dateTaken": "Jums jau ir ieraksts par šo dienu. Rediģējiet to ierakstu.",
+    "label": {
+      "manual": "Ievadīts Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API atslēga {prefix}",
+      "unnamed": "Avots bez nosaukuma"
+    },
+    "rename": {
+      "button": "Pārdēvēt",
+      "title": "Pārdēvēt datu avotu",
+      "description": "Piešķiriet šim avotam nosaukumu, ko atpazīstat.",
+      "name": "Nosaukums",
+      "hint": "Atstājiet tukšu, lai rādītu API atslēgu.",
+      "success": "Datu avots pārdēvēts."
+    },
+    "changeKey": {
+      "button": "Mainīt atslēgu",
+      "title": "Mainīt API atslēgu",
+      "description": "Ieraksti, kas veikti ar izvēlēto atslēgu, turpmāk pieder šim avotam. Atslēga, ko izmanto cits avots, tiek pārvietota uz šo.",
+      "key": "API atslēga",
+      "success": "API atslēga nomainīta."
+    },
+    "priority": {
+      "title": "Avotu secība",
+      "explanation": "Ja dienai ir dati no vairākiem avotiem, tiek izmantots pirmais avots ar datiem. Mainot secību, mainās arī iepriekšējās dienas.",
+      "moveUp": "Pārvietot augšup: {source}",
+      "moveDown": "Pārvietot lejup: {source}",
+      "success": "Avotu secība saglabāta."
+    },
+    "error": {
+      "title": "Neizdevās ielādēt jūsu datu avotus",
+      "description": "Ielādējot jūsu datu avotus, radās kļūda. Lūdzu, mēģiniet vēlreiz.",
+      "retry": "Mēģināt vēlreiz"
     }
   }
 }

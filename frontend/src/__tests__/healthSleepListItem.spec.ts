@@ -52,7 +52,8 @@ function makeRow(overrides: Partial<SleepListEntry> = {}): SleepListEntry {
     highestRespiration: null,
     avgSleepStress: null,
     awakeCount: null,
-    source: null,
+    dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+    source: 'manual',
     hasSleepStages: true,
     ...overrides,
   }
@@ -73,9 +74,18 @@ const fullDto = {
   ],
 }
 
+const LABELS: Record<string, string> = { garmin: 'Garmin Connect', manual: 'Entered in Endurain' }
+
 function mountRow(entry: SleepListEntry, retry = true) {
+  return mountNights([entry], retry)
+}
+
+function mountNights(entries: SleepListEntry[], retry = true) {
   return mount(HealthSleepListItem, {
-    props: { entry },
+    props: {
+      day: { date: '2026-06-25', records: entries },
+      labelOf: (id: string) => LABELS[id] ?? '',
+    },
     global: {
       plugins: [
         i18n,
@@ -153,5 +163,36 @@ describe('HealthSleepListItem stage timeline', () => {
 
     expect(apiFetch).not.toHaveBeenCalled()
     expect(wrapper.findComponent(HealthSleepHypnogram).exists()).toBe(false)
+  })
+
+  it('reads the stages of the night whose details are opened, on a day with two sources', async () => {
+    const wrapper = mountNights([
+      makeRow({ id: 'night-garmin', dataSourceId: 'garmin', source: 'garmin' }),
+      makeRow({ id: 'night-manual', dataSourceId: 'manual', totalSleepSeconds: 6 * 3600 }),
+    ])
+    vi.mocked(apiFetch).mockResolvedValue(fullDto)
+
+    await wrapper.get('[aria-expanded]').trigger('click')
+    const nights = wrapper.findAll('li')
+    expect(nights.map((night) => night.text())).toEqual([
+      expect.stringContaining('Garmin Connect'),
+      expect.stringContaining('Entered in Endurain'),
+    ])
+    expect(apiFetch).not.toHaveBeenCalled()
+
+    await nights[1]!.get('[aria-label="Toggle sleep details"]').trigger('click')
+    await flushPromises()
+
+    expect(vi.mocked(apiFetch).mock.calls.map(([path]) => path)).toEqual([
+      '/health/sleep/night-manual',
+    ])
+    expect(nights[0]!.findComponent(HealthSleepHypnogram).exists()).toBe(false)
+    expect(nights[1]!.findComponent(HealthSleepHypnogram).exists()).toBe(true)
+  })
+
+  it('offers no details for a night with nothing but its duration', () => {
+    const wrapper = mountRow(makeRow({ hasSleepStages: false, sleepScoreOverall: null }))
+
+    expect(wrapper.find('[aria-label="Toggle sleep details"]').exists()).toBe(false)
   })
 })

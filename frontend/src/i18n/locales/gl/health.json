@@ -16,7 +16,8 @@
     "weight": "Peso",
     "fasting": "Xaxún",
     "water": "Inxestión de auga",
-    "poop": "Deposicións"
+    "poop": "Deposicións",
+    "sources": "Fontes"
   },
   "dashboard": {
     "title": "Panel",
@@ -66,7 +67,6 @@
     "subtitle": "Rexistra o teu peso e composición corporal ao longo do tempo",
     "logButton": "Rexistrar peso",
     "targetButton": "Establecer obxectivo",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Alternar detalles de composición corporal",
     "chartTitle": "Tendencia do peso",
     "chartWeightSeries": "Peso",
@@ -147,7 +147,6 @@
     "subtitle": "Rexistra o teu reconto diario de pasos ao longo do tempo",
     "logButton": "Rexistrar pasos",
     "targetButton": "Establecer obxectivo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendencia de pasos",
     "chartStepsSeries": "Pasos",
     "chartTargetSeries": "Obxectivo",
@@ -213,7 +212,6 @@
   "rhr": {
     "title": "Frecuencia cardíaca en repouso",
     "subtitle": "Rexistra a túa frecuencia cardíaca en repouso ao longo do tempo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendencia da FC en repouso",
     "chartSeries": "FC en repouso",
     "interval": {
@@ -239,7 +237,6 @@
     "subtitle": "Rexistra a duración e calidade do teu sono ao longo do tempo",
     "logButton": "Rexistrar sono",
     "targetButton": "Establecer obxectivo",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Alternar detalles do sono",
     "chartTitle": "Tendencia do sono",
     "chartSleepSeries": "Sono",
@@ -409,7 +406,6 @@
     "subtitle": "Rexistra a túa inxestión diaria de auga ao longo do tempo",
     "logButton": "Rexistrar auga",
     "targetButton": "Establecer obxectivo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendencia de inxestión de auga",
     "chartWaterSeries": "Auga",
     "chartTargetSeries": "Obxectivo",
@@ -440,8 +436,7 @@
       "close": "Pechar",
       "createSuccess": "Auga rexistrada.",
       "updateSuccess": "Entrada de auga actualizada.",
-      "saveError": "Non se puido gardar a entrada de auga. Por favor, téntao de novo.",
-      "dayTakenError": "Xa existe un rexistro de auga para ese día. Edítao en lugar de engadir outro."
+      "saveError": "Non se puido gardar a entrada de auga. Por favor, téntao de novo."
     },
     "target": {
       "title": "Establecer obxectivo de auga",
@@ -679,6 +674,52 @@
       "close": "Pechar",
       "success": "Sesión de xaxún eliminada.",
       "error": "Non se puido eliminar a sesión de xaxún. Por favor, téntao de novo."
+    }
+  },
+  "sources": {
+    "title": "Fontes de datos",
+    "subtitle": "De onde veñen os teus datos de saúde e que fonte se usa primeiro",
+    "listTitle": "Fontes",
+    "added": "Engadida o {date}",
+    "noKey": "Sen clave",
+    "count": "{count} fonte | {count} fontes",
+    "save": "Gardar",
+    "cancel": "Cancelar",
+    "close": "Pechar",
+    "saveError": "Non se puido gardar o cambio. Por favor, téntao de novo.",
+    "dateTaken": "Xa tes unha entrada para este día. Edita esa entrada no seu lugar.",
+    "label": {
+      "manual": "Introducido en Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Clave de API {prefix}",
+      "unnamed": "Fonte sen nome"
+    },
+    "rename": {
+      "button": "Cambiar o nome",
+      "title": "Cambiar o nome da fonte de datos",
+      "description": "Ponlle a esta fonte un nome que recoñezas.",
+      "name": "Nome",
+      "hint": "Déixao baleiro para amosar a clave de API.",
+      "success": "Cambiouse o nome da fonte de datos."
+    },
+    "changeKey": {
+      "button": "Cambiar a clave",
+      "title": "Cambiar a clave de API",
+      "description": "Os rexistros escritos coa clave que elixas pertencen a esta fonte a partir de agora. Unha clave que usa outra fonte pasa a esta.",
+      "key": "Clave de API",
+      "success": "Clave de API cambiada."
+    },
+    "priority": {
+      "title": "Orde das fontes",
+      "explanation": "Cando un día ten datos de máis dunha fonte, úsase a primeira fonte con datos. Cambiar a orde tamén cambia os días pasados.",
+      "moveUp": "Subir {source}",
+      "moveDown": "Baixar {source}",
+      "success": "Orde das fontes gardada."
+    },
+    "error": {
+      "title": "Non se puideron cargar as túas fontes de datos",
+      "description": "Algo saíu mal ao cargar as túas fontes de datos. Por favor, téntao de novo.",
+      "retry": "Tentar de novo"
     }
   }
 }

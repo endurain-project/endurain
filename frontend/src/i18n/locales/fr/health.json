@@ -16,7 +16,8 @@
     "weight": "Poids",
     "fasting": "Jeûne",
     "water": "Hydratation",
-    "poop": "Transit intestinal"
+    "poop": "Transit intestinal",
+    "sources": "Sources"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -66,7 +67,6 @@
     "subtitle": "Suivez votre poids et votre composition corporelle dans le temps",
     "logButton": "Enregistrer le poids",
     "targetButton": "Définir un objectif",
-    "sourceGarmin": "Depuis Garmin Connect",
     "toggleDetails": "Afficher/masquer les détails de composition corporelle",
     "chartTitle": "Évolution du poids",
     "chartWeightSeries": "Poids",
@@ -147,7 +147,6 @@
     "subtitle": "Suivez votre nombre de pas quotidiens dans le temps",
     "logButton": "Enregistrer les pas",
     "targetButton": "Définir un objectif",
-    "sourceGarmin": "Depuis Garmin Connect",
     "chartTitle": "Évolution des pas",
     "chartStepsSeries": "Pas",
     "chartTargetSeries": "Objectif",
@@ -213,7 +212,6 @@
   "rhr": {
     "title": "Fréquence cardiaque au repos",
     "subtitle": "Suivez votre fréquence cardiaque au repos dans le temps",
-    "sourceGarmin": "Depuis Garmin Connect",
     "chartTitle": "Évolution de la FC au repos",
     "chartSeries": "FC au repos",
     "interval": {
@@ -239,7 +237,6 @@
     "subtitle": "Suivez la durée et la qualité de votre sommeil dans le temps",
     "logButton": "Enregistrer le sommeil",
     "targetButton": "Définir un objectif",
-    "sourceGarmin": "Depuis Garmin Connect",
     "toggleDetails": "Afficher/masquer les détails de sommeil",
     "chartTitle": "Évolution du sommeil",
     "chartSleepSeries": "Sommeil",
@@ -409,7 +406,6 @@
     "subtitle": "Suivez votre consommation d'eau quotidienne dans le temps",
     "logButton": "Enregistrer l'eau",
     "targetButton": "Définir un objectif",
-    "sourceGarmin": "Depuis Garmin Connect",
     "chartTitle": "Évolution de l'hydratation",
     "chartWaterSeries": "Eau",
     "chartTargetSeries": "Objectif",
@@ -440,8 +436,7 @@
       "close": "Fermer",
       "createSuccess": "Eau enregistrée.",
       "updateSuccess": "Entrée d'eau mise à jour.",
-      "saveError": "Impossible d'enregistrer votre consommation d'eau. Veuillez réessayer.",
-      "dayTakenError": "Une entrée d'eau existe déjà pour ce jour. Modifiez-la au lieu d'en ajouter une autre."
+      "saveError": "Impossible d'enregistrer votre consommation d'eau. Veuillez réessayer."
     },
     "target": {
       "title": "Définir un objectif d'hydratation",
@@ -679,6 +674,52 @@
       "close": "Fermer",
       "success": "Session de jeûne supprimée.",
       "error": "Impossible de supprimer la session de jeûne. Veuillez réessayer."
+    }
+  },
+  "sources": {
+    "title": "Sources de données",
+    "subtitle": "D'où viennent vos données de santé et quelle source est utilisée en premier",
+    "listTitle": "Sources",
+    "added": "Ajoutée le {date}",
+    "noKey": "Aucune clé",
+    "count": "{count} source | {count} sources",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "saveError": "Impossible d'enregistrer votre modification. Veuillez réessayer.",
+    "dateTaken": "Vous avez déjà une entrée pour ce jour. Modifiez plutôt cette entrée.",
+    "label": {
+      "manual": "Saisi dans Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "Clé API {prefix}",
+      "unnamed": "Source sans nom"
+    },
+    "rename": {
+      "button": "Renommer",
+      "title": "Renommer la source de données",
+      "description": "Donnez à cette source un nom que vous reconnaîtrez.",
+      "name": "Nom",
+      "hint": "Laissez vide pour afficher la clé API à la place.",
+      "success": "Source de données renommée."
+    },
+    "changeKey": {
+      "button": "Changer la clé",
+      "title": "Changer la clé API",
+      "description": "Les entrées écrites avec la clé choisie appartiennent désormais à cette source. Une clé utilisée par une autre source passe à celle-ci.",
+      "key": "Clé API",
+      "success": "Clé API changée."
+    },
+    "priority": {
+      "title": "Ordre des sources",
+      "explanation": "Lorsqu'un jour a des données de plusieurs sources, la première source avec des données est utilisée. Changer l'ordre modifie aussi les jours passés.",
+      "moveUp": "Monter {source}",
+      "moveDown": "Descendre {source}",
+      "success": "Ordre des sources enregistré."
+    },
+    "error": {
+      "title": "Impossible de charger vos sources de données",
+      "description": "Une erreur s'est produite lors du chargement de vos sources de données. Veuillez réessayer.",
+      "retry": "Réessayer"
     }
   }
 }

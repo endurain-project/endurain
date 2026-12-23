@@ -13,6 +13,7 @@ Export asks you to confirm your identity first: enter your password (or sign in 
 - activities with their laps, sets, streams, workout steps and other detail
 - the original activity files that are still kept (an administrator can remove them after a number of days or not keep them, see [Data retention](server-settings.md#data-retention)) and activity media
 - weight, sleep, steps, water, fasting and bowel movement records, and health targets
+- the [sources of your health data](health.md#data-sources) with their names, but not their API keys or their order
 - your [training thresholds](training.md), including the ones detected from your activities, and the sports you measure by heart rate first
 - your [training zones](training.md#zones): the sets you saved, not the defaults
 - the comments you wrote and the likes you gave, on any activity, including other people's. They are never other users' comments or likes, and an import skips them (see below)
@@ -29,7 +30,8 @@ Choose **Import data** and select a `.zip` archive created by an export. An arch
 
 - **adds** the data to your current account. It does not replace or delete what you already have.
 - creates new gear and activities, and relinks activities to the imported gear.
-- adds health records. Weight, sleep, steps and water replace your record for the same date; fasting sessions and bowel movements you already have at the same time are skipped.
+- adds the sources of your health data. An app's source arrives without an API key, so choose one under **Health → Sources** if the app goes on writing. The order of the sources is not in the archive: a new account starts with the default one.
+- adds health records. Weight, steps, sleep and water replace the record of the same source and date; fasting sessions and bowel movements you already have at the same time are skipped.
 - updates your profile fields, goals and privacy settings from the archive.
 - adds your training thresholds. One you already have for the same threshold, sport and start date is skipped. Detected thresholds in the archive are not imported: they are detected again from the activities. A threshold you enter replaces the detected ones it overrides.
 - replaces the sports you measure by heart rate first with those of the archive, when it has them.

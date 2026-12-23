@@ -6,15 +6,18 @@ consume lives in :mod:`modules.health.health_weight.integration_service`.
 """
 
 import uuid
+from datetime import date
 from typing import Any
 
-from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import core.date_range as core_date_range
 import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.health.constants as health_constants
+import modules.health.health_data_sources.constants as health_data_sources_constants
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
+import modules.health.health_data_sources.integration_service as health_data_sources_integration
 import modules.health.health_weight.bmi as health_weight_bmi
 import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.crud as health_weight_crud
@@ -26,6 +29,25 @@ import modules.users.users.integration_service as users_integration
 import modules.users.users_profile.contracts as users_profile_contracts
 
 logger = core_logger.get_logger(__name__)
+
+#: The decimal and the whole-number fields an archive may hold as text.
+_FLOAT_FIELDS = (
+    "weight_kg",
+    "bmi",
+    "body_fat_percent",
+    "body_water_percent",
+    "bone_mass_kg",
+    "muscle_mass_kg",
+    "visceral_fat",
+)
+_INT_FIELDS = ("physique_rating", "metabolic_age")
+
+
+def _source_order(user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
+    """Return the order the user's data sources are read in for weight, first wins."""
+    return health_data_sources_integration.effective_order(
+        user_id, health_data_sources_constants.HealthMetric.WEIGHT, db
+    )
 
 
 def _user_height_cm(user_id: uuid.UUID, db: Session) -> float | None:
@@ -68,7 +90,7 @@ def list_health_weight(
     interval: health_constants.Interval | None = None,
     date_range: core_date_range.DateRange = core_date_range.DateRange(),
 ) -> core_pagination.Page[health_weight_schema.HealthWeightRead]:
-    """List one page of a user's weight records with their total.
+    """List one page of a user's weight records, from every data source, with their total.
 
     Args:
         user_id: The records' owner.
@@ -96,8 +118,76 @@ def list_health_weight(
     )
 
 
+def list_health_weight_days(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    page_number: int = 1,
+    num_records: int = core_pagination.DEFAULT_NUM_RECORDS,
+    interval: health_constants.Interval | None = None,
+    date_range: core_date_range.DateRange = core_date_range.DateRange(),
+) -> core_pagination.Page[health_schema.HealthDayRead[health_weight_schema.HealthWeightRead]]:
+    """List one page of a user's days with weight, each with every data source's record.
+
+    Args:
+        user_id: The records' owner.
+        db: Database session.
+        page_number: 1-based page.
+        num_records: Days per page.
+        interval: Return only days within this interval, looking back from today; ignored when
+            ``date_range`` is set.
+        date_range: Return only days within these inclusive dates instead of the interval.
+
+    Returns:
+        The page of days, newest first; ``total`` counts every day the window keeps.
+    """
+    order = _source_order(user_id, db)
+    return health_record_service.list_page(
+        user_id,
+        interval,
+        date_range,
+        page_number,
+        num_records,
+        lambda since, until: health_weight_crud.count_days(user_id, db, since, until),
+        lambda since, until: health_weight_crud.list_days(user_id, order, page_number, num_records, db, since, until),
+        db,
+    )
+
+
+def get_latest_health_weight(
+    user_id: uuid.UUID, on_or_before: date, db: Session
+) -> health_weight_schema.HealthWeightRead | None:
+    """Return the record that gives the value of a user's most recent day with a weight.
+
+    Args:
+        user_id: The record's owner.
+        on_or_before: The last day a record may be dated, the user's today.
+        db: Database session.
+
+    Returns:
+        The record of the first data source, in the user's order, that has one for that day; ``None`` without any.
+    """
+    return health_weight_crud.get_latest_resolved_weight(user_id, on_or_before, _source_order(user_id, db), db)
+
+
+def list_resolved_health_weight(user_id: uuid.UUID, db: Session) -> list[health_weight_schema.HealthWeightRead]:
+    """Return the record that gives the value of each of a user's days with a weight.
+
+    Args:
+        user_id: The records' owner.
+        db: Database session.
+
+    Returns:
+        One record per day, oldest first.
+    """
+    return health_weight_crud.list_resolved_health_weight(user_id, _source_order(user_id, db), db)
+
+
 def stage_create_health_weight(
-    user_id: uuid.UUID, health_weight: health_weight_schema.HealthWeightCreate, db: Session
+    user_id: uuid.UUID,
+    data_source: health_data_sources_contracts.DataSourceRef,
+    health_weight: health_weight_schema.HealthWeightCreate,
+    db: Session,
 ) -> health_weight_schema.HealthWeightRead:
     """Stage a new manually entered weight record, deriving its BMI from the user's height.
 
@@ -105,6 +195,7 @@ def stage_create_health_weight(
 
     Args:
         user_id: The record's owner.
+        data_source: The data source that writes the record.
         health_weight: The record to create.
         db: Database session.
 
@@ -112,15 +203,18 @@ def stage_create_health_weight(
         The staged record.
 
     Raises:
-        ConflictError: If the user already has a record for that date.
+        ConflictError: If the data source already has a record for that date.
     """
-    created = health_weight_crud.create_health_weight(user_id, _with_bmi(health_weight, user_id, db), db)
+    created = health_weight_crud.create_health_weight(user_id, data_source, _with_bmi(health_weight, user_id, db), db)
     health_weight_event_publishers.publish_weight_changed(user_id, [created.date], db)
     return created
 
 
 def _stage_upsert_create(
-    user_id: uuid.UUID, health_weight: health_weight_contracts.HealthWeightImport, db: Session
+    user_id: uuid.UUID,
+    data_source: health_data_sources_contracts.DataSourceRef,
+    health_weight: health_weight_contracts.HealthWeightImport,
+    db: Session,
 ) -> health_weight_schema.HealthWeightRead:
     """Stage a new weight record from a provider or an archive, which carry their own BMI.
 
@@ -128,6 +222,7 @@ def _stage_upsert_create(
 
     Args:
         user_id: The record's owner.
+        data_source: The data source that writes the record.
         health_weight: The record to create.
         db: Database session.
 
@@ -135,12 +230,12 @@ def _stage_upsert_create(
         The staged record.
 
     Raises:
-        ConflictError: If the user already has a record for that date.
+        ConflictError: If the data source already has a record for that date.
     """
     record: health_weight_schema.HealthWeightCreate = health_weight
     if health_weight.bmi is None:
         record = _with_bmi(health_weight, user_id, db)
-    created = health_weight_crud.create_health_weight(user_id, record, db)
+    created = health_weight_crud.create_health_weight(user_id, data_source, record, db)
     health_weight_event_publishers.publish_weight_changed(user_id, [created.date], db)
     return created
 
@@ -213,10 +308,13 @@ def _stage_upsert_edit(
     return updated
 
 
-def stage_upsert_health_weight(
-    user_id: uuid.UUID, health_weight: health_weight_contracts.HealthWeightImport, db: Session
+def _stage_upsert(
+    user_id: uuid.UUID,
+    data_source: health_data_sources_contracts.DataSourceRef,
+    health_weight: health_weight_contracts.HealthWeightImport,
+    db: Session,
 ) -> health_weight_schema.HealthWeightRead:
-    """Stage a weight record, or an update to the user's record for the same date.
+    """Stage a data source's weight record, or an update to the record it has for the same date.
 
     The record comes from a provider or an archive, so its own BMI is kept.
 
@@ -225,6 +323,7 @@ def stage_upsert_health_weight(
 
     Args:
         user_id: The record's owner.
+        data_source: The data source that writes the record; the record takes its kind as ``source``.
         health_weight: The record to store.
         db: Database session.
 
@@ -234,24 +333,49 @@ def stage_upsert_health_weight(
     Raises:
         ConflictError: If the date's record cannot be created or found.
     """
+    health_weight.source = data_source.kind
     return health_record_service.upsert_dated(
         user_id,
         health_weight,
         health_weight_contracts.HealthWeightImportUpdate,
-        lambda day: health_weight_crud.get_health_weight_by_date_and_user_id(user_id, day, db),
-        lambda record: _stage_upsert_create(user_id, record, db),
+        lambda day: health_weight_crud.get_health_weight_by_date_and_source(user_id, day, data_source.id, db),
+        lambda record: _stage_upsert_create(user_id, data_source, record, db),
         lambda record_id, update: _stage_upsert_edit(user_id, record_id, update, db),
         db,
     )
 
 
-def create_health_weight(
-    user_id: uuid.UUID, health_weight: health_weight_schema.HealthWeightCreate, db: Session
+def stage_upsert_health_weight(
+    user_id: uuid.UUID, health_weight: health_weight_contracts.HealthWeightImport, db: Session
 ) -> health_weight_schema.HealthWeightRead:
-    """Create a weight record for the user's day, and commit.
+    """Stage a weight record of the user's manual or Garmin Connect source, or an update to the one it has.
+
+    The record's own BMI is kept.
 
     Args:
         user_id: The record's owner.
+        health_weight: The record to store; its ``source`` names the data source.
+        db: Database session.
+
+    Returns:
+        The staged record.
+
+    Raises:
+        ConflictError: If the date's record cannot be created or found.
+    """
+    data_source = health_data_sources_integration.ensure_kind_source(
+        user_id, health_data_sources_constants.DataSourceKind(health_weight.source), db
+    )
+    return _stage_upsert(user_id, data_source, health_weight, db)
+
+
+def create_health_weight(
+    writer: health_data_sources_contracts.Writer, health_weight: health_weight_schema.HealthWeightCreate, db: Session
+) -> health_weight_schema.HealthWeightRead:
+    """Create a weight record of the writer's data source for a day, and commit.
+
+    Args:
+        writer: Who is writing.
         health_weight: The record to create; a missing date is the user's local today.
         db: Database session.
 
@@ -259,21 +383,23 @@ def create_health_weight(
         The created record.
 
     Raises:
-        ConflictError: If the user already has a record for that date.
+        ConflictError: If the writer's data source already has a record for that date.
         InvalidInputError: If the date is after the user's local today.
     """
+    user_id = writer.user_id
     if health_weight.date is None:
         health_weight.date = users_integration.local_today(user_id, db)
     else:
         health_record_service.require_not_future(user_id, health_weight.date, db, what="A weight")
-    created = stage_create_health_weight(user_id, health_weight, db)
+    data_source = health_data_sources_integration.ensure_writer_source(writer, db)
+    created = stage_create_health_weight(user_id, data_source, health_weight, db)
     db.commit()
     logger.info("Stored a weight record", extra=core_logger.context(user_id=user_id))
     return created
 
 
 def edit_health_weight(
-    user_id: uuid.UUID,
+    writer: health_data_sources_contracts.Writer,
     health_weight_id: uuid.UUID,
     health_weight: health_weight_schema.HealthWeightUpdate,
     db: Session,
@@ -283,7 +409,7 @@ def edit_health_weight(
     """Update a weight record and commit.
 
     Args:
-        user_id: The record's owner.
+        writer: Who is writing.
         health_weight_id: The record to change.
         health_weight: The fields to change.
         db: Database session.
@@ -294,9 +420,14 @@ def edit_health_weight(
 
     Raises:
         NotFoundError: If the user has no such record.
+        PermissionDeniedError: If another data source wrote the record.
         InvalidInputError: If the new date is after the user's local today.
         PreconditionFailedError: If the record changed since the client read it.
+        ConflictError: If the data source already has a record for the new date.
     """
+    user_id = writer.user_id
+    stored = get_health_weight(user_id, health_weight_id, db)
+    health_record_service.require_own_source(writer, stored.id, stored.data_source_id, db, kind="health_weight")
     health_record_service.require_not_future(user_id, health_weight.date, db, what="A weight")
     updated = health_record_service.commit_write(
         health_weight_crud.SPEC,
@@ -383,65 +514,58 @@ def get_health_weight_chart(
     Returns:
         The interval's buckets, one point per bucket that holds a value.
     """
+    order = _source_order(user_id, db)
     return health_record_service.chart(
         user_id,
         interval,
         date_range,
-        lambda since, until, bucket: health_weight_crud.get_health_weight_chart(user_id, since, until, bucket, db),
+        lambda since, until, bucket: health_weight_crud.get_health_weight_chart(
+            user_id, order, since, until, bucket, db
+        ),
         db,
     )
+
+
+def _with_numbers(record: dict[str, Any]) -> dict[str, Any]:
+    """Return an archived weight record with the numbers it holds as text read as numbers.
+
+    Args:
+        record: The archived row.
+
+    Returns:
+        A copy of the row; a text that is no number becomes ``None``.
+    """
+    converted = dict(record)
+    for parse, fields in ((float, _FLOAT_FIELDS), (int, _INT_FIELDS)):
+        for field in fields:
+            if isinstance(converted.get(field), str):
+                try:
+                    converted[field] = parse(converted[field])
+                except ValueError:
+                    converted[field] = None
+    return converted
 
 
 def restore_profile_records(
     records: list[dict[str, Any]], user_id: uuid.UUID, ids: users_profile_contracts.ProfileIdMaps, db: Session
 ) -> int:
-    """Stage the weight records of a profile archive for a user.
+    """Stage the weight records of a profile archive for a user, each with the data source it had.
 
     Args:
         records: The archived rows.
         user_id: The importing user.
-        ids: The ids restored by earlier sections; the weight records read none.
+        ids: The ids restored by earlier sections; the weight records read those of the data sources.
         db: Database session.
 
     Returns:
         The number of records staged.
     """
-    staged = 0
-    for health_weight in records:
-        health_weight = users_profile_contracts.without_row_identity(health_weight)
-
-        # Convert string numeric values to floats
-        numeric_fields = [
-            "weight_kg",
-            "bmi",
-            "body_fat_percent",
-            "body_water_percent",
-            "bone_mass_kg",
-            "muscle_mass_kg",
-            "visceral_fat",
-        ]
-        for field in numeric_fields:
-            if field in health_weight and isinstance(health_weight[field], str):
-                try:
-                    health_weight[field] = float(health_weight[field])
-                except ValueError, TypeError:
-                    health_weight[field] = None
-
-        # Convert integer fields
-        int_fields = ["physique_rating", "metabolic_age"]
-        for field in int_fields:
-            if field in health_weight and isinstance(health_weight[field], str):
-                try:
-                    health_weight[field] = int(health_weight[field])
-                except ValueError, TypeError:
-                    health_weight[field] = None
-
-        try:
-            data = health_weight_contracts.HealthWeightImport(**health_weight)
-        except ValidationError:
-            logger.warning("Skipped an invalid health weight record")
-            continue
-        stage_upsert_health_weight(user_id, data, db)
-        staged += 1
-    logger.debug("Imported health weight records", extra=core_logger.context(count=staged))
-    return staged
+    return health_record_service.restore_sourced_records(
+        [_with_numbers(record) for record in records],
+        health_weight_contracts.HealthWeightImport,
+        _stage_upsert,
+        user_id,
+        ids,
+        db,
+        kind="health_weight",
+    )
