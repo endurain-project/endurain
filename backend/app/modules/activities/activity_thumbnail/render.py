@@ -156,18 +156,21 @@ def render_activity_thumbnail(
             for line in lines
         )
 
-        normalised_url = normalise_tile_url(tile_url)
+        # The server cannot draw a MapLibre style: the route goes on the plain background, and no key is sent.
+        normalised_url = None if core_route_map.is_map_style_url(tile_url) else normalise_tile_url(tile_url)
 
         # Build request headers; inject Authorization when an API
         # key is present (e.g. Stadia Maps requires backend auth).
         headers: dict[str, str] = {"User-Agent": user_agent}
-        if not api_key and _is_stadia_url(normalised_url):
+        if normalised_url is None:
+            pass
+        elif not api_key and _is_stadia_url(normalised_url):
             logger.warning(
                 "Skipping thumbnail render: Stadia Maps tile URL requires an API key",
                 extra=core_logger.context(activity_id=activity_id),
             )
             return None
-        if api_key and _is_stadia_url(normalised_url):
+        elif api_key and _is_stadia_url(normalised_url):
             headers["Authorization"] = f"Stadia-Auth {api_key}"
         elif api_key:
             if urlparse(normalised_url).scheme.lower() != "https":

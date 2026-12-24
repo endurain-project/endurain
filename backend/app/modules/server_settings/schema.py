@@ -19,6 +19,7 @@ from pydantic import (
 import core.geocoding as core_geocoding
 import core.mail as core_mail
 import core.portal_links as core_portal_links
+import core.route_map as core_route_map
 import core.sanitization as core_sanitization
 import modules.auth.schema as auth_schema
 import modules.server_settings.constants as server_settings_constants
@@ -172,8 +173,8 @@ class ServerSettingsBase(BaseModel):
         ):
             raise ValueError("Tile server URL must use https:// (http:// only allowed for localhost)")
 
-        # Must contain required tile coordinate placeholders
-        required = ["{z}", "{x}", "{y}"]
+        # Must be a MapLibre style, or contain the tile coordinate placeholders
+        required = [] if core_route_map.is_map_style_url(value) else ["{z}", "{x}", "{y}"]
         missing = [p for p in required if p not in value]
         if missing:
             missing_str = ", ".join(missing)
