@@ -14,6 +14,7 @@ import {
 import { useToasts } from '@/composables/useToasts'
 import { HttpError } from '@/services/http'
 import { followJob, listOpenJobs } from '@/services/jobStatus'
+import { queryKeys } from '@/services/queryKeys'
 
 vi.mock('@/services/jobStatus', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/jobStatus')>()),
@@ -44,18 +45,14 @@ function refreshJob(overrides: Record<string, unknown> = {}) {
   }
 }
 
-async function mountCard(props: { linked?: boolean } = {}) {
+async function mountCard(
+  props: { linked?: boolean } = {},
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const wrapper = mount(StravaCard, {
     props: { linked: true, revokedAt: null, dataDeletionAt: null, resume: null, ...props },
     global: {
-      plugins: [
-        createPinia(),
-        i18n,
-        [
-          VueQueryPlugin,
-          { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
-        ],
-      ],
+      plugins: [createPinia(), i18n, [VueQueryPlugin, { queryClient }]],
       stubs: {
         DropdownMenu: passthrough,
         DropdownMenuContent: passthrough,
@@ -121,6 +118,27 @@ describe('StravaCard open date-range syncs', () => {
 
     expect(wrapper.find('[data-testid="open-range-syncs"]').exists()).toBe(false)
   })
+
+  it.each([true, false])(
+    'shows nothing for a Garmin Connect health sync another card has read, linked: %s',
+    async (linked) => {
+      vi.mocked(listOpenJobs).mockResolvedValue([])
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      queryClient.setQueryData(queryKeys.jobs.open('garmin_sync_health'), [
+        {
+          id: '00000000-0000-4000-8000-0000000000b3',
+          kind: 'garmin_sync_health',
+          status: 'running',
+          start_date: '2024-01-01',
+          end_date: '2024-03-31',
+          retry_after: null,
+        },
+      ])
+      const wrapper = await mountCard({ linked }, queryClient)
+
+      expect(wrapper.find('[data-testid="open-range-syncs"]').exists()).toBe(false)
+    },
+  )
 
   it('does not follow a date-range retrieval but still follows gear', async () => {
     vi.mocked(listOpenJobs).mockResolvedValue([])
