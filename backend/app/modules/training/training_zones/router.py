@@ -1,6 +1,5 @@
 """Training zones API endpoints."""
 
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response, Security, status
@@ -11,6 +10,7 @@ import core.idempotency as core_idempotency
 import core.location as core_location
 import core.pagination as core_pagination
 import core.rate_limit as core_rate_limit
+import core.types as core_types
 import modules.auth.dependencies as auth_dependencies
 import modules.training.training_thresholds.constants as training_thresholds_constants
 import modules.training.training_zones.constants as training_zones_constants
@@ -54,7 +54,7 @@ def get_effective_training_zones(
         Query(description="Sport the zones are in force for; the zones for all sports when omitted"),
     ] = None,
     on_date: Annotated[
-        date | None,
+        core_types.QueryDate | None,
         Query(alias="date", description="Local date the zones are in force on; today when omitted"),
     ] = None,
 ) -> training_zones_schema.TrainingZonesEffectiveRead:
