@@ -69,6 +69,7 @@ function makeSettings(overrides: Partial<ServerSettingsDto>) {
     api_key_max_lifetime_days: 365,
     read_notification_retention_days: 90,
     bulk_import_folder_scan_enabled: false,
+    activity_photos_webp_enabled: false,
     activity_file_retention: 'forever',
     activity_file_retention_days: 365,
     audit_retention_days: 90,

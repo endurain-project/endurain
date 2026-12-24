@@ -441,6 +441,15 @@
       "folderScan": "Svakog sata uvezi nove fajlove iz foldera za uvoz korisnika",
       "folderScanHint": "Fajlovi aktivnosti koje korisnici stave u svoj folder za grupni uvoz na serveru uvoze se automatski, a zatim se uklanjaju iz foldera."
     },
+    "activityPhotos": {
+      "title": "Fotografije aktivnosti",
+      "webp": "Čuvaj fotografije aktivnosti kao WebP",
+      "webpHint": "WebP fotografije zauzimaju manje prostora. Nove fotografije se čuvaju kao WebP, a već sačuvane se konvertuju u pozadini uz mali gubitak kvaliteta i njihove izvorne datoteke se brišu. To se ne može opozvati.",
+      "webpEnabledHint": "Fotografije aktivnosti se čuvaju kao WebP. To se ne može isključiti jer se izvorne datoteke brišu nakon konverzije fotografija.",
+      "webpConfirmTitle": "Čuvati fotografije aktivnosti kao WebP?",
+      "webpConfirmDescription": "Kada sačuvate podešavanja, sve fotografije aktivnosti svih korisnika konvertuju se u WebP i njihove izvorne datoteke se brišu. Nema povratka: to se više ne može isključiti, a izvorne datoteke se ne mogu povratiti.",
+      "webpConfirm": "Uključi"
+    },
     "signup": {
       "title": "Registracija",
       "enabled": "Dozvoli registracije novih korisnika",

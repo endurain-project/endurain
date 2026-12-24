@@ -441,6 +441,15 @@
       "folderScan": "Impordi kasutajate impordikaustadest uued failid iga tund",
       "folderScanHint": "Tegevusfailid, mille kasutajad panevad serveris oma hulgiimpordi kausta, imporditakse automaatselt ja eemaldatakse seejärel kaustast."
     },
+    "activityPhotos": {
+      "title": "Tegevuste fotod",
+      "webp": "Salvesta tegevuste fotod WebP-vormingus",
+      "webpHint": "WebP-fotod võtavad vähem ruumi. Uued fotod salvestatakse WebP-vormingus ning juba salvestatud fotod teisendatakse taustal väikese kvaliteedikaoga ja nende algfailid kustutatakse. Seda ei saa tagasi võtta.",
+      "webpEnabledHint": "Tegevuste fotod salvestatakse WebP-vormingus. Seda ei saa välja lülitada, sest algfailid kustutatakse pärast fotode teisendamist.",
+      "webpConfirmTitle": "Kas salvestada tegevuste fotod WebP-vormingus?",
+      "webpConfirmDescription": "Kui salvestad seaded, teisendatakse kõigi kasutajate kõik tegevuste fotod WebP-vormingusse ja nende algfailid kustutatakse. Tagasiteed ei ole: seda ei saa uuesti välja lülitada ja algfaile ei saa taastada.",
+      "webpConfirm": "Lülita sisse"
+    },
     "signup": {
       "title": "Registreerimine",
       "enabled": "Luba uute kasutajate registreerumine",

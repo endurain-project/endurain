@@ -441,6 +441,15 @@
       "folderScan": "Importă în fiecare oră fișierele noi din folderele de import ale utilizatorilor",
       "folderScanHint": "Fișierele de activitate pe care utilizatorii le pun în propriul folder de import în masă de pe server sunt importate automat și apoi eliminate din folder."
     },
+    "activityPhotos": {
+      "title": "Fotografii ale activităților",
+      "webp": "Stochează fotografiile activităților ca WebP",
+      "webpHint": "Fotografiile WebP ocupă mai puțin spațiu. Fotografiile noi sunt stocate ca WebP, iar cele deja salvate sunt convertite în fundal, cu o mică pierdere de calitate, și fișierele lor originale sunt șterse. Acest lucru nu poate fi anulat.",
+      "webpEnabledHint": "Fotografiile activităților sunt stocate ca WebP. Această opțiune nu poate fi dezactivată, deoarece fișierele originale sunt șterse după convertirea fotografiilor.",
+      "webpConfirmTitle": "Stochezi fotografiile activităților ca WebP?",
+      "webpConfirmDescription": "După ce salvezi setările, toate fotografiile activităților tuturor utilizatorilor sunt convertite în WebP și fișierele lor originale sunt șterse. Nu există cale de întoarcere: această opțiune nu mai poate fi dezactivată, iar fișierele originale nu pot fi recuperate.",
+      "webpConfirm": "Activează"
+    },
     "signup": {
       "title": "Înregistrare",
       "enabled": "Permite înscrierea de noi utilizatori",

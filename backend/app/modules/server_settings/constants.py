@@ -30,8 +30,9 @@ DEFAULT_ALLOWED_TILE_DOMAINS: list[str] = [
 
 #: The settings that govern who can sign up or sign in, whether MFA is required, how long a session or token lives,
 #: whether public links reveal their owner, where the server sends its own requests (the geocoding service and the
-#: tile server, which the server dials with the stored API keys) and how long the original activity files, the audit
-#: trail and the job history, which the failed bulk-import files follow, are kept. Changing the stored value of any of
+#: tile server, which the server dials with the stored API keys), how long the original activity files, the audit
+#: trail and the job history, which the failed bulk-import files follow, are kept, and whether the activity photos are
+#: converted to WebP, which deletes the ones it replaces. Changing the stored value of any of
 #: them needs the administrator's step-up, so a stolen access token cannot weaken authentication, expose users, redirect
 #: outgoing requests, or have users' files or the evidence in the audit trail deleted for good. The write-only API keys,
 #: the geocoding rate limit, appearance, paging, the public-links switch and the retention of notifications and of the
@@ -67,6 +68,7 @@ SECURITY_FIELDS: frozenset[str] = frozenset(
         "audit_retention_days",
         "audit_legal_hold",
         "jobs_retention_days",
+        "activity_photos_webp_enabled",
     }
 )
 
@@ -148,6 +150,9 @@ TILE_MAPS_TEMPLATES: dict[str, TileMapsTemplateFields] = {
         "requires_api_key_backend": True,
     },
 }
+
+#: The switch that converts the activity photos to WebP, which is never switched off again.
+ACTIVITY_PHOTOS_WEBP_FIELD = "activity_photos_webp_enabled"
 
 #: Settings that change what a map renders, so a change to one regenerates the thumbnails.
 MAP_FIELDS = frozenset({"tileserver_url", "tileserver_api_key", "map_background_color"})

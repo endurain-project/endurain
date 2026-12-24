@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Alert } from '@/components/ui/alert'
 import { Card } from '@/components/ui/card'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -24,6 +26,25 @@ const ACTIVITY_FILE_RETENTION_OPTIONS = ['forever', 'days', 'none'] as const
 
 /** Records-per-page options offered in the list. */
 const NUM_RECORDS_OPTIONS = [5, 10, 25, 50, 100] as const
+
+/** Whether the warning that storing photos as WebP cannot be undone is open. */
+const isWebpConfirmOpen = ref(false)
+
+/**
+ * Asks for a confirmation when the storage of photos as WebP is switched on. Switching it back off before the
+ * settings are saved needs none.
+ *
+ * @param enabled - The state the switch was moved to.
+ */
+function changeActivityPhotosWebp(enabled: boolean): void {
+  values.activityPhotosWebpEnabled = enabled
+  isWebpConfirmOpen.value = enabled
+}
+
+/** Switches the storage of photos as WebP back off, as its warning was dismissed. */
+function dismissWebpConfirm(): void {
+  changeActivityPhotosWebp(false)
+}
 </script>
 
 <template>
@@ -144,6 +165,36 @@ const NUM_RECORDS_OPTIONS = [5, 10, 25, 50, 100] as const
       </Switch>
       <Alert kind="info">{{ t('settings.server.bulkImport.folderScanHint') }}</Alert>
     </Card>
+
+    <Card class="flex flex-col gap-3" data-setting="section-activity-photos">
+      <h2 class="text-card-heading">{{ t('settings.server.activityPhotos.title') }}</h2>
+      <Switch
+        :model-value="values.activityPhotosWebpEnabled"
+        data-setting="activity-photos-webp"
+        :disabled="isSubmitting || settings.activityPhotosWebpEnabled"
+        @update:model-value="changeActivityPhotosWebp"
+      >
+        {{ t('settings.server.activityPhotos.webp') }}
+      </Switch>
+      <Alert kind="info">
+        {{
+          settings.activityPhotosWebpEnabled
+            ? t('settings.server.activityPhotos.webpEnabledHint')
+            : t('settings.server.activityPhotos.webpHint')
+        }}
+      </Alert>
+    </Card>
+
+    <ConfirmDialog
+      :open="isWebpConfirmOpen"
+      :title="t('settings.server.activityPhotos.webpConfirmTitle')"
+      :description="t('settings.server.activityPhotos.webpConfirmDescription')"
+      :confirm-label="t('settings.server.activityPhotos.webpConfirm')"
+      :cancel-label="t('settings.server.photo.cancel')"
+      :close-label="t('settings.server.photo.close')"
+      @update:open="dismissWebpConfirm"
+      @confirm="isWebpConfirmOpen = false"
+    />
 
     <LoginPhotoCard
       data-setting="section-photo"

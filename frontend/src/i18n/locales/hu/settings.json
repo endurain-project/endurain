@@ -441,6 +441,15 @@
       "folderScan": "Az új fájlok importálása óránként a felhasználók importmappáiból",
       "folderScanHint": "A tevékenységfájlok, amelyeket a felhasználók a kiszolgálón lévő saját tömeges importálási mappájukba tesznek, automatikusan importálódnak, majd törlődnek a mappából."
     },
+    "activityPhotos": {
+      "title": "Tevékenységek fényképei",
+      "webp": "A tevékenységek fényképeinek tárolása WebP formátumban",
+      "webpHint": "A WebP fényképek kevesebb helyet foglalnak. Az új fényképek WebP formátumban tárolódnak, a már mentettek pedig a háttérben, kis minőségromlással átalakulnak, és az eredeti fájljaik törlődnek. Ez nem vonható vissza.",
+      "webpEnabledHint": "A tevékenységek fényképei WebP formátumban tárolódnak. Ez nem kapcsolható ki, mert az eredeti fájlok a fényképek átalakítása után törlődnek.",
+      "webpConfirmTitle": "WebP formátumban tárolja a tevékenységek fényképeit?",
+      "webpConfirmDescription": "A beállítások mentése után az összes felhasználó összes tevékenységfényképe WebP formátumra alakul át, és az eredeti fájljaik törlődnek. Nincs visszaút: ez többé nem kapcsolható ki, és az eredeti fájlok nem állíthatók helyre.",
+      "webpConfirm": "Bekapcsolás"
+    },
     "signup": {
       "title": "Regisztráció",
       "enabled": "Új felhasználói regisztrációk engedélyezése",

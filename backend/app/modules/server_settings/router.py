@@ -71,14 +71,15 @@ def edit_server_settings(
     """Update server settings.
 
     Requires admin authentication with server-settings:write scope. A change to a setting that governs
-    sign-up, sign-in, sessions, the owner info on public links, or the retention of the audit trail, of the
-    original activity files or of the job history also needs the administrator's
-    own step-up verification in `step_up`; any other change needs none. The body replaces
+    sign-up, sign-in, sessions, the owner info on public links, the retention of the audit trail, of the
+    original activity files or of the job history, or the storage of activity photos as WebP also needs the
+    administrator's own step-up verification in `step_up`; any other change needs none. The body replaces
     the whole configuration; only the API keys, `audit_retention_days`, `audit_legal_hold`,
-    `event_log_retention_days`, `jobs_retention_days` and `bulk_import_folder_scan_enabled` may be omitted, which
-    keeps the stored ones. ``If-Match`` with the ETag from the read is required: a request without it is
-    refused with 428, and a stale tag with 412 rather than reverting an admin who saved
-    in between.
+    `event_log_retention_days`, `jobs_retention_days`, `bulk_import_folder_scan_enabled` and
+    `activity_photos_webp_enabled` may be omitted, which keeps the stored ones. Switching
+    `activity_photos_webp_enabled` off again is refused with 409. ``If-Match`` with the ETag from the read is
+    required: a request without it is refused with 428, and a stale tag with 412 rather than reverting an admin
+    who saved in between.
     """
     updated = server_settings_service.edit_server_settings(
         server_settings_attributes.to_edit(),

@@ -239,6 +239,21 @@ def is_bulk_import_folder_scan_enabled(db: Session) -> bool:
     return server_settings_service.get_server_settings(db).bulk_import_folder_scan_enabled
 
 
+def is_activity_photos_webp_enabled(db: Session) -> bool:
+    """Return whether activity photos are stored as WebP.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        True when an administrator switched it on, which is never undone.
+
+    Raises:
+        ServiceUnavailableError: If the settings row does not exist.
+    """
+    return server_settings_service.get_server_settings(db).activity_photos_webp_enabled
+
+
 def get_activity_file_retention(db: Session) -> server_settings_contracts.ActivityFileRetentionPolicy:
     """Return how long the original activity files are kept.
 

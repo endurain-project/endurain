@@ -441,6 +441,15 @@
       "folderScan": "Každú hodinu importovať nové súbory z priečinkov na import používateľov",
       "folderScanHint": "Súbory aktivít, ktoré používatelia vložia do svojho priečinka na hromadný import na serveri, sa automaticky importujú a potom sa z priečinka odstránia."
     },
+    "activityPhotos": {
+      "title": "Fotky aktivít",
+      "webp": "Ukladať fotky aktivít ako WebP",
+      "webpHint": "Fotky vo formáte WebP zaberajú menej miesta. Nové fotky sa ukladajú ako WebP a už uložené sa na pozadí prevedú s malou stratou kvality a ich pôvodné súbory sa odstránia. Toto sa nedá vrátiť späť.",
+      "webpEnabledHint": "Fotky aktivít sa ukladajú ako WebP. Nedá sa to vypnúť, pretože pôvodné súbory sa po prevode fotiek odstránia.",
+      "webpConfirmTitle": "Ukladať fotky aktivít ako WebP?",
+      "webpConfirmDescription": "Po uložení nastavení sa všetky fotky aktivít všetkých používateľov prevedú do formátu WebP a ich pôvodné súbory sa odstránia. Niet cesty späť: túto voľbu už nemožno vypnúť a pôvodné súbory sa nedajú obnoviť.",
+      "webpConfirm": "Zapnúť"
+    },
     "signup": {
       "title": "Registrácia",
       "enabled": "Povoliť registrácie nových používateľov",

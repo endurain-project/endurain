@@ -441,6 +441,15 @@
       "folderScan": "Neue Dateien aus den Importordnern der Benutzer stündlich importieren",
       "folderScanHint": "Aktivitätsdateien, die Benutzer in ihren eigenen Massenimport-Ordner auf dem Server legen, werden automatisch importiert und danach aus dem Ordner entfernt."
     },
+    "activityPhotos": {
+      "title": "Aktivitätsfotos",
+      "webp": "Aktivitätsfotos als WebP speichern",
+      "webpHint": "WebP-Fotos benötigen weniger Speicherplatz. Neue Fotos werden als WebP gespeichert, und die bereits gespeicherten Fotos werden im Hintergrund mit geringem Qualitätsverlust umgewandelt und ihre Originaldateien gelöscht. Das lässt sich nicht rückgängig machen.",
+      "webpEnabledHint": "Aktivitätsfotos werden als WebP gespeichert. Das lässt sich nicht ausschalten, weil die Originaldateien nach der Umwandlung der Fotos gelöscht werden.",
+      "webpConfirmTitle": "Aktivitätsfotos als WebP speichern?",
+      "webpConfirmDescription": "Sobald du die Einstellungen speicherst, werden alle Aktivitätsfotos aller Benutzer in WebP umgewandelt und ihre Originaldateien gelöscht. Es gibt kein Zurück: Die Einstellung lässt sich nicht wieder ausschalten, und die Originaldateien lassen sich nicht wiederherstellen.",
+      "webpConfirm": "Einschalten"
+    },
     "signup": {
       "title": "Registrierung",
       "enabled": "Neue Benutzerregistrierungen erlauben",

@@ -12,7 +12,8 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import Select, func, select, update
+from sqlalchemy import ColumnElement, Select, func, select, update
+from sqlalchemy import delete as sa_delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -190,21 +191,150 @@ def get_media_for_owned_activities(
 
 
 def get_existing_media_paths(media_paths: list[str], db: Session) -> set[str]:
-    """Return which of the given storage keys a media record still names.
+    """Return which of the given storage keys a row still names.
+
+    A blob a WebP copy replaced is named until the conversion deletes it, so a reader that looked up its key still
+    finds it.
 
     Args:
         media_paths: Storage keys to look up.
         db: Database session.
 
     Returns:
-        The subset of ``media_paths`` held by a record.
+        The subset of ``media_paths`` held by a media record or recorded as replaced.
     """
     if not media_paths:
         return set()
-    stmt = select(activity_media_models.ActivityMedia.media_path).where(
-        activity_media_models.ActivityMedia.media_path.in_(media_paths)
+    stmt = (
+        select(activity_media_models.ActivityMedia.media_path)
+        .where(activity_media_models.ActivityMedia.media_path.in_(media_paths))
+        .union(
+            select(activity_media_models.ActivityMediaReplacedBlob.storage_key).where(
+                activity_media_models.ActivityMediaReplacedBlob.storage_key.in_(media_paths)
+            )
+        )
     )
     return {path for path in db.scalars(stmt).all() if path is not None}
+
+
+def _due_for_webp() -> tuple[ColumnElement[bool], ...]:
+    """Return the conditions a photo to convert to WebP meets: another format, and not found unable to convert."""
+    return (
+        func.lower(activity_media_models.ActivityMedia.media_path).not_like("%.webp"),
+        activity_media_models.ActivityMedia.webp_unsupported.is_(False),
+    )
+
+
+def has_media_due_for_webp(db: Session) -> bool:
+    """Return whether any photo is to be converted to WebP.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        True when at least one is.
+    """
+    return db.scalar(select(select(activity_media_models.ActivityMedia.id).where(*_due_for_webp()).exists())) or False
+
+
+def list_media_due_for_webp(
+    after: uuid.UUID | None, limit: int, db: Session
+) -> list[activity_media_contracts.ActivityMediaRecord]:
+    """List the photos to convert to WebP, in id order, after a position.
+
+    Args:
+        after: The last id of the previous page, or ``None`` for the first page.
+        limit: The most records to return.
+        db: Database session.
+
+    Returns:
+        The media records.
+    """
+    stmt = select(activity_media_models.ActivityMedia).where(*_due_for_webp())
+    if after is not None:
+        stmt = stmt.where(activity_media_models.ActivityMedia.id > after)
+    stmt = stmt.order_by(activity_media_models.ActivityMedia.id).limit(limit)
+    return [activity_media_serializers.to_read_schema(media) for media in db.scalars(stmt).all()]
+
+
+def mark_webp_unsupported(media_id: uuid.UUID, db: Session) -> None:
+    """Stage the mark of a photo that cannot be converted to WebP, so it is not tried again.
+
+    Args:
+        media_id: The media record.
+        db: Database session.
+    """
+    db.execute(
+        update(activity_media_models.ActivityMedia)
+        .where(activity_media_models.ActivityMedia.id == media_id)
+        .values(webp_unsupported=True)
+    )
+    db.flush()
+
+
+def replace_media_blob(media_id: uuid.UUID, old_path: str, new_path: str, replaced_at: datetime, db: Session) -> bool:
+    """Stage a new storage key for a media record and the record of the blob it replaces.
+
+    Args:
+        media_id: The media record.
+        old_path: The key the record was read with.
+        new_path: The key of the blob that replaces it.
+        replaced_at: When the new blob replaces the old one.
+        db: Database session.
+
+    Returns:
+        True when the record was repointed; False when it is gone or no longer holds ``old_path``, and nothing changed.
+    """
+    repointed = db.scalar(
+        update(activity_media_models.ActivityMedia)
+        .where(
+            activity_media_models.ActivityMedia.id == media_id,
+            activity_media_models.ActivityMedia.media_path == old_path,
+        )
+        .values(media_path=new_path)
+        .returning(activity_media_models.ActivityMedia.id)
+    )
+    if repointed is None:
+        return False
+    db.add(activity_media_models.ActivityMediaReplacedBlob(storage_key=old_path, replaced_at=replaced_at))
+    db.flush()
+    return True
+
+
+def list_replaced_before(before: datetime, limit: int, db: Session) -> list[str]:
+    """Return the keys of the blobs replaced at or before a time, oldest first.
+
+    Args:
+        before: The latest ``replaced_at`` to list.
+        limit: The most keys to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` keys, ordered by ``replaced_at`` and then key.
+    """
+    replaced = activity_media_models.ActivityMediaReplacedBlob
+    return list(
+        db.scalars(
+            select(replaced.storage_key)
+            .where(replaced.replaced_at <= before)
+            .order_by(replaced.replaced_at, replaced.storage_key)
+            .limit(limit)
+        )
+    )
+
+
+def delete_replaced_blobs(keys: Sequence[str], db: Session) -> None:
+    """Stage the removal of the records of replaced blobs.
+
+    Args:
+        keys: The blobs' keys.
+        db: Database session.
+    """
+    if not keys:
+        return
+    replaced = activity_media_models.ActivityMediaReplacedBlob
+    db.execute(sa_delete(replaced).where(replaced.storage_key.in_(keys)))
+    db.flush()
 
 
 def get_activity_media_by_content_hash(

@@ -38,6 +38,11 @@ const SECTIONS = {
     tab: 'general',
     labelKey: 'settings.import.bulk.title',
   },
+  activityPhotos: {
+    id: 'section-activity-photos',
+    tab: 'general',
+    labelKey: 'settings.server.activityPhotos.title',
+  },
   photo: { id: 'section-photo', tab: 'general', labelKey: 'settings.server.photo.title' },
   sso: { id: 'section-sso', tab: 'access', labelKey: 'settings.server.sso.title' },
   signup: { id: 'section-signup', tab: 'access', labelKey: 'settings.server.signup.title' },
@@ -80,6 +85,8 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   field('retention', 'retention-activity-files', 'settings.server.retention.activityFiles'),
   SECTIONS.bulkImport,
   field('bulkImport', 'bulk-import-folder-scan', 'settings.server.bulkImport.folderScan'),
+  SECTIONS.activityPhotos,
+  field('activityPhotos', 'activity-photos-webp', 'settings.server.activityPhotos.webp'),
   SECTIONS.photo,
 
   SECTIONS.sso,

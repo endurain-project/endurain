@@ -1549,9 +1549,9 @@ class TestStripImageMetadata:
             core_file_uploads.strip_image_metadata(buffer.getvalue())
 
 
-def _encoded(image: Image.Image, image_format: str = "PNG") -> bytes:
+def _encoded(image: Image.Image, image_format: str = "PNG", **options: object) -> bytes:
     buffer = io.BytesIO()
-    image.save(buffer, image_format)
+    image.save(buffer, image_format, **options)
     return buffer.getvalue()
 
 
@@ -1642,6 +1642,60 @@ class TestEncodeSquareWebp:
     def test_a_gif_is_unsupported(self):
         with pytest.raises(core_exceptions.UnsupportedMediaTypeError):
             core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (8, 8)), "GIF"), max_side=512)
+
+
+class TestEncodeWebp:
+    def test_the_photo_keeps_its_size_upright_and_loses_its_metadata(self):
+        webp = core_file_uploads.encode_webp(images.jpeg_with_exif((40, 20), orientation=6))
+
+        assert webp is not None and not images.has_metadata(webp)
+        with Image.open(io.BytesIO(webp)) as image:
+            assert (image.format, image.size) == ("WEBP", (20, 40))
+
+    def test_transparency_is_kept(self):
+        webp = core_file_uploads.encode_webp(images.png_with_text((8, 8)))
+
+        assert webp is not None
+        with Image.open(io.BytesIO(webp)) as image:
+            assert image.convert("RGBA").getpixel((0, 0))[3] == 0
+
+    def test_an_rgb_colour_profile_is_kept(self):
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+
+        webp = core_file_uploads.encode_webp(_encoded(Image.new("RGB", (20, 10)), "JPEG", icc_profile=profile))
+
+        assert webp is not None
+        with Image.open(io.BytesIO(webp)) as image:
+            assert image.info["icc_profile"] == profile
+
+    @pytest.mark.parametrize("profile", [None, b"not a profile"])
+    def test_a_cmyk_photo_becomes_rgb_without_a_profile_that_does_not_describe_it(self, profile):
+        cmyk = _encoded(Image.new("CMYK", (20, 10), (0, 255, 255, 0)), "JPEG", icc_profile=profile)
+
+        webp = core_file_uploads.encode_webp(cmyk)
+
+        assert webp is not None
+        with Image.open(io.BytesIO(webp)) as image:
+            red, green, blue = image.convert("RGB").getpixel((5, 5))
+            assert "icc_profile" not in image.info
+        assert red > 200 and green < 60 and blue < 60
+
+    def test_a_profile_of_another_colour_space_is_left_out(self):
+        lab = ImageCms.ImageCmsProfile(ImageCms.createProfile("LAB")).tobytes()
+
+        webp = core_file_uploads.encode_webp(_encoded(Image.new("L", (20, 10), 128), "PNG", icc_profile=lab))
+
+        assert webp is not None
+        with Image.open(io.BytesIO(webp)) as image:
+            assert "icc_profile" not in image.info
+
+    @pytest.mark.parametrize(("side", "converts"), [(16383, True), (16384, False)])
+    def test_a_side_longer_than_the_format_holds_is_not_converted(self, side, converts):
+        assert (core_file_uploads.encode_webp(_encoded(Image.new("RGB", (side, 1)))) is not None) is converts
+
+    def test_bytes_that_are_not_an_image_are_invalid(self):
+        with pytest.raises(core_exceptions.InvalidInputError):
+            core_file_uploads.encode_webp(b"not an image")
 
 
 class TestImageAllowList:

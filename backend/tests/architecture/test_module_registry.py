@@ -59,6 +59,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "activity_geocoding.reverse_geocode",
     "activity_geocoding.catch_up_bulk_import",
     "activity_calories.catch_up_bulk_import",
+    "activity_media.webp_conversion",
     "training_load.catch_up_bulk_import",
     "training_threshold_detection.catch_up_efforts",
     "migrations.activity_reprocess",

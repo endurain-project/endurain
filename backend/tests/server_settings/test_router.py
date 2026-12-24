@@ -47,6 +47,7 @@ _SECURITY_CHANGES: dict[str, object] = {
     "audit_retention_days": 30,
     "audit_legal_hold": True,
     "jobs_retention_days": 30,
+    "activity_photos_webp_enabled": True,
 }
 
 
@@ -86,6 +87,16 @@ def tile_events() -> list[dict]:
     payloads: list[dict] = []
     jasil_runtime.get_active_platform().events.subscribe(
         server_settings_events.TILE_SETTINGS_CHANGED, lambda event: payloads.append(event.payload)
+    )
+    return payloads
+
+
+@pytest.fixture
+def webp_events() -> list[dict]:
+    """The payloads of the switches to WebP photos the bus delivers during the test."""
+    payloads: list[dict] = []
+    jasil_runtime.get_active_platform().events.subscribe(
+        server_settings_events.ACTIVITY_PHOTOS_WEBP_ENABLED, lambda event: payloads.append(event.payload)
     )
     return payloads
 
@@ -346,6 +357,61 @@ class TestBulkImportFolderScan:
     @pytest.mark.parametrize("value", [None, 1, "true"])
     def test_a_refused_value_is_a_422_and_writes_nothing(self, admin_client, committed_sessions, value):
         response = put_settings(admin_client, bulk_import_folder_scan_enabled=value)
+
+        assert response.status_code == 422
+        assert _stored(committed_sessions).version == 1
+
+
+class TestActivityPhotosWebp:
+    def test_it_is_off_until_an_administrator_asks_for_it(self, admin_client):
+        assert admin_client.get(SETTINGS_URL).json()["activity_photos_webp_enabled"] is False
+
+    def test_switching_it_on_is_audited_by_name_and_announced_once(self, admin_client, committed_sessions, webp_events):
+        response = put_settings(admin_client, step_up=STEP_UP, activity_photos_webp_enabled=True)
+        resent = put_settings(admin_client, at=2, num_records_per_page=50)
+
+        assert (response.status_code, resent.status_code) == (200, 200)
+        assert len(webp_events) == 1
+        audited = [row.details for row in _audit_rows(committed_sessions, "server_settings.settings.update")]
+        assert {"changed_fields": ["activity_photos_webp_enabled"]} in audited
+
+    def test_it_is_announced_beside_a_new_tile_source(self, admin_client, dns, webp_events, tile_events):
+        response = put_settings(
+            admin_client, step_up=STEP_UP, activity_photos_webp_enabled=True, map_background_color="#101010"
+        )
+
+        assert response.status_code == 200
+        assert (len(webp_events), len(tile_events)) == (1, 1)
+
+    @pytest.mark.parametrize("step_up", [STEP_UP, None])
+    def test_switching_it_off_is_a_conflict_and_writes_nothing(
+        self, admin_client, committed_sessions, webp_events, step_up
+    ):
+        put_settings(admin_client, step_up=STEP_UP, activity_photos_webp_enabled=True)
+
+        response = put_settings(
+            admin_client, at=2, step_up=step_up, activity_photos_webp_enabled=False, num_records_per_page=50
+        )
+
+        assert response.status_code == 409
+        stored = _stored(committed_sessions)
+        assert (stored.activity_photos_webp_enabled, stored.num_records_per_page, stored.version) == (True, 25, 2)
+        assert len(webp_events) == 1
+
+    def test_a_body_without_the_field_keeps_it_on(self, admin_client, committed_sessions):
+        put_settings(admin_client, step_up=STEP_UP, activity_photos_webp_enabled=True)
+        body = editable_settings(admin_client, num_records_per_page=50)
+        del body["activity_photos_webp_enabled"]
+
+        response = admin_client.put(SETTINGS_URL, json=body, headers={"If-Match": '"2"'})
+
+        assert response.status_code == 200
+        stored = _stored(committed_sessions)
+        assert (stored.num_records_per_page, stored.activity_photos_webp_enabled) == (50, True)
+
+    @pytest.mark.parametrize("value", [None, 1, "true"])
+    def test_a_refused_value_is_a_422_and_writes_nothing(self, admin_client, committed_sessions, value):
+        response = put_settings(admin_client, step_up=STEP_UP, activity_photos_webp_enabled=value)
 
         assert response.status_code == 422
         assert _stored(committed_sessions).version == 1

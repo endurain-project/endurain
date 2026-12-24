@@ -441,6 +441,15 @@
       "folderScan": "Tuo uudet tiedostot käyttäjien tuontikansioista tunnin välein",
       "folderScanHint": "Aktiviteettitiedostot, jotka käyttäjät lisäävät omaan joukkotuontikansioonsa palvelimella, tuodaan automaattisesti ja poistetaan sitten kansiosta."
     },
+    "activityPhotos": {
+      "title": "Aktiviteettien valokuvat",
+      "webp": "Tallenna aktiviteettien valokuvat WebP-muodossa",
+      "webpHint": "WebP-valokuvat vievät vähemmän tilaa. Uudet valokuvat tallennetaan WebP-muodossa, ja jo tallennetut muunnetaan taustalla hieman laadusta tinkien ja niiden alkuperäiset tiedostot poistetaan. Tätä ei voi perua.",
+      "webpEnabledHint": "Aktiviteettien valokuvat tallennetaan WebP-muodossa. Tätä ei voi poistaa käytöstä, koska alkuperäiset tiedostot poistetaan, kun valokuvat on muunnettu.",
+      "webpConfirmTitle": "Tallennetaanko aktiviteettien valokuvat WebP-muodossa?",
+      "webpConfirmDescription": "Kun tallennat asetukset, kaikkien käyttäjien kaikki aktiviteettien valokuvat muunnetaan WebP-muotoon ja niiden alkuperäiset tiedostot poistetaan. Paluuta ei ole: tätä ei voi enää poistaa käytöstä, eikä alkuperäisiä tiedostoja voi palauttaa.",
+      "webpConfirm": "Ota käyttöön"
+    },
     "signup": {
       "title": "Rekisteröityminen",
       "enabled": "Salli uusien käyttäjien rekisteröityminen",

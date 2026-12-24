@@ -16,6 +16,7 @@ _ADMIN_ONLY = (
     "signup_sso_enabled",
     "password_breach_check_enabled",
     "bulk_import_folder_scan_enabled",
+    "activity_photos_webp_enabled",
     "require_mfa",
     "tileserver_api_key",
     "geocoding_api_key",

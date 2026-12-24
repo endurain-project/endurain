@@ -441,6 +441,15 @@
       "folderScan": "每小時匯入使用者匯入資料夾中的新檔案",
       "folderScanHint": "使用者放入伺服器上自己的批量匯入資料夾的活動檔案會自動匯入，然後從該資料夾中移除。"
     },
+    "activityPhotos": {
+      "title": "活動照片",
+      "webp": "將活動照片儲存為 WebP",
+      "webpHint": "WebP 照片占用的儲存空間較少。新照片會儲存為 WebP，已儲存的照片會在背景轉換（畫質略有損失），其原始檔案會被刪除。此操作無法復原。",
+      "webpEnabledHint": "活動照片以 WebP 格式儲存。由於照片轉換後原始檔案會被刪除，此選項無法關閉。",
+      "webpConfirmTitle": "將活動照片儲存為 WebP？",
+      "webpConfirmDescription": "儲存設定後，所有使用者的全部活動照片都會轉換為 WebP，其原始檔案會被刪除。此操作無法回頭：此選項無法再次關閉，原始檔案也無法復原。",
+      "webpConfirm": "開啟"
+    },
     "signup": {
       "title": "註冊",
       "enabled": "允許新使用者註冊",

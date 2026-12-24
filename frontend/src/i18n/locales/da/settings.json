@@ -441,6 +441,15 @@
       "folderScan": "Importér nye filer fra brugernes importmapper hver time",
       "folderScanHint": "Aktivitetsfiler, som brugerne lægger i deres egen masseimportmappe på serveren, importeres automatisk og fjernes derefter fra mappen."
     },
+    "activityPhotos": {
+      "title": "Aktivitetsbilleder",
+      "webp": "Gem aktivitetsbilleder som WebP",
+      "webpHint": "WebP-billeder fylder mindre. Nye billeder gemmes som WebP, og de allerede gemte billeder konverteres i baggrunden med et lille kvalitetstab, og deres originale filer slettes. Dette kan ikke fortrydes.",
+      "webpEnabledHint": "Aktivitetsbilleder gemmes som WebP. Dette kan ikke slås fra, fordi de originale filer slettes, når billederne er konverteret.",
+      "webpConfirmTitle": "Gem aktivitetsbilleder som WebP?",
+      "webpConfirmDescription": "Når du gemmer indstillingerne, konverteres alle brugeres aktivitetsbilleder til WebP, og deres originale filer slettes. Der er ingen vej tilbage: dette kan ikke slås fra igen, og de originale filer kan ikke gendannes.",
+      "webpConfirm": "Slå til"
+    },
     "signup": {
       "title": "Registrering",
       "enabled": "Tillad nye brugertilmeldinger",

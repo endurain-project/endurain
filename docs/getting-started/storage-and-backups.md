@@ -101,6 +101,7 @@ Leftovers do not pile up forever. Scheduled sweeps remove:
 | What | When it is removed |
 | ---- | ------------------ |
 | Thumbnails and photos whose activity is gone | Daily |
+| Old files of activity photos [converted to WebP](../features/server-settings.md#activity-photos) | Hourly, at least an hour after the conversion |
 | Retained files of crashed uploads, of activities that were deleted (found through the deletion records of the last 7 days, so a lost cleanup is caught for a week) and files past the retention an administrator set (found by a database query, not by listing storage) | Daily. A crashed upload is removed after a day. Nothing expires while the retention is *Keep forever*, the default |
 | Staged upload and bulk-import archives that no job references | After about 2 days |
 | Staged profile import archives that were never used | A sweep every 6 hours |

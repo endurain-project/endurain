@@ -415,6 +415,10 @@ _BULK_IMPORT_FOLDER_SCAN_DESCRIPTION = (
     "Import the activity files in each active user's bulk-import folder every hour, and remove them from the folder "
     "once they are staged (true - yes, false - no)"
 )
+_ACTIVITY_PHOTOS_WEBP_DESCRIPTION = (
+    "Store activity photos as WebP: new photos are stored as WebP, and the stored ones are converted in the background "
+    "and their old files deleted. The conversion cannot be undone, so once true it stays true (true - yes, false - no)"
+)
 _AUDIT_LEGAL_HOLD_DESCRIPTION = "Suspend all pruning of the audit trail (true - yes, false - no)"
 
 #: How long the event log or the job history is kept, in days: 0 keeps everything, up to the platform's own limit.
@@ -474,11 +478,11 @@ class ServerSettingsEdit(
     """Request body for editing the server settings.
 
     A full replacement: every setting is required except the API keys, which are never returned, and the audit
-    retention, legal hold, event log retention, job retention, bulk-import folder scan, geocoding path and geocoding
-    API key header, which a client written for v0.22 does not know. Omitting one of those keeps its stored value,
-    because a write applies only the fields that were set. The row id and the login-photo flag are not here: the id
-    is fixed (singleton) and the flag is set only by the login-photo upload and delete routes, so a stale form can
-    never reset it.
+    retention, legal hold, event log retention, job retention, bulk-import folder scan, activity photos as WebP,
+    geocoding path and geocoding API key header, which a client written for v0.22 does not know. Omitting one of those
+    keeps its stored value, because a write applies only the fields that were set. The row id and the login-photo flag
+    are not here: the id is fixed (singleton) and the flag is set only by the login-photo upload and delete routes, so
+    a stale form can never reset it.
 
     Attributes:
         tileserver_api_key: Plain-text API key for the tile server; stored encrypted
@@ -504,6 +508,8 @@ class ServerSettingsEdit(
         jobs_retention_days: Days after which finished job records and failed bulk-import files are deleted; omit it
             to keep the stored value.
         bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour; omit it to
+            keep the stored value.
+        activity_photos_webp_enabled: Store activity photos as WebP, which cannot be switched off again; omit it to
             keep the stored value.
     """
 
@@ -576,6 +582,9 @@ class ServerSettingsEdit(
     )
     bulk_import_folder_scan_enabled: StrictBool = Field(
         default_factory=bool, description=f"{_BULK_IMPORT_FOLDER_SCAN_DESCRIPTION}. Omit to keep the stored value"
+    )
+    activity_photos_webp_enabled: StrictBool = Field(
+        default_factory=bool, description=f"{_ACTIVITY_PHOTOS_WEBP_DESCRIPTION}. Omit to keep the stored value"
     )
 
     @field_validator("geocoding_api_key", mode="after")
@@ -685,6 +694,7 @@ class ServerSettingsAdminRead(
         password_breach_check_enabled: Refuse a new password found in a known data breach.
         require_mfa: Which accounts must have MFA (off, administrators, everyone).
         bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour.
+        activity_photos_webp_enabled: Store activity photos as WebP; never switched off again.
         step_up_fields: The settings whose change needs the administrator's step-up; read-only.
         logs_viewer_enabled: Whether the server log can be read through the API on this deployment; read-only.
         admin_console_url: Admin console to link to (ADMIN_CONSOLE_URL), empty outside the distributed profile;
@@ -728,6 +738,7 @@ class ServerSettingsAdminRead(
         ),
     )
     bulk_import_folder_scan_enabled: StrictBool = Field(..., description=_BULK_IMPORT_FOLDER_SCAN_DESCRIPTION)
+    activity_photos_webp_enabled: StrictBool = Field(..., description=_ACTIVITY_PHOTOS_WEBP_DESCRIPTION)
     step_up_fields: list[StrictStr] = Field(
         ..., description="The settings whose change needs the administrator's step-up"
     )

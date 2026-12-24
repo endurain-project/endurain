@@ -241,6 +241,8 @@ A profile photo (`/profile/photo`) or a user's photo (`/users/{user_id}/photo`) 
 
 The login page photo (`/server-settings/login-photo`) must be at least 1000 pixels on each side; a smaller image is `400` with `urn:endurain:error:invalid-input`. It is cropped to its centred square, reduced to 1000 by 1000 pixels and stored as WebP, so `GET /public/server-settings/login-photo` serves `image/webp`.
 
+An activity photo keeps the format it was uploaded in, unless an administrator switched on `activity_photos_webp_enabled` in the server settings, which cannot be undone. A new photo is then stored as WebP with its dimensions unchanged, and the stored ones are converted in the background. A converted photo keeps its `id` and gets a new URL, which serves `image/webp`; the old URL works for at least an hour more. A photo with a side longer than 16383 pixels keeps its format.
+
 Every upload route declares its body limit in the OpenAPI document as `x-max-body-bytes`: the largest file plus 1 MiB for the multipart framing. A body over the limit is `413` with `urn:endurain:error:payload-too-large`, refused before the route runs. A file of a type the route does not accept is `415`: `urn:endurain:error:unsupported-format` for an activity file whose name has no supported extension (or a `.gz` whose name gives no supported format), and `urn:endurain:error:unsupported-media-type` for an activity file whose content fails the file signature or media type check and for an image or media file; any other file the server cannot accept is `400`. See [Errors, concurrency and rate limits](errors-and-limits.md#upload-size-limits).
 
 | Route | Accepts | Largest file |

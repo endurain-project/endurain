@@ -93,9 +93,8 @@ def compress_file(
 def delete_replaced_before(before: datetime, storage: platform_providers.StorageProvider) -> int:
     """Delete the old blobs recorded as replaced at or before a time, and their records.
 
-    Works in pages of :data:`activity_file_storage_constants.BATCH_SIZE`: lists the keys in a short session, deletes
-    their blobs with no session open, then deletes the records of the keys the storage deleted. A key the storage could
-    not delete keeps its record for a later call, and the call stops after the page that had one, so it ends.
+    A key the storage could not delete keeps its record for a later call
+    (:func:`core.blob_sweep.delete_recorded_blobs`).
 
     Args:
         before: The latest ``replaced_at`` to delete.
@@ -104,21 +103,12 @@ def delete_replaced_before(before: datetime, storage: platform_providers.Storage
     Returns:
         How many blobs were deleted.
     """
-    total = 0
-    while True:
-        with core_database.SessionLocal() as db:
-            keys = activity_file_storage_crud.list_replaced_before(
-                before, activity_file_storage_constants.BATCH_SIZE, db
-            )
-        if not keys:
-            return total
-        deleted = core_blob_sweep.delete_blobs(storage, _AREA, keys)
-        with core_database.SessionLocal() as db:
-            activity_file_storage_crud.delete_replaced_blobs(deleted, db)
-            db.commit()
-        total += len(deleted)
-        if len(deleted) < len(keys):
-            return total
+    return core_blob_sweep.delete_recorded_blobs(
+        storage,
+        _AREA,
+        lambda limit, db: activity_file_storage_crud.list_replaced_before(before, limit, db),
+        activity_file_storage_crud.delete_replaced_blobs,
+    )
 
 
 def delete_processed_leftovers(storage: platform_providers.StorageProvider) -> int:

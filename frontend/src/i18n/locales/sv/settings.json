@@ -441,6 +441,15 @@
       "folderScan": "Importera nya filer från användarnas importmappar varje timme",
       "folderScanHint": "Aktivitetsfiler som användarna lägger i sin egen massimportmapp på servern importeras automatiskt och tas sedan bort från mappen."
     },
+    "activityPhotos": {
+      "title": "Aktivitetsfoton",
+      "webp": "Spara aktivitetsfoton som WebP",
+      "webpHint": "WebP-foton tar mindre plats. Nya foton sparas som WebP, och de foton som redan har sparats konverteras i bakgrunden med en liten kvalitetsförlust och deras originalfiler tas bort. Detta kan inte ångras.",
+      "webpEnabledHint": "Aktivitetsfoton sparas som WebP. Detta kan inte stängas av, eftersom originalfilerna tas bort när fotona har konverterats.",
+      "webpConfirmTitle": "Spara aktivitetsfoton som WebP?",
+      "webpConfirmDescription": "När du sparar inställningarna konverteras alla användares aktivitetsfoton till WebP och deras originalfiler tas bort. Det finns ingen återvändo: detta kan inte stängas av igen, och originalfilerna kan inte återställas.",
+      "webpConfirm": "Slå på"
+    },
     "signup": {
       "title": "Registrering",
       "enabled": "Tillåt nya användarregistreringar",

@@ -441,6 +441,15 @@
       "folderScan": "每小时导入用户导入文件夹中的新文件",
       "folderScanHint": "用户放入服务器上自己的批量导入文件夹的活动文件会自动导入，然后从该文件夹中移除。"
     },
+    "activityPhotos": {
+      "title": "活动照片",
+      "webp": "将活动照片存储为 WebP",
+      "webpHint": "WebP 照片占用的存储空间更少。新照片将存储为 WebP，已保存的照片会在后台转换（画质略有损失），其原始文件将被删除。此操作无法撤销。",
+      "webpEnabledHint": "活动照片以 WebP 格式存储。由于照片转换后原始文件会被删除，此选项无法关闭。",
+      "webpConfirmTitle": "将活动照片存储为 WebP？",
+      "webpConfirmDescription": "保存设置后，所有用户的全部活动照片都将转换为 WebP，其原始文件将被删除。此操作不可逆转：此选项无法再次关闭，原始文件也无法恢复。",
+      "webpConfirm": "开启"
+    },
     "signup": {
       "title": "注册",
       "enabled": "允许新用户注册",

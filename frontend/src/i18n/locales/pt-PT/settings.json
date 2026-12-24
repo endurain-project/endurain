@@ -441,6 +441,15 @@
       "folderScan": "Importar de hora em hora os novos ficheiros das pastas de importação dos utilizadores",
       "folderScanHint": "Os ficheiros de atividade que os utilizadores colocam na sua própria pasta de importação em massa no servidor são importados automaticamente e depois removidos da pasta."
     },
+    "activityPhotos": {
+      "title": "Fotos de atividades",
+      "webp": "Guardar as fotos de atividades como WebP",
+      "webpHint": "As fotos WebP ocupam menos espaço. As novas fotos são guardadas como WebP, e as já guardadas são convertidas em segundo plano, com uma pequena perda de qualidade, e os seus ficheiros originais eliminados. Esta ação não pode ser anulada.",
+      "webpEnabledHint": "As fotos de atividades são guardadas como WebP. Esta opção não pode ser desativada, porque os ficheiros originais são eliminados depois de as fotos serem convertidas.",
+      "webpConfirmTitle": "Guardar as fotos de atividades como WebP?",
+      "webpConfirmDescription": "Ao guardar as definições, todas as fotos de atividades de todos os utilizadores são convertidas para WebP e os seus ficheiros originais eliminados. Não há volta atrás: esta opção não pode voltar a ser desativada e os ficheiros originais não podem ser recuperados.",
+      "webpConfirm": "Ativar"
+    },
     "signup": {
       "title": "Registo",
       "enabled": "Permitir novos registos",

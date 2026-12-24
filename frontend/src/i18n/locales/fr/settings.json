@@ -441,6 +441,15 @@
       "folderScan": "Importer toutes les heures les nouveaux fichiers des dossiers d'importation des utilisateurs",
       "folderScanHint": "Les fichiers d'activité que les utilisateurs placent dans leur propre dossier d'importation en masse sur le serveur sont importés automatiquement, puis supprimés du dossier."
     },
+    "activityPhotos": {
+      "title": "Photos d'activités",
+      "webp": "Enregistrer les photos d'activités en WebP",
+      "webpHint": "Les photos WebP prennent moins d'espace. Les nouvelles photos sont enregistrées en WebP, et les photos déjà enregistrées sont converties en arrière-plan, avec une légère perte de qualité, puis leurs fichiers d'origine sont supprimés. Cette opération est irréversible.",
+      "webpEnabledHint": "Les photos d'activités sont enregistrées en WebP. Cette option ne peut pas être désactivée, car les fichiers d'origine sont supprimés une fois les photos converties.",
+      "webpConfirmTitle": "Enregistrer les photos d'activités en WebP ?",
+      "webpConfirmDescription": "Dès que vous enregistrez les paramètres, toutes les photos d'activités de tous les utilisateurs sont converties en WebP et leurs fichiers d'origine sont supprimés. Il n'y a pas de retour en arrière : cette option ne peut plus être désactivée et les fichiers d'origine ne peuvent pas être récupérés.",
+      "webpConfirm": "Activer"
+    },
     "signup": {
       "title": "Inscription",
       "enabled": "Autoriser les nouvelles inscriptions",

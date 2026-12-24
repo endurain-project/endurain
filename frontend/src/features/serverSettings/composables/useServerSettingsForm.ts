@@ -115,6 +115,7 @@ function toFormValues(settings: ServerSettings): ServerSettingsFormValues {
     apiKeyMaxLifetimeDays: String(settings.apiKeyMaxLifetimeDays),
     readNotificationRetentionDays: String(settings.readNotificationRetentionDays),
     bulkImportFolderScanEnabled: settings.bulkImportFolderScanEnabled,
+    activityPhotosWebpEnabled: settings.activityPhotosWebpEnabled,
     activityFileRetention: settings.activityFileRetention,
     activityFileRetentionDays: String(settings.activityFileRetentionDays),
   }

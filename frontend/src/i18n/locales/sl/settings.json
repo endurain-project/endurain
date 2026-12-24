@@ -441,6 +441,15 @@
       "folderScan": "Vsako uro uvozi nove datoteke iz map za uvoz uporabnikov",
       "folderScanHint": "Datoteke aktivnosti, ki jih uporabniki dajo v svojo mapo za množični uvoz na strežniku, se samodejno uvozijo in nato odstranijo iz mape."
     },
+    "activityPhotos": {
+      "title": "Fotografije aktivnosti",
+      "webp": "Shranjuj fotografije aktivnosti kot WebP",
+      "webpHint": "Fotografije WebP zavzamejo manj prostora. Nove fotografije se shranijo kot WebP, že shranjene pa se v ozadju pretvorijo z majhno izgubo kakovosti in njihove izvirne datoteke se izbrišejo. Tega ni mogoče razveljaviti.",
+      "webpEnabledHint": "Fotografije aktivnosti se shranjujejo kot WebP. Tega ni mogoče izklopiti, ker se izvirne datoteke po pretvorbi fotografij izbrišejo.",
+      "webpConfirmTitle": "Želite shranjevati fotografije aktivnosti kot WebP?",
+      "webpConfirmDescription": "Ko shranite nastavitve, se vse fotografije aktivnosti vseh uporabnikov pretvorijo v WebP in njihove izvirne datoteke se izbrišejo. Poti nazaj ni: tega ni mogoče znova izklopiti in izvirnih datotek ni mogoče obnoviti.",
+      "webpConfirm": "Vklopi"
+    },
     "signup": {
       "title": "Registracija",
       "enabled": "Dovoli registracijo novih uporabnikov",

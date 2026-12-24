@@ -93,6 +93,7 @@ export type GeocodingService = Schemas['GeocodingService']
  * @property activityFileRetention - How long original activity files are kept: forever, for a number of days or not at all.
  * @property activityFileRetentionDays - Days after which an original activity file is removed (applies to `days`).
  * @property bulkImportFolderScanEnabled - Whether new files in the users' import folders are imported every hour.
+ * @property activityPhotosWebpEnabled - Whether activity photos are stored as WebP; never switched off again.
  * @property geocodingApiKeyHeader - Header a Nominatim or Photon service reads the API key from, or null.
  * @property geocodingApiKeySet - Whether a geocoding API key is stored (the key itself is never returned).
  * @property stepUpFields - Keys (camelCase) of the settings whose change needs the administrator's step-up.
@@ -140,6 +141,7 @@ export interface ServerSettings {
   activityFileRetention: ActivityFileRetention
   activityFileRetentionDays: number
   bulkImportFolderScanEnabled: boolean
+  activityPhotosWebpEnabled: boolean
   geocodingApiKeySet: boolean
   stepUpFields: (keyof ServerSettings)[]
   logsViewerEnabled: boolean

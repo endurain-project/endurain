@@ -441,6 +441,15 @@
       "folderScan": "Importar cada hora os ficheiros novos dos cartafoles de importación dos usuarios",
       "folderScanHint": "Os ficheiros de actividade que os usuarios poñen no seu propio cartafol de importación masiva do servidor impórtanse automaticamente e despois elimínanse do cartafol."
     },
+    "activityPhotos": {
+      "title": "Fotos de actividades",
+      "webp": "Gardar as fotos de actividades como WebP",
+      "webpHint": "As fotos WebP ocupan menos espazo. As fotos novas gárdanse como WebP, e as xa gardadas convértense en segundo plano, cunha pequena perda de calidade, e os seus ficheiros orixinais elimínanse. Isto non se pode desfacer.",
+      "webpEnabledHint": "As fotos de actividades gárdanse como WebP. Isto non se pode desactivar, porque os ficheiros orixinais elimínanse unha vez convertidas as fotos.",
+      "webpConfirmTitle": "Gardar as fotos de actividades como WebP?",
+      "webpConfirmDescription": "Cando gardes a configuración, todas as fotos de actividades de todos os usuarios convértense a WebP e os seus ficheiros orixinais elimínanse. Non hai volta atrás: isto non se pode volver desactivar e os ficheiros orixinais non se poden recuperar.",
+      "webpConfirm": "Activar"
+    },
     "signup": {
       "title": "Rexistro",
       "enabled": "Permitir novos rexistros de usuarios",

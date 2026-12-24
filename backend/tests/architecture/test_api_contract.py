@@ -89,6 +89,9 @@ _PUT_OPTIONAL_FIELDS: dict[str, str] = {
     "PUT /profile/goals/{goal_id}: goal_distance": "cleared when omitted; a goal type uses one target",
     "PUT /profile/goals/{goal_id}: goal_duration": "cleared when omitted; a goal type uses one target",
     "PUT /profile/goals/{goal_id}: goal_elevation": "cleared when omitted; a goal type uses one target",
+    "PUT /server-settings: activity_photos_webp_enabled": (
+        "added in v0.23, kept when omitted so a v0.22 client can save"
+    ),
     "PUT /server-settings: audit_legal_hold": "added in v0.23, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: audit_retention_days": "added in v0.23, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: bulk_import_folder_scan_enabled": (

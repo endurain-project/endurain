@@ -4,7 +4,7 @@ Administrators configure the instance in **Settings → Server settings**. The p
 
 If someone else changed the settings while you were editing, your save is refused with a message to reload, so you never overwrite their change by accident.
 
-Saving a change to a setting that decides who can sign up or sign in, whether two-step verification is required, how long a session or token lives, whether public links show who shared them, or where the server sends its own requests (the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL) asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password), so a stolen session cannot weaken them. These are the sign-up and sign-in switches (including **Allow local username and password login**, single sign-on and its auto-redirect), the two-step verification requirement, the password rules and breach check, the session and token lifetimes, the API key lifetime, showing the owner's info on public links, the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL, because the server calls those addresses with the stored API keys. Changing how long the original activity files are kept needs it too, because a shorter retention deletes files for good. Changing any other setting, such as units, the geocoding rate limit, an API key or notification retention, needs no confirmation.
+Saving a change to a setting that decides who can sign up or sign in, whether two-step verification is required, how long a session or token lives, whether public links show who shared them, or where the server sends its own requests (the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL) asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password), so a stolen session cannot weaken them. These are the sign-up and sign-in switches (including **Allow local username and password login**, single sign-on and its auto-redirect), the two-step verification requirement, the password rules and breach check, the session and token lifetimes, the API key lifetime, showing the owner's info on public links, the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL, because the server calls those addresses with the stored API keys. Changing how long the original activity files are kept needs it too, because a shorter retention deletes files for good, and so does storing activity photos as WebP, because it cannot be undone. Changing any other setting, such as units, the geocoding rate limit, an API key or notification retention, needs no confirmation.
 
 ## Sections
 
@@ -95,6 +95,18 @@ How long the audit trail is kept, and whether a legal hold stops its deletion, a
 ### Bulk import
 
 **Import new files from the users' import folders every hour** makes Endurain import the activity files that users, or programs of theirs, put in their own [bulk import folder](importing.md#importing-the-folder-automatically) on the server, without anyone starting the import. It is off by default, because the imported files are removed from the folders.
+
+### Activity photos
+
+**Store activity photos as WebP** makes activity photos take less storage space. It is off by default, and a photo then keeps the format it was uploaded in.
+
+**There is no going back.** Switching it on shows a warning, and nothing happens until you save the settings and confirm your identity. After that it cannot be switched off, and the original photo files cannot be recovered. Make a [backup](../getting-started/storage-and-backups.md) first if you may want them later.
+
+- **New photos** are stored as WebP, whether they are uploaded or come from a Strava import.
+- **Photos already stored** are converted in the background, for every user, while Endurain stays usable. The old file of a photo is deleted about an hour or two after the photo was converted, so a page that is still open keeps showing it.
+- WebP loses a little quality, which is hard to see at normal size. Photos keep their dimensions.
+- A photo with a side longer than 16,383 pixels, which WebP cannot hold, and a file that cannot be read as an image keep their format. A stored photo that is already WebP is left as it is.
+- Photos restored from an older profile export are converted within about an hour.
 
 ### Public sharing
 

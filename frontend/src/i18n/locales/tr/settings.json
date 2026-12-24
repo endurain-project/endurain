@@ -441,6 +441,15 @@
       "folderScan": "Kullanıcıların içe aktarma klasörlerindeki yeni dosyaları her saat içe aktar",
       "folderScanHint": "Kullanıcıların sunucudaki kendi toplu içe aktarma klasörlerine koyduğu etkinlik dosyaları otomatik olarak içe aktarılır ve ardından klasörden kaldırılır."
     },
+    "activityPhotos": {
+      "title": "Etkinlik fotoğrafları",
+      "webp": "Etkinlik fotoğraflarını WebP olarak sakla",
+      "webpHint": "WebP fotoğraflar daha az yer kaplar. Yeni fotoğraflar WebP olarak saklanır; önceden kaydedilmiş fotoğraflar ise arka planda küçük bir kalite kaybıyla dönüştürülür ve özgün dosyaları silinir. Bu işlem geri alınamaz.",
+      "webpEnabledHint": "Etkinlik fotoğrafları WebP olarak saklanıyor. Fotoğraflar dönüştürüldükten sonra özgün dosyalar silindiği için bu kapatılamaz.",
+      "webpConfirmTitle": "Etkinlik fotoğrafları WebP olarak saklansın mı?",
+      "webpConfirmDescription": "Ayarları kaydettiğinizde tüm kullanıcıların tüm etkinlik fotoğrafları WebP biçimine dönüştürülür ve özgün dosyaları silinir. Geri dönüşü yoktur: bu ayar yeniden kapatılamaz ve özgün dosyalar kurtarılamaz.",
+      "webpConfirm": "Aç"
+    },
     "signup": {
       "title": "Kayıt",
       "enabled": "Yeni kullanıcı kayıtlarına izin ver",

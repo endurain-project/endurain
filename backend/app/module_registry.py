@@ -391,6 +391,7 @@ MODULES: tuple[RuntimeModule, ...] = (
     RuntimeModule(
         name="activity_media",
         register_bus=activity_media_subscriber_registry.register_bus_subscribers,
+        register_bus_enrichment=activity_media_subscriber_registry.register_enrichment_bus_subscribers,
         register_durable=activity_media_subscriber_registry.register_durable_handlers,
         nets=activity_media_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
         recurring_jobs=activity_media_scheduled_jobs.recurring_jobs,

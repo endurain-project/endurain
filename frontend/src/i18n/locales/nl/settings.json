@@ -441,6 +441,15 @@
       "folderScan": "Elk uur nieuwe bestanden uit de importmappen van gebruikers importeren",
       "folderScanHint": "Activiteitsbestanden die gebruikers in hun eigen bulkimportmap op de server plaatsen, worden automatisch geïmporteerd en daarna uit de map verwijderd."
     },
+    "activityPhotos": {
+      "title": "Activiteitsfoto's",
+      "webp": "Activiteitsfoto's opslaan als WebP",
+      "webpHint": "WebP-foto's nemen minder ruimte in. Nieuwe foto's worden als WebP opgeslagen, en de al opgeslagen foto's worden op de achtergrond met een klein kwaliteitsverlies geconverteerd en hun originele bestanden verwijderd. Dit kan niet ongedaan worden gemaakt.",
+      "webpEnabledHint": "Activiteitsfoto's worden als WebP opgeslagen. Dit kan niet worden uitgeschakeld, omdat de originele bestanden worden verwijderd zodra de foto's zijn geconverteerd.",
+      "webpConfirmTitle": "Activiteitsfoto's opslaan als WebP?",
+      "webpConfirmDescription": "Zodra je de instellingen opslaat, worden alle activiteitsfoto's van alle gebruikers naar WebP geconverteerd en hun originele bestanden verwijderd. Er is geen weg terug: dit kan niet meer worden uitgeschakeld en de originele bestanden kunnen niet worden hersteld.",
+      "webpConfirm": "Inschakelen"
+    },
     "signup": {
       "title": "Registratie",
       "enabled": "Nieuwe gebruikersregistraties toestaan",

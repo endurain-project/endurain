@@ -68,6 +68,7 @@ function makeSettingsDto(overrides: Partial<ServerSettingsDto> = {}): ServerSett
     api_key_max_lifetime_days: 365,
     read_notification_retention_days: 90,
     bulk_import_folder_scan_enabled: true,
+    activity_photos_webp_enabled: true,
     activity_file_retention: 'forever',
     activity_file_retention_days: 365,
     audit_retention_days: 90,
@@ -153,6 +154,7 @@ describe('mapServerSettings', () => {
       apiKeyMaxLifetimeDays: 365,
       readNotificationRetentionDays: 90,
       bulkImportFolderScanEnabled: true,
+      activityPhotosWebpEnabled: true,
       activityFileRetention: 'forever',
       activityFileRetentionDays: 365,
       geocodingApiKeySet: false,
@@ -271,6 +273,7 @@ describe('toServerSettingsWire', () => {
       api_key_max_lifetime_days: 365,
       read_notification_retention_days: 90,
       bulk_import_folder_scan_enabled: true,
+      activity_photos_webp_enabled: true,
       activity_file_retention: 'forever',
       activity_file_retention_days: 365,
     })

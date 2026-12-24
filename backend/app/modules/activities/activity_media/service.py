@@ -31,6 +31,7 @@ import modules.activities.activity_media.contracts as activity_media_contracts
 import modules.activities.activity_media.crud as activity_media_crud
 import modules.activities.activity_media.schema as activity_media_schema
 import modules.activities.activity_media.signing as activity_media_signing
+import modules.server_settings.integration_service as server_settings_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -125,6 +126,18 @@ def _build_storage_key(activity_id: uuid.UUID, original_name: str | None) -> str
     return media_key(activity_id, f"{uuid.uuid4().hex}{extension}")
 
 
+def new_webp_key(activity_id: uuid.UUID) -> str:
+    """Return a new storage key for a WebP photo of an activity.
+
+    Args:
+        activity_id: ID of the activity the media belongs to.
+
+    Returns:
+        A key of the form ``"{activity_id}_{uuid}.webp"``.
+    """
+    return media_key(activity_id, f"{uuid.uuid4().hex}.webp")
+
+
 def _content_type_for(storage_key: str) -> str:
     """Return the media type implied by a storage key's extension.
 
@@ -181,7 +194,8 @@ def _persist_media_bytes(
 
     The duplicate check and the recorded hash use the bytes as received, before the metadata is
     stripped, so a re-import of the same original photo is recognised, including one stored before
-    the strip existed. The blob holds the stripped bytes.
+    the strip existed. The blob holds the stripped bytes, as WebP when the server settings say so and the format can
+    hold the photo.
 
     Args:
         activity_id: The activity to attach the media to.
@@ -212,15 +226,16 @@ def _persist_media_bytes(
         return existing
 
     storage_key = _build_storage_key(activity_id, original_filename)
-    # The check above read, which holds a pooled connection until the transaction ends; the write is slow
-    # on object storage, and the row is committed after it either way.
+    stores_webp = server_settings_integration.is_activity_photos_webp_enabled(db)
+    # The reads above hold a pooled connection until the transaction ends; encoding the photo takes seconds and the
+    # write is slow on object storage, and the row is committed after them either way.
     db.commit()
-    storage.save(
-        activity_media_constants.MEDIA_STORAGE_AREA,
-        storage_key,
-        core_file_uploads.strip_image_metadata(data),
-        _content_type_for(storage_key),
-    )
+    stored = core_file_uploads.encode_webp(data) if stores_webp else None
+    if stored is None:
+        stored = core_file_uploads.strip_image_metadata(data)
+    else:
+        storage_key = new_webp_key(activity_id)
+    storage.save(activity_media_constants.MEDIA_STORAGE_AREA, storage_key, stored, _content_type_for(storage_key))
 
     try:
         record = activity_media_crud.create_activity_media(activity_id, storage_key, db, content_hash=content_hash)

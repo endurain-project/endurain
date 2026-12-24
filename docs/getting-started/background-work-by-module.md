@@ -179,7 +179,7 @@ Without durable jobs, bus subscribers run on two small pools inside the API proc
 | Pool | What runs on it |
 | ---- | --------------- |
 | `event-subscriber` | Everything that does not wait on a map tile server or a geocoder: training data, calories, notifications, emails, cleanup |
-| `enrichment-subscriber` | Map thumbnails and reverse geocoding, the work the `enrichment` queue holds when durable jobs are on. A slow provider fills this pool and drops only its own work |
+| `enrichment-subscriber` | Map thumbnails, reverse geocoding and the conversion of activity photos to WebP, the work the `enrichment` queue holds when durable jobs are on. A slow provider fills this pool and drops only its own work |
 
 ## After a bulk import
 
@@ -215,6 +215,7 @@ Recurring jobs are declared by each module and run by the scheduler, in the API 
 | Report an upgrade no worker can finish | 60 min | yes | With dedicated workers, while a walk that closes the API is pending and no running worker serves the `enrichment` queue its passes run on, logs an error naming the queue |
 | Remove retained activity files nothing references, and those past the retention | 24 h | yes | Net for file cleanup, and the retention of original files. When an administrator keeps original files for a number of days, or not at all, a database query first clears the file of every activity whose file is older than that, and moves those files to `deleting`; a file an activity below the current analysis version references is never expired. A database query moves crashed uploads (`pending` over a day), files no activity references and failed deletions to `deleting`, then deletes each blob and row; it lists no storage |
 | Remove orphaned activity photos | 24 h | yes | Net for photo cleanup |
+| Convert activity photos to WebP | 60 min | yes | Net for the photo conversion, which it requests while a stored photo is not WebP or an old file is due for deletion; does nothing while the [setting](../features/server-settings.md#activity-photos) is off |
 | Remove activity deletion records past their retention | 24 h | yes | Retention |
 | Queue a provider refresh for every user with Strava or Garmin linked | 60 min | yes | Fan-out, one job per user |
 | Queue again provider refreshes whose rate limit cleared | 5 min | yes | Releases deferred refreshes |
@@ -320,6 +321,17 @@ The compression of retained files after the upgrade is a walk of its own (data m
 | Distributed | Durable job |
 | If dropped | A daily sweep lists the storage area and removes blobs whose activity no longer exists |
 
+When an administrator switches on [storing activity photos as WebP](../features/server-settings.md#activity-photos), the photos already stored are converted.
+
+| | |
+| --- | --- |
+| Trigger | `server_settings.activity_photos_webp_enabled`, and then `activity_media.webp_conversion_requested` for each pass |
+| Local | Each pass runs on the `enrichment-subscriber` pool and requests the next one while photos are left |
+| Distributed | Durable job on the `enrichment` queue, which continues while photos are left |
+| If dropped | The hourly net requests a pass. It also requests the passes that delete the old files, each at least an hour after its photo was converted, and those that convert photos a profile import restored |
+
+A photo the storage refuses to read or whose file is missing is logged, left as it is and tried again at the next request. A storage out of reach stops the pass.
+
 ### Notifications
 
 | | |
@@ -409,7 +421,7 @@ Every durable job is one subscriber reacting to one event. The **subscriber id**
 
 "Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on one of the two 2-thread [subscriber pools](#subscriber-pools) and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5. The reprocess, merge, activity peaks, threshold detection, file compression, track overview, thumbnail colour, training effort and heart-rate source pools, which the startup and hourly requests submit to, run one pass at a time and hold 2.
 
-Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_import`, `activity_ingestion.bulk_import_undo`, `users.profile_export_requested`, `users.profile_import_requested`, `gears.deletion_requested` and `users.deletion_requested` are on `background`: a user asked for them and they can take minutes. `activity_thumbnail.generate`, `activity_thumbnail.settings_changed`, `activity_thumbnail.backfill`, `activity_thumbnail.sport_changed`, `activity_thumbnail.catch_up_bulk_import`, `activity_geocoding.reverse_geocode`, `activity_geocoding.catch_up_bulk_import`, `activity_calories.catch_up_bulk_import`, `training_load.catch_up_bulk_import`, `training_threshold_detection.catch_up_efforts`, `migrations.activity_reprocess`, `migrations.activity_peaks`, `migrations.threshold_detection`, `migrations.activity_file_compression`, `migrations.track_overviews`, `migrations.thumbnail_colors`, `migrations.training_efforts` and `migrations.activity_heart_rate_sources` are on `enrichment`: nobody waits on them, the thumbnail and geocoding ones call outside servers at their pace, the catch-ups repair what a bulk import may have lost, and the reprocess and merge after the v0.22 upgrade, the backfills of the heatmap tracks a v0.22 beta left out, of the track overviews v0.22 left out and of the peaks of the samples stored before v0.23, the detection of the training thresholds from them, the compression of the retained activity files stored before v0.23, the recolouring of the thumbnails stored before v0.23 and the training efforts and heart-rate sources of the activities stored before it walk every activity and every user in bounded passes. See [Separate workers for background work](scaling-and-background-jobs.md#separate-workers-for-background-work).
+Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_import`, `activity_ingestion.bulk_import_undo`, `users.profile_export_requested`, `users.profile_import_requested`, `gears.deletion_requested` and `users.deletion_requested` are on `background`: a user asked for them and they can take minutes. `activity_thumbnail.generate`, `activity_thumbnail.settings_changed`, `activity_thumbnail.backfill`, `activity_thumbnail.sport_changed`, `activity_thumbnail.catch_up_bulk_import`, `activity_geocoding.reverse_geocode`, `activity_geocoding.catch_up_bulk_import`, `activity_calories.catch_up_bulk_import`, `training_load.catch_up_bulk_import`, `training_threshold_detection.catch_up_efforts`, `migrations.activity_reprocess`, `migrations.activity_peaks`, `migrations.threshold_detection`, `migrations.activity_file_compression`, `migrations.track_overviews`, `migrations.thumbnail_colors`, `migrations.training_efforts`, `migrations.activity_heart_rate_sources` and `activity_media.webp_conversion` are on `enrichment`: nobody waits on them, the thumbnail and geocoding ones call outside servers at their pace, the catch-ups repair what a bulk import may have lost, and the reprocess and merge after the v0.22 upgrade, the backfills of the heatmap tracks a v0.22 beta left out, of the track overviews v0.22 left out and of the peaks of the samples stored before v0.23, the detection of the training thresholds from them, the compression of the retained activity files stored before v0.23, the recolouring of the thumbnails stored before v0.23 and the training efforts and heart-rate sources of the activities stored before it walk every activity and every user in bounded passes, as the conversion of the activity photos to WebP walks every photo. See [Separate workers for background work](scaling-and-background-jobs.md#separate-workers-for-background-work).
 
 | Subscriber id | Event | Runs without durable jobs | Repaired by | On dead-letter |
 | ------------- | ----- | ------------------------- | ----------- | -------------- |
@@ -430,6 +442,8 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `activity_geocoding.reverse_geocode` | `activity.created` | Bus | Hourly location backfill | Net fills the gap |
 | `activity_file_storage.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
 | `activity_media.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
+| `activity_media.webp_enabled` | `server_settings.activity_photos_webp_enabled` | Bus | Hourly photo conversion | Net fills the gap |
+| `activity_media.webp_conversion` | `activity_media.webp_conversion_requested` | Bus | Hourly photo conversion | Net fills the gap |
 | `activity.notify_created` | `activity.created` | Bus | Nothing, by design | Nothing |
 | `followers.notify_requested` | `follower.requested` | Bus | Nothing, by design | Nothing |
 | `followers.notify_accepted` | `follower.accepted` | Bus | Nothing, by design | Nothing |

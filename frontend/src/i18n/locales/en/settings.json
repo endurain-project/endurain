@@ -441,6 +441,15 @@
       "folderScan": "Import new files from the users' import folders every hour",
       "folderScanHint": "Activity files that users put in their own bulk import folder on the server are imported automatically and then removed from the folder."
     },
+    "activityPhotos": {
+      "title": "Activity photos",
+      "webp": "Store activity photos as WebP",
+      "webpHint": "WebP photos take less storage space. New photos are stored as WebP, and the photos already stored are converted in the background, with a small loss of quality, and their original files deleted. This cannot be undone.",
+      "webpEnabledHint": "Activity photos are stored as WebP. This cannot be switched off, because the original files are deleted once the photos are converted.",
+      "webpConfirmTitle": "Store activity photos as WebP?",
+      "webpConfirmDescription": "Once you save the settings, all activity photos of all users are converted to WebP and their original files deleted. There is no going back: this cannot be switched off again, and the original files cannot be recovered.",
+      "webpConfirm": "Switch on"
+    },
     "signup": {
       "title": "Registration",
       "enabled": "Allow new user sign-ups",

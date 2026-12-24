@@ -441,6 +441,15 @@
       "folderScan": "Co godzinę importuj nowe pliki z folderów importu użytkowników",
       "folderScanHint": "Pliki aktywności, które użytkownicy umieszczają w swoim folderze importu zbiorczego na serwerze, są importowane automatycznie, a następnie usuwane z folderu."
     },
+    "activityPhotos": {
+      "title": "Zdjęcia aktywności",
+      "webp": "Przechowuj zdjęcia aktywności w formacie WebP",
+      "webpHint": "Zdjęcia WebP zajmują mniej miejsca. Nowe zdjęcia są zapisywane w formacie WebP, a już zapisane są konwertowane w tle z niewielką utratą jakości, a ich oryginalne pliki są usuwane. Tego nie można cofnąć.",
+      "webpEnabledHint": "Zdjęcia aktywności są przechowywane w formacie WebP. Nie można tego wyłączyć, ponieważ oryginalne pliki są usuwane po konwersji zdjęć.",
+      "webpConfirmTitle": "Przechowywać zdjęcia aktywności w formacie WebP?",
+      "webpConfirmDescription": "Po zapisaniu ustawień wszystkie zdjęcia aktywności wszystkich użytkowników zostaną przekonwertowane do formatu WebP, a ich oryginalne pliki usunięte. Nie ma odwrotu: tej opcji nie można ponownie wyłączyć, a oryginalnych plików nie można odzyskać.",
+      "webpConfirm": "Włącz"
+    },
     "signup": {
       "title": "Rejestracja",
       "enabled": "Zezwalaj na rejestrację nowych użytkowników",

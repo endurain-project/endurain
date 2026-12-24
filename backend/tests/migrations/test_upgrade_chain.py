@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "b6d2f9a4e318"
+_HEAD_REVISION = "a4f2c8d17e36"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -97,7 +97,7 @@ _SERVER_SETTINGS_SEED = {
     "activity_file_retention_days": 365,
 }
 #: v0.23 adds the audit retention, the legal hold, the retention of the event log and the job history, the scan of
-#: the import folders, and the path and the API key header of the geocoding service.
+#: the import folders, the path and the API key header of the geocoding service, and the storage of photos as WebP.
 _HEAD_SERVER_SETTINGS_SEED = {
     **_SERVER_SETTINGS_SEED,
     "audit_retention_days": 90,
@@ -107,6 +107,7 @@ _HEAD_SERVER_SETTINGS_SEED = {
     "bulk_import_folder_scan_enabled": False,
     "geocoding_path": None,
     "geocoding_api_key_header": None,
+    "activity_photos_webp_enabled": False,
 }
 _MAIL_SETTINGS_SEED = {
     "id": 1,
@@ -191,6 +192,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_table", "activity_peaks"),
         # v0.23 adds the blobs a file compression replaced.
         ("add_table", "activity_file_replaced_blobs"),
+        ("add_table", "activity_media_replaced_blobs"),
         # v0.23 retires the lost Strava copies and drops the waypoint streams.
         ("remove_table", "migration_lost_strava_copies"),
         ("remove_table", "activities_streams"),
@@ -225,6 +227,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "uq_activity_ingestion_jobs_user_provider_open_range_refresh"),
         ("add_index", "ix_activity_ingestion_job_items_job_id_id"),
         ("add_index", "ix_activity_file_replaced_blobs_replaced_at"),
+        ("add_index", "ix_activity_media_replaced_blobs_replaced_at"),
         # v0.23 adds the manual activity sources.
         ("add_index", "uq_activity_sources_manual"),
         # v0.23 drops the waypoint streams, the legacy idempotency key and the legacy provider id columns.
@@ -275,6 +278,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "server_settings", "bulk_import_folder_scan_enabled"),
         ("add_column", "server_settings", "geocoding_path"),
         ("add_column", "server_settings", "geocoding_api_key_header"),
+        ("add_column", "server_settings", "activity_photos_webp_enabled"),
+        ("add_column", "activity_media", "webp_unsupported"),
         ("add_column", "health_steps", "data_source_id"),
         ("add_column", "health_weight", "data_source_id"),
         ("add_column", "health_water", "data_source_id"),

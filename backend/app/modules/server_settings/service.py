@@ -290,7 +290,7 @@ def edit_server_settings(
     *,
     if_match: str,
 ) -> server_settings_schema.ServerSettingsAdminRead:
-    """Persist settings and publish a tile-settings fact when the tile source changed.
+    """Persist settings and publish what other modules react to: a new tile source, and photos stored as WebP.
 
     The checks that resolve DNS run before the settings row is locked, so a slow
     resolver never holds the lock. The row is then locked for the rest of the edit, so
@@ -299,6 +299,9 @@ def edit_server_settings(
     changed: a client that sends the whole record on every save does not trigger a
     tile-settings event, a thumbnail regeneration or a DNS lookup for settings it did
     not touch.
+
+    The storage of activity photos as WebP is refused a switch back off, before the step-up is asked for: the photos
+    already converted cannot be restored.
 
     A change to a security-relevant setting (``SECURITY_FIELDS``) needs the administrator's step-up, verified
     once the ``If-Match`` precondition holds, so the compared values are the stored ones, and before any other
@@ -318,6 +321,7 @@ def edit_server_settings(
         StepUpFailedError: If a security-relevant setting changes and the step-up does not verify.
         InvalidInputError: If the tile server URL or the geocoding host cannot be dialled safely, or the geocoding
             API key is missing or would be sent where it must not go.
+        ConflictError: If the storage of activity photos as WebP is switched off.
         PreconditionFailedError: If the settings changed since the client read them.
         ServiceUnavailableError: If the settings row does not exist.
     """
@@ -326,6 +330,12 @@ def edit_server_settings(
     snapshot_changes = server_settings_change_utils.changed_fields(
         attributes, snapshot, server_settings_constants.SECRET_FIELDS
     )
+    # The row can only change with its version, so the check holds for the row locked below.
+    if (
+        server_settings_constants.ACTIVITY_PHOTOS_WEBP_FIELD in snapshot_changes
+        and snapshot.activity_photos_webp_enabled
+    ):
+        raise core_exceptions.ConflictError("Storing activity photos as WebP cannot be switched off")
     # End the transaction the reads above opened: the network checks below must not pin a connection snapshot.
     if snapshot_changes & server_settings_constants.SECURITY_FIELDS:
         verify_step_up(
@@ -368,6 +378,8 @@ def edit_server_settings(
         server_settings_audit_actions.SETTINGS_UPDATE,
         details=server_settings_audit_actions.SettingsChangeDetails(changed_fields=sorted(changed_fields)),
     )
+    if server_settings_constants.ACTIVITY_PHOTOS_WEBP_FIELD in changed_fields:
+        server_settings_publishers.publish_activity_photos_webp_enabled(db)
     changed_map_fields = changed_fields & server_settings_constants.MAP_FIELDS
     if changed_map_fields:
         server_settings_publishers.publish_tile_settings_changed(

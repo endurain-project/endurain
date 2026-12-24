@@ -441,6 +441,15 @@
       "folderScan": "Katru stundu importēt jaunos failus no lietotāju importa mapēm",
       "folderScanHint": "Aktivitāšu faili, ko lietotāji ievieto savā lielapjoma importa mapē serverī, tiek importēti automātiski un pēc tam izņemti no mapes."
     },
+    "activityPhotos": {
+      "title": "Aktivitāšu fotoattēli",
+      "webp": "Glabāt aktivitāšu fotoattēlus WebP formātā",
+      "webpHint": "WebP fotoattēli aizņem mazāk vietas. Jaunie fotoattēli tiek glabāti WebP formātā, bet jau saglabātie tiek pārveidoti fonā ar nelielu kvalitātes zudumu, un to oriģinālie faili tiek izdzēsti. To nevar atsaukt.",
+      "webpEnabledHint": "Aktivitāšu fotoattēli tiek glabāti WebP formātā. To nevar izslēgt, jo pēc fotoattēlu pārveidošanas oriģinālie faili tiek izdzēsti.",
+      "webpConfirmTitle": "Vai glabāt aktivitāšu fotoattēlus WebP formātā?",
+      "webpConfirmDescription": "Kad saglabāsiet iestatījumus, visi visu lietotāju aktivitāšu fotoattēli tiks pārveidoti WebP formātā un to oriģinālie faili tiks izdzēsti. Atpakaļceļa nav: to vairs nevar izslēgt, un oriģinālos failus nevar atgūt.",
+      "webpConfirm": "Ieslēgt"
+    },
     "signup": {
       "title": "Reģistrācija",
       "enabled": "Atļaut jaunu lietotāju reģistrāciju",

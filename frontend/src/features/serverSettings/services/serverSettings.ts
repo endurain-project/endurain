@@ -68,6 +68,7 @@ export function mapServerSettings(dto: ServerSettingsDto): ServerSettings {
     apiKeyMaxLifetimeDays: dto.api_key_max_lifetime_days,
     readNotificationRetentionDays: dto.read_notification_retention_days,
     bulkImportFolderScanEnabled: dto.bulk_import_folder_scan_enabled,
+    activityPhotosWebpEnabled: dto.activity_photos_webp_enabled,
     activityFileRetention: dto.activity_file_retention,
     activityFileRetentionDays: dto.activity_file_retention_days,
     geocodingApiKeySet: dto.geocoding_api_key_set,
@@ -151,6 +152,7 @@ export function toServerSettingsWire(
     api_key_max_lifetime_days: settings.apiKeyMaxLifetimeDays,
     read_notification_retention_days: settings.readNotificationRetentionDays,
     bulk_import_folder_scan_enabled: settings.bulkImportFolderScanEnabled,
+    activity_photos_webp_enabled: settings.activityPhotosWebpEnabled,
     activity_file_retention: settings.activityFileRetention,
     activity_file_retention_days: settings.activityFileRetentionDays,
     // Omitted keeps the stored key; the backend never returns it, so it cannot round-trip.

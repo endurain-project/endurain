@@ -441,6 +441,15 @@
       "folderScan": "Kas valandą importuoti naujus failus iš naudotojų importavimo aplankų",
       "folderScanHint": "Veiklų failai, kuriuos naudotojai įkelia į savo masinio importavimo aplanką serveryje, importuojami automatiškai ir po to pašalinami iš aplanko."
     },
+    "activityPhotos": {
+      "title": "Veiklų nuotraukos",
+      "webp": "Saugoti veiklų nuotraukas WebP formatu",
+      "webpHint": "WebP nuotraukos užima mažiau vietos. Naujos nuotraukos saugomos WebP formatu, o jau išsaugotos konvertuojamos fone, šiek tiek prarandant kokybę, ir jų pirminiai failai ištrinami. To atšaukti negalima.",
+      "webpEnabledHint": "Veiklų nuotraukos saugomos WebP formatu. To išjungti negalima, nes konvertavus nuotraukas pirminiai failai ištrinami.",
+      "webpConfirmTitle": "Saugoti veiklų nuotraukas WebP formatu?",
+      "webpConfirmDescription": "Kai išsaugosite nustatymus, visos visų naudotojų veiklų nuotraukos bus konvertuotos į WebP, o jų pirminiai failai ištrinti. Kelio atgal nėra: to nebebus galima išjungti, o pirminių failų nebus galima atkurti.",
+      "webpConfirm": "Įjungti"
+    },
     "signup": {
       "title": "Registracija",
       "enabled": "Leisti naujų naudotojų registracijas",

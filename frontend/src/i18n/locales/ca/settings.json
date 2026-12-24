@@ -441,6 +441,15 @@
       "folderScan": "Importa cada hora els fitxers nous de les carpetes d'importació dels usuaris",
       "folderScanHint": "Els fitxers d'activitat que els usuaris posen a la seva carpeta d'importació massiva del servidor s'importen automàticament i després s'eliminen de la carpeta."
     },
+    "activityPhotos": {
+      "title": "Fotos d'activitats",
+      "webp": "Desa les fotos d'activitats com a WebP",
+      "webpHint": "Les fotos WebP ocupen menys espai. Les fotos noves es desen com a WebP, i les ja desades es converteixen en segon pla, amb una petita pèrdua de qualitat, i se n'eliminen els fitxers originals. Això no es pot desfer.",
+      "webpEnabledHint": "Les fotos d'activitats es desen com a WebP. Això no es pot desactivar, perquè els fitxers originals s'eliminen un cop convertides les fotos.",
+      "webpConfirmTitle": "Vols desar les fotos d'activitats com a WebP?",
+      "webpConfirmDescription": "Quan desis la configuració, totes les fotos d'activitats de tots els usuaris es convertiran a WebP i se n'eliminaran els fitxers originals. No hi ha marxa enrere: això no es pot tornar a desactivar i els fitxers originals no es poden recuperar.",
+      "webpConfirm": "Activa"
+    },
     "signup": {
       "title": "Registre",
       "enabled": "Permet nous registres d'usuaris",
