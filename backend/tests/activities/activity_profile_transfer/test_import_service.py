@@ -1,6 +1,5 @@
 """The activities' section of the profile import, on the real database and the platform's storage."""
 
-import hashlib
 import json
 import uuid
 from typing import Any
@@ -10,6 +9,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
@@ -18,7 +18,6 @@ import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_laps.models as laps_models
 import modules.activities.activity_media.integration_service as media_integration
 import modules.activities.activity_media.models as media_models
-import modules.activities.activity_streams.crud as streams_crud
 import modules.activities.activity_workout_steps.models as steps_models
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.utils as profile_utils
@@ -136,15 +135,34 @@ class TestRestoreProfile:
         assert restored.counts["activity_laps"] == 2
         assert restored.counts["activity_sets"] == 2
         assert restored.counts["activity_samples"] == 2
-        assert restored.counts["activity_streams"] == 0
         assert restored.counts["activity_workout_steps"] == 2
         assert restored.counts["activity_media"] == 2
         lap_owners = db.scalars(select(laps_models.ActivityLaps.activity_id)).all()
         assert {activity.id for activity in rows} <= set(lap_owners)
 
-    def test_workout_step_names_are_restored_and_an_older_archive_without_them_still_imports(
-        self, db: Session, storage
+    @pytest.mark.parametrize("source", activity_constants.HeartRateSource)
+    def test_the_heart_rate_source_is_exported_by_its_name_and_restored(
+        self, db: Session, storage, source: activity_constants.HeartRateSource
     ) -> None:
+        exporting = make_user(db)
+        make_activity(db, exporting.id, average_hr=150, heart_rate_source=source)
+        target = make_user(db)
+
+        exported = support.export_activities(db, exporting.id, storage)
+        support.import_activities(db, target.id, storage, exported.entries)
+
+        assert [row["heart_rate_source"] for row in exported.json("data/activities.json")] == [source.value]
+        assert [activity.heart_rate_source for activity in _restored(db, target.id)] == [source]
+
+    def test_an_archive_without_a_heart_rate_source_is_restored_with_none(self, db: Session, storage) -> None:
+        target = make_user(db)
+
+        support.import_activities(db, target.id, storage, {"data/activities.json": [_activity_row(average_hr=150)]})
+
+        [activity] = _restored(db, target.id)
+        assert (activity.average_hr, activity.heart_rate_source) == (150, None)
+
+    def test_workout_step_names_are_restored_and_a_step_without_one_has_none(self, db: Session, storage) -> None:
         target = make_user(db)
         step = {"id": str(uuid.uuid4()), "activity_id": str(_ARCHIVED_ACTIVITY), "message_index": 0}
         entries = {
@@ -164,32 +182,6 @@ class TestRestoreProfile:
         ).all()
         assert [tuple(row) for row in names] == [(0, "Heavy day with Bob"), (1, None)]
         assert restored.counts["activity_workout_steps"] == 2
-
-    def test_an_archive_with_old_streams_is_restored_as_samples(self, db: Session, storage) -> None:
-        target = make_user(db)
-        entries = {
-            "data/activities.json": [_activity_row()],
-            "data/activity_streams.json": [
-                {
-                    "id": str(uuid.uuid4()),
-                    "activity_id": str(_ARCHIVED_ACTIVITY),
-                    "stream_type": 1,
-                    "stream_waypoints": [
-                        {"time": "2024-01-01T08:00:00", "hr": 120},
-                        {"time": "2024-01-01T08:00:02", "hr": 130},
-                    ],
-                }
-            ],
-        }
-
-        restored = support.import_activities(db, target.id, storage, entries)
-
-        [activity] = _restored(db, target.id)
-        samples = streams_crud.get_activity_samples(activity.id, db)
-        assert samples is not None
-        assert (samples.offsets_ms, samples.heart_rate) == ([0, 2000], [120.0, 130.0])
-        assert (restored.counts["activity_streams"], restored.counts["activity_samples"]) == (1, 0)
-        assert streams_crud.get_activity_streams(activity.id, db) == []
 
     def test_the_files_and_media_are_stored_under_the_new_activity_ids(self, db: Session, storage) -> None:
         _, entries = _seed_source(db, storage)
@@ -301,30 +293,68 @@ class TestRestoreActivities:
         assert activity.version == 1
         assert _restored(db, stranger.id) == []
 
-    def test_a_gear_restored_earlier_replaces_the_archived_gear_id(self, db: Session, storage) -> None:
+    def test_the_restored_gears_replace_the_archived_gear_ids_and_one_not_restored_is_dropped(
+        self, db: Session, storage
+    ) -> None:
         user = make_user(db)
-        gear = make_gear(db, user.id)
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, user.id, nickname="Treadmill", gear_type="treadmill")
+        archived_treadmill = uuid.uuid4()
+        row = _activity_row(
+            activity_type=40, gear_ids=[str(_ARCHIVED_GEAR), str(archived_treadmill), str(uuid.uuid4())]
+        )
 
         support.import_activities(
             db,
             user.id,
             storage,
-            {"data/activities.json": [_activity_row(gear_id=str(_ARCHIVED_GEAR))]},
-            ids={"gears": {_ARCHIVED_GEAR: gear.id}},
+            {"data/activities.json": [row]},
+            ids={"gears": {_ARCHIVED_GEAR: shoes.id, archived_treadmill: treadmill.id}},
         )
 
         [activity] = _restored(db, user.id)
-        assert activity.gear_id == gear.id
+        assert activity.gear_ids == sorted([shoes.id, treadmill.id])
+
+    def test_a_restored_gear_the_activity_type_does_not_take_is_dropped(self, db: Session, storage) -> None:
+        user = make_user(db)
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        bike = make_gear(db, user.id, nickname="Bike", gear_type="bike")
+        archived_bike = uuid.uuid4()
+
+        support.import_activities(
+            db,
+            user.id,
+            storage,
+            {"data/activities.json": [_activity_row(gear_ids=[str(archived_bike), str(_ARCHIVED_GEAR)])]},
+            ids={"gears": {_ARCHIVED_GEAR: shoes.id, archived_bike: bike.id}},
+        )
+
+        [activity] = _restored(db, user.id)
+        assert activity.gear_ids == [shoes.id]
+
+    @pytest.mark.parametrize(
+        ("archived", "restored"),
+        [("Mars/Olympus_Mons", None), ("Europe/Lisbon", "Europe/Lisbon"), ("US/Pacific", "America/Los_Angeles")],
+    )
+    def test_a_timezone_nobody_knows_is_left_out_and_the_activity_kept(
+        self, db: Session, storage, archived, restored
+    ) -> None:
+        user = make_user(db)
+
+        support.import_activities(db, user.id, storage, {"data/activities.json": [_activity_row(timezone=archived)]})
+
+        [activity] = _restored(db, user.id)
+        assert activity.timezone == restored
 
     def test_a_gear_that_was_not_restored_leaves_the_activity_without_gear(self, db: Session, storage) -> None:
         user = make_user(db)
 
         support.import_activities(
-            db, user.id, storage, {"data/activities.json": [_activity_row(gear_id=str(_ARCHIVED_GEAR))]}
+            db, user.id, storage, {"data/activities.json": [_activity_row(gear_ids=[str(_ARCHIVED_GEAR)])]}
         )
 
         [activity] = _restored(db, user.id)
-        assert activity.gear_id is None
+        assert activity.gear_ids == []
 
     def test_an_activity_with_an_integer_id_is_restored_but_gets_no_components(self, db: Session, storage) -> None:
         user = make_user(db)
@@ -541,17 +571,6 @@ class TestComponents:
         ).all()
         assert stored == [f"{activity.id}_ok.jpg"]
 
-    def test_an_older_archives_exercise_titles_are_ignored(self, db: Session, storage) -> None:
-        user = make_user(db)
-        titles = [{"exercise_category": 1, "exercise_name": 2, "wkt_step_name": "Bench"}]
-
-        restored = support.import_activities(
-            db, user.id, storage, {"data/activities.json": [], "data/activity_exercise_titles.json": titles}
-        )
-
-        assert restored.counts == dict.fromkeys(restored.counts, 0)
-        assert "activity_exercise_titles" not in restored.counts
-
 
 class TestRestoredFiles:
     def _import_file(self, db: Session, storage, name: str, data: bytes, **kwargs: Any) -> tuple[Any, uuid.UUID]:
@@ -575,9 +594,7 @@ class TestRestoredFiles:
         assert retained_file(activity_id, storage) == (extension, support.GPX)
         assert restored.counts["activity_files"] == 1
 
-    def test_no_file_is_stored_when_the_server_keeps_none_and_the_file_still_identifies_the_activity(
-        self, db: Session, storage
-    ) -> None:
+    def test_no_file_is_stored_when_the_server_keeps_none(self, db: Session, storage) -> None:
         edit_server_settings(db, activity_file_retention="none")
         db.commit()
 
@@ -586,12 +603,6 @@ class TestRestoredFiles:
         assert retained_file(activity_id, storage) is None
         assert restored.counts["activity_files"] == 0
         assert db.scalars(select(file_models.ActivityFile)).all() == []
-        hashes = db.scalars(
-            select(activity_models.ActivitySource.file_sha256).where(
-                activity_models.ActivitySource.activity_id == activity_id
-            )
-        ).all()
-        assert hashes == [hashlib.sha256(support.GPX).hexdigest()]
 
     def test_an_invalid_file_is_dropped(self, db: Session, storage) -> None:
         restored, activity_id = self._import_file(

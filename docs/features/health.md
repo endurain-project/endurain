@@ -12,34 +12,54 @@ Health records belong to your account. Unlike activities, they have no visibilit
 
 | Metric | What a record holds | Records per day |
 | ------ | ------------------- | --------------- |
-| Weight | Weight in kilograms or pounds, and optionally body fat, body water, bone mass, muscle mass, visceral fat, physique rating and metabolic age | One |
-| Steps | Step count | One |
-| Sleep | Start and end, total, deep, light, REM and awake time, awakenings, stress, heart rate, SpO2, respiration, HRV status and the [sleep scores](sleep-scoring.md) | One |
-| Water | A total, stored in millilitres; an account set to imperial units enters and sees it in fluid ounces | One per day |
+| Weight | Weight in kilograms or pounds, and optionally body fat, body water, bone mass, muscle mass, visceral fat, physique rating and metabolic age | One per [source](#data-sources) |
+| Steps | Step count | One per [source](#data-sources) |
+| Sleep | Start and end, total, deep, light, REM and awake time, awakenings, stress, heart rate, SpO2, respiration, HRV status, average overnight HRV in milliseconds and the [sleep scores](sleep-scoring.md) | One per [source](#data-sources) |
+| Water | A total, stored in millilitres; an account set to imperial units enters and sees it in fluid ounces | One per [source](#data-sources) |
 | Bowel movements | Date and time, [Bristol stool type](#bowel-movements) 1–7, colour and notes | Any number |
 | Fasting | Start, end, protocol, target duration, status and notes | One running fast at a time |
 
-For weight, steps and sleep, adding a second record for a date that already has one is refused with a conflict. Edit the existing record instead.
+For weight, steps, sleep and water, adding a second record for a date you already entered one for is refused with a conflict. Edit the existing record instead.
 
-Records come from you or, for weight, steps and sleep, from a [Garmin Connect sync](integrations.md#garmin-connect). The record keeps its source.
+Records come from you, from an app that writes with an [API key](../integrate/api-keys.md) or, for weight, steps and sleep, from a [Garmin Connect sync](integrations.md#garmin-connect) or a [Garmin data export](importing.md#health-history). The record keeps its source.
+
+## Data sources
+
+Your weight, steps, sleep and water for a day can come from more than one place: you, Garmin Connect, and each app you gave an API key. Endurain keeps the record of every source, so one never overwrites another, and uses one of them for the day.
+
+The page of each of these metrics lists one row per day with the record used. When another source than you supplied it, the row names it. A day with several sources has a button that shows the record of each. You can edit the records you entered in Endurain; a record from another source can only be deleted. To correct a day, log your own record for it.
+
+**Health → Sources** lists your sources and decides which one is used:
+
+- **Order.** Each metric has its own order. When a day has records from more than one source, the first source in the list that has one is used, on the dashboard, in the history and in the chart. The whole record is used: a night without a resting heart rate shows none, even if another source has it. Move a source with the arrows and choose **Save**. The order applies to past days too. It starts with what you entered, then Garmin Connect, then your apps. The order for weight also decides the weight your calorie estimates use, and the order for sleep the resting heart rate your training load and thresholds use.
+- **Rename** gives an app's source a name. Without one it shows the start of its API key.
+- **Change key** picks the API key that writes with a source. When you replace an app's key, choose the new one here before the app uses it, so its records stay together. Deleting a key keeps the source and its records.
+
+If an app sent health records with an API key before v2027.1, those records count as entered by you. They come before the app's new records on the same day, so move the app above **Entered in Endurain**, or delete the old records.
 
 ## The dashboard
 
-The dashboard reads each metric for your today and shows only what exists:
+The dashboard reads each metric for your today and shows only what exists. Its cards come in three groups:
 
-| Card | Shows |
-| ---- | ----- |
-| Sleep | Total sleep |
-| Resting HR | Resting heart rate and the HRV status |
-| Skin temp. dev. | Skin temperature deviation |
-| Weight | Your latest weight, not only today's |
-| BMI | The BMI of your latest weight, with its class |
-| Steps | Today's steps |
-| Fasting | The running fast, if any |
-| Water intake | Today's total |
-| Bowel movements | Today's count |
+| Group | Card | Shows |
+| ----- | ---- | ----- |
+| Recovery | Sleep | Total sleep |
+| Recovery | Resting HR | Resting heart rate and the HRV status |
+| Recovery | Skin temp. dev. | Skin temperature deviation |
+| Body | Weight | Your latest weight, not only today's, and how long ago it was measured |
+| Body | BMI | The BMI of your latest weight, with its class |
+| Daily habits | Steps | Today's steps |
+| Daily habits | Water intake | Today's total |
+| Daily habits | Fasting | The running fast, if any |
+| Daily habits | Bowel movements | Today's count |
 
-Cards with a target show it next to the value.
+Each card's title opens the metric's own page; the skin temperature opens Sleep and the BMI opens Weight.
+
+Cards with a target show it next to the value. Steps, water and fasting build up during the day, so a bar shows how much of the target you have reached; the other cards show an arrow for above or below it.
+
+Sleep, resting heart rate, weight, steps, water and bowel movements draw a line of their last 7 days under the value. A day without a record is a gap in the line.
+
+Water, bowel movements and weight have a button on their card to log one without leaving the dashboard. A day holds one water and one weight record, so when today already has one the button edits it instead.
 
 A card with no data reads **No data** rather than zero.
 
@@ -49,11 +69,11 @@ The dashboard response (`GET /api/v1/health/stats/daily`) also carries your targ
 
 Weight is shown in kilograms or pounds, chosen under **Settings → My profile → Edit profile → Weight units**. Left on **Follow units** it uses your account's units, so a metric account can weigh itself in pounds while distance, pace and elevation stay metric.
 
-For a weight you add or edit yourself, BMI is always worked out from the weight and the height in your profile; a BMI sent along with it is ignored. A record from a provider or a profile archive keeps the BMI it carries, and gets one worked out only when it has none. Without a height there is no BMI. When you change your height, the BMI of the weight records you entered yourself is recalculated; records from a provider keep the BMI the provider reported.
+For a weight you add or edit yourself, BMI is always worked out from the weight and the height in your profile; a BMI sent along with it is ignored. A record from a provider or a profile archive keeps the BMI it carries, and gets one worked out only when it has none. Without a height there is no BMI. When you change your height, the BMI of the weight records you entered yourself, or an app sent with an API key, is recalculated; records from a provider keep the BMI the provider reported.
 
 ## Water
 
-Water is one total per day, like weight, steps and sleep. Logging water for a day that already has an entry is refused: edit that day's entry to change the total.
+Water is one total per day from each [source](#data-sources). Logging water for a day you already have an entry for is refused: edit that entry to change the total. Totals of different sources are not added up: the day shows the total of the first source in your order. So what you log yourself on a day that Garmin Connect or an app also has replaces their total unless you move them above **Entered in Endurain**.
 
 ## Bowel movements
 
@@ -92,7 +112,7 @@ Set a target for any metric under the metric's page: weight (kg or lb), daily st
 
 ## History
 
-Every metric page lists records newest first and filters them to the last 7, 30 or 90 days, the last year or all time. The page size is the server's **Records per page** setting.
+Every metric page lists records newest first (weight, steps, sleep, resting heart rate and water, one row per day) and filters them to the last 7, 30 or 90 days, the last year or all time. The page size is the server's **Records per page** setting.
 
 ## Editing at the same time on two devices
 

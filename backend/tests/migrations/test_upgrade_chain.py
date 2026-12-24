@@ -1,6 +1,5 @@
-"""The real Alembic history, run against an empty database: the v0.21 baseline and the later revisions on top of it."""
+"""The real Alembic history, run against an empty database: the v0.22 baseline and the later revisions on top of it."""
 
-import uuid
 from pathlib import Path
 
 import pytest
@@ -9,19 +8,54 @@ import sqlalchemy as sa
 import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
-_RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "a7d3e91c5b20"
-#: The revision before the one that builds ``ix_activities_user_id_start_time``.
-_BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
-_START_TIME_INDEX = "ix_activities_user_id_start_time"
-#: The data migrations an upgrade of a database without activities registers: the v0.22 reprocess and the merge after
-#: it executed, with nothing to walk, pending the v0.22 startup one that makes private the activities that lost a shared
-#: Strava id, and the heatmap track backfill executed, with no samples to walk.
-_HEAD_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
-_DATA_MIGRATIONS = (11, 12, 13, 14)
-_SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
+#: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
+_V0_21_HEAD = "e95a7c1d4b36"
+_DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
+_HEAD_REVISION = "a4f2c8d17e36"
+#: The revision before the one that builds ``ix_training_thresholds_user_id``.
+_BEFORE_THRESHOLDS = "5e8b2c7d1f40"
+_THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
+#: The per-activity-type gear columns of ``users_default_gear`` that v2027.1 replaces with a table.
+_LEGACY_DEFAULT_GEAR_COLUMNS = (
+    "run_gear_id",
+    "trail_run_gear_id",
+    "virtual_run_gear_id",
+    "ride_gear_id",
+    "gravel_ride_gear_id",
+    "mtb_ride_gear_id",
+    "virtual_ride_gear_id",
+    "ows_gear_id",
+    "walk_gear_id",
+    "hike_gear_id",
+    "tennis_gear_id",
+    "alpine_ski_gear_id",
+    "nordic_ski_gear_id",
+    "snowboard_gear_id",
+    "windsurf_gear_id",
+)
+#: The data migrations an upgrade of a database without activities ends with: the reprocess executed, with nothing to
+#: walk, the track overview backfill executed, with no samples to walk, the thumbnail recolouring executed, with no
+#: thumbnail to draw again, the login photo conversion executed, with no login photo set, the activity peaks backfill
+#: and the threshold detection executed, with no samples to read, the file compression executed, with no activity, the
+#: training efforts backfill executed, with no samples to read, the heart-rate source backfill executed, with no
+#: retained file to read, and the activity text rewrite executed, with no text to rewrite. The v0.22 rows 16 to 18 are
+#: retired.
+_HEAD_DATA_MIGRATIONS = {
+    15: True,
+    19: True,
+    20: True,
+    21: True,
+    22: True,
+    23: True,
+    24: True,
+    25: True,
+    26: True,
+    27: True,
+}
+#: The data migrations the baseline registers, as the v0.22 revisions left them on a database without activities.
+_BASELINE_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
 
-#: The one row a fresh install holds in ``server_settings``: every column default the v0.21 head ends with.
+#: The one row a fresh install holds in ``server_settings``: every column default the v0.22 head ends with.
 _SERVER_SETTINGS_SEED = {
     "id": 1,
     "public_shareable_links": False,
@@ -59,11 +93,21 @@ _SERVER_SETTINGS_SEED = {
     "password_breach_check_enabled": False,
     "signup_sso_enabled": False,
     "require_mfa": "off",
-}
-#: The same row at the head: a fresh install keeps the original activity files forever.
-_HEAD_SERVER_SETTINGS_SEED = _SERVER_SETTINGS_SEED | {
     "activity_file_retention": "forever",
     "activity_file_retention_days": 365,
+}
+#: v2027.1 adds the audit retention, the legal hold, the retention of the event log and the job history, the scan of
+#: the import folders, the path and the API key header of the geocoding service, and the storage of photos as WebP.
+_HEAD_SERVER_SETTINGS_SEED = {
+    **_SERVER_SETTINGS_SEED,
+    "audit_retention_days": 90,
+    "audit_legal_hold": False,
+    "event_log_retention_days": 90,
+    "jobs_retention_days": 90,
+    "bulk_import_folder_scan_enabled": False,
+    "geocoding_path": None,
+    "geocoding_api_key_header": None,
+    "activity_photos_webp_enabled": False,
 }
 _MAIL_SETTINGS_SEED = {
     "id": 1,
@@ -96,32 +140,6 @@ def _tables(engine) -> set[str]:
     return set(sa.inspect(engine).get_table_names())
 
 
-def _insert_user(engine) -> None:
-    """Add one user, the minimum that makes the v0.22 gate treat the database as an install in use."""
-    with engine.begin() as connection:
-        connection.execute(
-            sa.text(
-                "INSERT INTO users (id, name, username, email, preferred_language, email_verified, "
-                "pending_admin_approval, active, gender, access_type, first_day_of_week, units, currency) "
-                "VALUES (:id, 'Ada', 'ada', 'ada@example.com', 'us', true, false, true, 'female', 'admin', "
-                "'monday', 'metric', 'euro')"
-            ),
-            {"id": uuid.uuid4()},
-        )
-
-
-def _set_data_migrations(engine, executed: dict[int, bool]) -> None:
-    """Record data migrations 11 to 14 as a v0.21.x install holds them, ``executed`` giving each one's state."""
-    with engine.begin() as connection:
-        for migration_id, done in executed.items():
-            connection.execute(
-                sa.text(
-                    "INSERT INTO migrations (id, name, description, executed) VALUES (:id, 'v0.21.0', 'test', :done)"
-                ),
-                {"id": migration_id, "done": done},
-            )
-
-
 def test_a_fresh_install_upgrades_to_head_and_matches_the_models(upgrade_db):
     alembic_chain.upgrade(upgrade_db, "head")
 
@@ -131,16 +149,20 @@ def test_a_fresh_install_upgrades_to_head_and_matches_the_models(upgrade_db):
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
 
 
-def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the_schema_and_makes_no_substrate_table(
+def test_the_baseline_differs_from_the_models_only_where_later_releases_change_the_schema_and_makes_no_substrate_table(
     upgrade_db,
 ):
-    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_21_HEAD)
+    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_22_HEAD)
 
     differences = alembic_chain.schema_differences(upgrade_db)
-    # An index difference is a tuple; a column difference is a list of the column's changes.
+    # A table, index or foreign key difference is a tuple; a column difference is a list of the column's changes.
+    tables = {(entry[0], entry[1].name) for entry in differences if isinstance(entry, tuple) and "table" in entry[0]}
     indexes = {(entry[0], entry[1].name) for entry in differences if isinstance(entry, tuple) and "index" in entry[0]}
+    foreign_keys = {
+        (entry[0], entry[1].name) for entry in differences if isinstance(entry, tuple) and entry[0].endswith("_fk")
+    }
     added = {
-        (entry[0], entry[2], getattr(entry[3], "name", None))
+        (entry[0], entry[2], entry[3].name)
         for entry in differences
         if isinstance(entry, tuple) and entry[0] == "add_column"
     }
@@ -149,89 +171,185 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         for entry in differences
         if isinstance(entry, tuple) and entry[0] == "remove_column"
     }
-    foreign_keys = [entry[0] for entry in differences if isinstance(entry, tuple) and entry[0] == "add_fk"]
     columns = [
-        (change[0], change[2], change[3], change[5], change[6])
+        (change[0], change[2], change[3], str(change[5]), str(change[6]))
         for entry in differences
         if isinstance(entry, list)
         for change in entry
     ]
-    # The baseline's nickname index is ``lower(nickname)``, its workout step duration type is required, and its
-    # speed columns are commented as seconds per meter, and its is_hidden comment names duplicate review.
+    assert tables == {
+        # v2027.1 moves ``users_integrations`` into the provider tables.
+        ("remove_table", "users_integrations"),
+        ("add_table", "strava_clients"),
+        ("add_table", "strava_links"),
+        ("add_table", "garmin_links"),
+        # v2027.1 moves the gear of activities and of default gear settings to their own tables.
+        ("add_table", "activity_gears"),
+        ("add_table", "users_default_gear_assignments"),
+        # v2027.1 adds the training thresholds, the training zone sets and the activity peaks.
+        ("add_table", "training_thresholds"),
+        ("add_table", "training_zone_sets"),
+        ("add_table", "activity_peaks"),
+        # v2027.1 adds the blobs a file compression replaced.
+        ("add_table", "activity_file_replaced_blobs"),
+        ("add_table", "activity_media_replaced_blobs"),
+        # v2027.1 retires the lost Strava copies and drops the waypoint streams.
+        ("remove_table", "migration_lost_strava_copies"),
+        ("remove_table", "activities_streams"),
+        # v2027.1 adds the training efforts of activities, and the training load settings and daily loads of users.
+        ("add_table", "training_activity_efforts"),
+        ("add_table", "training_load_settings"),
+        ("add_table", "training_load_days"),
+        ("add_table", "training_load_computations"),
+        # v2027.1 records what each bulk import touched.
+        ("add_table", "activity_ingestion_job_items"),
+        # v2027.1 adds the sources of a user's health data and their order per metric.
+        ("add_table", "health_data_sources"),
+        ("add_table", "health_source_priorities"),
+    }
     assert indexes == {
-        ("remove_index", "uq_gear_user_nickname"),
-        ("add_index", "uq_gear_user_nickname"),
-        ("add_index", "ix_activities_user_id_parent_activity_id"),
-        ("add_index", "ix_activities_parent_activity_id"),
-        ("add_index", "ix_activities_analysis_version_id"),
-        ("add_index", "ix_activities_file_id"),
-        ("add_index", "ix_activity_files_user_id"),
-        ("add_index", "uq_activity_files_user_sha256_live"),
-        ("add_index", "ix_activity_files_state_updated_at"),
-        ("add_index", "uq_activity_sources_external"),
-        ("add_index", "uq_activity_sources_file"),
-        ("add_index", "ix_activity_sources_activity_id_kind"),
-        ("add_index", "uq_activity_sources_unknown"),
-        ("add_index", "ix_activities_user_id_start_time"),
-        ("add_index", "ix_activity_files_attached_created_at"),
-        ("add_index", "ix_activity_deletions_with_file_deleted_at_id"),
-        ("add_index", "ix_activity_likes_activity_created"),
-        ("add_index", "ix_activity_likes_owner_user"),
-        ("add_index", "ix_activity_likes_user_id"),
-        ("add_index", "ix_activity_comments_activity_created"),
-        ("add_index", "ix_activity_comments_owner_user"),
-        ("add_index", "ix_activity_comments_user_id"),
+        ("remove_index", "ix_users_integrations_user_id"),
+        ("add_index", "ix_strava_clients_user_id"),
+        ("add_index", "ix_strava_links_user_id"),
+        ("add_index", "ix_garmin_links_user_id"),
+        ("remove_index", "ix_activities_gear_id"),
+        ("add_index", "ix_activity_gears_gear_id_activity_id"),
+        ("add_index", "ix_users_default_gear_assignments_gear_id"),
+        *(("remove_index", f"ix_users_default_gear_{column}") for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
+        ("add_index", "ix_training_thresholds_user_id"),
+        ("add_index", "ix_training_thresholds_activity_id"),
+        ("add_index", "uq_training_thresholds_sport"),
+        ("add_index", "uq_training_thresholds_all_sports"),
+        ("add_index", "ix_training_zone_sets_user_id"),
+        ("add_index", "uq_training_zone_sets_sport"),
+        ("add_index", "uq_training_zone_sets_all_sports"),
+        # v2027.1 allows one open date-range refresh per user and provider.
+        ("add_index", "uq_activity_ingestion_jobs_user_provider_open_range_refresh"),
+        ("add_index", "ix_activity_ingestion_job_items_job_id_id"),
+        ("add_index", "ix_activity_file_replaced_blobs_replaced_at"),
+        ("add_index", "ix_activity_media_replaced_blobs_replaced_at"),
+        # v2027.1 adds the manual activity sources.
+        ("add_index", "uq_activity_sources_manual"),
+        # v2027.1 drops the waypoint streams, the legacy idempotency key and the legacy provider id columns.
+        ("remove_index", "ix_activities_streams_activity_id"),
+        ("remove_index", "uq_activities_user_dedup_key"),
+        ("remove_index", "ix_activities_user_id_strava_activity_id"),
+        # v2027.1 adds the training efforts of activities and the training load settings.
+        ("add_index", "ix_training_activity_efforts_user_id"),
+        ("add_index", "ix_training_load_settings_user_id"),
+        # v2027.1 adds the sources of a user's health data and gives each steps, weight, water and sleep row one.
+        ("add_index", "ix_health_data_sources_user_id"),
+        ("add_index", "ix_health_data_sources_user_updated_at_id"),
+        ("add_index", "uq_health_data_sources_user_kind"),
+        ("add_index", "ix_health_source_priorities_user_updated_at_id"),
+        ("add_index", "ix_health_steps_data_source_id"),
+        ("add_index", "ix_health_weight_data_source_id"),
+        ("add_index", "ix_health_water_data_source_id"),
+        ("add_index", "ix_health_sleep_data_source_id"),
     }
-    # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
-    # retention setting for them, no workout step name and no ingestion job claim token.
+    # The gear columns that v2027.1 replaces with tables reference ``gear``; a health row references its data source.
+    assert foreign_keys == {
+        ("add_fk", None),
+        ("remove_fk", "activities_gear_id_fkey"),
+        *(("remove_fk", f"users_default_gear_{column}_fkey") for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
+    }
+    # v2027.1 adds the list of Garmin gear ids, the deferral count of an ingestion job, the track overview, when the
+    # samples were stored, the heart-rate source, the audit retention with its legal hold, the retention of the event
+    # log and the job history, the data source of a steps, weight, water or sleep row, and the overnight HRV.
     assert added == {
-        ("add_column", "activities", "parent_activity_id"),
-        ("add_column", "activities", "analysis_version"),
-        ("add_column", "activities", "start_latitude"),
-        ("add_column", "activities", "start_longitude"),
-        ("add_column", "activities", "file_id"),
-        ("add_column", "activities", "calories_method"),
-        ("add_column", "activities", "hide_calories"),
-        ("add_column", "users_privacy_settings", "hide_activity_calories"),
-        ("add_column", "activity_deletions", "file_id"),
-        ("add_column", "activity_workout_steps", "name"),
-        ("add_column", "activity_ingestion_jobs", "claim_token"),
-        ("add_column", "server_settings", "activity_file_retention"),
-        ("add_column", "server_settings", "activity_file_retention_days"),
+        ("add_column", "activities", "garminconnect_gear_ids"),
+        ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
+        ("add_column", "activity_ingestion_jobs", "files_skipped"),
+        ("add_column", "activity_ingestion_jobs", "files_left_out"),
+        ("add_column", "activity_ingestion_jobs", "rows_unmatched"),
+        ("add_column", "activity_ingestion_jobs", "failed_files"),
+        ("add_column", "activity_ingestion_jobs", "gear_created"),
+        ("add_column", "activity_ingestion_jobs", "gear_skipped"),
+        ("add_column", "activity_ingestion_jobs", "components_created"),
+        ("add_column", "activity_ingestion_jobs", "components_skipped"),
+        ("add_column", "activity_ingestion_jobs", "health_records"),
+        ("add_column", "activity_samples", "track_overview"),
+        ("add_column", "activity_samples", "stored_at"),
+        ("add_column", "activities", "heart_rate_source"),
+        ("add_column", "server_settings", "audit_retention_days"),
+        ("add_column", "server_settings", "audit_legal_hold"),
+        ("add_column", "server_settings", "event_log_retention_days"),
+        ("add_column", "server_settings", "jobs_retention_days"),
+        ("add_column", "server_settings", "bulk_import_folder_scan_enabled"),
+        ("add_column", "server_settings", "geocoding_path"),
+        ("add_column", "server_settings", "geocoding_api_key_header"),
+        ("add_column", "server_settings", "activity_photos_webp_enabled"),
+        ("add_column", "activity_media", "webp_unsupported"),
+        ("add_column", "health_steps", "data_source_id"),
+        ("add_column", "health_weight", "data_source_id"),
+        ("add_column", "health_water", "data_source_id"),
+        ("add_column", "health_sleep", "data_source_id"),
+        ("add_column", "health_sleep", "overnight_hrv_ms"),
     }
-    # The baseline still holds the import record that v0.22 drops.
-    assert removed == {("remove_column", "activities", "import_info")}
-    assert foreign_keys == ["add_fk", "add_fk"]
+    # v2027.1 drops the gear columns, the max heart rate, the legacy idempotency key and the legacy provider id columns.
+    assert removed == {
+        ("remove_column", "users", "max_heart_rate"),
+        ("remove_column", "activities", "gear_id"),
+        ("remove_column", "activities", "garminconnect_gear_id"),
+        ("remove_column", "activities", "dedup_key"),
+        ("remove_column", "activities", "strava_activity_id"),
+        ("remove_column", "activities", "garminconnect_activity_id"),
+        *(("remove_column", "users_default_gear", column) for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
+    }
     assert columns == [
         (
             "modify_comment",
-            "activities",
-            "average_speed",
-            "Average speed seconds per meter (s/m)",
-            "Average speed in meters per second (m/s)",
+            "activity_ingestion_jobs",
+            "cursor",
+            "Last archive member a bulk import handled; the next batch resumes after it",
+            "Where the job resumes: the last archive member a bulk import handled, or the ISO datetime "
+            "the next chunk of a refresh's window starts at",
         ),
         (
             "modify_comment",
-            "activities",
-            "max_speed",
-            "Max speed seconds per meter (s/m)",
-            "Max speed in meters per second (m/s)",
+            "activity_sources",
+            "kind",
+            "file, garmin, strava or unknown",
+            "file, garmin, strava, unknown or manual",
         ),
-        ("modify_comment", "activities", "average_cad", "Average cadence (rpm)", "Average cadence (rpm; spm on foot)"),
-        ("modify_comment", "activities", "max_cad", "Max cadence (rpm)", "Max cadence (rpm; spm on foot)"),
         (
             "modify_comment",
-            "activities",
-            "is_hidden",
-            "Indicates if the activity is hidden (e.g., duplicate activity waiting to be reviewed by the user)",
-            "Whether the owner hides the activity from everyone else",
+            "activity_sources",
+            "session_start",
+            "Start of the recording in whole seconds; null for a whole file, a Strava activity and an unknown source",
+            "Start of the recording in whole seconds; null for a whole file, a Strava activity, an unknown source "
+            "and a manual one",
         ),
-        ("modify_nullable", "activity_workout_steps", "duration_type", False, True),
+        (
+            "modify_comment",
+            "activity_sources",
+            "precedence",
+            "2 device file or unknown, 1 generic file, 0 Strava API; the higher is the better record",
+            "2 device file or unknown, 1 generic file, 0 Strava API, -1 manual; the higher is the better record",
+        ),
+        (
+            "modify_comment",
+            "activity_sources",
+            "channel",
+            "How the source reached the activity: upload, bulk_import, strava_sync or garmin_sync; null when not known",
+            "How the source reached the activity: upload, bulk_import, strava_sync, garmin_sync or manual; null when "
+            "not known",
+        ),
+        (
+            "modify_comment",
+            "gear",
+            "gear_type",
+            "Gear type (1 - bike, 2 - shoes, 3 - wetsuit, 4 - racquet, 5 - skis, 6 - snowboard, 7 - windsurf, "
+            "8 - water sports board)",
+            "Gear type (1 - bike, 2 - shoes, 3 - wetsuit, 4 - racquet, 5 - skis, 6 - snowboard, 7 - windsurf, "
+            "8 - water sports board, 9 - treadmill, 10 - bike trainer)",
+        ),
+        ("modify_type", "health_sleep", "avg_respiration", "INTEGER", "NUMERIC(4, 1)"),
+        ("modify_type", "health_sleep", "lowest_respiration", "INTEGER", "NUMERIC(4, 1)"),
+        ("modify_type", "health_sleep", "highest_respiration", "INTEGER", "NUMERIC(4, 1)"),
     ]
-    tables = _tables(upgrade_db)
-    assert not tables & {*_SUBSTRATE_TABLES, "uuid_migration_ids"}
-    assert not {name for name in tables if name.startswith("jasil_")}
-    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == alembic_chain.V0_21_HEAD
+    assert not {name for name in _tables(upgrade_db) if name.startswith("jasil_")}
+    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == alembic_chain.V0_22_HEAD
 
 
 def test_a_fresh_install_holds_exactly_the_seed_rows(upgrade_db):
@@ -244,69 +362,43 @@ def test_a_fresh_install_holds_exactly_the_seed_rows(upgrade_db):
     assert _migrations_state(upgrade_db) == _HEAD_DATA_MIGRATIONS
 
 
-def test_the_baseline_seeds_the_rows_a_v0_21_install_has_before_its_data_migrations_run(upgrade_db):
-    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_21_HEAD)
+def test_the_baseline_seeds_the_rows_a_v0_22_install_has_before_the_v2027_1_revisions_run(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_22_HEAD)
 
-    assert _migrations_state(upgrade_db) == {7: True}
+    assert _migrations_state(upgrade_db) == _BASELINE_DATA_MIGRATIONS
     assert _row(upgrade_db, "server_settings") == _SERVER_SETTINGS_SEED
     assert _row(upgrade_db, "mail_settings") == _MAIL_SETTINGS_SEED
-
-
-def test_the_v0_22_upgrade_refuses_while_a_v0_21_data_migration_is_pending(upgrade_db):
-    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_21_HEAD)
-    _insert_user(upgrade_db)
-    _set_data_migrations(upgrade_db, {11: True, 12: True, 13: False, 14: True})
-    before = _migrations_state(upgrade_db)
-
-    with pytest.raises(RuntimeError, match=r"Data migrations 13 .*v0\.21\.x"):
-        alembic_chain.upgrade(upgrade_db, "head")
-
-    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == alembic_chain.V0_21_HEAD
-    assert _migrations_state(upgrade_db) == before
-
-
-def test_the_v0_22_upgrade_retires_the_v0_21_data_migrations_once_they_have_all_run(upgrade_db):
-    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_21_HEAD)
-    _insert_user(upgrade_db)
-    _set_data_migrations(upgrade_db, dict.fromkeys(_DATA_MIGRATIONS, True))
-    with upgrade_db.begin() as connection:
-        connection.execute(sa.text("CREATE TABLE uuid_migration_ids (old_id integer, new_id uuid)"))
-
-    alembic_chain.upgrade(upgrade_db, "head")
-
-    assert _migrations_state(upgrade_db) == _HEAD_DATA_MIGRATIONS
-    assert _scalar(upgrade_db, "SELECT to_regclass('uuid_migration_ids')") is None
-    assert _scalar(upgrade_db, "SELECT count(*) FROM users") == 1
-    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
 
 
 def test_each_revision_commits_on_its_own_so_a_failure_rolls_back_only_the_revision_that_failed(upgrade_db):
     # A single transaction would hold the ACCESS EXCLUSIVE lock an early revision takes on ``activities`` until the
     # last revision commits.
-    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_21_HEAD)
+    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_22_HEAD)
 
     @sa.event.listens_for(upgrade_db, "before_cursor_execute")
-    def fail_the_start_time_index(_connection, _cursor, statement, *_args):
-        if statement.startswith(f"CREATE INDEX {_START_TIME_INDEX}"):
+    def fail_the_thresholds_index(_connection, _cursor, statement, *_args):
+        if statement.startswith(f"CREATE INDEX {_THRESHOLDS_INDEX}"):
             raise RuntimeError("the index build failed")
 
     with pytest.raises(RuntimeError, match="the index build failed"):
         alembic_chain.upgrade(upgrade_db, "head")
 
-    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _BEFORE_START_TIME_INDEX
-    assert "parent_activity_id" in {column["name"] for column in sa.inspect(upgrade_db).get_columns("activities")}
-    assert _START_TIME_INDEX not in {index["name"] for index in sa.inspect(upgrade_db).get_indexes("activities")}
+    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _BEFORE_THRESHOLDS
+    assert "activity_gears" in _tables(upgrade_db)
+    assert "training_thresholds" not in _tables(upgrade_db)
 
 
 def test_a_revision_runs_past_the_statement_timeout_of_the_connection_and_leaves_it_in_place(upgrade_db):
     # DB_STATEMENT_TIMEOUT_SECONDS reaches every pooled connection as a startup option, the one Alembic runs on too.
-    engine = sa.create_engine(upgrade_db.url, connect_args={"options": "-c statement_timeout=10ms"})
-    alembic_chain.upgrade(engine, alembic_chain.V0_21_HEAD)
+    # The timeout also bounds the dialect's own queries when the engine first connects, so it leaves them room on a
+    # busy database; the slowed revision statement runs twice as long.
+    engine = sa.create_engine(upgrade_db.url, connect_args={"options": "-c statement_timeout=500ms"})
+    alembic_chain.upgrade(engine, alembic_chain.V0_22_HEAD)
 
     @sa.event.listens_for(engine, "before_cursor_execute")
-    def slow_the_start_time_index(_connection, cursor, statement, *_args):
-        if statement.startswith(f"CREATE INDEX {_START_TIME_INDEX}"):
-            cursor.execute("SELECT pg_sleep(0.05)")
+    def slow_the_thresholds_index(_connection, cursor, statement, *_args):
+        if statement.startswith(f"CREATE INDEX {_THRESHOLDS_INDEX}"):
+            cursor.execute("SELECT pg_sleep(1)")
 
     try:
         with engine.connect() as connection:
@@ -316,36 +408,56 @@ def test_a_revision_runs_past_the_statement_timeout_of_the_connection_and_leaves
         engine.dispose()
 
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
-    assert timeout == "10ms"
+    assert timeout == "500ms"
 
 
-def test_startup_refuses_a_database_at_an_unknown_revision_before_any_revision_runs(upgrade_db, monkeypatch):
+def test_startup_refuses_a_v0_21_database_before_any_revision_runs(upgrade_db, monkeypatch):
     with upgrade_db.begin() as connection:
         connection.execute(sa.text("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)"))
-        connection.execute(sa.text("INSERT INTO alembic_version VALUES ('d54bdd779392')"))
+        connection.execute(sa.text("INSERT INTO alembic_version VALUES (:revision)"), {"revision": _V0_21_HEAD})
     monkeypatch.setattr(migrations_startup, "engine", upgrade_db)
     monkeypatch.chdir(Path(__file__).resolve().parents[2] / "app")
 
-    with pytest.raises(RuntimeError, match=r"upgrades only from v0\.21\.x"):
+    with pytest.raises(RuntimeError, match=r"upgrades only from v0\.22\.x"):
         migrations_startup.run_alembic_upgrade()
 
     assert _tables(upgrade_db) == {"alembic_version"}
-    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == "d54bdd779392"
+    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _V0_21_HEAD
 
 
-def test_the_v0_21_data_migration_retirement_is_irreversible(upgrade_db):
-    alembic_chain.upgrade(upgrade_db, _RETIREMENT_REVISION)
+def test_the_v0_22_data_migration_retirement_is_irreversible_and_drops_the_lost_strava_copies(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, _DATA_MIGRATIONS_RETIREMENT_REVISION)
+    assert _scalar(upgrade_db, "SELECT to_regclass('migration_lost_strava_copies')") is None
 
     with pytest.raises(NotImplementedError, match="restore the database from the backup"):
-        alembic_chain.downgrade(upgrade_db, alembic_chain.V0_21_HEAD)
+        alembic_chain.downgrade(upgrade_db, "d4b8a1e7c935")
 
-    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _RETIREMENT_REVISION
+    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _DATA_MIGRATIONS_RETIREMENT_REVISION
+
+
+def test_the_legacy_activity_storage_is_dropped_and_its_downgrade_adds_it_back_empty(upgrade_db):
+    legacy_columns = (
+        "SELECT count(*) FROM information_schema.columns WHERE table_name = 'activities' "
+        "AND column_name IN ('dedup_key', 'strava_activity_id', 'garminconnect_activity_id')"
+    )
+    alembic_chain.upgrade(upgrade_db, "head")
+    assert _scalar(upgrade_db, "SELECT to_regclass('activities_streams')") is None
+    assert _scalar(upgrade_db, legacy_columns) == 0
+
+    alembic_chain.downgrade(upgrade_db, _DATA_MIGRATIONS_RETIREMENT_REVISION)
+
+    assert _scalar(upgrade_db, "SELECT count(*) FROM activities_streams") == 0
+    assert _scalar(upgrade_db, legacy_columns) == 3
+    assert _scalar(upgrade_db, "SELECT to_regclass('uq_activities_user_dedup_key')") is not None
+    assert _scalar(upgrade_db, "SELECT to_regclass('ix_activities_user_id_strava_activity_id')") is not None
+    alembic_chain.upgrade(upgrade_db, "head")
+    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
 
 
 def test_the_baseline_cannot_be_downgraded(upgrade_db):
-    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_21_HEAD)
+    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_22_HEAD)
 
     with pytest.raises(NotImplementedError, match="restore the database from a backup"):
         alembic_chain.downgrade(upgrade_db, "base")
 
-    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == alembic_chain.V0_21_HEAD
+    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == alembic_chain.V0_22_HEAD

@@ -25,6 +25,7 @@ import jasil.providers as platform_providers
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+import core.config as core_config
 import core.exceptions as core_exceptions
 import core.file_uploads as file_uploads
 import core.logger as core_logger
@@ -36,12 +37,10 @@ import modules.users.users.schema as users_schema
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
 import modules.users.users_goals.integration_service as users_goals_integration
 import modules.users.users_goals.schema as user_goals_schema
-import modules.users.users_integrations.constants as users_integrations_constants
-import modules.users.users_integrations.integration_service as user_integrations_integration
-import modules.users.users_integrations.schema as users_integrations_schema
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
 import modules.users.users_profile.audit_actions as profile_audit_actions
+import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.contracts as users_profile_contracts
 import modules.users.users_profile.utils as profile_utils
 from modules.users.users_profile.exceptions import (
@@ -50,6 +49,7 @@ from modules.users.users_profile.exceptions import (
     FileSizeError,
     FileSystemError,
     ImportAccountMismatchError,
+    ImportArchiveFromNewerVersionError,
     ImportArchiveFromOlderVersionError,
     ImportTimeoutError,
 )
@@ -140,6 +140,43 @@ class ImportPerformanceConfig(profile_utils.BasePerformanceConfig):
         }
 
 
+def _release_key(release: object) -> tuple[int, int] | None:
+    """Read a ``<year>.<month>`` release as numbers, so releases compare in order.
+
+    Args:
+        release: The release an archive names.
+
+    Returns:
+        The year and month, or ``None`` when ``release`` is not a ``<year>.<month>`` string.
+    """
+    parts = release.split(".") if isinstance(release, str) else []
+    if len(parts) != 2 or not all(part.isascii() and part.isdigit() for part in parts):
+        return None
+    return int(parts[0]), int(parts[1])
+
+
+def _require_this_release(marker: list[dict[str, Any]]) -> None:
+    """Refuse an archive another release wrote, before anything is read from it.
+
+    An import reads only the entries its own release writes, so an archive of any other release, or one that names
+    none, as every archive written before v2027.1 does, is refused whole.
+
+    Args:
+        marker: The archive's release entry.
+
+    Raises:
+        ImportArchiveFromOlderVersionError: When the archive names no release, or an earlier one.
+        ImportArchiveFromNewerVersionError: When the archive names a later release.
+    """
+    archived = _release_key(marker[0].get("release")) if marker else None
+    current = _release_key(core_config.API_RELEASE)
+    if archived == current:
+        return
+    if archived is not None and current is not None and archived > current:
+        raise ImportArchiveFromNewerVersionError("This archive was exported by a later Endurain release")
+    raise ImportArchiveFromOlderVersionError("This archive was exported by an earlier Endurain release")
+
+
 class ImportService:
     """Service for importing user profile data from ZIP archive.
 
@@ -207,7 +244,8 @@ class ImportService:
             FileFormatError: If ZIP format is invalid.
             FileSystemError: If file system error occurs.
             ImportAccountMismatchError: If the archive was exported from a different account.
-            ImportArchiveFromOlderVersionError: If the archive was exported by a version that used integer ids.
+            ImportArchiveFromOlderVersionError: If the archive was exported by an earlier release, or names none.
+            ImportArchiveFromNewerVersionError: If the archive was exported by a later release.
             ImportTimeoutError: If operation times out.
         """
         start_time = time.time()
@@ -244,6 +282,7 @@ class ImportService:
                     max_memory_mb=self.performance_config.max_memory_mb,
                     enable_memory_monitoring=self.performance_config.enable_memory_monitoring,
                 )
+                _require_this_release(archive.load_json(profile_constants.ARCHIVE_RELEASE_PATH))
                 self._require_same_account(archive.load_json("data/user.json"))
 
                 def check_import_timeout() -> None:
@@ -256,13 +295,10 @@ class ImportService:
                 check_import_timeout()
                 user_data = archive.load_json("data/user.json")
                 user_goals_data = archive.load_json("data/user_goals.json")
-                user_integrations_data = archive.load_json("data/user_integrations.json")
                 user_privacy_settings_data = archive.load_json("data/user_privacy_settings.json")
 
-                self.collect_and_import_user_data(
-                    user_data, user_goals_data, user_integrations_data, user_privacy_settings_data
-                )
-                del user_data, user_integrations_data
+                self.collect_and_import_user_data(user_data, user_goals_data, user_privacy_settings_data)
+                del user_data
                 del user_goals_data, user_privacy_settings_data
 
                 # The registered sections, in order; a section reads only the ids of those before it.
@@ -321,13 +357,9 @@ class ImportService:
             user_data: The archive's user records.
 
         Raises:
-            ImportArchiveFromOlderVersionError: When the archive's account row carries an integer id.
             ImportAccountMismatchError: When the archive names a username or email and neither is the account's.
         """
         archived = user_data[0] if user_data else {}
-        archived_id = archived.get("id")
-        if isinstance(archived_id, int) and not isinstance(archived_id, bool):
-            raise ImportArchiveFromOlderVersionError("This archive was exported by an older Endurain version")
         username, email = archived.get("username"), archived.get("email")
         if not username and not email:
             return
@@ -365,7 +397,6 @@ class ImportService:
         self,
         user_data: list[dict[str, Any]],
         user_goals_data: list[dict[str, Any]],
-        user_integrations_data: list[dict[str, Any]],
         user_privacy_settings_data: list[dict[str, Any]],
     ) -> None:
         """Import user profile and related settings.
@@ -373,7 +404,6 @@ class ImportService:
         Args:
             user_data: User profile data.
             user_goals_data: User goals data.
-            user_integrations_data: Integration settings.
             user_privacy_settings_data: Privacy settings.
         """
         if user_data:
@@ -409,7 +439,6 @@ class ImportService:
         # user_data was empty, so that sub-setting data loaded from
         # the ZIP is not silently discarded.
         self.collect_and_import_user_goals(user_goals_data)
-        self.collect_and_import_user_integrations(user_integrations_data)
         self.collect_and_import_user_privacy_settings(user_privacy_settings_data)
 
     def import_user_default_gear(
@@ -500,37 +529,6 @@ class ImportService:
             raise ActivityLimitError(
                 f"Too many activities ({count}). Maximum allowed: {self.performance_config.max_activities}"
             )
-
-    def collect_and_import_user_integrations(self, user_integrations_data: list[dict[str, Any]]) -> None:
-        """Import user integration settings.
-
-        Args:
-            user_integrations_data: Integration data.
-        """
-        if not user_integrations_data:
-            logger.debug("No user integrations data to import")
-            return
-
-        # Strict allow-list: an archive may carry the sync preferences only. Tokens, client
-        # credentials and OAuth state belong to the account that linked them; a crafted ZIP
-        # must not be able to plant them on the importing account.
-        integrations_data = {
-            key: value
-            for key, value in user_integrations_data[0].items()
-            if key in users_integrations_constants.PORTABLE_INTEGRATION_FIELDS
-        }
-        if not integrations_data:
-            logger.debug("No importable user integrations data")
-            return
-
-        try:
-            user_integrations = users_integrations_schema.UserIntegrationsUpdate(**integrations_data)
-        except ValidationError:
-            logger.warning("Skipped invalid user integrations")
-            return
-        user_integrations_integration.edit_integrations(user_integrations, self.user_id, self.db)
-        logger.debug("Imported user integrations")
-        self.counts["user_integrations"] += 1
 
     def collect_and_import_user_goals(self, user_goals_data: list[dict[str, Any]]) -> None:
         """Import user goals data.

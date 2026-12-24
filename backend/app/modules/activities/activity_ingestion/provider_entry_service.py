@@ -59,7 +59,7 @@ def store_activity_file(
             storage outage, a bug).
     """
     try:
-        return activity_ingestion_pipeline_service.validate_prepare_and_store_file(
+        stored = activity_ingestion_pipeline_service.validate_prepare_and_store_file(
             token_user_id,
             file_path,
             db,
@@ -67,6 +67,7 @@ def store_activity_file(
             storage=storage,
             isolation=isolation,
         )
+        return stored.activities if stored is not None else None
     except core_exceptions.ServiceUnavailableError:
         raise
     except core_exceptions.DomainError as err:

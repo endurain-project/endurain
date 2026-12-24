@@ -1,10 +1,10 @@
 """Refuse the API while the stored data is upgraded to this release, so no client sees it half upgraded.
 
 The upgrade (:mod:`migrations.upgrade_service`) runs in the background after startup; meanwhile every API request is
-refused with ``503``, the ``upgrade-in-progress`` problem type and ``Retry-After``. The version, the liveness probe,
-the upgrade's own status and the frontend files stay open, so a monitor sees the instance alive and the frontend shows
-how far the upgrade is. The database says whether the upgrade runs, so every replica answers alike; once a process has
-seen it done it stops asking, since an upgrade that is done never runs again.
+refused with ``503``, the ``upgrade-in-progress`` problem type and ``Retry-After``. The version, the health probes, the
+upgrade's own status and the frontend files stay open, so a monitor sees the instance alive, a load balancer keeps
+sending it requests and the frontend shows how far the upgrade is. The database says whether the upgrade runs, so every
+replica answers alike; once a process has seen it done it stops asking, since an upgrade that is done never runs again.
 """
 
 from starlette.concurrency import run_in_threadpool
@@ -22,7 +22,10 @@ logger = core_logger.get_logger(__name__)
 RETRY_AFTER_SECONDS = 30
 
 #: The API routes that answer while the upgrade runs.
-_OPEN_PATHS = frozenset(f"{core_config.ROOT_PATH}{path}" for path in ("/about", "/health", "/public/upgrade"))
+_OPEN_PATHS = frozenset(
+    f"{core_config.ROOT_PATH}{path}"
+    for path in ("/about", "/health", "/health/live", "/health/ready", "/public/upgrade")
+)
 
 
 def _is_gated(path: str) -> bool:

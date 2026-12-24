@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Windsurfboard",
     "waterSportsBoard": "Wassersportbrett",
+    "treadmill": "Laufband",
+    "bikeTrainer": "Rollentrainer",
     "unknown": "Ausrüstung"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Spitzname darf maximal 250 Zeichen lang sein",
     "nicknameTaken": "Du hast bereits Ausrüstung mit diesem Spitznamen",
     "componentsOutsideType": "Entferne zuerst die Komponenten, die nicht zum neuen Ausrüstungstyp passen.",
+    "gearTypeInUse": "Aktivitäten oder Standardausrüstung mit dieser Ausrüstung nehmen den neuen Ausrüstungstyp nicht an oder haben bereits Ausrüstung dieses Typs.",
     "gearType": "Typ",
     "brand": "Marke",
     "brandTooLong": "Marke darf maximal 250 Zeichen lang sein",

@@ -34,7 +34,6 @@ $DATA_FOLDER/server_images
 $DATA_FOLDER/activity_media
 $DATA_FOLDER/activity_thumbnails
 $DATA_FOLDER/activity_files
-$DATA_FOLDER/activity_files/processed
 $DATA_FOLDER/activity_files/bulk_import
 $DATA_FOLDER/activity_files/bulk_import/import_errors
 $DATA_FOLDER/activity_files/upload_incoming
@@ -218,7 +217,9 @@ esac
 echo_info_log "Starting FastAPI with BEHIND_PROXY=$BEHIND_PROXY, LOG_LEVEL=$LOG_LEVEL"
 
 # Select the process role: "api" (default) serves HTTP; "worker" drains the
-# durable-job queue (requires JOBS_ENABLED=true). One image, two shapes.
+# durable-job queue (requires JOBS_ENABLED=true); "scheduler" runs the recurring
+# work an API with SCHEDULER_ENABLED=false leaves out; "migrate" upgrades the
+# database and exits. One image, four shapes.
 APP_ROLE="${APP_ROLE:-api}"
 
 # uvicorn only honours --proxy-headers for peers listed in FORWARDED_ALLOW_IPS
@@ -332,8 +333,16 @@ case "$APP_ROLE" in
         echo_info_log "Starting durable-job worker (APP_ROLE=worker)"
         exec python worker.py
         ;;
+    scheduler)
+        echo_info_log "Starting scheduler (APP_ROLE=scheduler)"
+        exec python scheduler.py
+        ;;
+    migrate)
+        echo_info_log "Starting database migration (APP_ROLE=migrate)"
+        exec python migrate.py
+        ;;
     *)
-        echo_error_log "Invalid APP_ROLE '$APP_ROLE'. Supported roles: api, worker."
+        echo_error_log "Invalid APP_ROLE '$APP_ROLE'. Supported roles: api, worker, scheduler, migrate."
         exit 1
         ;;
 esac

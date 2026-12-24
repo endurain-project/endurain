@@ -32,6 +32,10 @@ const GEOCODING_DEFAULT_HOSTS: Record<string, string> = {
   nominatim: 'nominatim.openstreetmap.org',
   photon: 'photon.komoot.io',
 }
+/** A geocoding path: segments of unreserved characters, none of them `.` or `..` (mirrors the backend). */
+const GEOCODING_PATH_PATTERN = /^(?:\/(?!\.{1,2}(?:\/|$))[A-Za-z0-9._~-]+)*$/
+/** The characters an HTTP header name may hold (mirrors the backend). */
+const HEADER_NAME_PATTERN = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/
 /** Highest accepted geocoding rate limit (requests per second). */
 const MAX_GEOCODING_RATE_LIMIT = 100
 /** Accepted ranges of the session policy numbers (mirrors the backend bounds). */
@@ -47,7 +51,10 @@ const SECRET_FIELDS = ['tileserverApiKey', 'geocodingApiKey'] as const
 /** The fields whose server refusal shows beside them; the form shows an error under each. */
 const FIELD_ERROR_KEYS = [
   'tileserverUrl',
+  'geocodingPath',
   'geocodingRateLimit',
+  'geocodingApiKeyHeader',
+  'geocodingApiKey',
   'readNotificationRetentionDays',
   'activityFileRetentionDays',
   'sessionIdleTimeoutHours',
@@ -94,8 +101,10 @@ function toFormValues(settings: ServerSettings): ServerSettingsFormValues {
     requireMfa: settings.requireMfa,
     geocodingService: settings.geocodingService,
     geocodingHost: settings.geocodingHost ?? '',
+    geocodingPath: settings.geocodingPath ?? '',
     geocodingUseHttps: settings.geocodingUseHttps,
     geocodingRateLimit: String(settings.geocodingRateLimit),
+    geocodingApiKeyHeader: settings.geocodingApiKeyHeader ?? '',
     geocodingApiKey: '',
     removeGeocodingApiKey: false,
     sessionIdleTimeoutEnabled: settings.sessionIdleTimeoutEnabled,
@@ -105,6 +114,8 @@ function toFormValues(settings: ServerSettings): ServerSettingsFormValues {
     refreshTokenExpireDays: String(settings.refreshTokenExpireDays),
     apiKeyMaxLifetimeDays: String(settings.apiKeyMaxLifetimeDays),
     readNotificationRetentionDays: String(settings.readNotificationRetentionDays),
+    bulkImportFolderScanEnabled: settings.bulkImportFolderScanEnabled,
+    activityPhotosWebpEnabled: settings.activityPhotosWebpEnabled,
     activityFileRetention: settings.activityFileRetention,
     activityFileRetentionDays: String(settings.activityFileRetentionDays),
   }
@@ -151,6 +162,33 @@ function rateLimitValidator(message: string): Validator<string> {
 }
 
 /**
+ * Brings a typed geocoding path to the form the backend stores: a leading slash and no trailing one.
+ *
+ * @param path - The typed path.
+ * @returns The normalised path, empty for none.
+ */
+function normalizeGeocodingPath(path: string): string {
+  const trimmed = path.trim().replace(/\/+$/, '')
+  return trimmed && !trimmed.startsWith('/') ? `/${trimmed}` : trimmed
+}
+
+/**
+ * Identifies the server the geocoding requests, and with them the API key, go to.
+ *
+ * @param service - The geocoding service.
+ * @param host - The host, empty for the service's default one.
+ * @param path - The path, empty for none.
+ * @returns A value that differs when the server does.
+ */
+function geocodingServer(service: string, host: string, path: string): string {
+  if (service === 'geocode') {
+    return service
+  }
+  const effectiveHost = host.trim().toLowerCase() || GEOCODING_DEFAULT_HOSTS[service]
+  return `${service}://${effectiveHost}${normalizeGeocodingPath(path)}`
+}
+
+/**
  * Validates the tile URL template: non-empty and containing the `{z}/{x}/{y}`
  * placeholders. The backend enforces the full rule set (HTTPS, blocked
  * schemes) authoritatively; this is fast client feedback for the common case.
@@ -194,6 +232,77 @@ export function useServerSettingsForm(props: {
   const isStepUpOpen = ref(false)
   const idpReauth = ref<IdpReauth | null>(null)
   const pendingResume = useSettingsStepUpResume()
+
+  /**
+   * Validates the geocoding path; a service with a fixed address has none.
+   *
+   * @param value - The typed path.
+   * @returns The error message, or `null` when valid.
+   */
+  function validateGeocodingPath(value: string): string | null {
+    return isGeocodeService.value || GEOCODING_PATH_PATTERN.test(normalizeGeocodingPath(value))
+      ? null
+      : t('settings.server.geocoding.pathInvalid')
+  }
+
+  /**
+   * Validates the header the geocoding API key is sent in, which a new key needs.
+   *
+   * @param value - The typed header name.
+   * @returns The error message, or `null` when valid.
+   */
+  function validateGeocodingApiKeyHeader(value: string): string | null {
+    const header = value.trim()
+    if (isGeocodeService.value) {
+      return null
+    }
+    if (!header) {
+      return form.values.geocodingApiKey.trim() && !form.values.removeGeocodingApiKey
+        ? t('settings.server.geocoding.apiKeyHeaderRequired')
+        : null
+    }
+    return HEADER_NAME_PATTERN.test(header)
+      ? null
+      : t('settings.server.geocoding.apiKeyHeaderInvalid')
+  }
+
+  /**
+   * Validates the geocoding API key against the server it would be sent to: a stored key is not
+   * carried over to another server or sent once a header is first named, and none is sent in cleartext.
+   *
+   * @param value - The typed key, empty to keep the stored one.
+   * @returns The error message, or `null` when valid.
+   */
+  function validateGeocodingApiKey(value: string): string | null {
+    const current = form.values
+    const isTyped = value.trim() !== ''
+    const hasKey = !current.removeGeocodingApiKey && (isTyped || props.settings.geocodingApiKeySet)
+    if (!hasKey) {
+      return isGeocodeService.value ? t('settings.server.geocoding.apiKeyRequired') : null
+    }
+    const target = geocodingServer(
+      current.geocodingService,
+      current.geocodingHost,
+      current.geocodingPath,
+    )
+    const stored = geocodingServer(
+      initialValues.geocodingService,
+      initialValues.geocodingHost,
+      initialValues.geocodingPath,
+    )
+    const startsSending =
+      !isGeocodeService.value &&
+      current.geocodingApiKeyHeader.trim() !== '' &&
+      initialValues.geocodingApiKeyHeader === ''
+    if (!isTyped && (startsSending || target !== stored)) {
+      return t('settings.server.geocoding.apiKeyReenter')
+    }
+    return !isGeocodeService.value &&
+      current.geocodingApiKeyHeader.trim() &&
+      !current.geocodingUseHttps
+      ? t('settings.server.geocoding.apiKeyNeedsHttps')
+      : null
+  }
 
   /**
    * Finds the preset whose URL matches the given template, or the `custom`
@@ -267,6 +376,8 @@ export function useServerSettingsForm(props: {
       geocodingApiKey,
       removeGeocodingApiKey,
       geocodingHost,
+      geocodingPath,
+      geocodingApiKeyHeader,
       geocodingRateLimit,
       sessionIdleTimeoutHours,
       sessionAbsoluteTimeoutHours,
@@ -286,6 +397,11 @@ export function useServerSettingsForm(props: {
           ...props.settings,
           ...editable,
           geocodingHost: geocodingHost.trim() || null,
+          // Hidden for geocode.maps.co, where an edit that was not validated must not be sent.
+          ...(!isGeocodeService.value && {
+            geocodingPath: normalizeGeocodingPath(geocodingPath) || null,
+            geocodingApiKeyHeader: geocodingApiKeyHeader.trim() || null,
+          }),
           geocodingRateLimit: Number(geocodingRateLimit.trim()),
           sessionIdleTimeoutHours: Number(sessionIdleTimeoutHours.trim()),
           sessionAbsoluteTimeoutHours: Number(sessionAbsoluteTimeoutHours.trim()),
@@ -397,6 +513,9 @@ export function useServerSettingsForm(props: {
         t('settings.server.maps.urlRequired'),
         t('settings.server.maps.urlInvalid'),
       ),
+      geocodingPath: validateGeocodingPath,
+      geocodingApiKeyHeader: validateGeocodingApiKeyHeader,
+      geocodingApiKey: validateGeocodingApiKey,
       geocodingRateLimit: rateLimitValidator(t('settings.server.geocoding.rateLimitInvalid')),
       sessionIdleTimeoutHours: integerRangeValidator(
         IDLE_HOURS_RANGE,

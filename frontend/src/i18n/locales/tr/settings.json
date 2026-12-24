@@ -12,7 +12,8 @@
     "import": "İçe aktar",
     "users": "Kullanıcılar",
     "idp": "Kimlik sağlayıcıları",
-    "server": "Sunucu ayarları"
+    "server": "Sunucu ayarları",
+    "adminConsole": "Yönetim konsolu"
   },
   "users": {
     "title": "Kullanıcılar",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "Pound (lb)",
       "height": "Boy",
       "heightInvalid": "Boy 50 ile 272 cm arasında olmalıdır",
-      "maxHeartRateInvalid": "Maksimum kalp atış hızı 30 ile 250 bpm arasında olmalıdır",
       "feetInvalid": "Fit değeri 0 ile 10 arasında olmalı",
       "inchesInvalid": "İnç değeri 0 ile 11 arasında olmalı",
-      "maxHeartRate": "Maks. kalp atış hızı",
       "currency": "Para birimi",
       "currencies": {
         "euro": "Euro",
@@ -193,6 +192,7 @@
       "notFoundDescription": "Bu hesap silinmiş olabilir",
       "securityTitle": "Güvenlik",
       "securitySubtitle": "Bu hesabın girişini yönetin",
+      "ownSecurityManagedIn": "Parolanız ve iki adımlı kimlik doğrulamanız Güvenlik ayarlarından değiştirilir.",
       "error": {
         "title": "Kullanıcı yüklenemedi",
         "description": "Bu kullanıcı yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz.",
@@ -437,6 +437,19 @@
         "none": "Hiçbir özgün dosya saklanmaz. Önceden kaydedilmiş dosyalar bir sonraki günlük çalıştırmada silinir ve silme işlemi geri alınamaz."
       }
     },
+    "bulkImport": {
+      "folderScan": "Kullanıcıların içe aktarma klasörlerindeki yeni dosyaları her saat içe aktar",
+      "folderScanHint": "Kullanıcıların sunucudaki kendi toplu içe aktarma klasörlerine koyduğu etkinlik dosyaları otomatik olarak içe aktarılır ve ardından klasörden kaldırılır."
+    },
+    "activityPhotos": {
+      "title": "Etkinlik fotoğrafları",
+      "webp": "Etkinlik fotoğraflarını WebP olarak sakla",
+      "webpHint": "WebP fotoğraflar daha az yer kaplar. Yeni fotoğraflar WebP olarak saklanır; önceden kaydedilmiş fotoğraflar ise arka planda küçük bir kalite kaybıyla dönüştürülür ve özgün dosyaları silinir. Bu işlem geri alınamaz.",
+      "webpEnabledHint": "Etkinlik fotoğrafları WebP olarak saklanıyor. Fotoğraflar dönüştürüldükten sonra özgün dosyalar silindiği için bu kapatılamaz.",
+      "webpConfirmTitle": "Etkinlik fotoğrafları WebP olarak saklansın mı?",
+      "webpConfirmDescription": "Ayarları kaydettiğinizde tüm kullanıcıların tüm etkinlik fotoğrafları WebP biçimine dönüştürülür ve özgün dosyaları silinir. Geri dönüşü yoktur: bu ayar yeniden kapatılamaz ve özgün dosyalar kurtarılamaz.",
+      "webpConfirm": "Aç"
+    },
     "signup": {
       "title": "Kayıt",
       "enabled": "Yeni kullanıcı kayıtlarına izin ver",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Ana makine",
       "hostHint": "İsteğe bağlı bağlantı noktasıyla ana makine adı, şema olmadan. Özel ağdaki bir ana makine SSRF_ALLOWED_HOSTS içinde listelenmelidir.",
+      "path": "Yol",
+      "pathHint": "/reverse öncesinde gelen kısım, örneğin /v1/photon. Yoksa boş bırakın.",
+      "pathInvalid": "Eğik çizgiler arasında harf, rakam ve - . _ ~ kullanın.",
       "useHttps": "HTTPS üzerinden bağlan",
       "rateLimit": "Saniyedeki istek sayısı",
       "rateLimitHint": "0 hız sınırlamasını kapatır. Herkese açık Nominatim ve Photon hizmetleri için 1 olarak bırakın.",
@@ -494,7 +510,13 @@
       "apiKey": "API anahtarı",
       "apiKeyStored": "Bir anahtar saklanıyor. Korumak için boş bırakın.",
       "apiKeyRemove": "Saklanan API anahtarını kaldır",
-      "apiKeyRequired": "geocode.maps.co bir API anahtarı gerektirir."
+      "apiKeyRequired": "geocode.maps.co bir API anahtarı gerektirir.",
+      "apiKeyReenter": "Saklanan anahtar bu ayarlar için girilmedi. API anahtarını yeniden girin ya da kaldırın.",
+      "apiKeyNeedsHttps": "API anahtarı yalnızca HTTPS üzerinden gönderilebilir.",
+      "apiKeyHeader": "API anahtarı üst bilgisi",
+      "apiKeyHeaderHint": "Hizmetin anahtarı okuduğu üst bilgi, örneğin X-Api-Key.",
+      "apiKeyHeaderInvalid": "Geçerli bir üst bilgi adı girin.",
+      "apiKeyHeaderRequired": "Anahtarın gönderileceği üst bilgiyi girin."
     },
     "photo": {
       "title": "Giriş fotoğrafı",
@@ -503,7 +525,7 @@
       "add": "Giriş fotoğrafı yükle",
       "replace": "Giriş fotoğrafını değiştir",
       "delete": "Giriş fotoğrafını kaldır",
-      "invalidType": "Lütfen bir PNG resmi seçin.",
+      "invalidType": "Lütfen bir resim dosyası seçin.",
       "uploadSuccess": "Giriş fotoğrafı güncellendi",
       "uploadError": "Giriş fotoğrafı yüklenemedi. Lütfen tekrar deneyin.",
       "deleteTitle": "Giriş fotoğrafını kaldır",
@@ -964,6 +986,7 @@
         "gears": "Ekipman",
         "health": "Sağlık",
         "healthTargets": "Sağlık hedefleri",
+        "training": "Antrenman",
         "notifications": "Bildirimler",
         "users": "Kullanıcılar"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Sağlık verilerini yaz",
         "healthTargetsRead": "Sağlık hedeflerini oku",
         "healthTargetsWrite": "Sağlık hedeflerini değiştir",
+        "trainingRead": "Antrenman eşiklerini oku",
+        "trainingWrite": "Antrenman eşiklerini değiştir",
         "notificationsRead": "Bildirimleri oku",
         "notificationsWrite": "Bildirimleri yönet",
         "usersRead": "Diğer kullanıcıların herkese açık profillerine bak"
@@ -1067,7 +1092,7 @@
       "days": "Gün sayısı",
       "startDate": "Başlangıç tarihi",
       "endDate": "Bitiş tarihi",
-      "rangeTooLong": "En fazla {count} günlük bir aralık seçin. | En fazla {count} günlük bir aralık seçin."
+      "startBeforeFloor": "{date} tarihinde veya sonrasında bir başlangıç tarihi seçin."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "Strava, Endurain'in ihtiyaç duyduğu tüm izinleri almadı. Yeniden bağlanın ve tüm izinleri işaretli bırakın.",
       "completing": "Strava bağlantısı tamamlanıyor…",
       "linkSuccess": "Strava bağlandı",
+      "linkBusy": "Strava hâlâ bağlanıyor veya bağlantısı kesiliyor. İşlem bittiğinde yeniden bağlanın.",
       "retrieveActivitiesTitle": "Strava etkinliklerini al",
       "retrievingActivities": "Strava etkinlikleriniz arka planda alınıyor…",
       "retrieveActivitiesError": "Strava etkinliklerini almaya başlanamadı. Lütfen tekrar deneyin.",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "Endurain Strava'dan içe aktarmayı durdurur ve Strava'dan eşitlenen etkinlikleri ve ekipmanı siler. Yüklenen Strava dışa aktarma dosyaları dahil diğer kaynaklardan gelen etkinlikler korunur.",
       "unlinkSuccess": "Strava bağlantısı kesildi",
       "unlinkError": "Strava bağlantısı kesilemedi. Lütfen tekrar deneyin.",
+      "unlinkRateLimited": "Strava şu anda istekleri sınırlıyor. Bağlantı kesme işlemi {time} saatinde kendiliğinden devam edecek.",
+      "unlinkAlreadyRunning": "Strava bağlantısını kesme işlemi zaten sürüyor ve kendiliğinden tamamlanacak.",
       "revokedNotice": "Strava erişimi {revokedAt} tarihinde sona erdi. Strava ile eşitlenen etkinlikler ve ekipmanlar, yeniden bağlanmazsanız {deletionAt} tarihinde silinecek."
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "Garmin Connect kullanıcı adınız veya parolanız yanlış.",
       "linkError": "Garmin Connect'e bağlanılamadı. Lütfen tekrar deneyin.",
       "mfaError": "Kod gönderilemedi. Lütfen tekrar deneyin.",
+      "methodApiKey": "Kişisel API anahtarı (önerilir)",
+      "methodPassword": "Kullanıcı adı ve parola",
+      "apiKey": "Kişisel API anahtarı",
+      "apiKeyStepOpen": "Garmin Connect'te Personal API Token sayfasını açın",
+      "apiKeyStepOpenCn": "connect.garmin.cn üzerinde aynı Personal API Token sayfasını açın",
+      "apiKeyStepCreate": "Bir anahtar oluşturun, koşulları kabul edin ve ne kadar süre geçerli olacağını seçin.",
+      "apiKeyStepCopy": "Anahtarı kopyalayın (Garmin onu yalnızca bir kez gösterir) ve aşağıya yapıştırın.",
+      "apiKeyNoteStored": "Anahtarınız şifrelenmiş olarak saklanır.",
+      "apiKeyNoteExpiry": "Anahtarın süresi dolduğunda Endurain, Garmin Connect bağlantısını kaldırır ve sizi bilgilendirir. Yeni bir anahtarla yeniden bağlayın.",
+      "apiKeyNoteUnavailable": "Ekipman, uyku evreleri ve cilt sıcaklığı kişisel API anahtarıyla senkronize edilmez.",
+      "invalidApiKey": "Garmin Connect bu kişisel API anahtarını reddetti. Tamamını kopyaladığınızı ve süresinin dolmadığını kontrol edin.",
+      "apiKeyInvalidCharacters": "Anahtar yalnızca boşluksuz, görünür ASCII karakterleri içerebilir. Doğru kopyaladığınızdan emin olun.",
+      "tooManyRequests": "Garmin Connect şu anda istekleri sınırlıyor. Lütfen birkaç dakika sonra tekrar deneyin.",
+      "linkedWithApiKey": "Kişisel API anahtarıyla bağlandı",
+      "linkedWithPassword": "Kullanıcı adı ve parolayla bağlandı",
+      "unavailableWithKey": "Ekipman, uyku evreleri ve cilt sıcaklığı kişisel API anahtarıyla kullanılamaz.",
       "retrieveActivitiesTitle": "Garmin Connect etkinliklerini al",
       "retrievingActivities": "Garmin Connect etkinlikleriniz arka planda alınıyor…",
       "retrieveActivitiesError": "Garmin Connect etkinliklerini almaya başlanamadı. Lütfen tekrar deneyin.",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "{provider} verilerinizin alınması tamamlandı.",
     "retrieveFailed": "{provider} verileriniz alınamadı. Lütfen tekrar deneyin.",
-    "retrieveAlreadyRunning": "{provider} için bir veri alma işlemi zaten çalışıyor. Bittiğinde bilgilendirileceksiniz."
+    "retrieveAlreadyRunning": "{provider} için bir veri alma işlemi zaten çalışıyor. Bittiğinde bilgilendirileceksiniz.",
+    "retrieveRateLimited": "{provider} şu anda istekleri sınırlıyor. Veri alma işlemi {time} saatinde kendiliğinden devam edecek.",
+    "rangeSyncActivities": "{start} - {end} arasındaki etkinlikler alınıyor…",
+    "rangeSyncHealth": "{start} - {end} arasındaki sağlık verileri alınıyor…",
+    "rangeSyncRateLimited": "{provider} istek sınırı bekleniyor; {time} saatinde devam edecek"
   },
   "import": {
     "title": "İçe aktar",
     "subtitle": "Etkinlikleri ve ekipmanı dosyalardan, bir Strava toplu dışa aktarımından veya bir Garmin veri dışa aktarımından içe aktarın",
-    "beta": "Beta",
+    "menu": "İçe aktar",
+    "activitiesUpload": "Etkinlikleri içe aktar (ZIP yükle)",
+    "activitiesFolder": "Etkinlikleri içe aktar (sunucu klasörü)",
     "bulk": {
       "title": "Toplu içe aktarma",
       "subtitle": "Sunucunun toplu içe aktarma klasörüne yerleştirilen etkinlik dosyalarını içe aktarın",
-      "uploadButton": "ZIP yükle",
-      "folderButton": "Klasörden içe aktar",
       "started": "Etkinlikler arka planda içe aktarılıyor…",
       "alreadyRunning": "Toplu içe aktarma zaten çalışıyor. Bitmesini bekleyin.",
-      "error": "İçe aktarma başlatılamadı. Lütfen tekrar deneyin."
+      "error": "İçe aktarma başlatılamadı. Lütfen tekrar deneyin.",
+      "startError": {
+        "tooLarge": "ZIP dosyası yüklemek için çok büyük. Dışa aktarımı sunucudaki klasörüne koy ve klasörden içe aktar.",
+        "refusedArchive": "ZIP dosyası reddedildi: bozuk veya güvensiz olabilir. Kontrol edip tekrar dene.",
+        "noImportableFiles": "İçe aktarılacak etkinlik dosyası yok.",
+        "missingManifest": "Bu eksiksiz bir Strava dışa aktarımı değil: activities.csv eksik.",
+        "exportInFolder": "Dışa aktarım ZIP içinde bir klasörün içinde. Dışa aktarımın içeriğini (activities.csv ve activities klasörü) sıkıştır, onu barındıran klasörü değil."
+      }
     },
     "strava": {
       "title": "Strava içe aktarma",
-      "subtitle": "Sunucunun strava-import klasörüne yerleştirilen bir Strava toplu dışa aktarımından içe aktarın",
-      "import": "İçe aktar",
+      "subtitle": "Strava toplu dışa aktarımındaki etkinlikleri, fotoğrafları ve ekipmanı ZIP'ten veya sunucu klasöründen içe aktarın",
       "activities": "Etkinlikleri içe aktar",
+      "everythingUpload": "Her şeyi içe aktar (ZIP yükle)",
+      "everythingFolder": "Her şeyi içe aktar (sunucu klasörü)",
       "bikes": "Bisikletleri içe aktar",
       "shoes": "Ayakkabıları içe aktar",
-      "activitiesQueued": "Strava etkinlikleri içe aktarma için sıraya alındı; durum için günlüklere bakın…",
-      "activitiesError": "Strava etkinlikleri içe aktarması sıraya alınamadı. Lütfen tekrar deneyin.",
-      "bikesSuccess": "Strava bisikletleri içe aktarıldı",
+      "components": "Bileşenleri içe aktar",
+      "activitiesQueued": "Strava dışa aktarımı içe aktarma için sıraya alındı. Bu sayfadan ayrılabilirsiniz; işlem arka planda devam eder.",
+      "activitiesError": "Strava dışa aktarımının içe aktarımı sıraya alınamadı. Lütfen tekrar deneyin.",
+      "bikesSuccess": "Strava bisikletleri içe aktarıldı: {imported} oluşturuldu, {skipped} atlandı",
       "bikesError": "Strava bisikletleri içe aktarılamadı. Lütfen tekrar deneyin.",
-      "shoesSuccess": "Strava ayakkabıları içe aktarıldı",
+      "shoesSuccess": "Strava ayakkabıları içe aktarıldı: {imported} oluşturuldu, {skipped} atlandı",
       "shoesError": "Strava ayakkabıları içe aktarılamadı. Lütfen tekrar deneyin.",
-      "activitiesUpload": "Etkinlikleri içe aktar (ZIP yükle)",
-      "activitiesFolder": "Etkinlikleri içe aktar (sunucu klasörü)"
+      "componentsSuccess": "Strava bileşenleri içe aktarıldı: {imported} oluşturuldu, {skipped} atlandı",
+      "componentsError": "Strava bileşenleri içe aktarılamadı. Lütfen tekrar deneyin.",
+      "privacyNotice": "Strava gizlilik bölgeleri ve etkinlik başına görünürlük içe aktarılmaz. İçe aktarılan etkinlikler, Endurain'deki varsayılan gizlilik ayarlarınızı kullanır.",
+      "privacyNoticeLink": "Gizlilik ayarlarınızı gözden geçirin"
     },
     "garmin": {
       "title": "Garmin içe aktarma",
-      "subtitle": "Garmin Connect adlarıyla bir Garmin veri dışa aktarımını içe aktarın: içindeki UploadedFiles ZIP dosyalarını çıkarın, ardından bir ZIP yükleyin veya sunucudaki klasörünüzü kullanın"
+      "subtitle": "Bir Garmin veri dışa aktarımının etkinliklerini, ekipmanını ve sağlık geçmişini ZIP dosyasından veya sunucudaki klasörünüzden içe aktarın",
+      "upload": "Etkinlikleri, ekipmanı ve sağlık geçmişini içe aktar (ZIP yükle)",
+      "folder": "Etkinlikleri, ekipmanı ve sağlık geçmişini içe aktar (sunucu klasörü)",
+      "startError": {
+        "missingManifest": "Bu bir Garmin veri dışa aktarımı değil: summarizedActivities.json ve sağlık dosyaları yok."
+      },
+      "failure": {
+        "missing_manifest": "İçe aktarma başarısız oldu: dışa aktarımda summarizedActivities.json ve sağlık dosyaları yok.",
+        "invalid_gear_file": "İçe aktarma başarısız oldu: dışa aktarımdaki gear.json okunamadı, bu nedenle hiçbir şey içe aktarılmadı."
+      }
     },
     "job": {
       "preparing": "İçe aktarma hazırlanıyor…",
       "progress": "{total} dosyadan {done} tanesi içe aktarıldı ({failed} başarısız)… | {total} dosyadan {done} tanesi içe aktarıldı ({failed} başarısız)…",
       "finished": "İçe aktarma tamamlandı: {total} dosyadan {done} tanesi içe aktarıldı, {failed} başarısız. | İçe aktarma tamamlandı: {total} dosyadan {done} tanesi içe aktarıldı, {failed} başarısız.",
+      "finishedWithoutActivities": "İçe aktarma tamamlandı. İçinde etkinlik yoktu.",
+      "alreadyPresent": "Zaten mevcut: {skipped}.",
+      "leftOut": "İzleme verileri gibi etkinlik içermeyen ve dışarıda bırakılan dosyalar: {count}.",
+      "rowsUnmatched": "Çok sporlu bir etkinliğin hiçbir bölümüyle eşleştirilemeyen satırlar: {count}.",
+      "gear": "Ekipman: {created} oluşturuldu, {skipped} atlandı.",
+      "components": "Bileşenler: {created} oluşturuldu, {skipped} atlandı.",
+      "health": "{kind} – eklenen gün: {created}, tamamlanan: {updated}, zaten mevcut: {unchanged}, atlanan: {skipped}.",
+      "healthFilesFailed": "Okunamayan sağlık dosyaları: {count}.",
+      "failedFiles": "Başarısız olan dosyalar:",
+      "failedReason": {
+        "unsupported_format": "Bu dosya türü desteklenmiyor",
+        "invalid_file": "Bozuk veya geçersiz değerler içeriyor",
+        "no_activities_found": "Bu dosyada kaydedilmiş etkinlik yok",
+        "processing_failed": "İçe aktarılırken bir sorun oluştu"
+      },
+      "failedFilesMore": "…ve {count} tane daha",
       "failed": "İçe aktarma tamamlanamadı.",
       "failure": {
         "unsupported_format": "İçe aktarma başarısız oldu: dosyaların biçimi desteklenmiyor.",
         "invalid_file": "İçe aktarma başarısız oldu: dosya geçerli değil.",
+        "missing_manifest": "İçe aktarma başarısız oldu: dışa aktarımda activities.csv yok.",
+        "unknown_export_layout": "İçe aktarma başarısız oldu: Endurain, dışa aktarımdaki activities.csv dosyasının sütunlarını tanımıyor.",
+        "invalid_gear_file": "İçe aktarma başarısız oldu: dışa aktarımdaki bikes.csv, shoes.csv veya components.csv okunamadı, bu nedenle hiçbir şey içe aktarılmadı.",
         "no_activities_found": "İçe aktarma başarısız oldu: hiç etkinlik bulunamadı.",
         "processing_failed": "İçe aktarma, dosyalar işlenirken başarısız oldu.",
         "provider_unavailable": "İçe aktarma başarısız oldu: sağlayıcı kullanılamıyor. Lütfen daha sonra tekrar deneyin."
       }
+    },
+    "history": {
+      "title": "Geçmiş içe aktarmalar",
+      "subtitle": "Her içe aktarmanın ne eklediğini görün ve geri alın.",
+      "empty": "Henüz içe aktarma yok",
+      "error": "İçe aktarmalarınız yüklenemedi.",
+      "retry": "Tekrar dene",
+      "loadMore": "Daha fazla yükle",
+      "running": "Sürüyor",
+      "failed": "Başarısız",
+      "filesFailed": "{count} başarısız",
+      "source": {
+        "generic": "Etkinlik dosyaları",
+        "strava": "Strava dışa aktarımı",
+        "garmin": "Garmin dışa aktarımı"
+      },
+      "kind": {
+        "activity": "Etkinlik",
+        "gear": "Ekipman",
+        "component": "Bileşen",
+        "steps": "Adımlar",
+        "weight": "Kilo",
+        "sleep": "Uyku"
+      },
+      "none": "Bu içe aktarmadan geriye bir şey kalmadı. Endurain, 2027.1 sürümünden önceki içe aktarmalar için de liste tutmaz.",
+      "changed": "İçe aktarmadan sonra değiştirildi",
+      "reason": {
+        "not_created": "Korunur: bu içe aktarmadan önce vardı",
+        "multisport_leg": "Korunur: artık çok sporlu bir etkinliğin parçası",
+        "later_import": "Korunur: sonraki bir içe aktarma ona veri ekledi",
+        "other_source": "Korunur: başka bir kaynaktan da geldi",
+        "gear_in_use": "Korunur: başka bir etkinlik kullanıyor",
+        "gear_has_other_components": "Korunur: başka bileşenleri var",
+        "gear_kept": "Korunur: ekipmanı korunuyor"
+      }
+    },
+    "undo": {
+      "button": "İçe aktarmayı geri al",
+      "until": "{date} tarihine kadar geri alınabilir.",
+      "nothing": "Geri alınacak bir şey yok: kalan her şey korunuyor.",
+      "title": "Bu içe aktarma geri alınsın mı?",
+      "deletes": "Silinecek – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}, sağlık kayıtları: {health_records}.",
+      "changed": "Bunlardan içe aktarmadan sonra değiştirilen etkinlikler: {changed}.",
+      "keeps": "Korunacak – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}, sağlık kayıtları: {health_records}.",
+      "final": "Bu işlem geri döndürülemez.",
+      "confirm": "Sil",
+      "cancel": "İptal",
+      "close": "Kapat",
+      "progress": "İçe aktarma geri alınıyor… Silinen etkinlikler: {activities}.",
+      "done": "İçe aktarma geri alındı. Silinen – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}, sağlık kayıtları: {health_records}.",
+      "failed": "Geri alma tamamlanmadan durdu. Yeniden deneyebilirsiniz.",
+      "error": "İçe aktarma geri alınamadı. Lütfen tekrar deneyin."
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "Su etkinlikleri",
       "racquetActivities": "Raket etkinlikleri",
       "snowActivities": "Kar etkinlikleri",
-      "run": "Koşu",
-      "trailRun": "Patika koşusu",
-      "virtualRun": "Sanal koşu",
-      "walk": "Yürüyüş",
-      "hike": "Doğa yürüyüşü",
-      "ride": "Sürüş",
-      "mtbRide": "Dağ bisikleti sürüşü",
-      "gravelRide": "Çakıl yolu sürüşü",
-      "virtualRide": "Sanal sürüş",
-      "ows": "Açık su yüzmesi",
-      "windsurf": "Rüzgar sörfü",
-      "tennis": "Tenis",
-      "alpineSki": "Alp disiplini kayağı",
-      "nordicSki": "Kuzey disiplini kayağı",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Verileriniz",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "verileriniz içe aktarıldı ancak bazı dosyalar eksik. Tekrar içe aktarmayın; verileriniz çoğalır.",
         "processing_failed": "bir şeyler ters gitti. Hiçbir şey içe aktarılmadı, bu yüzden tekrar deneyebilirsiniz.",
         "wrong_account": "arşiv farklı bir hesaptan dışa aktarılmış. Hiçbir şey içe aktarılmadı.",
-        "older_version": "arşiv Endurain'in eski bir sürümüyle dışa aktarılmış. Hiçbir şey içe aktarılmadı."
+        "older_version": "arşiv Endurain'in eski bir sürümüyle dışa aktarılmış. Hiçbir şey içe aktarılmadı.",
+        "newer_version": "arşiv Endurain'in daha yeni bir sürümüyle dışa aktarılmış. Hiçbir şey içe aktarılmadı; önce bu sunucuyu güncelleyin."
       }
     },
     "blockedUsers": {

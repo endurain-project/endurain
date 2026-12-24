@@ -145,7 +145,7 @@ export function useForgetOtherKnownDevicesMutation() {
 
 /**
  * Forget-all-devices mutation (step-up gated). On success every session, this one included, no longer
- * exists on the server, so it shows the login page and then clears only the local session, as
+ * exists on the server, so it shows the login page and then ends the session in this browser, as
  * `useSignOutEverywhereMutation` does.
  *
  * @returns The TanStack Query mutation for forgetting every known device.
@@ -159,7 +159,7 @@ export function useForgetAllKnownDevicesMutation() {
     mutationFn: (input) => forgetAllKnownDevices(input),
     onSuccess: async () => {
       await router.replace({ name: 'login', query: { logoutSuccess: 'true' } })
-      authStore.clearLocalSession()
+      authStore.endSession()
     },
   })
 }
@@ -288,9 +288,9 @@ export function useRevokeOtherSessionsMutation() {
 
 /**
  * Sign-out-everywhere mutation. On success every session, this one included,
- * no longer exists on the server, so it shows the login page and then clears
- * only the local session; calling the logout endpoint would just fail.
- * Navigation comes first because clearing empties the Query cache, which
+ * no longer exists on the server, so it shows the login page and then ends the
+ * session in this browser, without calling the logout endpoint.
+ * Navigation comes first because ending it empties the Query cache, which
  * unmounts the calling view and with it any per-call `mutate` callback.
  *
  * @returns The TanStack Query mutation for signing out of every session.
@@ -304,7 +304,7 @@ export function useSignOutEverywhereMutation() {
     mutationFn: () => signOutEverywhere(),
     onSuccess: async () => {
       await router.replace({ name: 'login', query: { logoutSuccess: 'true' } })
-      authStore.clearLocalSession()
+      authStore.endSession()
     },
   })
 }
@@ -379,9 +379,9 @@ export function useDeleteApiKeyMutation() {
 
 /**
  * Delete-my-account mutation. On success the account and its sessions no longer
- * exist on the server, so it leaves for the farewell page and then clears only
- * the local session; calling the logout endpoint would just fail. Navigation
- * comes first because clearing empties the Query cache, which unmounts the
+ * exist on the server, so it leaves for the farewell page and then ends the
+ * session in this browser, without calling the logout endpoint. Navigation
+ * comes first because ending it empties the Query cache, which unmounts the
  * calling view and with it any per-call `mutate` callback.
  *
  * @returns The TanStack Query mutation for deleting the account.
@@ -395,7 +395,7 @@ export function useDeleteAccountMutation() {
     mutationFn: (input) => deleteAccount(input),
     onSuccess: async () => {
       await router.replace({ name: 'account-deleted' })
-      authStore.clearLocalSession()
+      authStore.endSession()
     },
   })
 }

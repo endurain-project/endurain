@@ -109,6 +109,7 @@ class TestList:
             "visceral_fat": None,
             "metabolic_age": None,
             "source": "manual",
+            "data_source_id": str(new.data_source_id),
             "version": 1,
             "updated_at": body["items"][0]["updated_at"],
         }

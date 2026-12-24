@@ -25,6 +25,7 @@ import modules.activities.activity_social.admin_comments_router as activity_soci
 import modules.activities.activity_social.router as activity_social_router
 import modules.activities.activity_streams.heatmap_router as activity_streams_heatmap_router
 import modules.activities.activity_streams.router as activity_streams_router
+import modules.activities.activity_streams.track_router as activity_streams_track_router
 import modules.activities.activity_thumbnail.public_router as activity_thumbnail_public_router
 import modules.auth.account_security.admin_api_keys_router as auth_admin_api_keys_router
 import modules.auth.account_security.api_keys_router as auth_api_keys_router
@@ -48,6 +49,7 @@ import modules.gears.gear.router as gears_router
 import modules.gears.gear_components.gear_router as gear_components_gear_router
 import modules.gears.gear_components.router as gear_components_router
 import modules.health.health_dashboard.router as health_dashboard_router
+import modules.health.health_data_sources.router as health_data_sources_router
 import modules.health.health_fasting.router as health_fasting_router
 import modules.health.health_poop.router as health_poop_router
 import modules.health.health_sleep.router as health_sleep_router
@@ -62,6 +64,9 @@ import modules.server_settings.public_router as server_settings_public_router
 import modules.server_settings.router as server_settings_router
 import modules.strava.router as strava_router
 import modules.sync.router as sync_router
+import modules.training.training_load.router as training_load_router
+import modules.training.training_thresholds.router as training_thresholds_router
+import modules.training.training_zones.router as training_zones_router
 import modules.users.users.photo_router as users_photo_router
 import modules.users.users.router as users_router
 import modules.users.users_default_gear.router as user_default_gear_router
@@ -69,6 +74,7 @@ import modules.users.users_goals.router as user_goals_router
 import modules.users.users_profile.overview_router as profile_overview_router
 import modules.users.users_profile.router as profile_router
 import modules.websocket.router as websocket_router
+import probes_router as health_probes_router
 from modules.activities.activity_streams import (
     public_router as activity_streams_public_router,
 )
@@ -110,6 +116,7 @@ OPENAPI_TAGS = [
     {"name": "gear_components", "description": "Components of a gear item, such as a chain or tyres."},
     {"name": "gears", "description": "Bikes, shoes and other gear."},
     {"name": "health", "description": "The health dashboard."},
+    {"name": "health_data_sources", "description": "Where health data comes from, and which source comes first."},
     {"name": "health_fasting", "description": "Fasting records."},
     {"name": "health_poop", "description": "Bowel movement records."},
     {"name": "health_sleep", "description": "Sleep records."},
@@ -137,6 +144,9 @@ OPENAPI_TAGS = [
     {"name": "sign_up_tokens", "description": "Sign-up by email verification."},
     {"name": "strava", "description": "Link a Strava account and import its gear."},
     {"name": "sync", "description": "What changed in your records since a cursor, for a local copy."},
+    {"name": "training_load", "description": "Training load, fitness, fatigue and form of the signed-in user."},
+    {"name": "training_thresholds", "description": "Training thresholds of the signed-in user."},
+    {"name": "training_zones", "description": "Training zones of the signed-in user."},
     {"name": "users", "description": "Users: list, read, edit, create, delete and their photos."},
     {"name": "websocket", "description": "Tickets to open the notification websocket."},
 ]
@@ -179,8 +189,8 @@ router.include_router(
 )
 # Literal ``/activities/<name>`` sub-resources, mounted for the same reason as the
 # ingestion routers above: they must be matched before the core router's dynamic
-# ``/activities/{activity_id}``, which would otherwise swallow "summaries" or
-# "heatmap" as an activity id and answer 422.
+# ``/activities/{activity_id}``, which would otherwise swallow "summaries",
+# "heatmap" or "tracks" as an activity id and answer 422.
 router.include_router(
     activity_summary_router.router,
     prefix=core_config.ROOT_PATH + "/activities/summaries",
@@ -191,6 +201,12 @@ router.include_router(
     activity_streams_heatmap_router.router,
     prefix=core_config.ROOT_PATH + "/activities/heatmap",
     tags=["activity_heatmap"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    activity_streams_track_router.router,
+    prefix=core_config.ROOT_PATH + "/activities/tracks",
+    tags=["activity_streams"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(
@@ -323,6 +339,12 @@ router.include_router(
     health_dashboard_router.router,
     prefix=core_config.ROOT_PATH + "/health",
     tags=["health"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    health_data_sources_router.router,
+    prefix=core_config.ROOT_PATH + "/health/data-sources",
+    tags=["health_data_sources"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(
@@ -465,6 +487,24 @@ router.include_router(
     dependencies=_PROFILE_SECURITY_DEPENDENCIES,
 )
 router.include_router(
+    training_load_router.router,
+    prefix=core_config.ROOT_PATH + "/training/load",
+    tags=["training_load"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    training_thresholds_router.router,
+    prefix=core_config.ROOT_PATH + "/training/thresholds",
+    tags=["training_thresholds"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    training_zones_router.router,
+    prefix=core_config.ROOT_PATH + "/training/zone-sets",
+    tags=["training_zones"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
     users_router.router,
     prefix=core_config.ROOT_PATH + "/users",
     tags=["users"],
@@ -568,6 +608,10 @@ router.include_router(
     migrations_public_router.router,
     prefix=core_config.ROOT_PATH + "/public/upgrade",
     tags=["public_upgrade"],
+)
+router.include_router(
+    health_probes_router.router,
+    tags=["core"],
 )
 router.include_router(
     core_router.router,

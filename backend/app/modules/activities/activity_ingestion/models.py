@@ -5,6 +5,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -17,6 +18,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
+import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 from core.database import Base
 
 
@@ -54,16 +56,32 @@ class ActivityIngestionJob(Base):
             silently answering with the wrong job.
         filename: Original client-supplied filename for an upload, or the dropped
             file's name for a bulk import, kept for display only and never used
-            to build a filesystem path. Null for a refresh.
+            to build a filesystem path. Null for a refresh and for a bulk import of the user's server folder.
         staged_key: Storage key of the uploaded blob awaiting parsing, cleared
             once consumed. Null for a refresh.
         import_source: For a bulk import, the archive format it reads
             (``generic`` or a provider export such as ``strava``).
         files_total: For a bulk import, how many importable files its archive holds.
-        files_done: For a bulk import, files imported so far.
+        files_done: For a bulk import, files handled without error so far.
         files_failed: For a bulk import, files that could not be imported.
-        cursor: For a bulk import, the last archive member handled, so the next
-            batch resumes after it.
+        files_skipped: For a bulk import, of ``files_done`` the files that added nothing because everything they
+            hold was already stored.
+        rows_unmatched: For a bulk import, the manifest rows of multisport groups that could not be placed on a leg.
+        files_left_out: For a bulk import, files of its archive that hold no activity, such as a watch's daily
+            monitoring files; ``files_total`` does not count them. NULL until the first batch has looked.
+        gear_created: For a bulk import of an export that holds gear, the gear its gear step created; NULL until the
+            step has run, as are the three counts below.
+        gear_skipped: The rows of the export's gear files that created no gear.
+        components_created: The gear components the step created.
+        components_skipped: The rows of the export's components file that created no component.
+        health_records: For a bulk import of an export that holds health records, what its health step did with each
+            kind: ``kind``, ``created``, ``updated``, ``unchanged``, ``skipped`` and ``files_failed``; NULL until the
+            step has run.
+        failed_files: For a bulk import, the ``name`` and ``reason`` of the files that failed, in the order they failed,
+            capped; ``reason`` is null for a failure recorded before reasons were.
+        cursor: Where the job resumes: for a bulk import, the last archive member handled, so the
+            next batch resumes after it; for a refresh, the ISO datetime the next chunk of its window
+            starts at, null before the first chunk is done.
         provider: For a refresh, the one provider to sync; null syncs every linked
             provider.
         window_start: For a refresh, the start of the window to fetch; null means
@@ -73,6 +91,8 @@ class ActivityIngestionJob(Base):
         claim_token: Set to a fresh value by every claim; each later write by the claimant must name it, so a
             worker whose lease expired and whose job another worker claimed cannot write to the job.
         retry_after: When a deferred refresh runs again; set only while ``status`` is deferred.
+        deferrals_without_progress: For a refresh, how many times in a row a rate limit deferred it since it last
+            recorded a checkpoint; at core.sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS the next limit fails it.
         error_code: Stable, sanitized reason when ``status`` is failed.
         activity_ids: UUID strings of the activities created by the import, so the client can refresh
             exactly what changed instead of invalidating the whole feed.
@@ -96,6 +116,16 @@ class ActivityIngestionJob(Base):
             unique=True,
             postgresql_where=text("kind = 'bulk_import' AND completed_at IS NULL"),
             sqlite_where=text("kind = 'bulk_import' AND completed_at IS NULL"),
+        ),
+        # One date-range refresh open per user and provider, decided the same way. A default-window refresh
+        # (no window_start) is not covered: the scheduled fan-out and the user's own refresh skip a user who has one.
+        Index(
+            "uq_activity_ingestion_jobs_user_provider_open_range_refresh",
+            "user_id",
+            "provider",
+            unique=True,
+            postgresql_where=text("kind = 'refresh' AND window_start IS NOT NULL AND completed_at IS NULL"),
+            sqlite_where=text("kind = 'refresh' AND window_start IS NOT NULL AND completed_at IS NULL"),
         ),
     )
 
@@ -157,10 +187,58 @@ class ActivityIngestionJob(Base):
         nullable=True,
         comment="Files a bulk import could not import",
     )
+    files_skipped: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Of the files done, those that added nothing because everything in them was already stored",
+    )
+    rows_unmatched: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Manifest rows of multisport groups that could not be placed on a leg",
+    )
+    files_left_out: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Files of a bulk import's archive that hold no activity; NULL until its first batch has looked",
+    )
+    gear_created: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Gear a bulk import created from its export; NULL until its gear step has run",
+    )
+    gear_skipped: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Rows of the export's gear files that created no gear",
+    )
+    components_created: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Gear components a bulk import created from its export",
+    )
+    components_skipped: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Rows of the export's components file that created no component",
+    )
+    health_records: Mapped[list[dict[str, str | int]] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+        comment="What a bulk import did with each kind of health record; NULL until its health step has run",
+    )
+    failed_files: Mapped[list[dict[str, str | None]] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+        comment="Name and reason of the files a bulk import could not import, in order, capped",
+    )
     cursor: Mapped[str | None] = mapped_column(
         String(500),
         nullable=True,
-        comment="Last archive member a bulk import handled; the next batch resumes after it",
+        comment=(
+            "Where the job resumes: the last archive member a bulk import handled, or the ISO datetime "
+            "the next chunk of a refresh's window starts at"
+        ),
     )
     provider: Mapped[str | None] = mapped_column(
         String(50),
@@ -193,6 +271,13 @@ class ActivityIngestionJob(Base):
         nullable=True,
         comment="When a deferred refresh runs again; a provider's rate limit clears then",
     )
+    deferrals_without_progress: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+        comment="Rate-limit deferrals in a row since a refresh last recorded progress",
+    )
     error_code: Mapped[str | None] = mapped_column(
         String(50),
         nullable=True,
@@ -219,4 +304,85 @@ class ActivityIngestionJob(Base):
         DateTime(timezone=True),
         nullable=True,
         comment="When the job reached a terminal state (completed/failed)",
+    )
+
+
+class ActivityIngestionJobItem(Base):
+    """One activity, gear, gear component or health record a bulk import touched, and what it did to it.
+
+    Written in the transaction that stores what it names, so an import that crashed and ran again still knows what it
+    created. An import names a thing once, by the first thing it did to it. The row goes with the thing it names, so
+    the rows of an import are what is left of it, and with the job, so an import can be undone for as long as its job
+    is kept.
+
+    Attributes:
+        id: Primary key, a time-ordered UUID (version 7), so items are listed in the order they were imported.
+        job_id: The bulk import.
+        outcome: What the import did: ``created``, ``attached``, ``replaced`` or ``regrouped``.
+        activity_id: The activity, a multisport activity rather than its legs; one of the six ids is set.
+        gear_id: The gear.
+        component_id: The gear component.
+        health_steps_id: The steps record.
+        health_weight_id: The weight record.
+        health_sleep_id: The sleep record.
+    """
+
+    __tablename__ = "activity_ingestion_job_items"
+    __table_args__ = (
+        # The thing comes first, so the constraint also serves the cascade that deletes the row with it.
+        UniqueConstraint("activity_id", "job_id", name="uq_activity_ingestion_job_items_activity_job"),
+        UniqueConstraint("gear_id", "job_id", name="uq_activity_ingestion_job_items_gear_job"),
+        UniqueConstraint("component_id", "job_id", name="uq_activity_ingestion_job_items_component_job"),
+        UniqueConstraint("health_steps_id", "job_id", name="uq_activity_ingestion_job_items_health_steps_job"),
+        UniqueConstraint("health_weight_id", "job_id", name="uq_activity_ingestion_job_items_health_weight_job"),
+        UniqueConstraint("health_sleep_id", "job_id", name="uq_activity_ingestion_job_items_health_sleep_job"),
+        Index("ix_activity_ingestion_job_items_job_id_id", "job_id", "id"),
+        CheckConstraint(
+            "num_nonnulls(activity_id, gear_id, component_id, health_steps_id, health_weight_id, health_sleep_id) = 1",
+            name="ck_activity_ingestion_job_items_one_target",
+        ),
+        CheckConstraint(
+            f"outcome IN {tuple(outcome.value for outcome in activity_ingestion_constants.ImportItemOutcome)}",
+            name="ck_activity_ingestion_job_items_outcome",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid7)
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("activity_ingestion_jobs.id", ondelete="CASCADE"),
+        nullable=False,
+        comment="Bulk import that touched the item",
+    )
+    outcome: Mapped[str] = mapped_column(
+        String(16), nullable=False, comment="created | attached | replaced | regrouped"
+    )
+    activity_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("activities.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Activity the item names; one of the six ids is set",
+    )
+    gear_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("gear.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Gear the item names",
+    )
+    component_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("gear_components.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Gear component the item names",
+    )
+    health_steps_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("health_steps.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Steps record the item names",
+    )
+    health_weight_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("health_weight.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Weight record the item names",
+    )
+    health_sleep_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("health_sleep.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Sleep record the item names",
     )

@@ -4,11 +4,15 @@ The writes stage; the caller owns the unit of work and commits.
 """
 
 import uuid
+from collections.abc import Collection, Iterable
 from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
+import modules.health.contracts as health_contracts
+import modules.health.health_data_sources.constants as health_data_sources_constants
+import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.crud as health_weight_crud
 import modules.health.health_weight.schema as health_weight_schema
 import modules.health.health_weight.service as health_weight_service
@@ -19,7 +23,7 @@ import modules.users.users_profile.contracts as users_profile_contracts
 def get_latest_health_weight(
     user_id: uuid.UUID, on_or_before: date, db: Session
 ) -> health_weight_schema.HealthWeightRead | None:
-    """Return a user's most recent weight record dated no later than a day, or ``None``.
+    """Return the record that gives the value of a user's most recent day with a weight, or ``None``.
 
     Args:
         user_id: The record's owner.
@@ -27,44 +31,28 @@ def get_latest_health_weight(
         db: Database session.
 
     Returns:
-        The latest record, or ``None``.
+        The record of the first data source, in the user's order, that has one for that day; ``None`` without any.
     """
-    return health_weight_crud.get_latest_weight_by_user_id(user_id, on_or_before, db)
+    return health_weight_service.get_latest_health_weight(user_id, on_or_before, db)
 
 
 def list_health_weight(user_id: uuid.UUID, db: Session) -> list[health_weight_schema.HealthWeightRead]:
-    """Return every weight record of a user.
+    """Return the record that gives the value of each of a user's days with a weight.
 
     Args:
         user_id: The records' owner.
         db: Database session.
 
     Returns:
-        The records, newest first.
+        One record per day, of the first data source in the user's order that has one, oldest first.
     """
-    return health_weight_crud.get_all_health_weight_by_user_id(user_id, db)
-
-
-def get_health_weight_by_date(
-    user_id: uuid.UUID, date: str, db: Session
-) -> health_weight_schema.HealthWeightRead | None:
-    """Return a user's weight record for a date, or ``None``.
-
-    Args:
-        user_id: The record's owner.
-        date: The record's date.
-        db: Database session.
-
-    Returns:
-        The record, or ``None``.
-    """
-    return health_weight_crud.get_health_weight_by_date_and_user_id(user_id, date, db)
+    return health_weight_service.list_resolved_health_weight(user_id, db)
 
 
 def upsert_health_weight(
-    user_id: uuid.UUID, health_weight: health_weight_schema.HealthWeightImport, db: Session
+    user_id: uuid.UUID, health_weight: health_weight_contracts.HealthWeightImport, db: Session
 ) -> health_weight_schema.HealthWeightRead:
-    """Stage a weight record for a user, or an update to their record for the same date.
+    """Stage a weight record of a user's manual or Garmin Connect source, or an update to that source's record.
 
     Args:
         user_id: The record's owner.
@@ -81,7 +69,7 @@ def upsert_health_weight(
 
 
 def recalculate_bmi_for_user(user_id: uuid.UUID, height_cm: float | None, db: Session) -> None:
-    """Stage a BMI recalculation for a user's manually entered weight records.
+    """Stage a BMI recalculation for the weight records a user or their API keys wrote.
 
     Provider records keep the BMI the provider reported.
 
@@ -91,6 +79,54 @@ def recalculate_bmi_for_user(user_id: uuid.UUID, height_cm: float | None, db: Se
         db: Database session.
     """
     health_weight_crud.recalculate_bmi_for_user(user_id, height_cm, db)
+
+
+def fill_health_weight(
+    user_id: uuid.UUID,
+    kind: health_data_sources_constants.DataSourceKind,
+    records: Iterable[health_weight_contracts.HealthWeightImport],
+    db: Session,
+) -> health_contracts.FilledRecords:
+    """Stage weight records of many days, writing only what a day the source has already lacks.
+
+    Args:
+        user_id: The records' owner.
+        kind: The kind of the data source that writes them, ``manual`` or ``garmin``.
+        records: The records, one per day, each with its ``date``.
+        db: Database session.
+
+    Returns:
+        What was created and updated.
+    """
+    return health_weight_service.stage_fill_health_weight(user_id, kind, records, db)
+
+
+def list_stored_health_weight(
+    record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session, *, lock: bool
+) -> list[health_contracts.StoredRecord]:
+    """List the day of some of a user's weight records and whether each was changed, oldest day first.
+
+    Args:
+        record_ids: The records to look for.
+        user_id: The records' owner.
+        db: Database session.
+        lock: Whether to keep other writers from the records until the transaction ends.
+
+    Returns:
+        The records that exist.
+    """
+    return health_weight_service.list_stored_health_weight(record_ids, user_id, db, lock=lock)
+
+
+def delete_stored_health_weight(record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session) -> None:
+    """Stage the deletion of some of a user's weight records; one the user does not have is ignored.
+
+    Args:
+        record_ids: The records to delete.
+        user_id: The records' owner.
+        db: Database session.
+    """
+    health_weight_service.stage_delete_stored_health_weight(record_ids, user_id, db)
 
 
 def profile_section() -> users_profile_contracts.ProfileRecordsSection:

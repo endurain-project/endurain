@@ -24,8 +24,7 @@
     "title": "Actualizando Endurain",
     "message": "El servidor está actualizando tus datos para esta versión. Endurain no estará disponible hasta que termine, y esta página se recargará sola cuando lo haga.",
     "steps": {
-      "activityReprocess": "Actividades pendientes de recalcular: {remaining}",
-      "activityMerge": "Usuarios pendientes de revisar por actividades duplicadas: {remaining}"
+      "activityReprocess": "Actividades pendientes de recalcular: {remaining}"
     },
     "stepOther": "Pendientes en este paso: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Demasiados intentos. Inténtalo de nuevo en {seconds} segundos.",
     "unavailable": "La autenticación no está disponible temporalmente. Inténtalo de nuevo en {seconds} segundos."
+  },
+  "photoCrop": {
+    "title": "Recortar foto",
+    "description": "Arrastra la foto para elegir qué se ve en el círculo y haz zoom con el control deslizante.",
+    "descriptionSquare": "Arrastra la foto para elegir qué se ve y haz zoom con el control deslizante.",
+    "area": "Área de recorte de la foto. Usa las flechas para mover la foto y + o - para hacer zoom.",
+    "zoom": "Zoom",
+    "save": "Guardar foto",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "loadError": "No se ha podido abrir esta imagen. Elige una imagen JPEG, PNG o WebP.",
+    "exportError": "No se ha podido preparar la foto. Inténtalo de nuevo.",
+    "tooSmall": "Esta foto es demasiado pequeña. Elige una de al menos {size} × {size} píxeles."
+  },
+  "upload": {
+    "uploading": "Subiendo…",
+    "checking": "Comprobando el archivo…",
+    "keepOpen": "Mantén esta pestaña abierta hasta que termine la subida."
   }
 }

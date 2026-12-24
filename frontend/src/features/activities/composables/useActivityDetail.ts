@@ -17,12 +17,16 @@ import type {
   ActivityMedia,
   ActivityOwner,
   ActivitySummary,
+  ManualActivityInput,
 } from '@/features/activities/types'
 import type { Gear, GearType } from '@/features/gears/types'
 import type { Units } from '@/features/activities/utils/format'
 
 import { ACTIVITY_ROW_INDEPENDENT_KEYS, queryKeys } from '@/services/queryKeys'
-import { invalidateActivityData } from '@/composables/useInvalidatingMutation'
+import {
+  invalidateActivityData,
+  useInvalidatingMutation,
+} from '@/composables/useInvalidatingMutation'
 import { isProblem } from '@/services/problems'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import {
@@ -33,6 +37,7 @@ import { useAuthStore } from '@/features/auth/stores/auth'
 import { fetchGearsByType } from '@/features/gears/services/gears'
 import { unpinActivity } from '@/features/upload/composables/usePinnedActivities'
 import {
+  createManualActivity,
   deleteActivity,
   downloadActivityFile,
   editActivity,
@@ -242,15 +247,15 @@ export function useActivityLegsQuery(
 }
 
 /**
- * The route of a multisport activity: the map tracks of its legs joined in leg order. Each leg's
- * streams are read through the same query (and key) as the leg's own page, so a leg page opened
- * afterwards finds them cached.
+ * The routes of the legs of a multisport activity, one per leg in leg order (empty for a leg without GPS or whose map
+ * the viewer may not see). Each leg's streams are read through the same query (and key) as the leg's own page, so
+ * either page finds them cached.
  *
  * @param legIds - Reactive ids of the legs, in leg order.
- * @param enabled - Reactive gate (typically "the viewer may see the map").
- * @returns A reactive list of the joined track points; empty until the streams have loaded.
+ * @param enabled - Reactive gate (typically "there are legs to show and the viewer may see the map").
+ * @returns A reactive list of each leg's track points, index-aligned with `legIds`; each empty until loaded.
  */
-export function useActivityLegsTrack(
+export function useActivityLegsRoutes(
   legIds: MaybeRefOrGetter<string[]>,
   enabled: MaybeRefOrGetter<boolean>,
 ) {
@@ -266,7 +271,7 @@ export function useActivityLegsTrack(
         staleTime: 5 * 60_000,
       })),
     ),
-    combine: (results): GeoPoint[] => results.flatMap((result) => extractTrackPoints(result.data)),
+    combine: (results): GeoPoint[][] => results.map((result) => extractTrackPoints(result.data)),
   })
 }
 
@@ -317,24 +322,52 @@ export function useActivitySetsQuery(
   })
 }
 
-/**
- * The gears that can be associated with an activity of the given gear type, for
- * the activity gear picker. Gated on authentication and a valid (non-`null`)
- * gear type so non-gear activities never fetch.
- *
- * @param gearType - Reactive gear type, or `null` when the activity
- *   family has no associated gear.
- * @returns The TanStack query result for the matching gears.
- */
-export function useActivityGearOptionsQuery(gearType: MaybeRefOrGetter<GearType | null>) {
-  const auth = useAuthStore()
-  const type = computed(() => toValue(gearType))
+/** The gear the activity gear picker offers, and whether every list it needs has loaded. */
+export interface ActivityGearOptions {
+  /** Each gear type's gears; a type is missing until its gears have loaded. */
+  gearsByType: Partial<Record<GearType, Gear[]>>
+  /** Whether a list is still loading. */
+  isPending: boolean
+  /** Whether a list failed to load. */
+  isError: boolean
+  /** Refetches every list. */
+  refetch: () => void
+}
 
-  return useQuery<Gear[]>({
-    queryKey: computed(() => queryKeys.gears.byType(type.value ?? 'bike')),
-    queryFn: ({ signal }) => fetchGearsByType(type.value as GearType, signal),
-    enabled: computed(() => auth.isAuthenticated && type.value !== null),
-    staleTime: 5 * 60_000,
+/**
+ * The gears that can be associated with an activity, per gear type it takes, for the activity gear picker. Each type
+ * is read through the same query (and key) as any other list of gears of that type. Gated on authentication.
+ *
+ * @param gearTypes - Reactive gear types the activity takes; empty when it takes none.
+ * @returns A reactive {@link ActivityGearOptions}.
+ */
+export function useActivityGearOptionsQuery(gearTypes: MaybeRefOrGetter<readonly GearType[]>) {
+  const auth = useAuthStore()
+
+  return useQueries({
+    queries: computed(() =>
+      toValue(gearTypes).map((gearType) => ({
+        queryKey: queryKeys.gears.byType(gearType),
+        queryFn: ({ signal }: { signal: AbortSignal }) => fetchGearsByType(gearType, signal),
+        enabled: auth.isAuthenticated,
+        staleTime: 5 * 60_000,
+      })),
+    ),
+    combine: (results): ActivityGearOptions => ({
+      gearsByType: Object.fromEntries(
+        toValue(gearTypes).flatMap((gearType, index) => {
+          const gears = results[index]?.data
+          return gears ? [[gearType, gears]] : []
+        }),
+      ),
+      isPending: results.some((result) => result.isPending),
+      isError: results.some((result) => result.isError),
+      refetch: () => {
+        for (const result of results) {
+          void result.refetch()
+        }
+      },
+    }),
   })
 }
 
@@ -374,7 +407,7 @@ function refetchActivity(client: QueryClient, id: string): void {
 }
 
 /**
- * Sets (or clears, with `gearId: null`) the gear associated with an activity.
+ * Replaces (or clears, with `gearIds: []`) the gear associated with an activity.
  * On success it writes the returned activity straight into the detail cache;
  * on settle it marks the activity-derived data and the gear totals stale. The
  * activity's sub-resources are left alone, and a failed save refetches only the
@@ -385,8 +418,8 @@ function refetchActivity(client: QueryClient, id: string): void {
 export function useSetActivityGearMutation() {
   const client = useQueryClient()
 
-  return useMutation<Activity, Error, { activity: Activity; gearId: string | null }>({
-    mutationFn: ({ activity, gearId }) => setActivityGear(activity, gearId),
+  return useMutation<Activity, Error, { activity: Activity; gearIds: string[] }>({
+    mutationFn: ({ activity, gearIds }) => setActivityGear(activity, gearIds),
     onSuccess: (updated) => {
       client.setQueryData(queryKeys.activities.detail(updated.id), updated)
     },
@@ -542,6 +575,27 @@ export function useEditActivityMutation() {
     },
     onError: (_error, { id }) => refetchActivity(client, id),
     onSettled: () => invalidateActivityAggregates(client),
+  })
+}
+
+/**
+ * Creates an activity from what the athlete entered by hand. On settle it marks everything derived from
+ * activity rows stale, so the new activity reaches the feeds, lists, stats and calendar, along with the
+ * goal results that count it and the gear totals of the gear it was given. An activity's own detail and
+ * the owners' identities cannot have changed and keep their cache.
+ *
+ * @returns The TanStack mutation; it resolves with the created activity.
+ */
+export function useCreateManualActivityMutation() {
+  return useInvalidatingMutation<Activity, ManualActivityInput>({
+    mutationKey: queryKeys.activities.all(),
+    mutationFn: (input) => createManualActivity(input),
+    excludeKeys: ACTIVITY_ROW_INDEPENDENT_KEYS,
+    alsoInvalidate: [
+      queryKeys.goals.results(),
+      queryKeys.gears.details(),
+      queryKeys.gears.activitiesLists(),
+    ],
   })
 }
 

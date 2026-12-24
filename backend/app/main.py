@@ -1,5 +1,7 @@
 """FastAPI application entry point: lifespan and middleware wiring."""
 
+import asyncio
+import threading
 import time
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -11,11 +13,11 @@ import jasil.jobs.registry as jobs_registry
 import jasil.jobs.service as jobs_service
 import jasil.lifecycle as jasil_lifecycle
 import jasil.runtime as platform_runtime
-import jasil.settings as jasil_settings
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
+import bootstrap
 import core.async_bridge as core_async_bridge
 import core.config as core_config
 import core.database as core_database
@@ -28,7 +30,6 @@ import core.middleware_body_limit as core_middleware_body_limit
 import core.middleware_request_id as core_middleware_request_id
 import core.middleware_unstorable_text as core_middleware_unstorable_text
 import core.network as core_network
-import core.platform_settings as core_platform_settings
 import core.problem_details as core_problem_details
 import core.rate_limit as core_rate_limit
 import core.request_context as core_request_context
@@ -48,33 +49,13 @@ from core.database import engine as core_db_engine
 logger = core_logger.get_logger(__name__)
 
 
-def _safe_run[T, **P](
-    label: str,
-    func: Callable[P, T],
-    *args: P.args,
-    **kwargs: P.kwargs,
-) -> T | None:
-    """Invoke a startup task, isolating its failure.
-
-    Logs the exception type (not the raw message, to
-    avoid leaking sensitive context) so a single
-    misbehaving integration cannot abort backend
-    startup.
-    """
-    try:
-        return func(*args, **kwargs)
-    except Exception as err:
-        logger.error("Startup task failed", exc_info=err, extra=core_logger.context(task=label))
-        return None
-
-
 async def _safe_run_async[T, **P](
     label: str,
     coro_func: Callable[P, Awaitable[T]],
     *args: P.args,
     **kwargs: P.kwargs,
 ) -> T | None:
-    """Async variant of :func:`_safe_run`."""
+    """Async variant of :func:`bootstrap.safe_run`."""
     try:
         return await coro_func(*args, **kwargs)
     except Exception as err:
@@ -118,9 +99,8 @@ def _init_allowed_tile_domains(fastapi_app: FastAPI) -> None:
 async def _resolve_trusted_proxy_hostnames() -> dict[str, list[str]]:
     """Refresh TRUSTED_PROXIES hostnames at startup.
 
-    Called during Phase 2 of startup (best-effort). The same
-    helper is reused by request-time trust checks to avoid stale
-    Docker container IPs after proxy-only restarts.
+    Called during Phase 2 of startup (best-effort);
+    :func:`_keep_trusted_proxy_hostnames_resolved` repeats it.
 
     Returns:
         Dictionary mapping hostnames to their resolved IP lists.
@@ -130,6 +110,22 @@ async def _resolve_trusted_proxy_hostnames() -> dict[str, list[str]]:
         force=True,
         log_success=True,
     )
+
+
+async def _keep_trusted_proxy_hostnames_resolved() -> None:
+    """Resolve the TRUSTED_PROXIES hostnames again every minute, until cancelled.
+
+    A proxy container that restarts gets a new address. The addresses are kept in the memory of the process that
+    checks its requests against them, so each API process refreshes its own, whoever runs the scheduler.
+    """
+    while True:
+        await asyncio.sleep(core_network.TRUSTED_PROXY_HOSTNAME_REFRESH_SECONDS)
+        await asyncio.to_thread(
+            bootstrap.safe_run,
+            "refresh_trusted_proxy_hostnames",
+            core_network.refresh_trusted_proxy_hostnames,
+            force=True,
+        )
 
 
 def attach_platform(fastapi_app: FastAPI, platform: platform_container.Platform) -> None:
@@ -152,29 +148,27 @@ def attach_platform(fastapi_app: FastAPI, platform: platform_container.Platform)
 async def startup_event(fastapi_app: FastAPI) -> None:
     """Run startup tasks in well-defined phases.
 
-    Phase 1 (critical): schema migrations and the
-    background scheduler. Failure aborts startup.
+    Phase 1 (critical): schema migrations, or the wait
+    for them, and the background scheduler. Failure
+    aborts startup.
 
     Phase 2 (best-effort): third-party syncs, token
     purges, thumbnail generation, and CSP tile-domain
     initialisation. Each task is isolated so a single
     failure cannot prevent the backend from serving
     requests.
+
+    With ``SCHEDULER_ENABLED=false`` the scheduler and the
+    modules' startup tasks are left to the process of
+    ``scheduler.py``.
     """
     logger.info("Backend startup event", extra=core_logger.context(console=True, version=core_config.API_VERSION))
 
-    # Install the host's configuration and correlation source before anything
-    # reads them. The substrate logs its own capability report as it builds.
-    substrate_settings = core_platform_settings.build_jasil_settings(
-        core_config.settings,
-        plain_areas=runtime_module_registry.storage_plain_areas(),
-        isolation_preload=runtime_module_registry.isolation_preload(),
-    )
-    jasil_settings.configure(substrate_settings)
+    # Install the correlation source before the platform is built: the substrate logs as it builds.
     jasil_correlation.configure_provider(lambda: core_middleware_request_id.get_request_id() or None)
 
     # Build the platform substrate (providers + backends) and attach it to the application.
-    platform = platform_container.build_platform(substrate_settings, sources=runtime_module_registry.runtime_sources())
+    platform = bootstrap.build_platform(core_config.settings)
     attach_platform(fastapi_app, platform)
 
     # Capture the running event loop so synchronous code (sync routes in the
@@ -194,13 +188,17 @@ async def startup_event(fastapi_app: FastAPI) -> None:
     runtime_module_registry.register_bus_subscribers(platform.events)
     runtime_module_registry.register_durable_handlers(jobs_registry.registry)
 
-    # Phase 1: critical pre-flight tasks. Every migration step runs under one lock, and
-    # nothing consumes events or hints until the schema is current.
-    await migrations_startup.migrate_schema_and_data()
+    # Phase 1: critical pre-flight tasks. Nothing consumes events or hints until the schema is current.
+    if core_config.settings.MIGRATE_ON_STARTUP:
+        # Every migration step runs under one lock.
+        await migrations_startup.migrate_schema_and_data()
 
-    # Publish the audit catalog for readers that cannot import this code, once its table exists. Only the API
-    # does this: it owns the catalog, and a process registering fewer actions would mark the rest deprecated.
-    jasil_audit.sync_catalog()
+        # Publish the audit catalog for readers that cannot import this code, once its table exists. Only the process
+        # that migrates does this, with every action registered: a shorter catalog would mark the rest deprecated.
+        jasil_audit.sync_catalog()
+    else:
+        # The migration step (``migrate.py``) does both. The event is never set: the server handles the signals.
+        await asyncio.to_thread(migrations_startup.wait_for_current_schema, threading.Event())
 
     # Start the event bus. No-op for the in-process bus (local); starts the
     # Redis Streams consumer thread in distributed mode.
@@ -212,22 +210,17 @@ async def startup_event(fastapi_app: FastAPI) -> None:
     runtime_module_registry.register_realtime_subscribers(platform.realtime)
     platform.realtime.start()
 
-    # The composition root collects each module's own declaration; the scheduler
-    # knows how to schedule, never what.
-    core_scheduler.start_scheduler(
-        [
-            *core_scheduler.platform_jobs(),
-            *runtime_module_registry.recurring_jobs(),
-        ]
-    )
+    if core_config.settings.SCHEDULER_ENABLED:
+        bootstrap.start_scheduler()
+    else:
+        logger.warning(
+            "SCHEDULER_ENABLED=false: this API process runs no scheduled job, outbox relay or lease reaper. Run a "
+            "scheduler (APP_ROLE=scheduler) or events will not become jobs and nothing repairs missed work.",
+            extra=core_logger.context(console=True),
+        )
 
-    # Durable job processing (opt-in). Start the in-process worker that drains
-    # processing_jobs and register the outbox relay + lease reaper on the
-    # scheduler. The relay and reaper run on every replica (coordinated by
-    # SELECT ... FOR UPDATE SKIP LOCKED plus the idempotent job fan-out), so no
-    # single-runner lock is needed. Inert unless JOBS_ENABLED. The in-process
-    # worker can be turned off (JOBS_RUN_IN_PROCESS_WORKER=false) when running
-    # dedicated worker processes; the API still relays and reaps.
+    # Durable job processing (opt-in): start the in-process worker that drains processing_jobs. It can be turned off
+    # (JOBS_RUN_IN_PROCESS_WORKER=false) when running dedicated worker processes.
     if core_config.settings.JOBS_ENABLED:
         if core_config.settings.JOBS_RUN_IN_PROCESS_WORKER:
             jobs_service.start_job_worker()
@@ -238,7 +231,6 @@ async def startup_event(fastapi_app: FastAPI) -> None:
                 "worker (APP_ROLE=worker) or jobs will accumulate unprocessed.",
                 extra=core_logger.context(console=True),
             )
-        jobs_service.schedule_job_maintenance(core_scheduler.scheduler)
     elif core_config.settings.resolved_events_uri.startswith(("redis://", "rediss://", "unix://")):
         # A deployment on the Redis Streams bus (distributed, or multi-worker) with
         # durable jobs off delivers derived work best-effort: the bus has no
@@ -260,7 +252,7 @@ async def startup_event(fastapi_app: FastAPI) -> None:
     # Phase 2: best-effort background syncs and clean-up. Provider activity syncs
     # are queued per user by activity ingestion's startup task below, so startup
     # does not wait on every user's provider round trips.
-    _safe_run(
+    bootstrap.safe_run(
         "check_connection_budget",
         lambda: core_database.check_connection_budget(
             core_database.pool_processes(
@@ -269,9 +261,8 @@ async def startup_event(fastapi_app: FastAPI) -> None:
         ),
     )
 
-    for task in runtime_module_registry.startup_tasks():
-        logger.info(task.description, extra=core_logger.context(console=True))
-        _safe_run(task.name, task.run)
+    if core_config.settings.SCHEDULER_ENABLED:
+        bootstrap.run_startup_tasks()
 
     logger.info(
         "Initializing allowed tile domains for Content Security Policy", extra=core_logger.context(console=True)
@@ -331,9 +322,12 @@ def shutdown_event(fastapi_app: FastAPI) -> None:
 async def lifespan(fastapi_app: FastAPI) -> AsyncGenerator[None]:
     """Manage application startup and shutdown."""
     await startup_event(fastapi_app)
+    bootstrap.drain_on_sigterm(fastapi_app.state.stopping, core_config.settings.resolved_shutdown_drain_seconds)
+    proxy_refresh = asyncio.create_task(_keep_trusted_proxy_hostnames_resolved())
     try:
         yield
     finally:
+        proxy_refresh.cancel()
         shutdown_event(fastapi_app)
 
 
@@ -378,6 +372,9 @@ def create_app() -> FastAPI:
     # FastAPI's documentation pages carry an inline script, so they are served by routes that allow it by hash.
     if is_development_or_demo:
         core_docs_pages.register_routes(fastapi_app, f"{core_config.ROOT_PATH}/docs", f"{core_config.ROOT_PATH}/redoc")
+
+    # Set on SIGTERM; the readiness probe reads it.
+    fastapi_app.state.stopping = threading.Event()
 
     # The security-headers middleware reads the CSP tile domains from app.state, so
     # seed the built-in providers here; startup replaces them with the configured list.

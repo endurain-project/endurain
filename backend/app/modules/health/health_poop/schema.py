@@ -61,8 +61,8 @@ class BristolType(StoredStrEnum):
 #: number the database stores.
 _BristolTypeMember = Annotated[BristolType, AfterValidator(BristolType.from_value)]
 
-#: The Bristol type of a stored row or an archive written before the types were strings, which hand over the
-#: scale number. A client writes the plain enum, which refuses the number.
+#: The Bristol type of a stored row, which hands over the scale number. A client writes the plain enum, which refuses
+#: the number.
 StoredBristolType = Annotated[_BristolTypeMember, BeforeValidator(BristolType.accept_stored)]
 
 
@@ -186,22 +186,3 @@ class HealthPoopUpdate(core_partial_update.NotClearable, HealthPoopWrite):
         default=None,
         description="Date and time of the bowel movement, with a UTC offset",
     )
-
-
-class HealthPoopImport(HealthPoopCreate):
-    """Poop record written by the server itself: a profile import, or a client's record with its assigned source.
-
-    Unlike :class:`HealthPoopCreate` it carries the provenance, which a client never sets. Every
-    server-side writer of ``source`` takes ``Health<Kind>Import`` (create) or ``Health<Kind>ImportUpdate``. A record
-    without a source is a manual one.
-
-    Attributes:
-        source: The source the record came from; ``manual`` when none is given.
-    """
-
-    bristol_type: StoredBristolType | None = Field(
-        default=None,
-        description="Bristol Stool Scale type",
-    )
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the data")
-    date_time: core_types.ImportedInstant = Field(..., description="Date and time of the bowel movement")

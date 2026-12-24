@@ -234,6 +234,56 @@ class ProviderScopeInsufficientError(InvalidInputError):
     default_detail = "The provider authorization is missing a required permission"
 
 
+class NoActivityInFileError(InvalidInputError):
+    """An activity file can be read but holds no recorded activity, such as a planned route.
+
+    Renders as :class:`InvalidInputError`. A bulk import tells its user of it apart from a damaged file.
+    """
+
+    default_detail = "The file holds no activity"
+
+
+class NoImportableFilesError(InvalidInputError):
+    """A bulk-import archive or folder holds no file the import reads.
+
+    Clients branch on the ``no-importable-files`` problem type to tell the user to check what they sent.
+    """
+
+    code = "no-importable-files"
+    default_detail = "The archive contains no importable files"
+
+
+class MissingManifestError(InvalidInputError):
+    """A provider export lacks the file that lists its activities.
+
+    Clients branch on the ``missing-manifest`` problem type. A job that meets it fails with the
+    ``missing_manifest`` error code.
+    """
+
+    code = "missing-manifest"
+    default_detail = "The export has no manifest"
+
+
+class UnknownExportLayoutError(InvalidInputError):
+    """The file of a provider export that lists its activities does not have the columns the import knows.
+
+    A job that meets it fails with the ``unknown_export_layout`` error code.
+    """
+
+    code = "unknown-export-layout"
+    default_detail = "The layout of the export is not known"
+
+
+class ExportInFolderError(InvalidInputError):
+    """A provider export was zipped inside a folder, so its files are not at the archive's top level.
+
+    Clients branch on the ``export-in-folder`` problem type to tell the user to zip the export's contents.
+    """
+
+    code = "export-in-folder"
+    default_detail = "The export is inside a folder"
+
+
 class MfaEnrolmentRequiredError(PermissionDeniedError):
     """The server requires MFA of this account, which has not enrolled a second factor.
 
@@ -376,6 +426,54 @@ class ComponentsOutsideGearTypeError(ConflictError):
 
     code = "components-outside-gear-type"
     default_detail = "Remove the components that do not fit the new gear type first"
+
+
+class GearTypeInUseError(ConflictError):
+    """A gear's type cannot change while an activity or default gear holding it would not take the new type.
+
+    Renders as ``409``. Clients branch on the ``gear-type-in-use`` problem type to tell the user that an activity or a
+    default gear holding the gear does not take the new type, or already holds a gear of it.
+    """
+
+    code = "gear-type-in-use"
+    default_detail = "Activities or default gear holding this gear would no longer fit the new gear type"
+
+
+class SameEffortExistsError(ConflictError):
+    """A manual entry is of the same effort as an activity the owner already has, so it is refused, not attached.
+
+    Renders as ``409``. Clients branch on the ``same-effort-exists`` problem type and read the ``activity_id`` member
+    to point the user at the activity that already records the effort.
+
+    Attributes:
+        activity_id: The id of the owner's activity the entry overlaps.
+    """
+
+    code = "same-effort-exists"
+    default_detail = "An activity of this effort already exists"
+
+    def __init__(self, detail: str | None = None, *, activity_id: uuid.UUID) -> None:
+        """Initialise the error with the activity that holds the effort.
+
+        Args:
+            detail: Message returned to the client.
+            activity_id: The id of the owner's activity the entry overlaps.
+        """
+        super().__init__(detail)
+        self.activity_id = activity_id
+        self.extensions = {"activity_id": str(activity_id)}
+
+
+class RecordedActivityError(ConflictError):
+    """An edit of what an activity measured is refused because a recording of the activity owns it.
+
+    Renders as ``409``. Only an activity the athlete entered by hand, and no recording has replaced, takes its
+    distance, time, elevation or calories from an edit. Clients branch on the ``measured-by-recording`` problem type to
+    tell the user those values come from the recording.
+    """
+
+    code = "measured-by-recording"
+    default_detail = "The distance, time, elevation and calories of an activity come from its recording"
 
 
 class JobAlreadyRunningError(ConflictError):

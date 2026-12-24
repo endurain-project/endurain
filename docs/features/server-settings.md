@@ -4,7 +4,7 @@ Administrators configure the instance in **Settings → Server settings**. The p
 
 If someone else changed the settings while you were editing, your save is refused with a message to reload, so you never overwrite their change by accident.
 
-Saving a change to a setting that decides who can sign up or sign in, whether two-step verification is required, how long a session or token lives, whether public links show who shared them, or where the server sends its own requests (the reverse geocoding service, host and HTTPS switch, and the tile server URL) asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password), so a stolen session cannot weaken them. These are the sign-up and sign-in switches (including **Allow local username and password login**, single sign-on and its auto-redirect), the two-step verification requirement, the password rules and breach check, the session and token lifetimes, the API key lifetime, showing the owner's info on public links, the reverse geocoding service, host and HTTPS switch, and the tile server URL, because the server calls those addresses with the stored API keys. Changing how long the original activity files are kept needs it too, because a shorter retention deletes files for good. Changing any other setting, such as units, the geocoding rate limit, an API key or notification retention, needs no confirmation.
+Saving a change to a setting that decides who can sign up or sign in, whether two-step verification is required, how long a session or token lives, whether public links show who shared them, or where the server sends its own requests (the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL) asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password), so a stolen session cannot weaken them. These are the sign-up and sign-in switches (including **Allow local username and password login**, single sign-on and its auto-redirect), the two-step verification requirement, the password rules and breach check, the session and token lifetimes, the API key lifetime, showing the owner's info on public links, the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL, because the server calls those addresses with the stored API keys. Changing how long the original activity files are kept needs it too, because a shorter retention deletes files for good, and so does storing activity photos as WebP, because it cannot be undone. Changing any other setting, such as units, the geocoding rate limit, an API key or notification retention, needs no confirmation.
 
 ## Sections
 
@@ -88,7 +88,25 @@ An activity whose file is gone:
 - **Has no original file in the profile export.** The export carries the original files that are still kept.
 - **Is still recognised when you upload the file again.** Endurain keeps the file's fingerprint with the activity, so the same file is the same activity and is not imported twice. The upload does not bring the file back. A different recording of the same effort that is a better source, for example a `.fit` of an activity you only had as a `.gpx`, recomputes the activity and keeps the new file.
 
-Files of activities that still wait to be recomputed after the upgrade to v0.22 are never deleted before that finishes, so choosing a short retention right after upgrading does not stop the recompute. They are deleted at the next daily run after it.
+Files of activities that still wait to be recomputed, such as activities imported from a profile archive, are never deleted before that finishes, so choosing a short retention does not stop the recompute. They are deleted at the next daily run after it.
+
+How long the audit trail is kept, and whether a legal hold stops its deletion, are not on this page. They are changed through the API; see [Audit trail](../getting-started/advanced-setup.md#audit-trail). So is how long the event log and the job history are kept; see [Event log and job history retention](../getting-started/advanced-setup.md#event-log-and-job-history-retention).
+
+### Bulk import
+
+**Import new files from the users' import folders every hour** makes Endurain import the activity files that users, or programs of theirs, put in their own [bulk import folder](importing.md#importing-the-folder-automatically) on the server, without anyone starting the import. It is off by default, because the imported files are removed from the folders.
+
+### Activity photos
+
+**Store activity photos as WebP** makes activity photos take less storage space. It is off by default, and a photo then keeps the format it was uploaded in.
+
+**There is no going back.** Switching it on shows a warning, and nothing happens until you save the settings and confirm your identity. After that it cannot be switched off, and the original photo files cannot be recovered. Make a [backup](../getting-started/storage-and-backups.md) first if you may want them later.
+
+- **New photos** are stored as WebP, whether they are uploaded or come from a Strava import.
+- **Photos already stored** are converted in the background, for every user, while Endurain stays usable. The old file of a photo is deleted about an hour or two after the photo was converted, so a page that is still open keeps showing it.
+- WebP loses a little quality, which is hard to see at normal size. Photos keep their dimensions.
+- A photo with a side longer than 16,383 pixels, which WebP cannot hold, and a file that cannot be read as an image keep their format. A stored photo that is already WebP is left as it is.
+- Photos restored from an older profile export are converted within about an hour.
 
 ### Public sharing
 
@@ -108,9 +126,15 @@ Reverse geocoding turns an activity's coordinates into a city and country.
 | ------- | ------- |
 | Service | Nominatim, Photon or Geocode Maps |
 | Host | Host and optional port of the service. Empty uses the service's own host. Enter `host[:port]` only, with no scheme or path |
+| Path | What comes before `/reverse` in the address of the service, such as `/v1/photon`. Empty for none |
 | Use HTTPS | Whether the host is addressed over HTTPS |
 | Rate limit | Requests per second for the whole server, every replica and worker together, from 0 (no throttling) to 100 |
-| API key | Needed for Geocode Maps. Stored encrypted and never shown again |
+| API key | Needed for Geocode Maps, and for a Nominatim or Photon service that asks for one. Stored encrypted and never shown again |
+| API key header | The request header a Nominatim or Photon service reads the key from, such as `X-Api-Key`. Without it no key is sent. If the service expects a word before the key, enter it as part of the key, for example `Bearer <key>` with the header `Authorization` |
+
+An API key is only sent over HTTPS, and it belongs to the server you entered it for: when you change the service, host or path, or name a header where there was none, enter the key again or remove it.
+
+For a hosted service that speaks the Photon or Nominatim API, enter its address in parts. [ChibiGeo](https://chibigeo.com/), for example, answers at `https://app.chibigeo.com/v1/photon/reverse`: choose **Photon**, with the host `app.chibigeo.com`, the path `/v1/photon`, your API key and the header `X-Api-Key`, and set the rate limit to what your plan allows.
 
 The public Nominatim and Photon servers expect about one request per second, so keep the rate limit at 1 if you use them, however many replicas and workers you run. When the service answers that it is busy, every process waits for the time it asks. Locations that could not be looked up, for example during a big import, are filled in later by a job that runs every hour.
 
@@ -118,7 +142,7 @@ To keep coordinates on your own network, run a Nominatim or Photon instance, or 
 
 ### Login photo
 
-The image shown on the login page. Upload an image of up to 5 MB, ideally square. The settings page accepts PNG files; the API also accepts JPEG and WebP. Removing it restores the default. The photo is public because the login page needs it before anyone is signed in. See [Image personalization](../getting-started/advanced-setup.md#image-personalization).
+The image shown on the login page. Upload a JPEG, PNG or WebP image of up to 5 MB and at least 1000 by 1000 pixels, then drag and zoom to choose the square part of it to show. It is stored as a 1000 by 1000 pixel WebP. Removing it restores the default. The photo is public because the login page needs it before anyone is signed in. See [Image personalization](../getting-started/advanced-setup.md#image-personalization).
 
 ### Email
 

@@ -1,0 +1,318 @@
+{
+  "title": "Edzés",
+  "subtitle": "Lásd az összes edzésadatodat egy helyen",
+  "buttonAdd": "Érték hozzáadása",
+  "allSports": "Minden sport",
+  "nav": {
+    "label": "Edzés szakaszai",
+    "dashboard": "Irányítópult",
+    "load": "Edzésterhelés",
+    "thresholds": "Küszöbök",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "A mai formád, az elmúlt három hónap terhelése és a használt küszöbértékek.",
+    "loadLink": "Edzésterhelés megtekintése",
+    "thresholdsLink": "Küszöbértékek kezelése"
+  },
+  "metric": {
+    "max_hr": {
+      "name": "Max. pulzus",
+      "description": "A legmagasabb pulzus, amelyet el tudsz érni. A pulzuszónák erre épülnek."
+    },
+    "resting_hr": {
+      "name": "Nyugalmi pulzus",
+      "description": "A nyugalmi pulzusod, a legalacsonyabb érték, amelyre éjszaka lecsökken."
+    },
+    "threshold_hr": {
+      "name": "Küszöbpulzus",
+      "description": "Az a pulzus, amelyet nagyjából egy órán át tudsz tartani a legerősebb egyenletes terhelés mellett."
+    },
+    "ftp": {
+      "name": "Funkcionális küszöbteljesítmény",
+      "description": "Az a teljesítmény wattban, amelyet nagyjából egy órán át tudsz tartani."
+    },
+    "threshold_pace": {
+      "name": "Küszöbtempó",
+      "description": "Az a tempó, amelyet nagyjából egy órán át tudsz tartani a legerősebb egyenletes terhelés mellett."
+    },
+    "css": {
+      "name": "Kritikus úszósebesség",
+      "description": "Az az úszótempó, amelyet gyors elfáradás nélkül tudsz tartani, 100 m-enként vagy 100 yd-enként."
+    }
+  },
+  "sports": {
+    "run": "Futás",
+    "bike": "Kerékpározás",
+    "swim": "Úszás",
+    "walk": "Gyaloglás",
+    "hike": "Túrázás",
+    "rowing": "Evezés",
+    "snow_ski": "Síelés",
+    "snowboard": "Snowboard",
+    "windsurf": "Szörfözés",
+    "stand_up_paddling": "Állóevezés (SUP)",
+    "surf": "Hullámlovaglás",
+    "kayaking": "Kajakozás",
+    "sailing": "Vitorlázás",
+    "snow_shoeing": "Hótalpas túrázás",
+    "inline_skating": "Görkorcsolyázás"
+  },
+  "source": {
+    "entered": "Megadva",
+    "detected": "Az aktivitásaidból észlelve",
+    "measured": "Alvásból mérve",
+    "estimated": "Az életkorod alapján becsülve"
+  },
+  "card": {
+    "inUse": "Ma használatban",
+    "notSet": "Nincs beállítva",
+    "enteredSince": "{date} óta",
+    "measuredOn": "{date} napján",
+    "detectedSince": "Észlelve: {date}",
+    "agedToday": "Ma használatban: {value}. Az Endurain az életkor előrehaladtával kissé csökkenti az észlelt pulzust.",
+    "maxHrHint": "Add meg a születési dátumodat a profilodban, hogy becslést kapj.",
+    "restingHrHint": "Ha az elmúlt 14 éjszakából 3-ban van nyugalmi pulzust tartalmazó alvásrekord, mért értéket kapsz.",
+    "recorded": "Rögzített értékek",
+    "noValues": "Még nincs rögzített érték",
+    "since": "{date} óta",
+    "showHistory": "Előzmények megjelenítése: {scope}",
+    "hideHistory": "Előzmények elrejtése: {scope}",
+    "add": "Hozzáadás",
+    "addFor": "Érték hozzáadása ehhez: {metric}",
+    "edit": "A(z) {date} napi érték szerkesztése",
+    "delete": "A(z) {date} napi érték törlése",
+    "openActivity": "A(z) {date} napi aktivitás megnyitása"
+  },
+  "error": {
+    "title": "Nem sikerült betölteni a küszöbértékeidet",
+    "description": "Valami hiba történt az edzésküszöbeid betöltése közben. Megpróbálhatod újra.",
+    "retry": "Próbáld újra"
+  },
+  "delete": {
+    "title": "Érték törlése",
+    "body": "Biztosan törölni szeretnéd ezt az értéket? Ezt a műveletet nem lehet visszavonni.",
+    "confirm": "Törlés",
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "success": "Érték törölve",
+    "error": "Nem sikerült törölni az értéket. Kérjük, próbáld újra."
+  },
+  "form": {
+    "addTitle": "Érték hozzáadása",
+    "editTitle": "Érték szerkesztése",
+    "description": "Az érték a dátumától érvényes, amíg egy későbbi fel nem váltja.",
+    "create": "Érték hozzáadása",
+    "save": "Módosítások mentése",
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "metric": "Küszöb",
+    "sport": "Sport",
+    "value": "Érték",
+    "effectiveFrom": "Érvényes ettől",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
+    "paceFormat": "Használj perceket és másodperceket, például 4:05.",
+    "valueInvalid": "Adj meg egy értéket {min} és {max} között.",
+    "paceInvalid": "Adj meg egy tempót {min} és {max} között, például 4:05.",
+    "dateInvalid": "Adj meg egy olyan dátumot, amely nem a jövőben van.",
+    "createSuccess": "Érték hozzáadva",
+    "updateSuccess": "Érték frissítve",
+    "saveError": "Nem sikerült menteni az értéket. Kérjük, próbáld újra.",
+    "duplicate": "Ehhez a küszöbhöz és sporthoz már van értéked ezen a napon."
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
+    "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set here yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Küszöbök",
+  "thresholdsSubtitle": "Az értékek, amelyekhez az Endurain az edzésterhelésedet és a zónáidat méri. Adj meg sajátot, hogy felülírd az észlelt vagy becsült értékeket.",
+  "load": {
+    "title": "Edzésterhelés",
+    "subtitle": "Hogyan építik a tevékenységeid idővel az erőnlétedet és a fáradtságodat.",
+    "rangeLabel": "Időtartam",
+    "range": {
+      "weeks6": "6 hét",
+      "months3": "3 hónap",
+      "year1": "1 év"
+    },
+    "fitness": "Kondíció",
+    "fatigue": "Fáradtság",
+    "form": "Forma",
+    "fitnessHint": "Az elmúlt 6 hét terhelése",
+    "fatigueHint": "Az elmúlt egy hét terhelése",
+    "formHint": "A kondíció mínusz a fáradtság a mai nap elejére",
+    "dailyLoad": "Terhelés",
+    "curveTitle": "Kondíció, fáradtság és forma",
+    "dailyTitle": "Napi terhelés",
+    "empty": {
+      "title": "Még nincs edzésterhelés",
+      "description": "Rögzíts tevékenységeket, és az edzésterhelésük itt jelenik meg. Add meg a küszöbértékeidet, hogy mérhető legyen."
+    },
+    "error": {
+      "title": "Nem sikerült betölteni az edzésterhelést",
+      "description": "Hiba történt az edzésterhelés betöltésekor. Próbáld újra."
+    },
+    "updating": "Frissítés a legutóbbi módosításaid alapján…",
+    "activityTitle": "Edzésterhelés",
+    "load": "Terhelés",
+    "intensityFactor": "Intenzitástényező",
+    "methodLabel": "Alapja",
+    "method": {
+      "power": "Teljesítmény",
+      "swim": "Úszótempó",
+      "pace": "Tempó",
+      "heart_rate": "Pulzus",
+      "rpe": "Észlelt erőfeszítés",
+      "usual": "A sportágban szokásos",
+      "assumed": "Hozzávetőleges érték"
+    },
+    "metricShort": {
+      "max_hr": "max. pulzus",
+      "resting_hr": "nyugalmi pulzus",
+      "threshold_hr": "küszöbpulzus",
+      "ftp": "FTP",
+      "threshold_pace": "küszöbtempó",
+      "css": "kritikus úszósebesség"
+    },
+    "thresholdSource": {
+      "entered": "megadva",
+      "detected": "az aktivitásaidból észlelve",
+      "measured": "alvásból mérve",
+      "estimated": "az életkor alapján becsülve"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Ettől: {metric} {value}, {source}",
+    "missing": "Ehhez a tevékenységhez nincs edzésterhelés. Adj meg értéket ezekhez: {thresholds}, hogy legyen.",
+    "estimate": "Ez a terhelés becslés.",
+    "estimated": "Ez a terhelés becslés. Adj meg értéket ezekhez: {thresholds}, hogy mérhető legyen.",
+    "missingLink": "Ugrás az edzésküszöbökre",
+    "settings": {
+      "title": "Először a pulzus",
+      "description": "Az Endurain minden tevékenységet az első olyan módszerrel mér, amelyhez megvannak az adatok és a küszöbértékek. Kapcsolj be egy sportot, hogy először pulzus alapján mérje, a korábbi tevékenységeknél is. A többi sportot csak pulzus alapján méri.",
+      "loadError": "Nem sikerült betölteni ezt a beállítást",
+      "saveError": "Nem sikerült menteni ezt a beállítást. Kérjük, próbáld újra."
+    }
+  }
+}

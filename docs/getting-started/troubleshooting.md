@@ -26,6 +26,35 @@ A missing `SECRET_KEY`, `FERNET_KEY`, `DB_PASSWORD` or `ENDURAIN_HOST`, a `FERNE
 - **Behind a reverse proxy:** set `BEHIND_PROXY=true` and `TRUSTED_PROXIES` to your proxy, otherwise client addresses and secure cookies are wrong. The container refuses to start when `BEHIND_PROXY=true` and `TRUSTED_PROXIES` has no usable entry; the log says so.
 - **Single sign-on problems:** see the troubleshooting section of [Single Sign-On](../features/single-sign-on.md).
 - **Too many attempts:** after repeated failures an account or address is locked out for a while, and the API answers `429` with a `Retry-After` header.
+- **Forgotten administrator password, or "Email is not configured on this server":** see [Recover an administrator account](#recover-an-administrator-account).
+
+## Recover an administrator account
+
+A forgotten password is normally reset by email or by another administrator. On a server with no mail settings and a single administrator, neither is available, so recover the account from the server instead. The commands run inside the Endurain container and need Endurain v0.21.0 or later.
+
+1. If you are not sure of the username, list the accounts. Usernames are case-sensitive.
+
+    ```bash
+    docker compose exec postgres psql -U endurain -d endurain -c "SELECT username, access_type FROM users;"
+    ```
+
+2. Set a new password:
+
+    ```bash
+    docker compose exec endurain python -m cli set-password <username>
+    ```
+
+    The command prints a generated password once and never writes it to a log, so copy it now. It also ends the account's sessions, revokes its API keys and unused reset links, and asks for a new password at the next sign-in. The audit trail records the change with the source `cli`.
+
+3. If sign-in is still refused with `429`, too many wrong attempts locked it. With the default in-memory state store, restart Endurain (`docker compose restart endurain`) to clear the lock. With Redis, `set-password` lifts the lock of the whole account, but not the one on your own network: wait for the time in the answer's `Retry-After` header, then sign in.
+
+4. If two-step verification is on and you have lost both the authenticator and the backup codes, turn it off, then sign in with the password and set it up again:
+
+    ```bash
+    docker compose exec endurain python -m cli reset-mfa <username>
+    ```
+
+Once you are signed in, set up [email](../features/server-settings.md#email) so that a [forgotten password](../features/accounts-and-sign-in.md#forgotten-password) can be reset without the server. The lockout rules are in [Signing in](../features/accounts-and-sign-in.md#signing-in).
 
 ## A thumbnail, location or sync is missing
 
@@ -67,11 +96,11 @@ WHERE event_metadata ->> 'request_id' = '<request_id>'
 ORDER BY created_at;
 ```
 
-Statuses are `published`, `queued`, `processing`, `completed`, `failed` and `dead_letter`. Rows older than `EVENT_LOG_RETENTION_DAYS` (90) are pruned.
+Statuses are `published`, `queued`, `processing`, `completed`, `failed` and `dead_letter`. Rows older than the [event log retention](advanced-setup.md#event-log-and-job-history-retention) (90 days by default) are pruned.
 
 ## Importing problems
 
-- A file that failed in a bulk import is counted as failed and its bytes are kept in the `bulk_import_errors` storage area until the job retention (`JOBS_RETENTION_DAYS`, 90 days by default) passes. See [Importing data](../features/importing.md).
+- A file that failed in a bulk import is counted as failed and its bytes are kept in the `bulk_import_errors` storage area until the [job retention](advanced-setup.md#event-log-and-job-history-retention) (90 days by default) passes. See [Importing data](../features/importing.md).
 - An import that never finishes is closed by a reaper after 24 hours, and staged uploads nobody references are removed after 2 days.
 - A profile import is limited by available memory. See [Exporting and importing your data](../features/export-import.md#limits).
 

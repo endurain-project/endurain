@@ -98,10 +98,13 @@ def apply_visibility_mask(
         return schema
     if mask_private_notes:
         schema.private_notes = None
+    # The athlete's own ratings of the session are for the athlete alone.
+    schema.workout_rpe = None
+    schema.workout_feeling = None
     # Provider and import identifiers belong to the owner's accounts and files, never to a viewer.
     schema.garminconnect_activity_id = None
     schema.strava_activity_id = None
-    schema.garminconnect_gear_id = None
+    schema.garminconnect_gear_ids = []
     schema.strava_gear_id = None
     schema.sources = []
     if schema.hide_start_time:
@@ -119,7 +122,7 @@ def apply_visibility_mask(
         # The zone names where the activity happened, so it goes with the place.
         schema.timezone = None
     if schema.hide_gear:
-        schema.gear_id = None
+        schema.gear_ids = []
     if schema.hide_map:
         # The map thumbnail is a rendered picture of the route, so hide_map must
         # suppress it for non-owners (the GPS map stream is masked separately via
@@ -129,6 +132,7 @@ def apply_visibility_mask(
     if schema.hide_hr:
         schema.average_hr = None
         schema.max_hr = None
+        schema.heart_rate_source = None
     if hides_calories(schema):
         schema.calories = None
         schema.calories_method = None
@@ -210,7 +214,8 @@ def to_update_values(activity_attributes: pydantic.BaseModel) -> dict[str, objec
     Only fields the caller explicitly set are returned, so a nullable field can be
     cleared (``private_notes=None``) without unset fields being overwritten. The
     markdown fields are sanitized on the way in, as :func:`to_orm` does for a new
-    row, and the primary key is never written.
+    row, and the primary key is never written. ``duration_seconds`` of an edit is not a column, so it is left out: the
+    service that accepts it derives the columns it stands for.
 
     Args:
         activity_attributes: The edit (or read model) carrying the new values.
@@ -223,6 +228,7 @@ def to_update_values(activity_attributes: pydantic.BaseModel) -> dict[str, objec
         if markdown_field in values:
             values[markdown_field] = core_sanitization.sanitize_markdown(values[markdown_field])
     values.pop("id", None)
+    values.pop("duration_seconds", None)
     return values
 
 
@@ -298,11 +304,9 @@ def to_orm(
         calories=activity.calories,
         calories_method=_calories_method(activity),
         visibility=activity.visibility.stored if activity.visibility is not None else None,
-        gear_id=activity.gear_id,
+        gear_ids=activity.gear_ids,
         strava_gear_id=activity.strava_gear_id,
-        legacy_strava_activity_id=activity.strava_activity_id,
-        legacy_garminconnect_activity_id=activity.garminconnect_activity_id,
-        garminconnect_gear_id=activity.garminconnect_gear_id,
+        garminconnect_gear_ids=activity.garminconnect_gear_ids,
         is_hidden=activity.is_hidden if activity.is_hidden is not None else False,
         hide_start_time=activity.hide_start_time,
         hide_location=activity.hide_location,
@@ -320,6 +324,7 @@ def to_orm(
         hide_gear=activity.hide_gear,
         tracker_manufacturer=activity.tracker_manufacturer,
         tracker_model=activity.tracker_model,
+        heart_rate_source=activity.heart_rate_source.stored if activity.heart_rate_source is not None else None,
         total_cycles=activity.total_cycles,
     )
 
@@ -329,7 +334,9 @@ def to_orm(
 def to_derived_values(activity: activity_contracts.ActivityCore) -> dict[str, object]:
     """Pick the columns a file analysis computes from a freshly parsed activity.
 
-    The same conversions as :func:`to_orm`, for the columns a reprocess rewrites in place.
+    The same conversions as :func:`to_orm`, for the columns a reprocess rewrites in place. Perceived exertion and
+    feeling are the athlete's input and never computed from samples, so they are not among them; see
+    :func:`to_athlete_rating_fills`.
 
     Args:
         activity: The parsed activity.
@@ -338,9 +345,30 @@ def to_derived_values(activity: activity_contracts.ActivityCore) -> dict[str, ob
         The value of each column in :data:`~modules.activities.activity.constants.DERIVED_FIELDS`, and the method of
         the calories.
     """
-    values: dict[str, object] = {field: getattr(activity, field) for field in activity_constants.DERIVED_FIELDS}
+    values: dict[str, object] = core_stored_enum.to_stored(
+        {field: getattr(activity, field) for field in activity_constants.DERIVED_FIELDS}
+    )
     values["end_time"] = core_timezone.to_utc_aware(activity.end_time)
     values["calories_method"] = _calories_method(activity)
     if activity.total_timer_time is None:
         values["total_timer_time"] = activity.total_elapsed_time
     return values
+
+
+def to_athlete_rating_fills(activity: activity_contracts.ActivityCore) -> dict[str, object]:
+    """Pick the athlete's ratings a better source of an activity records, as values that only fill an empty column.
+
+    Each rating the source records is ``COALESCE(stored column, source value)``, so a stored one stays; a rating the
+    source does not record is left out and its column is not written.
+
+    Args:
+        activity: The activity as the better source parsed it.
+
+    Returns:
+        The fill of each of :data:`~modules.activities.activity.constants.ATHLETE_RATING_FIELDS` the source records.
+    """
+    return {
+        field: func.coalesce(getattr(activity_models.Activity, field), getattr(activity, field))
+        for field in activity_constants.ATHLETE_RATING_FIELDS
+        if getattr(activity, field) is not None
+    }

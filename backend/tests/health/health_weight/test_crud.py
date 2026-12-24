@@ -15,7 +15,7 @@ import modules.health.health_weight.crud as health_weight_crud
 import modules.health.health_weight.models as health_weight_models
 import modules.health.health_weight.schema as health_weight_schema
 import modules.health.models as health_models
-from tests._factories.health import make_health_weight
+from tests._factories.health import make_health_weight, manual_source
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -39,6 +39,7 @@ class TestCreate:
     def test_the_record_is_stored_for_the_user_with_its_values(self, db, user):
         created = health_weight_crud.create_health_weight(
             user.id,
+            manual_source(db, user.id),
             health_weight_schema.HealthWeightCreate(
                 date=_DAY, weight_kg=71.25, body_fat_percent=18.5, physique_rating=4
             ),
@@ -58,7 +59,7 @@ class TestCreate:
     def test_a_second_record_on_a_day_is_a_conflict(self, db, user):
         make_health_weight(db, user.id, date=_DAY)
 
-        with pytest.raises(core_exceptions.ConflictError, match="Duplicate entry") as err:
+        with pytest.raises(core_exceptions.ConflictError, match="already has a record") as err:
             make_health_weight(db, user.id, date=_DAY, weight_kg=80.0)
 
         assert str(_DAY) in str(err.value)
@@ -70,16 +71,24 @@ class TestCreate:
         assert mine.id != theirs.id
         assert (mine.user_id, theirs.user_id) == (user.id, other.id)
 
-    def test_the_database_holds_one_record_per_user_and_day(self, db, user):
+    def test_the_database_holds_one_record_per_source_and_day(self, db, user):
         make_health_weight(db, user.id, date=_DAY)
 
-        with pytest.raises(IntegrityError, match="uq_health_weight_user_date"):
-            db.add(health_weight_models.HealthWeight(user_id=user.id, date=_DAY, weight_kg=Decimal(80)))
+        with pytest.raises(IntegrityError, match="uq_health_weight_user_date_source"):
+            db.add(
+                health_weight_models.HealthWeight(
+                    user_id=user.id, data_source_id=manual_source(db, user.id).id, date=_DAY, weight_kg=Decimal(80)
+                )
+            )
             db.flush()
 
     def test_a_record_needs_a_weight(self, db, user):
         with pytest.raises(IntegrityError):
-            db.add(health_weight_models.HealthWeight(user_id=user.id, date=_DAY))
+            db.add(
+                health_weight_models.HealthWeight(
+                    user_id=user.id, data_source_id=manual_source(db, user.id).id, date=_DAY
+                )
+            )
             db.flush()
 
     def test_deleting_the_user_deletes_their_records(self, db, user):
@@ -95,37 +104,52 @@ class TestRead:
         record = make_health_weight(db, user.id, date=_DAY)
         make_health_weight(db, user.id, date=_DAY - timedelta(days=1))
 
-        assert health_weight_crud.get_health_weight_by_date_and_user_id(user.id, _DAY.isoformat(), db) == record
+        assert (
+            health_weight_crud.get_health_weight_by_date_and_source(
+                user.id, _DAY.isoformat(), manual_source(db, user.id).id, db
+            )
+            == record
+        )
 
     def test_a_date_without_a_record_has_none(self, db, user):
-        assert health_weight_crud.get_health_weight_by_date_and_user_id(user.id, _DAY.isoformat(), db) is None
+        assert (
+            health_weight_crud.get_health_weight_by_date_and_source(
+                user.id, _DAY.isoformat(), manual_source(db, user.id).id, db
+            )
+            is None
+        )
 
     def test_another_users_record_is_not_found_by_date(self, db, user, other):
         make_health_weight(db, other.id, date=_DAY)
 
-        assert health_weight_crud.get_health_weight_by_date_and_user_id(user.id, _DAY.isoformat(), db) is None
+        assert (
+            health_weight_crud.get_health_weight_by_date_and_source(
+                user.id, _DAY.isoformat(), manual_source(db, user.id).id, db
+            )
+            is None
+        )
 
     def test_the_latest_record_is_the_newest_on_or_before_the_day(self, db, user):
         make_health_weight(db, user.id, date=date(2025, 3, 1), weight_kg=70.0)
         newest = make_health_weight(db, user.id, date=date(2025, 3, 8), weight_kg=71.0)
         make_health_weight(db, user.id, date=date(2025, 3, 20), weight_kg=99.0)
 
-        assert health_weight_crud.get_latest_weight_by_user_id(user.id, date(2025, 3, 10), db) == newest
+        assert health_weight_crud.get_latest_resolved_weight(user.id, date(2025, 3, 10), [], db) == newest
 
     def test_a_record_on_the_day_itself_is_the_latest(self, db, user):
         on_the_day = make_health_weight(db, user.id, date=_DAY)
 
-        assert health_weight_crud.get_latest_weight_by_user_id(user.id, _DAY, db) == on_the_day
+        assert health_weight_crud.get_latest_resolved_weight(user.id, _DAY, [], db) == on_the_day
 
     def test_there_is_no_latest_when_every_record_is_after_the_day(self, db, user):
         make_health_weight(db, user.id, date=date(2025, 3, 20))
 
-        assert health_weight_crud.get_latest_weight_by_user_id(user.id, _DAY, db) is None
+        assert health_weight_crud.get_latest_resolved_weight(user.id, _DAY, [], db) is None
 
     def test_the_latest_never_belongs_to_another_user(self, db, user, other):
         make_health_weight(db, other.id, date=_DAY)
 
-        assert health_weight_crud.get_latest_weight_by_user_id(user.id, _DAY, db) is None
+        assert health_weight_crud.get_latest_resolved_weight(user.id, _DAY, [], db) is None
 
     def test_all_records_come_newest_first_and_only_the_users(self, db, user, other):
         days = [date(2025, 3, 2), date(2025, 3, 9), date(2025, 3, 5)]
@@ -190,7 +214,7 @@ class TestChart:
         make_health_weight(db, other.id, date=date(2025, 3, 1), weight_kg=120.0)
 
         points = health_weight_crud.get_health_weight_chart(
-            user.id, date(2025, 3, 1), date(2025, 3, 31), health_constants.ChartBucket.MONTH, db
+            user.id, [], date(2025, 3, 1), date(2025, 3, 31), health_constants.ChartBucket.MONTH, db
         )
 
         assert [(p.date, p.value) for p in points] == [(date(2025, 3, 1), 71.0)]
@@ -200,7 +224,7 @@ class TestChart:
             make_health_weight(db, user.id, date=date(2025, 3, day), weight_kg=kg)
 
         points = health_weight_crud.get_health_weight_chart(
-            user.id, date(2025, 3, 1), date(2025, 3, 5), health_constants.ChartBucket.DAY, db
+            user.id, [], date(2025, 3, 1), date(2025, 3, 5), health_constants.ChartBucket.DAY, db
         )
 
         assert [(p.date.day, p.value) for p in points] == [(1, 70.0), (3, 72.0)]
@@ -270,7 +294,7 @@ class TestEdit:
         make_health_weight(db, user.id, date=date(2025, 3, 1))
         moved = make_health_weight(db, user.id, date=date(2025, 3, 2))
 
-        with pytest.raises(core_exceptions.ConflictError, match="Another record already exists for that date"):
+        with pytest.raises(core_exceptions.ConflictError, match="already has a record"):
             self._edit(db, user.id, moved, date=date(2025, 3, 1))
 
 

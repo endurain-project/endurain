@@ -24,8 +24,7 @@
     "title": "Endurain oppgraderes",
     "message": "Serveren oppdaterer dataene dine for denne versjonen. Endurain er utilgjengelig til det er ferdig, og siden lastes inn på nytt av seg selv etterpå.",
     "steps": {
-      "activityReprocess": "Aktiviteter som gjenstår å beregne på nytt: {remaining}",
-      "activityMerge": "Brukere som gjenstår å sjekke for doble aktiviteter: {remaining}"
+      "activityReprocess": "Aktiviteter som gjenstår å beregne på nytt: {remaining}"
     },
     "stepOther": "Gjenstår i dette trinnet: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "For mange forsøk. Prøv igjen om {seconds} sekunder.",
     "unavailable": "Autentisering er midlertidig utilgjengelig. Prøv igjen om {seconds} sekunder."
+  },
+  "photoCrop": {
+    "title": "Beskjær bilde",
+    "description": "Dra i bildet for å velge hva som vises i sirkelen, og zoom med glidebryteren.",
+    "descriptionSquare": "Dra i bildet for å velge hva som vises, og zoom med glidebryteren.",
+    "area": "Område for beskjæring av bildet. Bruk piltastene for å flytte bildet og + eller - for å zoome.",
+    "zoom": "Zoom",
+    "save": "Lagre bilde",
+    "cancel": "Avbryt",
+    "close": "Lukk",
+    "loadError": "Bildet kunne ikke åpnes. Velg et JPEG-, PNG- eller WebP-bilde.",
+    "exportError": "Bildet kunne ikke klargjøres. Prøv igjen.",
+    "tooSmall": "Bildet er for lite. Velg et på minst {size} × {size} piksler."
+  },
+  "upload": {
+    "uploading": "Laster opp…",
+    "checking": "Kontrollerer filen…",
+    "keepOpen": "Hold denne fanen åpen til opplastingen er ferdig."
   }
 }

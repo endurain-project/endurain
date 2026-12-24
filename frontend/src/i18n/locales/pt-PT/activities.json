@@ -2,6 +2,7 @@
   "back": "Voltar",
   "athlete": "Atleta",
   "virtual": "Virtual",
+  "manualEntry": "Registo manual",
   "hidden": "Oculto",
   "privateNotes": "Notas privadas",
   "openInStrava": "Abrir no Strava",
@@ -65,6 +66,8 @@
     "recenter": "Recentrar mapa"
   },
   "heatmap": {
+    "title": "Mapa de calor",
+    "subtitle": "Vê por onde passam com mais frequência as tuas atividades.",
     "mapLabel": "Mapa de calor das rotas das tuas atividades",
     "explanation": "As zonas mais claras são locais por onde passam mais atividades tuas. Só tu podes ver o teu mapa de calor.",
     "loading": "A carregar o mapa de calor…",
@@ -122,8 +125,10 @@
     "basisDistance": "Distância",
     "basisTime": "Tempo"
   },
-  "hrZones": {
-    "title": "Zonas de frequência cardíaca",
+  "zones": {
+    "heartRate": "Zonas de frequência cardíaca",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {
@@ -219,9 +224,10 @@
     "remove": "Remover equipamento",
     "addTitle": "Adicionar equipamento",
     "changeTitle": "Alterar equipamento",
-    "selectLabel": "Equipamento",
-    "selectPlaceholder": "Selecionar equipamento",
     "noGears": "Nenhum equipamento compatível encontrado. Adiciona equipamento na página de equipamento primeiro.",
+    "optionsError": "Não foi possível carregar o teu equipamento.",
+    "retry": "Tentar novamente",
+    "unfitDropped": "Ao guardar, é removido o equipamento que este tipo de atividade não usa.",
     "save": "Guardar",
     "cancel": "Cancelar",
     "close": "Fechar",
@@ -349,7 +355,74 @@
     "error": "Não foi possível atualizar a atividade",
     "staleError": "Esta atividade foi alterada noutro local enquanto a editavas. As tuas alterações não foram guardadas. Volta a abri-la para ver a versão atual.",
     "legPrivacyNote": "A privacidade é definida na atividade multidesporto e aplica-se a todas as etapas.",
-    "multisportPrivacyNote": "A privacidade aplica-se a todas as etapas desta atividade."
+    "multisportPrivacyNote": "A privacidade aplica-se a todas as etapas desta atividade.",
+    "measuredHint": "Esta atividade foi introduzida manualmente, por isso também podes alterar o que uma gravação teria medido.",
+    "measuredByRecording": "Entretanto, uma gravação mediu esta atividade, pelo que a distância, o tempo, a elevação e as calorias já não podem ser editados. A atividade foi atualizada."
+  },
+  "create": {
+    "title": "Adicionar uma atividade manualmente",
+    "loading": "A preparar o formulário",
+    "submit": "Adicionar atividade",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "success": "Atividade adicionada",
+    "error": "Não foi possível adicionar a atividade",
+    "invalid": "O servidor recusou um dos valores. Verifica-os e tenta novamente.",
+    "visibilityDefault": "A minha predefinição de privacidade",
+    "useDefaultGear": "Usar o equipamento predefinido deste desporto"
+  },
+  "ratings": {
+    "title": "Como me senti",
+    "rpe": "Esforço percebido (RPE)",
+    "feeling": "Sensação",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Não definido",
+    "rpeLevels": {
+      "veryEasy": "Muito fácil",
+      "easy": "Fácil",
+      "moderate": "Moderado",
+      "somewhatHard": "Algo duro",
+      "hard": "Duro",
+      "veryHard": "Muito duro",
+      "maximal": "Máximo"
+    },
+    "feelingLevels": {
+      "veryWeak": "Muito fraco",
+      "weak": "Fraco",
+      "normal": "Normal",
+      "strong": "Forte",
+      "veryStrong": "Muito forte"
+    }
+  },
+  "measured": {
+    "start": "Início",
+    "startDate": "Data de início",
+    "startTime": "Hora de início",
+    "timeZoneHint": "As horas estão em {timeZone}",
+    "duration": "Duração",
+    "hours": "Horas",
+    "minutes": "Minutos",
+    "seconds": "Segundos",
+    "hoursShort": "h",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Distância ({unit})",
+    "elevation": "Ganho de elevação ({unit})",
+    "calories": "Calorias ({unit})",
+    "sameEffort": "Esta hora sobrepõe-se a uma atividade que já tens num desporto compatível.",
+    "sameEffortLink": "Ver essa atividade",
+    "error": {
+      "startRequired": "Introduz a data e a hora em que a atividade começou",
+      "startInvalid": "Essa data e hora não existem neste fuso horário, porque o relógio muda nessa altura",
+      "durationRequired": "Introduz quanto tempo durou a atividade",
+      "durationInvalid": "Introduz números inteiros de horas, minutos e segundos",
+      "durationTooLong": "Uma atividade pode durar no máximo uma semana",
+      "distanceInvalid": "Introduz uma distância igual ou superior a zero",
+      "elevationInvalid": "Introduz um ganho de elevação igual ou superior a zero",
+      "caloriesInvalid": "Introduz um número inteiro de calorias, igual ou superior a zero",
+      "cannotClear": "Este valor pode ser alterado, mas não removido"
+    }
   },
   "alerts": {
     "hidden": "Esta atividade está oculta. Apenas tu a podes ver.",
@@ -423,5 +496,55 @@
     "hiit": "HIIT",
     "jumpRope": "Corda de saltar",
     "multisport": "Multidesporto"
+  },
+  "globalMap": {
+    "title": "Mapa global",
+    "subtitle": "Explora os percursos das tuas atividades por semana, mês ou ano.",
+    "label": "Mapa dos percursos das tuas atividades",
+    "keyboardHint": "Move o mapa com as setas e faz zoom com mais e menos. Prime Enter para listar as atividades no seu centro.",
+    "recenter": "Ajustar o mapa aos percursos",
+    "cluster": "{count} atividade aqui | {count} atividades aqui",
+    "periodSize": "Agrupar por",
+    "periodSizes": {
+      "all": "Todos",
+      "week": "Semana",
+      "month": "Mês",
+      "year": "Ano"
+    },
+    "period": "Período",
+    "previous": "Período anterior com atividades",
+    "next": "Período seguinte com atividades",
+    "allTime": "Todo o tempo",
+    "weekRange": "{start} – {end}",
+    "hint": "Clica num percurso para listar as suas atividades. Uma bolha conta as atividades demasiado pequenas para se verem com este zoom: clica nela para aproximar.",
+    "error": "Não foi possível carregar os teus percursos.",
+    "refreshError": "Não foi possível atualizar os teus percursos. O mapa mostra-os tal como foram lidos da última vez.",
+    "empty": {
+      "title": "Ainda sem percursos",
+      "description": "As atividades registadas com GPS aparecem neste mapa."
+    },
+    "legend": {
+      "label": "Atividades por desporto",
+      "running": "Corrida",
+      "cycling": "Ciclismo",
+      "swimming": "Natação",
+      "hiking": "Caminhada e montanhismo",
+      "multisport": "Multidesporto",
+      "other": "Outros"
+    },
+    "panel": {
+      "label": "Detalhes do mapa",
+      "show": "Mostrar",
+      "activities": "Atividades",
+      "journeys": "Viagens",
+      "noJourneys": "Nenhuma viagem neste período. Uma viagem são duas ou mais atividades ao longo de vários dias, cada uma a começar onde a anterior terminou.",
+      "selection": "Atividades selecionadas",
+      "selected": "{count} selecionadas",
+      "clear": "Limpar seleção",
+      "journey": "Viagem",
+      "journeyActivities": "{count} atividades",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Mostrar mais"
+    }
   }
 }

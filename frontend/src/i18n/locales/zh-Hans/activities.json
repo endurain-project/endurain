@@ -2,6 +2,7 @@
   "back": "返回",
   "athlete": "运动员",
   "virtual": "虚拟",
+  "manualEntry": "手动录入",
   "hidden": "已隐藏",
   "privateNotes": "私人备注",
   "openInStrava": "在 Strava 中打开",
@@ -65,6 +66,8 @@
     "recenter": "重新居中地图"
   },
   "heatmap": {
+    "title": "热力图",
+    "subtitle": "查看您的活动最常经过的地方。",
     "mapLabel": "您的活动路线热力图",
     "explanation": "越亮的区域表示您越多的活动经过那里。只有您能看到自己的热力图。",
     "loading": "正在加载热力图…",
@@ -122,8 +125,10 @@
     "basisDistance": "距离",
     "basisTime": "时间"
   },
-  "hrZones": {
-    "title": "心率区间",
+  "zones": {
+    "heartRate": "心率区间",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "区间"
   },
   "laps": {
@@ -219,9 +224,10 @@
     "remove": "移除装备",
     "addTitle": "添加装备",
     "changeTitle": "更换装备",
-    "selectLabel": "装备",
-    "selectPlaceholder": "选择装备",
     "noGears": "未找到兼容装备，请先在装备页面添加。",
+    "optionsError": "无法加载你的装备。",
+    "retry": "重试",
+    "unfitDropped": "保存后会移除此活动类型不使用的装备。",
     "save": "保存",
     "cancel": "取消",
     "close": "关闭",
@@ -349,7 +355,74 @@
     "error": "无法更新活动",
     "staleError": "编辑期间，此活动已在别处被修改。您的更改未保存。请重新打开以查看当前版本。",
     "legPrivacyNote": "隐私在多项运动活动上设置，并适用于每个分段。",
-    "multisportPrivacyNote": "隐私适用于此活动的每个分段。"
+    "multisportPrivacyNote": "隐私适用于此活动的每个分段。",
+    "measuredHint": "此活动是手动录入的，因此您也可以修改录制本应测得的数据。",
+    "measuredByRecording": "此后已有录制数据测得此活动，因此其距离、时间、累计爬升和卡路里不能再编辑。活动已刷新。"
+  },
+  "create": {
+    "title": "手动添加活动",
+    "loading": "正在准备表单",
+    "submit": "添加活动",
+    "cancel": "取消",
+    "close": "关闭",
+    "success": "活动已添加",
+    "error": "无法添加活动",
+    "invalid": "服务器拒绝了其中一个值。请检查后重试。",
+    "visibilityDefault": "我的隐私默认设置",
+    "useDefaultGear": "使用此运动的默认装备"
+  },
+  "ratings": {
+    "title": "感受如何",
+    "rpe": "主观用力程度（RPE）",
+    "feeling": "感受",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "未设置",
+    "rpeLevels": {
+      "veryEasy": "非常轻松",
+      "easy": "轻松",
+      "moderate": "适中",
+      "somewhatHard": "有点吃力",
+      "hard": "吃力",
+      "veryHard": "非常吃力",
+      "maximal": "极限"
+    },
+    "feelingLevels": {
+      "veryWeak": "非常弱",
+      "weak": "弱",
+      "normal": "正常",
+      "strong": "强",
+      "veryStrong": "非常强"
+    }
+  },
+  "measured": {
+    "start": "开始",
+    "startDate": "开始日期",
+    "startTime": "开始时间",
+    "timeZoneHint": "时间为 {timeZone} 时区",
+    "duration": "时长",
+    "hours": "小时",
+    "minutes": "分钟",
+    "seconds": "秒",
+    "hoursShort": "小时",
+    "minutesShort": "分",
+    "secondsShort": "秒",
+    "distance": "距离（{unit}）",
+    "elevation": "累计爬升（{unit}）",
+    "calories": "卡路里（{unit}）",
+    "sameEffort": "此时间与您在兼容运动中已有的活动重叠。",
+    "sameEffortLink": "查看该活动",
+    "error": {
+      "startRequired": "请输入活动开始的日期和时间",
+      "startInvalid": "该日期和时间在此时区不存在，因为届时时钟会调整",
+      "durationRequired": "请输入活动持续了多久",
+      "durationInvalid": "请输入整数的小时、分钟和秒",
+      "durationTooLong": "一项活动最长可持续一周",
+      "distanceInvalid": "请输入大于或等于零的距离",
+      "elevationInvalid": "请输入大于或等于零的累计爬升",
+      "caloriesInvalid": "请输入大于或等于零的整数卡路里",
+      "cannotClear": "此值可以修改，但不能删除"
+    }
   },
   "alerts": {
     "hidden": "此活动已隐藏，只有您可以看到。",
@@ -423,5 +496,55 @@
     "hiit": "HIIT",
     "jumpRope": "跳绳",
     "multisport": "多项运动"
+  },
+  "globalMap": {
+    "title": "全局地图",
+    "subtitle": "按周、月或年浏览您的活动轨迹。",
+    "label": "您的活动轨迹地图",
+    "keyboardHint": "使用方向键移动地图，使用加号和减号缩放。按 Enter 列出地图中心的活动。",
+    "recenter": "缩放地图以显示所有轨迹",
+    "cluster": "此处有 {count} 个活动",
+    "periodSize": "分组方式",
+    "periodSizes": {
+      "all": "全部",
+      "week": "周",
+      "month": "月",
+      "year": "年"
+    },
+    "period": "周期",
+    "previous": "上一个有活动的周期",
+    "next": "下一个有活动的周期",
+    "allTime": "全部时间",
+    "weekRange": "{start} – {end}",
+    "hint": "点击轨迹以列出其活动。气泡统计在此缩放级别下太小而无法显示的活动：点击气泡即可放大。",
+    "error": "无法加载您的轨迹。",
+    "refreshError": "无法刷新您的轨迹。地图显示的是上次读取时的轨迹。",
+    "empty": {
+      "title": "暂无轨迹",
+      "description": "使用 GPS 记录的活动会显示在此地图上。"
+    },
+    "legend": {
+      "label": "按运动统计的活动",
+      "running": "跑步",
+      "cycling": "骑行",
+      "swimming": "游泳",
+      "hiking": "步行和徒步",
+      "multisport": "多项运动",
+      "other": "其他"
+    },
+    "panel": {
+      "label": "地图详情",
+      "show": "显示",
+      "activities": "活动",
+      "journeys": "旅程",
+      "noJourneys": "此周期内没有旅程。旅程是跨越数天的两个或更多活动，每个活动都从上一个活动结束的地方开始。",
+      "selection": "已选活动",
+      "selected": "已选 {count} 个",
+      "clear": "清除选择",
+      "journey": "旅程",
+      "journeyActivities": "{count} 个活动",
+      "journeyDates": "{start} – {end}",
+      "showMore": "显示更多"
+    }
   }
 }

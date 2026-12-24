@@ -259,6 +259,68 @@ def create_activity_created_notification(
     )
 
 
+def create_provider_sync_finished_notification(
+    user_id: uuid.UUID,
+    options: notifications_schema.ProviderSyncFinishedNotificationOptions,
+    source_event_id: str,
+    db: Session,
+) -> tuple[notifications_schema.NotificationRead, str, bool]:
+    """Record the notification that a date-range sync of a provider ended.
+
+    Args:
+        user_id: The user whose sync ended, who owns the notification row.
+        options: What the notification says: the provider, the data, the range and the outcome.
+        source_event_id: Stable durable event identifier.
+        db: Database session.
+
+    Returns:
+        The notification, the websocket message type the caller should push, and
+        whether this call created it (False for a redelivered event).
+
+    Raises:
+        NotFoundError: When the user no longer exists.
+    """
+    return _record_event_notification(
+        user_id,
+        notifications_constants.NotificationType.PROVIDER_SYNC_FINISHED,
+        notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE,
+        options.model_dump(mode="json"),
+        source_event_id,
+        db,
+    )
+
+
+def create_bulk_import_finished_notification(
+    user_id: uuid.UUID,
+    options: notifications_schema.BulkImportFinishedNotificationOptions,
+    source_event_id: str,
+    db: Session,
+) -> tuple[notifications_schema.NotificationRead, str, bool]:
+    """Record the notification that a bulk import ended.
+
+    Args:
+        user_id: The user whose import ended, who owns the notification row.
+        options: What the notification says: the format, the outcome and what happened to the files.
+        source_event_id: Stable durable event identifier.
+        db: Database session.
+
+    Returns:
+        The notification, the websocket message type the caller should push, and
+        whether this call created it (False for a redelivered event).
+
+    Raises:
+        NotFoundError: When the user no longer exists.
+    """
+    return _record_event_notification(
+        user_id,
+        notifications_constants.NotificationType.BULK_IMPORT_FINISHED,
+        notifications_constants.BULK_IMPORT_FINISHED_WS_MESSAGE,
+        options.model_dump(mode="json"),
+        source_event_id,
+        db,
+    )
+
+
 def _create_user_reference_notification(
     named_user_id: uuid.UUID,
     owner_user_id: uuid.UUID,

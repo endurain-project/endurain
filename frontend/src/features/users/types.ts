@@ -46,7 +46,6 @@ export type UserAccessType = Schemas['UserAccessType']
  * @property city - City, or `null`.
  * @property birthdate - Birthdate (ISO string), or `null`.
  * @property height - Height in centimetres, or `null`.
- * @property maxHeartRate - Max heart rate in bpm, or `null`.
  * @property photoPath - Backend-issued photo URL, or `null` when unset.
  * @property avatarUrl - Servable avatar URL derived from `photoPath`, or `null`.
  */
@@ -75,7 +74,6 @@ export interface ManagedUser {
   city: string | null
   birthdate: string | null
   height: number | null
-  maxHeartRate: number | null
   photoPath: string | null
   avatarUrl: string | null
 }
@@ -177,7 +175,6 @@ export interface EditUserFields {
   city: string | null
   birthdate: string | null
   height: number | null
-  maxHeartRate: number | null
 }
 
 /**
@@ -201,7 +198,6 @@ export interface CreateUserInput {
   city: string | null
   birthdate: string | null
   height: number | null
-  maxHeartRate: number | null
 }
 
 /** Raw `UserSessionsRead` payload as returned by the backend (snake_case). */

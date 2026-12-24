@@ -24,8 +24,7 @@
     "title": "Probíhá aktualizace Endurain",
     "message": "Server aktualizuje vaše data pro tuto verzi. Do dokončení je Endurain nedostupný a tato stránka se poté sama znovu načte.",
     "steps": {
-      "activityReprocess": "Aktivity zbývající k přepočítání: {remaining}",
-      "activityMerge": "Uživatelé zbývající ke kontrole duplicitních aktivit: {remaining}"
+      "activityReprocess": "Aktivity zbývající k přepočítání: {remaining}"
     },
     "stepOther": "Zbývá v tomto kroku: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Příliš mnoho pokusů. Zkuste to znovu za {seconds} s.",
     "unavailable": "Ověřování je dočasně nedostupné. Zkuste to znovu za {seconds} s."
+  },
+  "photoCrop": {
+    "title": "Oříznout fotografii",
+    "description": "Přetažením fotografie vyberte, co bude vidět v kruhu, a posuvníkem ji přibližte.",
+    "descriptionSquare": "Přetažením fotografie vyberte, co bude vidět, a posuvníkem ji přibližte.",
+    "area": "Oblast oříznutí fotografie. Šipkami fotografii posunete, klávesami + a - ji přiblížíte nebo oddálíte.",
+    "zoom": "Přiblížení",
+    "save": "Uložit fotografii",
+    "cancel": "Zrušit",
+    "close": "Zavřít",
+    "loadError": "Tento obrázek nelze otevřít. Vyberte obrázek JPEG, PNG nebo WebP.",
+    "exportError": "Fotografii se nepodařilo připravit. Zkuste to znovu.",
+    "tooSmall": "Tato fotografie je příliš malá. Vyberte fotografii o velikosti alespoň {size} × {size} pixelů."
+  },
+  "upload": {
+    "uploading": "Nahrávání…",
+    "checking": "Kontrola souboru…",
+    "keepOpen": "Nechte tuto kartu otevřenou, dokud se nahrávání nedokončí."
   }
 }

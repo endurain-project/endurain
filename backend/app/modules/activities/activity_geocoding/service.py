@@ -14,6 +14,7 @@ subscriber (not part of parsing) keeps the parse path free of network I/O and
 lets the work run durably/async when durable jobs are enabled.
 """
 
+import time
 import uuid
 from datetime import datetime, timedelta
 
@@ -23,6 +24,7 @@ from sqlalchemy.orm import Session
 import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity_geocoding.constants as activity_geocoding_constants
 
 logger = core_logger.get_logger(__name__)
 
@@ -130,14 +132,14 @@ def backfill_missing_activity_locations(
     clock: ClockProvider,
     db: Session,
     *,
-    max_lookups: int = core_pagination.DEFAULT_EXTERNAL_IO_BATCH_SIZE,
+    time_budget: float = activity_geocoding_constants.BACKFILL_TIME_BUDGET_SECONDS,
 ) -> int:
     """Resolve locations for activities with a start point that still have none.
 
     Reconciliation net for the ``activity.created`` geocoding subscriber. It pages
     through the activities with a start point and an all-NULL location that are due a
-    lookup; each costs a (rate-limited) geocoding request, so ``max_lookups`` bounds a
-    pass's external I/O. An activity without a start point is not a candidate.
+    lookup, one (rate-limited) geocoding request at a time, so ``time_budget`` bounds how
+    long a pass holds its thread. An activity without a start point is not a candidate.
 
     An activity whose lookup resolves nothing is deferred
     by :data:`LOOKUP_RETRY_DELAY` rather than retried every pass, so it neither
@@ -153,12 +155,13 @@ def backfill_missing_activity_locations(
         geocoding: The platform geocoding provider.
         clock: The platform clock, for the due time and the retry time.
         db: Database session.
-        max_lookups: Maximum reverse-geocoding requests this pass may make; the
-            remainder is picked up on the next scheduled run.
+        time_budget: Seconds after which the pass stops, the lookup it is on finished; at
+            least one is made. The remainder is picked up on the next scheduled run.
 
     Returns:
         The number of activities whose location was resolved and stored.
     """
+    deadline = time.monotonic() + time_budget
     now = clock.now()
     retry_at = now + LOOKUP_RETRY_DELAY
     stored = 0
@@ -173,7 +176,7 @@ def backfill_missing_activity_locations(
         # The lookups below are network calls; do not hold the read transaction.
         db.commit()
         for ref in candidates:
-            if lookups >= max_lookups:
+            if lookups and time.monotonic() >= deadline:
                 # Not looked up, so not deferred: still due on the next pass.
                 break
             lookups += 1
@@ -200,7 +203,7 @@ def backfill_missing_activity_locations(
             activity_integration.defer_location_lookups(unresolved, retry_at, db)
             db.commit()
             deferred += len(unresolved)
-        if lookups >= max_lookups or held_back:
+        if held_back or (lookups and time.monotonic() >= deadline):
             break
 
     extra = core_logger.context(stored=stored, lookups=lookups, deferred=deferred, held_back=held_back)

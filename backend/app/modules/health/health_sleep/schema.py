@@ -47,10 +47,12 @@ class Source(Enum):
     Attributes:
         MANUAL: Sleep data entered manually.
         GARMIN: Sleep data sourced from Garmin devices or services.
+        CLIENT: Data an API key wrote.
     """
 
     MANUAL = "manual"
     GARMIN = "garmin"
+    CLIENT = "client"
 
 
 class SleepStageType(StoredStrEnum):
@@ -69,8 +71,8 @@ class SleepStageType(StoredStrEnum):
     AWAKE = ("awake", 3)
 
 
-#: The stage type of a stored row, a provider sync or an archive written before the types were strings, which
-#: hand over the stored number. A client writes the plain enum, which refuses the number.
+#: The stage type of a stored row or a provider sync, which hand over the stored number. A client writes the plain
+#: enum, which refuses the number.
 StoredSleepStageType = Annotated[SleepStageType, BeforeValidator(SleepStageType.accept_stored)]
 
 
@@ -112,7 +114,8 @@ class SleepScore(Enum):
 #: some dozens. The bound also keeps what a create echoes under ``core.idempotency.MAX_STORED_BODY``.
 MAX_SLEEP_STAGES = 24 * 60
 
-_SLEEP_STAGES_DESCRIPTION = (
+#: The description of a sleep record's stages field, which states its bound.
+SLEEP_STAGES_DESCRIPTION = (
     f"List of sleep stages, at most {MAX_SLEEP_STAGES}: one per minute of a day, the finest granularity of a stage"
 )
 
@@ -187,9 +190,9 @@ class HealthSleepCore(BaseModel):
         avg_spo2_percent (StrictInt | None): Average SpO2 oxygen saturation percentage (70-100%).
         lowest_spo2_percent (StrictInt | None): Lowest SpO2 reading during sleep (70-100%).
         highest_spo2_percent (StrictInt | None): Highest SpO2 reading during sleep (70-100%).
-        avg_respiration (StrictInt | None): Average respiration rate (>= 0).
-        lowest_respiration (StrictInt | None): Lowest respiration rate (>= 0).
-        highest_respiration (StrictInt | None): Highest respiration rate (>= 0).
+        avg_respiration (StrictFloat | None): Average respiration rate (0-100 breaths per minute).
+        lowest_respiration (StrictFloat | None): Lowest respiration rate (0-100 breaths per minute).
+        highest_respiration (StrictFloat | None): Highest respiration rate (0-100 breaths per minute).
         avg_stress_level (StrictInt | None): Average stress level (0-100).
         awake_count (StrictInt | None): Number of times awake during sleep (>= 0).
         restless_moments_count (StrictInt | None): Number of restless moments during sleep (>= 0).
@@ -198,6 +201,7 @@ class HealthSleepCore(BaseModel):
         sleep_score_quality (SleepScore | None): Sleep quality score.
         sleep_stages (list[SleepStage] | None): List of sleep stages.
         hrv_status (HRVStatus | None): Heart rate variability status.
+        overnight_hrv_ms (StrictFloat | None): Average overnight heart rate variability, as rMSSD (1-300 ms).
         resting_heart_rate (StrictInt | None): Resting heart rate (20-220 bpm).
         avg_skin_temp_deviation (StrictFloat | None): Average skin temperature deviation.
         awake_count_score (SleepScore | None): Awake count score.
@@ -265,14 +269,14 @@ class HealthSleepCore(BaseModel):
     highest_spo2_percent: StrictInt | None = Field(
         default=None, ge=70, le=100, description="Highest SpO2 reading during sleep as a percentage (70-100)"
     )
-    avg_respiration: StrictInt | None = Field(
-        default=None, ge=0, le=core_types.INT32_MAX, description="Average respiration rate in breaths per minute"
+    avg_respiration: StrictFloat | None = Field(
+        default=None, ge=0, le=100, description="Average respiration rate in breaths per minute"
     )
-    lowest_respiration: StrictInt | None = Field(
-        default=None, ge=0, le=core_types.INT32_MAX, description="Lowest respiration rate in breaths per minute"
+    lowest_respiration: StrictFloat | None = Field(
+        default=None, ge=0, le=100, description="Lowest respiration rate in breaths per minute"
     )
-    highest_respiration: StrictInt | None = Field(
-        default=None, ge=0, le=core_types.INT32_MAX, description="Highest respiration rate in breaths per minute"
+    highest_respiration: StrictFloat | None = Field(
+        default=None, ge=0, le=100, description="Highest respiration rate in breaths per minute"
     )
     avg_stress_level: StrictInt | None = Field(
         default=None, ge=0, le=100, description="Average stress level, a score from 0 to 100"
@@ -287,6 +291,12 @@ class HealthSleepCore(BaseModel):
     sleep_score_duration: SleepScore | None = Field(default=None, description="Sleep duration score")
     sleep_score_quality: SleepScore | None = Field(default=None, description="Sleep quality score")
     hrv_status: HRVStatus | None = Field(default=None, description="Heart rate variability status")
+    overnight_hrv_ms: StrictFloat | None = Field(
+        default=None,
+        ge=1,
+        le=300,
+        description="Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds",
+    )
     resting_heart_rate: StrictInt | None = Field(
         default=None, ge=20, le=220, description="Resting heart rate in beats per minute"
     )
@@ -342,7 +352,7 @@ class HealthSleepBase(HealthSleepCore):
     """
 
     sleep_stages: Sequence[HealthSleepStage] | None = Field(
-        default=None, max_length=MAX_SLEEP_STAGES, description=_SLEEP_STAGES_DESCRIPTION
+        default=None, max_length=MAX_SLEEP_STAGES, description=SLEEP_STAGES_DESCRIPTION
     )
 
 
@@ -359,14 +369,6 @@ class HealthSleepStageWrite(HealthSleepStage):
     end_time_gmt: core_types.RecordInstant | None = Field(
         default=None, description="End time of the stage, with a UTC offset"
     )
-
-
-class HealthSleepStageImport(HealthSleepStageWrite):
-    """A sleep stage the server writes: a provider sync or a profile import, which may hand over the stored number."""
-
-    stage_type: StoredSleepStageType | None = Field(default=None, description="Type of sleep stage")
-    start_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="Start time of the stage")
-    end_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="End time of the stage")
 
 
 class HealthSleepWrite(HealthSleepCore):
@@ -394,7 +396,7 @@ class HealthSleepCreate(HealthSleepWrite):
     """
 
     sleep_stages: Sequence[HealthSleepStageWrite] | None = Field(
-        default=None, max_length=MAX_SLEEP_STAGES, description=_SLEEP_STAGES_DESCRIPTION
+        default=None, max_length=MAX_SLEEP_STAGES, description=SLEEP_STAGES_DESCRIPTION
     )
 
 
@@ -403,7 +405,8 @@ class HealthSleepIdentity(HealthSleepCore):
 
     Attributes:
         garminconnect_sleep_id (StrictStr | None): Garmin Connect sleep record ID.
-        source (Source | None): Source of the sleep data.
+        source (Source): Kind of the data source: manual entry, Garmin Connect or an API key.
+        data_source_id (uuid.UUID): The data source that wrote the record.
         user_id (uuid.UUID): Foreign key reference to the user.
         id (uuid.UUID): Unique identifier for the sleep record to update or retrieve.
         version (StrictInt): Optimistic-concurrency counter, also sent as the ETag.
@@ -412,7 +415,8 @@ class HealthSleepIdentity(HealthSleepCore):
     garminconnect_sleep_id: StrictStr | None = Field(
         default=None, min_length=1, description="Garmin Connect sleep record ID"
     )
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the sleep data")
+    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Kind of the data source")
+    data_source_id: uuid.UUID = Field(..., description="Data source that wrote the record, set by the server")
     id: uuid.UUID = Field(..., description="Unique identifier for the sleep record to update")
     user_id: uuid.UUID = Field(..., description="Foreign key reference to the user")
     version: StrictInt = Field(default=1, ge=1, description="Optimistic-concurrency counter, also sent as the ETag")
@@ -461,55 +465,5 @@ class HealthSleepUpdate(core_partial_update.NotClearable, HealthSleepWrite):
     not_clearable: ClassVar[tuple[str, ...]] = ("date",)
 
     sleep_stages: Sequence[HealthSleepStageWrite] | None = Field(
-        default=None, max_length=MAX_SLEEP_STAGES, description=_SLEEP_STAGES_DESCRIPTION
+        default=None, max_length=MAX_SLEEP_STAGES, description=SLEEP_STAGES_DESCRIPTION
     )
-
-
-class HealthSleepImport(HealthSleepWrite):
-    """Sleep record written by the server itself: a provider sync or a profile import.
-
-    Unlike :class:`HealthSleepCreate` it carries the provenance, which a client never sets. Every
-    server-side writer of ``source`` takes ``Health<Kind>Import`` (create) or ``Health<Kind>ImportUpdate``.
-
-    Attributes:
-        garminconnect_sleep_id (StrictStr | None): Garmin Connect sleep record ID.
-        source (Source): The source the record came from; ``manual`` when none is given.
-    """
-
-    garminconnect_sleep_id: StrictStr | None = Field(
-        default=None, min_length=1, description="Garmin Connect sleep record ID"
-    )
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the sleep data")
-    sleep_start_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="Start time of sleep")
-    sleep_end_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="End time of sleep")
-    sleep_stages: Sequence[HealthSleepStageImport] | None = Field(
-        default=None, max_length=MAX_SLEEP_STAGES, description=_SLEEP_STAGES_DESCRIPTION
-    )
-
-
-class HealthSleepImportUpdate(core_partial_update.NotClearable, HealthSleepWrite):
-    """Fields a provider sync or a profile import changes on a sleep record, provenance included.
-
-    Attributes:
-        garminconnect_sleep_id (StrictStr | None): Garmin Connect sleep record ID.
-        source (Source | None): The source the record came from.
-    """
-
-    not_clearable: ClassVar[tuple[str, ...]] = (*HealthSleepUpdate.not_clearable, "source")
-
-    garminconnect_sleep_id: StrictStr | None = Field(
-        default=None, min_length=1, description="Garmin Connect sleep record ID"
-    )
-    source: Source | None = Field(default=None, description="Source of the sleep data")
-    sleep_start_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="Start time of sleep")
-    sleep_end_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="End time of sleep")
-    sleep_stages: Sequence[HealthSleepStageImport] | None = Field(
-        default=None, max_length=MAX_SLEEP_STAGES, description=_SLEEP_STAGES_DESCRIPTION
-    )
-
-
-#: A sleep record to create: a client's, or the server's own from a provider sync or a profile import.
-HealthSleepNew = HealthSleepCreate | HealthSleepImport
-
-#: A sleep change to apply: a client's PATCH, or the server's own from a provider sync or a profile import.
-HealthSleepChange = HealthSleepUpdate | HealthSleepImportUpdate

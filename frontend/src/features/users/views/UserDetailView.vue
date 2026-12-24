@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
@@ -15,6 +15,7 @@ import {
 } from '@lucide/vue'
 
 import { IMAGE_ACCEPTED_TYPES } from '@/lib/imageTypes'
+import PhotoCropDialog from '@/components/PhotoCropDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import UserActivityCommentsList from '@/features/activitySocial/components/UserActivityCommentsList.vue'
 import UserCredentialActionDialog from '@/features/users/components/UserCredentialActionDialog.vue'
@@ -110,17 +111,27 @@ function onDeleted(): void {
   void router.push({ name: 'settings-users' })
 }
 
-// Photo management: a hidden file input drives the upload. The backend validates
-// the image authoritatively, so the client check is just fail-fast UX.
+// Photo management: a hidden file input picks the image, the crop dialog chooses its square, and the
+// cropped photo is uploaded. The backend validates the image authoritatively, so the client check is just
+// fail-fast UX.
 const fileInput = ref<HTMLInputElement | null>(null)
 const uploadPhotoMutation = useUploadUserPhotoMutation()
 const deletePhotoMutation = useDeleteUserPhotoMutation()
 const isRemovePhotoOpen = ref(false)
+/** The picked image and the user it is for, whoever the page shows when it is saved. */
+const crop = shallowRef<{ userId: string; file: File } | null>(null)
+const isCropOpen = ref(false)
+
+// The page stays mounted when it moves on to another user, whose photo the picked image is not.
+watch(userId, () => {
+  isCropOpen.value = false
+  crop.value = null
+})
 
 /** Largest image the client will attempt to upload (the backend re-checks). */
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
-/** Validates and uploads the selected image, then clears the input. */
+/** Validates the selected image and opens the crop dialog on it, then clears the input. */
 function onPhotoSelected(event: Event): void {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0] ?? null
@@ -134,10 +145,29 @@ function onPhotoSelected(event: Event): void {
     toasts.error(t('settings.users.photo.invalid'))
     return
   }
+  crop.value = { userId: target.id, file }
+  isCropOpen.value = true
+}
+
+/**
+ * Uploads the cropped photo for the user it was picked for and closes the crop dialog once it is saved.
+ *
+ * @param file - The square photo the crop dialog produced.
+ */
+function uploadCroppedPhoto(file: File): void {
+  const target = crop.value
+  if (!target) {
+    return
+  }
   uploadPhotoMutation.mutate(
-    { userId: target.id, file },
+    { userId: target.userId, file },
     {
-      onSuccess: () => toasts.success(t('settings.users.photo.uploadSuccess')),
+      onSuccess: () => {
+        if (crop.value === target) {
+          isCropOpen.value = false
+        }
+        toasts.success(t('settings.users.photo.uploadSuccess'))
+      },
       onError: () => toasts.error(t('settings.users.photo.uploadError')),
     },
   )
@@ -357,20 +387,23 @@ function approve(): void {
           <h2 class="text-card-heading">{{ t('settings.users.detail.securityTitle') }}</h2>
           <p class="text-hint">{{ t('settings.users.detail.securitySubtitle') }}</p>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <!-- The server refuses these on the administrator's own account, whose settings verify the current password. -->
+        <p v-if="isSelf" class="text-hint">
+          {{ t('settings.users.detail.ownSecurityManagedIn') }}
+          <RouterLink :to="{ name: 'settings-security' }" class="underline">
+            {{ t('settings.profile.securitySettingsLink') }}
+          </RouterLink>
+        </p>
+        <div v-else class="flex flex-wrap gap-2">
           <Button variant="outline" @click="isPasswordOpen = true">
             <KeyRound class="size-4" aria-hidden="true" />
             {{ t('settings.users.password.button') }}
           </Button>
-          <Button v-if="!isSelf" variant="outline" @click="isRequirePasswordChangeOpen = true">
+          <Button variant="outline" @click="isRequirePasswordChangeOpen = true">
             <RotateCcwKey class="size-4" aria-hidden="true" />
             {{ t('settings.users.requirePasswordChange.button') }}
           </Button>
-          <Button
-            v-if="!isSelf && user.mfaEnabled"
-            variant="outline"
-            @click="isMfaResetOpen = true"
-          >
+          <Button v-if="user.mfaEnabled" variant="outline" @click="isMfaResetOpen = true">
             <ShieldOff class="size-4" aria-hidden="true" />
             {{ t('settings.users.mfaReset.button') }}
           </Button>
@@ -409,6 +442,13 @@ function approve(): void {
         :username="user.username"
         variant="mfa-reset"
         :resume="resume"
+      />
+
+      <PhotoCropDialog
+        v-model:open="isCropOpen"
+        :file="crop?.file ?? null"
+        :pending="uploadPhotoMutation.isPending.value"
+        @confirm="uploadCroppedPhoto"
       />
 
       <ConfirmDialog

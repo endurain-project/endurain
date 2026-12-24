@@ -9,7 +9,6 @@
   "chartError": "Diagrammi ei õnnestunud selle ajavahemiku jaoks laadida.",
   "nav": {
     "label": "Tervise jaotised",
-    "soon": "Varsti",
     "dashboard": "Töölaud",
     "sleep": "Uni",
     "rhr": "Puhkeoleku pulss",
@@ -17,11 +16,17 @@
     "weight": "Kaal",
     "fasting": "Paastumine",
     "water": "Veetarbimine",
-    "poop": "Soolekäigud"
+    "poop": "Soolekäigud",
+    "sources": "Allikad"
   },
   "dashboard": {
     "title": "Töölaud",
     "subtitle": "Sinu igapäevane heaolu ühe pilguga",
+    "groups": {
+      "recovery": "Taastumine",
+      "body": "Keha",
+      "daily": "Igapäevased harjumused"
+    },
     "sleep": "Uni",
     "restingHeartRate": "Puhke-pulss",
     "avgSkinTemperatureDeviation": "Nahatemp. hälve",
@@ -52,6 +57,7 @@
     "hrvLow": "Madal",
     "hrvPoor": "Kehv",
     "labelNoData": "Andmed puuduvad",
+    "measured": "Mõõdetud {when}",
     "errorTitle": "Sinu terviseandmeid ei õnnestunud laadida",
     "errorDescription": "Sinu igapäevase tervisestatistika laadimisel läks midagi valesti. Palun proovi uuesti.",
     "retry": "Proovi uuesti"
@@ -61,7 +67,6 @@
     "subtitle": "Jälgi oma kaalu ja keha koostist aja jooksul",
     "logButton": "Logi kaal",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "toggleDetails": "Lülita keha koostise üksikasjad",
     "chartTitle": "Kaalu trend",
     "chartWeightSeries": "Kaal",
@@ -142,7 +147,6 @@
     "subtitle": "Jälgi oma igapäevast sammude arvu aja jooksul",
     "logButton": "Logi sammud",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "chartTitle": "Sammude trend",
     "chartStepsSeries": "Sammud",
     "chartTargetSeries": "Eesmärk",
@@ -208,7 +212,6 @@
   "rhr": {
     "title": "Puhkeoleku pulss",
     "subtitle": "Jälgi oma puhkeoleku pulssi aja jooksul",
-    "sourceGarmin": "Garmin Connectist",
     "chartTitle": "Puhkeoleku pulsi trend",
     "chartSeries": "Puhkeoleku pulss",
     "interval": {
@@ -234,7 +237,6 @@
     "subtitle": "Jälgi oma une kestust ja kvaliteeti aja jooksul",
     "logButton": "Logi uni",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "toggleDetails": "Lülita une üksikasjad",
     "chartTitle": "Une trend",
     "chartSleepSeries": "Uni",
@@ -274,6 +276,7 @@
       "quality": "Kvaliteet",
       "duration": "Kestus",
       "restingHeartRate": "Puhke-pulss",
+      "overnightHrv": "Öine HRV",
       "avgHeartRate": "Keskmine pulss",
       "minHeartRate": "Min pulss",
       "maxHeartRate": "Max pulss",
@@ -404,7 +407,6 @@
     "subtitle": "Jälgi oma igapäevast veetarbimist aja jooksul",
     "logButton": "Logi vesi",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "chartTitle": "Veetarbimise trend",
     "chartWaterSeries": "Vesi",
     "chartTargetSeries": "Eesmärk",
@@ -435,8 +437,7 @@
       "close": "Sulge",
       "createSuccess": "Vesi logitud.",
       "updateSuccess": "Veekirje uuendatud.",
-      "saveError": "Sinu veekirjet ei õnnestunud salvestada. Palun proovi uuesti.",
-      "dayTakenError": "Sellel päeval on veekirje juba olemas. Muuda seda, selle asemel et lisada uut."
+      "saveError": "Sinu veekirjet ei õnnestunud salvestada. Palun proovi uuesti."
     },
     "target": {
       "title": "Sea vee eesmärk",
@@ -674,6 +675,52 @@
       "close": "Sulge",
       "success": "Paastuseanss kustutatud.",
       "error": "Paastuseanssi ei õnnestunud kustutada. Palun proovi uuesti."
+    }
+  },
+  "sources": {
+    "title": "Andmeallikad",
+    "subtitle": "Kust sinu terviseandmed pärinevad ja millist allikat kasutatakse esimesena",
+    "listTitle": "Allikad",
+    "added": "Lisatud {date}",
+    "noKey": "Võti puudub",
+    "count": "{count} allikas | {count} allikat",
+    "save": "Salvesta",
+    "cancel": "Tühista",
+    "close": "Sulge",
+    "saveError": "Muudatust ei õnnestunud salvestada. Palun proovi uuesti.",
+    "dateTaken": "Sul on selle päeva kohta juba kirje. Muuda selle asemel seda kirjet.",
+    "label": {
+      "manual": "Sisestatud Endurainis",
+      "garmin": "Garmin Connect",
+      "apiKey": "API-võti {prefix}",
+      "unnamed": "Nimetu allikas"
+    },
+    "rename": {
+      "button": "Nimeta ümber",
+      "title": "Nimeta andmeallikas ümber",
+      "description": "Anna sellele allikale nimi, mille ära tunned.",
+      "name": "Nimi",
+      "hint": "Jäta tühjaks, et näidata selle asemel API-võtit.",
+      "success": "Andmeallikas on ümber nimetatud."
+    },
+    "changeKey": {
+      "button": "Muuda võtit",
+      "title": "Muuda API-võtit",
+      "description": "Valitud võtmega kirjutatud kirjed kuuluvad nüüdsest sellele allikale. Võti, mida kasutab teine allikas, liigub siia.",
+      "key": "API-võti",
+      "success": "API-võti on muudetud."
+    },
+    "priority": {
+      "title": "Allikate järjekord",
+      "explanation": "Kui päeval on andmeid mitmest allikast, kasutatakse esimest andmetega allikat. Järjekorra muutmine muudab ka möödunud päevi.",
+      "moveUp": "Liiguta üles: {source}",
+      "moveDown": "Liiguta alla: {source}",
+      "success": "Allikate järjekord on salvestatud."
+    },
+    "error": {
+      "title": "Sinu andmeallikaid ei õnnestunud laadida",
+      "description": "Andmeallikate laadimisel läks midagi valesti. Palun proovi uuesti.",
+      "retry": "Proovi uuesti"
     }
   }
 }

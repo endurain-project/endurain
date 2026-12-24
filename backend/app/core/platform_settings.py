@@ -57,10 +57,7 @@ def build_jasil_settings(
         realtime_channel=REALTIME_CHANNEL,
         jobs=_build_job_settings(settings),
         job_worker_mode=settings.job_worker_mode,
-        event_log=jasil_settings.EventLogSettings(
-            enabled=settings.EVENT_LOG_ENABLED,
-            retention_days=settings.EVENT_LOG_RETENTION_DAYS,
-        ),
+        event_log=jasil_settings.EventLogSettings(enabled=settings.EVENT_LOG_ENABLED),
         # Every area uses the readable flat layout on local storage.
         storage=jasil_settings.StorageSettings(local_plain_areas=plain_areas),
         network=jasil_settings.NetworkSettings(ssrf_allowed_hosts=tuple(settings.SSRF_ALLOWED_HOSTS)),
@@ -74,7 +71,8 @@ def _build_audit_settings(settings: core_config.Settings) -> jasil_settings.Audi
     """Map the audit-trail variables onto ``AuditSettings``.
 
     The signing key is a secret, so it is read through ``read_secret`` (and its ``_FILE`` variant) rather than
-    kept on ``Settings``. Retention and legal hold keep the platform defaults.
+    kept on ``Settings``. Retention and legal hold are server settings, read at each maintenance run through the
+    source ``module_registry.configure_audit`` installs.
     """
     return jasil_settings.AuditSettings(
         signing_key=core_config.read_secret("AUDIT_SIGNING_KEY") or None,
@@ -85,7 +83,11 @@ def _build_audit_settings(settings: core_config.Settings) -> jasil_settings.Audi
 
 
 def _build_job_settings(settings: core_config.Settings) -> jasil_settings.JobSettings:
-    """Map the durable-job variables onto ``JobSettings``."""
+    """Map the durable-job variables onto ``JobSettings``.
+
+    The retention of the job history, like that of the event log, is a server setting, read at each prune through the
+    source ``module_registry.configure_application`` installs.
+    """
     return jasil_settings.JobSettings(
         enabled=settings.JOBS_ENABLED,
         lease_seconds=settings.JOBS_LEASE_SECONDS,
@@ -94,5 +96,4 @@ def _build_job_settings(settings: core_config.Settings) -> jasil_settings.JobSet
         backoff_max_seconds=settings.JOBS_BACKOFF_MAX_SECONDS,
         poll_interval_seconds=settings.JOBS_POLL_INTERVAL_SECONDS,
         max_attempts=settings.JOBS_MAX_ATTEMPTS,
-        retention_days=settings.JOBS_RETENTION_DAYS,
     )

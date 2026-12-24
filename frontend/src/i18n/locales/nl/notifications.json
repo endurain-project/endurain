@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect vereist aandacht",
-      "body": "Je Garmin Connect-sessie is verlopen. Koppel opnieuw om te blijven synchroniseren."
+      "body": "Je Garmin Connect-sessie is verlopen. Koppel opnieuw om te blijven synchroniseren.",
+      "bodyApiKey": "Je persoonlijke Garmin Connect API-sleutel is verlopen of verwijderd. Maak een nieuwe sleutel aan en koppel opnieuw."
     },
     "stravaTokenExpired": {
       "title": "Strava heeft aandacht nodig",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "Melding",
       "body": "Je hebt een nieuwe melding."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Activiteiten opgehaald",
+        "body": "De activiteiten van {provider} van {start} tot {end} zijn opgehaald."
+      },
+      "activitiesFailed": {
+        "title": "Activiteiten konden niet worden opgehaald",
+        "body": "De activiteiten van {provider} van {start} tot {end} konden niet worden opgehaald."
+      },
+      "healthSucceeded": {
+        "title": "Gezondheidsgegevens opgehaald",
+        "body": "De gezondheidsgegevens van {provider} van {start} tot {end} zijn opgehaald."
+      },
+      "healthFailed": {
+        "title": "Gezondheidsgegevens konden niet worden opgehaald",
+        "body": "De gezondheidsgegevens van {provider} van {start} tot {end} konden niet worden opgehaald."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import voltooid",
+        "body": "Geïmporteerde bestanden: {imported}. Al aanwezig: {skipped}. Mislukt: {failed}."
+      },
+      "failed": {
+        "title": "Import mislukt"
+      }
     }
   }
 }

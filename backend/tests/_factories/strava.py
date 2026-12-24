@@ -4,6 +4,8 @@ Strava is a third party: :class:`FakeStrava` answers at the HTTP layer the clien
 adapter), so ``stravalib`` parses the payloads, and everything of ours runs for real.
 """
 
+import csv
+import io
 import json
 import uuid
 from collections.abc import Callable
@@ -22,12 +24,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import modules.notifications.models as notifications_models
-import modules.users.users_integrations.contracts as user_integrations_contracts
-import modules.users.users_integrations.integration_service as user_integrations_integration
+import modules.strava.contracts as strava_contracts
+import modules.strava.crud as strava_crud
 
 #: The Strava application id and secret a linked user is given.
 CLIENT_ID = "424242"
 CLIENT_SECRET = "strava-client-secret"
+#: The Strava application a test link is made through.
+CLIENT = strava_contracts.StravaClient(client_id=CLIENT_ID, client_secret=CLIENT_SECRET)
 ACCESS_TOKEN = "strava-access-token"
 REFRESH_TOKEN = "strava-refresh-token"
 
@@ -203,10 +207,10 @@ def link_strava(
     expires_in: timedelta = timedelta(hours=6),
     access_token: str = ACCESS_TOKEN,
     refresh_token: str = REFRESH_TOKEN,
-    client_id: str | None = CLIENT_ID,
+    client: strava_contracts.StravaClient = CLIENT,
     sync_gear: bool = False,
 ) -> None:
-    """Store a user's Strava client and tokens through the integrations module (flushed, not committed).
+    """Store a user's Strava application and tokens through the Strava crud (flushed, not committed).
 
     Args:
         db: Database session.
@@ -214,16 +218,12 @@ def link_strava(
         expires_in: How long from now the access token stays valid; negative for an expired one.
         access_token: The access token.
         refresh_token: The refresh token.
-        client_id: The Strava application id, or ``None`` to store no client.
+        client: The Strava application the tokens were issued through.
         sync_gear: Whether the user syncs Strava gear.
     """
-    if client_id is not None:
-        user_integrations_integration.set_strava_client(user_id, client_id, CLIENT_SECRET, db, if_match="*")
-    user_integrations_integration.link_strava_account(
-        user_id, token_payload(access_token, refresh_token, expires_in), db
-    )
+    strava_crud.link_strava_account(user_id, client, token_payload(access_token, refresh_token, expires_in), db)
     if sync_gear:
-        user_integrations_integration.set_strava_sync_gear(user_id, True, db)
+        strava_crud.set_strava_sync_gear_if_linked(user_id, True, db)
 
 
 def audit_rows(db: Session, *action_ids: str) -> list[AuditLog]:
@@ -262,7 +262,7 @@ def notifications_of(
 
 def token_payload(
     access_token: str, refresh_token: str, expires_in: timedelta = timedelta(hours=6)
-) -> user_integrations_contracts.StravaTokens:
+) -> strava_contracts.StravaTokens:
     """Build the tokens Strava's token endpoint returns.
 
     Args:
@@ -446,9 +446,58 @@ def revoke_strava_access(db: Session, user_id: uuid.UUID, *, revoked_ago: timede
         user_id: The user whose access Strava revoked; their Strava must be linked.
         revoked_ago: How long before now the access was revoked.
     """
-    stored = user_integrations_integration.require_user_integrations(user_id, db)
-    assert stored.strava_refresh_token is not None
-    user_integrations_integration.unlink_strava_tokens_if_refresh_token(
-        user_id, stored.strava_refresh_token, db, revoked_at=datetime.now(UTC) - revoked_ago
+    stored = strava_crud.require_strava_integration(user_id, db)
+    assert stored.refresh_token is not None
+    strava_crud.unlink_strava_tokens_if_refresh_token(
+        user_id, stored.refresh_token, db, revoked_at=datetime.now(UTC) - revoked_ago
     )
     db.flush()
+
+
+#: The header of a French export, as reported in issue 645.
+FRENCH_HEADER = [
+    "ID de l'activité", "Date de l'activité", "Nom de l'activité", "Type d'activité", "Description de l'activité",
+    "Temps écoulé", "Distance", "Fréquence cardiaque max.", "Effort relatif", "Déplacement-transport",
+    "Note privée sur les activités", "Matériel utilisé pour l'activité", "Nom du fichier", "Poids de l'athlète",
+    "Poids du vélo", "Temps écoulé", "Durée de déplacement", "Distance", "Vitesse max.", "Vitesse moyenne",
+    "Dénivelé positif", "Dénivelé négatif", "Altitude min.", "Altitude max.", "Pente max.", "Pente moyenne",
+    "Pente positive moyenne", "Pente négative moyenne", "Cadence max.", "Cadence moyenne",
+    "Fréquence cardiaque max.", "Fréquence cardiaque moyenne", "Puissance max.", "Puissance moyenne", "Calories",
+    "Température max.", "Température moyenne", "Effort relatif", "Effort total", "Nombre de sorties course à pied",
+    "Temps de montée", "Temps de descente", "Autres temps", "Effort ressenti", "Type", "Heure de début",
+    "Puissance moyenne pondérée", "Nombre d'échantillons de puissance", "Utiliser l'Effort ressenti",
+    "Effort relatif ressenti", "Déplacement-transport", "Poids total soulevé", "À partir du téléchargement",
+    "Distance ajustée selon la pente", "Heure d'observation de la météo", "Conditions météo",
+    "Température selon les prévisions météo", "Température ressentie", "Point de rosée", "Humidité",
+    "Pression atmosphérique", "Vitesse du vent", "Rafale de vent", "Direction du vent",
+    "Intensité des précipitations", "Heure de lever du soleil", "Heure de coucher du soleil", "Phase de la lune",
+    "Vélo", "Matériel", "Probabilité de précipitations", "Type de précipitations", "Couverture nuageuse",
+    "Visibilité selon les prévisions météo", "Indice UV", "Ozone selon les prévisions météo", "Nombre de sauts",
+    "Grit total", "Flow moyen", "Signalé", "Vitesse moyenne (temps écoulé)", "Distance sur chemin",
+    "Distance récemment découverte", "Distance sur chemin récemment découverte", "Nombre d'activités",
+    "Nombre total de pas", "CO2 économisé", "Longueur de piscine", "Charge d'entraînement", "Intensité",
+    "Vitesse moyenne ajustée selon la pente", "Temps enregistré par le chronomètre", "Nombre total de cycles",
+    "Récupération", "Avec mon animal de compagnie", "Compétition", "Sortie longue", "Pour la bonne cause",
+    "Avec enfant", "Distance en descente", "Nombre total de séries", "Nombre total de répétitions", "Support",
+]  # fmt: skip
+
+
+def french_manifest(*rows: dict[int, str], header: list[str] = FRENCH_HEADER) -> bytes:
+    """Build an ``activities.csv`` as a French export writes it.
+
+    Args:
+        *rows: The cells of each activity by the position of their column; the others are empty.
+        header: The header, to leave out or add columns.
+
+    Returns:
+        The file.
+    """
+    out = io.StringIO(newline="")
+    writer = csv.writer(out)
+    writer.writerow(header)
+    for row in rows:
+        cells = [""] * len(header)
+        for position, value in row.items():
+            cells[position] = value
+        writer.writerow(cells)
+    return out.getvalue().encode()

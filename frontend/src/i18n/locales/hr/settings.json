@@ -12,7 +12,8 @@
     "import": "Uvoz",
     "users": "Korisnici",
     "idp": "Pružatelji identiteta",
-    "server": "Postavke poslužitelja"
+    "server": "Postavke poslužitelja",
+    "adminConsole": "Administratorska konzola"
   },
   "users": {
     "title": "Korisnici",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "Funte (lb)",
       "height": "Visina",
       "heightInvalid": "Visina mora biti između 50 i 272 cm",
-      "maxHeartRateInvalid": "Maksimalni broj otkucaja srca mora biti između 30 i 250 otk/min",
       "feetInvalid": "Stope moraju biti između 0 i 10",
       "inchesInvalid": "Inči moraju biti između 0 i 11",
-      "maxHeartRate": "Maks. broj otkucaja srca",
       "currency": "Valuta",
       "currencies": {
         "euro": "Euro",
@@ -193,6 +192,7 @@
       "notFoundDescription": "Ovaj je račun možda izbrisan",
       "securityTitle": "Sigurnost",
       "securitySubtitle": "Upravljajte prijavom ovog računa",
+      "ownSecurityManagedIn": "Vaša lozinka i dvofaktorska autentifikacija mijenjaju se u sigurnosnim postavkama.",
       "error": {
         "title": "Korisnik se nije mogao učitati",
         "description": "Nešto je pošlo po zlu prilikom učitavanja ovog korisnika. Možete pokušati ponovno.",
@@ -437,6 +437,19 @@
         "none": "Nijedna izvorna datoteka se ne čuva. Već spremljene datoteke brišu se pri sljedećem dnevnom izvođenju, a brisanje se ne može poništiti."
       }
     },
+    "bulkImport": {
+      "folderScan": "Svaki sat uvezi nove datoteke iz mapa za uvoz korisnika",
+      "folderScanHint": "Datoteke aktivnosti koje korisnici stave u vlastitu mapu za skupni uvoz na poslužitelju uvoze se automatski, a zatim se uklanjaju iz mape."
+    },
+    "activityPhotos": {
+      "title": "Fotografije aktivnosti",
+      "webp": "Spremaj fotografije aktivnosti kao WebP",
+      "webpHint": "WebP fotografije zauzimaju manje prostora. Nove fotografije spremaju se kao WebP, a već spremljene pretvaraju se u pozadini uz mali gubitak kvalitete i njihove se izvorne datoteke brišu. To se ne može poništiti.",
+      "webpEnabledHint": "Fotografije aktivnosti spremaju se kao WebP. To se ne može isključiti jer se izvorne datoteke brišu nakon pretvorbe fotografija.",
+      "webpConfirmTitle": "Spremati fotografije aktivnosti kao WebP?",
+      "webpConfirmDescription": "Kada spremite postavke, sve fotografije aktivnosti svih korisnika pretvaraju se u WebP i njihove se izvorne datoteke brišu. Nema povratka: to se više ne može isključiti, a izvorne datoteke ne mogu se vratiti.",
+      "webpConfirm": "Uključi"
+    },
     "signup": {
       "title": "Registracija",
       "enabled": "Dopusti registracije novih korisnika",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Poslužitelj",
       "hostHint": "Naziv poslužitelja s neobaveznim priključkom, bez sheme. Poslužitelj u privatnoj mreži mora biti naveden u SSRF_ALLOWED_HOSTS.",
+      "path": "Putanja",
+      "pathHint": "Ono što dolazi prije /reverse, na primjer /v1/photon. Ostavite prazno ako je nema.",
+      "pathInvalid": "Između kosih crta koristite slova, znamenke i - . _ ~.",
       "useHttps": "Poveži se putem HTTPS-a",
       "rateLimit": "Zahtjeva u sekundi",
       "rateLimitHint": "0 isključuje ograničavanje. Za javne usluge Nominatim i Photon zadržite 1.",
@@ -494,7 +510,13 @@
       "apiKey": "API ključ",
       "apiKeyStored": "Ključ je pohranjen. Ostavite prazno da ga zadržite.",
       "apiKeyRemove": "Ukloni pohranjeni API ključ",
-      "apiKeyRequired": "geocode.maps.co zahtijeva API ključ."
+      "apiKeyRequired": "geocode.maps.co zahtijeva API ključ.",
+      "apiKeyReenter": "Pohranjeni ključ nije unesen za ove postavke. Ponovno unesite API ključ ili ga uklonite.",
+      "apiKeyNeedsHttps": "API ključ može se slati samo putem HTTPS-a.",
+      "apiKeyHeader": "Zaglavlje API ključa",
+      "apiKeyHeaderHint": "Zaglavlje iz kojeg usluga čita ključ, na primjer X-Api-Key.",
+      "apiKeyHeaderInvalid": "Unesite valjan naziv zaglavlja.",
+      "apiKeyHeaderRequired": "Unesite zaglavlje u kojem se ključ šalje."
     },
     "photo": {
       "title": "Fotografija za prijavu",
@@ -503,7 +525,7 @@
       "add": "Učitaj fotografiju za prijavu",
       "replace": "Zamijeni fotografiju za prijavu",
       "delete": "Ukloni fotografiju za prijavu",
-      "invalidType": "Odaberite PNG sliku.",
+      "invalidType": "Odaberite datoteku slike.",
       "uploadSuccess": "Fotografija za prijavu je ažurirana",
       "uploadError": "Nije moguće učitati fotografiju za prijavu. Pokušajte ponovno.",
       "deleteTitle": "Ukloni fotografiju za prijavu",
@@ -964,6 +986,7 @@
         "gears": "Oprema",
         "health": "Zdravlje",
         "healthTargets": "Zdravstveni ciljevi",
+        "training": "Trening",
         "notifications": "Obavijesti",
         "users": "Korisnici"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Pisanje zdravstvenih podataka",
         "healthTargetsRead": "Čitanje zdravstvenih ciljeva",
         "healthTargetsWrite": "Promjena zdravstvenih ciljeva",
+        "trainingRead": "Čitanje pragova treninga",
+        "trainingWrite": "Promjena pragova treninga",
         "notificationsRead": "Čitanje obavijesti",
         "notificationsWrite": "Upravljanje obavijestima",
         "usersRead": "Pregled javnih profila drugih korisnika"
@@ -1067,7 +1092,7 @@
       "days": "Broj dana",
       "startDate": "Datum početka",
       "endDate": "Datum završetka",
-      "rangeTooLong": "Odaberite raspon od najviše {count} dan. | Odaberite raspon od najviše {count} dana. | Odaberite raspon od najviše {count} dana."
+      "startBeforeFloor": "Odaberite datum početka od {date} nadalje."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "Strava nije dobila sva dopuštenja koja Endurain treba. Povežite se ponovno i ostavite sva dopuštenja označena.",
       "completing": "Dovršavanje Strava veze…",
       "linkSuccess": "Strava je povezana",
+      "linkBusy": "Strava se još povezuje ili prekida vezu. Povežite se ponovno kada to završi.",
       "retrieveActivitiesTitle": "Dohvati Strava aktivnosti",
       "retrievingActivities": "Dohvaćanje vaših Strava aktivnosti u pozadini…",
       "retrieveActivitiesError": "Nije moguće pokrenuti dohvaćanje Strava aktivnosti. Pokušajte ponovno.",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "Endurain će prestati uvoziti sa Strave i izbrisat će aktivnosti i opremu sinkronizirane sa Strave. Aktivnosti iz drugih izvora, uključujući učitane izvozne datoteke sa Strave, ostaju sačuvane.",
       "unlinkSuccess": "Veza sa Strava je prekinuta",
       "unlinkError": "Nije moguće prekinuti vezu sa Strava. Pokušajte ponovno.",
+      "unlinkRateLimited": "Strava trenutačno ograničava zahtjeve. Prekid veze nastavlja se automatski u {time}.",
+      "unlinkAlreadyRunning": "Prekid veze sa Strava već je u tijeku i završit će automatski.",
       "revokedNotice": "Pristup Stravi završio je {revokedAt}. Aktivnosti i oprema sinkronizirane sa Stravom bit će izbrisane {deletionAt} ako se ponovno ne povežete."
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "Vaše Garmin Connect korisničko ime ili lozinka su netočni.",
       "linkError": "Nije moguće povezati s Garmin Connect. Pokušajte ponovno.",
       "mfaError": "Nije moguće poslati kod. Pokušajte ponovno.",
+      "methodApiKey": "Osobni API ključ (preporučeno)",
+      "methodPassword": "Korisničko ime i lozinka",
+      "apiKey": "Osobni API ključ",
+      "apiKeyStepOpen": "Otvorite stranicu Personal API Token u Garmin Connectu",
+      "apiKeyStepOpenCn": "Otvorite istu stranicu Personal API Token na connect.garmin.cn",
+      "apiKeyStepCreate": "Izradite ključ, prihvatite uvjete i odaberite koliko dugo vrijedi.",
+      "apiKeyStepCopy": "Kopirajte ključ (Garmin ga prikazuje samo jednom) i zalijepite ga ispod.",
+      "apiKeyNoteStored": "Vaš se ključ pohranjuje šifriran.",
+      "apiKeyNoteExpiry": "Kad ključ istekne, Endurain prekida vezu s Garmin Connectom i obavještava vas. Povežite ponovno s novim ključem.",
+      "apiKeyNoteUnavailable": "Oprema, faze sna i temperatura kože ne sinkroniziraju se s osobnim API ključem.",
+      "invalidApiKey": "Garmin Connect je odbio ovaj osobni API ključ. Provjerite jeste li ga kopirali u cijelosti i da nije istekao.",
+      "apiKeyInvalidCharacters": "Ključ smije sadržavati samo vidljive ASCII znakove, bez razmaka. Provjerite jeste li ga ispravno kopirali.",
+      "tooManyRequests": "Garmin Connect trenutačno ograničava zahtjeve. Pokušajte ponovno za nekoliko minuta.",
+      "linkedWithApiKey": "Povezano osobnim API ključem",
+      "linkedWithPassword": "Povezano korisničkim imenom i lozinkom",
+      "unavailableWithKey": "Oprema, faze sna i temperatura kože nisu dostupne s osobnim API ključem.",
       "retrieveActivitiesTitle": "Dohvati Garmin Connect aktivnosti",
       "retrievingActivities": "Dohvaćanje vaših Garmin Connect aktivnosti u pozadini…",
       "retrieveActivitiesError": "Nije moguće pokrenuti dohvaćanje Garmin Connect aktivnosti. Pokušajte ponovno.",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "Dohvaćanje vaših podataka s {provider} je dovršeno.",
     "retrieveFailed": "Dohvaćanje vaših podataka s {provider} nije uspjelo. Pokušajte ponovno.",
-    "retrieveAlreadyRunning": "Dohvaćanje s {provider} već je u tijeku. Obavijestit ćemo vas kada završi."
+    "retrieveAlreadyRunning": "Dohvaćanje s {provider} već je u tijeku. Obavijestit ćemo vas kada završi.",
+    "retrieveRateLimited": "{provider} trenutačno ograničava zahtjeve. Dohvaćanje se nastavlja automatski u {time}.",
+    "rangeSyncActivities": "Dohvaćanje aktivnosti od {start} do {end}…",
+    "rangeSyncHealth": "Dohvaćanje zdravstvenih podataka od {start} do {end}…",
+    "rangeSyncRateLimited": "Čekanje ograničenja zahtjeva usluge {provider}; nastavlja se u {time}"
   },
   "import": {
     "title": "Uvoz",
     "subtitle": "Uvezite aktivnosti i opremu iz datoteka, Strava skupnog izvoza ili Garmin izvoza podataka",
-    "beta": "Beta",
+    "menu": "Uvezi",
+    "activitiesUpload": "Uvezi aktivnosti (učitaj ZIP)",
+    "activitiesFolder": "Uvezi aktivnosti (mapa na poslužitelju)",
     "bulk": {
       "title": "Skupni uvoz",
       "subtitle": "Uvezite datoteke aktivnosti smještene u mapu za skupni uvoz poslužitelja",
-      "uploadButton": "Učitaj ZIP",
-      "folderButton": "Uvezi iz mape",
       "started": "Uvoz aktivnosti u pozadini…",
       "alreadyRunning": "Skupni uvoz već je u tijeku. Pričekajte da završi.",
-      "error": "Nije moguće pokrenuti uvoz. Pokušajte ponovno."
+      "error": "Nije moguće pokrenuti uvoz. Pokušajte ponovno.",
+      "startError": {
+        "tooLarge": "ZIP je prevelik za prijenos. Stavite izvoz u svoju mapu na poslužitelju i uvezite iz mape.",
+        "refusedArchive": "ZIP je odbijen: može biti oštećen ili nesiguran. Provjerite ga i pokušajte ponovno.",
+        "noImportableFiles": "Nema datoteka aktivnosti za uvoz.",
+        "missingManifest": "Ovo nije potpun izvoz sa Stravae: nedostaje activities.csv.",
+        "exportInFolder": "Izvoz je unutar mape u ZIP-u. Spakirajte sadržaj izvoza (activities.csv i mapu activities), a ne mapu koja ga sadrži."
+      }
     },
     "strava": {
       "title": "Strava uvoz",
-      "subtitle": "Uvezite iz Strava skupnog izvoza smještenog u mapu za Strava uvoz poslužitelja",
-      "import": "Uvezi",
+      "subtitle": "Uvezite aktivnosti, fotografije i opremu iz Strava skupnog izvoza iz ZIP-a ili mape na poslužitelju",
       "activities": "Uvezi aktivnosti",
+      "everythingUpload": "Uvezi sve (učitaj ZIP)",
+      "everythingFolder": "Uvezi sve (mapa na poslužitelju)",
       "bikes": "Uvezi bicikle",
       "shoes": "Uvezi obuću",
-      "activitiesQueued": "Strava aktivnosti u redu za uvoz; pogledajte zapise za status…",
-      "activitiesError": "Nije moguće staviti u red uvoz Strava aktivnosti. Pokušajte ponovno.",
-      "bikesSuccess": "Strava bicikli su uvezeni",
+      "components": "Uvezi komponente",
+      "activitiesQueued": "Strava izvoz stavljen je u red za uvoz. Možete napustiti ovu stranicu; uvoz se nastavlja u pozadini.",
+      "activitiesError": "Uvoz Strava izvoza nije bilo moguće staviti u red. Pokušajte ponovno.",
+      "bikesSuccess": "Strava bicikli su uvezeni: stvoreno {imported}, preskočeno {skipped}",
       "bikesError": "Nije moguće uvesti Strava bicikle. Pokušajte ponovno.",
-      "shoesSuccess": "Strava obuća je uvezena",
+      "shoesSuccess": "Strava obuća je uvezena: stvoreno {imported}, preskočeno {skipped}",
       "shoesError": "Nije moguće uvesti Strava obuću. Pokušajte ponovno.",
-      "activitiesUpload": "Uvezi aktivnosti (učitaj ZIP)",
-      "activitiesFolder": "Uvezi aktivnosti (mapa na poslužitelju)"
+      "componentsSuccess": "Strava komponente su uvezene: stvoreno {imported}, preskočeno {skipped}",
+      "componentsError": "Nije moguće uvesti Strava komponente. Pokušajte ponovno.",
+      "privacyNotice": "Strava zone privatnosti i vidljivost pojedinih aktivnosti ne uvoze se. Uvezene aktivnosti koriste vaše zadane postavke privatnosti u Endurainu.",
+      "privacyNoticeLink": "Pregledaj postavke privatnosti"
     },
     "garmin": {
       "title": "Garmin uvoz",
-      "subtitle": "Uvezite Garmin izvoz podataka s nazivima iz Garmin Connecta: raspakirajte UploadedFiles ZIP datoteke u njemu, zatim učitajte ZIP ili koristite svoju mapu na poslužitelju"
+      "subtitle": "Uvezite aktivnosti, opremu i zdravstvenu povijest iz Garmin izvoza podataka iz njegova ZIP-a ili svoje mape na poslužitelju",
+      "upload": "Uvezi aktivnosti, opremu i zdravstvenu povijest (učitaj ZIP)",
+      "folder": "Uvezi aktivnosti, opremu i zdravstvenu povijest (mapa na poslužitelju)",
+      "startError": {
+        "missingManifest": "Ovo nije Garmin izvoz podataka: nema ni summarizedActivities.json ni zdravstvenih datoteka."
+      },
+      "failure": {
+        "missing_manifest": "Uvoz nije uspio: izvoz nema ni summarizedActivities.json ni zdravstvenih datoteka.",
+        "invalid_gear_file": "Uvoz nije uspio: datoteku gear.json iz izvoza nije bilo moguće pročitati, stoga ništa nije uvezeno."
+      }
     },
     "job": {
       "preparing": "Priprema uvoza…",
       "progress": "Uvezeno {done} od {total} datoteke ({failed} neuspješno)… | Uvezeno {done} od {total} datoteke ({failed} neuspješno)… | Uvezeno {done} od {total} datoteka ({failed} neuspješno)…",
       "finished": "Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspješno. | Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspješno. | Uvoz je završen: uvezeno {done} od {total} datoteka, {failed} neuspješno.",
+      "finishedWithoutActivities": "Uvoz je završen. Nije sadržavao aktivnosti.",
+      "alreadyPresent": "Već postoji: {skipped}.",
+      "leftOut": "Izostavljene datoteke bez aktivnosti, poput podataka o praćenju: {count}.",
+      "rowsUnmatched": "Retci koji nisu povezani s dionicom multisport aktivnosti: {count}.",
+      "gear": "Oprema: stvoreno {created}, preskočeno {skipped}.",
+      "components": "Komponente: stvoreno {created}, preskočeno {skipped}.",
+      "health": "{kind} – dodani dani: {created}, dopunjeni: {updated}, već postoje: {unchanged}, preskočeni: {skipped}.",
+      "healthFilesFailed": "Zdravstvene datoteke koje se nisu mogle pročitati: {count}.",
+      "failedFiles": "Datoteke koje nisu uspjele:",
+      "failedReason": {
+        "unsupported_format": "Ova vrsta datoteke nije podržana",
+        "invalid_file": "Oštećeno ili sadrži nevažeće vrijednosti",
+        "no_activities_found": "U ovoj datoteci nema snimljene aktivnosti",
+        "processing_failed": "Nešto je pošlo po zlu pri uvozu"
+      },
+      "failedFilesMore": "…i još {count}",
       "failed": "Uvoz nije moguće dovršiti.",
       "failure": {
         "unsupported_format": "Uvoz nije uspio: datoteke su u formatu koji nije podržan.",
         "invalid_file": "Uvoz nije uspio: datoteka nije valjana.",
+        "missing_manifest": "Uvoz nije uspio: izvoz nema activities.csv.",
+        "unknown_export_layout": "Uvoz nije uspio: Endurain ne prepoznaje stupce datoteke activities.csv iz izvoza.",
+        "invalid_gear_file": "Uvoz nije uspio: datoteku bikes.csv, shoes.csv ili components.csv iz izvoza nije bilo moguće pročitati, stoga ništa nije uvezeno.",
         "no_activities_found": "Uvoz nije uspio: nisu pronađene aktivnosti.",
         "processing_failed": "Uvoz nije uspio tijekom obrade datoteka.",
         "provider_unavailable": "Uvoz nije uspio: pružatelj usluge nije dostupan. Pokušajte ponovno kasnije."
       }
+    },
+    "history": {
+      "title": "Prošli uvozi",
+      "subtitle": "Pogledajte što je svaki uvoz dodao i poništite ga.",
+      "empty": "Još nema uvoza",
+      "error": "Nije moguće učitati vaše uvoze.",
+      "retry": "Pokušaj ponovno",
+      "loadMore": "Učitaj više",
+      "running": "U tijeku",
+      "failed": "Neuspjelo",
+      "filesFailed": "{count} neuspješno",
+      "source": {
+        "generic": "Datoteke aktivnosti",
+        "strava": "Strava izvoz",
+        "garmin": "Garmin izvoz"
+      },
+      "kind": {
+        "activity": "Aktivnost",
+        "gear": "Oprema",
+        "component": "Komponenta",
+        "steps": "Koraci",
+        "weight": "Težina",
+        "sleep": "San"
+      },
+      "none": "Od ovog uvoza nije ostalo ništa. Endurain nema popis ni za uvoze napravljene prije verzije 2027.1.",
+      "changed": "Promijenjeno nakon uvoza",
+      "reason": {
+        "not_created": "Zadržava se: postojala je prije ovog uvoza",
+        "multisport_leg": "Zadržava se: sada je dio multisport aktivnosti",
+        "later_import": "Zadržava se: kasniji uvoz dodao joj je podatke",
+        "other_source": "Zadržava se: došla je i iz drugog izvora",
+        "gear_in_use": "Zadržava se: koristi je druga aktivnost",
+        "gear_has_other_components": "Zadržava se: ima druge komponente",
+        "gear_kept": "Zadržava se: njezina se oprema zadržava"
+      }
+    },
+    "undo": {
+      "button": "Poništi uvoz",
+      "until": "Može se poništiti do {date}.",
+      "nothing": "Nema se što poništiti: sve preostalo se zadržava.",
+      "title": "Poništiti ovaj uvoz?",
+      "deletes": "Bit će izbrisano – aktivnosti: {activities}, oprema: {gear}, komponente: {components}, zdravstveni zapisi: {health_records}.",
+      "changed": "Aktivnosti među njima promijenjene nakon uvoza: {changed}.",
+      "keeps": "Zadržat će se – aktivnosti: {activities}, oprema: {gear}, komponente: {components}, zdravstveni zapisi: {health_records}.",
+      "final": "Ova se radnja ne može vratiti.",
+      "confirm": "Izbriši",
+      "cancel": "Odustani",
+      "close": "Zatvori",
+      "progress": "Poništavanje uvoza… Izbrisane aktivnosti: {activities}.",
+      "done": "Uvoz je poništen. Izbrisano – aktivnosti: {activities}, oprema: {gear}, komponente: {components}, zdravstveni zapisi: {health_records}.",
+      "failed": "Poništavanje je stalo prije završetka. Možete pokušati ponovno.",
+      "error": "Nije moguće poništiti uvoz. Pokušajte ponovno."
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "Vodene aktivnosti",
       "racquetActivities": "Reketne aktivnosti",
       "snowActivities": "Snježne aktivnosti",
-      "run": "Trčanje",
-      "trailRun": "Trail trčanje",
-      "virtualRun": "Virtualno trčanje",
-      "walk": "Hodanje",
-      "hike": "Planinarenje",
-      "ride": "Vožnja",
-      "mtbRide": "Brdski biciklizam",
-      "gravelRide": "Gravel vožnja",
-      "virtualRide": "Virtualna vožnja",
-      "ows": "Plivanje na otvorenom",
-      "windsurf": "Jedrenje na dasci",
-      "tennis": "Tenis",
-      "alpineSki": "Alpsko skijanje",
-      "nordicSki": "Nordijsko skijanje",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Vaši podaci",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "vaši su podaci uvezeni, ali neke datoteke nedostaju. Nemojte ponovno uvoziti; podaci bi se duplicirali.",
         "processing_failed": "nešto je pošlo po zlu. Ništa nije uvezeno pa možete pokušati ponovno.",
         "wrong_account": "arhiva je izvezena s drugog računa. Ništa nije uvezeno.",
-        "older_version": "arhiva je izvezena starijom verzijom Endurain-a. Ništa nije uvezeno."
+        "older_version": "arhiva je izvezena starijom verzijom Endurain-a. Ništa nije uvezeno.",
+        "newer_version": "arhiva je izvezena novijom verzijom Endurain-a. Ništa nije uvezeno; najprije ažurirajte ovaj poslužitelj."
       }
     },
     "blockedUsers": {

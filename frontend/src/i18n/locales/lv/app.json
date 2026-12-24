@@ -24,8 +24,7 @@
     "title": "Endurain tiek jaunināts",
     "message": "Serveris atjaunina jūsu datus šai versijai. Līdz tā beigām Endurain nav pieejams, un pēc tam šī lapa pati ielādēsies no jauna.",
     "steps": {
-      "activityReprocess": "Atlikušās pārrēķināmās aktivitātes: {remaining}",
-      "activityMerge": "Atlikušie lietotāji, kuriem jāpārbauda dublētas aktivitātes: {remaining}"
+      "activityReprocess": "Atlikušās pārrēķināmās aktivitātes: {remaining}"
     },
     "stepOther": "Atlicis šajā solī: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Pārāk daudz mēģinājumu. Mēģiniet vēlreiz pēc {seconds} s.",
     "unavailable": "Autentifikācija īslaicīgi nav pieejama. Mēģiniet vēlreiz pēc {seconds} s."
+  },
+  "photoCrop": {
+    "title": "Apgriezt fotoattēlu",
+    "description": "Velciet fotoattēlu, lai izvēlētos, kas būs redzams aplī, un tuviniet ar slīdni.",
+    "descriptionSquare": "Velciet fotoattēlu, lai izvēlētos, kas būs redzams, un tuviniet ar slīdni.",
+    "area": "Fotoattēla apgriešanas apgabals. Pārvietojiet fotoattēlu ar bulttaustiņiem un tuviniet vai tāliniet ar + vai -.",
+    "zoom": "Tālummaiņa",
+    "save": "Saglabāt fotoattēlu",
+    "cancel": "Atcelt",
+    "close": "Aizvērt",
+    "loadError": "Šo attēlu neizdevās atvērt. Izvēlieties JPEG, PNG vai WebP attēlu.",
+    "exportError": "Fotoattēlu neizdevās sagatavot. Mēģiniet vēlreiz.",
+    "tooSmall": "Šis fotoattēls ir pārāk mazs. Izvēlieties vismaz {size} × {size} pikseļu fotoattēlu."
+  },
+  "upload": {
+    "uploading": "Notiek augšupielāde…",
+    "checking": "Fails tiek pārbaudīts…",
+    "keepOpen": "Turiet šo cilni atvērtu, līdz augšupielāde ir pabeigta."
   }
 }

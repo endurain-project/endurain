@@ -59,7 +59,7 @@ _LOGIN_PHOTO_CACHE_MAX_AGE = 300
     "/login-photo",
     response_class=Response,
     responses={
-        **core_openapi_contract.binary_response("image/*", description="The login photo."),
+        **core_openapi_contract.binary_response("image/webp", description="The login photo."),
         304: {"description": "Not modified"},
         404: {"description": "No custom login photo is stored."},
     },

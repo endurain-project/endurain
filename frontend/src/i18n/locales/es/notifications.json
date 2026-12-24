@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect necesita atención",
-      "body": "Tu sesión de Garmin Connect ha caducado. Vuelve a conectarla para continuar sincronizando."
+      "body": "Tu sesión de Garmin Connect ha caducado. Vuelve a conectarla para continuar sincronizando.",
+      "bodyApiKey": "Tu clave de API personal de Garmin Connect caducó o fue eliminada. Crea una clave nueva y vuelve a vincular."
     },
     "stravaTokenExpired": {
       "title": "Strava necesita tu atención",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "Notificación",
       "body": "Tienes una nueva notificación."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Actividades recuperadas",
+        "body": "Se recuperaron las actividades de {provider} del {start} al {end}."
+      },
+      "activitiesFailed": {
+        "title": "No se pudieron recuperar las actividades",
+        "body": "No se pudieron recuperar las actividades de {provider} del {start} al {end}."
+      },
+      "healthSucceeded": {
+        "title": "Datos de salud recuperados",
+        "body": "Se recuperaron los datos de salud de {provider} del {start} al {end}."
+      },
+      "healthFailed": {
+        "title": "No se pudieron recuperar los datos de salud",
+        "body": "No se pudieron recuperar los datos de salud de {provider} del {start} al {end}."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importación finalizada",
+        "body": "Archivos importados: {imported}. Ya existentes: {skipped}. Fallidos: {failed}."
+      },
+      "failed": {
+        "title": "La importación ha fallado"
+      }
     }
   }
 }

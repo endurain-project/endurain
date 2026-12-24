@@ -10,10 +10,11 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
+import jasil.audit.models as audit_models
 import jasil.runtime as platform_runtime
 import pytest
 from jasil.providers import StorageBackendUnavailableError
-from sqlalchemy import text
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import sessionmaker
 
 import core.config as core_config
@@ -24,8 +25,10 @@ import core.local_pool as core_local_pool
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.bulk_import_service as bulk
 import modules.activities.activity_ingestion.constants as ingestion_constants
+import modules.activities.activity_ingestion.contracts as ingestion_contracts
 import modules.activities.activity_ingestion.crud as ingestion_crud
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
+import modules.activities.activity_ingestion.models as ingestion_models
 import modules.activities.activity_ingestion.scheduled_jobs as scheduled_jobs
 import modules.activities.activity_ingestion.service as ingestion_service
 from tests._factories.garmin import activity_gpx, zip_of
@@ -41,6 +44,7 @@ from tests._factories.ingestion import (
     staged_keys,
 )
 from tests._factories.profile import FaultyStorage
+from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 from tests._helpers import database as test_database
 
@@ -48,6 +52,10 @@ _Kind = ingestion_constants.IngestionJobKind
 _ErrorCode = ingestion_constants.IngestionJobErrorCode
 _AREA = ingestion_constants.BULK_IMPORT_ERROR_STORAGE_AREA
 _NOT_A_JOB = cast(uuid.UUID, "not-a-job-id")
+
+
+def _failed(name: str) -> ingestion_contracts.FailedFile:
+    return ingestion_contracts.FailedFile(name, ingestion_constants.FailedFileReason.INVALID_FILE)
 
 
 def _ago(**delta: float) -> datetime:
@@ -71,6 +79,41 @@ class TestWhatACreatedJobRecords:
         assert job.status == core_job_status.JobState.QUEUED
         assert ingestion_crud.get_ingestion_job(job.id, user.id, db) is not None
         assert ingestion_crud.get_ingestion_job(job.id, stranger.id, db) is None
+
+    def test_a_bulk_import_is_created_with_nothing_skipped_and_no_failed_names(self, db):
+        user = make_user(db)
+        job = stage_job(db, user.id, kind=_Kind.BULK_IMPORT, staged_key="bulk-x.zip", import_source="generic")
+
+        assert (job.files_done, job.files_failed, job.files_skipped, job.failed_files) == (0, 0, 0, [])
+        state = ingestion_crud.get_bulk_import_state(job.id, db)
+        assert state is not None
+        assert (state.files_skipped, state.failed_files) == (0, [])
+
+    def test_a_job_that_is_not_a_bulk_import_reads_no_skipped_count_and_no_failed_names(self, db):
+        user = make_user(db)
+        job = stage_job(db, user.id, staged_key="a.gpx")
+
+        read = ingestion_crud.get_ingestion_job(job.id, user.id, db)
+        assert read is not None
+        assert (read.files_skipped, read.failed_files) == (None, None)
+
+    def test_a_failed_file_recorded_without_a_reason_is_read_without_one(self, db):
+        user = make_user(db)
+        job = stage_job(db, user.id, kind=_Kind.BULK_IMPORT, staged_key="bulk-x.zip", import_source="generic")
+        db.execute(
+            update(ingestion_models.ActivityIngestionJob)
+            .where(ingestion_models.ActivityIngestionJob.id == job.id)
+            .values(failed_files=[{"name": "f.gpx", "reason": None}])
+        )
+        db.expire_all()
+
+        read = ingestion_crud.get_ingestion_job(job.id, user.id, db)
+        assert read is not None
+        assert read.failed_files is not None
+        assert [failed.model_dump() for failed in read.failed_files] == [{"name": "f.gpx", "reason": None}]
+        state = ingestion_crud.get_bulk_import_state(job.id, db)
+        assert state is not None
+        assert state.failed_files == [ingestion_contracts.FailedFile("f.gpx", None)]
 
     def test_the_work_item_names_the_owner_and_key_the_row_holds(self, db):
         user = make_user(db)
@@ -151,12 +194,12 @@ class TestAskingAboutJobsThatAreNotThere:
         assert ingestion_crud.get_bulk_import_state(uuid.uuid4(), db) is None
         ingestion_crud.touch_job(uuid.uuid4(), db)
         with pytest.raises(core_exceptions.JobClaimLostError):
-            ingestion_crud.record_bulk_progress(uuid.uuid4(), "a.gpx", 1, 0, db, claim_token=uuid.uuid4())
+            ingestion_crud.record_bulk_progress(uuid.uuid4(), "a.gpx", 1, 0, 0, 0, [], db, claim_token=uuid.uuid4())
         with pytest.raises(core_exceptions.JobClaimLostError):
-            ingestion_crud.mark_bulk_completed(uuid.uuid4(), "a.gpx", 1, 0, db, claim_token=uuid.uuid4())
+            ingestion_crud.mark_bulk_completed(uuid.uuid4(), "a.gpx", 1, 0, 0, 0, [], db, claim_token=uuid.uuid4())
 
     def test_no_users_and_no_keys_ask_nothing(self, db):
-        assert ingestion_crud.get_user_ids_with_active_refresh([], db) == set()
+        assert ingestion_crud.get_user_ids_with_open_default_refresh([], db) == set()
         assert ingestion_crud.get_referenced_staged_keys([], db) == set()
 
     def test_a_job_another_worker_runs_is_not_run_again_by_a_duplicate_upload_event(
@@ -254,20 +297,30 @@ _BULK_JOB = {"kind": _Kind.BULK_IMPORT, "staged_key": "bulk-x.zip", "import_sour
 
 _STALE_WRITES = {
     "progress": lambda job_id, token, db: ingestion_crud.record_bulk_progress(
-        job_id, "e.gpx", 9, 9, db, claim_token=token
+        job_id, "e.gpx", 9, 9, 9, 9, ["x"], db, claim_token=token
     ),
     "checkpoint": lambda job_id, token, db: ingestion_crud.record_bulk_progress(
-        job_id, "e.gpx", 9, 9, db, claim_token=token, release=True
+        job_id, "e.gpx", 9, 9, 9, 9, ["x"], db, claim_token=token, release=True
+    ),
+    "touch": lambda job_id, token, db: ingestion_crud.touch_claimed_job(job_id, db, claim_token=token),
+    "refresh-progress": lambda job_id, token, db: ingestion_crud.record_refresh_progress(
+        job_id, "2026-02-01T00:00:00+00:00", db, claim_token=token
+    ),
+    "refresh-checkpoint": lambda job_id, token, db: ingestion_crud.record_refresh_progress(
+        job_id, "2026-02-01T00:00:00+00:00", db, claim_token=token, release=True
     ),
     "release": lambda job_id, token, db: ingestion_crud.release_job(job_id, db, claim_token=token),
     "bulk-complete": lambda job_id, token, db: ingestion_crud.mark_bulk_completed(
-        job_id, "e.gpx", 9, 9, db, claim_token=token
+        job_id, "e.gpx", 9, 9, 9, 9, ["x"], db, claim_token=token
     ),
     "complete": lambda job_id, token, db: ingestion_crud.mark_completed(job_id, [uuid.uuid4()], db, claim_token=token),
     "fail": lambda job_id, token, db: ingestion_crud.mark_failed(
         job_id, _ErrorCode.PROCESSING_FAILED, db, claim_token=token
     ),
     "defer": lambda job_id, token, db: ingestion_crud.mark_deferred(job_id, timedelta(hours=1), db, claim_token=token),
+    "deferral-count": lambda job_id, token, db: ingestion_crud.get_deferrals_without_progress(
+        job_id, db, claim_token=token
+    ),
 }
 
 
@@ -280,7 +333,9 @@ class TestAClaimThatWasTakenOver:
     ):
         job_id, stale, current = _take_over(committed_sessions, owner.id, **_BULK_JOB)
         with committed_sessions() as db:
-            ingestion_crud.record_bulk_progress(job_id, "b.gpx", 2, 0, db, claim_token=current)
+            ingestion_crud.record_bulk_progress(
+                job_id, "b.gpx", 2, 0, 1, 3, [_failed("f.gpx")], db, claim_token=current
+            )
             db.commit()
 
         with committed_sessions() as db, pytest.raises(core_exceptions.JobClaimLostError):
@@ -288,6 +343,11 @@ class TestAClaimThatWasTakenOver:
 
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.cursor, row.files_done, row.files_failed) == ("processing", "b.gpx", 2, 0)
+        assert (row.files_skipped, row.rows_unmatched, row.failed_files) == (
+            1,
+            3,
+            [{"name": "f.gpx", "reason": "invalid_file"}],
+        )
         assert (row.completed_at, row.error_code, row.retry_after, row.staged_key) == (None, None, None, "bulk-x.zip")
         assert row.claim_token == current
 
@@ -295,14 +355,45 @@ class TestAClaimThatWasTakenOver:
         job_id, _stale, current = _take_over(committed_sessions, owner.id, **_BULK_JOB)
 
         with committed_sessions() as db:
-            ingestion_crud.record_bulk_progress(job_id, "b.gpx", 2, 0, db, claim_token=current)
+            ingestion_crud.record_bulk_progress(
+                job_id, "b.gpx", 2, 0, 1, 3, [_failed("f.gpx")], db, claim_token=current
+            )
             db.commit()
         with committed_sessions() as db:
-            ingestion_crud.mark_bulk_completed(job_id, "e.gpx", 4, 1, db, claim_token=current)
+            ingestion_crud.mark_bulk_completed(
+                job_id, "e.gpx", 4, 1, 2, 5, [_failed("f.gpx"), _failed("g.gpx")], db, claim_token=current
+            )
             db.commit()
 
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.cursor, row.files_done, row.files_failed) == ("completed", "e.gpx", 4, 1)
+        assert (row.files_skipped, row.rows_unmatched, row.failed_files) == (
+            2,
+            5,
+            [{"name": "f.gpx", "reason": "invalid_file"}, {"name": "g.gpx", "reason": "invalid_file"}],
+        )
+
+    def test_the_new_owner_touches_the_job_and_records_a_refresh_checkpoint(self, committed_sessions, owner):
+        job_id, _stale, current = _take_over(committed_sessions, owner.id, kind=_Kind.REFRESH)
+        with committed_sessions() as db:
+            ingestion_crud.touch_claimed_job(job_id, db, claim_token=current)
+            db.commit()
+        touched = read_job(committed_sessions, job_id).updated_at
+
+        with committed_sessions() as db:
+            ingestion_crud.record_refresh_progress(job_id, "2026-02-01T00:00:00+00:00", db, claim_token=current)
+            db.commit()
+        running = read_job(committed_sessions, job_id)
+        with committed_sessions() as db:
+            ingestion_crud.record_refresh_progress(
+                job_id, "2026-03-01T00:00:00+00:00", db, claim_token=current, release=True
+            )
+            db.commit()
+        released = read_job(committed_sessions, job_id)
+
+        assert (running.status, running.cursor) == ("processing", "2026-02-01T00:00:00+00:00")
+        assert running.updated_at > touched
+        assert (released.status, released.cursor) == ("pending", "2026-03-01T00:00:00+00:00")
 
     def test_every_claim_carries_a_fresh_token(self, committed_sessions, owner):
         _job_id, stale, current = _take_over(committed_sessions, owner.id, kind=_Kind.REFRESH)
@@ -526,11 +617,15 @@ class TestErrorCodeFor:
         assert code == _ErrorCode.PROCESSING_FAILED
 
 
+def _keep_job_history(committed_sessions, *, days: int) -> None:
+    with committed_sessions() as db:
+        edit_server_settings(db, jobs_retention_days=days)
+        db.commit()
+
+
 class TestRetention:
-    def test_prunes_finished_jobs_past_the_window_and_keeps_the_rest(
-        self, committed_sessions, owner, platform, monkeypatch
-    ):
-        monkeypatch.setattr(core_config.settings, "JOBS_RETENTION_DAYS", 90)
+    def test_prunes_finished_jobs_past_the_window_and_keeps_the_rest(self, committed_sessions, owner, platform):
+        _keep_job_history(committed_sessions, days=90)
         with committed_sessions() as db:
             old = stage_job(db, owner.id, status="completed", completed_at=_ago(days=400))
             recent = stage_job(db, owner.id, status="completed", completed_at=_ago(days=5))
@@ -543,8 +638,8 @@ class TestRetention:
         assert find_job(committed_sessions, recent.id) is not None
         assert find_job(committed_sessions, open_job.id) is not None
 
-    def test_keeps_everything_when_retention_is_disabled(self, committed_sessions, owner, monkeypatch):
-        monkeypatch.setattr(core_config.settings, "JOBS_RETENTION_DAYS", 0)
+    def test_keeps_everything_when_retention_is_disabled(self, committed_sessions, owner):
+        _keep_job_history(committed_sessions, days=0)
         with committed_sessions() as db:
             old = stage_job(db, owner.id, status="completed", completed_at=_ago(days=4000))
             db.commit()
@@ -553,8 +648,8 @@ class TestRetention:
 
         assert find_job(committed_sessions, old.id) is not None
 
-    def test_removes_failed_bulk_import_files_past_the_window_only(self, owner, storage, tmp_path, monkeypatch):
-        monkeypatch.setattr(core_config.settings, "JOBS_RETENTION_DAYS", 5)
+    def test_removes_failed_bulk_import_files_past_the_window_only(self, committed_sessions, owner, storage, tmp_path):
+        _keep_job_history(committed_sessions, days=5)
         prefix = ingestion_constants.bulk_import_error_prefix(owner.id)
         storage.save(_AREA, f"{prefix}job/old.gpx", b"old")
         age_stored_objects(tmp_path, 10 * 86400)
@@ -564,11 +659,10 @@ class TestRetention:
 
         assert list(storage.list_keys(_AREA, "")) == [f"{prefix}job/new.gpx"]
 
-    @pytest.mark.parametrize("retention_days", [0, -1])
     def test_keeps_failed_bulk_import_files_when_retention_is_disabled(
-        self, owner, storage, tmp_path, monkeypatch, retention_days
+        self, committed_sessions, owner, storage, tmp_path
     ):
-        monkeypatch.setattr(core_config.settings, "JOBS_RETENTION_DAYS", retention_days)
+        _keep_job_history(committed_sessions, days=0)
         key = f"{ingestion_constants.bulk_import_error_prefix(owner.id)}job/old.gpx"
         storage.save(_AREA, key, b"old")
         age_stored_objects(tmp_path, 3650 * 86400)
@@ -577,12 +671,33 @@ class TestRetention:
 
         assert list(storage.list_keys(_AREA, "")) == [key]
 
+    def test_a_shorter_retention_saved_between_two_runs_applies_to_the_jobs_and_the_files(
+        self, committed_sessions, owner, storage, tmp_path
+    ):
+        with committed_sessions() as db:
+            old = stage_job(db, owner.id, status="completed", completed_at=_ago(days=45))
+            db.commit()
+        key = f"{ingestion_constants.bulk_import_error_prefix(owner.id)}job/old.gpx"
+        storage.save(_AREA, key, b"old")
+        age_stored_objects(tmp_path, 45 * 86400)
+        scheduled_jobs.prune_expired_ingestion_jobs()
+        scheduled_jobs.sweep_stale_bulk_import_errors()
+        assert find_job(committed_sessions, old.id) is not None
+        assert list(storage.list_keys(_AREA, "")) == [key]
+
+        _keep_job_history(committed_sessions, days=30)
+        scheduled_jobs.prune_expired_ingestion_jobs()
+        scheduled_jobs.sweep_stale_bulk_import_errors()
+
+        assert find_job(committed_sessions, old.id) is None
+        assert list(storage.list_keys(_AREA, "")) == []
+
 
 class TestPassesWithNothingToDo:
     def test_a_prune_a_blob_sweep_and_an_error_sweep_with_nothing_stale_remove_nothing(
-        self, committed_sessions, owner, platform, storage, monkeypatch
+        self, committed_sessions, owner, platform, storage
     ):
-        monkeypatch.setattr(core_config.settings, "JOBS_RETENTION_DAYS", 90)
+        _keep_job_history(committed_sessions, days=90)
 
         ingestion_service.prune_expired_ingestion_jobs(platform.clock)
 
@@ -623,7 +738,12 @@ class TestRunProviderWindow:
 
         with pytest.raises(ValueError, match="bad activity"):
             ingestion_integration.run_provider_window(
-                [1, 2, 3], process, provider="stub", user_id=owner.id, describe=lambda item: {"item": item}
+                [1, 2, 3],
+                process,
+                provider="stub",
+                user_id=owner.id,
+                describe=lambda item: {"item": item},
+                touch=lambda: None,
             )
 
         assert seen == [1, 2, 3]
@@ -650,6 +770,31 @@ class TestStaleJobs:
         scheduled_jobs.fail_stale_ingestion_jobs()
 
         assert read_job(committed_sessions, job.id).status == "failed"
+
+    def test_an_idle_bulk_import_is_audited_as_failed_and_an_idle_upload_is_not(self, committed_sessions, owner):
+        with committed_sessions() as db:
+            bulk_job = stage_job(
+                db,
+                owner.id,
+                kind=_Kind.BULK_IMPORT,
+                status="processing",
+                updated_at=_ago(hours=25),
+                import_source="generic",
+                files_total=5,
+            )
+            stage_job(db, owner.id, status="processing", updated_at=_ago(hours=25))
+            db.commit()
+
+        scheduled_jobs.fail_stale_ingestion_jobs()
+
+        with committed_sessions() as db:
+            rows = list(
+                db.scalars(
+                    select(audit_models.AuditLog).where(audit_models.AuditLog.action_id == "activities.import.complete")
+                )
+            )
+        (entry,) = rows
+        assert (entry.outcome, entry.target_id) == ("failure", str(bulk_job.id))
 
     def test_a_job_still_progressing_and_a_finished_job_are_left_alone(self, committed_sessions, owner):
         with committed_sessions() as db:
@@ -782,6 +927,104 @@ class TestJobsLostWithThePool:
         ] * 3
         assert len(activities_of(committed_sessions, owner.id)) == 3
         assert staged_keys(storage) == []
+
+    def test_the_open_jobs_are_read_one_page_at_a_time(self, owner, pool, storage, committed_sessions, monkeypatch):
+        monkeypatch.setattr(ingestion_service, "_RESUME_PAGE_SIZE", 2)
+        names = ("one.gpx", "two.gpx", "three.gpx")
+        for name in names:
+            stage_blob(storage, name, activity_gpx(name=name))
+        with committed_sessions() as db:
+            for name in names:
+                stage_job(db, owner.id, staged_key=name)
+            db.commit()
+
+        fetches = []
+        original = ingestion_crud.list_open_resumable_jobs
+
+        def counting(after, limit, db):
+            fetches.append(after)
+            return original(after, limit, db)
+
+        monkeypatch.setattr(ingestion_crud, "list_open_resumable_jobs", counting)
+
+        count = _resume(storage)
+        pool.drain()
+
+        assert count == 3
+        assert len(fetches) == 2
+        assert fetches[0] is None
+
+    def test_a_range_refresh_runs_again_from_its_cursor(self, owner, stub_provider, pool, committed_sessions, storage):
+        stub_provider.link(owner.id)
+        start = datetime(2026, 1, 1, tzinfo=UTC)
+        chunk = timedelta(days=30)
+        with committed_sessions() as db:
+            lost = stage_job(
+                db,
+                owner.id,
+                kind=_Kind.REFRESH,
+                status="processing",
+                provider="stub",
+                window_start=start,
+                window_end=start + 3 * chunk,
+            )
+            db.execute(
+                update(ingestion_models.ActivityIngestionJob)
+                .where(ingestion_models.ActivityIngestionJob.id == lost.id)
+                .values(cursor=(start + chunk).isoformat())
+            )
+            db.commit()
+
+        count = _resume(storage)
+        pool.drain()
+
+        assert count == 1
+        assert [call_start for _user, call_start, _end in stub_provider.calls] == [start + chunk, start + 2 * chunk]
+        assert read_job(committed_sessions, lost.id).status == "completed"
+
+    def test_a_range_refresh_the_full_pool_turns_away_is_failed(self, owner, storage, committed_sessions, monkeypatch):
+        release = threading.Event()
+        full = core_local_pool.BoundedPool("full", workers=1, max_pending=1)
+        monkeypatch.setattr(ingestion_background, "_pool", full)
+        full.submit(release.wait, 10)
+        start = datetime(2026, 1, 1, tzinfo=UTC)
+        with committed_sessions() as db:
+            lost = stage_job(
+                db,
+                owner.id,
+                kind=_Kind.REFRESH,
+                provider="stub",
+                window_start=start,
+                window_end=start + timedelta(days=3),
+            )
+            db.commit()
+        try:
+            count = _resume(storage)
+        finally:
+            release.set()
+            full.shutdown(wait=True)
+
+        row = read_job(committed_sessions, lost.id)
+        assert (count, row.status, row.error_code) == (0, "failed", "processing_failed")
+
+    def test_a_deferred_range_refresh_is_left_for_the_redispatch(self, owner, storage, pool, committed_sessions):
+        start = datetime(2026, 1, 1, tzinfo=UTC)
+        with committed_sessions() as db:
+            waiting = stage_job(
+                db,
+                owner.id,
+                kind=_Kind.REFRESH,
+                status="deferred",
+                provider="stub",
+                window_start=start,
+                window_end=start + timedelta(days=3),
+                retry_after=datetime.now(UTC) + timedelta(hours=1),
+            )
+            db.commit()
+
+        assert _resume(storage) == 0
+        assert read_job(committed_sessions, waiting.id).status == "deferred"
+        assert pool.futures == []
 
     def test_a_folder_import_that_was_still_being_packed_is_failed(self, owner, storage, pool, committed_sessions):
         with committed_sessions() as db:

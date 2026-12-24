@@ -12,7 +12,6 @@ activities importing a provider.
 
 import uuid
 
-import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_ingestion.contracts as sources
 from tests._factories.activities import make_parsed_activity
@@ -41,65 +40,65 @@ class TestSourceKinds:
 
 
 class TestGarminSource:
-    def test_carries_a_gear_id_the_provider_already_resolved(self):
+    def test_carries_the_gear_ids_the_provider_already_resolved(self):
         # Ingestion never asks a provider module which local gear a Garmin UUID
-        # maps to; the provider resolves it and hands the id over.
-        source = sources.GarminSource(activity_id=1, gear_id=_GEAR_ID, provider_gear_id="uuid-1")
-        assert (source.gear_id, source.provider_gear_id) == (_GEAR_ID, "uuid-1")
+        # maps to; the provider resolves it and hands the ids over.
+        source = sources.GarminSource(activity_id=1, gear_ids=(_GEAR_ID,), provider_gear_ids=("uuid-1",))
+        assert (source.gear_ids, source.provider_gear_ids) == ((_GEAR_ID,), ("uuid-1",))
 
 
 class TestMetadataFor:
     def test_a_plain_folder_import_has_no_metadata(self):
         activity = make_parsed_activity(MOCK_USER_ID).activity
 
-        assert sources.BulkImportSource().metadata_for("f.gpx", activity) == {}
+        assert sources.BulkImportSource().metadata_for("f.gpx", activity) == sources.BulkImportMetadata()
 
 
 class TestShouldImport:
     def test_a_plain_folder_import_never_skips(self):
         # Nothing lists the same file once per activity, so nothing is a duplicate.
-        assert sources.BulkImportSource().should_import("activity", {}, activities_in_file=5) is True
+        assert (
+            sources.BulkImportSource().should_import("activity", sources.BulkImportMetadata(), activities_in_file=5)
+            is True
+        )
+
+
+class TestBulkImportGearIds:
+    def test_is_the_gear_the_manifest_names(self):
+        assert sources.bulk_import_gear_ids(sources.BulkImportMetadata(gear_ids=(_GEAR_ID,))) == (_GEAR_ID,)
+
+    def test_is_empty_when_the_manifest_names_none(self):
+        assert sources.bulk_import_gear_ids(sources.BulkImportMetadata()) == ()
 
 
 class TestApplyBulkImportMetadata:
-    def test_manifest_values_take_precedence_over_the_parsed_file(self):
+    def test_manifest_values_take_precedence_over_the_parsed_file_and_leave_the_gear_to_ingestion(self):
         activity = _activity()
 
         sources.apply_bulk_import_metadata(
             activity,
-            {
-                "name": "Morning Ride",
-                "description": "Felt good",
-                "gear_id": str(_GEAR_ID),
-            },
+            sources.BulkImportMetadata(
+                name="Morning Ride", description="Felt good", private_notes="Sore knee", gear_ids=(_GEAR_ID,)
+            ),
         )
 
         assert activity.name == "Morning Ride"
         assert activity.description == "Felt good"
-        assert activity.gear_id == str(_GEAR_ID)
-
-    def test_a_multisport_activity_takes_the_manifests_name_and_description_but_never_its_gear(self):
-        activity = _activity()
-        activity.activity_type = activity_constants.ActivityType.MULTISPORT
-
-        sources.apply_bulk_import_metadata(
-            activity, {"name": "Race day", "description": "Felt good", "gear_id": str(_GEAR_ID)}
-        )
-
-        assert (activity.name, activity.description, activity.gear_id) == ("Race day", "Felt good", None)
+        assert activity.private_notes == "Sore knee"
+        assert activity.gear_ids == []
 
     def test_absent_metadata_leaves_the_parsed_values_alone(self):
         activity = _activity()
 
-        sources.apply_bulk_import_metadata(activity, {})
+        sources.apply_bulk_import_metadata(activity, sources.BulkImportMetadata())
 
         assert activity.name == "Workout"
-        assert activity.gear_id is None
+        assert activity.gear_ids == []
 
     def test_the_source_applies_through_the_shared_helper(self):
         activity = _activity()
 
-        sources.BulkImportSource().apply_metadata(activity, {"name": "Morning Ride"})
+        sources.BulkImportSource().apply_metadata(activity, sources.BulkImportMetadata(name="Morning Ride"))
 
         assert activity.name == "Morning Ride"
 

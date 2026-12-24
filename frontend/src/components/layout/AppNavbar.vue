@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router'
+import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, LogOut, Settings } from '@lucide/vue'
 
@@ -32,18 +32,21 @@ const auth = useAuthStore()
 const { signOut } = useSignOut()
 const { data: currentUser } = useCurrentUser()
 const route = useRoute()
+const router = useRouter()
 const { updateAvailable, latestVersion } = useUpdateCheck()
 
 /**
  * Whether a nav entry maps to the active route, so its trigger/link can show
  * the active styling. Grouped entries match when any child route is active;
- * single entries match their own route.
+ * single entries match their own path and any route nested beneath it (the
+ * zones of a section such as `/training/zones`).
  */
 function isLinkActive(link: NavLink): boolean {
   if (link.children?.length) {
     return link.children.some((child) => child.name === route.name)
   }
-  return link.name === route.name
+  const base = router.resolve({ name: link.name }).path
+  return route.path === base || route.path.startsWith(`${base}/`)
 }
 
 /**

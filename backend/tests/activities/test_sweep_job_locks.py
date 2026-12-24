@@ -7,7 +7,10 @@ import modules.activities.activity_thumbnail.scheduled_jobs as thumbnail_jobs
 
 
 def test_each_sweep_declares_its_lock():
-    assert [job.lock_name for job in media_jobs.recurring_jobs()] == [media_jobs.SWEEP_LOCK_NAME]
+    assert [job.lock_name for job in media_jobs.recurring_jobs()] == [
+        media_jobs.SWEEP_LOCK_NAME,
+        media_jobs.WEBP_CONVERSION_REQUEST_LOCK_NAME,
+    ]
     assert [job.lock_name for job in file_jobs.recurring_jobs()] == [file_jobs.SWEEP_LOCK_NAME]
     sweep = next(job for job in thumbnail_jobs.recurring_jobs() if job.func is thumbnail_jobs.sweep_orphaned_thumbnails)
     assert sweep.lock_name == thumbnail_jobs.SWEEP_LOCK_NAME
@@ -23,6 +26,7 @@ def test_each_ingestion_pass_declares_its_lock():
         "fail_stale_ingestion_jobs": ingestion_jobs.STALE_JOBS_LOCK_NAME,
         "sweep_stale_staged_blobs": ingestion_jobs.STAGED_SWEEP_LOCK_NAME,
         "sweep_stale_bulk_import_errors": ingestion_jobs.BULK_IMPORT_ERRORS_SWEEP_LOCK_NAME,
+        "scan_import_folders": ingestion_jobs.IMPORT_FOLDER_SCAN_LOCK_NAME,
     }
     assert len(set(locks.values())) == len(locks), "two passes share a lock, so one would starve the other"
 

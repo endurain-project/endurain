@@ -24,8 +24,7 @@
     "title": "Actualizando Endurain",
     "message": "O servidor está a actualizar os teus datos para esta versión. Endurain non estará dispoñible ata que remate, e esta páxina recargarase soa cando o faga.",
     "steps": {
-      "activityReprocess": "Actividades pendentes de recalcular: {remaining}",
-      "activityMerge": "Usuarios pendentes de revisar por actividades duplicadas: {remaining}"
+      "activityReprocess": "Actividades pendentes de recalcular: {remaining}"
     },
     "stepOther": "Pendentes neste paso: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Demasiados intentos. Téntao de novo en {seconds} segundos.",
     "unavailable": "A autenticación non está dispoñible temporalmente. Téntao de novo en {seconds} segundos."
+  },
+  "photoCrop": {
+    "title": "Recortar foto",
+    "description": "Arrastra a foto para escoller o que se ve no círculo e fai zoom co control desprazable.",
+    "descriptionSquare": "Arrastra a foto para escoller o que se ve e fai zoom co control desprazable.",
+    "area": "Área de recorte da foto. Usa as frechas para mover a foto e + ou - para facer zoom.",
+    "zoom": "Zoom",
+    "save": "Gardar foto",
+    "cancel": "Cancelar",
+    "close": "Pechar",
+    "loadError": "Non se puido abrir esta imaxe. Escolle unha imaxe JPEG, PNG ou WebP.",
+    "exportError": "Non se puido preparar a foto. Téntao de novo.",
+    "tooSmall": "Esta foto é demasiado pequena. Escolle unha de polo menos {size} × {size} píxeles."
+  },
+  "upload": {
+    "uploading": "Subindo…",
+    "checking": "Comprobando o ficheiro…",
+    "keepOpen": "Mantén esta lapela aberta ata que remate a subida."
   }
 }

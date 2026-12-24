@@ -9,6 +9,7 @@ import {
   useChangeUsernameMutation,
   useDisableMfaMutation,
   useEnableMfaMutation,
+  useForgetAllKnownDevicesMutation,
   useResendEmailChangeMutation,
   useSignOutEverywhereMutation,
 } from '@/features/security/composables/useSecurity'
@@ -18,6 +19,7 @@ import {
   changeUsername,
   disableMfa,
   enableMfa,
+  forgetAllKnownDevices,
   resendEmailChange,
   signOutEverywhere,
 } from '@/features/security/services/security'
@@ -26,14 +28,14 @@ import { unlinkProvider } from '@/features/security/services/linkedAccounts'
 import { queryKeys } from '@/services/queryKeys'
 
 const replace = vi.fn<(location: unknown) => Promise<void>>()
-const clearLocalSession = vi.fn<() => void>()
+const endSession = vi.fn<() => void>()
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ replace }),
 }))
 
 vi.mock('@/features/auth/stores/auth', () => ({
-  useAuthStore: () => ({ clearLocalSession }),
+  useAuthStore: () => ({ endSession }),
 }))
 
 vi.mock('@/features/security/services/security', async (importOriginal) => ({
@@ -45,6 +47,7 @@ vi.mock('@/features/security/services/security', async (importOriginal) => ({
   resendEmailChange: vi.fn<typeof resendEmailChange>(),
   cancelEmailChange: vi.fn<typeof cancelEmailChange>(),
   signOutEverywhere: vi.fn<typeof signOutEverywhere>(),
+  forgetAllKnownDevices: vi.fn<typeof forgetAllKnownDevices>(),
 }))
 
 vi.mock('@/features/security/services/linkedAccounts', async (importOriginal) => ({
@@ -194,29 +197,42 @@ describe('useUnlinkProviderMutation', () => {
   })
 })
 
-describe('useSignOutEverywhereMutation', () => {
-  it('shows the login page, then clears the local session', async () => {
-    vi.mocked(signOutEverywhere).mockResolvedValue()
+describe.each([
+  {
+    name: 'useSignOutEverywhereMutation',
+    request: signOutEverywhere,
+    run: () => mountMutation(new QueryClient(), useSignOutEverywhereMutation).mutateAsync(),
+  },
+  {
+    name: 'useForgetAllKnownDevicesMutation',
+    request: forgetAllKnownDevices,
+    run: () =>
+      mountMutation(new QueryClient(), useForgetAllKnownDevicesMutation).mutateAsync({
+        currentPassword: 'secret',
+        mfaCode: null,
+      }),
+  },
+])('$name', ({ request, run }) => {
+  it('shows the login page, then ends the session', async () => {
+    vi.mocked(request).mockResolvedValue()
     replace.mockResolvedValue()
-    const mutation = mountMutation(new QueryClient(), useSignOutEverywhereMutation)
 
-    await mutation.mutateAsync()
+    await run()
     await flushPromises()
 
     expect(replace).toHaveBeenCalledWith({ name: 'login', query: { logoutSuccess: 'true' } })
-    expect(clearLocalSession).toHaveBeenCalledOnce()
+    expect(endSession).toHaveBeenCalledOnce()
     expect(replace.mock.invocationCallOrder[0] ?? Infinity).toBeLessThan(
-      clearLocalSession.mock.invocationCallOrder[0] ?? 0,
+      endSession.mock.invocationCallOrder[0] ?? 0,
     )
   })
 
   it('keeps the session when the request fails', async () => {
-    vi.mocked(signOutEverywhere).mockRejectedValue(new Error('boom'))
-    const mutation = mountMutation(new QueryClient(), useSignOutEverywhereMutation)
+    vi.mocked(request).mockRejectedValue(new Error('boom'))
 
-    await expect(mutation.mutateAsync()).rejects.toThrow('boom')
+    await expect(run()).rejects.toThrow('boom')
 
     expect(replace).not.toHaveBeenCalled()
-    expect(clearLocalSession).not.toHaveBeenCalled()
+    expect(endSession).not.toHaveBeenCalled()
   })
 })

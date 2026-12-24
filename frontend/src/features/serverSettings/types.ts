@@ -80,6 +80,7 @@ export type GeocodingService = Schemas['GeocodingService']
  * @property requireMfa - Which accounts must have MFA: none, the administrators or everyone.
  * @property geocodingService - Reverse-geocoding service.
  * @property geocodingHost - Host (and optional port) of the geocoding service, or null for its default host.
+ * @property geocodingPath - Path of the geocoding API before `/reverse`, or null for none.
  * @property geocodingUseHttps - Whether the geocoding host is addressed over HTTPS.
  * @property geocodingRateLimit - Maximum geocoding requests per second (0 disables throttling).
  * @property sessionIdleTimeoutEnabled - Whether the session idle timeout is enforced (the absolute timeout always applies).
@@ -91,9 +92,13 @@ export type GeocodingService = Schemas['GeocodingService']
  * @property readNotificationRetentionDays - Days after which read notifications are purged (0 keeps them forever).
  * @property activityFileRetention - How long original activity files are kept: forever, for a number of days or not at all.
  * @property activityFileRetentionDays - Days after which an original activity file is removed (applies to `days`).
+ * @property bulkImportFolderScanEnabled - Whether new files in the users' import folders are imported every hour.
+ * @property activityPhotosWebpEnabled - Whether activity photos are stored as WebP; never switched off again.
+ * @property geocodingApiKeyHeader - Header a Nominatim or Photon service reads the API key from, or null.
  * @property geocodingApiKeySet - Whether a geocoding API key is stored (the key itself is never returned).
  * @property stepUpFields - Keys (camelCase) of the settings whose change needs the administrator's step-up.
  * @property logsViewerEnabled - Whether the server log can be read through the API on this deployment (read-only).
+ * @property adminConsoleUrl - The admin console the settings menu links to, when there is one (read-only).
  */
 export interface ServerSettings {
   id: number
@@ -122,8 +127,10 @@ export interface ServerSettings {
   requireMfa: RequireMfa
   geocodingService: GeocodingService
   geocodingHost: string | null
+  geocodingPath: string | null
   geocodingUseHttps: boolean
   geocodingRateLimit: number
+  geocodingApiKeyHeader: string | null
   sessionIdleTimeoutEnabled: boolean
   sessionIdleTimeoutHours: number
   sessionAbsoluteTimeoutHours: number
@@ -133,9 +140,12 @@ export interface ServerSettings {
   readNotificationRetentionDays: number
   activityFileRetention: ActivityFileRetention
   activityFileRetentionDays: number
+  bulkImportFolderScanEnabled: boolean
+  activityPhotosWebpEnabled: boolean
   geocodingApiKeySet: boolean
   stepUpFields: (keyof ServerSettings)[]
   logsViewerEnabled: boolean
+  adminConsoleUrl: string | null
 }
 
 /**
@@ -168,7 +178,7 @@ export interface TileMapsTemplate {
  * are write-only: `tileserverApiKey` / `geocodingApiKey` hold a newly typed key
  * (empty keeps the stored one) and `removeTileserverApiKey` /
  * `removeGeocodingApiKey` ask for the stored key to be removed. The geocoding host,
- * rate limit and the session policy and retention numbers are strings because the text inputs bind
+ * path, key header, rate limit and the session policy and retention numbers are strings because the text inputs bind
  * strings; they are converted on save.
  */
 export type ServerSettingsFormValues = Omit<
@@ -180,7 +190,10 @@ export type ServerSettingsFormValues = Omit<
   | 'geocodingApiKeySet'
   | 'stepUpFields'
   | 'logsViewerEnabled'
+  | 'adminConsoleUrl'
   | 'geocodingHost'
+  | 'geocodingPath'
+  | 'geocodingApiKeyHeader'
   | 'geocodingRateLimit'
   | 'sessionIdleTimeoutHours'
   | 'sessionAbsoluteTimeoutHours'
@@ -193,6 +206,8 @@ export type ServerSettingsFormValues = Omit<
   tileserverApiKey: string
   removeTileserverApiKey: boolean
   geocodingHost: string
+  geocodingPath: string
+  geocodingApiKeyHeader: string
   geocodingRateLimit: string
   geocodingApiKey: string
   removeGeocodingApiKey: boolean
@@ -211,7 +226,11 @@ export type ServerSettingsFormValues = Omit<
  */
 export type ServerSettingsUpdate = Omit<
   ServerSettings,
-  'tileserverApiKeySet' | 'geocodingApiKeySet' | 'stepUpFields' | 'logsViewerEnabled'
+  | 'tileserverApiKeySet'
+  | 'geocodingApiKeySet'
+  | 'stepUpFields'
+  | 'logsViewerEnabled'
+  | 'adminConsoleUrl'
 > & {
   tileserverApiKey?: string | null
   geocodingApiKey?: string | null

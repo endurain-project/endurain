@@ -8,15 +8,18 @@ the source types they need to describe where a file came from, including the
 
 import os
 import uuid
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Sequence
 from datetime import UTC, date, datetime
 
 import jasil.providers as platform_providers
 import jasil.runtime as platform_runtime
+from jasil.providers import StateProvider
 from sqlalchemy.orm import Session
 
+import core.file_uploads as core_file_uploads
 import core.job_status as core_job_status
 import core.logger as core_logger
+import core.sync_range as core_sync_range
 import core.sync_runner as core_sync_runner
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -28,6 +31,8 @@ import modules.activities.activity_ingestion.constants as activity_ingestion_con
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.crud as activity_ingestion_crud
 import modules.activities.activity_ingestion.enrichment_service as activity_ingestion_enrichment_service
+import modules.activities.activity_ingestion.import_undo_service as import_undo_service
+import modules.activities.activity_ingestion.import_undo_state_store as import_undo_state_store
 import modules.activities.activity_ingestion.provider_entry_service as activity_ingestion_provider_entry_service
 import modules.activities.activity_ingestion.provider_registry as activity_ingestion_provider_registry
 import modules.activities.activity_ingestion.reprocess_service as activity_ingestion_reprocess_service
@@ -43,9 +48,16 @@ UploadSource = activity_ingestion_contracts.UploadSource
 GarminSource = activity_ingestion_contracts.GarminSource
 LegGear = activity_ingestion_contracts.LegGear
 BulkImportSource = activity_ingestion_contracts.BulkImportSource
+BulkImportMetadata = activity_ingestion_contracts.BulkImportMetadata
+FilelessActivity = activity_ingestion_contracts.FilelessActivity
+GroupMetadata = activity_ingestion_contracts.GroupMetadata
 BulkImportFormat = activity_ingestion_contracts.BulkImportFormat
 ArchiveMemberReader = activity_ingestion_contracts.ArchiveMemberReader
+ImportedGear = activity_ingestion_contracts.ImportedGear
+ImportedHealth = activity_ingestion_contracts.ImportedHealth
+ImportItemKind = activity_ingestion_constants.ImportItemKind
 is_activity_file_member = activity_ingestion_bulk_import_service.is_activity_file_member
+UNREADABLE_MEMBER_ERRORS = core_file_uploads.UNREADABLE_MEMBER_ERRORS
 IngestionSource = activity_ingestion_contracts.IngestionSource
 WindowStoppedError = activity_ingestion_contracts.WindowStoppedError
 
@@ -119,6 +131,32 @@ def apply_privacy_defaults(
     activity_ingestion_enrichment_service.apply_privacy_defaults(activity, user_privacy_settings)
 
 
+def resolve_gear_ids(
+    activity_type: activity_constants.ActivityType,
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    provider_gear_ids: Sequence[uuid.UUID] = (),
+) -> list[uuid.UUID]:
+    """Resolve the gear of an activity a provider built itself, as ingestion resolves a parsed file's.
+
+    The provider's gear comes first, the default gear fills in each gear type it gave none of, and gear the activity
+    type does not take is dropped.
+
+    Args:
+        activity_type: The activity's type.
+        user_id: Owner user id.
+        db: Database session.
+        provider_gear_ids: The gear the provider resolved, when it had any.
+
+    Returns:
+        The resolved gear ids; empty when no gear applies.
+    """
+    return activity_ingestion_enrichment_service.resolve_gear_ids(
+        activity_type, user_id, db, provider_gear_ids=provider_gear_ids
+    )
+
+
 def ingest_activity_file(
     user_id: uuid.UUID,
     file_path: str,
@@ -188,17 +226,21 @@ def register_activity_provider(
     name: str,
     fetch_window: activity_ingestion_contracts.FetchWindow,
     linked_user_ids: activity_ingestion_contracts.LinkedUserIds,
+    *,
+    window: core_sync_range.WindowLimit,
 ) -> None:
     """Register an external provider's activity-fetch implementation.
 
     Args:
         name: Stable provider identifier.
-        fetch_window: Fetches and stores one user's window; synchronous and
-            session-less, opening its own short sessions.
+        fetch_window: Fetches and stores one user's window, calling its ``touch`` argument after each activity;
+            synchronous and session-less, opening its own short sessions.
         linked_user_ids: Pages through the users who have linked the provider.
+        window: How many days one ``fetch_window`` call may cover, the strictest among the link methods that
+            register under ``name``; a range refresh is walked in chunks of it.
     """
     activity_ingestion_provider_registry.register(
-        activity_ingestion_provider_registry.ActivityProvider(name, fetch_window, linked_user_ids)
+        activity_ingestion_provider_registry.ActivityProvider(name, fetch_window, linked_user_ids, window)
     )
 
 
@@ -209,6 +251,7 @@ def run_provider_window[ItemT, ResultT](
     provider: str,
     user_id: uuid.UUID,
     describe: Callable[[ItemT], dict[str, object]],
+    touch: Callable[[], None],
     propagate: tuple[type[BaseException], ...] = (),
 ) -> list[ResultT]:
     """Process each activity of a provider's window, raising the first failure once the window is done.
@@ -223,17 +266,19 @@ def run_provider_window[ItemT, ResultT](
         provider: The provider's name, for the log.
         user_id: The user whose window it is, for the log.
         describe: Names an activity for the log, such as its provider id.
+        touch: The sign-of-life callback ``fetch_window`` was given; called after each activity, whatever its
+            outcome.
         propagate: Failures that end the window at once and are raised as they are.
 
     Returns:
         What ``process`` returned for each activity it handled.
 
     Raises:
-        BaseException: Whatever ``propagate`` names, as soon as it is raised.
+        BaseException: Whatever ``propagate`` names, as soon as it is raised, and whatever ``touch`` raises.
         Exception: The first failure of an activity, after the rest of the window was processed.
     """
     return activity_ingestion_window_service.run_window(
-        items, process, provider=provider, user_id=user_id, describe=describe, propagate=propagate
+        items, process, provider=provider, user_id=user_id, describe=describe, touch=touch, propagate=propagate
     )
 
 
@@ -249,7 +294,7 @@ def request_range_sync(
 
     The provider's own "retrieve activities" endpoints use this so a long date range runs as a job
     rather than on an API worker thread. The range is validated against the user's local today and
-    the shared length cap.
+    the earliest day a sync may start.
 
     Args:
         provider: The registered provider name.
@@ -263,15 +308,10 @@ def request_range_sync(
         The accepted refresh job.
 
     Raises:
-        InvalidInputError: When ``end_date`` is in the future or the
-            range is longer than ``MAX_ACTIVITIES_RANGE_DAYS``.
+        InvalidInputError: When ``end_date`` is in the future or ``start_date``
+            is before ``EARLIEST_SYNC_DATE``.
     """
-    core_sync_runner.validate_range(
-        start_date,
-        end_date,
-        core_sync_runner.MAX_ACTIVITIES_RANGE_DAYS,
-        users_integration.local_today(user_id, db),
-    )
+    core_sync_runner.validate_range(start_date, end_date, users_integration.local_today(user_id, db))
     job = activity_ingestion_service.accept_refresh(
         user_id,
         storage,
@@ -364,3 +404,19 @@ def list_jobs(
         The jobs, at most ``limit``.
     """
     return activity_ingestion_service.list_jobs(user_id, db, kinds=kinds, status=status, before=before, limit=limit)
+
+
+def read_import_undo_job(
+    job: core_job_status.JobRef, state: StateProvider
+) -> activity_ingestion_schema.BulkImportUndoStatus | None:
+    """Read the undo of a bulk import a job reference names.
+
+    Args:
+        job: The job's reference.
+        state: The platform state provider.
+
+    Returns:
+        The undo's status, or ``None`` when its record has expired or belongs to a later undo.
+    """
+    stored = import_undo_state_store.ImportUndoStateStore(state).read_job(job)
+    return import_undo_service.to_status(*stored) if stored is not None else None

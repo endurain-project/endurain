@@ -7,27 +7,31 @@ stages writes with ``flush`` and never commits.
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
 from decimal import Decimal
+from itertools import groupby
 from typing import Protocol
 
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement, SQLColumnExpression, func, select
+from sqlalchemy import delete as sql_delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import InstrumentedAttribute, Mapped, QueryableAttribute, Session, declared_attr
 
 import core.etag as core_etag
 import core.exceptions as core_exceptions
+import core.pagination as core_pagination
 import core.stored_enum as core_stored_enum
 import core.sync as core_sync
 import modules.health.computation as health_computation
+import modules.health.constants as health_constants
+import modules.health.contracts as health_contracts
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.models as health_models
-
-#: Answer to an edit that moves a dated record onto a day that already has one.
-DATE_TAKEN_MESSAGE = "Another record already exists for that date"
+import modules.health.schema as health_schema
 
 
 class Row(health_computation.OwnedRecord, Protocol):
@@ -43,13 +47,8 @@ class Row(health_computation.OwnedRecord, Protocol):
         ...
 
 
-class _DatedRow(Row, Protocol):
-    """The ORM class of a record a user has at most one of per day."""
-
-    @declared_attr
-    def date(cls) -> Mapped[date_type]:
-        """The record's day."""
-        ...
+class SourcedRow(health_computation.SourcedRecord, Row, Protocol):
+    """The ORM class of a record a user has at most one of per day and data source."""
 
 
 @dataclass(frozen=True)
@@ -71,16 +70,16 @@ class RecordSpec[ModelT: Row, ReadT: BaseModel]:
     sync_type: str
 
 
-def duplicate_date_message(day: date_type | None) -> str:
-    """Build the detail of the error for a second record on a day.
+def source_date_taken_message(day: date_type | None) -> str:
+    """Build the detail of the error for a data source's second record on a day.
 
     Args:
-        day: The day that already has a record.
+        day: The day the data source already has a record for.
 
     Returns:
         The error detail.
     """
-    return f"Duplicate entry error. Check if there is already an entry created for {day}"
+    return f"This source already has a record for {day}"
 
 
 def get_owned[ModelT: Row, ReadT: BaseModel](
@@ -142,23 +141,153 @@ def find_by_id[ModelT: Row, ReadT: BaseModel](
     return health_computation.to_read_schema(spec.read_schema, row) if row else None
 
 
-def find_by_date[ModelT: _DatedRow, ReadT: BaseModel](
-    spec: RecordSpec[ModelT, ReadT], user_id: uuid.UUID, day: str, db: Session
+def find_by_date_and_source[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT], user_id: uuid.UUID, day: str, data_source_id: uuid.UUID, db: Session
 ) -> ReadT | None:
-    """Retrieve a user's record for a date, for a record type that has one per day.
+    """Retrieve a data source's record for a date, for a record type that has one per day and source.
 
     Args:
-        spec: The record type; its model has a ``date`` column.
+        spec: The record type.
         user_id: The record's owner.
         day: The record's date.
+        data_source_id: The data source that wrote the record.
         db: Database session.
 
     Returns:
         The record, or ``None``.
     """
-    stmt = select(spec.model).where(spec.model.date == func.date(day), spec.model.user_id == user_id)
+    stmt = select(spec.model).where(
+        spec.model.date == func.date(day),
+        spec.model.user_id == user_id,
+        spec.model.data_source_id == data_source_id,
+    )
     row = db.execute(stmt).scalar_one_or_none()
     return health_computation.to_read_schema(spec.read_schema, row) if row else None
+
+
+def find_resolved_day[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT], user_id: uuid.UUID, day: date_type, order: Sequence[uuid.UUID], db: Session
+) -> ReadT | None:
+    """Retrieve the record that gives a day's value.
+
+    Args:
+        spec: The record type.
+        user_id: The record's owner.
+        day: The day.
+        order: The user's data sources, first wins.
+        db: Database session.
+
+    Returns:
+        The record of the first data source that has one, or ``None``.
+    """
+    row = db.execute(health_computation.resolved_rows(spec.model, user_id, order, day, day)).scalar_one_or_none()
+    return health_computation.to_read_schema(spec.read_schema, row) if row else None
+
+
+def count_days[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT],
+    user_id: uuid.UUID,
+    since: date_type | None,
+    until: date_type | None,
+    db: Session,
+    conditions: Sequence[ColumnElement[bool]] = (),
+) -> int:
+    """Count the days a user has a record for, from any data source.
+
+    Args:
+        spec: The record type.
+        user_id: The records' owner.
+        since: Count only days on or after this date.
+        until: Count only days on or before this date.
+        db: Database session.
+        conditions: Further conditions a record of a counted day must meet.
+
+    Returns:
+        The number of days.
+    """
+    stmt = select(func.count(spec.model.date.distinct())).where(
+        spec.model.user_id == user_id, *health_computation.date_bounds(spec.model.date, since, until), *conditions
+    )
+    return db.execute(stmt).scalar_one()
+
+
+def list_days[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT],
+    user_id: uuid.UUID,
+    order: Sequence[uuid.UUID],
+    since: date_type | None,
+    until: date_type | None,
+    page_number: int,
+    num_records: int,
+    db: Session,
+    conditions: Sequence[ColumnElement[bool]] = (),
+) -> list[tuple[date_type, list[ReadT]]]:
+    """Retrieve one page of a user's days, newest first, each with every data source's record.
+
+    Args:
+        spec: The record type.
+        user_id: The records' owner.
+        order: The user's data sources, first wins.
+        since: Return only days on or after this date.
+        until: Return only days on or before this date.
+        page_number: 1-based page.
+        num_records: Days per page.
+        db: Database session.
+        conditions: Further conditions a record of a returned day must meet.
+
+    Returns:
+        Each day with its records in ``order``; the first gives the day's value.
+    """
+    model = spec.model
+    days = (
+        select(model.date)
+        .where(model.user_id == user_id, *health_computation.date_bounds(model.date, since, until), *conditions)
+        .distinct()
+        .order_by(model.date.desc())
+        .offset(core_pagination.page_offset(page_number, num_records))
+        .limit(num_records)
+    )
+    stmt = (
+        select(model)
+        .where(model.user_id == user_id, model.date.in_(days))
+        .order_by(model.date.desc(), health_computation.source_rank_expression(model, order), model.data_source_id)
+    )
+    return [
+        (day, health_computation.to_read_schemas(spec.read_schema, list(rows)))
+        for day, rows in groupby(db.execute(stmt).scalars(), key=lambda row: row.date)
+    ]
+
+
+def resolved_average_chart[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT],
+    column: QueryableAttribute[object],
+    user_id: uuid.UUID,
+    order: Sequence[uuid.UUID],
+    since: date_type,
+    until: date_type | None,
+    bucket: health_constants.ChartBucket,
+    db: Session,
+) -> list[health_schema.HealthChartPoint]:
+    """Average a column per chart bucket, each day counted once with the record that gives its value.
+
+    Args:
+        spec: The record type.
+        column: The column to average; a day whose record has no value for it is left out.
+        user_id: The records' owner.
+        order: The user's data sources; a day's record is the first one's that has any.
+        since: First day of the charted window.
+        until: Last day of the charted window, or ``None`` for no upper bound.
+        bucket: The span each point aggregates.
+        db: Database session.
+
+    Returns:
+        The buckets that hold a value, oldest first.
+    """
+    resolved = health_computation.resolved_rows(spec.model, user_id, order, since, until).subquery()
+    day = health_computation.chart_bucket_expression(resolved.c.date, bucket, since)
+    value = resolved.c[column.key]
+    stmt = select(day, func.avg(value)).where(value.is_not(None)).group_by(day).order_by(day)
+    return [health_schema.HealthChartPoint(date=d, value=float(average)) for d, average in db.execute(stmt).all()]
 
 
 def count[ModelT: Row, ReadT: BaseModel](
@@ -252,7 +381,13 @@ def save[ModelT: Row, ReadT: BaseModel](
 
 
 def create[ModelT: Row, ReadT: BaseModel](
-    spec: RecordSpec[ModelT, ReadT], user_id: uuid.UUID, record: BaseModel, db: Session, *, conflict: str
+    spec: RecordSpec[ModelT, ReadT],
+    user_id: uuid.UUID,
+    record: BaseModel,
+    db: Session,
+    *,
+    conflict: str,
+    server_values: Mapping[str, object] | None = None,
 ) -> ReadT:
     """Stage a new record for a user.
 
@@ -262,6 +397,7 @@ def create[ModelT: Row, ReadT: BaseModel](
         record: The record to create.
         db: Database session.
         conflict: The detail of the error raised when the insert violates a constraint.
+        server_values: Column values the server sets, which replace the record's own.
 
     Returns:
         The staged record.
@@ -269,11 +405,42 @@ def create[ModelT: Row, ReadT: BaseModel](
     Raises:
         ConflictError: If the insert violates a constraint.
     """
-    return add(
+    values = {**core_stored_enum.to_stored(record.model_dump(exclude_none=False)), **(server_values or {})}
+    return add(spec, spec.model(**values, user_id=user_id), db, conflict=conflict)
+
+
+def create_for_source[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT],
+    user_id: uuid.UUID,
+    data_source: health_data_sources_contracts.DataSourceRef,
+    record: BaseModel,
+    db: Session,
+    *,
+    day: date_type | None,
+) -> ReadT:
+    """Stage a data source's record for a day.
+
+    Args:
+        spec: The record type.
+        user_id: The record's owner.
+        data_source: The data source that writes the record.
+        record: The record to create.
+        db: Database session.
+        day: The record's day.
+
+    Returns:
+        The staged record.
+
+    Raises:
+        ConflictError: If the data source already has a record for that day.
+    """
+    return create(
         spec,
-        spec.model(**core_stored_enum.to_stored(record.model_dump(exclude_none=False)), user_id=user_id),
+        user_id,
+        record,
         db,
-        conflict=conflict,
+        conflict=source_date_taken_message(day),
+        server_values={"source": data_source.kind.value, "data_source_id": data_source.id},
     )
 
 
@@ -407,6 +574,115 @@ def delete[ModelT: Row, ReadT: BaseModel](
     db.delete(row)
     core_sync.record_deletions(db, health_models.HealthRecordDeletion, user_id, [record_id], record_type=spec.sync_type)
     db.flush()
+
+
+def fill_days[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT],
+    user_id: uuid.UUID,
+    data_source: health_data_sources_contracts.DataSourceRef,
+    records: Mapping[date_type, BaseModel],
+    db: Session,
+) -> health_contracts.FilledRecords:
+    """Stage a data source's records of many days, writing only what the days it has already lack.
+
+    Args:
+        spec: The record type.
+        user_id: The records' owner.
+        data_source: The data source that writes the records.
+        records: The record of each day.
+        db: Database session.
+
+    Returns:
+        What was created and updated.
+
+    Raises:
+        IntegrityError: If another writer created one of the days first.
+    """
+    model = spec.model
+    rows = db.scalars(
+        select(model)
+        .where(model.user_id == user_id, model.data_source_id == data_source.id, model.date.in_(records))
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    stored = {row.date: row for row in rows}
+    created, updated = [], []
+    for day, record in records.items():
+        dumped = core_stored_enum.to_stored(record.model_dump())
+        values = {name: value for name, value in dumped.items() if value is not None and name != "source"}
+        row = stored.get(day)
+        if row is None:
+            created.append(
+                model(**values, user_id=user_id, source=data_source.kind.value, data_source_id=data_source.id)
+            )
+            continue
+        missing = {name: value for name, value in values.items() if getattr(row, name) is None}
+        for name, value in missing.items():
+            setattr(row, name, value)
+        if missing:
+            updated.append(row)
+    db.add_all(created)
+    db.flush()
+    return health_contracts.FilledRecords(
+        created=[row.id for row in created],
+        updated=[row.id for row in updated],
+        changed_days=[row.date for row in (*created, *updated)],
+        unchanged=len(records) - len(created) - len(updated),
+    )
+
+
+def list_stored[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT], record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session, *, lock: bool
+) -> list[health_contracts.StoredRecord]:
+    """Retrieve the day of some of a user's records and whether each was changed, oldest day first.
+
+    Args:
+        spec: The record type.
+        record_ids: The records to look for.
+        user_id: The records' owner.
+        db: Database session.
+        lock: Whether to keep other writers from the records until the transaction ends.
+
+    Returns:
+        The records that exist.
+    """
+    model = spec.model
+    stmt = (
+        select(model.id, model.date, model.version)
+        .where(model.user_id == user_id, model.id.in_(record_ids))
+        .order_by(model.date, model.id)
+    )
+    if lock:
+        stmt = stmt.with_for_update()
+    # The version starts at 1 and every change raises it.
+    return [
+        health_contracts.StoredRecord(id=record_id, date=day, changed=version > 1)
+        for record_id, day, version in db.execute(stmt)
+    ]
+
+
+def delete_stored[ModelT: SourcedRow, ReadT: BaseModel](
+    spec: RecordSpec[ModelT, ReadT], record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session
+) -> list[date_type]:
+    """Stage the deletion of some of a user's records.
+
+    Args:
+        spec: The record type.
+        record_ids: The records to delete.
+        user_id: The records' owner.
+        db: Database session.
+
+    Returns:
+        The days of the records deleted.
+    """
+    model = spec.model
+    deleted = db.execute(
+        sql_delete(model).where(model.user_id == user_id, model.id.in_(record_ids)).returning(model.id, model.date)
+    ).all()
+    core_sync.record_deletions(
+        db, health_models.HealthRecordDeletion, user_id, [row_id for row_id, _ in deleted], record_type=spec.sync_type
+    )
+    return [day for _, day in deleted]
 
 
 def list_changed[RowT: core_sync.UpdatedAtMixin, ReadT: BaseModel](

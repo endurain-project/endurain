@@ -8,7 +8,7 @@ persists its contributed components, and publishes ``activity.created``.
 import dataclasses
 import uuid
 from collections.abc import Collection, Sequence
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -16,7 +16,6 @@ from sqlalchemy.orm import Session
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.partial_update as core_partial_update
-import core.sanitization as core_sanitization
 import core.timezone as core_timezone
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -24,7 +23,6 @@ import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.event_publishers as activity_event_publishers
 import modules.activities.activity.privacy_service as activity_privacy_service
 import modules.activities.activity.schema as activity_schema
-import modules.activities.activity.serializers as activity_serializers
 import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.computation as activities_computation
 import modules.activities.contributor_registry as activities_contributor_registry
@@ -40,9 +38,9 @@ def _channel(source: activity_contracts.ImportSource | None) -> str | None:
         source: The recording's provenance, or ``None``.
 
     Returns:
-        The channel the provenance names, or ``None`` for a file read again and for a recording with no provenance.
+        The channel the provenance names, or ``None`` for a recording with no provenance.
     """
-    return source.channel if source is not None and source.channel in activity_constants.SOURCE_CHANNELS else None
+    return source.channel if source is not None else None
 
 
 def _identity(
@@ -200,10 +198,12 @@ def _stage_activity(
         )
         raise core_exceptions.ProcessingError("Error creating activity")
 
-    channel = source.channel if source is not None else "unknown"
+    channel = source.channel if source is not None else (identity.channel if identity is not None else None)
     logger.debug(
         "Created activity from parsed file",
-        extra=core_logger.context(activity_id=created_activity.id, user_id=created_activity.user_id, channel=channel),
+        extra=core_logger.context(
+            activity_id=created_activity.id, user_id=created_activity.user_id, channel=channel or "unknown"
+        ),
     )
 
     # Contributors only stage, so the parent and children land in one
@@ -230,8 +230,9 @@ def _stage_activity(
         created_activity.id,
         created_activity.user_id,
         db=db,
-        source=f"ingest:{channel}",
+        source=f"ingest:{channel or 'unknown'}",
         parent_activity_id=created_activity.parent_activity_id,
+        channel=channel,
     )
     return created_activity
 
@@ -308,11 +309,6 @@ def _winner_of_the_race(
     return winner
 
 
-#: How long before a recording starts an activity may start and still be the same effort: it must be a recording that
-#: runs into this one, and a day's activity is never longer than this.
-_EFFORT_LOOKBACK = timedelta(days=7)
-
-
 def _candidates(
     user_id: uuid.UUID | None, start: datetime | None, end: datetime | None, db: Session
 ) -> list[activity_contracts.EffortCandidate]:
@@ -329,14 +325,14 @@ def _candidates(
     """
     if user_id is None or start is None or end is None:
         return []
-    return activity_crud.list_effort_candidates(user_id, start, end, _EFFORT_LOOKBACK, db)
+    return activity_crud.list_effort_candidates(user_id, start, end, activity_constants.EFFORT_LOOKBACK, db)
 
 
 def _rank(start: datetime, end: datetime, candidate: activity_contracts.EffortCandidate) -> tuple[bool, float]:
     """Rank a candidate that is of the same effort as a recording: the higher, the better the match.
 
-    A visible activity ranks above a hidden one, whatever their overlap, so a duplicate stored hidden before v0.22 is
-    matched only when no visible activity is; then the greater overlap ranks higher.
+    A visible activity ranks above a hidden one, whatever their overlap, so a hidden activity is matched only when no
+    visible activity is; then the greater overlap ranks higher.
 
     Args:
         start: When the recording starts, aware.
@@ -449,6 +445,35 @@ def _effort_of(parsed: activity_contracts.ParsedActivity, db: Session) -> activi
     )
 
 
+def refuse_same_effort(
+    user_id: uuid.UUID,
+    sport: int,
+    start: datetime,
+    end: datetime,
+    db: Session,
+    *,
+    exclude: Collection[uuid.UUID] = (),
+) -> None:
+    """Refuse an activity of a time and a sport when the owner already has an activity of the same effort.
+
+    The caller holds the owner's matching lock, so the answer is not outdated before the caller writes.
+
+    Args:
+        user_id: The owner.
+        sport: The activity's stored sport type.
+        start: When the activity starts, aware.
+        end: When the activity ends, aware.
+        db: Database session.
+        exclude: Activities that do not count, such as the one being edited.
+
+    Raises:
+        SameEffortExistsError: When the owner has an activity of the same effort; it names that activity.
+    """
+    candidate = _find_same_effort(user_id, sport, start, end, db, exclude=exclude)
+    if candidate is not None:
+        raise core_exceptions.SameEffortExistsError(activity_id=candidate.id)
+
+
 def _is_multisport(parsed: activity_contracts.ParsedActivity) -> bool:
     """Return whether the recording is a multisport activity."""
     return parsed.activity.activity_type is activity_constants.ActivityType.MULTISPORT
@@ -501,14 +526,16 @@ def _settle_effort(
     return activity_contracts.IngestResult([attached], activity_contracts.IngestOutcome.ATTACHED, source=identity)
 
 
-def _stage_linked_sources(
+def stage_linked_sources(
     parsed: activity_contracts.ParsedActivity, result: activity_contracts.IngestResult, db: Session
 ) -> None:
     """Stage the identities the importer knows the recording also has, on the activity it ended in.
 
     Whatever the outcome, the sources go on the top-level activity: the stored one, the one matched or the group's
     parent. A recording that ended in several stored activities (the legs of a group stored before groups existed) has
-    no one activity to name, so nothing is staged. An identity the user holds already is left where it is.
+    no one activity to name, so nothing is staged. An identity the user holds already is left where it is. The core
+    stages them itself for every outcome but ``BETTER_SOURCE``; the caller that recomputes the activity from the better
+    source stages them with this once the recompute is done, so they cannot change what the recompute reads.
 
     Args:
         parsed: The recording; for a group, its parent.
@@ -523,7 +550,8 @@ def _stage_linked_sources(
         return
     staged = False
     for source in linked:
-        staged |= activity_source_crud.add_source_if_absent(activity.id, activity.user_id, source, db)
+        if activity_source_crud.add_source_if_absent(activity.id, activity.user_id, source, db):
+            staged = True
     if staged:
         activity_crud.touch_activity(activity.id, db)
 
@@ -541,7 +569,8 @@ def ingest(
     1. The owner already holds the recording's source (the same file or provider activity): ``EXISTING``.
     2. The recording is of the same effort as an activity the owner has: its source is attached to it (``ATTACHED``),
        or, when it is a better record than any the activity holds and ``allow_recompute`` is set, nothing is
-       staged and ``BETTER_SOURCE`` asks the caller to recompute.
+       staged, not even the linked sources, and ``BETTER_SOURCE`` asks the caller to recompute and then to stage them
+       (:func:`stage_linked_sources`).
     3. Otherwise the activity, its components and ``activity.created`` are staged: ``CREATED``.
 
     Args:
@@ -556,7 +585,8 @@ def ingest(
         ProcessingError: When the activity could not be created.
     """
     result = _ingest(parsed, db, allow_recompute=allow_recompute)
-    _stage_linked_sources(parsed, result, db)
+    if result.outcome is not activity_contracts.IngestOutcome.BETTER_SOURCE:
+        stage_linked_sources(parsed, result, db)
     return result
 
 
@@ -606,6 +636,109 @@ def _ingest(
         raise
 
 
+def ingest_manual(parsed: activity_contracts.ParsedActivity, db: Session) -> activity_schema.ActivityRead:
+    """Stage an activity the athlete entered by hand, or refuse it when the owner already has the effort.
+
+    Nothing is committed: the caller commits, and the event follows that commit. The owner's matching lock is taken
+    first and held to the end of the transaction, so a manual entry and an import of one user take turns. An entry is
+    never attached to an activity of the same effort, as a recording is: the athlete decides what to do with the
+    duplicate, so it does not go through :func:`ingest`. It is stored with the manual source, which any later recording
+    of the effort outranks. A refusal stages nothing, so the session needs no rollback and the caller's transaction is
+    left as it was.
+
+    Args:
+        parsed: The canonical parsed activity, with no recording source and no components.
+        db: Database session.
+
+    Returns:
+        The staged activity.
+
+    Raises:
+        SameEffortExistsError: When the owner has an activity of the same effort; it names that activity.
+        ProcessingError: When the activity could not be created.
+    """
+    activity = parsed.activity
+    activity_source_crud.lock_user_matching(activity.user_id, db)
+    refuse_same_effort(
+        activity.user_id,
+        activity.activity_type.stored,
+        core_timezone.to_utc_aware(activity.start_time),
+        core_timezone.to_utc_aware(activity.end_time),
+        db,
+    )
+    return _stage_activity(parsed, _component_work(parsed), activity_contracts.MANUAL_SOURCE, db)
+
+
+def ingest_unrecorded(parsed: activity_contracts.ParsedActivity, db: Session) -> activity_contracts.IngestResult:
+    """Stage an activity an import lists without a recording, or find the activity of the owner's it already is.
+
+    Nothing is committed: the caller commits, and the event follows that commit. The owner's matching lock is taken
+    first and held to the end of the transaction, so this and any other import of one user take turns. The activity is
+    stored with the manual source, which any later recording of the effort outranks, and with the channel the import
+    arrived by.
+
+    In this order:
+
+    1. The owner already holds one of the identities the import knows the activity has (``parsed.source``'s linked
+       sources, such as the Strava activity of a Strava export's row): ``EXISTING``.
+    2. The owner has an activity of the same effort: ``ATTACHED``, that activity is left as it is.
+    3. Otherwise the activity and ``activity.created`` are staged: ``CREATED``.
+
+    The linked sources the owner does not hold are staged on the activity the result names, as they are for a
+    recording, so a repeat of the import finds the activity by them. An activity that is live Strava data (only a
+    Strava sync's sources) gets none: an entry has no data of its own to give it, so the activity stays the sync's,
+    owner only and deleted when Strava is unlinked.
+
+    Args:
+        parsed: The canonical parsed activity, with no recording and no components.
+        db: Database session.
+
+    Returns:
+        The outcome and the activity it concerns.
+
+    Raises:
+        ProcessingError: When the activity could not be created.
+    """
+    activity = parsed.activity
+    activity_source_crud.lock_user_matching(activity.user_id, db)
+    outcome = activity_contracts.IngestOutcome.EXISTING
+    found = _activity_id_of_linked_source(parsed, db)
+    if found is None:
+        outcome = activity_contracts.IngestOutcome.ATTACHED
+        candidate = _effort_of(parsed, db)
+        found = candidate.id if candidate is not None else None
+    if found is None:
+        created = _stage_activity(parsed, _component_work(parsed), activity_contracts.MANUAL_SOURCE, db)
+        result = activity_contracts.IngestResult([created], activity_contracts.IngestOutcome.CREATED)
+    else:
+        stored = activity_crud.get_activity_by_id(found, db)
+        if stored is None:
+            raise core_exceptions.ProcessingError("Error finding the activity of an entry")
+        result = activity_contracts.IngestResult([stored], outcome)
+        if activity_crud.is_live_strava_activity(stored.id, db):
+            return result
+    stage_linked_sources(parsed, result, db)
+    return result
+
+
+def _activity_id_of_linked_source(parsed: activity_contracts.ParsedActivity, db: Session) -> uuid.UUID | None:
+    """Find the activity of the owner's that holds one of the identities the import knows the activity has.
+
+    Args:
+        parsed: The parsed activity; its source's linked sources are the identities.
+        db: Database session.
+
+    Returns:
+        The activity's id, or ``None`` when the owner holds none of the identities.
+    """
+    linked = parsed.source.linked_sources if parsed.source is not None else ()
+    for identity in linked:
+        held = activity_source_crud.get_activity_id_by_source(parsed.activity.user_id, identity, db)
+        if held is not None:
+            return held
+    return None
+
+
 def store_parsed_activity(
     parsed: activity_contracts.ParsedActivity,
     db: Session,
@@ -648,6 +781,10 @@ def ingest_group(
     leg it records (``REGROUPED``, see :func:`_regroup_in_place`). A stored activity of the group's time that no leg
     records is not the same effort and stays as it is.
 
+    The parent's linked sources go on the top-level activity the group ends in (see :func:`stage_linked_sources`). For
+    legs stored on their own, each takes the linked sources of the leg that found it instead, and none take the
+    parent's.
+
     Args:
         parent: The multisport activity.
         legs: Its legs, in time order.
@@ -661,8 +798,43 @@ def ingest_group(
         ProcessingError: When an activity could not be created.
     """
     result = _ingest_group(parent, legs, db, allow_recompute=allow_recompute)
-    _stage_linked_sources(parent, result, db)
+    if result.outcome is activity_contracts.IngestOutcome.BETTER_SOURCE:
+        return result
+    if not _stage_stored_legs_sources(legs, result, db):
+        stage_linked_sources(parent, result, db)
     return result
+
+
+def _stage_stored_legs_sources(
+    legs: list[activity_contracts.ParsedActivity], result: activity_contracts.IngestResult, db: Session
+) -> bool:
+    """Stage each leg's own linked sources on the stand-alone activity stored for it, when a group's result is those.
+
+    A file whose legs were stored on their own before groups existed ends in those activities, one per leg found. Each
+    takes the identities of the leg that found it, never the other legs' or the group's.
+
+    Args:
+        legs: The group's parsed legs.
+        result: What storing the group did.
+        db: Database session; the caller commits.
+
+    Returns:
+        ``True`` when the result is such stored legs, whether or not they gained a source; ``False`` otherwise, and
+        nothing is staged.
+    """
+    if result.outcome is not activity_contracts.IngestOutcome.EXISTING:
+        return False
+    stored = {activity.id: activity for activity in result.activities}
+    own: list[tuple[activity_contracts.ParsedActivity, activity_schema.ActivityRead]] = []
+    for leg in legs:
+        found = _existing_activity(_identity(leg), leg.activity.user_id, db)
+        if found is not None and found.parent_activity_id is None and found.id in stored:
+            own.append((leg, stored[found.id]))
+    if not own:
+        return False
+    for leg, activity in own:
+        stage_linked_sources(leg, activity_contracts.IngestResult([activity], result.outcome), db)
+    return True
 
 
 def _ingest_group(
@@ -964,286 +1136,3 @@ def restore_match(
     ]
     match = _best_match(activity.activity_type.stored, start, end, candidates)
     return None if match is None else match.id
-
-
-def _holds(value: object) -> bool:
-    """Return whether an owner-filled field holds a value: an empty text holds none."""
-    return value is not None and value != ""
-
-
-def _carried_fields(
-    kept: activity_contracts.MergeCandidate, merged: activity_contracts.MergeCandidate
-) -> tuple[str, ...]:
-    """Return the owner-filled fields a merge carries from the merged activity to the kept one.
-
-    The description of live Strava data is Strava API data, which only its owner may see. A kept activity that is
-    not live Strava data is not after the merge either, so others may see it: it does not take such a description,
-    and one that differs from its own is no conflict. Two live Strava copies merge into live Strava data, which stays
-    its owner's only, so their fields carry as any pair's do.
-
-    Args:
-        kept: The activity the merge keeps.
-        merged: The activity merged into it.
-
-    Returns:
-        The fields, in the order of :data:`~modules.activities.activity.constants.MERGE_CARRIED_FIELDS`.
-    """
-    if merged.is_live_strava and not kept.is_live_strava:
-        return tuple(field for field in activity_constants.MERGE_CARRIED_FIELDS if field != "description")
-    return activity_constants.MERGE_CARRIED_FIELDS
-
-
-def _merge_plan_of(
-    first: activity_contracts.MergeCandidate, second: activity_contracts.MergeCandidate
-) -> activity_contracts.MergePlan | None:
-    """Return how two activities would merge, when they are of one effort and of the same structure.
-
-    The kept activity is the one with the better source, then a visible one before a hidden one (a duplicate stored
-    hidden before v0.22), then the one stored first. A multisport activity merges only with a multisport activity.
-
-    Args:
-        first: One activity.
-        second: The other.
-
-    Returns:
-        The plan, with the carried fields (:func:`_carried_fields`) both hold with different values; ``None`` when
-        they do not merge.
-    """
-    multisport = activity_constants.ActivityType.MULTISPORT.stored
-    if (first.activity_type == multisport) != (second.activity_type == multisport):
-        return None
-    if not _is_match(first.activity_type, first.start_time, first.end_time, second):
-        return None
-    kept, merged = sorted(
-        (first, second),
-        key=lambda candidate: (-candidate.precedence, candidate.is_hidden, candidate.created_at, candidate.id),
-    )
-    conflicts = tuple(
-        field
-        for field in _carried_fields(kept, merged)
-        if _holds(getattr(kept, field))
-        and _holds(getattr(merged, field))
-        and getattr(kept, field) != getattr(merged, field)
-    )
-    return activity_contracts.MergePlan(kept.id, merged.id, conflicts)
-
-
-@dataclasses.dataclass(frozen=True)
-class _MergeWork:
-    """A merge of two activities, and the owner-filled fields it writes.
-
-    Attributes:
-        plan: The pair.
-        values: The fields the kept activity and its legs take, by activity.
-    """
-
-    plan: activity_contracts.MergePlan
-    values: dict[uuid.UUID, dict[str, object]]
-
-
-def _missing_fields(
-    kept: activity_contracts.MergeCandidate, merged: activity_contracts.MergeCandidate
-) -> dict[str, object]:
-    """Return the owner-filled fields the merged activity holds and the kept one does not.
-
-    Args:
-        kept: The activity the merge keeps.
-        merged: The activity merged into it.
-
-    Returns:
-        The carried fields (:func:`_carried_fields`) the kept activity takes.
-    """
-    return {
-        field: getattr(merged, field)
-        for field in _carried_fields(kept, merged)
-        if not _holds(getattr(kept, field)) and _holds(getattr(merged, field))
-    }
-
-
-def _add_leg_texts(
-    into: activity_contracts.MergeCandidate,
-    leg: activity_contracts.MergeCandidate,
-    values: dict[str, object],
-) -> None:
-    """Add a deleted leg's description and private notes to what an activity takes, after any other text it has.
-
-    Args:
-        into: The activity that takes the texts.
-        leg: The leg.
-        values: The fields ``into`` takes so far; changed in place.
-    """
-    for field in _carried_fields(into, leg):
-        text = getattr(leg, field)
-        if field == "gear_id" or not _holds(text):
-            continue
-        held = values.get(field, getattr(into, field))
-        if held != text:
-            values[field] = f"{held}\n\n{text}" if _holds(held) else text
-
-
-def _merge_work(
-    first: activity_contracts.MergeCandidate,
-    second: activity_contracts.MergeCandidate,
-    user_id: uuid.UUID,
-    db: Session,
-) -> _MergeWork | None:
-    """Return the merge of two activities with that of their legs, when they merge.
-
-    The kept activity takes the fields it lacks. Each leg of the merged activity goes with it, so the kept leg it is a
-    recording of (a compatible sport and the 80 % overlap, one leg each) takes its texts, and its gear when it has
-    none. A leg the kept activity has no recording of leaves its texts to the kept activity and no gear, as a
-    multisport activity has one per leg. Different texts are kept one after the other.
-
-    Args:
-        first: One activity.
-        second: The other.
-        user_id: The owner.
-        db: Database session.
-
-    Returns:
-        The merge, with a conflict for each text that would be longer than its field holds; ``None`` when the two do
-        not merge.
-    """
-    plan = _merge_plan_of(first, second)
-    if plan is None:
-        return None
-    kept, merged = (first, second) if plan.kept_id == first.id else (second, first)
-    values = {kept.id: _missing_fields(kept, merged)}
-    if plan.conflicts or kept.activity_type != activity_constants.ActivityType.MULTISPORT.stored:
-        return _MergeWork(plan, values)
-    kept_legs = activity_crud.list_leg_merge_candidates(user_id, kept.id, db)
-    legs: list[activity_contracts.LegMerge] = []
-    for leg in activity_crud.list_leg_merge_candidates(user_id, merged.id, db):
-        kept_leg = _best_match(leg.activity_type, leg.start_time, leg.end_time, kept_legs)
-        into = kept if kept_leg is None else kept_leg
-        taken = values.setdefault(into.id, {})
-        if kept_leg is not None:
-            kept_legs.remove(kept_leg)
-            taken.update(_missing_fields(kept_leg, leg))
-        _add_leg_texts(into, leg, taken)
-        legs.append(activity_contracts.LegMerge(leg.id, into.id))
-    too_long = {
-        field
-        for taken in values.values()
-        for field, value in taken.items()
-        if isinstance(value, str) and len(value) > core_sanitization.MAX_MARKDOWN_LENGTH
-    }
-    return _MergeWork(dataclasses.replace(plan, conflicts=tuple(sorted(too_long)), legs=tuple(legs)), values)
-
-
-def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.MergePlan]:
-    """Pair a user's top-level activities that are of one effort, each activity in one pair without a conflict at most.
-
-    Each activity, earliest start first, is paired with the best of the later ones it merges with: one with no
-    conflict before one with, then the same rank ingestion matches by. A pair with a conflict never merges, so its
-    activities stay free to pair with another. An activity of more than two of one effort is paired again once its
-    pair is merged.
-
-    Args:
-        user_id: The owner.
-        db: Database session.
-
-    Returns:
-        The pairs, those with conflicts included.
-    """
-    candidates = activity_crud.list_merge_candidates(user_id, db)
-    paired: set[uuid.UUID] = set()
-    plans: list[activity_contracts.MergePlan] = []
-    for index, first in enumerate(candidates):
-        if first.id in paired:
-            continue
-        best: tuple[tuple[bool, bool, float], activity_contracts.MergeCandidate] | None = None
-        for second in candidates[index + 1 :]:
-            # Earliest start first: none after this one overlaps, and one of no length matches only within its second.
-            if second.start_time.replace(microsecond=0) > first.end_time:
-                break
-            plan = None if second.id in paired else _merge_plan_of(first, second)
-            if plan is None:
-                continue
-            rank = (not plan.conflicts, *_rank(first.start_time, first.end_time, second))
-            if best is None or rank > best[0]:
-                best = (rank, second)
-        work = _merge_work(first, best[1], user_id, db) if best is not None else None
-        if work is not None:
-            plans.append(work.plan)
-            if not work.plan.conflicts:
-                paired.update((work.plan.kept_id, work.plan.merged_id))
-    return plans
-
-
-def _stored_as_duplicate_of(
-    activity: activity_contracts.MergeCandidate, other: activity_contracts.MergeCandidate
-) -> bool:
-    """Return whether an activity was stored as a duplicate of the other before v0.22, which stored such one hidden.
-
-    Before v0.22 an activity was stored hidden when another of its owner's activities already started at the same
-    instant, so an activity hidden for that reason, and not by its owner, is one stored after the other at its start.
-
-    Args:
-        activity: The activity that may be the duplicate.
-        other: The activity of the same effort it is merged with.
-
-    Returns:
-        True when the activity starts at the other's start and was stored after it.
-    """
-    return activity.start_time == other.start_time and activity.created_at > other.created_at
-
-
-def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *, source: str) -> bool:
-    """Stage the merge of two activities of one effort, and publish what it changed.
-
-    The pair is locked and planned again, so a merge only goes ahead while the activities still exist, are still of
-    one effort, keep the same one and hold no conflicting owner-filled field. The kept activity takes each carried
-    field (:func:`_carried_fields`) it has none of from the other, and the strictest privacy of the two: it is hidden
-    when either is, unless that one is hidden only as a duplicate stored before v0.22 (:func:`_stored_as_duplicate_of`).
-    The merged activity's likes and comments move to the kept one, a person's earliest like staying. Its legs, when it
-    is a multisport activity, are deleted with it, and their texts and gear go where :func:`_merge_work` says. The
-    legs of a kept multisport activity take its privacy, and each one that changed gets one ``activity.updated`` event.
-    The caller holds the owner's matching lock and commits.
-
-    Args:
-        plan: The pair, as :func:`plan_merges` gave it.
-        user_id: The owner.
-        db: Database session.
-        source: The caller recorded on the published events.
-
-    Returns:
-        True when the activities were merged; False when the pair no longer merges as planned.
-    """
-    locked = activity_crud.lock_merge_candidates(user_id, (plan.kept_id, plan.merged_id), db)
-    if len(locked) != 2:
-        return False
-    kept, merged = locked[plan.kept_id], locked[plan.merged_id]
-    work = _merge_work(kept, merged, user_id, db)
-    if work is None or work.plan != plan or plan.conflicts:
-        return False
-    values = work.values.pop(plan.kept_id)
-    reads = [activity_crud.get_activity_by_id(activity_id, db) for activity_id in (plan.kept_id, plan.merged_id)]
-    privacy = activity_serializers.to_update_values(
-        activity_privacy_service.most_private([read for read in reads if read is not None])
-    )
-    values.update({field: value for field, value in privacy.items() if field in activity_constants.PRIVACY_FIELDS})
-    values["is_hidden"] = any(
-        activity.is_hidden and not _stored_as_duplicate_of(activity, other)
-        for activity, other in ((kept, merged), (merged, kept))
-    )
-    before, after, deleted, legs = activity_privacy_service.merge(plan.kept_id, plan.merged_id, user_id, values, db)
-    changed = sorted(core_partial_update.changed_field_names(before, after, values))
-    if changed:
-        activity_event_publishers.publish_activity_updated(
-            plan.kept_id, user_id, db, changed_fields=changed, source=source
-        )
-    taken_by_leg = {leg_id: taken for leg_id, taken in work.values.items() if taken}
-    leg_changes: dict[uuid.UUID, set[str]] = {}
-    for leg_before, leg_after in [*legs, *activity_crud.write_leg_values(user_id, taken_by_leg, db)]:
-        leg_changes.setdefault(leg_after.id, set()).update(
-            field
-            for field in (*activity_constants.PRIVACY_FIELDS, *activity_constants.MERGE_CARRIED_FIELDS)
-            if getattr(leg_before, field) != getattr(leg_after, field)
-        )
-    for leg_id, leg_fields in sorted(leg_changes.items()):
-        activity_event_publishers.publish_activity_updated(
-            leg_id, user_id, db, changed_fields=sorted(leg_fields), source=source
-        )
-    activity_event_publishers.publish_activities_deleted(deleted, user_id, db, source=source)
-    return True

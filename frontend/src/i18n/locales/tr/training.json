@@ -1,0 +1,318 @@
+{
+  "title": "Antrenman",
+  "subtitle": "Tüm antrenman verilerinizi tek bir yerde görün",
+  "buttonAdd": "Değer ekle",
+  "allSports": "Tüm sporlar",
+  "nav": {
+    "label": "Antrenman bölümleri",
+    "dashboard": "Pano",
+    "load": "Antrenman yükü",
+    "thresholds": "Eşikler",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Bugünkü formunuz, son üç aydaki yükünüz ve kullanılan eşikler.",
+    "loadLink": "Antrenman yükünü görüntüle",
+    "thresholdsLink": "Eşikleri yönet"
+  },
+  "metric": {
+    "max_hr": {
+      "name": "Maksimum kalp atış hızı",
+      "description": "Ulaşabileceğiniz en yüksek kalp atış hızı. Kalp atış hızı bölgeleri buna göre oluşturulur."
+    },
+    "resting_hr": {
+      "name": "Dinlenme kalp atış hızı",
+      "description": "Dinlenirken kalp atış hızınız; gece boyunca düştüğü en düşük değer."
+    },
+    "threshold_hr": {
+      "name": "Eşik kalp atış hızı",
+      "description": "En zorlu sabit eforda yaklaşık bir saat sürdürebileceğiniz kalp atış hızı."
+    },
+    "ftp": {
+      "name": "Fonksiyonel eşik gücü",
+      "description": "Yaklaşık bir saat sürdürebileceğiniz güç, watt cinsinden."
+    },
+    "threshold_pace": {
+      "name": "Eşik temposu",
+      "description": "En zorlu sabit eforda yaklaşık bir saat sürdürebileceğiniz tempo."
+    },
+    "css": {
+      "name": "Kritik yüzme hızı",
+      "description": "Çabuk yorulmadan sürdürebileceğiniz yüzme temposu, 100 m veya 100 yd başına."
+    }
+  },
+  "sports": {
+    "run": "Koşu",
+    "bike": "Bisiklet",
+    "swim": "Yüzme",
+    "walk": "Yürüyüş",
+    "hike": "Doğa yürüyüşü",
+    "rowing": "Kürek",
+    "snow_ski": "Kayak",
+    "snowboard": "Snowboard",
+    "windsurf": "Rüzgar sörfü",
+    "stand_up_paddling": "Ayakta kürek sörfü",
+    "surf": "Sörf",
+    "kayaking": "Kano",
+    "sailing": "Yelken",
+    "snow_shoeing": "Kar ayakkabısı yürüyüşü",
+    "inline_skating": "Tekerlekli paten"
+  },
+  "source": {
+    "entered": "Girildi",
+    "detected": "Etkinliklerinizden tespit edildi",
+    "measured": "Uykudan ölçüldü",
+    "estimated": "Yaşınıza göre tahmin edildi"
+  },
+  "card": {
+    "inUse": "Bugün kullanımda",
+    "notSet": "Ayarlanmadı",
+    "enteredSince": "{date} tarihinden beri",
+    "measuredOn": "{date} tarihinde",
+    "detectedSince": "{date} tarihinde tespit edildi",
+    "agedToday": "Bugün kullanımda: {value}. Endurain, tespit edilen kalp atış hızını yaşınız ilerledikçe biraz düşürür.",
+    "maxHrHint": "Tahmin almak için profilinize doğum tarihinizi ekleyin.",
+    "restingHrHint": "Son 14 gecenin 3'ünde dinlenme kalp atış hızı içeren uyku kayıtları ölçülen bir değer verir.",
+    "recorded": "Kayıtlı değerler",
+    "noValues": "Henüz kayıtlı değer yok",
+    "since": "{date} tarihinden beri",
+    "showHistory": "{scope} için geçmişi göster",
+    "hideHistory": "{scope} için geçmişi gizle",
+    "add": "Ekle",
+    "addFor": "{metric} için değer ekle",
+    "edit": "{date} tarihli değeri düzenle",
+    "delete": "{date} tarihli değeri sil",
+    "openActivity": "{date} tarihli etkinliği aç"
+  },
+  "error": {
+    "title": "Eşikleriniz yüklenemedi",
+    "description": "Antrenman eşikleriniz yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz.",
+    "retry": "Tekrar dene"
+  },
+  "delete": {
+    "title": "Değeri sil",
+    "body": "Bu değeri silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+    "confirm": "Sil",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "success": "Değer silindi",
+    "error": "Değer silinemedi. Lütfen tekrar deneyin."
+  },
+  "form": {
+    "addTitle": "Değer ekle",
+    "editTitle": "Değeri düzenle",
+    "description": "Bir değer, kendi tarihinden itibaren daha yeni bir değer onun yerini alana kadar geçerlidir.",
+    "create": "Değer ekle",
+    "save": "Değişiklikleri kaydet",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "metric": "Eşik",
+    "sport": "Spor",
+    "value": "Değer",
+    "effectiveFrom": "Geçerlilik başlangıcı",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
+    "paceFormat": "Dakika ve saniye kullanın, örneğin 4:05.",
+    "valueInvalid": "{min} ile {max} arasında bir değer girin.",
+    "paceInvalid": "{min} ile {max} arasında bir tempo girin, örneğin 4:05.",
+    "dateInvalid": "Gelecekte olmayan bir tarih girin.",
+    "createSuccess": "Değer eklendi",
+    "updateSuccess": "Değer güncellendi",
+    "saveError": "Değer kaydedilemedi. Lütfen tekrar deneyin.",
+    "duplicate": "Bu eşik ve spor için o tarihte zaten bir değeriniz var."
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
+    "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set here yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Eşikler",
+  "thresholdsSubtitle": "Endurain’in antrenman yükünüzü ve bölgelerinizi ölçtüğü değerler. Algıladığı veya tahmin ettiği değerlerin yerine geçmesi için kendi değerlerinizi ekleyin.",
+  "load": {
+    "title": "Antrenman yükü",
+    "subtitle": "Etkinliklerinizin zaman içinde kondisyonunuzu ve yorgunluğunuzu nasıl oluşturduğu.",
+    "rangeLabel": "Zaman aralığı",
+    "range": {
+      "weeks6": "6 hafta",
+      "months3": "3 ay",
+      "year1": "1 yıl"
+    },
+    "fitness": "Kondisyon",
+    "fatigue": "Yorgunluk",
+    "form": "Form",
+    "fitnessHint": "Son 6 haftadaki yükünüz",
+    "fatigueHint": "Son bir haftadaki yükünüz",
+    "formHint": "Bugüne kadarki kondisyon eksi yorgunluk",
+    "dailyLoad": "Yük",
+    "curveTitle": "Kondisyon, yorgunluk ve form",
+    "dailyTitle": "Günlük yük",
+    "empty": {
+      "title": "Henüz antrenman yükü yok",
+      "description": "Etkinlik kaydedin, antrenman yükleri burada görünür. Ölçülmesi için eşiklerinizi ekleyin."
+    },
+    "error": {
+      "title": "Antrenman yükünüz yüklenemedi",
+      "description": "Antrenman yükünüz yüklenirken bir sorun oluştu. Tekrar deneyebilirsiniz."
+    },
+    "updating": "Son değişiklikleriniz ile güncelleniyor…",
+    "activityTitle": "Antrenman yükü",
+    "load": "Yük",
+    "intensityFactor": "Yoğunluk faktörü",
+    "methodLabel": "Dayanak",
+    "method": {
+      "power": "Güç",
+      "swim": "Yüzme temposu",
+      "pace": "Tempo",
+      "heart_rate": "Kalp atış hızı",
+      "rpe": "Algılanan efor",
+      "usual": "Spor için olağan",
+      "assumed": "Yaklaşık değer"
+    },
+    "metricShort": {
+      "max_hr": "maksimum kalp atış hızı",
+      "resting_hr": "dinlenme kalp atış hızı",
+      "threshold_hr": "eşik kalp atış hızı",
+      "ftp": "FTP",
+      "threshold_pace": "eşik temposu",
+      "css": "kritik yüzme hızı"
+    },
+    "thresholdSource": {
+      "entered": "girilen",
+      "detected": "etkinliklerinizden tespit edilen",
+      "measured": "uykudan ölçülen",
+      "estimated": "yaşa göre tahmin edilen"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "{metric} {value}, {source}",
+    "missing": "Bu etkinlik için antrenman yükü yok. Bir tane almak için {thresholds} için bir değer ekleyin.",
+    "estimate": "Bu yük bir tahmindir.",
+    "estimated": "Bu yük bir tahmindir. Ölçülmesi için {thresholds} için bir değer ekleyin.",
+    "missingLink": "Antrenman eşiklerine git",
+    "settings": {
+      "title": "Önce kalp atış hızı",
+      "description": "Endurain her etkinliği, verilerine ve eşiklerine sahip olduğu ilk yöntemle ölçer. Geçmiş etkinlikler dahil önce kalp atış hızıyla ölçülmesi için bir sporu açın. Diğer sporlar yalnızca kalp atış hızıyla ölçülür.",
+      "loadError": "Bu ayar yüklenemedi",
+      "saveError": "Bu ayar kaydedilemedi. Lütfen tekrar deneyin."
+    }
+  }
+}

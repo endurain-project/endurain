@@ -2,6 +2,7 @@
   "back": "Takaisin",
   "athlete": "Urheilija",
   "virtual": "Virtuaalinen",
+  "manualEntry": "Manuaalinen merkintä",
   "hidden": "Piilotettu",
   "privateNotes": "Yksityiset muistiinpanot",
   "openInStrava": "Avaa Stravassa",
@@ -65,6 +66,8 @@
     "recenter": "Keskitä kartta uudelleen"
   },
   "heatmap": {
+    "title": "Lämpökartta",
+    "subtitle": "Katso, minne aktiviteettisi vievät sinut useimmin.",
     "mapLabel": "Aktiviteettiesi reittien lämpökartta",
     "explanation": "Kirkkaammat alueet ovat paikkoja, joiden kautta kulkee useampi aktiviteettisi. Vain sinä näet lämpökarttasi.",
     "loading": "Ladataan lämpökarttaa…",
@@ -122,8 +125,10 @@
     "basisDistance": "Matka",
     "basisTime": "Aika"
   },
-  "hrZones": {
-    "title": "Sykealueet",
+  "zones": {
+    "heartRate": "Sykealueet",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Alue"
   },
   "laps": {
@@ -219,9 +224,10 @@
     "remove": "Poista varuste",
     "addTitle": "Lisää varuste",
     "changeTitle": "Vaihda varuste",
-    "selectLabel": "Varuste",
-    "selectPlaceholder": "Valitse varuste",
     "noGears": "Yhteensopivia varusteita ei löytynyt. Lisää varuste ensin varustesivulta.",
+    "optionsError": "Varusteita ei voitu ladata.",
+    "retry": "Yritä uudelleen",
+    "unfitDropped": "Tallennus poistaa varusteet, joita tämä aktiviteettityyppi ei käytä.",
     "save": "Tallenna",
     "cancel": "Peruuta",
     "close": "Sulje",
@@ -349,7 +355,74 @@
     "error": "Aktiviteettia ei voitu päivittää",
     "staleError": "Tätä aktiviteettia muutettiin muualla, kun muokkasit sitä. Muutoksiasi ei tallennettu. Avaa se uudelleen nähdäksesi nykyisen version.",
     "legPrivacyNote": "Yksityisyys asetetaan moniurheiluaktiviteetille ja se koskee jokaista osuutta.",
-    "multisportPrivacyNote": "Yksityisyys koskee tämän aktiviteetin jokaista osuutta."
+    "multisportPrivacyNote": "Yksityisyys koskee tämän aktiviteetin jokaista osuutta.",
+    "measuredHint": "Tämä aktiviteetti on syötetty käsin, joten voit muuttaa myös sen, minkä tallennus olisi mitannut.",
+    "measuredByRecording": "Tallennus on sittemmin mitannut tämän aktiviteetin, joten sen matkaa, aikaa, nousua ja kaloreita ei voi enää muokata. Aktiviteetti päivitettiin."
+  },
+  "create": {
+    "title": "Lisää aktiviteetti käsin",
+    "loading": "Valmistellaan lomaketta",
+    "submit": "Lisää aktiviteetti",
+    "cancel": "Peruuta",
+    "close": "Sulje",
+    "success": "Aktiviteetti lisätty",
+    "error": "Aktiviteettia ei voitu lisätä",
+    "invalid": "Palvelin hylkäsi yhden arvoista. Tarkista arvot ja yritä uudelleen.",
+    "visibilityDefault": "Oma yksityisyyden oletukseni",
+    "useDefaultGear": "Käytä tämän lajin oletusvarusteita"
+  },
+  "ratings": {
+    "title": "Miltä tuntui",
+    "rpe": "Koettu rasitus (RPE)",
+    "feeling": "Olo",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Ei asetettu",
+    "rpeLevels": {
+      "veryEasy": "Hyvin kevyt",
+      "easy": "Kevyt",
+      "moderate": "Kohtalainen",
+      "somewhatHard": "Melko raskas",
+      "hard": "Raskas",
+      "veryHard": "Hyvin raskas",
+      "maximal": "Maksimaalinen"
+    },
+    "feelingLevels": {
+      "veryWeak": "Hyvin heikko",
+      "weak": "Heikko",
+      "normal": "Normaali",
+      "strong": "Vahva",
+      "veryStrong": "Hyvin vahva"
+    }
+  },
+  "measured": {
+    "start": "Alku",
+    "startDate": "Aloituspäivä",
+    "startTime": "Aloitusaika",
+    "timeZoneHint": "Ajat ovat aikavyöhykkeellä {timeZone}",
+    "duration": "Kesto",
+    "hours": "Tunnit",
+    "minutes": "Minuutit",
+    "seconds": "Sekunnit",
+    "hoursShort": "h",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Matka ({unit})",
+    "elevation": "Nousu ({unit})",
+    "calories": "Kalorit ({unit})",
+    "sameEffort": "Tämä aika menee päällekkäin sellaisen aktiviteetin kanssa, joka sinulla jo on yhteensopivassa lajissa.",
+    "sameEffortLink": "Näytä se aktiviteetti",
+    "error": {
+      "startRequired": "Anna aktiviteetin aloituspäivä ja -aika",
+      "startInvalid": "Tätä päivää ja aikaa ei ole tällä aikavyöhykkeellä, koska kelloa siirretään silloin",
+      "durationRequired": "Anna aktiviteetin kesto",
+      "durationInvalid": "Anna tuntien, minuuttien ja sekuntien kokonaisluvut",
+      "durationTooLong": "Aktiviteetti voi kestää enintään viikon",
+      "distanceInvalid": "Anna matka, joka on nolla tai suurempi",
+      "elevationInvalid": "Anna nousu, joka on nolla tai suurempi",
+      "caloriesInvalid": "Anna kalorien kokonaisluku, nolla tai suurempi",
+      "cannotClear": "Tätä arvoa voi muuttaa mutta ei poistaa"
+    }
   },
   "alerts": {
     "hidden": "Tämä aktiviteetti on piilotettu. Vain sinä näet sen.",
@@ -423,5 +496,55 @@
     "hiit": "HIIT",
     "jumpRope": "Hyppynaru",
     "multisport": "Monilaji"
+  },
+  "globalMap": {
+    "title": "Globaali kartta",
+    "subtitle": "Selaa aktiviteettiesi reittejä viikoittain, kuukausittain tai vuosittain.",
+    "label": "Aktiviteettiesi reittien kartta",
+    "keyboardHint": "Siirrä karttaa nuolinäppäimillä ja zoomaa plus- ja miinusnäppäimillä. Paina Enter nähdäksesi kartan keskellä olevat aktiviteetit.",
+    "recenter": "Sovita kartta reitteihin",
+    "cluster": "{count} aktiviteetti tässä | {count} aktiviteettia tässä",
+    "periodSize": "Ryhmittele",
+    "periodSizes": {
+      "all": "Kaikki",
+      "week": "Viikko",
+      "month": "Kuukausi",
+      "year": "Vuosi"
+    },
+    "period": "Jakso",
+    "previous": "Edellinen jakso, jolla on aktiviteetteja",
+    "next": "Seuraava jakso, jolla on aktiviteetteja",
+    "allTime": "Kaikki aika",
+    "weekRange": "{start} – {end}",
+    "hint": "Napsauta reittiä nähdäksesi sen aktiviteetit. Kupla laskee aktiviteetit, jotka ovat liian pieniä tällä zoomauksella: napsauta sitä lähentääksesi.",
+    "error": "Reittejäsi ei voitu ladata.",
+    "refreshError": "Reittejäsi ei voitu päivittää. Kartta näyttää ne sellaisina kuin ne viimeksi luettiin.",
+    "empty": {
+      "title": "Ei vielä reittejä",
+      "description": "GPS:llä tallennetut aktiviteetit näkyvät tällä kartalla."
+    },
+    "legend": {
+      "label": "Aktiviteetit lajeittain",
+      "running": "Juoksu",
+      "cycling": "Pyöräily",
+      "swimming": "Uinti",
+      "hiking": "Kävely ja vaellus",
+      "multisport": "Monilaji",
+      "other": "Muut"
+    },
+    "panel": {
+      "label": "Kartan tiedot",
+      "show": "Näytä",
+      "activities": "Aktiviteetit",
+      "journeys": "Retket",
+      "noJourneys": "Tällä jaksolla ei ole retkiä. Retki on kaksi tai useampi aktiviteetti usean päivän aikana, ja kukin alkaa siitä, mihin edellinen päättyi.",
+      "selection": "Valitut aktiviteetit",
+      "selected": "{count} valittu",
+      "clear": "Tyhjennä valinta",
+      "journey": "Retki",
+      "journeyActivities": "{count} aktiviteettia",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Näytä lisää"
+    }
   }
 }

@@ -56,8 +56,10 @@ export function mapServerSettings(dto: ServerSettingsDto): ServerSettings {
     requireMfa: dto.require_mfa,
     geocodingService: dto.geocoding_service,
     geocodingHost: dto.geocoding_host,
+    geocodingPath: dto.geocoding_path,
     geocodingUseHttps: dto.geocoding_use_https,
     geocodingRateLimit: dto.geocoding_rate_limit,
+    geocodingApiKeyHeader: dto.geocoding_api_key_header,
     sessionIdleTimeoutEnabled: dto.session_idle_timeout_enabled,
     sessionIdleTimeoutHours: dto.session_idle_timeout_hours,
     sessionAbsoluteTimeoutHours: dto.session_absolute_timeout_hours,
@@ -65,10 +67,13 @@ export function mapServerSettings(dto: ServerSettingsDto): ServerSettings {
     refreshTokenExpireDays: dto.refresh_token_expire_days,
     apiKeyMaxLifetimeDays: dto.api_key_max_lifetime_days,
     readNotificationRetentionDays: dto.read_notification_retention_days,
+    bulkImportFolderScanEnabled: dto.bulk_import_folder_scan_enabled,
+    activityPhotosWebpEnabled: dto.activity_photos_webp_enabled,
     activityFileRetention: dto.activity_file_retention,
     activityFileRetentionDays: dto.activity_file_retention_days,
     geocodingApiKeySet: dto.geocoding_api_key_set,
     logsViewerEnabled: dto.logs_viewer_enabled,
+    adminConsoleUrl: dto.admin_console_url,
   }
   // A name the settings do not have cannot change from the form, so it is dropped.
   const stepUpFields = dto.step_up_fields
@@ -135,8 +140,10 @@ export function toServerSettingsWire(
     require_mfa: settings.requireMfa,
     geocoding_service: settings.geocodingService,
     geocoding_host: settings.geocodingHost,
+    geocoding_path: settings.geocodingPath,
     geocoding_use_https: settings.geocodingUseHttps,
     geocoding_rate_limit: settings.geocodingRateLimit,
+    geocoding_api_key_header: settings.geocodingApiKeyHeader,
     session_idle_timeout_enabled: settings.sessionIdleTimeoutEnabled,
     session_idle_timeout_hours: settings.sessionIdleTimeoutHours,
     session_absolute_timeout_hours: settings.sessionAbsoluteTimeoutHours,
@@ -144,6 +151,8 @@ export function toServerSettingsWire(
     refresh_token_expire_days: settings.refreshTokenExpireDays,
     api_key_max_lifetime_days: settings.apiKeyMaxLifetimeDays,
     read_notification_retention_days: settings.readNotificationRetentionDays,
+    bulk_import_folder_scan_enabled: settings.bulkImportFolderScanEnabled,
+    activity_photos_webp_enabled: settings.activityPhotosWebpEnabled,
     activity_file_retention: settings.activityFileRetention,
     activity_file_retention_days: settings.activityFileRetentionDays,
     // Omitted keeps the stored key; the backend never returns it, so it cannot round-trip.
@@ -224,6 +233,7 @@ export async function uploadLoginPhoto(file: File): Promise<LoginPhotoDto> {
   return apiFetch<LoginPhotoDto>('/server-settings/login-photo', {
     method: 'PUT',
     body: formData,
+    timeoutMs: 0,
   })
 }
 

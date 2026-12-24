@@ -1,0 +1,318 @@
+{
+  "title": "训练",
+  "subtitle": "在一处查看您的所有训练数据",
+  "buttonAdd": "添加数值",
+  "allSports": "所有运动",
+  "nav": {
+    "label": "训练版块",
+    "dashboard": "概览",
+    "load": "训练负荷",
+    "thresholds": "阈值",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "您今天的状态、过去三个月的负荷以及正在使用的阈值。",
+    "loadLink": "查看训练负荷",
+    "thresholdsLink": "管理阈值"
+  },
+  "metric": {
+    "max_hr": {
+      "name": "最高心率",
+      "description": "您能达到的最高心率。心率区间以此为基础。"
+    },
+    "resting_hr": {
+      "name": "静息心率",
+      "description": "您静息时的心率，即夜间降到的最低值。"
+    },
+    "threshold_hr": {
+      "name": "阈值心率",
+      "description": "您以最大稳定强度可维持约一小时的心率。"
+    },
+    "ftp": {
+      "name": "功能阈值功率",
+      "description": "您可维持约一小时的功率，单位为瓦。"
+    },
+    "threshold_pace": {
+      "name": "阈值配速",
+      "description": "您以最大稳定强度可维持约一小时的配速。"
+    },
+    "css": {
+      "name": "临界游泳速度",
+      "description": "您不易疲劳即可维持的游泳配速，按每 100 米或 100 yd 计。"
+    }
+  },
+  "sports": {
+    "run": "跑步",
+    "bike": "自行车",
+    "swim": "游泳",
+    "walk": "步行",
+    "hike": "徒步",
+    "rowing": "划船",
+    "snow_ski": "滑雪",
+    "snowboard": "单板滑雪",
+    "windsurf": "帆板",
+    "stand_up_paddling": "站立划桨",
+    "surf": "冲浪",
+    "kayaking": "皮划艇",
+    "sailing": "帆船",
+    "snow_shoeing": "雪鞋行走",
+    "inline_skating": "轮滑"
+  },
+  "source": {
+    "entered": "手动输入",
+    "detected": "根据你的活动检测得出",
+    "measured": "根据睡眠测得",
+    "estimated": "根据您的年龄估算"
+  },
+  "card": {
+    "inUse": "当前使用",
+    "notSet": "未设置",
+    "enteredSince": "自 {date} 起",
+    "measuredOn": "于 {date}",
+    "detectedSince": "于 {date} 检测到",
+    "agedToday": "今天使用：{value}。Endurain 会随着年龄增长略微下调检测到的心率。",
+    "maxHrHint": "在个人资料中添加出生日期即可获得估算值。",
+    "restingHrHint": "最近 14 晚中有 3 晚的睡眠记录包含静息心率时，即可得到测量值。",
+    "recorded": "已记录的数值",
+    "noValues": "尚未记录任何数值",
+    "since": "自 {date} 起",
+    "showHistory": "显示 {scope} 的历史记录",
+    "hideHistory": "隐藏 {scope} 的历史记录",
+    "add": "添加",
+    "addFor": "为 {metric} 添加数值",
+    "edit": "编辑 {date} 的数值",
+    "delete": "删除 {date} 的数值",
+    "openActivity": "打开 {date} 的活动"
+  },
+  "error": {
+    "title": "无法加载阈值",
+    "description": "加载训练阈值时出错。您可以重试。",
+    "retry": "重试"
+  },
+  "delete": {
+    "title": "删除数值",
+    "body": "确定要删除此数值吗？此操作无法撤销。",
+    "confirm": "删除",
+    "cancel": "取消",
+    "close": "关闭",
+    "success": "数值已删除",
+    "error": "无法删除数值。请重试。"
+  },
+  "form": {
+    "addTitle": "添加数值",
+    "editTitle": "编辑数值",
+    "description": "数值自其日期起生效，直到被更新的数值取代。",
+    "create": "添加数值",
+    "save": "保存更改",
+    "cancel": "取消",
+    "close": "关闭",
+    "metric": "阈值",
+    "sport": "运动",
+    "value": "数值",
+    "effectiveFrom": "生效日期",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
+    "paceFormat": "请使用分钟和秒，例如 4:05。",
+    "valueInvalid": "请输入介于 {min} 和 {max} 之间的数值。",
+    "paceInvalid": "请输入介于 {min} 和 {max} 之间的配速，例如 4:05。",
+    "dateInvalid": "请输入不晚于今天的日期。",
+    "createSuccess": "数值已添加",
+    "updateSuccess": "数值已更新",
+    "saveError": "无法保存数值。请重试。",
+    "duplicate": "您在该日期已有此阈值和运动的数值。"
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
+    "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set here yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "阈值",
+  "thresholdsSubtitle": "Endurain 衡量您的训练负荷和区间所依据的数值。添加您自己的数值，即可替换其检测或估算的数值。",
+  "load": {
+    "title": "训练负荷",
+    "subtitle": "您的活动如何随时间累积体能与疲劳。",
+    "rangeLabel": "时间范围",
+    "range": {
+      "weeks6": "6 周",
+      "months3": "3 个月",
+      "year1": "1 年"
+    },
+    "fitness": "体能",
+    "fatigue": "疲劳",
+    "form": "状态",
+    "fitnessHint": "您最近 6 周的负荷",
+    "fatigueHint": "您最近一周的负荷",
+    "formHint": "截至今日的体能减去疲劳",
+    "dailyLoad": "负荷",
+    "curveTitle": "体能、疲劳与状态",
+    "dailyTitle": "每日负荷",
+    "empty": {
+      "title": "暂无训练负荷",
+      "description": "记录活动后，其训练负荷将显示在此处。添加阈值即可对其进行测量。"
+    },
+    "error": {
+      "title": "无法加载训练负荷",
+      "description": "加载训练负荷时出错。您可以重试。"
+    },
+    "updating": "正在根据你的最新更改进行更新…",
+    "activityTitle": "训练负荷",
+    "load": "负荷",
+    "intensityFactor": "强度系数",
+    "methodLabel": "依据",
+    "method": {
+      "power": "功率",
+      "swim": "游泳配速",
+      "pace": "配速",
+      "heart_rate": "心率",
+      "rpe": "主观用力程度",
+      "usual": "该运动的惯常负荷",
+      "assumed": "近似值"
+    },
+    "metricShort": {
+      "max_hr": "最大心率",
+      "resting_hr": "静息心率",
+      "threshold_hr": "阈值心率",
+      "ftp": "FTP",
+      "threshold_pace": "阈值配速",
+      "css": "临界游泳速度"
+    },
+    "thresholdSource": {
+      "entered": "手动输入",
+      "detected": "根据你的活动检测得出",
+      "measured": "由睡眠测得",
+      "estimated": "根据年龄估算"
+    },
+    "listSeparator": "、",
+    "thresholdLine": "来自 {metric} {value}，{source}",
+    "missing": "此活动没有训练负荷。请添加 {thresholds} 的数值以获得训练负荷。",
+    "estimate": "此负荷为估算值。",
+    "estimated": "此负荷为估算值。请添加 {thresholds} 的数值以进行测量。",
+    "missingLink": "前往训练阈值",
+    "settings": {
+      "title": "心率优先",
+      "description": "Endurain 用第一个具备数据和阈值的方法来衡量每项活动。开启某项运动后将优先按心率衡量，过去的活动也适用。其他运动仅按心率衡量。",
+      "loadError": "无法加载此设置",
+      "saveError": "无法保存此设置。请重试。"
+    }
+  }
+}

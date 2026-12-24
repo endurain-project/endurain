@@ -24,8 +24,7 @@
     "title": "Endurain 正在升级",
     "message": "服务器正在为此版本更新你的数据。完成前 Endurain 不可用，完成后此页面会自动重新加载。",
     "steps": {
-      "activityReprocess": "待重新计算的活动：{remaining}",
-      "activityMerge": "待检查重复活动的用户：{remaining}"
+      "activityReprocess": "待重新计算的活动：{remaining}"
     },
     "stepOther": "此步骤剩余：{remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "尝试次数过多，请在 {seconds} 秒后重试。",
     "unavailable": "身份验证暂时不可用，请在 {seconds} 秒后重试。"
+  },
+  "photoCrop": {
+    "title": "裁剪照片",
+    "description": "拖动照片以选择圆圈中显示的内容，并用滑块缩放。",
+    "descriptionSquare": "拖动照片以选择显示的内容，并用滑块缩放。",
+    "area": "照片裁剪区域。使用方向键移动照片，使用 + 或 - 缩放。",
+    "zoom": "缩放",
+    "save": "保存照片",
+    "cancel": "取消",
+    "close": "关闭",
+    "loadError": "无法打开此图片。请选择 JPEG、PNG 或 WebP 图片。",
+    "exportError": "无法处理照片，请重试。",
+    "tooSmall": "这张照片太小。请选择至少 {size} × {size} 像素的照片。"
+  },
+  "upload": {
+    "uploading": "上传中…",
+    "checking": "正在检查文件…",
+    "keepOpen": "上传完成前请保持此标签页打开。"
   }
 }

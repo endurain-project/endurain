@@ -9,7 +9,6 @@
   "chartError": "Bu zaman aralığı için grafik yüklenemedi.",
   "nav": {
     "label": "Sağlık bölümleri",
-    "soon": "Yakında",
     "dashboard": "Pano",
     "sleep": "Uyku",
     "rhr": "Dinlenme kalp atış hızı",
@@ -17,11 +16,17 @@
     "weight": "Kilo",
     "fasting": "Oruç",
     "water": "Su tüketimi",
-    "poop": "Bağırsak hareketleri"
+    "poop": "Bağırsak hareketleri",
+    "sources": "Kaynaklar"
   },
   "dashboard": {
     "title": "Pano",
     "subtitle": "Günlük sağlığınız bir bakışta",
+    "groups": {
+      "recovery": "Toparlanma",
+      "body": "Vücut",
+      "daily": "Günlük alışkanlıklar"
+    },
     "sleep": "Uyku",
     "restingHeartRate": "Dinlenme KAH",
     "avgSkinTemperatureDeviation": "Cilt sıc. sapması",
@@ -52,6 +57,7 @@
     "hrvLow": "Düşük",
     "hrvPoor": "Zayıf",
     "labelNoData": "Veri yok",
+    "measured": "Ölçüm: {when}",
     "errorTitle": "Sağlık verileriniz yüklenemedi",
     "errorDescription": "Günlük sağlık istatistikleriniz yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
     "retry": "Tekrar dene"
@@ -61,7 +67,6 @@
     "subtitle": "Kilonuzu ve vücut kompozisyonunuzu zaman içinde takip edin",
     "logButton": "Kilo kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "toggleDetails": "Vücut kompozisyonu ayrıntılarını aç/kapat",
     "chartTitle": "Kilo eğilimi",
     "chartWeightSeries": "Kilo",
@@ -142,7 +147,6 @@
     "subtitle": "Günlük adım sayınızı zaman içinde takip edin",
     "logButton": "Adım kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "chartTitle": "Adım eğilimi",
     "chartStepsSeries": "Adımlar",
     "chartTargetSeries": "Hedef",
@@ -208,7 +212,6 @@
   "rhr": {
     "title": "Dinlenme kalp atış hızı",
     "subtitle": "Dinlenme kalp atış hızınızı zaman içinde takip edin",
-    "sourceGarmin": "Garmin Connect'ten",
     "chartTitle": "Dinlenme kalp atış hızı eğilimi",
     "chartSeries": "Dinlenme kalp atış hızı",
     "interval": {
@@ -234,7 +237,6 @@
     "subtitle": "Uyku sürenizi ve kalitenizi zaman içinde takip edin",
     "logButton": "Uyku kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "toggleDetails": "Uyku ayrıntılarını aç/kapat",
     "chartTitle": "Uyku eğilimi",
     "chartSleepSeries": "Uyku",
@@ -274,6 +276,7 @@
       "quality": "Kalite",
       "duration": "Süre",
       "restingHeartRate": "Dinlenme KAH",
+      "overnightHrv": "Gece HRV",
       "avgHeartRate": "Ort. KAH",
       "minHeartRate": "Min. KAH",
       "maxHeartRate": "Maks. KAH",
@@ -404,7 +407,6 @@
     "subtitle": "Günlük su tüketiminizi zaman içinde takip edin",
     "logButton": "Su kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "chartTitle": "Su tüketimi eğilimi",
     "chartWaterSeries": "Su",
     "chartTargetSeries": "Hedef",
@@ -435,8 +437,7 @@
       "close": "Kapat",
       "createSuccess": "Su kaydedildi.",
       "updateSuccess": "Su kaydı güncellendi.",
-      "saveError": "Su kaydınız kaydedilemedi. Lütfen tekrar deneyin.",
-      "dayTakenError": "Bu gün için zaten bir su kaydı var. Yeni kayıt eklemek yerine mevcut kaydı düzenleyin."
+      "saveError": "Su kaydınız kaydedilemedi. Lütfen tekrar deneyin."
     },
     "target": {
       "title": "Su hedefi belirle",
@@ -674,6 +675,52 @@
       "close": "Kapat",
       "success": "Oruç oturumu silindi.",
       "error": "Oruç oturumu silinemedi. Lütfen tekrar deneyin."
+    }
+  },
+  "sources": {
+    "title": "Veri kaynakları",
+    "subtitle": "Sağlık verilerinizin nereden geldiği ve önce hangi kaynağın kullanıldığı",
+    "listTitle": "Kaynaklar",
+    "added": "Eklenme: {date}",
+    "noKey": "Anahtar yok",
+    "count": "{count} kaynak | {count} kaynak",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "saveError": "Değişikliğiniz kaydedilemedi. Lütfen tekrar deneyin.",
+    "dateTaken": "Bu gün için zaten bir kaydınız var. Bunun yerine o kaydı düzenleyin.",
+    "label": {
+      "manual": "Endurain'de girildi",
+      "garmin": "Garmin Connect",
+      "apiKey": "API anahtarı {prefix}",
+      "unnamed": "Adsız kaynak"
+    },
+    "rename": {
+      "button": "Yeniden adlandır",
+      "title": "Veri kaynağını yeniden adlandır",
+      "description": "Bu kaynağa tanıyacağınız bir ad verin.",
+      "name": "Ad",
+      "hint": "Bunun yerine API anahtarını göstermek için boş bırakın.",
+      "success": "Veri kaynağı yeniden adlandırıldı."
+    },
+    "changeKey": {
+      "button": "Anahtarı değiştir",
+      "title": "API anahtarını değiştir",
+      "description": "Seçtiğiniz anahtarla yazılan kayıtlar bundan sonra bu kaynağa ait olur. Başka bir kaynağın kullandığı anahtar bu kaynağa taşınır.",
+      "key": "API anahtarı",
+      "success": "API anahtarı değiştirildi."
+    },
+    "priority": {
+      "title": "Kaynak sırası",
+      "explanation": "Bir günde birden fazla kaynaktan veri varsa, verisi olan ilk kaynak kullanılır. Sırayı değiştirmek geçmiş günleri de değiştirir.",
+      "moveUp": "Yukarı taşı: {source}",
+      "moveDown": "Aşağı taşı: {source}",
+      "success": "Kaynak sırası kaydedildi."
+    },
+    "error": {
+      "title": "Veri kaynaklarınız yüklenemedi",
+      "description": "Veri kaynaklarınız yüklenirken bir sorun oluştu. Lütfen tekrar deneyin.",
+      "retry": "Tekrar dene"
     }
   }
 }

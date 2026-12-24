@@ -28,7 +28,8 @@ import core.logger as core_logger
 
 logger = core_logger.get_logger(__name__)
 
-_TRUSTED_PROXY_HOSTNAME_REFRESH_SECONDS = 60.0
+#: Seconds a resolution of the TRUSTED_PROXIES hostnames is used before they are resolved again.
+TRUSTED_PROXY_HOSTNAME_REFRESH_SECONDS = 60.0
 _trusted_proxy_hostname_refresh_lock = threading.Lock()
 _trusted_proxy_hostname_last_refresh = float("-inf")
 
@@ -154,7 +155,7 @@ def _trusted_proxy_hostname_cache_is_fresh(now: float) -> bool:
         True when the refresh throttle window has not elapsed.
     """
     cache_age = now - _trusted_proxy_hostname_last_refresh
-    return cache_age < _TRUSTED_PROXY_HOSTNAME_REFRESH_SECONDS
+    return cache_age < TRUSTED_PROXY_HOSTNAME_REFRESH_SECONDS
 
 
 def refresh_trusted_proxy_hostnames(

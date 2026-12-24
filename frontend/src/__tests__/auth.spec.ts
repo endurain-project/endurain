@@ -352,6 +352,20 @@ describe('auth store', () => {
     expect(broadcastSessionEnded).toHaveBeenCalledOnce()
   })
 
+  it('drops the session and tells the other tabs when the server already ended it', async () => {
+    vi.mocked(loginWithPassword).mockResolvedValue(tokenResponse)
+    vi.mocked(fetchCurrentUser).mockResolvedValue(authUser)
+    const auth = useAuthStore()
+    await auth.login('demo', 'password123')
+
+    auth.endSession()
+
+    expect(auth.isAuthenticated).toBe(false)
+    expect(clearAuthTokens).toHaveBeenCalled()
+    expect(logoutSession).not.toHaveBeenCalled()
+    expect(broadcastSessionEnded).toHaveBeenCalledOnce()
+  })
+
   it('tells the other tabs when the session expires while signed in', async () => {
     vi.mocked(loginWithPassword).mockResolvedValue(tokenResponse)
     vi.mocked(fetchCurrentUser).mockResolvedValue(authUser)
@@ -445,7 +459,7 @@ describe('auth store', () => {
       await auth.login('demo', 'password123')
       auth.requireMfaEnrolment()
 
-      auth.clearLocalSession()
+      auth.endSession()
 
       expect(auth.mfaEnrolmentRequired).toBe(false)
     })

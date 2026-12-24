@@ -1,6 +1,6 @@
 """ORM model for the singleton server settings row."""
 
-from sqlalchemy import CheckConstraint, Float, String, text
+from sqlalchemy import CheckConstraint, Float, String, false, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 import modules.server_settings.constants as server_settings_constants
@@ -42,9 +42,11 @@ class ServerSettings(Base):
         require_mfa: Which accounts must have MFA (off, administrators, everyone).
         geocoding_service: Reverse-geocoding service.
         geocoding_host: Geocoding service host (NULL - default host).
+        geocoding_path: Path of the geocoding service before /reverse (NULL - none).
         geocoding_use_https: Address the geocoding host over HTTPS.
         geocoding_rate_limit: Geocoding requests per second.
         geocoding_api_key: API key for the geocoding service (encrypted).
+        geocoding_api_key_header: Header a Nominatim or Photon service reads the key from (NULL - no key is sent).
         session_idle_timeout_enabled: Enforce the session idle timeout; the absolute timeout always applies.
         session_idle_timeout_hours: Hours of inactivity that end a session.
         session_absolute_timeout_hours: Hours after which a session ends.
@@ -54,6 +56,13 @@ class ServerSettings(Base):
         read_notification_retention_days: Days after which read notifications are purged (0 - never).
         activity_file_retention: How long original activity files are kept (forever, days, none).
         activity_file_retention_days: Days after which an original activity file is removed, when retention is days.
+        audit_retention_days: Days after which the audit trail is pruned (0 - never).
+        audit_legal_hold: Suspend all pruning of the audit trail.
+        event_log_retention_days: Days after which event log records are pruned (0 - never).
+        jobs_retention_days: Days after which finished job records, ingestion job records included, and failed
+            bulk-import files are deleted (0 - never).
+        bulk_import_folder_scan_enabled: Import the files users put in their bulk-import folders without being asked.
+        activity_photos_webp_enabled: Store activity photos as WebP; never switched off again.
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
     """
 
@@ -197,6 +206,12 @@ class ServerSettings(Base):
         nullable=True,
         comment="Host of the geocoding service (NULL - the service's default host)",
     )
+    geocoding_path: Mapped[str | None] = mapped_column(
+        String(255),
+        default=None,
+        nullable=True,
+        comment="Path of the geocoding service before /reverse (NULL - none)",
+    )
     geocoding_use_https: Mapped[bool] = mapped_column(
         default=True,
         server_default=text("true"),
@@ -215,6 +230,12 @@ class ServerSettings(Base):
         default=None,
         nullable=True,
         comment="API key encrypted for the geocoding service",
+    )
+    geocoding_api_key_header: Mapped[str | None] = mapped_column(
+        String(100),
+        default=None,
+        nullable=True,
+        comment="Header a Nominatim or Photon service reads the API key from (NULL - no key is sent)",
     )
 
     session_idle_timeout_enabled: Mapped[bool] = mapped_column(
@@ -273,6 +294,42 @@ class ServerSettings(Base):
         nullable=False,
         comment="Days after which an original activity file is removed when retention is days",
     )
+    audit_retention_days: Mapped[int] = mapped_column(
+        default=server_settings_constants.DEFAULT_AUDIT_RETENTION_DAYS,
+        server_default=text(str(server_settings_constants.DEFAULT_AUDIT_RETENTION_DAYS)),
+        nullable=False,
+        comment="Days after which the audit trail is pruned (0 - never)",
+    )
+    audit_legal_hold: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Suspend all pruning of the audit trail (true - yes, false - no)",
+    )
+    event_log_retention_days: Mapped[int] = mapped_column(
+        default=server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
+        server_default=text(str(server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS)),
+        nullable=False,
+        comment="Days after which event log records are pruned (0 - never)",
+    )
+    bulk_import_folder_scan_enabled: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Import the files in the users' bulk-import folders on a schedule (true - yes, false - no)",
+    )
+    activity_photos_webp_enabled: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Store activity photos as WebP; never switched off again (true - yes, false - no)",
+    )
+    jobs_retention_days: Mapped[int] = mapped_column(
+        default=server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
+        server_default=text(str(server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS)),
+        nullable=False,
+        comment="Days after which finished job records and failed bulk-import files are deleted (0 - never)",
+    )
 
     version: Mapped[int] = mapped_column(
         nullable=False,
@@ -304,6 +361,11 @@ class ServerSettings(Base):
         CheckConstraint("geocoding_service IN ('nominatim', 'photon', 'geocode')", name="geocoding_service_check"),
         CheckConstraint("activity_file_retention IN ('forever', 'days', 'none')", name="activity_file_retention_check"),
         CheckConstraint("activity_file_retention_days BETWEEN 1 AND 3650", name="activity_file_retention_days_check"),
+        CheckConstraint(
+            "audit_retention_days = 0 OR audit_retention_days BETWEEN 30 AND 3650", name="audit_retention_days_check"
+        ),
+        CheckConstraint("event_log_retention_days BETWEEN 0 AND 36500", name="event_log_retention_days_check"),
+        CheckConstraint("jobs_retention_days BETWEEN 0 AND 36500", name="jobs_retention_days_check"),
         CheckConstraint("require_mfa IN ('off', 'administrators', 'everyone')", name="require_mfa_check"),
     )
 

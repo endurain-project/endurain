@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import type { User } from '@/features/auth/types'
+import type { ProfileDetails } from '@/features/profile/types'
 import type { StepUpInput } from '@/features/security/types'
 import type {
   CreateUserInput,
@@ -110,9 +111,10 @@ export function useUpdateUserMutation() {
     mutationKey: queryKeys.users.all(),
     alsoInvalidate: [queryKeys.profile.all()],
     mutationFn: async ({ user, edits, stepUp }) => {
+      const profile = client.getQueryData<ProfileDetails>(queryKeys.profile.detail())
       const updated = await updateUser(user, edits, stepUp)
       if (client.getQueryData<User>(queryKeys.currentUser())?.id === user.id) {
-        invalidateHeightDependentQueries(client, edits.height)
+        invalidateHeightDependentQueries(client, profile, edits.height)
       }
       return updated
     },

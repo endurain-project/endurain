@@ -24,9 +24,13 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 import core.database as core_database
+import core.sync_range as core_sync_range
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_file_storage.constants as file_storage_constants
+import modules.activities.activity_file_storage.contracts as file_storage_contracts
 import modules.activities.activity_file_storage.crud as file_storage_crud
+import modules.activities.activity_file_storage.files as file_storage_files
 import modules.activities.activity_file_storage.integration_service as file_storage_integration
 import modules.activities.activity_file_storage.models as file_storage_models
 import modules.activities.activity_ingestion.constants as ingestion_constants
@@ -121,6 +125,8 @@ def fit_file(
     activities: int = 1,
     multisport: bool = False,
     workout_steps: tuple[int | None, ...] = (),
+    workout_rpe: int | None = None,
+    workout_feeling: int | None = None,
 ) -> bytes:
     """Build a small, valid FIT activity file: a running session with a record every 30 seconds.
 
@@ -134,6 +140,8 @@ def fit_file(
         multisport: Whether the file's activity message names it one multisport activity, whose sessions are legs.
         workout_steps: The FIT ``duration_type`` of each planned workout step the file holds, ``None`` for a step
             that does not name one.
+        workout_rpe: The perceived exertion each session records (10-100), ``None`` for a file that records none.
+        workout_feeling: The feeling each session records (0-100), ``None`` for a file that records none.
 
     Returns:
         The FIT file's bytes.
@@ -163,18 +171,19 @@ def fit_file(
             body += _message(1, 20, fields)
         elapsed_ms = int((last - first).total_seconds() * 1000)
         if with_session:
-            body += _message(
-                2,
-                18,
-                [
-                    (253, _UINT32, _fit_time(last)),
-                    (2, _UINT32, _fit_time(first)),
-                    (7, _UINT32, elapsed_ms),
-                    (8, _UINT32, elapsed_ms),
-                    (9, _UINT32, (points - 1) * 4000),
-                    (5, _ENUM, 1),
-                ],
-            )
+            session_fields: list[tuple[int, int, int | bytes]] = [
+                (253, _UINT32, _fit_time(last)),
+                (2, _UINT32, _fit_time(first)),
+                (7, _UINT32, elapsed_ms),
+                (8, _UINT32, elapsed_ms),
+                (9, _UINT32, (points - 1) * 4000),
+                (5, _ENUM, 1),
+            ]
+            if workout_rpe is not None:
+                session_fields.append((193, _UINT16, workout_rpe))
+            if workout_feeling is not None:
+                session_fields.append((192, _UINT8, workout_feeling))
+            body += _message(2, 18, session_fields)
     if multisport:
         body += _message(4, 34, [(253, _UINT32, _fit_time(last)), (1, _UINT16, activities), (2, _ENUM, 1)])
     header = struct.pack("<BBHI4s", 14, 0x20, 2100, len(body), b".FIT")
@@ -333,6 +342,22 @@ def stage_job(
     return read
 
 
+def set_deferrals_without_progress(db: Session, job_id: uuid.UUID, count: int) -> None:
+    """Set how many times in a row a refresh was deferred without progress (flushed, not committed).
+
+    Args:
+        db: Database session.
+        job_id: The job.
+        count: The count to set.
+    """
+    db.execute(
+        update(ingestion_models.ActivityIngestionJob)
+        .where(ingestion_models.ActivityIngestionJob.id == job_id)
+        .values(deferrals_without_progress=count)
+    )
+    db.flush()
+
+
 def staged_keys(storage: platform_providers.StorageProvider) -> list[str]:
     """List the staged upload and archive blobs held in storage, as the keys jobs name them by.
 
@@ -460,15 +485,20 @@ class StubProvider:
         on_fetch: When set, called at the start of every fetch, to observe the process from inside the provider call.
         calls: ``(user id, window start, window end)`` of every fetch.
         linked: The ids of the users who linked the provider.
+        window: The window limit it registers with.
     """
 
-    def __init__(self, name: str = "stub") -> None:
+    def __init__(
+        self, name: str = "stub", *, window: core_sync_range.WindowLimit = core_sync_range.WindowLimit(None)
+    ) -> None:
         """Build a provider nobody has linked.
 
         Args:
             name: The provider's name.
+            window: How many days one fetch may cover.
         """
         self.name = name
+        self.window = window
         self.files: dict[uuid.UUID, list[bytes]] = {}
         self.failure: Exception | None = None
         self.on_fetch: Callable[[], None] | None = None
@@ -485,13 +515,14 @@ class StubProvider:
         self.linked = sorted({*self.linked, user_id})
         self.files[user_id] = list(files)
 
-    def fetch_window(self, user_id: uuid.UUID, start: datetime, end: datetime) -> list:
+    def fetch_window(self, user_id: uuid.UUID, start: datetime, end: datetime, touch: Callable[[], None]) -> list:
         """Store the user's files through the pipeline and return what was stored.
 
         Args:
             user_id: The user whose window it is.
             start: Start of the window.
             end: End of the window.
+            touch: The sign-of-life callback, called after each file, as a provider calls it after each activity.
 
         Returns:
             The stored activities.
@@ -517,6 +548,7 @@ class StubProvider:
                         )
                         or []
                     )
+            touch()
         return stored
 
     def linked_user_ids(self, after_id: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
@@ -537,7 +569,9 @@ class StubProvider:
         Returns:
             The provider.
         """
-        ingestion_integration.register_activity_provider(self.name, self.fetch_window, self.linked_user_ids)
+        ingestion_integration.register_activity_provider(
+            self.name, self.fetch_window, self.linked_user_ids, window=self.window
+        )
         return self
 
 
@@ -554,17 +588,37 @@ def set_privacy_defaults(db: Session, user_id: uuid.UUID, **fields: object) -> N
     )
 
 
-def set_default_gear(db: Session, user_id: uuid.UUID, **fields: uuid.UUID | None) -> None:
+def set_default_gear(db: Session, user_id: uuid.UUID, **gear_ids: list[uuid.UUID]) -> None:
     """Change a user's default gear per activity type through the module's edit path (flushed, not committed).
 
     Args:
         db: Database session.
         user_id: The user.
-        **fields: Fields of the default gear update, such as ``run_gear_id=gear.id``.
+        **gear_ids: The default gear of each activity type, by its key, such as ``run=[gear.id]``.
     """
     users_default_gear_crud.edit_user_default_gear(
-        users_default_gear_schema.UserDefaultGearUpdate.model_validate(fields), user_id, db, if_match="*"
+        users_default_gear_schema.UserDefaultGearUpdate(
+            assignments=[
+                users_default_gear_schema.DefaultGearAssignment(activity_type=activity_type, gear_ids=ids)
+                for activity_type, ids in gear_ids.items()
+            ]
+        ),
+        user_id,
+        db,
+        if_match="*",
     )
+
+
+def default_gear_of(settings: users_default_gear_schema.UserDefaultGearRead) -> dict[str, list[uuid.UUID]]:
+    """Return a user's default gear by activity type key, such as ``{"run": [gear.id]}``.
+
+    Args:
+        settings: The default gear settings.
+
+    Returns:
+        The gear ids of each activity type that has default gear.
+    """
+    return {assignment.activity_type.value: assignment.gear_ids for assignment in settings.assignments}
 
 
 def stage_blob(storage: platform_providers.StorageProvider, key: str, content: bytes) -> None:
@@ -670,6 +724,46 @@ def retain_file(
     return staged.ref.file_id
 
 
+def make_file_row(
+    user_id: uuid.UUID,
+    data: bytes,
+    *,
+    storage_key: str | None = None,
+    extension: str = ".fit",
+    attached: bool = True,
+) -> file_storage_contracts.ActivityFileRef:
+    """Insert a retained file row, under an older key when one is given, as an earlier release stored it.
+
+    Writes no blob.
+
+    Args:
+        user_id: The owner.
+        data: The file's bytes, whose hash and size the row holds.
+        storage_key: The key the row names, such as an uncompressed ``files/{id}.fit`` or a ``processed/`` key; ``None``
+            for the key a file is stored under today.
+        extension: The file's extension.
+        attached: Whether the row is ``attached``; ``pending`` otherwise.
+
+    Returns:
+        The row's reference.
+    """
+    with core_database.SessionLocal() as db:
+        ref, _state, _created = file_storage_crud.take_live_file(
+            user_id, hashlib.sha256(data).hexdigest(), extension, len(data), db
+        )
+        if storage_key is not None:
+            db.execute(
+                update(file_storage_models.ActivityFile)
+                .where(file_storage_models.ActivityFile.id == ref.file_id)
+                .values(storage_key=storage_key)
+            )
+        if attached:
+            file_storage_crud.mark_attached(ref.file_id, db)
+        db.commit()
+        refs = file_storage_crud.get_refs([ref.file_id], db)
+    return refs[ref.file_id]
+
+
 def release_staged_row_once(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make the next attach find its staged file row being deleted, then let every later attach run as it is.
 
@@ -692,22 +786,8 @@ def release_staged_row_once(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(file_storage_crud, "mark_attached", mark_attached)
 
 
-def store_legacy_file(
-    activity_id: uuid.UUID, data: bytes, storage: platform_providers.StorageProvider, *, extension: str = ".fit"
-) -> None:
-    """Store a file the way it was stored before file rows existed: under ``processed/{activity_id}``.
-
-    Args:
-        activity_id: The activity the file belongs to.
-        data: The file's bytes.
-        storage: The blob-storage provider.
-        extension: The file's extension.
-    """
-    storage.save("activity_files", f"processed/{activity_id}{extension}", data)
-
-
 def retained_file(activity_id: uuid.UUID, storage: platform_providers.StorageProvider) -> tuple[str, bytes] | None:
-    """Read an activity's retained file as the application does: through its row, else under its own id.
+    """Read an activity's retained file as the application does: through its row.
 
     Args:
         activity_id: The activity.
@@ -717,9 +797,22 @@ def retained_file(activity_id: uuid.UUID, storage: platform_providers.StoragePro
         The file's ``(extension, data)``, or ``None`` when the activity has none.
     """
     with core_database.SessionLocal() as db:
-        file_id = activity_integration.get_file_ids([activity_id], db).get(activity_id)
-        ref = file_storage_integration.resolve_refs([file_id], db).get(file_id) if file_id else None
-    return file_storage_integration.read_file(activity_id, ref, storage)
+        ref = file_storage_integration.get_activity_file_ref(activity_id, db)
+    return file_storage_integration.read_file(ref, storage) if ref is not None else None
+
+
+def stored_bytes(storage: platform_providers.StorageProvider, key: str) -> bytes | None:
+    """Read a retained-file blob and return the file's bytes, decompressed when its key says it is compressed.
+
+    Args:
+        storage: The blob-storage provider.
+        key: The blob's key in the activity-files area.
+
+    Returns:
+        The file's uncompressed bytes, or ``None`` when there is no blob under the key.
+    """
+    data = storage.get(file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, key)
+    return None if data is None else file_storage_files.decode_blob(key, data)
 
 
 def file_rows(sessions: sessionmaker[Session]) -> list[file_storage_models.ActivityFile]:

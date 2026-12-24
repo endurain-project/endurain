@@ -1,5 +1,6 @@
 """Collect ORM model contributions from installed health packages."""
 
+import modules.health.health_data_sources.model_registry as health_data_sources_model_registry
 import modules.health.health_fasting.model_registry as health_fasting_model_registry
 import modules.health.health_poop.model_registry as health_poop_model_registry
 import modules.health.health_sleep.model_registry as health_sleep_model_registry
@@ -10,6 +11,7 @@ import modules.health.health_weight.model_registry as health_weight_model_regist
 
 MODEL_MODULES = (
     "modules.health.models",
+    *health_data_sources_model_registry.MODEL_MODULES,
     *health_fasting_model_registry.MODEL_MODULES,
     *health_poop_model_registry.MODEL_MODULES,
     *health_sleep_model_registry.MODEL_MODULES,

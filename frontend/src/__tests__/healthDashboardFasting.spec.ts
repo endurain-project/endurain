@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ref } from 'vue'
-import { mount } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 
 import type { HealthDashboard } from '@/features/health/types'
 
@@ -11,13 +11,28 @@ import HealthDashboardCard from '@/features/health/components/HealthDashboardCar
 
 const dashboard = ref<HealthDashboard | undefined>()
 
-vi.mock('@/features/health/composables/useHealth', () => ({
+/** The router link and the quick-action dialogs, which these tests do not open. */
+const DASHBOARD_STUBS = {
+  RouterLink: RouterLinkStub,
+  HealthWaterFormDialog: true,
+  HealthPoopFormDialog: true,
+  HealthWeightFormDialog: true,
+}
+
+vi.mock('@/features/health/composables/useHealth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/health/composables/useHealth')>()),
   useHealthDashboardQuery: () => ({
     data: dashboard,
     isPending: ref(false),
     isError: ref(false),
     refetch: vi.fn<() => void>(),
   }),
+  useHealthChartQuery: () => ({ data: ref(undefined) }),
+  useWaterDaysQuery: () => ({ data: ref(undefined) }),
+  useWeightDaysQuery: () => ({ data: ref(undefined) }),
+}))
+vi.mock('@/features/config/composables/useRecordsPerPage', () => ({
+  useRecordsPerPage: () => ({ recordsPerPage: ref(25) }),
 }))
 vi.mock('@/features/auth/composables/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: ref({ units: 'metric', weightUnits: 'metric' }) }),
@@ -61,7 +76,9 @@ describe('HealthDashboardView fasting card', () => {
       status: 'in_progress',
       actualDurationSeconds: null,
     })
-    const wrapper = mount(HealthDashboardView, { global: { plugins: [i18n] } })
+    const wrapper = mount(HealthDashboardView, {
+      global: { plugins: [i18n], stubs: DASHBOARD_STUBS },
+    })
     const before = fastingValue(wrapper)
 
     await vi.advanceTimersByTimeAsync(5 * 60_000)
@@ -76,7 +93,9 @@ describe('HealthDashboardView fasting card', () => {
       status: 'completed',
       actualDurationSeconds: 3600,
     })
-    const wrapper = mount(HealthDashboardView, { global: { plugins: [i18n] } })
+    const wrapper = mount(HealthDashboardView, {
+      global: { plugins: [i18n], stubs: DASHBOARD_STUBS },
+    })
     expect(vi.getTimerCount()).toBe(0)
     wrapper.unmount()
   })

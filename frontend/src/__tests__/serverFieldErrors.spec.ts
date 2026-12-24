@@ -71,14 +71,14 @@ describe('HttpError', () => {
 })
 
 describe('applyServerFieldErrors', () => {
-  const keys = ['name', 'maxHeartRate', 'heightCm'] as const
+  const keys = ['name', 'city', 'heightCm'] as const
 
   it('maps body fields to form keys and pydantic types to translated messages', () => {
     const setErrors = vi.fn<(errors: Partial<Record<string, string>>) => void>()
     const error = unprocessable([
       { field: 'body.name', message: 'Field required', type: 'missing' },
-      { field: 'body.max_heart_rate', message: 'Input should be ≤ 250', type: 'less_than_equal' },
-      { field: 'body.height', message: 'weird', type: 'something_new' },
+      { field: 'body.height', message: 'Input should be ≤ 272', type: 'less_than_equal' },
+      { field: 'body.city', message: 'weird', type: 'something_new' },
     ])
 
     const mapped = applyServerFieldErrors(error, setErrors, t, keys, { height: 'heightCm' })
@@ -86,8 +86,8 @@ describe('applyServerFieldErrors', () => {
     expect(mapped).toBe(true)
     expect(setErrors).toHaveBeenCalledWith({
       name: t('app.fieldError.required'),
-      maxHeartRate: t('app.fieldError.tooLarge'),
-      heightCm: 'weird',
+      heightCm: t('app.fieldError.tooLarge'),
+      city: 'weird',
     })
   })
 
@@ -172,7 +172,6 @@ const user: ManagedUser = {
   city: null,
   birthdate: null,
   height: null,
-  maxHeartRate: null,
   photoPath: null,
   avatarUrl: null,
 }
@@ -181,11 +180,11 @@ const profile: ProfileDetails = {
   ...user,
   timezone: 'UTC',
   hasLocalPassword: true,
-  integrationsVersion: 1,
   stravaLinked: false,
   stravaRevokedAt: null,
   stravaDataDeletionAt: null,
   garminLinked: false,
+  garminLinkMethod: null,
   privacy: {} as ProfileDetails['privacy'],
 }
 
@@ -210,7 +209,7 @@ const cases: [string, Component, Record<string, unknown>, FieldError, string][] 
     'UserFormDialog',
     UserFormDialog,
     { user },
-    { field: 'body.max_heart_rate', message: 'm', type: 'less_than_equal' },
+    { field: 'body.height', message: 'm', type: 'less_than_equal' },
     t('app.fieldError.tooLarge'),
   ],
   [
@@ -303,6 +302,7 @@ describe('GearFormDialog 409 handling', () => {
   it.each([
     ['conflict', 'gears.form.nicknameTaken'],
     ['components-outside-gear-type', 'gears.form.componentsOutsideType'],
+    ['gear-type-in-use', 'gears.form.gearTypeInUse'],
   ])('reports the %s problem with its own message', async (code, key) => {
     setActivePinia(createPinia())
     vi.clearAllMocks()

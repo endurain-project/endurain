@@ -26,6 +26,7 @@ import modules.activities.activity_profile_transfer.constants as constants
 import modules.activities.contributor_registry as activities_contributor_registry
 import modules.activities.contributors as activities_contributors
 import modules.gears.gear.constants as gear_constants
+import modules.gears.gear.integration_service as gears_integration
 import modules.server_settings.integration_service as server_settings_integration
 import modules.users.users_profile.contracts as users_profile_contracts
 
@@ -126,15 +127,19 @@ def _restore_activities(
     activities_data.sort(key=lambda row: row.get(constants.ACTIVITY_PARENT_FIELD) is not None)
 
     sources_contributor = _sources_contributor()
-    sources = _load_archived_sources(ctx, sources_contributor, activities_data)
+    sources = _load_archived_sources(ctx, sources_contributor)
+
+    restored_gear_types = gears_integration.get_gear_types(ctx.user_id, list(gears_id_mapping.values()), ctx.db)
 
     batch_size = ctx.batch_size
     for batch_start in range(0, len(activities_data), batch_size):
         ctx.check_timeout()
 
         for activity_data in activities_data[batch_start : batch_start + batch_size]:
-            archived_gear_id = users_profile_contracts.archived_id(activity_data.get("gear_id"))
-            activity_data["gear_id"] = gears_id_mapping.get(archived_gear_id) if archived_gear_id else None
+            archived = (users_profile_contracts.archived_id(value) for value in activity_data.get("gear_ids", []))
+            activity_data["gear_ids"] = [
+                gears_id_mapping[gear_id] for gear_id in archived if gear_id is not None and gear_id in gears_id_mapping
+            ]
 
             original_activity_id = users_profile_contracts.archived_id(activity_data.get("id"))
             archived_parent_id = users_profile_contracts.archived_id(activity_data.get(constants.ACTIVITY_PARENT_FIELD))
@@ -146,6 +151,14 @@ def _restore_activities(
             source_records = sources.get(original_activity_id, []) if original_activity_id is not None else []
 
             activity = activity_contracts.ActivityCore(**fields, user_id=ctx.user_id)
+            if activity.timezone is not None and activity.timezone not in core_timezone.known_names():
+                # Every local date of the activity is computed in its zone, which fails for a name nothing knows.
+                logger.warning("Restored an activity without its unknown timezone")
+                activity.timezone = None
+            # The gear the activity type does not take is not restored, as an ingested activity drops it.
+            activity.gear_ids = activity_integration.fitting_gear_ids(
+                activity.activity_type, activity.gear_ids, restored_gear_types
+            )
             parent = parents.get(archived_parent_id) if archived_parent_id else None
             held = None
             if archived_parent_id not in skipped:
@@ -206,23 +219,18 @@ def _sources_contributor() -> activities_contributors.ProfileActivityContributor
 
 
 def _load_archived_sources(
-    ctx: users_profile_contracts.ProfileImportContext,
-    contributor: activities_contributors.ProfileActivityContributor,
-    activities_data: list[dict[str, Any]],
+    ctx: users_profile_contracts.ProfileImportContext, contributor: activities_contributors.ProfileActivityContributor
 ) -> dict[uuid.UUID, list[dict[str, Any]]]:
-    """Read the archived source records once, with the provider sources an older archive leaves out.
+    """Read the archived source records once.
 
     Args:
         ctx: The import context.
         contributor: The activity-sources profile contribution.
-        activities_data: The archived activities.
 
     Returns:
         The source records of each archived activity.
     """
-    records = ctx.archive.load_json(contributor.archive_path, check_memory=False)
-    _derive_provider_sources(records, activities_data)
-    return _group_by_activity(records)
+    return _group_by_activity(ctx.archive.load_json(contributor.archive_path, check_memory=False))
 
 
 def _archived_sources(records: list[dict[str, Any]]) -> list[activity_contracts.NewSource]:
@@ -240,68 +248,6 @@ def _archived_sources(records: list[dict[str, Any]]) -> list[activity_contracts.
         )
         for record in (activity_contracts.SourceArchiveRecord.model_validate(raw) for raw in records)
     ]
-
-
-def _derive_provider_sources(sources: list[dict[str, Any]], activities_data: list[dict[str, Any]]) -> None:
-    """Add the provider sources an archive written before sources existed leaves out.
-
-    An activity that has no archived source and carries a Strava or Garmin Connect id takes a source from that id, as it
-    held one when it was imported. A leg of a multisport activity takes it with its own start, as a leg's source has.
-    The Strava activity id a Strava export import recorded in ``import_info`` becomes a Strava source of the bulk import
-    channel.
-
-    Args:
-        sources: The archived source records; the derived sources are added to them.
-        activities_data: The archived activities.
-    """
-    archived = {users_profile_contracts.archived_id(record.get("activity_id")) for record in sources}
-    for activity_data in activities_data:
-        original_activity_id = users_profile_contracts.archived_id(activity_data.get("id"))
-        if original_activity_id is None or original_activity_id in archived:
-            continue
-        is_leg = activity_data.get(constants.ACTIVITY_PARENT_FIELD) is not None
-        start = core_timezone.to_utc_aware(activity_data.get("start_time")) if is_leg else None
-        derived = [
-            {
-                "activity_id": str(original_activity_id),
-                "kind": kind,
-                "external_id": str(activity_data[field]),
-                "session_start": start.replace(microsecond=0).isoformat() if start is not None else None,
-                "precedence": precedence,
-            }
-            for kind, field, precedence in constants.PROVIDER_ID_SOURCES
-            if activity_data.get(field) is not None
-        ]
-        export_id = _strava_export_activity_id(activity_data)
-        if export_id is not None and (activity_constants.SOURCE_KIND_STRAVA, export_id) not in {
-            (record["kind"], record["external_id"]) for record in derived
-        }:
-            derived.append(
-                {
-                    "activity_id": str(original_activity_id),
-                    "kind": activity_constants.SOURCE_KIND_STRAVA,
-                    "external_id": export_id,
-                    "session_start": None,
-                    "precedence": activity_constants.SOURCE_PRECEDENCE_API,
-                    "channel": activity_constants.SOURCE_CHANNEL_BULK_IMPORT,
-                }
-            )
-        sources.extend(derived)
-
-
-def _strava_export_activity_id(activity_data: dict[str, Any]) -> str | None:
-    """Read the Strava activity id a Strava export import recorded in an archived activity's ``import_info``.
-
-    Args:
-        activity_data: The archived activity.
-
-    Returns:
-        The id as text, or ``None`` when the activity has no ``import_info`` or it names no whole-number id.
-    """
-    import_info = activity_data.get(constants.ACTIVITY_IMPORT_INFO_FIELD)
-    raw = import_info.get("strava_activity_id") if isinstance(import_info, dict) else None
-    text = str(raw) if isinstance(raw, int | str) and not isinstance(raw, bool) else ""
-    return str(int(text)) if text.isascii() and text.isdigit() else None
 
 
 def _restore_activity_components(
@@ -463,9 +409,8 @@ def _attach_activity_file(
 ) -> None:
     """Retain a restored activity's file and attach it to the activity in its own short transaction.
 
-    Runs once the restored rows are committed. Identical archived files share one row. An activity that has no source
-    yet takes the file's as its own. A file that turns out to have
-    no activity to attach to is removed again when this call created its row. A staged row released before the attach
+    Runs once the restored rows are committed. Identical archived files share one row. A file that turns out to have no
+    activity to attach to is removed again when this call created its row. A staged row released before the attach
     (shared with an activity deleted meanwhile, or expired by retention) is staged again once: nothing retries the
     files of an import whose rows are committed.
 
@@ -474,37 +419,32 @@ def _attach_activity_file(
         activity_id: The restored activity.
         extension: The file's extension.
         file_bytes: The file's bytes.
-        keep: Whether the server keeps original files; when it does not, the file only identifies the activity.
+        keep: Whether the server keeps original files; when it does not, the file is not retained.
     """
-    sha256 = core_hashing.sha256_hex(file_bytes)
     if not keep:
-        with core_database.SessionLocal() as db:
-            activity_integration.add_restored_file_source(activity_id, extension, sha256, db)
-            db.commit()
         logger.debug(
             "Did not retain the source file of a restored activity", extra=core_logger.context(activity_id=activity_id)
         )
         return
+    sha256 = core_hashing.sha256_hex(file_bytes)
     staged = activity_file_storage_integration.stage_file(ctx.user_id, sha256, extension, file_bytes, ctx.storage)
     try:
-        attached = _attach_staged_file(activity_id, extension, sha256, staged.ref.file_id)
+        attached = _attach_staged_file(activity_id, staged.ref.file_id)
     except core_exceptions.StagedFileReleasedError:
         # The released row is ``deleting``, so the new stage takes another live row or makes one.
         staged = activity_file_storage_integration.stage_file(ctx.user_id, sha256, extension, file_bytes, ctx.storage)
-        attached = _attach_staged_file(activity_id, extension, sha256, staged.ref.file_id)
+        attached = _attach_staged_file(activity_id, staged.ref.file_id)
     if attached:
         ctx.counts["activity_files"] += 1
     elif staged.created:
         activity_file_storage_integration.release_unattached(staged.ref.file_id, ctx.storage)
 
 
-def _attach_staged_file(activity_id: uuid.UUID, extension: str, sha256: str, file_id: uuid.UUID) -> bool:
+def _attach_staged_file(activity_id: uuid.UUID, file_id: uuid.UUID) -> bool:
     """Attach a staged file row to a restored activity and commit.
 
     Args:
         activity_id: The restored activity.
-        extension: The file's extension.
-        sha256: The file's hash.
         file_id: The staged file row.
 
     Returns:
@@ -517,9 +457,6 @@ def _attach_staged_file(activity_id: uuid.UUID, extension: str, sha256: str, fil
         attached = activity_integration.set_file_id(activity_id, file_id, db)
         if attached:
             activity_file_storage_integration.mark_attached(file_id, db)
-            # An archive written before sources existed carries none, so the file identifies the activity; one that
-            # has a source keeps it.
-            activity_integration.add_restored_file_source(activity_id, extension, sha256, db)
             # The reprocess may have visited the activity before it had the file.
             activity_integration.reset_analysis_version(activity_id, db)
         db.commit()

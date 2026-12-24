@@ -2,6 +2,7 @@
   "back": "Geri",
   "athlete": "Sporcu",
   "virtual": "Sanal",
+  "manualEntry": "Elle giriş",
   "hidden": "Gizli",
   "privateNotes": "Özel notlar",
   "openInStrava": "Strava'da aç",
@@ -65,6 +66,8 @@
     "recenter": "Haritayı yeniden ortala"
   },
   "heatmap": {
+    "title": "Isı haritası",
+    "subtitle": "Etkinliklerinizin sizi en sık nereye götürdüğünü görün.",
     "mapLabel": "Etkinlik rotalarınızın ısı haritası",
     "explanation": "Daha parlak alanlar, etkinliklerinizin daha çok geçtiği yerlerdir. Isı haritanızı yalnızca siz görebilirsiniz.",
     "loading": "Isı haritası yükleniyor…",
@@ -122,8 +125,10 @@
     "basisDistance": "Mesafe",
     "basisTime": "Süre"
   },
-  "hrZones": {
-    "title": "Kalp atış hızı bölgeleri",
+  "zones": {
+    "heartRate": "Kalp atış hızı bölgeleri",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Bölge"
   },
   "laps": {
@@ -219,9 +224,10 @@
     "remove": "Ekipmanı kaldır",
     "addTitle": "Ekipman ekle",
     "changeTitle": "Ekipmanı değiştir",
-    "selectLabel": "Ekipman",
-    "selectPlaceholder": "Bir ekipman seçin",
     "noGears": "Uyumlu ekipman bulunamadı. Önce ekipman sayfasından ekipman ekleyin.",
+    "optionsError": "Ekipmanın yüklenemedi.",
+    "retry": "Tekrar dene",
+    "unfitDropped": "Kaydetmek, bu etkinlik türünün kullanmadığı ekipmanı kaldırır.",
     "save": "Kaydet",
     "cancel": "İptal",
     "close": "Kapat",
@@ -349,7 +355,74 @@
     "error": "Etkinlik güncellenemedi",
     "staleError": "Bu etkinlik siz düzenlerken başka bir yerde değiştirildi. Değişiklikleriniz kaydedilmedi. Güncel sürümü görmek için etkinliği yeniden açın.",
     "legPrivacyNote": "Gizlilik çok sporlu etkinlikte ayarlanır ve her etap için geçerlidir.",
-    "multisportPrivacyNote": "Gizlilik bu etkinliğin her etabı için geçerlidir."
+    "multisportPrivacyNote": "Gizlilik bu etkinliğin her etabı için geçerlidir.",
+    "measuredHint": "Bu etkinlik elle girildi, bu nedenle bir kaydın ölçeceği değerleri de değiştirebilirsiniz.",
+    "measuredByRecording": "Bir kayıt bu etkinliği sonradan ölçtü; bu nedenle mesafesi, süresi, yükseklik kazanımı ve kalorisi artık düzenlenemez. Etkinlik yenilendi."
+  },
+  "create": {
+    "title": "Elle etkinlik ekle",
+    "loading": "Form hazırlanıyor",
+    "submit": "Etkinlik ekle",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "success": "Etkinlik eklendi",
+    "error": "Etkinlik eklenemedi",
+    "invalid": "Sunucu değerlerden birini reddetti. Değerleri kontrol edip tekrar deneyin.",
+    "visibilityDefault": "Varsayılan gizlilik ayarım",
+    "useDefaultGear": "Bu sporun varsayılan ekipmanını kullan"
+  },
+  "ratings": {
+    "title": "Nasıl hissettirdi",
+    "rpe": "Algılanan efor (RPE)",
+    "feeling": "Hissiyat",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Ayarlanmadı",
+    "rpeLevels": {
+      "veryEasy": "Çok kolay",
+      "easy": "Kolay",
+      "moderate": "Orta",
+      "somewhatHard": "Biraz zor",
+      "hard": "Zor",
+      "veryHard": "Çok zor",
+      "maximal": "Maksimum"
+    },
+    "feelingLevels": {
+      "veryWeak": "Çok zayıf",
+      "weak": "Zayıf",
+      "normal": "Normal",
+      "strong": "Güçlü",
+      "veryStrong": "Çok güçlü"
+    }
+  },
+  "measured": {
+    "start": "Başlangıç",
+    "startDate": "Başlangıç tarihi",
+    "startTime": "Başlangıç saati",
+    "timeZoneHint": "Saatler {timeZone} saat dilimindedir",
+    "duration": "Süre",
+    "hours": "Saat",
+    "minutes": "Dakika",
+    "seconds": "Saniye",
+    "hoursShort": "sa",
+    "minutesShort": "dk",
+    "secondsShort": "sn",
+    "distance": "Mesafe ({unit})",
+    "elevation": "Yükseklik kazanımı ({unit})",
+    "calories": "Kalori ({unit})",
+    "sameEffort": "Bu zaman, uyumlu bir sporda zaten sahip olduğunuz bir etkinlikle çakışıyor.",
+    "sameEffortLink": "Bu etkinliği görüntüle",
+    "error": {
+      "startRequired": "Etkinliğin başladığı tarihi ve saati girin",
+      "startInvalid": "Bu tarih ve saat bu saat diliminde mevcut değil, çünkü o sırada saatler değişiyor",
+      "durationRequired": "Etkinliğin ne kadar sürdüğünü girin",
+      "durationInvalid": "Saat, dakika ve saniye için tam sayılar girin",
+      "durationTooLong": "Bir etkinlik en fazla bir hafta sürebilir",
+      "distanceInvalid": "Sıfır veya daha büyük bir mesafe girin",
+      "elevationInvalid": "Sıfır veya daha büyük bir yükseklik kazanımı girin",
+      "caloriesInvalid": "Sıfır veya daha büyük, tam sayı bir kalori değeri girin",
+      "cannotClear": "Bu değer değiştirilebilir ancak kaldırılamaz"
+    }
   },
   "alerts": {
     "hidden": "Bu etkinlik gizli. Yalnızca siz görebilirsiniz.",
@@ -423,5 +496,55 @@
     "hiit": "HIIT",
     "jumpRope": "Atlama ipi",
     "multisport": "Çoklu spor"
+  },
+  "globalMap": {
+    "title": "Küresel harita",
+    "subtitle": "Etkinlik rotalarınıza hafta, ay veya yıla göre göz atın.",
+    "label": "Etkinliklerinizin rotalarının haritası",
+    "keyboardHint": "Haritayı ok tuşlarıyla kaydırın, artı ve eksi tuşlarıyla yakınlaştırın. Merkezindeki etkinlikleri listelemek için Enter tuşuna basın.",
+    "recenter": "Haritayı rotalara sığdır",
+    "cluster": "Burada {count} etkinlik | Burada {count} etkinlik",
+    "periodSize": "Gruplandır",
+    "periodSizes": {
+      "all": "Tümü",
+      "week": "Hafta",
+      "month": "Ay",
+      "year": "Yıl"
+    },
+    "period": "Dönem",
+    "previous": "Etkinlik içeren önceki dönem",
+    "next": "Etkinlik içeren sonraki dönem",
+    "allTime": "Tüm zamanlar",
+    "weekRange": "{start} – {end}",
+    "hint": "Etkinliklerini listelemek için bir rotaya tıklayın. Bir balon, bu yakınlaştırmada görülemeyecek kadar küçük etkinlikleri sayar: yakınlaştırmak için üzerine tıklayın.",
+    "error": "Rotalarınız yüklenemedi.",
+    "refreshError": "Rotalarınız yenilenemedi. Harita onları en son okundukları hâliyle gösteriyor.",
+    "empty": {
+      "title": "Henüz rota yok",
+      "description": "GPS ile kaydedilen etkinlikler bu haritada görünür."
+    },
+    "legend": {
+      "label": "Spora göre etkinlikler",
+      "running": "Koşu",
+      "cycling": "Sürüş",
+      "swimming": "Yüzme",
+      "hiking": "Yürüyüş ve doğa yürüyüşü",
+      "multisport": "Çoklu spor",
+      "other": "Diğer"
+    },
+    "panel": {
+      "label": "Harita ayrıntıları",
+      "show": "Göster",
+      "activities": "Etkinlikler",
+      "journeys": "Yolculuklar",
+      "noJourneys": "Bu dönemde yolculuk yok. Yolculuk, her biri bir öncekinin bittiği yerden başlayan, birkaç güne yayılmış iki veya daha fazla etkinliktir.",
+      "selection": "Seçilen etkinlikler",
+      "selected": "{count} seçildi",
+      "clear": "Seçimi temizle",
+      "journey": "Yolculuk",
+      "journeyActivities": "{count} etkinlik",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Daha fazla göster"
+    }
   }
 }

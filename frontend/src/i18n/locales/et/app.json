@@ -24,8 +24,7 @@
     "title": "Endurain uueneb",
     "message": "Server uuendab sinu andmeid selle versiooni jaoks. Endurain pole enne lõppu kättesaadav ja see leht laadib end pärast seda ise uuesti.",
     "steps": {
-      "activityReprocess": "Ümberarvutamata tegevusi alles: {remaining}",
-      "activityMerge": "Topelttegevuste osas kontrollimata kasutajaid alles: {remaining}"
+      "activityReprocess": "Ümberarvutamata tegevusi alles: {remaining}"
     },
     "stepOther": "Selles etapis alles: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Liiga palju katseid. Proovi uuesti {seconds} sekundi pärast.",
     "unavailable": "Autentimine ei ole ajutiselt saadaval. Proovi uuesti {seconds} sekundi pärast."
+  },
+  "photoCrop": {
+    "title": "Kärbi fotot",
+    "description": "Lohista fotot, et valida, mis ringis näha on, ja suumi liuguriga.",
+    "descriptionSquare": "Lohista fotot, et valida, mis näha on, ja suumi liuguriga.",
+    "area": "Foto kärpimisala. Liiguta fotot nooleklahvidega ja suumi klahvidega + või -.",
+    "zoom": "Suum",
+    "save": "Salvesta foto",
+    "cancel": "Tühista",
+    "close": "Sulge",
+    "loadError": "Seda pilti ei õnnestunud avada. Vali JPEG-, PNG- või WebP-pilt.",
+    "exportError": "Fotot ei õnnestunud ette valmistada. Proovi uuesti.",
+    "tooSmall": "See foto on liiga väike. Vali vähemalt {size} × {size} piksli suurune foto."
+  },
+  "upload": {
+    "uploading": "Üleslaadimine…",
+    "checking": "Faili kontrollimine…",
+    "keepOpen": "Hoia see vahekaart avatud, kuni üleslaadimine on lõppenud."
   }
 }

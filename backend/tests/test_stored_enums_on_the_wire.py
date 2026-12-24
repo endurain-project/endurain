@@ -17,7 +17,9 @@ import modules.activities.activity.serializers as activity_serializers
 import modules.activities.activity_media.contracts as media_contracts
 import modules.gears.gear.schema as gear_schema
 import modules.gears.gear.serializers as gear_serializers
+import modules.health.health_poop.contracts as poop_contracts
 import modules.health.health_poop.schema as poop_schema
+import modules.health.health_sleep.contracts as sleep_contracts
 import modules.health.health_sleep.schema as sleep_schema
 import modules.notifications.constants as notifications_constants
 import modules.notifications.serializers as notifications_serializers
@@ -28,6 +30,7 @@ from tests._helpers.auth import MOCK_USER_ID
 _ENUMS = [
     activity_constants.ActivityType,
     activity_constants.ActivityVisibility,
+    activity_constants.HeartRateSource,
     activity_constants.MediaType,
     ActivityStreamType,
     gear_schema.GearType,
@@ -142,7 +145,7 @@ class TestHealth:
             poop_schema.HealthPoopCreate(date_time=self._WHEN, bristol_type=4)
 
     def test_an_archived_bowel_movement_with_the_number_is_imported(self):
-        record = poop_schema.HealthPoopImport(date_time=self._WHEN, bristol_type=4)
+        record = poop_contracts.HealthPoopImport(date_time=self._WHEN, bristol_type=4)
 
         assert record.bristol_type == "type_4"
 
@@ -163,7 +166,7 @@ class TestHealth:
             sleep_schema.HealthSleepCreate(sleep_stages=[{"stage_type": 2}])
 
     def test_an_archived_sleep_record_with_the_number_is_imported(self):
-        record = sleep_schema.HealthSleepImport(sleep_stages=[{"stage_type": 2}])
+        record = sleep_contracts.HealthSleepImport(sleep_stages=[{"stage_type": 2}])
 
         assert record.sleep_stages is not None
         assert record.sleep_stages[0].stage_type == "rem"

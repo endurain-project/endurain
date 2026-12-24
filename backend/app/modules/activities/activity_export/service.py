@@ -101,11 +101,11 @@ def read_original_file(
     # The lookup reads hold a pooled connection until the transaction ends; reading the blob can be slow on object
     # storage.
     db.commit()
-    stored = activity_file_storage_integration.read_file(activity.id, ref, storage)
-    if stored is None and ref is not None:
-        raise core_exceptions.OriginalFileMissingError()
-    if stored is None:
+    if ref is None:
         raise core_exceptions.NotFoundError("The activity has no original file")
+    stored = activity_file_storage_integration.read_file(ref, storage)
+    if stored is None:
+        raise core_exceptions.OriginalFileMissingError()
     extension, data = stored
     file_format = activity_export_constants.FileFormat(extension.removeprefix("."))
     _record_download(activity, file_format, generated=False)

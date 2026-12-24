@@ -2,6 +2,7 @@
   "back": "Enrere",
   "athlete": "Atleta",
   "virtual": "Virtual",
+  "manualEntry": "Entrada manual",
   "hidden": "Oculta",
   "privateNotes": "Notes privades",
   "openInStrava": "Obre a Strava",
@@ -65,6 +66,8 @@
     "recenter": "Centra el mapa"
   },
   "heatmap": {
+    "title": "Mapa de calor",
+    "subtitle": "Mira per on passen més sovint les teves activitats.",
     "mapLabel": "Mapa de calor de les rutes de les teves activitats",
     "explanation": "Les zones més brillants són llocs per on passen més activitats teves. Només tu pots veure el teu mapa de calor.",
     "loading": "S'està carregant el mapa de calor…",
@@ -122,8 +125,10 @@
     "basisDistance": "Distància",
     "basisTime": "Temps"
   },
-  "hrZones": {
-    "title": "Zones de freqüència cardíaca",
+  "zones": {
+    "heartRate": "Zones de freqüència cardíaca",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {
@@ -219,9 +224,10 @@
     "remove": "Elimina l'equipament",
     "addTitle": "Afegeix equipament",
     "changeTitle": "Canvia l'equipament",
-    "selectLabel": "Equipament",
-    "selectPlaceholder": "Selecciona un equipament",
     "noGears": "No s'ha trobat equipament compatible. Afegeix equipament des de la pàgina d'equipament.",
+    "optionsError": "No s'ha pogut carregar l'equipament.",
+    "retry": "Torna-ho a provar",
+    "unfitDropped": "En desar s'elimina l'equipament que aquest tipus d'activitat no admet.",
     "save": "Desa",
     "cancel": "Cancel·la",
     "close": "Tanca",
@@ -349,7 +355,74 @@
     "error": "No s'ha pogut actualitzar l'activitat",
     "staleError": "Aquesta activitat s'ha modificat des d'un altre lloc mentre l'editaves. Els teus canvis no s'han desat. Torna-la a obrir per veure'n la versió actual.",
     "legPrivacyNote": "La privadesa s'estableix a l'activitat multiesport i s'aplica a tots els trams.",
-    "multisportPrivacyNote": "La privadesa s'aplica a tots els trams d'aquesta activitat."
+    "multisportPrivacyNote": "La privadesa s'aplica a tots els trams d'aquesta activitat.",
+    "measuredHint": "Aquesta activitat s'ha introduït a mà, així que també pots canviar el que hauria mesurat un enregistrament.",
+    "measuredByRecording": "Des d'aleshores un enregistrament ha mesurat aquesta activitat, de manera que ja no se'n poden editar la distància, el temps, el desnivell ni les calories. L'activitat s'ha actualitzat."
+  },
+  "create": {
+    "title": "Afegeix una activitat a mà",
+    "loading": "Preparant el formulari",
+    "submit": "Afegeix activitat",
+    "cancel": "Cancel·la",
+    "close": "Tanca",
+    "success": "Activitat afegida",
+    "error": "No s'ha pogut afegir l'activitat",
+    "invalid": "El servidor ha rebutjat un dels valors. Comprova'ls i torna-ho a provar.",
+    "visibilityDefault": "La meva privadesa per defecte",
+    "useDefaultGear": "Utilitza l'equipament per defecte d'aquest esport"
+  },
+  "ratings": {
+    "title": "Com m'he sentit",
+    "rpe": "Esforç percebut (RPE)",
+    "feeling": "Sensació",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "No definit",
+    "rpeLevels": {
+      "veryEasy": "Molt fàcil",
+      "easy": "Fàcil",
+      "moderate": "Moderat",
+      "somewhatHard": "Una mica dur",
+      "hard": "Dur",
+      "veryHard": "Molt dur",
+      "maximal": "Màxim"
+    },
+    "feelingLevels": {
+      "veryWeak": "Molt fluix",
+      "weak": "Fluix",
+      "normal": "Normal",
+      "strong": "Fort",
+      "veryStrong": "Molt fort"
+    }
+  },
+  "measured": {
+    "start": "Inici",
+    "startDate": "Data d'inici",
+    "startTime": "Hora d'inici",
+    "timeZoneHint": "Les hores són en {timeZone}",
+    "duration": "Durada",
+    "hours": "Hores",
+    "minutes": "Minuts",
+    "seconds": "Segons",
+    "hoursShort": "h",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Distància ({unit})",
+    "elevation": "Desnivell positiu ({unit})",
+    "calories": "Calories ({unit})",
+    "sameEffort": "Aquest horari se solapa amb una activitat que ja tens en un esport compatible.",
+    "sameEffortLink": "Veure aquesta activitat",
+    "error": {
+      "startRequired": "Introdueix la data i l'hora en què va començar l'activitat",
+      "startInvalid": "Aquesta data i hora no existeixen en aquest fus horari, perquè llavors canvia l'hora",
+      "durationRequired": "Introdueix quant va durar l'activitat",
+      "durationInvalid": "Introdueix nombres enters d'hores, minuts i segons",
+      "durationTooLong": "Una activitat pot durar com a màxim una setmana",
+      "distanceInvalid": "Introdueix una distància de zero o més",
+      "elevationInvalid": "Introdueix un desnivell positiu de zero o més",
+      "caloriesInvalid": "Introdueix un nombre enter de calories, zero o més",
+      "cannotClear": "Aquest valor es pot canviar, però no eliminar"
+    }
   },
   "alerts": {
     "hidden": "Aquesta activitat està oculta. Només tu la pots veure.",
@@ -423,5 +496,55 @@
     "hiit": "HIIT",
     "jumpRope": "Saltar corda",
     "multisport": "Multiesport"
+  },
+  "globalMap": {
+    "title": "Mapa global",
+    "subtitle": "Explora els recorreguts de les teves activitats per setmana, mes o any.",
+    "label": "Mapa dels recorreguts de les teves activitats",
+    "keyboardHint": "Mou el mapa amb les fletxes i fes zoom amb més i menys. Prem Retorn per llistar les activitats del centre.",
+    "recenter": "Ajusta el mapa als recorreguts",
+    "cluster": "{count} activitat aquí | {count} activitats aquí",
+    "periodSize": "Agrupa per",
+    "periodSizes": {
+      "all": "Tots",
+      "week": "Setmana",
+      "month": "Mes",
+      "year": "Any"
+    },
+    "period": "Període",
+    "previous": "Període anterior amb activitats",
+    "next": "Període següent amb activitats",
+    "allTime": "Sempre",
+    "weekRange": "{start} – {end}",
+    "hint": "Fes clic en un recorregut per llistar-ne les activitats. Una bombolla compta les activitats massa petites per veure-les amb aquest zoom: fes-hi clic per apropar-te.",
+    "error": "No s'han pogut carregar els teus recorreguts.",
+    "refreshError": "No s'han pogut actualitzar els teus recorreguts. El mapa els mostra tal com es van llegir l'última vegada.",
+    "empty": {
+      "title": "Encara no hi ha recorreguts",
+      "description": "Les activitats enregistrades amb GPS apareixen en aquest mapa."
+    },
+    "legend": {
+      "label": "Activitats per esport",
+      "running": "Cursa",
+      "cycling": "Ciclisme",
+      "swimming": "Natació",
+      "hiking": "Caminada i senderisme",
+      "multisport": "Multiesport",
+      "other": "Altres"
+    },
+    "panel": {
+      "label": "Detalls del mapa",
+      "show": "Mostra",
+      "activities": "Activitats",
+      "journeys": "Viatges",
+      "noJourneys": "Cap viatge en aquest període. Un viatge són dues o més activitats al llarg de diversos dies, cadascuna començant on va acabar l'anterior.",
+      "selection": "Activitats seleccionades",
+      "selected": "{count} seleccionades",
+      "clear": "Esborra la selecció",
+      "journey": "Viatge",
+      "journeyActivities": "{count} activitats",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Mostra'n més"
+    }
   }
 }

@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -336,6 +336,29 @@ def delete_gear_component(user_id: uuid.UUID, gear_component_id: uuid.UUID, db: 
     core_sync.record_deletions(db, gear_components_models.GearComponentDeletion, user_id, [db_component.id])
     db.delete(db_component)
     db.flush()
+
+
+def delete_gear_components(component_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session) -> int:
+    """Stage the deletion of some of a user's components, with a tombstone for each.
+
+    Args:
+        component_ids: The components to delete; one that is another user's or gone is left out.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        How many components were deleted.
+    """
+    components = gear_components_models.GearComponents
+    deleted = sorted(
+        db.scalars(
+            delete(components)
+            .where(components.id.in_(component_ids), components.user_id == user_id)
+            .returning(components.id)
+        )
+    )
+    core_sync.record_deletions(db, gear_components_models.GearComponentDeletion, user_id, deleted)
+    return len(deleted)
 
 
 def record_gear_component_deletions(gear_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session) -> None:

@@ -4,6 +4,11 @@
  * height in centimetres, so imperial input is converted before submission.
  */
 
+import type { UnitKey } from '@/i18n'
+import type { Schemas } from '@/types'
+
+import { formatFixed } from '@/utils/formatNumber'
+
 /** Feet and inches breakdown of a metric height. */
 export interface FeetInches {
   feet: number
@@ -61,6 +66,26 @@ export function kmToMiles(km: number): number {
  */
 export function milesToKm(miles: number): number {
   return miles * KM_PER_MILE
+}
+
+/** Metres in one kilometre. */
+const METERS_PER_KM = 1000
+
+/**
+ * Formats a distance that adds up several activities, whatever their sports, in kilometres
+ * (metric) or miles (imperial), with two decimal places.
+ *
+ * @param meters - Total distance in metres.
+ * @param units - The user's unit system.
+ * @returns The formatted distance and its unit.
+ */
+export function formatTotalDistance(
+  meters: number,
+  units: Schemas['Units'],
+): { value: string; unit: UnitKey } {
+  const km = meters / METERS_PER_KM
+  const value = units === 'imperial' ? kmToMiles(km) : km
+  return { value: formatFixed(value, 2), unit: units === 'imperial' ? 'mi' : 'km' }
 }
 
 /** Pounds in one kilogram, used for weight conversions. */

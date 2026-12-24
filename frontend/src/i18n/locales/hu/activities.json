@@ -2,6 +2,7 @@
   "back": "Vissza",
   "athlete": "Sportoló",
   "virtual": "Virtuális",
+  "manualEntry": "Kézi rögzítés",
   "hidden": "Rejtett",
   "privateNotes": "Privát jegyzetek",
   "openInStrava": "Megnyitás a Strava oldalon",
@@ -65,6 +66,8 @@
     "recenter": "Térkép középre igazítása"
   },
   "heatmap": {
+    "title": "Hőtérkép",
+    "subtitle": "Nézd meg, merre visznek a tevékenységeid a leggyakrabban.",
     "mapLabel": "Tevékenységeid útvonalainak hőtérképe",
     "explanation": "A világosabb területeken több tevékenységed halad át. A hőtérképedet csak te láthatod.",
     "loading": "Hőtérkép betöltése…",
@@ -122,8 +125,10 @@
     "basisDistance": "Táv",
     "basisTime": "Idő"
   },
-  "hrZones": {
-    "title": "Pulzuszónák",
+  "zones": {
+    "heartRate": "Pulzuszónák",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zóna"
   },
   "laps": {
@@ -219,9 +224,10 @@
     "remove": "Felszerelés eltávolítása",
     "addTitle": "Felszerelés hozzáadása",
     "changeTitle": "Felszerelés módosítása",
-    "selectLabel": "Felszerelés",
-    "selectPlaceholder": "Válassz felszerelést",
     "noGears": "Nem található kompatibilis felszerelés. Először adj hozzá felszerelést a felszerelés oldalon.",
+    "optionsError": "Nem sikerült betölteni a felszerelést.",
+    "retry": "Próbáld újra",
+    "unfitDropped": "A mentés eltávolítja azt a felszerelést, amelyet ez a tevékenységtípus nem használ.",
     "save": "Mentés",
     "cancel": "Mégse",
     "close": "Bezárás",
@@ -349,7 +355,74 @@
     "error": "Nem sikerült frissíteni a tevékenységet",
     "staleError": "Ezt a tevékenységet máshol módosították, miközben szerkesztetted. A módosításaid nem lettek mentve. Nyisd meg újra a jelenlegi verzió megtekintéséhez.",
     "legPrivacyNote": "Az adatvédelmet a többsportos tevékenységen kell beállítani, és minden szakaszra vonatkozik.",
-    "multisportPrivacyNote": "Az adatvédelem a tevékenység minden szakaszára vonatkozik."
+    "multisportPrivacyNote": "Az adatvédelem a tevékenység minden szakaszára vonatkozik.",
+    "measuredHint": "Ezt a tevékenységet kézzel adták meg, ezért azt is módosíthatod, amit egy felvétel mért volna.",
+    "measuredByRecording": "Azóta egy felvétel megmérte ezt a tevékenységet, ezért a távja, ideje, szintemelkedése és kalóriája már nem szerkeszthető. A tevékenység frissítve lett."
+  },
+  "create": {
+    "title": "Tevékenység hozzáadása kézzel",
+    "loading": "Az űrlap előkészítése",
+    "submit": "Tevékenység hozzáadása",
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "success": "Tevékenység hozzáadva",
+    "error": "Nem sikerült hozzáadni a tevékenységet",
+    "invalid": "A szerver elutasította az egyik értéket. Ellenőrizd őket, és próbáld újra.",
+    "visibilityDefault": "Az alapértelmezett adatvédelmi beállításom",
+    "useDefaultGear": "A sportág alapértelmezett felszerelésének használata"
+  },
+  "ratings": {
+    "title": "Hogyan esett",
+    "rpe": "Észlelt erőfeszítés (RPE)",
+    "feeling": "Közérzet",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nincs megadva",
+    "rpeLevels": {
+      "veryEasy": "Nagyon könnyű",
+      "easy": "Könnyű",
+      "moderate": "Mérsékelt",
+      "somewhatHard": "Kissé nehéz",
+      "hard": "Nehéz",
+      "veryHard": "Nagyon nehéz",
+      "maximal": "Maximális"
+    },
+    "feelingLevels": {
+      "veryWeak": "Nagyon gyenge",
+      "weak": "Gyenge",
+      "normal": "Normál",
+      "strong": "Erős",
+      "veryStrong": "Nagyon erős"
+    }
+  },
+  "measured": {
+    "start": "Kezdés",
+    "startDate": "Kezdési dátum",
+    "startTime": "Kezdési idő",
+    "timeZoneHint": "Az időpontok ebben az időzónában vannak: {timeZone}",
+    "duration": "Időtartam",
+    "hours": "Óra",
+    "minutes": "Perc",
+    "seconds": "Másodperc",
+    "hoursShort": "ó",
+    "minutesShort": "p",
+    "secondsShort": "mp",
+    "distance": "Táv ({unit})",
+    "elevation": "Szintemelkedés ({unit})",
+    "calories": "Kalória ({unit})",
+    "sameEffort": "Ez az időpont átfed egy olyan tevékenységet, amely már megvan neked egy kompatibilis sportágban.",
+    "sameEffortLink": "Tevékenység megtekintése",
+    "error": {
+      "startRequired": "Add meg a tevékenység kezdési dátumát és időpontját",
+      "startInvalid": "Ez a dátum és időpont nem létezik ebben az időzónában, mert ekkor állítják át az órát",
+      "durationRequired": "Add meg, mennyi ideig tartott a tevékenység",
+      "durationInvalid": "Adj meg egész számokat az órákhoz, percekhez és másodpercekhez",
+      "durationTooLong": "Egy tevékenység legfeljebb egy hétig tarthat",
+      "distanceInvalid": "Adj meg nulla vagy nagyobb távot",
+      "elevationInvalid": "Adj meg nulla vagy nagyobb szintemelkedést",
+      "caloriesInvalid": "Adj meg egész számú kalóriát, nulla vagy többet",
+      "cannotClear": "Ez az érték módosítható, de nem távolítható el"
+    }
   },
   "alerts": {
     "hidden": "Ez a tevékenység rejtett. Csak te láthatod.",
@@ -423,5 +496,55 @@
     "hiit": "HIIT",
     "jumpRope": "Ugrókötél",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Globális térkép",
+    "subtitle": "Böngészd a tevékenységeid nyomvonalait hét, hónap vagy év szerint.",
+    "label": "Tevékenységeid útvonalainak térképe",
+    "keyboardHint": "A térképet a nyílbillentyűkkel mozgathatod, a plusz és mínusz billentyűkkel nagyíthatsz. Nyomd meg az Entert a középpontjában lévő tevékenységek listázásához.",
+    "recenter": "Térkép igazítása az útvonalakhoz",
+    "cluster": "{count} tevékenység itt | {count} tevékenység itt",
+    "periodSize": "Csoportosítás",
+    "periodSizes": {
+      "all": "Mind",
+      "week": "Hét",
+      "month": "Hónap",
+      "year": "Év"
+    },
+    "period": "Időszak",
+    "previous": "Előző időszak tevékenységekkel",
+    "next": "Következő időszak tevékenységekkel",
+    "allTime": "Teljes időszak",
+    "weekRange": "{start} – {end}",
+    "hint": "Kattints egy útvonalra a tevékenységei listázásához. Egy buborék megszámolja az ezen a nagyításon túl kicsi tevékenységeket: kattints rá a nagyításhoz.",
+    "error": "Nem sikerült betölteni az útvonalaidat.",
+    "refreshError": "Nem sikerült frissíteni az útvonalaidat. A térkép úgy mutatja őket, ahogy legutóbb be lettek olvasva.",
+    "empty": {
+      "title": "Még nincs útvonal",
+      "description": "A GPS-szel rögzített tevékenységek ezen a térképen jelennek meg."
+    },
+    "legend": {
+      "label": "Tevékenységek sportáganként",
+      "running": "Futás",
+      "cycling": "Kerékpározás",
+      "swimming": "Úszás",
+      "hiking": "Gyaloglás és túrázás",
+      "multisport": "Multisport",
+      "other": "Egyéb"
+    },
+    "panel": {
+      "label": "Térkép részletei",
+      "show": "Megjelenítés",
+      "activities": "Tevékenységek",
+      "journeys": "Túrák",
+      "noJourneys": "Ebben az időszakban nincs túra. A túra két vagy több tevékenység több napon át, amelyek mindegyike ott kezdődik, ahol az előző véget ért.",
+      "selection": "Kijelölt tevékenységek",
+      "selected": "{count} kijelölve",
+      "clear": "Kijelölés törlése",
+      "journey": "Túra",
+      "journeyActivities": "{count} tevékenység",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Több megjelenítése"
+    }
   }
 }

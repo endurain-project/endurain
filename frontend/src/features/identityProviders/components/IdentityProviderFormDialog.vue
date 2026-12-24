@@ -121,7 +121,7 @@ function defaultValues(): ProviderFormValues {
 }
 
 /** Matches a slug that is not one of the fixed words of the public identity-provider routes (the backend's reserved slugs). */
-const RESERVED_SLUG_PATTERN = /^(?!(?:login|callback|icon|backchannel-logout)$)/
+const RESERVED_SLUG_PATTERN = /^(?!(?:login|link|callback|icon|backchannel-logout)$)/
 
 /**
  * Derives a URL-safe slug from a display name (lowercase, spaces to hyphens,

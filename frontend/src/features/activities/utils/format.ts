@@ -4,7 +4,7 @@ import type { Schemas } from '@/types'
 import type { ActivityType } from '../types'
 
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
-import { kmToMiles } from '@/utils/units'
+import { kmToMiles, milesToKm } from '@/utils/units'
 
 import {
   activityTypeIsRowing,
@@ -25,9 +25,9 @@ const MS_TO_MPH = 2.23694
 /** Metres-per-second to knots. */
 const MS_TO_KNOTS = 1.94384
 /** Metres in one mile. */
-const METERS_PER_MILE = 1609.34
+export const METERS_PER_MILE = 1609.34
 /** Metres in one yard. */
-const METERS_PER_YARD = 0.9144
+export const METERS_PER_YARD = 0.9144
 /** Metres to feet. */
 const METERS_TO_FEET = 3.28084
 
@@ -235,6 +235,25 @@ export function distanceToDisplay(
 }
 
 /**
+ * Converts a distance entered in the unit {@link distanceUnitLabel} names for the activity back to metres.
+ *
+ * @param value - Distance in metres/yards for swimming, kilometres/miles otherwise.
+ * @param activityType - Numeric activity type.
+ * @param units - The user's unit system.
+ * @returns The distance in metres.
+ */
+export function displayToDistanceMeters(
+  value: number,
+  activityType: ActivityType,
+  units: Units,
+): number {
+  if (activityTypeIsSwimming(activityType)) {
+    return units === 'imperial' ? value * METERS_PER_YARD : value
+  }
+  return (units === 'imperial' ? milesToKm(value) : value) * 1000
+}
+
+/**
  * Formats a distance from metres. Swimming is shown in metres/yards; other
  * sports in kilometres/miles.
  *
@@ -278,6 +297,17 @@ export function metersToFeet(meters: number): number {
  */
 export function elevationToDisplay(meters: number, units: Units): number {
   return units === 'imperial' ? metersToFeet(meters) : meters
+}
+
+/**
+ * Converts an elevation entered in the display unit back to metres.
+ *
+ * @param value - Elevation in metres or feet.
+ * @param units - The user's unit system.
+ * @returns The elevation in metres.
+ */
+export function displayToElevationMeters(value: number, units: Units): number {
+  return units === 'imperial' ? value / METERS_TO_FEET : value
 }
 
 /**

@@ -1,5 +1,9 @@
 {
   "addActivity": "Adaugă activitate",
+  "addActivityMenu": {
+    "upload": "Încarcă fișier",
+    "manual": "Introducere manuală"
+  },
   "upload": {
     "uploading": "Se încarcă…",
     "success": "Activitatea a fost încărcată cu succes",

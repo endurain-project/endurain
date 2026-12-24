@@ -5,7 +5,6 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any
 
 import jasil.runtime as platform_runtime
 import pytest
@@ -35,8 +34,10 @@ class _ListedSource(ingestion_contracts.BulkImportSource):
 
     strava_activity_id: str | None = "123"
 
-    def metadata_for(self, file_base_name: str, activity: activity_contracts.ActivityCore) -> dict[str, Any]:
-        return {"strava_activity_id": self.strava_activity_id} if self.strava_activity_id else {}
+    def metadata_for(
+        self, file_base_name: str, activity: activity_contracts.ActivityCore
+    ) -> ingestion_contracts.BulkImportMetadata:
+        return ingestion_contracts.BulkImportMetadata(strava_activity_id=self.strava_activity_id)
 
 
 @dataclass(frozen=True)
@@ -46,9 +47,11 @@ class _GarminListedSource(ingestion_contracts.BulkImportSource):
     garmin_activity_id: str = "4242"
     starts: list[datetime] = field(default_factory=list)
 
-    def metadata_for(self, file_base_name: str, activity: activity_contracts.ActivityCore) -> dict[str, Any]:
+    def metadata_for(
+        self, file_base_name: str, activity: activity_contracts.ActivityCore
+    ) -> ingestion_contracts.BulkImportMetadata:
         self.starts.append(activity.start_time)
-        return {"garmin_activity_id": self.garmin_activity_id}
+        return ingestion_contracts.BulkImportMetadata(garmin_activity_id=self.garmin_activity_id)
 
 
 @pytest.fixture
@@ -71,7 +74,7 @@ def _import(db: Session, user_id: uuid.UUID, path: Path, tmp_path: Path, storage
     )
     db.commit()
     assert created
-    return created
+    return created.activities
 
 
 def _sources(db: Session, activity_id: uuid.UUID) -> list[tuple]:
@@ -316,7 +319,7 @@ class TestTheCore:
         )
         result = activity_contracts.IngestResult([first, second], activity_contracts.IngestOutcome.EXISTING)
 
-        ingestion_service._stage_linked_sources(parsed, result, db)
+        ingestion_service.stage_linked_sources(parsed, result, db)
 
         assert _strava(db, first.id) == [] and _strava(db, second.id) == []
 

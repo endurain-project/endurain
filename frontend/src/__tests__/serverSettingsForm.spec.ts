@@ -17,7 +17,7 @@ vi.mock('@/features/security/composables/useIdpStepUp', () => ({
 vi.mock('@/features/serverSettings/composables/useMailStepUpResume', () => ({
   useSettingsStepUpResume: () => undefined,
 }))
-const mutateAsync = vi.fn<() => Promise<void>>()
+const mutateAsync = vi.fn<(input: { settings: object }) => Promise<void>>()
 vi.mock('@/features/serverSettings/composables/useServerSettings', () => ({
   useUpdateServerSettingsMutation: () => ({
     isPending: { value: false },
@@ -57,8 +57,10 @@ function makeSettings(overrides: Partial<ServerSettingsDto>) {
     require_mfa: 'off',
     geocoding_service: 'nominatim',
     geocoding_host: null,
+    geocoding_path: null,
     geocoding_use_https: true,
     geocoding_rate_limit: 1,
+    geocoding_api_key_header: null,
     session_idle_timeout_enabled: false,
     session_idle_timeout_hours: 1,
     session_absolute_timeout_hours: 24,
@@ -66,11 +68,18 @@ function makeSettings(overrides: Partial<ServerSettingsDto>) {
     refresh_token_expire_days: 7,
     api_key_max_lifetime_days: 365,
     read_notification_retention_days: 90,
+    bulk_import_folder_scan_enabled: false,
+    activity_photos_webp_enabled: false,
     activity_file_retention: 'forever',
     activity_file_retention_days: 365,
+    audit_retention_days: 90,
+    audit_legal_hold: false,
+    event_log_retention_days: 90,
+    jobs_retention_days: 90,
     geocoding_api_key_set: false,
     step_up_fields: [],
     logs_viewer_enabled: true,
+    admin_console_url: null,
     ...overrides,
   })
 }
@@ -131,13 +140,17 @@ describe('step-up for the geocoding and tile server settings', () => {
   const stepUpFields = [
     'geocoding_service',
     'geocoding_host',
+    'geocoding_path',
     'geocoding_use_https',
+    'geocoding_api_key_header',
     'tileserver_url',
   ]
   const edits = [
     ['geocodingService', 'photon'],
     ['geocodingHost', 'nominatim.example.com'],
+    ['geocodingPath', '/v1/photon'],
     ['geocodingUseHttps', false],
+    ['geocodingApiKeyHeader', 'X-Api-Key'],
     ['tileserverUrl', 'https://other.test/{z}/{x}/{y}.png'],
   ] as const
 
@@ -161,6 +174,140 @@ describe('step-up for the geocoding and tile server settings', () => {
 
     expect(form.isStepUpOpen.value).toBe(false)
     expect(mutateAsync).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the geocoding API key', () => {
+  const hosted: Partial<ServerSettingsDto> = {
+    geocoding_service: 'photon',
+    geocoding_host: 'photon.example.org',
+    geocoding_path: '/v1/photon',
+    geocoding_api_key_header: 'X-Api-Key',
+    geocoding_api_key_set: true,
+  }
+  const text = (key: string) => i18n.global.t(`settings.server.geocoding.${key}`)
+
+  it('saves a hosted service with its path, key and header', async () => {
+    mutateAsync.mockReset()
+    const form = mountForm({ geocoding_service: 'photon' })
+
+    form.setFieldValue('geocodingHost', 'app.chibigeo.com')
+    form.setFieldValue('geocodingPath', 'v1/photon/')
+    form.setFieldValue('geocodingApiKey', 'geo-key')
+    form.setFieldValue('geocodingApiKeyHeader', ' X-Api-Key ')
+    await form.handleSubmit()
+
+    expect(mutateAsync.mock.calls[0]?.[0].settings).toMatchObject({
+      geocodingHost: 'app.chibigeo.com',
+      geocodingPath: '/v1/photon',
+      geocodingApiKey: 'geo-key',
+      geocodingApiKeyHeader: 'X-Api-Key',
+    })
+  })
+
+  it.each([
+    ['geocodingService', 'nominatim'],
+    ['geocodingHost', 'other.example.org'],
+    ['geocodingPath', ''],
+  ] as const)('asks for the stored key again when %s changes', async (field, value) => {
+    mutateAsync.mockReset()
+    const form = mountForm(hosted)
+
+    form.setFieldValue(field, value)
+    await form.handleSubmit()
+
+    expect(form.errors.value.geocodingApiKey).toBe(text('apiKeyReenter'))
+    expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('asks for a stored key again when a header would start sending it', async () => {
+    mutateAsync.mockReset()
+    const form = mountForm({ ...hosted, geocoding_api_key_header: null })
+
+    form.setFieldValue('geocodingApiKeyHeader', 'X-Api-Key')
+    await form.handleSubmit()
+
+    expect(form.errors.value.geocodingApiKey).toBe(text('apiKeyReenter'))
+    expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['entered again', 'geocodingApiKey', 'geo-key'],
+    ['removed', 'removeGeocodingApiKey', true],
+  ] as const)('saves a change of host with the key %s', async (_case, field, value) => {
+    mutateAsync.mockReset()
+    const form = mountForm(hosted)
+
+    form.setFieldValue('geocodingHost', 'other.example.org')
+    form.setFieldValue(field, value)
+    await form.handleSubmit()
+
+    expect(mutateAsync).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the stored key when the server is written differently but is the same', async () => {
+    mutateAsync.mockReset()
+    const form = mountForm(hosted)
+
+    form.setFieldValue('geocodingHost', 'Photon.Example.org')
+    form.setFieldValue('geocodingPath', 'v1/photon/')
+    await form.handleSubmit()
+
+    expect(mutateAsync).toHaveBeenCalledOnce()
+  })
+
+  it('asks for the header of a new key', async () => {
+    mutateAsync.mockReset()
+    const form = mountForm({ geocoding_service: 'photon' })
+
+    form.setFieldValue('geocodingApiKey', 'geo-key')
+    await form.handleSubmit()
+
+    expect(form.errors.value.geocodingApiKeyHeader).toBe(text('apiKeyHeaderRequired'))
+    expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('refuses to send the key over plain HTTP', async () => {
+    mutateAsync.mockReset()
+    const form = mountForm(hosted)
+
+    form.setFieldValue('geocodingUseHttps', false)
+    await form.handleSubmit()
+
+    expect(form.errors.value.geocodingApiKey).toBe(text('apiKeyNeedsHttps'))
+    expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['geocodingPath', '/v1?key=x', 'pathInvalid'],
+    ['geocodingPath', '/../admin', 'pathInvalid'],
+    ['geocodingApiKeyHeader', 'X Api Key', 'apiKeyHeaderInvalid'],
+  ] as const)('refuses %s set to %s', async (field, value, message) => {
+    mutateAsync.mockReset()
+    const form = mountForm({})
+
+    form.setFieldValue(field, value)
+    await form.handleSubmit()
+
+    expect(form.errors.value[field]).toBe(text(message))
+    expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('needs a key for geocode.maps.co and leaves the hidden fields as they are stored', async () => {
+    mutateAsync.mockReset()
+    const form = mountForm({})
+
+    form.setFieldValue('geocodingPath', '/v1?bad')
+    form.setFieldValue('geocodingService', 'geocode')
+    await form.handleSubmit()
+    expect(form.errors.value.geocodingApiKey).toBe(text('apiKeyRequired'))
+
+    form.setFieldValue('geocodingApiKey', 'geo-key')
+    await form.handleSubmit()
+    expect(mutateAsync.mock.calls[0]?.[0].settings).toMatchObject({
+      geocodingPath: null,
+      geocodingApiKeyHeader: null,
+    })
   })
 })
 

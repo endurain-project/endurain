@@ -1,10 +1,12 @@
 import {
   Activity,
   Bell,
+  FolderInput,
   KeyRound,
   LockKeyhole,
   LogIn,
   MessageCircle,
+  RefreshCw,
   ShieldAlert,
   ThumbsUp,
   UserCheck,
@@ -18,6 +20,7 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import type { Notification } from '@/features/notifications/types'
 
+import { bulkImportFailureKey } from '@/features/import/services/failure'
 import { formatMediumDate } from '@/utils/datetime'
 
 /**
@@ -77,6 +80,8 @@ export interface NotificationPresenterContext {
   currentUserId?: string | null
   /** The viewer's locale, used to format dates a notification names. */
   locale?: string
+  /** Tells whether a message exists (vue-i18n's `te`), used to name why an import failed. */
+  hasMessage?: (key: string) => boolean
 }
 
 /**
@@ -166,8 +171,64 @@ export function presentNotification(
       return {
         icon: Watch,
         titleKey: `${base}.garminTokenExpired.title`,
-        bodyKey: `${base}.garminTokenExpired.body`,
+        // A rejected or deleted personal API key needs a new key, not a new sign-in.
+        bodyKey:
+          notification.options.method === 'personal_api_key'
+            ? `${base}.garminTokenExpired.bodyApiKey`
+            : `${base}.garminTokenExpired.body`,
         to: { name: 'settings', query: { tab: 'integrations' } },
+      }
+    }
+    case 'provider_sync_finished': {
+      const { provider, data, outcome, start_date, end_date } = notification.options
+      const prefix = `${base}.providerSyncFinished.${data}${outcome === 'succeeded' ? 'Succeeded' : 'Failed'}`
+      return {
+        icon: provider === 'garminconnect' ? Watch : RefreshCw,
+        titleKey: `${prefix}.title`,
+        bodyKey: `${prefix}.body`,
+        bodyParams: {
+          provider: provider === 'garminconnect' ? 'Garmin Connect' : 'Strava',
+          // A date-only value, so it is read in UTC to never shift a day.
+          start: formatMediumDate(start_date, context.locale, 'UTC'),
+          end: formatMediumDate(end_date, context.locale, 'UTC'),
+        },
+        to: { name: 'settings', query: { tab: 'integrations' } },
+      }
+    }
+    case 'bulk_import_finished': {
+      const { outcome, import_source, error_code, files_imported, files_skipped, files_failed } =
+        notification.options
+      const to = { name: 'settings-import' }
+      if (outcome === 'failed') {
+        return {
+          icon: FolderInput,
+          titleKey: `${base}.bulkImportFinished.failed.title`,
+          bodyKey: bulkImportFailureKey(
+            import_source,
+            error_code,
+            context.hasMessage ?? (() => false),
+          ),
+          to,
+        }
+      }
+      if (files_imported + files_skipped + files_failed === 0) {
+        return {
+          icon: FolderInput,
+          titleKey: `${base}.bulkImportFinished.succeeded.title`,
+          bodyKey: 'settings.import.job.finishedWithoutActivities',
+          to,
+        }
+      }
+      return {
+        icon: FolderInput,
+        titleKey: `${base}.bulkImportFinished.succeeded.title`,
+        bodyKey: `${base}.bulkImportFinished.succeeded.body`,
+        bodyParams: {
+          imported: String(files_imported),
+          skipped: String(files_skipped),
+          failed: String(files_failed),
+        },
+        to,
       }
     }
     case 'strava_token_expired': {

@@ -6,6 +6,7 @@ import type { StepUpInput } from '@/features/security/types'
 
 import { invalidateActivityData } from '@/composables/useInvalidatingMutation'
 import { useJobQuery, useLatestJobQuery } from '@/composables/useJobQuery'
+import { useTrackedUpload } from '@/composables/useTrackedUpload'
 import { isTerminalJobState, refreshLatestJobOnConflict, seedJob } from '@/services/jobStatus'
 import { queryKeys } from '@/services/queryKeys'
 import {
@@ -90,18 +91,33 @@ function invalidateImportedData(client: ReturnType<typeof useQueryClient>): void
 /**
  * Import mutation. It only queues the import; the outcome comes from
  * {@link useProfileImportQuery}, which this seeds with the queued job so
- * polling starts straight away.
+ * polling starts straight away. The upload goes on when the user leaves the page, so
+ * the outcome is reported through the callbacks given here, which run even then,
+ * unlike those given to `mutate`.
  *
- * @returns The TanStack Query mutation for importing a profile archive.
+ * @param callbacks - Report to the user that the import was queued, or why not.
+ * @returns The TanStack Query mutation for importing a profile archive, and the
+ *   percentage sent, `null` when no upload runs.
  */
-export function useImportProfileMutation() {
+export function useImportProfileMutation(callbacks: {
+  onQueued: () => void
+  onError: (error: Error) => void
+}) {
   const client = useQueryClient()
+  const { percent, track } = useTrackedUpload('profile-import')
 
-  return useMutation<ProfileImportStatus, Error, File>({
-    mutationFn: (file) => importProfileData(file),
-    onSuccess: (job) => seedJob(client, job),
-    onError: (error) => refreshLatestJobOnConflict(client, 'profile_import', error),
+  const mutation = useMutation<ProfileImportStatus, Error, File>({
+    mutationFn: (file) => track((onProgress) => importProfileData(file, onProgress)),
+    onSuccess: (job) => {
+      seedJob(client, job)
+      callbacks.onQueued()
+    },
+    onError: (error) => {
+      refreshLatestJobOnConflict(client, 'profile_import', error)
+      callbacks.onError(error)
+    },
   })
+  return { ...mutation, percent }
 }
 
 /**

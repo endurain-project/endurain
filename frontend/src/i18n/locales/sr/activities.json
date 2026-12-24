@@ -2,6 +2,7 @@
   "back": "Nazad",
   "athlete": "Sportista",
   "virtual": "Virtuelno",
+  "manualEntry": "Ručni unos",
   "hidden": "Skriveno",
   "privateNotes": "Privatne beleške",
   "openInStrava": "Otvori u Strava",
@@ -65,6 +66,8 @@
     "recenter": "Ponovo centriraj mapu"
   },
   "heatmap": {
+    "title": "Toplotna mapa",
+    "subtitle": "Pogledajte kuda vas vaše aktivnosti najčešće vode.",
     "mapLabel": "Toplotna mapa ruta vaših aktivnosti",
     "explanation": "Svetlije oblasti su mesta kroz koja prolazi više vaših aktivnosti. Samo vi vidite svoju toplotnu mapu.",
     "loading": "Učitavanje toplotne mape…",
@@ -122,8 +125,10 @@
     "basisDistance": "Udaljenost",
     "basisTime": "Vreme"
   },
-  "hrZones": {
-    "title": "Zone pulsa",
+  "zones": {
+    "heartRate": "Zone pulsa",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {
@@ -219,9 +224,10 @@
     "remove": "Ukloni opremu",
     "addTitle": "Dodaj opremu",
     "changeTitle": "Promeni opremu",
-    "selectLabel": "Oprema",
-    "selectPlaceholder": "Izaberite opremu",
     "noGears": "Nije pronađena kompatibilna oprema. Prvo dodajte opremu sa stranice opreme.",
+    "optionsError": "Opremu nije moguće učitati.",
+    "retry": "Pokušaj ponovo",
+    "unfitDropped": "Čuvanje uklanja opremu koju ova vrsta aktivnosti ne koristi.",
     "save": "Sačuvaj",
     "cancel": "Otkaži",
     "close": "Zatvori",
@@ -349,7 +355,74 @@
     "error": "Nije moguće ažurirati aktivnost",
     "staleError": "Ova aktivnost je izmenjena na drugom mestu dok ste je uređivali. Vaše izmene nisu sačuvane. Ponovo je otvorite da biste videli trenutnu verziju.",
     "legPrivacyNote": "Privatnost se podešava na multisport aktivnosti i važi za svaku deonicu.",
-    "multisportPrivacyNote": "Privatnost važi za svaku deonicu ove aktivnosti."
+    "multisportPrivacyNote": "Privatnost važi za svaku deonicu ove aktivnosti.",
+    "measuredHint": "Ova aktivnost je uneta ručno, pa možete da promenite i ono što bi snimak izmerio.",
+    "measuredByRecording": "Snimak je u međuvremenu izmerio ovu aktivnost, pa se njena udaljenost, vreme, uspon i kalorije više ne mogu uređivati. Aktivnost je osvežena."
+  },
+  "create": {
+    "title": "Dodaj aktivnost ručno",
+    "loading": "Priprema se obrazac",
+    "submit": "Dodaj aktivnost",
+    "cancel": "Otkaži",
+    "close": "Zatvori",
+    "success": "Aktivnost je dodata",
+    "error": "Nije moguće dodati aktivnost",
+    "invalid": "Server je odbio jednu od vrednosti. Proverite ih i pokušajte ponovo.",
+    "visibilityDefault": "Moje podrazumevano podešavanje privatnosti",
+    "useDefaultGear": "Koristi podrazumevanu opremu za ovaj sport"
+  },
+  "ratings": {
+    "title": "Kako je bilo",
+    "rpe": "Doživljeni napor (RPE)",
+    "feeling": "Osećaj",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nije podešeno",
+    "rpeLevels": {
+      "veryEasy": "Veoma lako",
+      "easy": "Lako",
+      "moderate": "Umereno",
+      "somewhatHard": "Prilično teško",
+      "hard": "Teško",
+      "veryHard": "Veoma teško",
+      "maximal": "Maksimalno"
+    },
+    "feelingLevels": {
+      "veryWeak": "Veoma slabo",
+      "weak": "Slabo",
+      "normal": "Normalno",
+      "strong": "Jako",
+      "veryStrong": "Veoma jako"
+    }
+  },
+  "measured": {
+    "start": "Početak",
+    "startDate": "Datum početka",
+    "startTime": "Vreme početka",
+    "timeZoneHint": "Vremena su u zoni {timeZone}",
+    "duration": "Trajanje",
+    "hours": "Sati",
+    "minutes": "Minuti",
+    "seconds": "Sekunde",
+    "hoursShort": "h",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Udaljenost ({unit})",
+    "elevation": "Uspon ({unit})",
+    "calories": "Kalorije ({unit})",
+    "sameEffort": "Ovo vreme se preklapa sa aktivnošću koju već imate u kompatibilnom sportu.",
+    "sameEffortLink": "Prikaži tu aktivnost",
+    "error": {
+      "startRequired": "Unesite datum i vreme početka aktivnosti",
+      "startInvalid": "Taj datum i vreme ne postoje u ovoj vremenskoj zoni jer se tada pomera sat",
+      "durationRequired": "Unesite koliko je aktivnost trajala",
+      "durationInvalid": "Unesite cele brojeve sati, minuta i sekundi",
+      "durationTooLong": "Aktivnost može trajati najviše nedelju dana",
+      "distanceInvalid": "Unesite udaljenost od nula ili više",
+      "elevationInvalid": "Unesite uspon od nula ili više",
+      "caloriesInvalid": "Unesite ceo broj kalorija, nula ili više",
+      "cannotClear": "Ova vrednost se može promeniti, ali ne i ukloniti"
+    }
   },
   "alerts": {
     "hidden": "Ova aktivnost je skrivena. Samo vi je možete videti.",
@@ -423,5 +496,55 @@
     "hiit": "HIIT",
     "jumpRope": "Preskakanje vijače",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Globalna mapa",
+    "subtitle": "Pregledajte trase svojih aktivnosti po nedelji, mesecu ili godini.",
+    "label": "Mapa ruta vaših aktivnosti",
+    "keyboardHint": "Pomerajte mapu strelicama i zumirajte tasterima plus i minus. Pritisnite Enter za spisak aktivnosti u njenom središtu.",
+    "recenter": "Prilagodi mapu rutama",
+    "cluster": "{count} aktivnost ovde | {count} aktivnosti ovde | {count} aktivnosti ovde",
+    "periodSize": "Grupiši po",
+    "periodSizes": {
+      "all": "Svi",
+      "week": "Nedelja",
+      "month": "Mesec",
+      "year": "Godina"
+    },
+    "period": "Period",
+    "previous": "Prethodni period sa aktivnostima",
+    "next": "Sledeći period sa aktivnostima",
+    "allTime": "Sve vreme",
+    "weekRange": "{start} – {end}",
+    "hint": "Kliknite rutu za spisak njenih aktivnosti. Mehurić broji aktivnosti premale za prikaz pri ovom zumu: kliknite ga za približavanje.",
+    "error": "Vaše rute nije bilo moguće učitati.",
+    "refreshError": "Vaše rute nije bilo moguće osvežiti. Mapa ih prikazuje onakve kakve su poslednji put učitane.",
+    "empty": {
+      "title": "Još nema ruta",
+      "description": "Aktivnosti snimljene sa GPS-om prikazuju se na ovoj mapi."
+    },
+    "legend": {
+      "label": "Aktivnosti po sportu",
+      "running": "Trčanje",
+      "cycling": "Vožnja",
+      "swimming": "Plivanje",
+      "hiking": "Hodanje i planinarenje",
+      "multisport": "Multisport",
+      "other": "Ostalo"
+    },
+    "panel": {
+      "label": "Detalji mape",
+      "show": "Prikaži",
+      "activities": "Aktivnosti",
+      "journeys": "Putovanja",
+      "noJourneys": "Nema putovanja u ovom periodu. Putovanje su dve ili više aktivnosti tokom nekoliko dana, od kojih svaka počinje tamo gde se prethodna završila.",
+      "selection": "Izabrane aktivnosti",
+      "selected": "Izabrano: {count}",
+      "clear": "Poništi izbor",
+      "journey": "Putovanje",
+      "journeyActivities": "Aktivnosti: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Prikaži više"
+    }
   }
 }

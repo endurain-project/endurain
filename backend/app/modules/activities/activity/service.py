@@ -45,6 +45,7 @@ import modules.activities.activity.stats as activity_stats
 import modules.activities.computation as activities_computation
 import modules.activities.contributor_registry as activities_contributor_registry
 import modules.gears.gear.integration_service as gears_integration
+import modules.gears.gear.schema as gears_schema
 import modules.server_settings.integration_service as server_settings_integration
 import modules.users.users.integration_service as users_integration
 
@@ -985,7 +986,7 @@ def regroup_legs(
             "name": _shared([leg.name for leg in legs]) or parent.activity.name,
             "description": description if description is not None else parent.activity.description,
             "garminconnect_activity_id": _shared([leg.garminconnect_activity_id for leg in legs]),
-            "gear_id": None,
+            "gear_ids": [],
         }
     )
     parent_source = activity_ingestion_service.parent_source(dataclasses.replace(parent, activity=activity))
@@ -1046,6 +1047,103 @@ def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], 
                 changed_fields=["parent_activity_id", *sorted(changed)],
                 source="job:import_profile",
             )
+
+
+def _publish_analysis_applied(
+    activity_id: uuid.UUID,
+    parsed: activity_contracts.ActivityCore,
+    extra_fields: Sequence[str],
+    source: str,
+    db: Session,
+) -> None:
+    """Stage ``activity.updated`` for an activity that took the values of an analysis.
+
+    Args:
+        activity_id: The activity.
+        parsed: The activity as the analysis parsed it; its ``user_id`` is the owner's.
+        extra_fields: The columns written besides the derived ones and ``analysis_version``; the athlete's ratings are
+            never derived, so a write that fills them names them here.
+        source: The event's origin label.
+        db: Database session.
+    """
+    activity_event_publishers.publish_activity_updated(
+        activity_id,
+        parsed.user_id,
+        db,
+        changed_fields=[*activity_serializers.to_derived_values(parsed), "analysis_version", *extra_fields],
+        source=source,
+    )
+
+
+def apply_recomputed_analysis(
+    activity_id: uuid.UUID,
+    parsed: activity_contracts.ActivityCore,
+    analysis_version: int,
+    *,
+    take_text: bool,
+    db: Session,
+) -> bool:
+    """Stage the values a better source of the activity computed, and its start; the caller commits.
+
+    Publishes ``activity.updated`` on commit, naming every column written: the derived ones, ``analysis_version``,
+    ``start_time``, the athlete's ratings the source records, and the name, description and ``version`` when the
+    activity takes the source's text.
+
+    Args:
+        activity_id: The activity.
+        parsed: The activity as the better source parsed it; its ``user_id`` must be the owner's.
+        analysis_version: The version of the analysis that computed the values.
+        take_text: Whether the activity also takes the source's name and description, bumping ``version``.
+        db: Database session.
+
+    Returns:
+        ``True`` when the owner's activity exists and was updated.
+    """
+    updated = activity_crud.update_recomputed_values(activity_id, parsed, analysis_version, take_text=take_text, db=db)
+    if updated:
+        _publish_analysis_applied(
+            activity_id,
+            parsed,
+            [
+                "start_time",
+                *activity_serializers.to_athlete_rating_fills(parsed),
+                *(("description", "name", "version") if take_text else ()),
+            ],
+            "ingest:recompute",
+            db,
+        )
+    return updated
+
+
+def apply_reprocessed_analysis(
+    activity_id: uuid.UUID,
+    parsed: activity_contracts.ActivityCore,
+    analysis_version: int,
+    expected_file_id: uuid.UUID | None,
+    db: Session,
+) -> bool:
+    """Stage the values a fresh analysis of the activity's file computed, and stamp the analysis version.
+
+    Only the derived columns are written: whatever the owner, a provider or geocoding owns stays as it is, and
+    ``version`` does not change. Publishes ``activity.updated`` on commit, naming the derived columns and
+    ``analysis_version``, so a subscriber that depends on the analysis settles again. The caller commits.
+
+    Args:
+        activity_id: ID of the activity.
+        parsed: The activity as the analysis parsed it; its ``user_id`` must be the activity's owner.
+        analysis_version: The version of the analysis that computed the values.
+        expected_file_id: The file row the analysis read; the write is refused when the activity references another
+            since, or is no longer below ``analysis_version``, which a better source recomputed it from.
+        db: Database session.
+
+    Returns:
+        True when the owner's activity exists, still references that file, is below ``analysis_version`` and was
+        updated, False otherwise.
+    """
+    updated = activity_crud.update_derived_values(activity_id, parsed, analysis_version, expected_file_id, db)
+    if updated:
+        _publish_analysis_applied(activity_id, parsed, [], "migration:reprocess", db)
+    return updated
 
 
 def lock_for_recompute(
@@ -1143,42 +1241,209 @@ def stage_restored_sources(
     return stored
 
 
-def add_file_source_if_absent(activity_id: uuid.UUID, extension: str, sha256: str, db: Session) -> bool:
-    """Stage the file source of an activity whose only source is unknown, in place of the unknown one.
+def fitting_gear_ids(
+    activity_type: activity_constants.ActivityType | None,
+    gear_ids: Sequence[uuid.UUID],
+    gear_types: Mapping[uuid.UUID, gears_schema.GearType],
+) -> list[uuid.UUID]:
+    """Return the gear an activity of a type can carry, out of gear offered in order of preference.
 
-    An archive written before sources existed carries the activity's file but no sources, and an activity stored
-    before sources existed may have its file and no key; the file is then what identifies it. An activity with a
-    provider or file source is identified by that, as when it was imported. The source stands for the whole file for a
-    multisport activity, and for the activity's start otherwise. The unknown source goes only when the file source is
-    stored, so the activity is never left without one.
+    A gear is kept when it is the user's (listed in ``gear_types``), its type is one the activity type takes, and no
+    gear before it is of its type. So gear a provider recorded wins over a default gear of its type listed after it,
+    and gear the activity type does not take is dropped.
 
     Args:
-        activity_id: The restored activity.
-        extension: The restored file's extension.
-        sha256: The file's SHA-256.
-        db: Database session; the caller commits.
+        activity_type: The type of the activity; ``None`` or a type that takes no gear keeps none.
+        gear_ids: The gear offered, the preferred first.
+        gear_types: The type of each of the user's gear, by gear id.
 
     Returns:
-        ``True`` when the source was stored.
+        The gear kept, in the order offered.
     """
-    activity = activity_crud.get_activity_by_id(activity_id, db)
-    start = core_timezone.to_utc_aware(activity.start_time) if activity is not None else None
-    if activity is None or activity.user_id is None or start is None:
-        return False
-    if activity_source_crud.has_known_source(activity_id, db):
-        return False
-    whole_file = activity.activity_type is activity_constants.ActivityType.MULTISPORT
-    source = activity_contracts.NewSource(
-        activity_constants.SOURCE_KIND_FILE,
-        None,
-        sha256,
-        None if whole_file else activity_source_crud.floor_to_second(start),
-        activity_constants.file_source_precedence(extension),
+    allowed = (
+        activity_constants.GEAR_TYPES_BY_ACTIVITY_TYPE.get(activity_type, frozenset()) if activity_type else frozenset()
     )
-    if not activity_source_crud.add_source_if_absent(activity_id, activity.user_id, source, db):
-        return False
-    activity_source_crud.delete_unknown_source(activity_id, db)
-    return True
+    kept: dict[gears_schema.GearType, uuid.UUID] = {}
+    for gear_id in gear_ids:
+        gear_type = gear_types.get(gear_id)
+        if gear_type is not None and gear_type in allowed and gear_type not in kept:
+            kept[gear_type] = gear_id
+    return list(kept.values())
+
+
+def resolve_fitting_gear_ids(
+    user_id: uuid.UUID,
+    activity_type: activity_constants.ActivityType | None,
+    gear_ids: Sequence[uuid.UUID],
+    db: Session,
+) -> list[uuid.UUID]:
+    """Return the gear an activity of a type can carry, out of a user's gear offered in order of preference.
+
+    Args:
+        user_id: The user whose gear is offered; another user's gear is dropped.
+        activity_type: The type of the activity.
+        gear_ids: The gear offered, the preferred first.
+        db: Database session.
+
+    Returns:
+        The gear kept (:func:`fitting_gear_ids`), in the order offered.
+    """
+    return fitting_gear_ids(activity_type, gear_ids, gears_integration.get_gear_types(user_id, gear_ids, db))
+
+
+def require_gear_fits(
+    user_id: uuid.UUID,
+    activity_type: activity_constants.ActivityType,
+    gear_ids: Collection[uuid.UUID],
+    db: Session,
+) -> None:
+    """Require gear to be the user's and to fit an activity type: a gear type it may use, one gear of each.
+
+    Args:
+        user_id: The user who must own the gear.
+        activity_type: The type of the activity the gear is for.
+        gear_ids: The gear.
+        db: Database session.
+
+    Raises:
+        NotFoundError: If a gear does not exist or is not the user's.
+        InvalidInputError: If a gear's type does not fit the activity type, or two gears are of one type.
+    """
+    gear_types = gears_integration.get_owned_gear_types(user_id, gear_ids, db)
+    allowed = activity_constants.GEAR_TYPES_BY_ACTIVITY_TYPE.get(activity_type, frozenset())
+    if not allowed.issuperset(gear_types.values()):
+        raise core_exceptions.InvalidInputError(f"A gear does not fit the activity type {activity_type}")
+    if len(set(gear_types.values())) != len(gear_types):
+        raise core_exceptions.InvalidInputError("An activity takes at most one gear of each type")
+
+
+def _require_edited_gear_fits(
+    activity_id: uuid.UUID, user_id: uuid.UUID, activity_attributes: activity_schema.ActivityEdit, db: Session
+) -> None:
+    """Require the gear an edit sets to fit the type the activity has after it.
+
+    A multisport activity is left to the edit, which refuses its gear.
+
+    Args:
+        activity_id: The edited activity.
+        user_id: Its owner.
+        activity_attributes: The edit, which sets ``gear_ids``.
+        db: Database session.
+
+    Raises:
+        NotFoundError: If the activity or a gear is not the user's.
+        InvalidInputError: If the gear does not fit the activity type.
+    """
+    activity_type = activity_attributes.activity_type
+    if activity_type is None:
+        current = activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db)
+        if current is None:
+            raise core_exceptions.NotFoundError(f"Activity {activity_id} not found")
+        activity_type = current.activity_type
+    if activity_type is not activity_constants.ActivityType.MULTISPORT:
+        require_gear_fits(user_id, activity_type, activity_attributes.gear_ids or [], db)
+
+
+def _without_unfitting_gear(
+    activity_id: uuid.UUID, user_id: uuid.UUID, activity_attributes: activity_schema.ActivityEdit, db: Session
+) -> activity_schema.ActivityEdit:
+    """Add to an edit that changes the activity type, and not its gear, dropping the gear the new type does not take.
+
+    Args:
+        activity_id: The edited activity.
+        user_id: Its owner.
+        activity_attributes: The edit, which sets ``activity_type`` and not ``gear_ids``.
+        db: Database session.
+
+    Returns:
+        The edit, setting ``gear_ids`` too when the activity carries gear the new type does not take.
+    """
+    current = activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db)
+    if current is None:
+        return activity_attributes
+    fitting = resolve_fitting_gear_ids(user_id, activity_attributes.activity_type, current.gear_ids, db)
+    if len(fitting) == len(current.gear_ids):
+        return activity_attributes
+    return activity_attributes.model_copy(update={"gear_ids": fitting})
+
+
+def _manual_edit_columns(
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID,
+    activity_attributes: activity_schema.ActivityEdit,
+    if_match: str,
+    db: Session,
+) -> dict[str, object]:
+    """Decide the columns an edit of what an athlete entered by hand writes, or refuse it.
+
+    An edit of what the activity measured is allowed only on an activity the athlete entered by hand that no recording
+    has replaced and that is no leg. A new time, or a new sport on such an activity, must not make it the effort of
+    another activity of the owner. A new sport on any other activity is not looked at. The caller holds the owner's
+    matching lock, so no ingest attaches a recording or stores another activity between these reads and the write. Of
+    the time the edit leaves alone, the activity keeps the stored value, and a distance or a duration gives it a new
+    average speed and pace.
+
+    Args:
+        activity_id: The activity.
+        user_id: The owner.
+        activity_attributes: The edit, with at least one measured field or a sport set.
+        if_match: The ``If-Match`` precondition, checked before the activity is looked at further.
+        db: Database session, holding the owner's matching lock.
+
+    Returns:
+        The columns to write besides those the edit names; they replace those of the edit with the same name.
+
+    Raises:
+        NotFoundError: When the activity is missing or not the user's.
+        PreconditionFailedError: When ``if_match`` does not name the activity's version.
+        RecordedActivityError: When a measured field is edited and any source of the activity is not the manual entry.
+        ConflictError: When a measured field is edited on a leg, whose values are its multisport activity's.
+        SameEffortExistsError: When the new time or sport is the effort of another activity of the owner.
+        ProcessingError: When the activity has no start or end.
+    """
+    before = activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db)
+    if before is None:
+        raise core_exceptions.NotFoundError(f"Activity {activity_id} not found")
+    if before.version is None or before.start_time is None or before.end_time is None:
+        raise core_exceptions.ProcessingError(f"Activity {activity_id} has no version or time")
+    core_etag.require_if_match(if_match, before.version, "activity")
+    sources = activity_source_crud.list_for_activities([activity_id], db)
+    entered_by_hand = {source.kind for source in sources} == {activity_constants.SOURCE_KIND_MANUAL}
+    measures = bool(activity_constants.MANUAL_MEASURED_FIELDS & activity_attributes.model_fields_set)
+    if measures and not entered_by_hand:
+        raise core_exceptions.RecordedActivityError()
+    if measures and before.parent_activity_id is not None:
+        raise core_exceptions.ConflictError(
+            "The distance, time, elevation and calories of a leg are set on its multisport activity"
+        )
+    if not entered_by_hand:
+        return {}
+
+    values: dict[str, object] = {}
+    start = core_timezone.to_utc_aware(activity_attributes.start_time or before.start_time)
+    duration = float(
+        activity_attributes.duration_seconds
+        or (core_timezone.to_utc_aware(before.end_time) - core_timezone.to_utc_aware(before.start_time)).total_seconds()
+    )
+    end = start + timedelta(seconds=duration)
+    activity_type = activity_attributes.activity_type or before.activity_type
+    moved = activity_attributes.start_time is not None or activity_attributes.duration_seconds is not None
+    retyped = activity_type != before.activity_type
+    if (moved or retyped) and before.parent_activity_id is None:
+        activity_ingestion_service.refuse_same_effort(
+            user_id, activity_type.stored, start, end, db, exclude=[activity_id]
+        )
+    if moved:
+        values["end_time"] = end
+    if activity_attributes.duration_seconds is not None:
+        values["total_elapsed_time"] = duration
+        values["total_timer_time"] = duration
+    if activity_attributes.distance is not None or activity_attributes.duration_seconds is not None:
+        distance = activity_attributes.distance if activity_attributes.distance is not None else before.distance
+        values["average_speed"], values["pace"] = activities_computation.average_speed_and_pace(distance, duration)
+    if activity_attributes.calories is not None:
+        values["calories_method"] = activity_constants.CaloriesMethod.RECORDED.stored
+    return values
 
 
 def edit_activity(
@@ -1196,6 +1461,11 @@ def edit_activity(
     transaction as the change — a consumer can never see
     a row that changed without the fact that it did.
 
+    An edit of what the activity measured (:data:`~modules.activities.activity.constants.MANUAL_MEASURED_FIELDS`) is
+    taken only by an activity the athlete entered by hand, which no recording has replaced and which is no leg. A new
+    time or sport on such an activity must not make it the effort of another activity. Both take the owner's matching
+    lock first, as ingestion does.
+
     Args:
         activity_id: ID of the activity.
         user_id: ID of the user.
@@ -1205,14 +1475,18 @@ def edit_activity(
 
     Returns:
         The updated activity, with its likes and comment summary unless it is a leg.
+
+    Raises:
+        NotFoundError: When the activity is missing or not the user's.
+        PreconditionFailedError: When ``if_match`` does not name the activity's version.
+        RecordedActivityError: When a measured field is edited and a source of the activity is not the manual entry.
+        ConflictError: When a measured field is edited on a leg.
+        SameEffortExistsError: When a new time or sport is the effort of another activity of the owner.
     """
     logger.debug(
         "Editing an activity",
         extra=core_logger.context(activity_id=activity_id, user_id=user_id),
     )
-    gears_integration.require_owned_gears(user_id, [activity_attributes.gear_id], db)
-    # Only the fields the client actually sent; the CRUD applies the same set.
-    changed_fields = [field for field in activity_attributes.model_dump(exclude_unset=True) if field != "id"]
     with core_etag.refuse_stale_write(
         db,
         "activity",
@@ -1220,20 +1494,59 @@ def edit_activity(
         f"Activity {activity_id} not found",
     ):
         try:
+            measures = bool(activity_constants.MANUAL_MEASURED_FIELDS & activity_attributes.model_fields_set)
+            matches_efforts = measures or activity_attributes.activity_type is not None
+            if matches_efforts:
+                # Before any row lock, as ingestion takes them: an ingest attaching a recording cannot interleave
+                # with the check that the activity has none or with the comparison of its effort, and the two cannot
+                # wait on each other's locks.
+                activity_source_crud.lock_user_matching(user_id, db)
+            if activity_attributes.gear_ids is not None or activity_attributes.activity_type is not None:
+                # Its type and gear are read under the lock, so a bulk gear assignment cannot change them meanwhile.
+                activity_crud.lock_activities(user_id, [activity_id], db)
+            if activity_attributes.gear_ids is not None:
+                _require_edited_gear_fits(activity_id, user_id, activity_attributes, db)
+            elif activity_attributes.activity_type is not None:
+                activity_attributes = _without_unfitting_gear(activity_id, user_id, activity_attributes, db)
+            derived_values = (
+                _manual_edit_columns(activity_id, user_id, activity_attributes, if_match, db) if matches_efforts else {}
+            )
+            # The columns the client sent, and the gear a type change drops, and those derived from them; the CRUD
+            # applies the same set. A duration is no column: its columns are the derived ones.
+            changed_fields = list(
+                dict.fromkeys(
+                    [
+                        *(
+                            field
+                            for field in activity_attributes.model_dump(exclude_unset=True)
+                            if field not in ("id", "duration_seconds")
+                        ),
+                        *derived_values,
+                    ]
+                )
+            )
             visibility_fields = [
                 field for field in changed_fields if activity_privacy_service.is_visibility_field(field)
             ]
             before = (
-                activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db) if visibility_fields else None
+                activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db)
+                if visibility_fields or "activity_type" in changed_fields
+                else None
             )
-            updated = activity_crud.edit_activity(user_id, activity_id, activity_attributes, db, if_match=if_match)
-            if before is not None:
+            updated = activity_crud.edit_activity(
+                user_id, activity_id, activity_attributes, db, if_match=if_match, derived_values=derived_values
+            )
+            if before is not None and visibility_fields:
                 activity_privacy_service.stage_visibility_update(
                     activity_id, user_id, before, updated, visibility_fields, db
                 )
             activity_event_publishers.publish_activity_updated(
                 activity_id, user_id, db, changed_fields=changed_fields, source="api:edit_activity"
             )
+            if before is not None and before.activity_type != updated.activity_type:
+                activity_event_publishers.publish_activity_sport_changed(
+                    activity_id, user_id, updated.parent_activity_id, db, source="api:edit_activity"
+                )
             privacy_fields = [field for field in changed_fields if field in activity_constants.PRIVACY_FIELDS]
             if privacy_fields and updated.activity_type is activity_constants.ActivityType.MULTISPORT:
                 _apply_privacy_to_legs(activity_id, user_id, activity_attributes, privacy_fields, db)
@@ -1241,41 +1554,13 @@ def edit_activity(
         except IntegrityError:
             # A gear deleted after the ownership check above fails the foreign key; report it as not found.
             db.rollback()
-            gears_integration.require_owned_gears(user_id, [activity_attributes.gear_id], db)
+            gears_integration.get_owned_gear_types(user_id, activity_attributes.gear_ids or [], db)
             raise
     logger.info(
         "Edited an activity",
         extra=core_logger.context(activity_id=activity_id, user_id=user_id, changed_fields=sorted(changed_fields)),
     )
     return _with_social(_with_thumbnail_urls([updated]), user_id, db)[0]
-
-
-def make_private(activity_id: uuid.UUID, db: Session, *, source: str) -> bool:
-    """Stage making an activity private, for a data migration that finds it should be its owner's alone.
-
-    Its ``version`` moves, the change of who can see it gets an audit row and it publishes ``activity.updated``. The
-    caller commits.
-
-    Args:
-        activity_id: The activity.
-        db: Database session.
-        source: Origin label of the operation, for event-log correlation.
-
-    Returns:
-        True when the activity was made private; False when it is gone or already private.
-    """
-    private = activity_constants.ActivityVisibility.PRIVATE
-    before = activity_crud.get_activity_by_id(activity_id, db)
-    if before is None or before.user_id is None or before.visibility == private:
-        return False
-    after = activity_crud.edit_activity(
-        before.user_id, activity_id, activity_schema.ActivityEdit(visibility=private), db, if_match="*"
-    )
-    activity_privacy_service.stage_visibility_update(activity_id, before.user_id, before, after, ["visibility"], db)
-    activity_event_publishers.publish_activity_updated(
-        activity_id, before.user_id, db, changed_fields=["visibility"], source=source
-    )
-    return True
 
 
 def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match: str) -> None:
@@ -1321,14 +1606,17 @@ def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, 
     )
 
 
-def bulk_set_activities_gear(
+def assign_gear(
     user_id: uuid.UUID,
-    gear_assignments: Mapping[uuid.UUID, uuid.UUID | None],
+    gear_assignments: Mapping[uuid.UUID, Sequence[uuid.UUID]],
     db: Session,
     *,
     source: str,
 ) -> int:
-    """Assign gear to many of a user's activities at once.
+    """Give many of a user's activities gear, each in place of the gear of its type they carry.
+
+    Each activity takes the first gear of each type its activity type takes; one that takes none of its gear is left
+    as it is.
 
     Publishes one ``activity.updated`` per changed row, staged with the updates.
     A provider re-syncing gear mutates activities from outside the activities
@@ -1337,19 +1625,39 @@ def bulk_set_activities_gear(
 
     Args:
         user_id: The owning user id (ownership is enforced by the update).
-        gear_assignments: Map of activity id -> gear id (or ``None`` to clear).
+        gear_assignments: The gear each activity takes, in order of preference, by activity id; every gear is the
+            user's.
         db: Database session.
         source: The caller recorded on the published events.
 
     Returns:
         The number of activities updated.
     """
-    updated_ids = activity_crud.bulk_set_activities_gear_id(user_id, gear_assignments, db)
+    if not gear_assignments:
+        return 0
+    # The activities, then every gear of the user, are locked before their types are read: an activity keeps the gear
+    # of the other types it carries, so a type change of any of them waits for this assignment, or it for the change.
+    activity_crud.lock_activities(user_id, list(gear_assignments), db)
+    activity_types = activity_crud.get_activity_types(user_id, list(gear_assignments), db)
+    gear_types = gears_integration.get_gear_types(
+        user_id, [gear.id for gear in gears_integration.get_gear_user(user_id, db)], db
+    )
+    fitting = {
+        activity_id: fitting_gear_ids(activity_types.get(activity_id), gear_ids, gear_types)
+        for activity_id, gear_ids in gear_assignments.items()
+    }
+    gear_assignments = {activity_id: gear_ids for activity_id, gear_ids in fitting.items() if gear_ids}
+    replaced_gear_ids = {
+        gear_id: [other_id for other_id, gear_type in gear_types.items() if gear_type == gear_types.get(gear_id)]
+        for gear_ids in gear_assignments.values()
+        for gear_id in gear_ids
+    }
+    updated_ids = activity_crud.assign_gear(user_id, gear_assignments, replaced_gear_ids, db)
     activity_event_publishers.publish_activities_updated(
         updated_ids,
         user_id,
         db,
-        changed_fields=["gear_id"],
+        changed_fields=["gear_ids"],
         source=source,
     )
     logger.info(
@@ -1362,7 +1670,7 @@ def bulk_set_activities_gear(
 def clear_activities_gear(gear_id: uuid.UUID, user_id: uuid.UUID, limit: int, db: Session, *, source: str) -> int:
     """Unassign a gear from up to ``limit`` of a user's activities that carry it.
 
-    Used when the gear is deleted: the foreign key would null the column silently, so
+    Used when the gear is deleted: the foreign key would drop the link silently, so
     this does it explicitly and publishes one ``activity.updated`` per row, staged with
     the update. The caller commits and repeats until fewer than ``limit`` are updated.
 
@@ -1378,7 +1686,7 @@ def clear_activities_gear(gear_id: uuid.UUID, user_id: uuid.UUID, limit: int, db
     """
     updated_ids = activity_crud.clear_gear_from_activities(gear_id, user_id, limit, db)
     activity_event_publishers.publish_activities_updated(
-        updated_ids, user_id, db, changed_fields=["gear_id"], source=source
+        updated_ids, user_id, db, changed_fields=["gear_ids"], source=source
     )
     return len(updated_ids)
 
@@ -1467,3 +1775,24 @@ def prune_activity_deletions(now: datetime, db: Session) -> int:
     if removed:
         logger.info("Pruned activity deletion tombstones", extra=core_logger.context(removed=removed))
     return removed
+
+
+def delete_activities(activity_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session, *, source: str) -> int:
+    """Delete some of a user's activities, emitting cleanup events. The caller commits.
+
+    Args:
+        activity_ids: The activities to delete; a multisport activity takes its legs with it.
+        user_id: The owning user id.
+        db: Database session.
+        source: The caller recorded on the published events.
+
+    Returns:
+        The number of the given activities deleted, legs not counted.
+    """
+    deleted = activity_crud.delete_activities(activity_ids, user_id, db)
+    activity_event_publishers.publish_activities_deleted(deleted, user_id, db, source=source)
+    logger.debug(
+        "Deleted some of a user's activities",
+        extra=core_logger.context(user_id=user_id, deleted_count=len(deleted)),
+    )
+    return len({item.id for item in deleted} & set(activity_ids))

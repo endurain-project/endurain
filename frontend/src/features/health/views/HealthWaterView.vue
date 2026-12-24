@@ -22,10 +22,11 @@ import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPage'
+import { useDataSourceLabels } from '@/features/health/composables/useDataSourceLabels'
 import {
   useDeleteWaterEntryMutation,
   useHealthTargetsQuery,
-  useWaterEntriesQuery,
+  useWaterDaysQuery,
   useHealthChartQuery,
 } from '@/features/health/composables/useHealth'
 
@@ -33,6 +34,7 @@ const { t } = useI18n()
 const toasts = useToasts()
 const { data: currentUser } = useCurrentUser()
 const chart = useChartProvider()
+const { labelOf } = useDataSourceLabels()
 
 const units = computed(() => currentUser.value?.units ?? 'metric')
 
@@ -55,12 +57,12 @@ const targetsQuery = useHealthTargetsQuery()
 const targets = computed(() => targetsQuery.data.value ?? null)
 const targetMl = computed(() => targets.value?.waterMl ?? null)
 
-const listQuery = useWaterEntriesQuery(page, recordsPerPage, interval)
+const listQuery = useWaterDaysQuery(page, recordsPerPage, interval)
 const chartQuery = useHealthChartQuery('water', interval)
 
-/** Water entries on the current page (newest first). */
-const entries = computed(() => listQuery.data.value?.records ?? [])
-/** Server-reported total across all pages. */
+/** Days with water on the current page (newest first), each with the record of every source. */
+const days = computed(() => listQuery.data.value?.records ?? [])
+/** Server-reported number of days across all pages. */
 const totalCount = computed(() => listQuery.data.value?.total ?? 0)
 
 // Numbered pagination: derives the page count and clamps the page when the
@@ -69,7 +71,7 @@ const { totalPages, reset: resetPage } = useListPagination(page, totalCount, rec
 
 const isPending = computed(() => listQuery.isPending.value)
 const isError = computed(() => listQuery.isError.value)
-const isEmpty = computed(() => !isPending.value && !isError.value && entries.value.length === 0)
+const isEmpty = computed(() => !isPending.value && !isError.value && days.value.length === 0)
 
 /**
  * The whole interval's chart series, independent of the list's page. `null` when no chart
@@ -222,9 +224,10 @@ function confirmDelete(): void {
       </template>
 
       <ul class="divide-y divide-border">
-        <li v-for="entry in entries" :key="entry.id">
+        <li v-for="day in days" :key="day.date">
           <HealthWaterListItem
-            :entry="entry"
+            :day="day"
+            :label-of="labelOf"
             :units="units"
             @edit="openEdit"
             @delete="openDelete"

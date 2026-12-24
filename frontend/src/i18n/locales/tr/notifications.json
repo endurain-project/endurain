@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect ilgi bekliyor",
-      "body": "Garmin Connect oturumunuzun süresi doldu. Eşitlemeyi sürdürmek için yeniden bağlanın."
+      "body": "Garmin Connect oturumunuzun süresi doldu. Eşitlemeyi sürdürmek için yeniden bağlanın.",
+      "bodyApiKey": "Garmin Connect kişisel API anahtarınızın süresi doldu veya silindi. Yeni bir anahtar oluşturun ve yeniden bağlayın."
     },
     "stravaTokenExpired": {
       "title": "Strava dikkatinizi bekliyor",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "Bildirim",
       "body": "Yeni bir bildiriminiz var."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Etkinlikler alındı",
+        "body": "{provider} etkinlikleri ({start} - {end}) alındı."
+      },
+      "activitiesFailed": {
+        "title": "Etkinlikler alınamadı",
+        "body": "{provider} etkinlikleri ({start} - {end}) alınamadı."
+      },
+      "healthSucceeded": {
+        "title": "Sağlık verileri alındı",
+        "body": "{provider} sağlık verileri ({start} - {end}) alındı."
+      },
+      "healthFailed": {
+        "title": "Sağlık verileri alınamadı",
+        "body": "{provider} sağlık verileri ({start} - {end}) alınamadı."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "İçe aktarma tamamlandı",
+        "body": "İçe aktarılan dosyalar: {imported}. Zaten mevcut: {skipped}. Başarısız: {failed}."
+      },
+      "failed": {
+        "title": "İçe aktarma başarısız oldu"
+      }
     }
   }
 }

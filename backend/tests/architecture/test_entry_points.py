@@ -6,7 +6,7 @@ import pathlib
 import pytest
 
 _APP_ROOT = pathlib.Path(__file__).resolve().parents[2] / "app"
-_ENTRY_POINTS = ("main.py", "worker.py")
+_ENTRY_POINTS = ("main.py", "migrate.py", "scheduler.py", "worker.py")
 _SHARED_SETUP = "configure_application"
 _REQUIRED_CALLS = (
     "configure_activity_contributors",

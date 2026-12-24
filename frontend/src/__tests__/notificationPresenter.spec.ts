@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   Activity,
   Bell,
+  FolderInput,
   KeyRound,
   LockKeyhole,
   LogIn,
   MessageCircle,
+  RefreshCw,
   ShieldAlert,
   ThumbsUp,
   UserCheck,
@@ -119,6 +121,22 @@ describe('presentNotification', () => {
     expect(result.to).toEqual({ name: 'settings', query: { tab: 'integrations' } })
   })
 
+  it('tells the user a Garmin personal API key expired when it was linked with one', () => {
+    const result = presentNotification(make('garmin_token_expired', { method: 'personal_api_key' }))
+
+    expect(result.titleKey).toBe('notifications.types.garminTokenExpired.title')
+    expect(result.bodyKey).toBe('notifications.types.garminTokenExpired.bodyApiKey')
+  })
+
+  it.each([null, 'password'] as const)(
+    'keeps the session-expired text for a Garmin link made with method %s',
+    (method) => {
+      const result = presentNotification(make('garmin_token_expired', { method }))
+
+      expect(result.bodyKey).toBe('notifications.types.garminTokenExpired.body')
+    },
+  )
+
   it('routes a Strava token expiry to settings integrations', () => {
     const result = presentNotification(make('strava_token_expired', NO_OPTIONS))
 
@@ -126,6 +144,105 @@ describe('presentNotification', () => {
     expect(result.titleKey).toBe('notifications.types.stravaTokenExpired.title')
     expect(result.to).toEqual({ name: 'settings', query: { tab: 'integrations' } })
   })
+
+  it('presents a finished bulk import with what happened to its files', () => {
+    const result = presentNotification(
+      make('bulk_import_finished', {
+        import_source: 'garmin',
+        outcome: 'succeeded',
+        error_code: null,
+        files_imported: 12,
+        files_skipped: 3,
+        files_failed: 0,
+      }),
+    )
+
+    expect(result.icon).toBe(FolderInput)
+    expect(result.to).toEqual({ name: 'settings-import' })
+    expect(i18n.global.t(result.titleKey)).toBe('Import finished')
+    expect(i18n.global.t(result.bodyKey, result.bodyParams ?? {})).toBe(
+      'Files imported: 12. Already present: 3. Failed: 0.',
+    )
+  })
+
+  it('says that an import of health history alone had no activities', () => {
+    const result = presentNotification(
+      make('bulk_import_finished', {
+        import_source: 'garmin',
+        outcome: 'succeeded',
+        error_code: null,
+        files_imported: 0,
+        files_skipped: 0,
+        files_failed: 0,
+      }),
+    )
+
+    expect(i18n.global.t(result.titleKey)).toBe('Import finished')
+    expect(i18n.global.t(result.bodyKey)).toBe('Import finished. It had no activities.')
+  })
+
+  it.each([
+    ['generic', 'no_activities_found', 'The import failed: no activities were found.'],
+    [
+      'garmin',
+      'missing_manifest',
+      'The import failed: the export has no summarizedActivities.json and no health files.',
+    ],
+    ['strava', 'missing_manifest', 'The import failed: the export has no activities.csv.'],
+    ['generic', 'a_code_of_a_newer_server', 'The import could not be completed.'],
+    ['generic', null, 'The import could not be completed.'],
+  ] as const)('says why a %s import failed with %s', (import_source, error_code, text) => {
+    const result = presentNotification(
+      make('bulk_import_finished', {
+        import_source,
+        outcome: 'failed',
+        error_code,
+        files_imported: 0,
+        files_skipped: 0,
+        files_failed: 0,
+      }),
+      { hasMessage: (key) => i18n.global.te(key) },
+    )
+
+    expect(result.icon).toBe(FolderInput)
+    expect(i18n.global.t(result.titleKey)).toBe('Import failed')
+    expect(i18n.global.t(result.bodyKey)).toBe(text)
+  })
+
+  it.each([
+    ['garminconnect', 'activities', 'succeeded', Watch, 'activitiesSucceeded', 'Garmin Connect'],
+    ['garminconnect', 'activities', 'failed', Watch, 'activitiesFailed', 'Garmin Connect'],
+    ['garminconnect', 'health', 'succeeded', Watch, 'healthSucceeded', 'Garmin Connect'],
+    ['garminconnect', 'health', 'failed', Watch, 'healthFailed', 'Garmin Connect'],
+    ['strava', 'activities', 'succeeded', RefreshCw, 'activitiesSucceeded', 'Strava'],
+    ['strava', 'activities', 'failed', RefreshCw, 'activitiesFailed', 'Strava'],
+  ] as const)(
+    'presents a finished %s %s sync that %s',
+    (provider, data, outcome, icon, key, providerName) => {
+      const result = presentNotification(
+        make('provider_sync_finished', {
+          provider,
+          data,
+          outcome,
+          start_date: '2024-01-01',
+          end_date: '2024-03-31',
+          error_code: null,
+        }),
+        { locale: 'en' },
+      )
+
+      expect(result.icon).toBe(icon)
+      expect(result.titleKey).toBe(`notifications.types.providerSyncFinished.${key}.title`)
+      expect(result.bodyKey).toBe(`notifications.types.providerSyncFinished.${key}.body`)
+      expect(result.bodyParams).toEqual({
+        provider: providerName,
+        start: 'Jan 1, 2024',
+        end: 'Mar 31, 2024',
+      })
+      expect(result.to).toEqual({ name: 'settings', query: { tab: 'integrations' } })
+      expect(i18n.global.t(result.bodyKey, result.bodyParams ?? {})).not.toBe(result.bodyKey)
+    },
+  )
 
   it('names the day the Strava data is deleted when access was revoked on Strava', () => {
     const result = presentNotification(make('strava_token_expired', { delete_on: '2026-11-12' }), {

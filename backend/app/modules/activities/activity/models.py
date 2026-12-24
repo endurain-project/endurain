@@ -1,12 +1,12 @@
 """Activity database models."""
 
 import uuid
+from collections.abc import Iterable
 from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
     DECIMAL,
-    BigInteger,
     CheckConstraint,
     DateTime,
     Double,
@@ -17,6 +17,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.database import Base
@@ -62,12 +63,10 @@ class Activity(UpdatedAtMixin, Base):
         calories: Calories consumed (kcal).
         calories_method: Where calories came from, a stored ``CaloriesMethod``; NULL without calories.
         visibility: 0 - public, 1 - followers, 2 - private.
-        gear_id: Associated gear ID, a UUID.
+        gear_links: The activity's gear, at most one of each gear type.
+        gear_ids: The ids of the activity's gear, in id order; setting it replaces the gear.
         strava_gear_id: Strava gear ID.
-        legacy_strava_activity_id: Legacy Strava activity ID column, written but not read; ``strava_activity_id``
-            reads the sources.
-        legacy_garminconnect_activity_id: Legacy Garmin Connect activity ID column, likewise.
-        garminconnect_gear_id: Garmin Connect gear ID.
+        garminconnect_gear_ids: The Garmin Connect gear IDs the activity was recorded with, in Garmin's order.
         is_hidden: Whether the activity is hidden.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
@@ -84,8 +83,8 @@ class Activity(UpdatedAtMixin, Base):
         hide_gear: Hide gear from others.
         tracker_manufacturer: Device manufacturer.
         tracker_model: Device model.
+        heart_rate_source: The heart-rate sensors the file names, a stored ``HeartRateSource``; NULL when unknown.
         map_thumbnail_path: Path to the static map thumbnail.
-        dedup_key: Legacy idempotency key, neither written nor read: ``activity_sources`` identifies re-imports.
         sources: The activity's sources, the best first.
         location_next_lookup_at: Earliest time the location backfill may look this activity up again.
         thumbnail_next_attempt_at: Earliest time the thumbnail backfill may try this activity again.
@@ -93,22 +92,17 @@ class Activity(UpdatedAtMixin, Base):
         start_latitude: Latitude of the activity's start point, in degrees; null without a position.
         start_longitude: Longitude of the activity's start point, in degrees; null without a position.
         file_id: Opaque id of the retained source file row, null for a leg, a provider activity and an activity whose
-            file was not adopted yet.
+            file was not retained.
         updated_at: When the activity last changed, including a derived change such as its thumbnail or media.
     """
 
     __tablename__ = "activities"
 
     __table_args__ = (
-        # Legacy: ``activity_sources`` and its unique indexes now make a re-import a no-op. Nothing writes
-        # ``dedup_key`` any more, so this index holds only the keys of activities stored before; it goes with the
-        # column.
-        Index("uq_activities_user_dedup_key", "user_id", "dedup_key", unique=True),
         Index("ix_activities_user_id_updated_at_id", "user_id", "updated_at", "id"),
-        # The look for the same effort reads a user's activities by the window their start falls in.
+        # The look for the same effort reads a user's activities by the window their start falls in, and the global map
+        # reads them newest first in keyset slices.
         Index("ix_activities_user_id_start_time", "user_id", "start_time"),
-        # Strava ids are looked up for the owner only; two accounts may link the same Strava athlete.
-        Index("ix_activities_user_id_strava_activity_id", "user_id", "strava_activity_id"),
         # The legs of a multisport parent are read through it.
         Index("ix_activities_user_id_parent_activity_id", "user_id", "parent_activity_id"),
         # The cascade from a deleted parent and the read of its legs look them up by the parent alone.
@@ -314,36 +308,17 @@ class Activity(UpdatedAtMixin, Base):
         default=0,
         comment="0 - public, 1 - followers, 2 - private",
     )
-    gear_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gear.id", ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-        comment="Gear ID associated with this activity",
-    )
     strava_gear_id: Mapped[str | None] = mapped_column(
         String(45),
         nullable=True,
         comment="Strava gear ID",
     )
-    # The two provider id columns are legacy: ``activity_sources`` holds the ids and ``strava_activity_id`` and
-    # ``garminconnect_activity_id`` below read them from there. The columns are still written, by ``to_orm`` only,
-    # until the release that drops them.
-    legacy_strava_activity_id: Mapped[int | None] = mapped_column(
-        "strava_activity_id",
-        BigInteger,
-        nullable=True,
-        comment="Strava activity ID",
-    )
-    legacy_garminconnect_activity_id: Mapped[int | None] = mapped_column(
-        "garminconnect_activity_id",
-        BigInteger,
-        nullable=True,
-        comment="Garmin Connect activity ID",
-    )
-    garminconnect_gear_id: Mapped[str | None] = mapped_column(
-        String(45),
-        nullable=True,
-        comment="Garmin Connect gear ID",
+    garminconnect_gear_ids: Mapped[list[str]] = mapped_column(
+        ARRAY(String(45)),
+        nullable=False,
+        default=list,
+        server_default="{}",
+        comment="Garmin Connect gear IDs the activity was recorded with, in Garmin's order",
     )
     is_hidden: Mapped[bool] = mapped_column(
         nullable=False,
@@ -415,6 +390,11 @@ class Activity(UpdatedAtMixin, Base):
         nullable=True,
         comment=("Tracker model (e.g., Forerunner 245, Ambit3 Peak, Vantage V2)"),
     )
+    heart_rate_source: Mapped[int | None] = mapped_column(
+        SmallInteger,
+        nullable=True,
+        comment="Heart-rate sensors the file names: 1 - external, 2 - wrist, 3 - mixed; NULL when unknown",
+    )
     map_thumbnail_path: Mapped[str | None] = mapped_column(
         String(500),
         nullable=True,
@@ -424,17 +404,38 @@ class Activity(UpdatedAtMixin, Base):
         nullable=True,
         comment=("Total number of cycles (e.g., pedal strokes) recorded"),
     )
-    dedup_key: Mapped[str | None] = mapped_column(
-        String(255),
-        nullable=True,
-        comment=("Stable idempotency key (provider id or content hash) to no-op re-imports"),
-    )
     sources: Mapped[list[ActivitySource]] = relationship(
         lazy="selectin",
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by=lambda: (ActivitySource.precedence.desc(), ActivitySource.received_at, ActivitySource.id),
     )
+
+    gear_links: Mapped[list[ActivityGear]] = relationship(
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by=lambda: ActivityGear.gear_id,
+    )
+
+    @property
+    def gear_ids(self) -> list[uuid.UUID]:
+        """The ids of the activity's gear, in id order."""
+        return [link.gear_id for link in self.gear_links]
+
+    @gear_ids.setter
+    def gear_ids(self, gear_ids: Iterable[uuid.UUID]) -> None:
+        """Replace the activity's gear, keeping the links of the gear it still has.
+
+        A change of the gear is a change of the activity, so it writes the row: its ``version`` and ``updated_at``
+        move, which a change of the links alone would not do.
+        """
+        wanted = sorted(set(gear_ids))
+        if wanted == self.gear_ids:
+            return
+        kept = {link.gear_id: link for link in self.gear_links if link.gear_id in wanted}
+        self.gear_links = [kept.get(gear_id) or ActivityGear(gear_id=gear_id) for gear_id in wanted]
+        self.updated_at = func.now()
 
     def _provider_id(self, kind: str) -> int | None:
         """Return the provider id of the best source of a kind, as the integer the API carries.
@@ -501,27 +502,54 @@ class ActivityDeletion(TombstoneMixin, Base):
     )
 
 
-class ActivitySource(Base):
-    """One source an activity was recorded or imported from: a provider activity id, a file's content, or unknown.
-
-    An activity has one source per identity that reached it, and at least one: an activity nothing identifies holds
-    one ``unknown`` source, which has no identity. Re-importing a known identity is a no-op.
+class ActivityGear(Base):
+    """One gear an activity was done with.
 
     Attributes:
-        id: Primary key, a random UUID.
+        activity_id: The activity; the row goes with it.
+        gear_id: The gear; the row goes with it.
+    """
+
+    __tablename__ = "activity_gears"
+
+    # The primary key serves the activity's gear; this index serves a gear's activities.
+    __table_args__ = (Index("ix_activity_gears_gear_id_activity_id", "gear_id", "activity_id"),)
+
+    activity_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("activities.id", ondelete="CASCADE"),
+        primary_key=True,
+        comment="Activity the gear was used on",
+    )
+    gear_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("gear.id", ondelete="CASCADE"),
+        primary_key=True,
+        comment="Gear used on the activity",
+    )
+
+
+class ActivitySource(Base):
+    """One source an activity was recorded or imported from: a provider activity id, a file's content, or none.
+
+    An activity has one source per identity that reached it, and at least one: an activity nothing identifies holds
+    one ``unknown`` source, and one the athlete entered by hand one ``manual`` source; neither has an identity.
+    Re-importing a known identity is a no-op.
+
+    Attributes:
+        id: Primary key, a time-ordered UUID (version 7), so sources staged in one transaction, which share a
+            ``received_at``, are read back in the order they were staged.
         activity_id: The activity the source belongs to; the row goes with it.
         user_id: Owner of the activity, so the unique indexes are per user.
-        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
+        kind: ``file``, ``garmin``, ``strava``, ``unknown`` or ``manual``.
         external_id: The provider's activity id as text; set for ``garmin`` and ``strava``.
         file_sha256: Hex SHA-256 of the file; set for ``file``. Copied, not referenced, so the identity outlives the
             retained file.
         session_start: The start of the recording, whole seconds. A multi-activity file shares one hash and one Garmin
             id between its activities, so the start tells them apart. Null for a whole file (a multisport activity),
-            for a Strava activity and for an unknown source.
+            for a Strava activity, an unknown source and a manual one.
         precedence: How much the source's data is trusted: 2 a device file or an unknown source, 1 a generic file, 0 the
-            Strava API.
-        channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync`` or ``garmin_sync``;
-            ``None`` when it is not known.
+            Strava API, -1 a manual entry.
+        channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync``, ``garmin_sync`` or
+            ``manual``; ``None`` when it is not known.
         received_at: When the source reached the activity.
     """
 
@@ -548,23 +576,31 @@ class ActivitySource(Base):
             postgresql_nulls_not_distinct=True,
             postgresql_where=text("file_sha256 IS NOT NULL"),
         ),
-        # An unknown source has no identity, so the indexes above leave it out; this one keeps it one per activity.
+        # An unknown or a manual source has no identity, so the indexes above leave it out; these keep each one per
+        # activity. They are separate indexes because a profile restore stores the unknown source before the archived
+        # ones.
         Index(
             "uq_activity_sources_unknown",
             "activity_id",
             unique=True,
             postgresql_where=text("kind = 'unknown'"),
         ),
+        Index(
+            "uq_activity_sources_manual",
+            "activity_id",
+            unique=True,
+            postgresql_where=text("kind = 'manual'"),
+        ),
         Index("ix_activity_sources_activity_id_kind", "activity_id", "kind"),
         CheckConstraint(f"kind IN {activity_constants.SOURCE_KINDS}", name="ck_activity_sources_kind"),
         CheckConstraint(
-            "num_nonnulls(external_id, file_sha256) = CASE WHEN kind = 'unknown' THEN 0 ELSE 1 END",
+            "num_nonnulls(external_id, file_sha256) = CASE WHEN kind IN ('unknown', 'manual') THEN 0 ELSE 1 END",
             name="ck_activity_sources_one_identity",
         ),
         CheckConstraint(f"channel IN {activity_constants.SOURCE_CHANNELS}", name="ck_activity_sources_channel"),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid7)
     activity_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("activities.id", ondelete="CASCADE"),
         nullable=False,
@@ -575,7 +611,7 @@ class ActivitySource(Base):
         nullable=False,
         comment="User ID that owns the activity",
     )
-    kind: Mapped[str] = mapped_column(String(16), nullable=False, comment="file, garmin, strava or unknown")
+    kind: Mapped[str] = mapped_column(String(16), nullable=False, comment="file, garmin, strava, unknown or manual")
     external_id: Mapped[str | None] = mapped_column(
         String(64), nullable=True, comment="Provider activity ID as text, for a garmin or strava source"
     )
@@ -586,19 +622,21 @@ class ActivitySource(Base):
         DateTime(timezone=True),
         nullable=True,
         comment=(
-            "Start of the recording in whole seconds; null for a whole file, a Strava activity and an unknown source"
+            "Start of the recording in whole seconds; null for a whole file, a Strava activity, an unknown source and "
+            "a manual one"
         ),
     )
     precedence: Mapped[int] = mapped_column(
         SmallInteger,
         nullable=False,
-        comment="2 device file or unknown, 1 generic file, 0 Strava API; the higher is the better record",
+        comment="2 device file or unknown, 1 generic file, 0 Strava API, -1 manual; the higher is the better record",
     )
     channel: Mapped[str | None] = mapped_column(
         String(16),
         nullable=True,
         comment=(
-            "How the source reached the activity: upload, bulk_import, strava_sync or garmin_sync; null when not known"
+            "How the source reached the activity: upload, bulk_import, strava_sync, garmin_sync or manual; "
+            "null when not known"
         ),
     )
     received_at: Mapped[datetime] = mapped_column(

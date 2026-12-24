@@ -12,7 +12,8 @@
     "import": "Importálás",
     "users": "Felhasználók",
     "idp": "Identitásszolgáltatók",
-    "server": "Kiszolgálóbeállítások"
+    "server": "Kiszolgálóbeállítások",
+    "adminConsole": "Adminisztrációs konzol"
   },
   "users": {
     "title": "Felhasználók",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "Font (lb)",
       "height": "Magasság",
       "heightInvalid": "A magasság 50 és 272 cm között lehet",
-      "maxHeartRateInvalid": "A maximális pulzusszám 30 és 250 ü/perc között lehet",
       "feetInvalid": "A láb értéke 0 és 10 között lehet",
       "inchesInvalid": "A hüvelyk értéke 0 és 11 között lehet",
-      "maxHeartRate": "Max. pulzusszám",
       "currency": "Pénznem",
       "currencies": {
         "euro": "Euró",
@@ -193,6 +192,7 @@
       "notFoundDescription": "Lehet, hogy ezt a fiókot törölték",
       "securityTitle": "Biztonság",
       "securitySubtitle": "Kezeld ennek a fióknak a bejelentkezését",
+      "ownSecurityManagedIn": "A jelszavadat és a kétfaktoros hitelesítést a Biztonság beállításokban módosíthatod.",
       "error": {
         "title": "Nem sikerült betölteni a felhasználót",
         "description": "Valami hiba történt ennek a felhasználónak a betöltése közben. Megpróbálhatod újra.",
@@ -437,6 +437,19 @@
         "none": "Egyetlen eredeti fájlt sem őriz meg a rendszer. A már mentett fájlok a következő napi futáskor törlődnek, és a törlés nem vonható vissza."
       }
     },
+    "bulkImport": {
+      "folderScan": "Az új fájlok importálása óránként a felhasználók importmappáiból",
+      "folderScanHint": "A tevékenységfájlok, amelyeket a felhasználók a kiszolgálón lévő saját tömeges importálási mappájukba tesznek, automatikusan importálódnak, majd törlődnek a mappából."
+    },
+    "activityPhotos": {
+      "title": "Tevékenységek fényképei",
+      "webp": "A tevékenységek fényképeinek tárolása WebP formátumban",
+      "webpHint": "A WebP fényképek kevesebb helyet foglalnak. Az új fényképek WebP formátumban tárolódnak, a már mentettek pedig a háttérben, kis minőségromlással átalakulnak, és az eredeti fájljaik törlődnek. Ez nem vonható vissza.",
+      "webpEnabledHint": "A tevékenységek fényképei WebP formátumban tárolódnak. Ez nem kapcsolható ki, mert az eredeti fájlok a fényképek átalakítása után törlődnek.",
+      "webpConfirmTitle": "WebP formátumban tárolja a tevékenységek fényképeit?",
+      "webpConfirmDescription": "A beállítások mentése után az összes felhasználó összes tevékenységfényképe WebP formátumra alakul át, és az eredeti fájljaik törlődnek. Nincs visszaút: ez többé nem kapcsolható ki, és az eredeti fájlok nem állíthatók helyre.",
+      "webpConfirm": "Bekapcsolás"
+    },
     "signup": {
       "title": "Regisztráció",
       "enabled": "Új felhasználói regisztrációk engedélyezése",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Gazdagép",
       "hostHint": "Gazdagépnév opcionális porttal, séma nélkül. A privát hálózaton lévő gazdagépet fel kell venni az SSRF_ALLOWED_HOSTS listába.",
+      "path": "Útvonal",
+      "pathHint": "Ami a /reverse előtt áll, például /v1/photon. Hagyd üresen, ha nincs.",
+      "pathInvalid": "A perjelek között betűket, számjegyeket és - . _ ~ karaktereket használj.",
       "useHttps": "Csatlakozás HTTPS-en keresztül",
       "rateLimit": "Kérések másodpercenként",
       "rateLimitHint": "A 0 kikapcsolja a korlátozást. A nyilvános Nominatim és Photon szolgáltatásokhoz hagyd 1-en.",
@@ -494,7 +510,13 @@
       "apiKey": "API-kulcs",
       "apiKeyStored": "Egy kulcs el van tárolva. Hagyd üresen a megtartásához.",
       "apiKeyRemove": "A tárolt API-kulcs eltávolítása",
-      "apiKeyRequired": "A geocode.maps.co-hoz API-kulcs szükséges."
+      "apiKeyRequired": "A geocode.maps.co-hoz API-kulcs szükséges.",
+      "apiKeyReenter": "A tárolt kulcsot nem ezekhez a beállításokhoz adták meg. Add meg újra az API-kulcsot, vagy távolítsd el.",
+      "apiKeyNeedsHttps": "API-kulcs csak HTTPS-en keresztül küldhető.",
+      "apiKeyHeader": "Az API-kulcs fejléce",
+      "apiKeyHeaderHint": "A fejléc, amelyből a szolgáltatás a kulcsot olvassa, például X-Api-Key.",
+      "apiKeyHeaderInvalid": "Adj meg egy érvényes fejlécnevet.",
+      "apiKeyHeaderRequired": "Add meg a fejlécet, amelyben a kulcsot küldeni kell."
     },
     "photo": {
       "title": "Bejelentkezési fénykép",
@@ -503,7 +525,7 @@
       "add": "Bejelentkezési fénykép feltöltése",
       "replace": "Bejelentkezési fénykép cseréje",
       "delete": "Bejelentkezési fénykép eltávolítása",
-      "invalidType": "Kérjük, válassz egy PNG-képet.",
+      "invalidType": "Kérjük, válassz egy képfájlt.",
       "uploadSuccess": "Bejelentkezési fénykép frissítve",
       "uploadError": "Nem sikerült feltölteni a bejelentkezési fényképet. Kérjük, próbáld újra.",
       "deleteTitle": "Bejelentkezési fénykép eltávolítása",
@@ -964,6 +986,7 @@
         "gears": "Felszerelés",
         "health": "Egészség",
         "healthTargets": "Egészségügyi célok",
+        "training": "Edzés",
         "notifications": "Értesítések",
         "users": "Felhasználók"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Egészségügyi adatok írása",
         "healthTargetsRead": "Egészségügyi célok olvasása",
         "healthTargetsWrite": "Egészségügyi célok módosítása",
+        "trainingRead": "Edzésküszöbök olvasása",
+        "trainingWrite": "Edzésküszöbök módosítása",
         "notificationsRead": "Értesítések olvasása",
         "notificationsWrite": "Értesítések kezelése",
         "usersRead": "Más felhasználók nyilvános profiljának megtekintése"
@@ -1067,7 +1092,7 @@
       "days": "Napok száma",
       "startDate": "Kezdő dátum",
       "endDate": "Záró dátum",
-      "rangeTooLong": "Legfeljebb {count} napos időszakot válassz. | Legfeljebb {count} napos időszakot válassz."
+      "startBeforeFloor": "Válassz kezdő dátumot {date} vagy későbbit."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "A Strava nem kapta meg az Endurain által igényelt összes engedélyt. Csatlakozz újra, és hagyd bejelölve az összes engedélyt.",
       "completing": "A Strava-kapcsolat befejezése…",
       "linkSuccess": "Strava csatlakoztatva",
+      "linkBusy": "A Strava kapcsolódása vagy lecsatlakoztatása még folyamatban van. Kapcsolódj újra, amint befejeződött.",
       "retrieveActivitiesTitle": "Strava-tevékenységek lekérése",
       "retrievingActivities": "A Strava-tevékenységeid lekérése a háttérben…",
       "retrieveActivitiesError": "Nem sikerült elindítani a Strava-tevékenységek lekérését. Kérjük, próbáld újra.",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "Az Endurain leáll a Stravából való importálással, és törli a Stravából szinkronizált tevékenységeket és felszerelést. Más forrásból származó tevékenységek, köztük a feltöltött Strava-exportfájlok megmaradnak.",
       "unlinkSuccess": "Strava lecsatlakoztatva",
       "unlinkError": "Nem sikerült lecsatlakoztatni a Strava szolgáltatást. Kérjük, próbáld újra.",
+      "unlinkRateLimited": "A Strava jelenleg korlátozza a kéréseket. A lecsatlakoztatás automatikusan folytatódik ekkor: {time}.",
+      "unlinkAlreadyRunning": "A Strava lecsatlakoztatása már folyamatban van, és automatikusan befejeződik.",
       "revokedNotice": "A Strava-hozzáférés {revokedAt} napon megszűnt. A Stravával szinkronizált tevékenységek és felszerelés {deletionAt} napon törlődik, ha nem csatlakozol újra."
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "A Garmin Connect felhasználóneved vagy jelszavad helytelen.",
       "linkError": "Nem sikerült csatlakozni a Garmin Connecthez. Kérjük, próbáld újra.",
       "mfaError": "Nem sikerült beküldeni a kódot. Kérjük, próbáld újra.",
+      "methodApiKey": "Személyes API-kulcs (ajánlott)",
+      "methodPassword": "Felhasználónév és jelszó",
+      "apiKey": "Személyes API-kulcs",
+      "apiKeyStepOpen": "Nyisd meg a Personal API Token oldalt a Garmin Connectben",
+      "apiKeyStepOpenCn": "Nyisd meg ugyanezt a Personal API Token oldalt a connect.garmin.cn címen",
+      "apiKeyStepCreate": "Hozz létre egy kulcsot, fogadd el a feltételeket, és válaszd ki, mennyi ideig érvényes.",
+      "apiKeyStepCopy": "Másold ki a kulcsot (a Garmin csak egyszer mutatja meg), és illeszd be alább.",
+      "apiKeyNoteStored": "A kulcsod titkosítva van tárolva.",
+      "apiKeyNoteExpiry": "Amikor a kulcs lejár, az Endurain leválasztja a Garmin Connectet, és értesít. Kapcsold össze újra egy új kulccsal.",
+      "apiKeyNoteUnavailable": "A felszerelés, az alvási fázisok és a bőrhőmérséklet személyes API-kulccsal nem szinkronizálódnak.",
+      "invalidApiKey": "A Garmin Connect elutasította ezt a személyes API-kulcsot. Ellenőrizd, hogy teljesen kimásoltad-e, és hogy nem járt-e le.",
+      "apiKeyInvalidCharacters": "A kulcs csak látható ASCII-karaktereket tartalmazhat, szóközök nélkül. Ellenőrizze, hogy helyesen másolta-e ki.",
+      "tooManyRequests": "A Garmin Connect jelenleg korlátozza a kéréseket. Próbáld újra néhány perc múlva.",
+      "linkedWithApiKey": "Személyes API-kulccsal összekapcsolva",
+      "linkedWithPassword": "Felhasználónévvel és jelszóval összekapcsolva",
+      "unavailableWithKey": "A felszerelés, az alvási fázisok és a bőrhőmérséklet személyes API-kulccsal nem érhetők el.",
       "retrieveActivitiesTitle": "Garmin Connect-tevékenységek lekérése",
       "retrievingActivities": "A Garmin Connect-tevékenységeid lekérése a háttérben…",
       "retrieveActivitiesError": "Nem sikerült elindítani a Garmin Connect-tevékenységek lekérését. Kérjük, próbáld újra.",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "A(z) {provider} adatainak lekérése befejeződött.",
     "retrieveFailed": "A(z) {provider} adatainak lekérése nem sikerült. Kérjük, próbáld újra.",
-    "retrieveAlreadyRunning": "A(z) {provider} szolgáltatásból már folyik egy lekérés. Értesítünk, amikor befejeződik."
+    "retrieveAlreadyRunning": "A(z) {provider} szolgáltatásból már folyik egy lekérés. Értesítünk, amikor befejeződik.",
+    "retrieveRateLimited": "A(z) {provider} jelenleg korlátozza a kéréseket. A lekérés automatikusan folytatódik ekkor: {time}.",
+    "rangeSyncActivities": "Tevékenységek lekérése {start} és {end} között…",
+    "rangeSyncHealth": "Egészségügyi adatok lekérése {start} és {end} között…",
+    "rangeSyncRateLimited": "Várakozás a(z) {provider} kéréskorlátjára; folytatás: {time}"
   },
   "import": {
     "title": "Importálás",
     "subtitle": "Tevékenységek és felszerelés importálása fájlokból, egy Strava tömeges exportból vagy egy Garmin adatexportból",
-    "beta": "Béta",
+    "menu": "Importálás",
+    "activitiesUpload": "Tevékenységek importálása (ZIP feltöltése)",
+    "activitiesFolder": "Tevékenységek importálása (szervermappa)",
     "bulk": {
       "title": "Tömeges importálás",
       "subtitle": "A kiszolgáló tömeges importálási mappájába helyezett tevékenységfájlok importálása",
-      "uploadButton": "ZIP feltöltése",
-      "folderButton": "Importálás mappából",
       "started": "Tevékenységek importálása a háttérben…",
       "alreadyRunning": "Egy tömeges importálás már fut. Várd meg, amíg befejeződik.",
-      "error": "Nem sikerült elindítani az importálást. Kérjük, próbáld újra."
+      "error": "Nem sikerült elindítani az importálást. Kérjük, próbáld újra.",
+      "startError": {
+        "tooLarge": "A ZIP túl nagy a feltöltéshez. Tedd az exportot a szerveren lévő mappádba, és importálj a mappából.",
+        "refusedArchive": "A ZIP-et elutasítottuk: sérült vagy nem biztonságos lehet. Ellenőrizd, és próbáld újra.",
+        "noImportableFiles": "Nincs importálható tevékenységfájl.",
+        "missingManifest": "Ez nem teljes Strava-export: hiányzik az activities.csv.",
+        "exportInFolder": "Az export egy mappában van a ZIP-ben. Az export tartalmát (az activities.csv-t és az activities mappát) csomagold be, ne a mappát, amelyben van."
+      }
     },
     "strava": {
       "title": "Strava importálás",
-      "subtitle": "Importálás a kiszolgáló strava-import mappájába helyezett Strava tömeges exportból",
-      "import": "Importálás",
+      "subtitle": "Egy Strava tömeges export tevékenységeinek, fotóinak és felszerelésének importálása ZIP-ből vagy szervermappából",
       "activities": "Tevékenységek importálása",
+      "everythingUpload": "Minden importálása (ZIP feltöltése)",
+      "everythingFolder": "Minden importálása (szervermappa)",
       "bikes": "Kerékpárok importálása",
       "shoes": "Cipők importálása",
-      "activitiesQueued": "A Strava-tevékenységek importálásra sorba állítva; az állapotot lásd a naplókban…",
-      "activitiesError": "Nem sikerült sorba állítani a Strava-tevékenységek importálását. Kérjük, próbáld újra.",
-      "bikesSuccess": "Strava-kerékpárok importálva",
+      "components": "Alkatrészek importálása",
+      "activitiesQueued": "A Strava-export importálásra vár. Elhagyhatja ezt az oldalt; az importálás a háttérben folytatódik.",
+      "activitiesError": "A Strava-export importálását nem sikerült sorba állítani. Próbálja újra.",
+      "bikesSuccess": "Strava-kerékpárok importálva: {imported} létrehozva, {skipped} kihagyva",
       "bikesError": "Nem sikerült importálni a Strava-kerékpárokat. Kérjük, próbáld újra.",
-      "shoesSuccess": "Strava-cipők importálva",
+      "shoesSuccess": "Strava-cipők importálva: {imported} létrehozva, {skipped} kihagyva",
       "shoesError": "Nem sikerült importálni a Strava-cipőket. Kérjük, próbáld újra.",
-      "activitiesUpload": "Tevékenységek importálása (ZIP feltöltése)",
-      "activitiesFolder": "Tevékenységek importálása (szervermappa)"
+      "componentsSuccess": "Strava-alkatrészek importálva: {imported} létrehozva, {skipped} kihagyva",
+      "componentsError": "Nem sikerült importálni a Strava-alkatrészeket. Kérjük, próbáld újra.",
+      "privacyNotice": "A Strava adatvédelmi zónái és az egyes tevékenységek láthatósága nem kerül importálásra. Az importált tevékenységek az Endurain alapértelmezett adatvédelmi beállításait használják.",
+      "privacyNoticeLink": "Adatvédelmi beállítások áttekintése"
     },
     "garmin": {
       "title": "Garmin importálás",
-      "subtitle": "Garmin adatexport importálása a Garmin Connect neveivel: csomagold ki a benne lévő UploadedFiles ZIP-fájlokat, majd tölts fel egy ZIP-et, vagy használd a mappádat a kiszolgálón"
+      "subtitle": "Garmin adatexport tevékenységeinek, felszerelésének és egészségügyi előzményeinek importálása a ZIP-jéből vagy a kiszolgálón lévő mappádból",
+      "upload": "Tevékenységek, felszerelés és egészségügyi előzmények importálása (ZIP feltöltése)",
+      "folder": "Tevékenységek, felszerelés és egészségügyi előzmények importálása (szervermappa)",
+      "startError": {
+        "missingManifest": "Ez nem Garmin adatexport: nincs benne sem summarizedActivities.json, sem egészségügyi fájl."
+      },
+      "failure": {
+        "missing_manifest": "Az importálás sikertelen: az exportban nincs sem summarizedActivities.json, sem egészségügyi fájl.",
+        "invalid_gear_file": "Az importálás sikertelen: az export gear.json fájlja nem olvasható, ezért semmi sem lett importálva."
+      }
     },
     "job": {
       "preparing": "Az importálás előkészítése…",
       "progress": "{total} fájlból {done} importálva ({failed} sikertelen)… | {total} fájlból {done} importálva ({failed} sikertelen)…",
       "finished": "Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen. | Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen.",
+      "finishedWithoutActivities": "Az importálás befejeződött. Nem tartalmazott tevékenységet.",
+      "alreadyPresent": "Már megvolt: {skipped}.",
+      "leftOut": "Kihagyott fájlok, amelyekben nincs tevékenység, például megfigyelési adatok: {count}.",
+      "rowsUnmatched": "Többsportos tevékenység egyik szakaszához sem rendelhető sorok: {count}.",
+      "gear": "Felszerelés: {created} létrehozva, {skipped} kihagyva.",
+      "components": "Alkatrészek: {created} létrehozva, {skipped} kihagyva.",
+      "health": "{kind} – hozzáadott napok: {created}, kiegészítve: {updated}, már megvolt: {unchanged}, kihagyva: {skipped}.",
+      "healthFilesFailed": "Nem olvasható egészségügyi fájlok: {count}.",
+      "failedFiles": "Sikertelen fájlok:",
+      "failedReason": {
+        "unsupported_format": "Ez a fájltípus nem támogatott",
+        "invalid_file": "Sérült, vagy érvénytelen értékeket tartalmaz",
+        "no_activities_found": "Ebben a fájlban nincs rögzített tevékenység",
+        "processing_failed": "Hiba történt az importálása közben"
+      },
+      "failedFilesMore": "…és még {count}",
       "failed": "Az importálást nem sikerült befejezni.",
       "failure": {
         "unsupported_format": "Az importálás nem sikerült: a fájlok formátuma nem támogatott.",
         "invalid_file": "Az importálás nem sikerült: a fájl érvénytelen.",
+        "missing_manifest": "Az importálás sikertelen: az exportban nincs activities.csv.",
+        "unknown_export_layout": "Az importálás sikertelen: az Endurain nem ismeri fel az export activities.csv fájljának oszlopait.",
+        "invalid_gear_file": "Az importálás sikertelen: az export bikes.csv, shoes.csv vagy components.csv fájlja nem olvasható, ezért semmi sem lett importálva.",
         "no_activities_found": "Az importálás nem sikerült: nem található tevékenység.",
         "processing_failed": "Az importálás nem sikerült a fájlok feldolgozása közben.",
         "provider_unavailable": "Az importálás nem sikerült: a szolgáltató nem érhető el. Próbáld újra később."
       }
+    },
+    "history": {
+      "title": "Korábbi importálások",
+      "subtitle": "Nézd meg, mit adott hozzá az egyes importálás, és vond vissza.",
+      "empty": "Még nincs importálás",
+      "error": "Nem sikerült betölteni az importálásaidat.",
+      "retry": "Próbáld újra",
+      "loadMore": "Több betöltése",
+      "running": "Folyamatban",
+      "failed": "Sikertelen",
+      "filesFailed": "{count} sikertelen",
+      "source": {
+        "generic": "Tevékenységfájlok",
+        "strava": "Strava-export",
+        "garmin": "Garmin-export"
+      },
+      "kind": {
+        "activity": "Tevékenység",
+        "gear": "Felszerelés",
+        "component": "Alkatrész",
+        "steps": "Lépések",
+        "weight": "Testsúly",
+        "sleep": "Alvás"
+      },
+      "none": "Ebből az importálásból nem maradt semmi. Az Endurain a 2027.1-es verzió előtti importálásokról sem tárol listát.",
+      "changed": "Módosítva az importálás óta",
+      "reason": {
+        "not_created": "Megmarad: már az importálás előtt is létezett",
+        "multisport_leg": "Megmarad: most egy többsportos tevékenység része",
+        "later_import": "Megmarad: egy későbbi importálás adatot adott hozzá",
+        "other_source": "Megmarad: más forrásból is érkezett",
+        "gear_in_use": "Megmarad: másik tevékenység használja",
+        "gear_has_other_components": "Megmarad: más alkatrészei is vannak",
+        "gear_kept": "Megmarad: a felszerelése megmarad"
+      }
+    },
+    "undo": {
+      "button": "Importálás visszavonása",
+      "until": "Visszavonható eddig: {date}.",
+      "nothing": "Nincs mit visszavonni: minden megmaradt elem megőrződik.",
+      "title": "Visszavonod ezt az importálást?",
+      "deletes": "Törlésre kerül – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}, egészségügyi bejegyzések: {health_records}.",
+      "changed": "Ezek közül az importálás óta módosított tevékenységek: {changed}.",
+      "keeps": "Megmarad – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}, egészségügyi bejegyzések: {health_records}.",
+      "final": "Ez a művelet nem fordítható vissza.",
+      "confirm": "Törlés",
+      "cancel": "Mégse",
+      "close": "Bezárás",
+      "progress": "Importálás visszavonása… Törölt tevékenységek: {activities}.",
+      "done": "Importálás visszavonva. Törölve – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}, egészségügyi bejegyzések: {health_records}.",
+      "failed": "A visszavonás a befejezés előtt leállt. Újra megpróbálhatod.",
+      "error": "Nem sikerült visszavonni az importálást. Kérjük, próbáld újra."
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "Vízi tevékenységek",
       "racquetActivities": "Ütős tevékenységek",
       "snowActivities": "Havas tevékenységek",
-      "run": "Futás",
-      "trailRun": "Terepfutás",
-      "virtualRun": "Virtuális futás",
-      "walk": "Gyaloglás",
-      "hike": "Túrázás",
-      "ride": "Kerékpározás",
-      "mtbRide": "Hegyikerékpározás",
-      "gravelRide": "Gravel kerékpározás",
-      "virtualRide": "Virtuális kerékpározás",
-      "ows": "Nyíltvízi úszás",
-      "windsurf": "Szörfözés",
-      "tennis": "Tenisz",
-      "alpineSki": "Alpesi sí",
-      "nordicSki": "Sífutás",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Az adataid",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "az adataid importálva lettek, de néhány fájl hiányzik. Ne importáld újra, mert megduplázná az adataidat.",
         "processing_failed": "valami elromlott. Semmi sem lett importálva, ezért próbálkozhatsz újra.",
         "wrong_account": "az archívum egy másik fiókból lett exportálva. Semmi sem lett importálva.",
-        "older_version": "az archívumot az Endurain egy régebbi verziója exportálta. Semmi sem lett importálva."
+        "older_version": "az archívumot az Endurain egy régebbi verziója exportálta. Semmi sem lett importálva.",
+        "newer_version": "az archívumot az Endurain egy újabb verziója exportálta. Semmi sem lett importálva; előbb frissítse ezt a szervert."
       }
     },
     "blockedUsers": {

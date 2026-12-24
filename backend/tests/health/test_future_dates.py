@@ -71,10 +71,14 @@ def _weight(db, user):
     record = health_factories.make_health_weight(db, user.id, date=_TODAY, weight_kg=70.0)
     return (
         lambda: weight_service.create_health_weight(
-            user.id, weight_schema.HealthWeightCreate(date=_TOMORROW, weight_kg=70.0), db
+            health_factories.writer(user.id), weight_schema.HealthWeightCreate(date=_TOMORROW, weight_kg=70.0), db
         ),
         lambda: weight_service.edit_health_weight(
-            user.id, record.id, weight_schema.HealthWeightUpdate(date=_TOMORROW), db, if_match='"1"'
+            health_factories.writer(user.id),
+            record.id,
+            weight_schema.HealthWeightUpdate(date=_TOMORROW),
+            db,
+            if_match='"1"',
         ),
     )
 
@@ -82,9 +86,15 @@ def _weight(db, user):
 def _steps(db, user):
     record = health_factories.make_health_steps(db, user.id, date=_TODAY)
     return (
-        lambda: steps_service.create_health_steps(user.id, steps_schema.HealthStepsCreate(date=_TOMORROW, steps=5), db),
+        lambda: steps_service.create_health_steps(
+            health_factories.writer(user.id), steps_schema.HealthStepsCreate(date=_TOMORROW, steps=5), db
+        ),
         lambda: steps_service.edit_health_steps(
-            user.id, record.id, steps_schema.HealthStepsUpdate(date=_TOMORROW), db, if_match='"1"'
+            health_factories.writer(user.id),
+            record.id,
+            steps_schema.HealthStepsUpdate(date=_TOMORROW),
+            db,
+            if_match='"1"',
         ),
     )
 
@@ -93,10 +103,14 @@ def _water(db, user):
     record = health_factories.make_health_water(db, user.id, date=_TODAY)
     return (
         lambda: water_service.create_health_water(
-            user.id, water_schema.HealthWaterCreate(date=_TOMORROW, amount_ml=250), db
+            health_factories.writer(user.id), water_schema.HealthWaterCreate(date=_TOMORROW, amount_ml=250), db
         ),
         lambda: water_service.edit_health_water(
-            user.id, record.id, water_schema.HealthWaterUpdate(date=_TOMORROW), db, if_match='"1"'
+            health_factories.writer(user.id),
+            record.id,
+            water_schema.HealthWaterUpdate(date=_TOMORROW),
+            db,
+            if_match='"1"',
         ),
     )
 
@@ -104,9 +118,15 @@ def _water(db, user):
 def _sleep(db, user):
     record = health_factories.make_health_sleep(db, user.id, date=_TODAY)
     return (
-        lambda: sleep_service.create_health_sleep(user.id, sleep_schema.HealthSleepCreate(date=_TOMORROW), db),
+        lambda: sleep_service.create_health_sleep(
+            health_factories.writer(user.id), sleep_schema.HealthSleepCreate(date=_TOMORROW), db
+        ),
         lambda: sleep_service.edit_health_sleep(
-            user.id, record.id, sleep_schema.HealthSleepUpdate(date=_TOMORROW), db, if_match='"1"'
+            health_factories.writer(user.id),
+            record.id,
+            sleep_schema.HealthSleepUpdate(date=_TOMORROW),
+            db,
+            if_match='"1"',
         ),
     )
 

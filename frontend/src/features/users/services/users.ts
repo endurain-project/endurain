@@ -53,7 +53,6 @@ export function mapManagedUser(dto: UserDto): ManagedUser {
     city: dto.city ?? null,
     birthdate: dto.birthdate ?? null,
     height: dto.height ?? null,
-    maxHeartRate: dto.max_heart_rate ?? null,
     photoPath: dto.photo_path ?? null,
     avatarUrl: resolveAvatarUrl(dto.photo_path),
   }
@@ -84,7 +83,6 @@ function toUserWire(user: ManagedUser): UserEditDto {
     city: user.city,
     birthdate: user.birthdate,
     height: user.height,
-    max_heart_rate: user.maxHeartRate,
     // photo_path is not sent: the photo is owned by the upload and delete endpoints,
     // and the backend refuses it on write.
   }
@@ -176,7 +174,6 @@ export async function createUser(
     city: input.city,
     birthdate: input.birthdate,
     height: input.height,
-    max_heart_rate: input.maxHeartRate,
     ...(stepUp ? { step_up: toStepUpWire(stepUp) } : {}),
   }
   const dto = await apiFetch<UserDto>('/users', {

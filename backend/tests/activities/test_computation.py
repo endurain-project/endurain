@@ -12,7 +12,10 @@ from geopy.distance import geodesic
 
 import modules.activities.computation as activities_computation
 from modules.activities.computation import (
+    best_normalized_power,
+    best_window_mean,
     calculate_pace_from_duration,
+    continuous_segments,
     double_step_cadence,
     normalized_power,
     time_weighted_mean,
@@ -307,6 +310,93 @@ class TestNormalizedPower:
 
         assert normalized_power(times, [200.0] * 40, 15.0) == pytest.approx(200.0)
         assert normalized_power(times[:20] + times[20:29], [200.0] * 29, 15.0) is None
+
+
+class TestContinuousSegments:
+    def test_splits_where_the_gap_is_above_max_gap(self):
+        times = [0.0, 1.0, 2.0, 20.0, 21.0, 50.0]
+
+        assert continuous_segments(times, 15.0) == [slice(0, 3), slice(3, 5), slice(5, 6)]
+
+    def test_keeps_a_gap_equal_to_max_gap_in_one_segment(self):
+        assert continuous_segments([0.0, 15.0, 30.0], 15.0) == [slice(0, 3)]
+
+    def test_returns_no_segment_for_empty_input(self):
+        assert continuous_segments([], 15.0) == []
+
+    def test_single_instant_is_one_segment(self):
+        assert continuous_segments([5.0], 15.0) == [slice(0, 1)]
+
+
+class TestBestWindowMean:
+    def test_constant_series_is_that_value(self):
+        times = [float(i) for i in range(61)]
+
+        assert best_window_mean(times, [150.0] * 61, 20.0) == pytest.approx(150.0)
+
+    def test_step_series_best_window_sits_inside_the_high_step(self):
+        assert best_window_mean([0.0, 60.0, 120.0], [100.0, 200.0, 200.0], 30.0) == pytest.approx(200.0)
+
+    def test_step_series_straddling_window_starts_where_the_high_step_fills_most(self):
+        # [30, 120] holds 30 s of 100 and 60 s of 200: (3000 + 12000) / 90.
+        result = best_window_mean([0.0, 60.0, 120.0], [100.0, 200.0, 200.0], 90.0)
+
+        assert result == pytest.approx(15000.0 / 90.0)
+
+    def test_ramp_best_window_is_the_last_one(self):
+        # Each value holds one second, so [6, 10] holds 6, 7, 8 and 9.
+        times = [float(i) for i in range(11)]
+
+        assert best_window_mean(times, [float(i) for i in range(11)], 4.0) == pytest.approx(7.5)
+
+    def test_irregular_sub_second_sampling(self):
+        # Holds: 10 over [0, 0.5], 30 over [0.5, 2], 20 over [2, 3]. The window [0.5, 2.5] holds
+        # 1.5 s of 30 and 0.5 s of 20: 55 / 2; [0, 2] gives 25 and [1, 3] gives 25.
+        result = best_window_mean([0.0, 0.5, 2.0, 3.0], [10.0, 30.0, 20.0, 0.0], 2.0)
+
+        assert result == pytest.approx(27.5)
+
+    def test_window_as_long_as_the_segment_is_its_mean(self):
+        assert best_window_mean([0.0, 10.0, 20.0], [100.0, 300.0, 0.0], 20.0) == pytest.approx(200.0)
+
+    def test_returns_none_below_the_window(self):
+        assert best_window_mean([0.0, 1.0, 2.0, 3.0, 4.0, 5.0], [1.0] * 6, 10.0) is None
+        assert best_window_mean([], [], 10.0) is None
+
+    def test_samples_sharing_an_instant_are_averaged(self):
+        # The two samples at 0 average 200, held over [0, 10].
+        assert best_window_mean([0.0, 0.0, 10.0], [100.0, 300.0, 0.0], 10.0) == pytest.approx(200.0)
+
+
+class TestBestNormalizedPower:
+    def test_constant_power_is_that_power(self):
+        times = [float(i) for i in range(301)]
+
+        assert best_normalized_power(times, [220.0] * 301, 120) == pytest.approx(220.0)
+
+    def test_picks_the_harder_hour_of_two(self):
+        times = [float(i) for i in range(7201)]
+        watts = [150.0] * 3600 + [250.0] * 3601
+
+        assert best_normalized_power(times, watts, 3600) == pytest.approx(250.0)
+
+    def test_picks_the_harder_hour_when_it_comes_first(self):
+        times = [float(i) for i in range(7201)]
+        watts = [250.0] * 3601 + [150.0] * 3600
+
+        assert best_normalized_power(times, watts, 3600) == pytest.approx(250.0)
+
+    def test_window_as_long_as_the_segment_is_the_normalized_power_of_its_held_seconds(self):
+        # 121 instants hold 120 s, the last holding nothing, so the series is the first 120 values.
+        watts = _on_off(121)
+
+        result = best_normalized_power([float(i) for i in range(121)], watts, 120)
+
+        assert result == pytest.approx(_reference_normalized_power(watts[:120]))
+
+    def test_returns_none_below_the_window(self):
+        assert best_normalized_power([float(i) for i in range(100)], [200.0] * 100, 120) is None
+        assert best_normalized_power([], [], 120) is None
 
 
 def _gain_and_loss(times, values) -> tuple[float, float]:
@@ -725,3 +815,83 @@ class TestSameEffort:
             )
             is False
         )
+
+
+class TestHeldValues:
+    def test_each_sample_holds_the_time_until_the_next(self):
+        values, seconds = activities_computation.held_values([0, 1000, 3000], [100, 120, 140], zero_counts=False)
+
+        assert values.tolist() == [100.0, 120.0, 140.0]
+        assert seconds.tolist() == [1.0, 2.0, 0.0]
+
+    def test_a_pause_adds_no_more_than_the_threshold(self):
+        _, seconds = activities_computation.held_values([0, 1000, 2000, 3000, 500_000], [100] * 5, zero_counts=False)
+
+        assert seconds.tolist() == [1.0, 1.0, 1.0, activities_computation.PAUSE_DETECTION_THRESHOLD_SECONDS, 0.0]
+
+    def test_a_sample_without_a_value_lets_the_one_before_hold_through_it(self):
+        values, seconds = activities_computation.held_values([0, 1000, 2000], [100, None, 120], zero_counts=False)
+
+        assert values.tolist() == [100.0, 120.0]
+        assert seconds.tolist() == [2.0, 0.0]
+
+    def test_a_dropout_is_left_out_with_its_time(self):
+        values, seconds = activities_computation.held_values(
+            [0, 1000, 3000, 4000], [100, 0, 110, 110], zero_counts=False
+        )
+
+        assert values.tolist() == [100.0, 110.0, 110.0]
+        assert seconds.tolist() == [1.0, 1.0, 0.0]
+
+    def test_samples_sharing_an_instant_share_its_time(self):
+        _, seconds = activities_computation.held_values([0, 0, 2000], [100, 110, 120], zero_counts=False)
+
+        assert seconds.tolist() == [1.0, 1.0, 0.0]
+
+    def test_no_value_gives_empty_arrays(self):
+        values, seconds = activities_computation.held_values([0, 1000], [None, None], zero_counts=False)
+
+        assert values.size == 0
+        assert seconds.size == 0
+
+    def test_a_zero_is_kept_when_zeros_count(self):
+        values, seconds = activities_computation.held_values([0, 1000, 3000], [200, 0, 150], zero_counts=True)
+
+        assert values.tolist() == [200.0, 0.0, 150.0]
+        assert seconds.tolist() == [1.0, 2.0, 0.0]
+
+    def test_a_value_below_zero_is_a_dropout_even_when_zeros_count(self):
+        values, seconds = activities_computation.held_values([0, 1000, 2000], [200, -1, 150], zero_counts=True)
+
+        assert values.tolist() == [200.0, 150.0]
+        assert seconds.tolist() == [1.0, 0.0]
+
+
+class TestHeldSamples:
+    def test_the_samples_that_hold_time_are_known_by_their_place(self):
+        places, heart_rates, seconds = activities_computation.held_samples(
+            [0, 1000, 2000, 3000, 4000], [100, 0, None, 110, 110], zero_counts=False
+        )
+
+        assert places.tolist() == [0, 3, 4]
+        assert heart_rates.tolist() == [100.0, 110.0, 110.0]
+        assert seconds.tolist() == [1.0, 1.0, 0.0]
+
+    @pytest.mark.parametrize(
+        ("zero_counts", "expected_places", "expected_seconds"),
+        [
+            (False, [0, 1, 5, 6, 7], [0.5, 0.5, 1.0, 15.0, 0.0]),
+            (True, [0, 1, 2, 5, 6, 7], [0.5, 0.5, 2.0, 1.0, 15.0, 0.0]),
+        ],
+    )
+    def test_they_hold_the_same_seconds_as_the_values_read_alone(self, zero_counts, expected_places, expected_seconds):
+        # Two samples on one instant, a 0, a sample of another channel, a value below 0, then a pause.
+        offsets_ms = [0, 0, 1000, 2000, 3000, 4000, 5000, 500_000]
+        series = [100, 110, 0, None, -1, 120, 130, 140]
+
+        places, values, seconds = activities_computation.held_samples(offsets_ms, series, zero_counts=zero_counts)
+        values_alone, seconds_alone = activities_computation.held_values(offsets_ms, series, zero_counts=zero_counts)
+
+        assert places.tolist() == expected_places
+        assert seconds.tolist() == seconds_alone.tolist() == expected_seconds
+        assert values.tolist() == values_alone.tolist() == [series[place] for place in expected_places]

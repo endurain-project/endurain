@@ -16,8 +16,9 @@ const { fetchOnboardingStatus } = vi.hoisted(() => ({
 
 vi.mock('@/features/auth/services/onboarding', () => ({ fetchOnboardingStatus }))
 
-import { authGuard } from '@/router'
+import router, { authGuard } from '@/router'
 import { useAuthStore } from '@/features/auth/stores/auth'
+import { HEALTH_ZONES } from '@/features/health/healthNav'
 import { queryClient } from '@/plugins/vueQuery'
 import { queryKeys } from '@/services/queryKeys'
 
@@ -46,6 +47,52 @@ function routeTo(
     redirectedFrom: undefined,
   } as unknown as RouteLocationNormalized
 }
+
+describe('routes', () => {
+  it('serves the global map at /globalmap', () => {
+    expect(router.resolve({ name: 'globalmap' }).path).toBe('/globalmap')
+  })
+
+  it('serves each training zone under the training shell, each with a view of its own', async () => {
+    const zones = ['dashboard', 'load', 'thresholds', 'zones'].map((zone) =>
+      router.resolve({ name: `training-${zone}` }),
+    )
+
+    expect(zones.map((zone) => zone.path)).toEqual([
+      '/training/dashboard',
+      '/training/load',
+      '/training/thresholds',
+      '/training/zones',
+    ])
+    const shells = zones.map((zone) => zone.matched[0]!)
+    expect(new Set(shells).size).toBe(1)
+    expect(shells[0]!.path).toBe('/training')
+    expect(zones[0]!.meta).toMatchObject({ requiresAuth: true, cardless: true })
+
+    const views = await Promise.all(
+      zones.map((zone) =>
+        (zone.matched[1]!.components!.default as () => Promise<{ default: unknown }>)(),
+      ),
+    )
+    expect(new Set(views.map((view) => view.default)).size).toBe(4)
+  })
+
+  it('serves every zone of the health sidebar under the health shell', () => {
+    const zones = HEALTH_ZONES.map(({ name }) => router.resolve({ name }))
+
+    expect(new Set(zones.map((zone) => zone.matched[0]!.path))).toEqual(new Set(['/health']))
+    expect(zones[zones.length - 1]!.path).toBe('/health/sources')
+  })
+
+  it('lands /training on the dashboard', () => {
+    const landing = router.resolve('/training')
+
+    expect(landing.name).toBe('training')
+    expect(landing.matched[landing.matched.length - 1]!.redirect).toEqual({
+      name: 'training-dashboard',
+    })
+  })
+})
 
 describe('authGuard', () => {
   beforeEach(() => {

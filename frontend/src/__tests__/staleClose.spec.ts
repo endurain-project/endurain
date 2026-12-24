@@ -47,12 +47,15 @@ vi.mock('@/features/activities/services/activities', async (importOriginal) => (
 
 vi.mock('@/features/activities/composables/useActivityDetail', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/activities/composables/useActivityDetail')>()),
-  useActivityGearOptionsQuery: () => ({ data: ref([]) }),
+  useActivityGearOptionsQuery: () =>
+    ref({ gearsByType: {}, isPending: false, isError: false, refetch: () => undefined }),
 }))
 
 vi.mock('@/features/gears/composables/useGears', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/gears/composables/useGears')>()),
   useGearQuery: () => ({ data: ref(undefined) }),
+  useGearsByIdsQuery: () =>
+    ref({ gears: [], isPending: false, isError: false, refetch: () => undefined }),
 }))
 
 const { profileData, defaultGearData } = await vi.hoisted(async () => {
@@ -95,7 +98,8 @@ const waterEntry: WaterEntry = {
   version: 2,
   date: '2026-10-30',
   amountMl: 500,
-  source: null,
+  dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+  source: 'manual',
 }
 
 vi.mock('@/features/health/composables/useHealth', async (importOriginal) => {
@@ -109,7 +113,8 @@ vi.mock('@/features/health/composables/useHealth', async (importOriginal) => {
   return {
     ...(await importOriginal<typeof import('@/features/health/composables/useHealth')>()),
     useHealthTargetsQuery: () => settled(null),
-    useWaterEntriesQuery: () => settled({ records: [waterEntry], total: 1 }),
+    useWaterDaysQuery: () =>
+      settled({ records: [{ date: '2026-10-30', records: [waterEntry] }], total: 1 }),
     useHealthChartQuery: () => settled(undefined),
     useDeleteWaterEntryMutation: () => ({
       mutate: (_vars: unknown, options: { onError: (error: unknown) => void }) =>
@@ -118,6 +123,10 @@ vi.mock('@/features/health/composables/useHealth', async (importOriginal) => {
     }),
   }
 })
+
+vi.mock('@/features/health/composables/useDataSourceLabels', () => ({
+  useDataSourceLabels: () => ({ labelOf: () => '' }),
+}))
 
 vi.mock('@/features/auth/composables/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: ref({ units: 'metric' }) }),
@@ -173,7 +182,6 @@ const profile = {
   timezone: 'UTC',
   accessType: 'regular',
   hasLocalPassword: true,
-  integrationsVersion: 1,
   privacy: {},
 } as unknown as ProfileDetails
 
@@ -308,7 +316,7 @@ describe('ActivityGearCard', () => {
   function mountCard() {
     const activity: Activity = makeActivity({
       id: activityUuid(5),
-      gearId: '00000000-0000-4000-8000-000000000002',
+      gearIds: ['00000000-0000-4000-8000-000000000002'],
       activityType: 'run',
     })
     return mount(ActivityGearCard, {

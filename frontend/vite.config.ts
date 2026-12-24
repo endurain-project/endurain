@@ -7,6 +7,8 @@ import tailwindcss from '@tailwindcss/vite'
 import vueI18n from '@intlify/unplugin-vue-i18n/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+import { APP_PATH_PATTERNS } from './src/router/appPaths.ts'
+
 /**
  * Fallback Content-Security-Policy for production builds. Injected as a meta
  * tag at build time only, so the Vite dev server (which relies on inline HMR
@@ -101,21 +103,17 @@ export default defineConfig({
         // content-hashed; precaching it would freeze each tenant's runtime
         // config to a stale build-time snapshot.
         //
-        // The default login background is a multi-MB decorative image used on
-        // a single screen; it is above Workbox's 2 MiB precache cap and would
-        // bloat the install payload for every client, so it is fetched from
-        // the network instead.
-        //
         // The password strength meter's zxcvbn dictionaries (~1.6 MB) are only
         // needed on screens that set a password, so they load on demand too.
-        globIgnores: ['**/env.js', '**/assets/login-*.png', '**/assets/passwordScorer-*.js'],
+        globIgnores: ['**/env.js', '**/assets/passwordScorer-*.js'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
-        // SPA navigations fall back to the app shell, except runtime config
-        // and API/WebSocket calls which must always hit the network.
+        // Page loads of the application's own routes fall back to the app shell. Every
+        // other path goes to the network: runtime config, API and WebSocket calls, and
+        // paths another app on the same origin may serve.
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/env\.js$/, /^\/api\//, /^\/ws(?:\/|$)/],
+        navigateFallbackAllowlist: APP_PATH_PATTERNS,
         // Deliberately no runtimeCaching for the API: responses are
         // authenticated (and the backend may be a different origin), so
         // caching them in CacheStorage would persist user data on disk past

@@ -324,6 +324,16 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
+   * Ends the session in this browser once it no longer exists on the server: drops it here and
+   * tells the other tabs. Does not contact the backend.
+   */
+  function endSession(): void {
+    clearLocalSession()
+    isReady.value = true
+    broadcastSessionEnded()
+  }
+
+  /**
    * Logs out from the backend, clears local auth state and tells the other tabs.
    *
    * The server answers a logout with a dead refresh token like any other, so every answer that
@@ -343,9 +353,7 @@ export const useAuthStore = defineStore('auth', () => {
       useTelemetry().captureError(error, { scope: 'logout' })
       throw error
     }
-    clearLocalSession()
-    isReady.value = true
-    broadcastSessionEnded()
+    endSession()
     useTelemetry().trackEvent('logout')
     return idpLogoutUrl
   }
@@ -366,7 +374,7 @@ export const useAuthStore = defineStore('auth', () => {
     restoreSession,
     handleSessionExpired,
     expireSession,
-    clearLocalSession,
+    endSession,
     logout,
   }
 })

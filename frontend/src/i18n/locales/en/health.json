@@ -9,7 +9,6 @@
   "chartError": "Couldn't load the chart for this time range.",
   "nav": {
     "label": "Health sections",
-    "soon": "Soon",
     "dashboard": "Dashboard",
     "sleep": "Sleep",
     "rhr": "Resting heart rate",
@@ -17,11 +16,17 @@
     "weight": "Weight",
     "fasting": "Fasting",
     "water": "Water intake",
-    "poop": "Bowel movements"
+    "poop": "Bowel movements",
+    "sources": "Sources"
   },
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Your daily wellbeing at a glance",
+    "groups": {
+      "recovery": "Recovery",
+      "body": "Body",
+      "daily": "Daily habits"
+    },
     "sleep": "Sleep",
     "restingHeartRate": "Resting HR",
     "avgSkinTemperatureDeviation": "Skin temp. dev.",
@@ -52,6 +57,7 @@
     "hrvLow": "Low",
     "hrvPoor": "Poor",
     "labelNoData": "No data",
+    "measured": "Measured {when}",
     "errorTitle": "Couldn't load your health data",
     "errorDescription": "Something went wrong loading your daily health stats. Please try again.",
     "retry": "Try again"
@@ -61,7 +67,6 @@
     "subtitle": "Track your weight and body composition over time",
     "logButton": "Log weight",
     "targetButton": "Set target",
-    "sourceGarmin": "From Garmin Connect",
     "toggleDetails": "Toggle body composition details",
     "chartTitle": "Weight trend",
     "chartWeightSeries": "Weight",
@@ -142,7 +147,6 @@
     "subtitle": "Track your daily step count over time",
     "logButton": "Log steps",
     "targetButton": "Set target",
-    "sourceGarmin": "From Garmin Connect",
     "chartTitle": "Steps trend",
     "chartStepsSeries": "Steps",
     "chartTargetSeries": "Target",
@@ -208,7 +212,6 @@
   "rhr": {
     "title": "Resting heart rate",
     "subtitle": "Track your resting heart rate over time",
-    "sourceGarmin": "From Garmin Connect",
     "chartTitle": "Resting heart rate trend",
     "chartSeries": "Resting heart rate",
     "interval": {
@@ -234,7 +237,6 @@
     "subtitle": "Track your sleep duration and quality over time",
     "logButton": "Log sleep",
     "targetButton": "Set target",
-    "sourceGarmin": "From Garmin Connect",
     "toggleDetails": "Toggle sleep details",
     "chartTitle": "Sleep trend",
     "chartSleepSeries": "Sleep",
@@ -274,6 +276,7 @@
       "quality": "Quality",
       "duration": "Duration",
       "restingHeartRate": "Resting HR",
+      "overnightHrv": "Overnight HRV",
       "avgHeartRate": "Avg HR",
       "minHeartRate": "Min HR",
       "maxHeartRate": "Max HR",
@@ -404,7 +407,6 @@
     "subtitle": "Track your daily water intake over time",
     "logButton": "Log water",
     "targetButton": "Set target",
-    "sourceGarmin": "From Garmin Connect",
     "chartTitle": "Water intake trend",
     "chartWaterSeries": "Water",
     "chartTargetSeries": "Target",
@@ -435,8 +437,7 @@
       "close": "Close",
       "createSuccess": "Water logged.",
       "updateSuccess": "Water entry updated.",
-      "saveError": "Couldn't save your water entry. Please try again.",
-      "dayTakenError": "A water entry for that day already exists. Edit it instead of adding another."
+      "saveError": "Couldn't save your water entry. Please try again."
     },
     "target": {
       "title": "Set water target",
@@ -674,6 +675,52 @@
       "close": "Close",
       "success": "Fasting session deleted.",
       "error": "Couldn't delete the fasting session. Please try again."
+    }
+  },
+  "sources": {
+    "title": "Data sources",
+    "subtitle": "Where your health data comes from, and which source is used first",
+    "listTitle": "Sources",
+    "added": "Added {date}",
+    "noKey": "No key",
+    "count": "{count} source | {count} sources",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "saveError": "Couldn't save your change. Please try again.",
+    "dateTaken": "You already have an entry for this day. Edit that entry instead.",
+    "label": {
+      "manual": "Entered in Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API key {prefix}",
+      "unnamed": "Unnamed source"
+    },
+    "rename": {
+      "button": "Rename",
+      "title": "Rename data source",
+      "description": "Give this source a name you recognize.",
+      "name": "Name",
+      "hint": "Leave empty to show the API key instead.",
+      "success": "Data source renamed."
+    },
+    "changeKey": {
+      "button": "Change key",
+      "title": "Change API key",
+      "description": "Records written with the key you choose belong to this source from now on. A key that another source uses moves to this one.",
+      "key": "API key",
+      "success": "API key changed."
+    },
+    "priority": {
+      "title": "Source order",
+      "explanation": "When a day has data from more than one source, the first source with data is used. Changing the order changes past days too.",
+      "moveUp": "Move {source} up",
+      "moveDown": "Move {source} down",
+      "success": "Source order saved."
+    },
+    "error": {
+      "title": "Couldn't load your data sources",
+      "description": "Something went wrong loading your data sources. Please try again.",
+      "retry": "Try again"
     }
   }
 }

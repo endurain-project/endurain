@@ -24,8 +24,7 @@
     "title": "Endurain yükseltiliyor",
     "message": "Sunucu verilerinizi bu sürüm için güncelliyor. İşlem bitene kadar Endurain kullanılamaz; bittiğinde bu sayfa kendiliğinden yeniden yüklenir.",
     "steps": {
-      "activityReprocess": "Yeniden hesaplanacak kalan etkinlikler: {remaining}",
-      "activityMerge": "Yinelenen etkinlikler için kontrol edilecek kalan kullanıcılar: {remaining}"
+      "activityReprocess": "Yeniden hesaplanacak kalan etkinlikler: {remaining}"
     },
     "stepOther": "Bu adımda kalan: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Çok fazla deneme. {seconds} saniye sonra tekrar deneyin.",
     "unavailable": "Kimlik doğrulama geçici olarak kullanılamıyor. {seconds} saniye sonra tekrar deneyin."
+  },
+  "photoCrop": {
+    "title": "Fotoğrafı kırp",
+    "description": "Dairede neyin görüneceğini seçmek için fotoğrafı sürükleyin ve kaydırıcıyla yakınlaştırın.",
+    "descriptionSquare": "Neyin görüneceğini seçmek için fotoğrafı sürükleyin ve kaydırıcıyla yakınlaştırın.",
+    "area": "Fotoğraf kırpma alanı. Fotoğrafı taşımak için ok tuşlarını, yakınlaştırmak için + veya - tuşlarını kullanın.",
+    "zoom": "Yakınlaştırma",
+    "save": "Fotoğrafı kaydet",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "loadError": "Bu görüntü açılamadı. JPEG, PNG veya WebP biçiminde bir görüntü seçin.",
+    "exportError": "Fotoğraf hazırlanamadı. Lütfen tekrar deneyin.",
+    "tooSmall": "Bu fotoğraf çok küçük. En az {size} × {size} piksel boyutunda bir fotoğraf seçin."
+  },
+  "upload": {
+    "uploading": "Yükleniyor…",
+    "checking": "Dosya kontrol ediliyor…",
+    "keepOpen": "Yükleme bitene kadar bu sekmeyi açık tutun."
   }
 }

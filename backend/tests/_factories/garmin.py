@@ -3,8 +3,9 @@
 Garmin Connect is a third party, so it is faked at the boundary the module calls: the ``garminconnect.Garmin`` client
 the module builds. :class:`GarminAccount` stands for one Garmin Connect account (its activities, gear, health data, the
 answers it gives and the errors it raises) and :meth:`GarminAccount.install` makes every client the module builds talk
-to it. Everything of ours (the stored token, the activities, gear and health records a sync writes, the shared state)
-stays real.
+to it. An account linked with a personal API key is faked one level lower, at ``httpx2.Client``'s ``get`` and ``post``
+(:class:`PersonalApiNetwork`). Everything of ours (the stored token, the activities, gear and health records a sync
+writes, the shared state) stays real.
 """
 
 import io
@@ -12,21 +13,26 @@ import json
 import uuid
 import zipfile
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 import garminconnect
+import httpx2
 import jasil.runtime as jasil_runtime
 import pytest
 from sqlalchemy.orm import Session
 
+import modules.garmin.constants as garmin_constants
+import modules.garmin.crud as garmin_crud
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.token_utils as garmin_token_utils
-import modules.users.users_integrations.integration_service as user_integrations_integration
 
 #: The tokens of an account linked without any.
 ACCESS_TOKEN = "access-1"
 REFRESH_TOKEN = "refresh-1"
+
+#: The personal API key of an account linked with one, when no other is given.
+API_KEY = "personal-key-5e8b"
 
 #: The start of an activity made without one.
 DEFAULT_ACTIVITY_START = datetime(2026, 1, 15, 8, 0, tzinfo=UTC)
@@ -168,9 +174,9 @@ class FakeGarmin:
         """Answer the device the account last used."""
         return self._answer("get_device_last_used", None, {"userProfileNumber": 42})
 
-    def get_gear(self, user_profile_number: int) -> object:
-        """Answer the gear of the account."""
-        return self._answer("get_gear", user_profile_number, self._account.gear)
+    def get_gear(self, user_profile_number: str) -> object:
+        """Answer the gear of the account, whose profile number the client takes as text."""
+        return self._answer("get_gear", int(user_profile_number), self._account.gear)
 
     def get_body_composition(self, start: str, end: str) -> dict[str, Any]:
         """Answer the body composition entries of the window."""
@@ -183,6 +189,11 @@ class FakeGarmin:
     def get_sleep_data(self, day: str) -> dict[str, Any]:
         """Answer the sleep payload of a day, with a null-filled one for a day without sleep."""
         return self._answer("get_sleep_data", day, self._account.sleep.get(day, {"dailySleepDTO": {"id": None}}))
+
+    def get_hrv_data_range(self, start: str, end: str) -> dict[str, Any] | None:
+        """Answer the HRV of the window's nights, or ``None`` for an account without any."""
+        answer = {"hrvSummaries": self._account.hrv} if self._account.hrv else None
+        return self._answer("get_hrv_data_range", (start, end), answer)
 
 
 class GarminAccount:
@@ -197,6 +208,7 @@ class GarminAccount:
         body_composition: The ``dateWeightList`` of the body composition.
         daily_steps: The daily steps entries.
         sleep: The sleep payload by ISO day.
+        hrv: The ``hrvSummaries`` of the nights' HRV.
         expiring_tokens: Access tokens the client reports as about to expire.
         restore_error: When set, restoring a stored session raises it.
         refresh_error: When set, refreshing a token raises it.
@@ -218,6 +230,7 @@ class GarminAccount:
         self.body_composition: list[dict[str, Any]] = []
         self.daily_steps: list[dict[str, Any]] = []
         self.sleep: dict[str, dict[str, Any]] = {}
+        self.hrv: list[dict[str, Any]] = []
         self.expiring_tokens: set[str] = set()
         self.restore_error: Exception | None = None
         self.refresh_error: Exception | None = None
@@ -254,18 +267,21 @@ class GarminAccount:
         """
         self.failures.append((method, key, error))
 
-    def add_activity(self, activity_id: int, *, name: str = "Morning Run", start: datetime | None = None) -> None:
+    def add_activity(
+        self, activity_id: int, *, name: str = "Morning Run", start: datetime | None = None, sport: str | None = None
+    ) -> None:
         """Hold an activity: its summary in the listing and its archive for download.
 
         Args:
             activity_id: The Garmin Connect activity id.
             name: The activity's name.
             start: When it started; :data:`DEFAULT_ACTIVITY_START` by default.
+            sport: The track's GPX ``<type>``, or ``None`` for a track that names no sport.
         """
         started = start or DEFAULT_ACTIVITY_START
         assert self.activities is not None
         self.activities.append(activity_summary(activity_id, name=name, start=started))
-        self.archives[activity_id] = activity_archive(activity_id, start=started, name=name)
+        self.archives[activity_id] = activity_archive(activity_id, start=started, name=name, sport=sport)
 
     def add_multisport_activity(
         self,
@@ -314,7 +330,9 @@ def activity_summary(activity_id: int, *, name: str = "Morning Run", start: date
     }
 
 
-def activity_archive(activity_id: int, *, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morning Run") -> bytes:
+def activity_archive(
+    activity_id: int, *, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morning Run", sport: str | None = None
+) -> bytes:
     """Build the archive Garmin Connect serves for an activity: a ZIP holding the original GPX file.
 
     Garmin names the file after the activity id, which is where the module reads the id from.
@@ -323,19 +341,23 @@ def activity_archive(activity_id: int, *, start: datetime = DEFAULT_ACTIVITY_STA
         activity_id: The Garmin Connect activity id.
         start: When the track starts.
         name: The track's name.
+        sport: The track's GPX ``<type>``, or ``None`` for a track that names no sport.
 
     Returns:
         The ZIP's bytes.
     """
-    return zip_of({f"{activity_id}_ACTIVITY.gpx": activity_gpx(start=start, name=name)})
+    return zip_of({f"{activity_id}_ACTIVITY.gpx": activity_gpx(start=start, name=name, sport=sport)})
 
 
-def activity_gpx(*, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morning Run") -> bytes:
+def activity_gpx(
+    *, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morning Run", sport: str | None = None
+) -> bytes:
     """Build a small, valid GPX track.
 
     Args:
         start: When the track starts.
         name: The track's name.
+        sport: The track's ``<type>``, or ``None`` for a track that names no sport.
 
     Returns:
         The GPX file's bytes.
@@ -347,7 +369,7 @@ def activity_gpx(*, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morni
     )
     gpx = (
         '<?xml version="1.0"?><gpx version="1.1" creator="garmin-test" xmlns="http://www.topografix.com/GPX/1/1">'
-        f"<trk><name>{name}</name><trkseg>{points}</trkseg></trk></gpx>"
+        f"<trk><name>{name}</name>{f'<type>{sport}</type>' if sport else ''}<trkseg>{points}</trkseg></trk></gpx>"
     )
     return gpx.encode()
 
@@ -485,13 +507,188 @@ def link_garmin(
     client.di_refresh_token = di_refresh_token
     client.di_client_id = "client-1"
     token = garmin_token_utils.serialize_garmin_token(client, is_cn)
-    user_integrations_integration.link_garminconnect_account(user_id, token, db)
+    garmin_crud.link_garminconnect_account(user_id, token, db)
     if sync_gear:
-        user_integrations_integration.set_garminconnect_sync_gear(user_id, True, db)
+        garmin_crud.set_garminconnect_sync_gear_if_linked(user_id, True, db)
     db.flush()
     return token
+
+
+def link_garmin_api_key(
+    db: Session, user_id: uuid.UUID, *, api_key: str = API_KEY, is_cn: bool = False
+) -> dict[str, Any]:
+    """Link Garmin Connect with a personal API key through the module's own storage path (flushed, not committed).
+
+    Args:
+        db: Database session.
+        user_id: The user linking Garmin Connect.
+        api_key: The personal API key, stored encrypted with the configured key.
+        is_cn: Whether the account is on Garmin's China region.
+
+    Returns:
+        The token as stored.
+    """
+    token = garmin_token_utils.serialize_personal_api_key(api_key, is_cn)
+    garmin_crud.link_garminconnect_account(user_id, token, db, sync_gear=False)
+    db.flush()
+    return token
+
+
+class PersonalApiNetwork:
+    """Stands in for ``httpx2.Client``'s ``get`` and ``post``: answers from a script and records each request.
+
+    Attributes:
+        exchanges: The answers to the key exchanges (``POST``), in order; an exception is raised instead.
+        gets: The answers to the data calls (``GET``), in order; an exception is raised instead.
+        requests: Every request sent, as its method, its URL and the keyword arguments it was sent with.
+        on_request: Called with the method before each request is answered.
+    """
+
+    def __init__(self) -> None:
+        """Build a network with nothing scripted."""
+        self.exchanges: list[httpx2.Response | Exception] = []
+        self.gets: list[httpx2.Response | Exception] = []
+        self.requests: list[dict[str, Any]] = []
+        self.on_request: Callable[[str], None] | None = None
+
+    def install(self, monkeypatch: pytest.MonkeyPatch) -> PersonalApiNetwork:
+        """Make every ``httpx2.Client`` send its ``get`` and ``post`` to a Personal API host here.
+
+        Any other URL, such as the test client's calls to the application, goes out as it would.
+
+        Args:
+            monkeypatch: The test's monkeypatch.
+
+        Returns:
+            The network.
+        """
+        hosts = (garmin_constants.PERSONAL_API_HOST, garmin_constants.PERSONAL_API_HOST_CN)
+        send_post, send_get = httpx2.Client.post, httpx2.Client.get
+
+        def post(http: httpx2.Client, url: Any, **kwargs: Any) -> httpx2.Response:
+            return self.post(url, **kwargs) if str(url).startswith(hosts) else send_post(http, url, **kwargs)
+
+        def get(http: httpx2.Client, url: Any, **kwargs: Any) -> httpx2.Response:
+            return self.get(url, **kwargs) if str(url).startswith(hosts) else send_get(http, url, **kwargs)
+
+        monkeypatch.setattr(httpx2.Client, "post", post)
+        monkeypatch.setattr(httpx2.Client, "get", get)
+        return self
+
+    def post(self, url: str, **kwargs: Any) -> httpx2.Response:
+        """Answer a ``POST`` from :attr:`exchanges`."""
+        self.requests.append({"method": "POST", "url": url, **kwargs})
+        return self._answer(self.exchanges, "POST", url)
+
+    def get(self, url: str, **kwargs: Any) -> httpx2.Response:
+        """Answer a ``GET`` from :attr:`gets`."""
+        self.requests.append({"method": "GET", "url": url, **kwargs})
+        return self._answer(self.gets, "GET", url)
+
+    def _answer(self, script: list[httpx2.Response | Exception], method: str, url: str) -> httpx2.Response:
+        if self.on_request is not None:
+            self.on_request(method)
+        answer = script.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        answer.request = httpx2.Request(method, url)
+        return answer
+
+    def calls(self, method: str) -> list[dict[str, Any]]:
+        """List the requests sent with a method."""
+        return [request for request in self.requests if request["method"] == method]
 
 
 def rate_limits() -> garmin_rate_limit_store.GarminRateLimitStore:
     """Return the rate-limit store over the test platform's state, as the routes and workers build it."""
     return garmin_rate_limit_store.GarminRateLimitStore(jasil_runtime.get_state())
+
+
+def export_summary_day(day: date, *, offset_hours: int = 0, **fields: Any) -> dict[str, Any]:
+    """One day as an ``UDSFile`` of a Garmin data export lists it.
+
+    Args:
+        day: The day.
+        offset_hours: The local time's offset from UTC.
+        **fields: Fields to add or replace.
+
+    Returns:
+        The entry; the day starts at local midnight.
+    """
+    midnight = datetime.combine(day, time())
+    return {
+        "calendarDate": day.isoformat(),
+        "wellnessStartTimeLocal": _export_time(midnight),
+        "wellnessStartTimeGmt": _export_time(midnight - timedelta(hours=offset_hours)),
+        **fields,
+    }
+
+
+def export_night(day: date, **fields: Any) -> dict[str, Any]:
+    """One night as a ``sleepData`` file of a Garmin data export lists it: 22:00 to 06:00 GMT, asleep for 7.5 hours.
+
+    Args:
+        day: The day the night ends.
+        **fields: Fields to add or replace.
+
+    Returns:
+        The entry.
+    """
+    midnight = datetime.combine(day, time())
+    return {
+        "retro": False,
+        "calendarDate": day.isoformat(),
+        "sleepStartTimestampGMT": _export_time(midnight - timedelta(hours=2)),
+        "sleepEndTimestampGMT": _export_time(midnight + timedelta(hours=6)),
+        "deepSleepSeconds": 5400,
+        "lightSleepSeconds": 14400,
+        "remSleepSeconds": 7200,
+        "awakeSleepSeconds": 1800,
+        "unmeasurableSeconds": 0,
+        "averageRespiration": 14.6,
+        "lowestRespiration": 11.0,
+        "highestRespiration": 18.2,
+        "awakeCount": 2,
+        "avgSleepStress": 17.4,
+        "restlessMomentCount": 30,
+        "sleepScores": {"overallScore": 81, "qualityScore": 77},
+        **fields,
+    }
+
+
+def export_health_status(day: date, **values: float) -> dict[str, Any]:
+    """One day as a ``healthStatusData`` file of a Garmin data export lists it.
+
+    Args:
+        day: The day.
+        **values: The value of each metric, by its type.
+
+    Returns:
+        The entry; it also lists a metric without a value, as the export does.
+    """
+    metrics: list[dict[str, Any]] = [{"type": kind, "value": value} for kind, value in values.items()]
+    return {"calendarDate": day.isoformat(), "metrics": [*metrics, {"type": "SKIN_TEMP_C", "status": "UNKNOWN"}]}
+
+
+def export_weigh_in(day: date, grams: object, *, hour: int = 7, **body: Any) -> dict[str, Any]:
+    """One weigh-in as the ``userBioMetrics`` file of a Garmin data export lists it.
+
+    Args:
+        day: The day.
+        grams: The weight.
+        hour: The hour of the weigh-in.
+        **body: The body composition, by the export's names.
+
+    Returns:
+        The entry.
+    """
+    moment = _export_time(datetime.combine(day, time(hour)))
+    return {
+        "metaData": {"calendarDate": moment, "sequence": 1},
+        "weight": {"weight": grams, "sourceType": "INDEX_SCALE", "timestampGMT": moment, **body},
+    }
+
+
+def _export_time(moment: datetime) -> str:
+    """Write a time as an export does: without an offset and with one decimal."""
+    return moment.strftime("%Y-%m-%dT%H:%M:%S.0")

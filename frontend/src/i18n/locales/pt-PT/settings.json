@@ -12,7 +12,8 @@
     "import": "Importar",
     "users": "Utilizadores",
     "idp": "Fornecedores de identidade",
-    "server": "Definições do servidor"
+    "server": "Definições do servidor",
+    "adminConsole": "Consola de administração"
   },
   "users": {
     "title": "Utilizadores",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "Libras (lb)",
       "height": "Altura",
       "heightInvalid": "A altura tem de estar entre 50 e 272 cm",
-      "maxHeartRateInvalid": "A frequência cardíaca máxima tem de estar entre 30 e 250 bpm",
       "feetInvalid": "Os pés devem estar entre 0 e 10",
       "inchesInvalid": "As polegadas devem estar entre 0 e 11",
-      "maxHeartRate": "FC máxima",
       "currency": "Moeda",
       "currencies": {
         "euro": "Euro",
@@ -193,6 +192,7 @@
       "notFoundDescription": "Esta conta pode ter sido eliminada",
       "securityTitle": "Segurança",
       "securitySubtitle": "Gere o início de sessão desta conta",
+      "ownSecurityManagedIn": "A tua palavra-passe e a autenticação de dois fatores são alteradas nas definições de Segurança.",
       "error": {
         "title": "Não foi possível carregar o utilizador",
         "description": "Ocorreu um erro ao carregar este utilizador. Podes tentar novamente.",
@@ -437,6 +437,19 @@
         "none": "Nenhum ficheiro original é mantido. Os ficheiros já guardados são eliminados na próxima execução diária e a eliminação não pode ser anulada."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importar de hora em hora os novos ficheiros das pastas de importação dos utilizadores",
+      "folderScanHint": "Os ficheiros de atividade que os utilizadores colocam na sua própria pasta de importação em massa no servidor são importados automaticamente e depois removidos da pasta."
+    },
+    "activityPhotos": {
+      "title": "Fotos de atividades",
+      "webp": "Guardar as fotos de atividades como WebP",
+      "webpHint": "As fotos WebP ocupam menos espaço. As novas fotos são guardadas como WebP, e as já guardadas são convertidas em segundo plano, com uma pequena perda de qualidade, e os seus ficheiros originais eliminados. Esta ação não pode ser anulada.",
+      "webpEnabledHint": "As fotos de atividades são guardadas como WebP. Esta opção não pode ser desativada, porque os ficheiros originais são eliminados depois de as fotos serem convertidas.",
+      "webpConfirmTitle": "Guardar as fotos de atividades como WebP?",
+      "webpConfirmDescription": "Ao guardar as definições, todas as fotos de atividades de todos os utilizadores são convertidas para WebP e os seus ficheiros originais eliminados. Não há volta atrás: esta opção não pode voltar a ser desativada e os ficheiros originais não podem ser recuperados.",
+      "webpConfirm": "Ativar"
+    },
     "signup": {
       "title": "Registo",
       "enabled": "Permitir novos registos",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Servidor",
       "hostHint": "Nome do anfitrião com porta opcional, sem esquema. Um anfitrião numa rede privada tem de constar em SSRF_ALLOWED_HOSTS.",
+      "path": "Caminho",
+      "pathHint": "O que vem antes de /reverse, como /v1/photon. Deixa em branco se não houver.",
+      "pathInvalid": "Usa letras, algarismos e - . _ ~ entre barras.",
       "useHttps": "Ligar por HTTPS",
       "rateLimit": "Pedidos por segundo",
       "rateLimitHint": "0 desativa a limitação. Mantém 1 para os serviços públicos Nominatim e Photon.",
@@ -494,7 +510,13 @@
       "apiKey": "Chave de API",
       "apiKeyStored": "Existe uma chave guardada. Deixa em branco para a manter.",
       "apiKeyRemove": "Remover a chave de API guardada",
-      "apiKeyRequired": "O geocode.maps.co precisa de uma chave de API."
+      "apiKeyRequired": "O geocode.maps.co precisa de uma chave de API.",
+      "apiKeyReenter": "A chave guardada não foi introduzida para estas definições. Introduz novamente a chave de API ou remove-a.",
+      "apiKeyNeedsHttps": "Uma chave de API só pode ser enviada por HTTPS.",
+      "apiKeyHeader": "Cabeçalho da chave de API",
+      "apiKeyHeaderHint": "Cabeçalho de onde o serviço lê a chave, como X-Api-Key.",
+      "apiKeyHeaderInvalid": "Introduz um nome de cabeçalho válido.",
+      "apiKeyHeaderRequired": "Introduz o cabeçalho em que a chave é enviada."
     },
     "photo": {
       "title": "Foto de início de sessão",
@@ -503,7 +525,7 @@
       "add": "Carregar foto de início de sessão",
       "replace": "Substituir foto de início de sessão",
       "delete": "Remover foto de início de sessão",
-      "invalidType": "Escolhe uma imagem PNG.",
+      "invalidType": "Escolhe um ficheiro de imagem.",
       "uploadSuccess": "Foto de início de sessão atualizada",
       "uploadError": "Não foi possível carregar a foto de início de sessão. Tenta novamente.",
       "deleteTitle": "Remover foto de início de sessão",
@@ -964,6 +986,7 @@
         "gears": "Equipamento",
         "health": "Saúde",
         "healthTargets": "Objetivos de saúde",
+        "training": "Treino",
         "notifications": "Notificações",
         "users": "Utilizadores"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Escrever dados de saúde",
         "healthTargetsRead": "Ler objetivos de saúde",
         "healthTargetsWrite": "Alterar objetivos de saúde",
+        "trainingRead": "Ler limiares de treino",
+        "trainingWrite": "Alterar limiares de treino",
         "notificationsRead": "Ler notificações",
         "notificationsWrite": "Gerir notificações",
         "usersRead": "Consultar os perfis públicos de outros utilizadores"
@@ -1067,7 +1092,7 @@
       "days": "Número de dias",
       "startDate": "Data de início",
       "endDate": "Data de fim",
-      "rangeTooLong": "Escolhe um intervalo de até {count} dia. | Escolhe um intervalo de até {count} dias."
+      "startBeforeFloor": "Escolhe uma data de início a partir de {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "O Strava não recebeu todas as permissões de que o Endurain precisa. Liga novamente e deixa todas as permissões marcadas.",
       "completing": "A concluir a ligação ao Strava…",
       "linkSuccess": "Strava ligado",
+      "linkBusy": "O Strava ainda está a ligar ou a desligar. Liga novamente quando terminar.",
       "retrieveActivitiesTitle": "Recuperar atividades do Strava",
       "retrievingActivities": "A recuperar as tuas atividades do Strava em segundo plano…",
       "retrieveActivitiesError": "Não foi possível iniciar a recuperação de atividades do Strava. Tenta novamente.",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "O Endurain deixará de importar do Strava e eliminará as atividades e o equipamento sincronizados do Strava. As atividades de outras origens, incluindo os ficheiros de exportação do Strava carregados, são mantidas.",
       "unlinkSuccess": "Strava desligado",
       "unlinkError": "Não foi possível desligar o Strava. Tenta novamente.",
+      "unlinkRateLimited": "O Strava está a limitar os pedidos neste momento. A desativação da ligação continua automaticamente às {time}.",
+      "unlinkAlreadyRunning": "A desativação da ligação ao Strava já está em curso e termina automaticamente.",
       "revokedNotice": "O acesso ao Strava terminou em {revokedAt}. As atividades e o equipamento sincronizados com o Strava serão eliminados em {deletionAt}, a menos que voltes a ligar."
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "O teu nome de utilizador ou palavra-passe do Garmin Connect está incorreto.",
       "linkError": "Não foi possível ligar ao Garmin Connect. Tenta novamente.",
       "mfaError": "Não foi possível submeter o código. Tenta novamente.",
+      "methodApiKey": "Chave de API pessoal (recomendado)",
+      "methodPassword": "Nome de utilizador e palavra-passe",
+      "apiKey": "Chave de API pessoal",
+      "apiKeyStepOpen": "Abra a página Personal API Token no Garmin Connect",
+      "apiKeyStepOpenCn": "Abra a mesma página Personal API Token em connect.garmin.cn",
+      "apiKeyStepCreate": "Crie uma chave, aceite os termos e escolha durante quanto tempo é válida.",
+      "apiKeyStepCopy": "Copie a chave (a Garmin só a mostra uma vez) e cole-a abaixo.",
+      "apiKeyNoteStored": "A sua chave é guardada cifrada.",
+      "apiKeyNoteExpiry": "Quando a chave expirar, o Endurain desliga o Garmin Connect e notifica-o. Ligue novamente com uma nova chave.",
+      "apiKeyNoteUnavailable": "O equipamento, as fases do sono e a temperatura da pele não são sincronizados com uma chave de API pessoal.",
+      "invalidApiKey": "O Garmin Connect rejeitou esta chave de API pessoal. Verifique se a copiou por inteiro e se não expirou.",
+      "apiKeyInvalidCharacters": "A chave só pode conter carateres ASCII visíveis, sem espaços. Verifique se a copiou corretamente.",
+      "tooManyRequests": "O Garmin Connect está a limitar os pedidos neste momento. Tente novamente dentro de alguns minutos.",
+      "linkedWithApiKey": "Ligado com uma chave de API pessoal",
+      "linkedWithPassword": "Ligado com nome de utilizador e palavra-passe",
+      "unavailableWithKey": "O equipamento, as fases do sono e a temperatura da pele não estão disponíveis com uma chave de API pessoal.",
       "retrieveActivitiesTitle": "Recuperar atividades do Garmin Connect",
       "retrievingActivities": "A recuperar as tuas atividades do Garmin Connect em segundo plano…",
       "retrieveActivitiesError": "Não foi possível iniciar a recuperação de atividades do Garmin Connect. Tenta novamente.",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "A recuperação dos teus dados do {provider} terminou.",
     "retrieveFailed": "Não foi possível recuperar os teus dados do {provider}. Tenta novamente.",
-    "retrieveAlreadyRunning": "Já está em curso uma recuperação do {provider}. Serás avisado quando terminar."
+    "retrieveAlreadyRunning": "Já está em curso uma recuperação do {provider}. Serás avisado quando terminar.",
+    "retrieveRateLimited": "O {provider} está a limitar os pedidos neste momento. A recuperação continua automaticamente às {time}.",
+    "rangeSyncActivities": "A obter atividades de {start} a {end}…",
+    "rangeSyncHealth": "A obter dados de saúde de {start} a {end}…",
+    "rangeSyncRateLimited": "A aguardar o limite de pedidos de {provider}; continua às {time}"
   },
   "import": {
     "title": "Importar",
     "subtitle": "Importa atividades e equipamento de ficheiros, de uma exportação em massa do Strava ou de uma exportação de dados do Garmin",
-    "beta": "Beta",
+    "menu": "Importar",
+    "activitiesUpload": "Importar atividades (carregar ZIP)",
+    "activitiesFolder": "Importar atividades (pasta do servidor)",
     "bulk": {
       "title": "Importação em massa",
       "subtitle": "Importa ficheiros de atividade colocados na pasta de importação em massa do servidor",
-      "uploadButton": "Carregar ZIP",
-      "folderButton": "Importar de uma pasta",
       "started": "A importar atividades em segundo plano…",
       "alreadyRunning": "Já existe uma importação em massa em curso. Aguarda que termine.",
-      "error": "Não foi possível iniciar a importação. Tenta novamente."
+      "error": "Não foi possível iniciar a importação. Tenta novamente.",
+      "startError": {
+        "tooLarge": "O ZIP é demasiado grande para carregar. Coloca a exportação na tua pasta no servidor e importa a partir da pasta.",
+        "refusedArchive": "O ZIP foi recusado: pode estar danificado ou não ser seguro. Verifica-o e tenta novamente.",
+        "noImportableFiles": "Não há ficheiros de atividades para importar.",
+        "missingManifest": "Esta não é uma exportação completa do Strava: falta o activities.csv.",
+        "exportInFolder": "A exportação está dentro de uma pasta no ZIP. Comprime o conteúdo da exportação (activities.csv e a pasta activities), não a pasta que o contém."
+      }
     },
     "strava": {
       "title": "Importação do Strava",
-      "subtitle": "Importa de uma exportação em massa do Strava colocada na pasta de importação do Strava do servidor",
-      "import": "Importar",
+      "subtitle": "Importa atividades, fotos e equipamento de uma exportação em massa do Strava do ZIP ou da pasta do servidor",
       "activities": "Importar atividades",
+      "everythingUpload": "Importar tudo (carregar ZIP)",
+      "everythingFolder": "Importar tudo (pasta do servidor)",
       "bikes": "Importar bicicletas",
       "shoes": "Importar calçado",
-      "activitiesQueued": "Atividades do Strava em fila para importação; consulta os registos para o estado…",
-      "activitiesError": "Não foi possível colocar em fila a importação de atividades do Strava. Tenta novamente.",
-      "bikesSuccess": "Bicicletas do Strava importadas",
+      "components": "Importar componentes",
+      "activitiesQueued": "A exportação do Strava está em fila para importação. Podes sair desta página; continua em segundo plano.",
+      "activitiesError": "Não foi possível colocar em fila a importação da exportação do Strava. Tenta novamente.",
+      "bikesSuccess": "Bicicletas do Strava importadas: {imported} criados, {skipped} ignorados",
       "bikesError": "Não foi possível importar as bicicletas do Strava. Tenta novamente.",
-      "shoesSuccess": "Calçado do Strava importado",
+      "shoesSuccess": "Calçado do Strava importado: {imported} criados, {skipped} ignorados",
       "shoesError": "Não foi possível importar o calçado do Strava. Tenta novamente.",
-      "activitiesUpload": "Importar atividades (carregar ZIP)",
-      "activitiesFolder": "Importar atividades (pasta do servidor)"
+      "componentsSuccess": "Componentes do Strava importados: {imported} criados, {skipped} ignorados",
+      "componentsError": "Não foi possível importar os componentes do Strava. Tenta novamente.",
+      "privacyNotice": "As zonas de privacidade do Strava e a visibilidade de cada atividade não são importadas. As atividades importadas usam as suas definições de privacidade predefinidas do Endurain.",
+      "privacyNoticeLink": "Rever as definições de privacidade"
     },
     "garmin": {
       "title": "Importação do Garmin",
-      "subtitle": "Importa uma exportação de dados do Garmin com os nomes do Garmin Connect: extrai os ZIP UploadedFiles que contém e depois carrega um ZIP ou usa a tua pasta no servidor"
+      "subtitle": "Importa as atividades, o equipamento e o histórico de saúde de uma exportação de dados do Garmin do seu ZIP ou da tua pasta no servidor",
+      "upload": "Importar atividades, equipamento e histórico de saúde (carregar ZIP)",
+      "folder": "Importar atividades, equipamento e histórico de saúde (pasta do servidor)",
+      "startError": {
+        "missingManifest": "Esta não é uma exportação de dados do Garmin: não tem summarizedActivities.json nem ficheiros de saúde."
+      },
+      "failure": {
+        "missing_manifest": "A importação falhou: a exportação não tem summarizedActivities.json nem ficheiros de saúde.",
+        "invalid_gear_file": "A importação falhou: não foi possível ler gear.json da exportação, pelo que nada foi importado."
+      }
     },
     "job": {
       "preparing": "A preparar a importação…",
       "progress": "Importados {done} de {total} ficheiro ({failed} com falha)… | Importados {done} de {total} ficheiros ({failed} com falha)…",
       "finished": "Importação concluída: {done} de {total} ficheiro importado, {failed} com falha. | Importação concluída: {done} de {total} ficheiros importados, {failed} com falha.",
+      "finishedWithoutActivities": "Importação concluída. Não continha atividades.",
+      "alreadyPresent": "Já existentes: {skipped}.",
+      "leftOut": "Ficheiros sem atividade, como dados de monitorização, deixados de fora: {count}.",
+      "rowsUnmatched": "Linhas não associadas a uma etapa de uma atividade multidesporto: {count}.",
+      "gear": "Equipamento: criados: {created}, ignorados: {skipped}.",
+      "components": "Componentes: criados: {created}, ignorados: {skipped}.",
+      "health": "{kind} – dias adicionados: {created}, completados: {updated}, já existentes: {unchanged}, ignorados: {skipped}.",
+      "healthFilesFailed": "Ficheiros de saúde que não foi possível ler: {count}.",
+      "failedFiles": "Ficheiros com falha:",
+      "failedReason": {
+        "unsupported_format": "Este tipo de ficheiro não é suportado",
+        "invalid_file": "Danificado ou com valores inválidos",
+        "no_activities_found": "Não há nenhuma atividade gravada neste ficheiro",
+        "processing_failed": "Ocorreu um erro ao importá-lo"
+      },
+      "failedFilesMore": "…e mais {count}",
       "failed": "Não foi possível concluir a importação.",
       "failure": {
         "unsupported_format": "A importação falhou: os ficheiros têm um formato não suportado.",
         "invalid_file": "A importação falhou: o ficheiro não é válido.",
+        "missing_manifest": "A importação falhou: a exportação não tem activities.csv.",
+        "unknown_export_layout": "A importação falhou: o Endurain não reconhece as colunas do activities.csv da exportação.",
+        "invalid_gear_file": "A importação falhou: não foi possível ler bikes.csv, shoes.csv ou components.csv da exportação, pelo que nada foi importado.",
         "no_activities_found": "A importação falhou: não foi encontrada nenhuma atividade.",
         "processing_failed": "A importação falhou ao processar os ficheiros.",
         "provider_unavailable": "A importação falhou: o fornecedor não está disponível. Tenta novamente mais tarde."
       }
+    },
+    "history": {
+      "title": "Importações anteriores",
+      "subtitle": "Vê o que cada importação adicionou e anula-a.",
+      "empty": "Ainda não há importações",
+      "error": "Não foi possível carregar as tuas importações.",
+      "retry": "Tentar novamente",
+      "loadMore": "Carregar mais",
+      "running": "Em curso",
+      "failed": "Falhou",
+      "filesFailed": "{count} com falha",
+      "source": {
+        "generic": "Ficheiros de atividade",
+        "strava": "Exportação do Strava",
+        "garmin": "Exportação do Garmin"
+      },
+      "kind": {
+        "activity": "Atividade",
+        "gear": "Equipamento",
+        "component": "Componente",
+        "steps": "Passos",
+        "weight": "Peso",
+        "sleep": "Sono"
+      },
+      "none": "Não resta nada desta importação. O Endurain também não tem uma lista das importações feitas antes da versão 2027.1.",
+      "changed": "Alterada desde a importação",
+      "reason": {
+        "not_created": "Mantida: já existia antes desta importação",
+        "multisport_leg": "Mantida: agora faz parte de uma atividade multidesporto",
+        "later_import": "Mantida: uma importação posterior acrescentou-lhe dados",
+        "other_source": "Mantida: também veio de outra fonte",
+        "gear_in_use": "Mantido: outra atividade usa-o",
+        "gear_has_other_components": "Mantido: tem outros componentes",
+        "gear_kept": "Mantido: o seu equipamento é mantido"
+      }
+    },
+    "undo": {
+      "button": "Anular importação",
+      "until": "Pode ser anulada até {date}.",
+      "nothing": "Nada para anular: tudo o que resta é mantido.",
+      "title": "Anular esta importação?",
+      "deletes": "Será eliminado – atividades: {activities}, equipamento: {gear}, componentes: {components}, registos de saúde: {health_records}.",
+      "changed": "Atividades destas alteradas desde a importação: {changed}.",
+      "keeps": "Será mantido – atividades: {activities}, equipamento: {gear}, componentes: {components}, registos de saúde: {health_records}.",
+      "final": "Esta ação não pode ser revertida.",
+      "confirm": "Eliminar",
+      "cancel": "Cancelar",
+      "close": "Fechar",
+      "progress": "A anular a importação… Atividades eliminadas: {activities}.",
+      "done": "Importação anulada. Eliminado – atividades: {activities}, equipamento: {gear}, componentes: {components}, registos de saúde: {health_records}.",
+      "failed": "A anulação parou antes de terminar. Podes tentar novamente.",
+      "error": "Não foi possível anular a importação. Tenta novamente."
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "Atividades aquáticas",
       "racquetActivities": "Atividades de raquete",
       "snowActivities": "Atividades de neve",
-      "run": "Corrida",
-      "trailRun": "Corrida de trilho",
-      "virtualRun": "Corrida virtual",
-      "walk": "Caminhada",
-      "hike": "Montanhismo",
-      "ride": "Ciclismo",
-      "mtbRide": "Mountain bike",
-      "gravelRide": "Ciclismo de cascalho",
-      "virtualRide": "Ciclismo virtual",
-      "ows": "Natação em águas abertas",
-      "windsurf": "Windsurf",
-      "tennis": "Ténis",
-      "alpineSki": "Esqui alpino",
-      "nordicSki": "Esqui nórdico",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Os teus dados",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "os teus dados foram importados, mas faltam alguns ficheiros. Não voltes a importar; duplicaria os teus dados.",
         "processing_failed": "algo correu mal. Nada foi importado, por isso podes tentar novamente.",
         "wrong_account": "o arquivo foi exportado de outra conta. Nada foi importado.",
-        "older_version": "o arquivo foi exportado por uma versão mais antiga do Endurain. Nada foi importado."
+        "older_version": "o arquivo foi exportado por uma versão mais antiga do Endurain. Nada foi importado.",
+        "newer_version": "o arquivo foi exportado por uma versão mais recente do Endurain. Nada foi importado; atualize primeiro este servidor."
       }
     },
     "blockedUsers": {

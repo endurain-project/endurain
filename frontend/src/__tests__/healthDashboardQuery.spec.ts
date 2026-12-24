@@ -39,6 +39,7 @@ const dashboard: HealthDashboard = {
   hrvStatus: null,
   skinTempDeviation: null,
   weightKg: null,
+  weightDate: null,
   bmi: null,
   steps: 7500,
   fasting: null,

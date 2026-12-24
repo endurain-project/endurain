@@ -2,6 +2,7 @@
   "back": "Zpět",
   "athlete": "Sportovec",
   "virtual": "Virtuální",
+  "manualEntry": "Ruční zadání",
   "hidden": "Skrytá",
   "privateNotes": "Soukromé poznámky",
   "openInStrava": "Otevřít ve službě Strava",
@@ -65,6 +66,8 @@
     "recenter": "Vystředit mapu"
   },
   "heatmap": {
+    "title": "Teplotní mapa",
+    "subtitle": "Podívejte se, kudy vedou vaše aktivity nejčastěji.",
     "mapLabel": "Teplotní mapa tras vašich aktivit",
     "explanation": "Světlejší oblasti jsou místa, kudy vede více vašich aktivit. Svou teplotní mapu vidíte jen vy.",
     "loading": "Načítání teplotní mapy…",
@@ -122,8 +125,10 @@
     "basisDistance": "Vzdálenost",
     "basisTime": "Čas"
   },
-  "hrZones": {
-    "title": "Zóny tepové frekvence",
+  "zones": {
+    "heartRate": "Zóny tepové frekvence",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zóna"
   },
   "laps": {
@@ -219,9 +224,10 @@
     "remove": "Odebrat vybavení",
     "addTitle": "Přidat vybavení",
     "changeTitle": "Změnit vybavení",
-    "selectLabel": "Vybavení",
-    "selectPlaceholder": "Vyberte vybavení",
     "noGears": "Nebylo nalezeno žádné kompatibilní vybavení. Nejprve přidejte vybavení na stránce vybavení.",
+    "optionsError": "Vybavení se nepodařilo načíst.",
+    "retry": "Zkusit znovu",
+    "unfitDropped": "Uložením se odebere vybavení, které tento typ aktivity nepoužívá.",
     "save": "Uložit",
     "cancel": "Zrušit",
     "close": "Zavřít",
@@ -349,7 +355,74 @@
     "error": "Nepodařilo se aktualizovat aktivitu",
     "staleError": "Tato aktivita byla při úpravách změněna jinde. Vaše změny nebyly uloženy. Otevřete ji znovu a zobrazte aktuální verzi.",
     "legPrivacyNote": "Soukromí se nastavuje u multisportovní aktivity a platí pro každý úsek.",
-    "multisportPrivacyNote": "Soukromí platí pro každý úsek této aktivity."
+    "multisportPrivacyNote": "Soukromí platí pro každý úsek této aktivity.",
+    "measuredHint": "Tato aktivita byla zadána ručně, takže můžete změnit i to, co by jinak změřil záznam.",
+    "measuredByRecording": "Záznam tuto aktivitu mezitím změřil, a proto už nelze upravit její vzdálenost, čas, převýšení ani kalorie. Aktivita byla obnovena."
+  },
+  "create": {
+    "title": "Přidat aktivitu ručně",
+    "loading": "Připravuje se formulář",
+    "submit": "Přidat aktivitu",
+    "cancel": "Zrušit",
+    "close": "Zavřít",
+    "success": "Aktivita přidána",
+    "error": "Aktivitu se nepodařilo přidat",
+    "invalid": "Server odmítl jednu z hodnot. Zkontrolujte je a zkuste to znovu.",
+    "visibilityDefault": "Moje výchozí nastavení soukromí",
+    "useDefaultGear": "Použít výchozí vybavení tohoto sportu"
+  },
+  "ratings": {
+    "title": "Jak mi bylo",
+    "rpe": "Vnímaná námaha (RPE)",
+    "feeling": "Pocit",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nenastaveno",
+    "rpeLevels": {
+      "veryEasy": "Velmi snadné",
+      "easy": "Snadné",
+      "moderate": "Střední",
+      "somewhatHard": "Spíše těžké",
+      "hard": "Těžké",
+      "veryHard": "Velmi těžké",
+      "maximal": "Maximální"
+    },
+    "feelingLevels": {
+      "veryWeak": "Velmi slabé",
+      "weak": "Slabé",
+      "normal": "Normální",
+      "strong": "Silné",
+      "veryStrong": "Velmi silné"
+    }
+  },
+  "measured": {
+    "start": "Start",
+    "startDate": "Datum startu",
+    "startTime": "Čas startu",
+    "timeZoneHint": "Časy jsou v pásmu {timeZone}",
+    "duration": "Doba trvání",
+    "hours": "Hodiny",
+    "minutes": "Minuty",
+    "seconds": "Sekundy",
+    "hoursShort": "h",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Vzdálenost ({unit})",
+    "elevation": "Nastoupané převýšení ({unit})",
+    "calories": "Kalorie ({unit})",
+    "sameEffort": "Tento čas se překrývá s aktivitou, kterou už máte, v kompatibilním sportu.",
+    "sameEffortLink": "Zobrazit tuto aktivitu",
+    "error": {
+      "startRequired": "Zadejte datum a čas startu aktivity",
+      "startInvalid": "Toto datum a čas v tomto časovém pásmu neexistují, protože se tehdy mění čas",
+      "durationRequired": "Zadejte, jak dlouho aktivita trvala",
+      "durationInvalid": "Zadejte celá čísla hodin, minut a sekund",
+      "durationTooLong": "Aktivita může trvat nejvýše jeden týden",
+      "distanceInvalid": "Zadejte vzdálenost nula nebo více",
+      "elevationInvalid": "Zadejte nastoupané převýšení nula nebo více",
+      "caloriesInvalid": "Zadejte celý počet kalorií, nula nebo více",
+      "cannotClear": "Tuto hodnotu lze změnit, ale ne odebrat"
+    }
   },
   "alerts": {
     "hidden": "Tato aktivita je skrytá. Vidíte ji pouze vy.",
@@ -423,5 +496,55 @@
     "hiit": "HIIT",
     "jumpRope": "Skákání přes hák",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Globální mapa",
+    "subtitle": "Procházejte trasy svých aktivit po týdnech, měsících nebo letech.",
+    "label": "Mapa tras vašich aktivit",
+    "keyboardHint": "Mapu posouvejte šipkami a přibližujte klávesami plus a minus. Stisknutím Enter zobrazíte seznam aktivit v jejím středu.",
+    "recenter": "Přizpůsobit mapu trasám",
+    "cluster": "{count} aktivita zde | {count} aktivity zde | {count} aktivit zde",
+    "periodSize": "Seskupit podle",
+    "periodSizes": {
+      "all": "Vše",
+      "week": "Týden",
+      "month": "Měsíc",
+      "year": "Rok"
+    },
+    "period": "Období",
+    "previous": "Předchozí období s aktivitami",
+    "next": "Další období s aktivitami",
+    "allTime": "Celá doba",
+    "weekRange": "{start} – {end}",
+    "hint": "Kliknutím na trasu zobrazíte seznam jejích aktivit. Bublina počítá aktivity, které jsou při tomto přiblížení příliš malé: klikněte na ni a mapa se přiblíží.",
+    "error": "Vaše trasy se nepodařilo načíst.",
+    "refreshError": "Vaše trasy se nepodařilo obnovit. Mapa je zobrazuje tak, jak byly naposledy načteny.",
+    "empty": {
+      "title": "Zatím žádné trasy",
+      "description": "Aktivity zaznamenané s GPS se zobrazí na této mapě."
+    },
+    "legend": {
+      "label": "Aktivity podle sportu",
+      "running": "Běh",
+      "cycling": "Jízda na kole",
+      "swimming": "Plavání",
+      "hiking": "Chůze a turistika",
+      "multisport": "Multisport",
+      "other": "Ostatní"
+    },
+    "panel": {
+      "label": "Podrobnosti mapy",
+      "show": "Zobrazit",
+      "activities": "Aktivity",
+      "journeys": "Výpravy",
+      "noJourneys": "V tomto období není žádná výprava. Výprava jsou dvě nebo více aktivit během několika dní, z nichž každá začíná tam, kde skončila předchozí.",
+      "selection": "Vybrané aktivity",
+      "selected": "Vybráno: {count}",
+      "clear": "Zrušit výběr",
+      "journey": "Výprava",
+      "journeyActivities": "Aktivity: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Zobrazit více"
+    }
   }
 }

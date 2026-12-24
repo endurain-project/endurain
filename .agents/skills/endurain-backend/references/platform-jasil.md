@@ -2,7 +2,7 @@
 
 `jasil` is the external first-party package that provides storage, events, durable jobs, geocoding and the surrounding plumbing.
 Domain modules depend on its **capability ports**, never on its adapters.
-The application wires it once in `core/platform_settings.py` (settings) and `main.py` / `worker.py` (container).
+The application wires it once in `core/platform_settings.py` (settings) and `bootstrap.py` (container), which every entry point calls.
 
 ## Allowed surface
 
@@ -28,7 +28,7 @@ Forbidden (enforced by `tests/architecture/test_jasil_boundary.py`):
 - The same applies to `geocoding`, `lock` and `state`.
 - Tests then pass a `MagicMock()` or a real `LocalStorage`, and route tests use `app.dependency_overrides[get_storage]`; no runtime patching.
 - `tests/architecture/test_module_boundaries.py::TestProviderResolution` fails on `get_active_platform` below an entry point.
-- Each domain owns a storage *area* constant (`ACTIVITY_FILE_STORAGE_AREA = "activity_files"`); an area is a single namespace component, so put hierarchy in the key (`processed/<activity id>.fit`).
+- Each domain owns a storage *area* constant (`ACTIVITY_FILE_STORAGE_AREA = "activity_files"`); an area is a single namespace component, so put hierarchy in the key (`files/<file id>.fit.gz`).
 - Derive keys from ids; keep key builders next to the code that owns the area.
 - Local disk and object storage behave identically; never assume a filesystem path.
 - A new area needs an owner, a cleanup on parent deletion, a sweep for what an event missed and, for user data, removal on
@@ -50,7 +50,7 @@ Forbidden (enforced by `tests/architecture/test_jasil_boundary.py`):
 - Open your own session (`core.database.SessionLocal()`); a subscriber has no request.
 - Give each durable subscriber a stable id (`"activity_thumbnail.generate"`), independent of module path.
 - Register from `subscriber_registry.py`: `register_bus_subscribers(events)`, `register_durable_handlers(registry)`, `DURABLE_SUBSCRIBER_NETS`.
-- Then add one `RuntimeModule` entry in `app/module_registry.py`; never register in `main.py` or `worker.py` directly.
+- Then add one `RuntimeModule` entry in `app/module_registry.py`; never register in an entry point directly.
 - Logging: DEBUG when skipping with the reason, ERROR when failing.
 
 ## Reconciliation nets

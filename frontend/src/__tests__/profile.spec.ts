@@ -45,7 +45,6 @@ function makeProfileDto(overrides: Partial<ProfileDto> = {}): ProfileDto {
     city: 'London',
     birthdate: '1990-01-01',
     height: 170,
-    max_heart_rate: 190,
     photo_path: '/api/v1/users/5/photo?t=sig',
     default_activity_visibility: 'followers',
     hide_activity_start_time: true,
@@ -79,7 +78,6 @@ describe('mapProfileDetails', () => {
       units: 'metric',
       currency: 'euro',
       height: 170,
-      maxHeartRate: 190,
       preferredLanguage: 'en',
       firstDayOfWeek: 'monday',
       accessType: 'regular',
@@ -105,6 +103,20 @@ describe('mapProfileDetails', () => {
     // the server timezone" for GPS-less activities.
     expect(mapProfileDetails(makeProfileDto({ timezone: null })).timezone).toBeNull()
     expect(mapProfileDetails(makeProfileDto()).timezone).toBeNull()
+  })
+
+  it('maps how Garmin Connect is linked, defaulting to null when it is not', () => {
+    expect(
+      mapProfileDetails(makeProfileDto({ garminconnect_link_method: 'personal_api_key' }))
+        .garminLinkMethod,
+    ).toBe('personal_api_key')
+    expect(
+      mapProfileDetails(makeProfileDto({ garminconnect_link_method: 'password' })).garminLinkMethod,
+    ).toBe('password')
+    expect(
+      mapProfileDetails(makeProfileDto({ garminconnect_link_method: null })).garminLinkMethod,
+    ).toBeNull()
+    expect(mapProfileDetails(makeProfileDto()).garminLinkMethod).toBeNull()
   })
 })
 
@@ -156,7 +168,6 @@ describe('profile service requests', () => {
       weightUnits: 'metric',
       currency: 'dollar',
       height: 172,
-      maxHeartRate: 188,
       preferredLanguage: 'pt-PT',
       firstDayOfWeek: 'sunday',
       timezone: 'America/Los_Angeles',
@@ -178,7 +189,6 @@ describe('profile service requests', () => {
       weight_units: 'metric',
       currency: 'dollar',
       height: 172,
-      max_heart_rate: 188,
       preferred_language: 'pt-PT',
       first_day_of_week: 'sunday',
       timezone: 'America/Los_Angeles',

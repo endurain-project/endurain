@@ -35,3 +35,19 @@ def publish_tile_settings_changed(
         commit=commit,
         schema_version=payload.SCHEMA_VERSION,
     )
+
+
+def publish_activity_photos_webp_enabled(db: Session) -> None:
+    """Publish ``server_settings.activity_photos_webp_enabled``, which follows the caller's commit.
+
+    Args:
+        db: The producer's DB session, used for durable outbox delivery.
+    """
+    payload = server_settings_events.ActivityPhotosWebpEnabledPayload()
+    platform_publisher.publish_on_commit(
+        server_settings_events.ACTIVITY_PHOTOS_WEBP_ENABLED,
+        payload.model_dump(mode="json"),
+        source="api:edit_server_settings",
+        db=db,
+        schema_version=payload.SCHEMA_VERSION,
+    )

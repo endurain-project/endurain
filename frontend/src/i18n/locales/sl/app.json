@@ -24,8 +24,7 @@
     "title": "Nadgradnja Enduraina",
     "message": "Strežnik posodablja vaše podatke za to različico. Do konca Endurain ni na voljo, nato pa se ta stran sama znova naloži.",
     "steps": {
-      "activityReprocess": "Aktivnosti, ki jih je še treba preračunati: {remaining}",
-      "activityMerge": "Uporabniki, ki jih je še treba preveriti glede podvojenih aktivnosti: {remaining}"
+      "activityReprocess": "Aktivnosti, ki jih je še treba preračunati: {remaining}"
     },
     "stepOther": "Preostalo v tem koraku: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Preveč poskusov. Poskusite znova čez {seconds} s.",
     "unavailable": "Overjanje je začasno nedosegljivo. Poskusite znova čez {seconds} s."
+  },
+  "photoCrop": {
+    "title": "Obreži fotografijo",
+    "description": "Povlecite fotografijo, da izberete, kaj bo vidno v krogu, in jo povečajte z drsnikom.",
+    "descriptionSquare": "Povlecite fotografijo, da izberete, kaj bo vidno, in jo povečajte z drsnikom.",
+    "area": "Območje obrezovanja fotografije. S puščicami premaknete fotografijo, s tipkama + in - pa jo povečate ali pomanjšate.",
+    "zoom": "Povečava",
+    "save": "Shrani fotografijo",
+    "cancel": "Prekliči",
+    "close": "Zapri",
+    "loadError": "Te slike ni bilo mogoče odpreti. Izberite sliko JPEG, PNG ali WebP.",
+    "exportError": "Fotografije ni bilo mogoče pripraviti. Poskusite znova.",
+    "tooSmall": "Ta fotografija je premajhna. Izberite fotografijo velikosti vsaj {size} × {size} slikovnih pik."
+  },
+  "upload": {
+    "uploading": "Nalaganje…",
+    "checking": "Preverjanje datoteke…",
+    "keepOpen": "Pusti ta zavihek odprt, dokler se nalaganje ne konča."
   }
 }

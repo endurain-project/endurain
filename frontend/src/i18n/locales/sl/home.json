@@ -1,5 +1,9 @@
 {
   "addActivity": "Dodaj aktivnost",
+  "addActivityMenu": {
+    "upload": "Naloži datoteko",
+    "manual": "Ročni vnos"
+  },
   "upload": {
     "uploading": "Nalaganje…",
     "success": "Aktivnost je bila uspešno naložena",

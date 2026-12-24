@@ -6,11 +6,18 @@ import { ref } from 'vue'
 
 import type { ActivityDetail } from '@/features/activities/types'
 import { fetchActivityDetail, fetchActivityLegs } from '@/features/activities/services/activities'
-import { makeActivity, makeActivitySummary, activityUuid } from './fixtures/activity'
+import {
+  makeActivity,
+  makeActivitySummary,
+  activityUuid,
+  userUuid,
+  NO_PRIVACY,
+} from './fixtures/activity'
 
 import { fetchComments } from '@/features/activitySocial/services/activitySocial'
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
+import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
 import ActivityDetailView from '@/features/activities/views/ActivityDetailView.vue'
 
 const { route } = vi.hoisted(() => ({
@@ -40,8 +47,11 @@ vi.mock('pinia', async (importOriginal) => ({
   storeToRefs: () => ({ isAuthenticated: ref(true) }),
 }))
 vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({}) }))
+const { currentUser } = vi.hoisted(() => ({
+  currentUser: { value: null as { id: string } | null },
+}))
 vi.mock('@/features/auth/composables/useCurrentUser', () => ({
-  useCurrentUser: () => ({ data: ref(null) }),
+  useCurrentUser: () => ({ data: ref(currentUser.value) }),
 }))
 
 async function mountView() {
@@ -97,6 +107,107 @@ describe('ActivityDetailView', () => {
 
     expect(fetchActivityLegs).not.toHaveBeenCalled()
   })
+  describe('how it felt card', () => {
+    const owner = { id: userUuid(7) }
+    // The owner's view also queries the training load; one left mounted would answer the next test's mocks.
+    let mounted: Awaited<ReturnType<typeof mountView>> | null = null
+
+    async function mountRated(
+      activity: Parameters<typeof makeActivity>[0],
+      viewer: { id: string } | null = owner,
+    ) {
+      const id = activityUuid(1)
+      currentUser.value = viewer
+      vi.mocked(fetchActivityDetail).mockResolvedValue({
+        activity: makeActivity({ id, ...activity }),
+        laps: [],
+        sets: [],
+        workoutSteps: [],
+        legs: null,
+        owner: null,
+        originalFileFormat: null,
+      })
+      // The owner also asks for the training load, which this card has nothing to do with: it has none.
+      vi.mocked(apiFetch).mockImplementation((async (path: string) =>
+        path.includes('training') ? null : []) as never)
+      route.params = { id }
+      mounted = await mountView()
+      return mounted
+    }
+
+    afterEach(() => {
+      mounted?.unmount()
+      mounted = null
+      currentUser.value = null
+    })
+
+    it('shows the perceived effort and the feeling as text in a card of their own, not under the metrics', async () => {
+      const wrapper = await mountRated({ workoutRpe: 70, workoutFeeling: 50 })
+
+      const card = wrapper.find('[data-testid="activity-ratings"]')
+      expect(card.text()).toContain(i18n.global.t('activities.ratings.title'))
+      expect(card.text()).toContain(i18n.global.t('activities.ratings.rpe'))
+      expect(card.text()).toContain('Very hard')
+      expect(card.text()).toContain('7/10')
+      expect(card.text()).toContain(i18n.global.t('activities.ratings.feeling'))
+      expect(card.text()).toContain('Normal')
+      const summary =
+        wrapper.findComponent(ActivityMetricsGrid).element.parentElement!.parentElement!
+      expect(summary.querySelector('[data-testid="activity-ratings"]')).toBeNull()
+    })
+
+    it('shows an off-grid value as the nearest level', async () => {
+      const wrapper = await mountRated({ workoutRpe: 35, workoutFeeling: 60 })
+
+      const card = wrapper.find('[data-testid="activity-ratings"]')
+      expect(card.text()).toContain('Somewhat hard')
+      expect(card.text()).toContain('4/10')
+      expect(card.text()).toContain('Normal')
+    })
+
+    it('shows only the rating that is set', async () => {
+      const wrapper = await mountRated({ workoutRpe: null, workoutFeeling: 100 })
+
+      const card = wrapper.find('[data-testid="activity-ratings"]')
+      expect(card.text()).not.toContain(i18n.global.t('activities.ratings.rpe'))
+      expect(card.text()).toContain('Very strong')
+    })
+
+    it('shows nothing when neither is set', async () => {
+      const wrapper = await mountRated({ workoutRpe: null, workoutFeeling: null })
+
+      expect(wrapper.find('[data-testid="activity-ratings"]').exists()).toBe(false)
+    })
+
+    it('shows nothing to anyone but the owner', async () => {
+      const wrapper = await mountRated({ workoutRpe: 70, workoutFeeling: 40 }, null)
+
+      expect(wrapper.find('[data-testid="activity-ratings"]').exists()).toBe(false)
+    })
+
+    it('sits in a row with the gear card from the large breakpoint', async () => {
+      const wrapper = await mountRated({ workoutRpe: 70, workoutFeeling: 40 })
+
+      const row = wrapper.find('[data-testid="activity-ratings"]').element.parentElement!
+      expect(row.className).toContain('lg:flex-row')
+      expect(row.className).toContain('flex-col')
+      expect(row.querySelector('[data-testid="activity-gear-card"]')).not.toBeNull()
+    })
+
+    it('takes the whole row when it is the only card', async () => {
+      const wrapper = await mountRated({
+        workoutRpe: 70,
+        workoutFeeling: 40,
+        activityType: 'multisport',
+      })
+
+      const card = wrapper.find('[data-testid="activity-ratings"]')
+      const row = card.element.parentElement!
+      expect(row.querySelector('[data-testid="activity-gear-card"]')).toBeNull()
+      expect(card.classes()).toContain('lg:flex-1')
+    })
+  })
+
   describe('chart axis', () => {
     /** The streams answer: a heart rate over three samples, with the distance channel given. */
     function streams(distance: (number | null)[] | null) {
@@ -113,6 +224,8 @@ describe('ActivityDetailView', () => {
         temperature: null,
         distance,
         heart_rate_zones: null,
+        power_zones: null,
+        pace_zones: null,
       }
     }
 
@@ -152,6 +265,169 @@ describe('ActivityDetailView', () => {
       expect(wrapper.text()).toContain(i18n.global.t('activities.streams.heartRate'))
       expect(wrapper.find('[data-testid="chart-basis"]').exists()).toBe(false)
     })
+  })
+
+  describe('zones cards', () => {
+    const t = (key: string) => i18n.global.t(key)
+
+    /** A two-zone breakdown; the bounds are in the channel's own unit. */
+    function breakdown(method: string, edge: number) {
+      return {
+        method,
+        zones: [
+          { zone: 1, low: null, high: edge, percent: 40, time_seconds: 400 },
+          { zone: 2, low: edge, high: null, percent: 60, time_seconds: 600 },
+        ],
+      }
+    }
+
+    /** Streams with every channel and every zone block, for a running or riding activity. */
+    function fullStreams() {
+      return {
+        offsets_ms: [0, 1000, 2000],
+        latitude: null,
+        longitude: null,
+        elevation: null,
+        heart_rate: [120, 130, 140],
+        power: [200, 210, 220],
+        cadence: null,
+        speed: [3, 3.5, 4],
+        pace: [0.33, 0.29, 0.25],
+        temperature: null,
+        distance: null,
+        heart_rate_zones: breakdown('percent_max_hr', 150),
+        power_zones: breakdown('percent_ftp', 250),
+        pace_zones: breakdown('percent_threshold_pace', 3.5),
+      }
+    }
+
+    async function mountZones(
+      activity: Parameters<typeof makeActivity>[0],
+      streams: Record<string, unknown> = fullStreams(),
+    ) {
+      const id = activityUuid(1)
+      vi.mocked(fetchActivityDetail).mockResolvedValue({
+        activity: makeActivity({ id, ...activity }),
+        laps: [],
+        sets: [],
+        workoutSteps: [],
+        legs: null,
+        owner: null,
+        originalFileFormat: null,
+      })
+      vi.mocked(apiFetch).mockImplementation((async (path: string) =>
+        path.split('?')[0]?.endsWith('/streams') ? streams : []) as never)
+      route.params = { id }
+      localStorage.clear()
+      return mountView()
+    }
+
+    /** The card headings of the charts grid, in page order. */
+    function headings(wrapper: Awaited<ReturnType<typeof mountView>>, extraKeys: string[] = []) {
+      const known = [
+        ...extraKeys,
+        'activities.streams.pace',
+        'activities.streams.speed',
+        'activities.streams.heartRate',
+        'activities.streams.power',
+        'activities.zones.heartRate',
+        'activities.zones.power',
+        'activities.zones.pace',
+      ].map(t)
+      return wrapper
+        .findAll('h3')
+        .map((heading) => heading.text())
+        .filter((text) => known.includes(text))
+    }
+
+    it('places each zones card right after the chart of its channel on a run', async () => {
+      const wrapper = await mountZones({ activityType: 'run' })
+
+      expect(headings(wrapper)).toEqual([
+        t('activities.streams.pace'),
+        t('activities.zones.pace'),
+        t('activities.streams.heartRate'),
+        t('activities.zones.heartRate'),
+        t('activities.streams.power'),
+        t('activities.zones.power'),
+      ])
+    })
+
+    it('pairs each chart with its zones card before the charts without zones', async () => {
+      const wrapper = await mountZones(
+        { activityType: 'run' },
+        { ...fullStreams(), cadence: [170, 172, 174], elevation: [100, 101, 102] },
+      )
+
+      expect(
+        headings(wrapper, ['activities.streams.cadence', 'activities.streams.elevation']),
+      ).toEqual([
+        t('activities.streams.pace'),
+        t('activities.zones.pace'),
+        t('activities.streams.heartRate'),
+        t('activities.zones.heartRate'),
+        t('activities.streams.power'),
+        t('activities.zones.power'),
+        t('activities.streams.cadence'),
+        t('activities.streams.elevation'),
+      ])
+    })
+
+    it('places the pace zones after the speed chart on a ride', async () => {
+      const wrapper = await mountZones({ activityType: 'ride' })
+
+      expect(headings(wrapper).slice(0, 2)).toEqual([
+        t('activities.streams.speed'),
+        t('activities.zones.pace'),
+      ])
+    })
+
+    it('puts zones without a chart of their channel at the end', async () => {
+      const wrapper = await mountZones(
+        { activityType: 'run' },
+        { ...fullStreams(), heart_rate: null, power: null, speed: null, pace: null },
+      )
+
+      expect(headings(wrapper)).toEqual([
+        t('activities.zones.heartRate'),
+        t('activities.zones.power'),
+        t('activities.zones.pace'),
+      ])
+    })
+
+    it('draws a bar per zone of each card', async () => {
+      const wrapper = await mountZones({ activityType: 'run' })
+
+      expect(wrapper.findAll('[role="progressbar"]')).toHaveLength(6)
+    })
+
+    it('shows no zones card for a block the server left null', async () => {
+      const wrapper = await mountZones(
+        { activityType: 'run' },
+        { ...fullStreams(), power_zones: null, pace_zones: null },
+      )
+
+      expect(headings(wrapper)).toContain(t('activities.zones.heartRate'))
+      expect(headings(wrapper)).not.toContain(t('activities.zones.power'))
+      expect(headings(wrapper)).not.toContain(t('activities.zones.pace'))
+    })
+
+    it.each([
+      ['hideHr', 'activities.zones.heartRate'],
+      ['hidePower', 'activities.zones.power'],
+      ['hidePace', 'activities.zones.pace'],
+      ['hideSpeed', 'activities.zones.pace'],
+    ] as const)(
+      'hides the zones card of a channel the viewer may not see (%s)',
+      async (field, key) => {
+        const wrapper = await mountZones({
+          activityType: 'run',
+          privacy: { ...NO_PRIVACY, [field]: true },
+        })
+
+        expect(headings(wrapper)).not.toContain(t(key))
+      },
+    )
   })
 
   describe('social', () => {

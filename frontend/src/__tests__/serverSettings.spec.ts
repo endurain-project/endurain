@@ -56,8 +56,10 @@ function makeSettingsDto(overrides: Partial<ServerSettingsDto> = {}): ServerSett
     require_mfa: 'off',
     geocoding_service: 'nominatim',
     geocoding_host: null,
+    geocoding_path: null,
     geocoding_use_https: true,
     geocoding_rate_limit: 1,
+    geocoding_api_key_header: null,
     session_idle_timeout_enabled: false,
     session_idle_timeout_hours: 1,
     session_absolute_timeout_hours: 24,
@@ -65,11 +67,18 @@ function makeSettingsDto(overrides: Partial<ServerSettingsDto> = {}): ServerSett
     refresh_token_expire_days: 7,
     api_key_max_lifetime_days: 365,
     read_notification_retention_days: 90,
+    bulk_import_folder_scan_enabled: true,
+    activity_photos_webp_enabled: true,
     activity_file_retention: 'forever',
     activity_file_retention_days: 365,
+    audit_retention_days: 90,
+    audit_legal_hold: false,
+    event_log_retention_days: 90,
+    jobs_retention_days: 90,
     geocoding_api_key_set: false,
     step_up_fields: ['sso_enabled'],
     logs_viewer_enabled: true,
+    admin_console_url: null,
     ...overrides,
   }
 }
@@ -133,8 +142,10 @@ describe('mapServerSettings', () => {
       requireMfa: 'off',
       geocodingService: 'nominatim',
       geocodingHost: null,
+      geocodingPath: null,
       geocodingUseHttps: true,
       geocodingRateLimit: 1,
+      geocodingApiKeyHeader: null,
       sessionIdleTimeoutEnabled: false,
       sessionIdleTimeoutHours: 1,
       sessionAbsoluteTimeoutHours: 24,
@@ -142,11 +153,14 @@ describe('mapServerSettings', () => {
       refreshTokenExpireDays: 7,
       apiKeyMaxLifetimeDays: 365,
       readNotificationRetentionDays: 90,
+      bulkImportFolderScanEnabled: true,
+      activityPhotosWebpEnabled: true,
       activityFileRetention: 'forever',
       activityFileRetentionDays: 365,
       geocodingApiKeySet: false,
       stepUpFields: ['ssoEnabled'],
       logsViewerEnabled: true,
+      adminConsoleUrl: null,
     })
   })
 
@@ -207,6 +221,11 @@ describe('toServerSettingsWire', () => {
       geocoding_api_key_set: _geoKeySet,
       step_up_fields: _stepUpFields,
       logs_viewer_enabled: _logsViewerEnabled,
+      admin_console_url: _adminConsoleUrl,
+      audit_retention_days: _auditRetentionDays,
+      audit_legal_hold: _auditLegalHold,
+      event_log_retention_days: _eventLogRetentionDays,
+      jobs_retention_days: _jobsRetentionDays,
       ...editable
     } = makeSettingsDto()
     expect(toServerSettingsWire(settings, null)).toEqual({ ...editable, step_up: null })
@@ -253,9 +272,29 @@ describe('toServerSettingsWire', () => {
       refresh_token_expire_days: 7,
       api_key_max_lifetime_days: 365,
       read_notification_retention_days: 90,
+      bulk_import_folder_scan_enabled: true,
+      activity_photos_webp_enabled: true,
       activity_file_retention: 'forever',
       activity_file_retention_days: 365,
     })
+  })
+
+  it('leaves out the audit retention and the legal hold, which the server then keeps', () => {
+    const wire = toServerSettingsWire(
+      mapServerSettings(makeSettingsDto({ audit_retention_days: 365, audit_legal_hold: true })),
+      null,
+    )
+    expect(wire).not.toHaveProperty('audit_retention_days')
+    expect(wire).not.toHaveProperty('audit_legal_hold')
+  })
+
+  it('leaves out the event log and job retentions, which the server then keeps', () => {
+    const wire = toServerSettingsWire(
+      mapServerSettings(makeSettingsDto({ event_log_retention_days: 0, jobs_retention_days: 365 })),
+      null,
+    )
+    expect(wire).not.toHaveProperty('event_log_retention_days')
+    expect(wire).not.toHaveProperty('jobs_retention_days')
   })
 
   it('sends the breached-password check switch', () => {
@@ -357,7 +396,7 @@ describe('server settings service requests', () => {
 
     expect(apiFetch).toHaveBeenCalledWith(
       '/server-settings/login-photo',
-      expect.objectContaining({ method: 'PUT' }),
+      expect.objectContaining({ method: 'PUT', timeoutMs: 0 }),
     )
     expect(vi.mocked(apiFetch).mock.calls[0]?.[1]).not.toHaveProperty('responseType')
     expect(capturedBody).toBeInstanceOf(FormData)

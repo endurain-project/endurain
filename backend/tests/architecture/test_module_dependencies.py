@@ -22,12 +22,19 @@ _MODULES_ROOT = pathlib.Path("app/modules")
 #: ``jasil`` when they are generic enough to be shared by other products.
 _ALLOWED_CORE: dict[str, str] = {
     "core.attempt_state": "The claim-and-poll state of an attempt that runs off the request.",
-    "core.sync_runner": "The shared claim, run and dead-letter bookkeeping of a queued provider sync.",
+    "core.sync_range": "Cuts a provider sync's range into the windows one call may cover, checkpointing between them.",
+    "core.sync_runner": (
+        "The shared claim, run, ranged pass, deferral redispatch, give-up rule and dead-letter bookkeeping of a queued "
+        "provider sync."
+    ),
     "core.redirect_schemes": (
         "The URI schemes a sign-in redirect may never use, refused by the setting and the validator."
     ),
     "core.provider_rate_limit": (
         "The shared, expiring record of a provider's rate limit, which Strava and Garmin both keep."
+    ),
+    "core.refresh_claim": (
+        "The owner-token claim that lets one process at a time refresh a Strava, Garmin Connect or IdP token."
     ),
     "core.async_bridge": "Hands a best-effort websocket push from a worker-thread subscriber to the main loop.",
     "core.cache_control": (
@@ -49,6 +56,7 @@ _ALLOWED_CORE: dict[str, str] = {
     "core.http_cache": "The browser cache lifetime of a signed photo, thumbnail or media URL.",
     "core.i18n": "Localises the test email.",
     "core.local_pool": "The bounded in-process pool background work runs on when no durable worker does.",
+    "core.localized_datetime": "Reading the dates a Strava export writes in the athlete's language.",
     "core.location": "The Location header a create sends, naming the route that reads the new resource.",
     "core.openapi_contract": "The OpenAPI declarations of a binary response and of an ETag the document cannot derive.",
     "core.key_derivation": "The per-purpose key behind the token digests.",
@@ -64,6 +72,7 @@ _ALLOWED_CORE: dict[str, str] = {
     "core.network": "The SSRF check on a tile server URL before it is saved.",
     "core.date_range": "The inclusive start_date/end_date window of a list, chart or sync route.",
     "core.pagination": "Page and cursor primitives.",
+    "core.portal_links": "The account-link shape the setting validates and the public server settings serve.",
     "core.sync": "The updated_at stamp, the tombstones and the keyset reads behind incremental sync.",
     "core.partial_update": "The edit-schema base that refuses an explicit null for a NOT NULL column.",
     "core.types": "Request-body id, date and money types bounded to what the database columns can store.",

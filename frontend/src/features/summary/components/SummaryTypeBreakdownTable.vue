@@ -9,10 +9,10 @@ import { useUnitFormat } from '@/composables/useUnitFormat'
 import { activityTypeIcon, presentActivityType } from '@/features/activities/utils/activityType'
 import {
   formatSummaryCalories,
-  formatSummaryDistance,
   formatSummaryDuration,
   formatSummaryElevation,
 } from '@/features/summary/utils/summaryFormat'
+import { formatTotalDistance } from '@/utils/units'
 
 defineProps<{
   /** The per-activity-type rows, ordered by activity count descending. */
@@ -78,7 +78,7 @@ function summaryDuration(seconds: number): string {
               </span>
             </td>
             <td class="px-3 py-2 text-end tabular-nums">
-              {{ formatMetric(formatSummaryDistance(row.totalDistance, units)) }}
+              {{ formatMetric(formatTotalDistance(row.totalDistance, units)) }}
             </td>
             <td class="px-3 py-2 text-end tabular-nums">
               {{ summaryDuration(row.totalDuration) }}

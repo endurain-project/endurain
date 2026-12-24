@@ -1,4 +1,4 @@
 {
-  "error": "InvalidInputError",
+  "error": "NoActivityInFileError",
   "message": "Invalid GPX file - no trackpoints with valid time data found"
 }

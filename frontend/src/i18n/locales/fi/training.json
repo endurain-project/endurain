@@ -1,0 +1,318 @@
+{
+  "title": "Harjoittelu",
+  "subtitle": "Näe kaikki harjoitustietosi yhdessä paikassa",
+  "buttonAdd": "Lisää arvo",
+  "allSports": "Kaikki lajit",
+  "nav": {
+    "label": "Harjoitteluosiot",
+    "dashboard": "Kojelauta",
+    "load": "Harjoituskuorma",
+    "thresholds": "Kynnysarvot",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Tämänpäiväinen kuntosi, kuormasi kolmen viime kuukauden ajalta ja käytössä olevat kynnysarvot.",
+    "loadLink": "Näytä harjoituskuorma",
+    "thresholdsLink": "Hallitse kynnysarvoja"
+  },
+  "metric": {
+    "max_hr": {
+      "name": "Maksimisyke",
+      "description": "Korkein syke, jonka voit saavuttaa. Sykealueet perustuvat siihen."
+    },
+    "resting_hr": {
+      "name": "Leposyke",
+      "description": "Sykkeesi levossa, alin arvo, johon se laskee yön aikana."
+    },
+    "threshold_hr": {
+      "name": "Kynnyssyke",
+      "description": "Syke, jonka jaksat pitää yllä noin tunnin ajan raskaimmalla tasaisella rasituksellasi."
+    },
+    "ftp": {
+      "name": "Toiminnallinen kynnysteho (FTP)",
+      "description": "Teho, jonka jaksat pitää yllä noin tunnin ajan, watteina."
+    },
+    "threshold_pace": {
+      "name": "Kynnystahti",
+      "description": "Vauhti, jonka jaksat pitää yllä noin tunnin ajan raskaimmalla tasaisella rasituksellasi."
+    },
+    "css": {
+      "name": "Kriittinen uintinopeus (CSS)",
+      "description": "Uintivauhti, jonka jaksat pitää yllä väsymättä nopeasti, 100 m:ä tai 100 yd:tä kohti."
+    }
+  },
+  "sports": {
+    "run": "Juoksu",
+    "bike": "Pyöräily",
+    "swim": "Uinti",
+    "walk": "Kävely",
+    "hike": "Vaellus",
+    "rowing": "Soutu",
+    "snow_ski": "Hiihto",
+    "snowboard": "Lumilautailu",
+    "windsurf": "Purjelautailu",
+    "stand_up_paddling": "SUP-lautailu",
+    "surf": "Surffaus",
+    "kayaking": "Melonta",
+    "sailing": "Purjehdus",
+    "snow_shoeing": "Lumikenkäily",
+    "inline_skating": "Rullaluistelu"
+  },
+  "source": {
+    "entered": "Syötetty",
+    "detected": "Havaittu aktiviteeteistasi",
+    "measured": "Mitattu unesta",
+    "estimated": "Arvioitu iästäsi"
+  },
+  "card": {
+    "inUse": "Käytössä tänään",
+    "notSet": "Ei asetettu",
+    "enteredSince": "Alkaen {date}",
+    "measuredOn": "Päivänä {date}",
+    "detectedSince": "Havaittu päivänä {date}",
+    "agedToday": "Käytössä tänään: {value}. Endurain laskee havaittua sykettä hieman iän myötä.",
+    "maxHrHint": "Lisää syntymäaikasi profiiliisi saadaksesi arvion.",
+    "restingHrHint": "Unitallenteet, joissa on leposyke 3 viimeisen 14 yön aikana, antavat mitatun arvon.",
+    "recorded": "Tallennetut arvot",
+    "noValues": "Arvoja ei ole vielä tallennettu",
+    "since": "Alkaen {date}",
+    "showHistory": "Näytä historia: {scope}",
+    "hideHistory": "Piilota historia: {scope}",
+    "add": "Lisää",
+    "addFor": "Lisää arvo: {metric}",
+    "edit": "Muokkaa arvoa päivältä {date}",
+    "delete": "Poista arvo päivältä {date}",
+    "openActivity": "Avaa aktiviteetti päivältä {date}"
+  },
+  "error": {
+    "title": "Kynnysarvojasi ei voitu ladata",
+    "description": "Harjoittelun kynnysarvojesi lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
+    "retry": "Yritä uudelleen"
+  },
+  "delete": {
+    "title": "Poista arvo",
+    "body": "Haluatko varmasti poistaa tämän arvon? Tätä ei voi perua.",
+    "confirm": "Poista",
+    "cancel": "Peruuta",
+    "close": "Sulje",
+    "success": "Arvo poistettu",
+    "error": "Arvoa ei voitu poistaa. Yritä uudelleen."
+  },
+  "form": {
+    "addTitle": "Lisää arvo",
+    "editTitle": "Muokkaa arvoa",
+    "description": "Arvo on voimassa päivämäärästään alkaen, kunnes myöhempi arvo korvaa sen.",
+    "create": "Lisää arvo",
+    "save": "Tallenna muutokset",
+    "cancel": "Peruuta",
+    "close": "Sulje",
+    "metric": "Kynnysarvo",
+    "sport": "Laji",
+    "value": "Arvo",
+    "effectiveFrom": "Voimassa alkaen",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
+    "paceFormat": "Käytä minuutteja ja sekunteja, esimerkiksi 4:05.",
+    "valueInvalid": "Anna arvo väliltä {min}–{max}.",
+    "paceInvalid": "Anna vauhti väliltä {min}–{max}, esimerkiksi 4:05.",
+    "dateInvalid": "Anna päivämäärä, joka ei ole tulevaisuudessa.",
+    "createSuccess": "Arvo lisätty",
+    "updateSuccess": "Arvo päivitetty",
+    "saveError": "Arvoa ei voitu tallentaa. Yritä uudelleen.",
+    "duplicate": "Sinulla on jo arvo tälle kynnysarvolle ja lajille kyseisenä päivänä."
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
+    "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set here yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Kynnysarvot",
+  "thresholdsSubtitle": "Arvot, joihin Endurain vertaa harjoituskuormaasi ja alueitasi. Lisää omasi korvataksesi havaitut tai arvioidut arvot.",
+  "load": {
+    "title": "Harjoituskuorma",
+    "subtitle": "Miten aktiviteettisi kasvattavat kuntoasi ja väsymystäsi ajan myötä.",
+    "rangeLabel": "Aikaväli",
+    "range": {
+      "weeks6": "6 viikkoa",
+      "months3": "3 kuukautta",
+      "year1": "1 vuosi"
+    },
+    "fitness": "Kunto",
+    "fatigue": "Väsymys",
+    "form": "Muoto",
+    "fitnessHint": "Kuormituksesi viimeisen 6 viikon ajalta",
+    "fatigueHint": "Kuormituksesi viimeisen viikon ajalta",
+    "formHint": "Kunto miinus väsymys tähän päivään",
+    "dailyLoad": "Kuormitus",
+    "curveTitle": "Kunto, väsymys ja muoto",
+    "dailyTitle": "Päivittäinen kuormitus",
+    "empty": {
+      "title": "Harjoituskuormaa ei ole vielä",
+      "description": "Tallenna aktiviteetteja, niin niiden harjoituskuorma näkyy tässä. Lisää kynnysarvosi, niin se mitataan."
+    },
+    "error": {
+      "title": "Harjoituskuormaa ei voitu ladata",
+      "description": "Harjoituskuorman lataamisessa tapahtui virhe. Voit yrittää uudelleen."
+    },
+    "updating": "Päivitetään viimeisimmillä muutoksillasi…",
+    "activityTitle": "Harjoituskuorma",
+    "load": "Kuormitus",
+    "intensityFactor": "Intensiteettikerroin",
+    "methodLabel": "Perustuu",
+    "method": {
+      "power": "Teho",
+      "swim": "Uintivauhti",
+      "pace": "Vauhti",
+      "heart_rate": "Syke",
+      "rpe": "Koettu rasitus",
+      "usual": "Lajille tavallinen",
+      "assumed": "Likimääräinen arvo"
+    },
+    "metricShort": {
+      "max_hr": "maksimisyke",
+      "resting_hr": "leposyke",
+      "threshold_hr": "kynnyssyke",
+      "ftp": "FTP",
+      "threshold_pace": "kynnysvauhti",
+      "css": "kriittinen uintinopeus"
+    },
+    "thresholdSource": {
+      "entered": "syötetty",
+      "detected": "havaittu aktiviteeteistasi",
+      "measured": "mitattu unesta",
+      "estimated": "arvioitu iästäsi"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "{metric} {value}, {source}",
+    "missing": "Tälle aktiviteetille ei ole harjoituskuormaa. Lisää arvo kohteelle {thresholds}, niin sitä lasketaan.",
+    "estimate": "Tämä kuorma on arvio.",
+    "estimated": "Tämä kuorma on arvio. Lisää arvo kohteelle {thresholds}, niin se mitataan.",
+    "missingLink": "Siirry harjoittelun kynnysarvoihin",
+    "settings": {
+      "title": "Syke ensin",
+      "description": "Endurain mittaa jokaisen aktiviteetin ensimmäisellä menetelmällä, jolle on tiedot ja kynnysarvot. Kytke laji päälle, niin se mitataan ensin sykkeellä, myös aiemmissa aktiviteeteissa. Muut lajit mitataan vain sykkeellä.",
+      "loadError": "Asetusta ei voitu ladata",
+      "saveError": "Asetusta ei voitu tallentaa. Yritä uudelleen."
+    }
+  }
+}

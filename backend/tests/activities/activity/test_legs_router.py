@@ -101,7 +101,13 @@ class TestAnotherUser:
     def test_a_public_group_is_served_with_the_hidden_fields_of_a_leg_masked(self, arrange, owner, viewer):
         parent, legs = arrange(
             lambda db: make_multisport(
-                db, owner.id, start=_START, visibility=_Visibility.PUBLIC, hide_hr=True, average_hr=150
+                db,
+                owner.id,
+                start=_START,
+                visibility=_Visibility.PUBLIC,
+                hide_hr=True,
+                average_hr=150,
+                heart_rate_source=activity_constants.HeartRateSource.MIXED,
             )
         )
 
@@ -110,17 +116,25 @@ class TestAnotherUser:
         assert response.status_code == 200
         assert _ids(response) == [str(leg.id) for leg in legs]
         assert {item["average_hr"] for item in response.json()["items"]} == {None}
+        assert {item["heart_rate_source"] for item in response.json()["items"]} == {None}
 
     def test_the_owner_sees_the_same_field_unmasked(self, arrange, owner, me):
         parent, _ = arrange(
             lambda db: make_multisport(
-                db, owner.id, start=_START, visibility=_Visibility.PUBLIC, hide_hr=True, average_hr=150
+                db,
+                owner.id,
+                start=_START,
+                visibility=_Visibility.PUBLIC,
+                hide_hr=True,
+                average_hr=150,
+                heart_rate_source=activity_constants.HeartRateSource.MIXED,
             )
         )
 
         items = me.client.get(f"{_URL}/{parent.id}/legs").json()["items"]
 
         assert {item["average_hr"] for item in items} == {150}
+        assert {item["heart_rate_source"] for item in items} == {"mixed"}
 
     def test_a_followers_group_is_served_to_an_accepted_follower_only(self, arrange, owner, other, viewer):
         parent, legs = arrange(lambda db: make_multisport(db, owner.id, start=_START, visibility=_Visibility.FOLLOWERS))

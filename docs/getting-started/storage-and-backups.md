@@ -36,11 +36,17 @@ The blob store is `local://` by default, which means subfolders of `DATA_DIR` (`
 | `identity_provider_icons` | The icons uploaded for identity providers, one per provider id | No, but an admin can upload them again |
 | `activity_thumbnails` | Map previews | Yes. A job re-renders any that are missing |
 | `profile_import_staging`, `profile_export_staging` | Archives waiting to be imported or downloaded | Temporary |
-| `bulk_import_errors` | Files that failed in a bulk import, under `<user id>/<import id>/` | Kept for you to inspect, then removed after `JOBS_RETENTION_DAYS` (90 days by default) or when the account is deleted |
+| `bulk_import_errors` | Files that failed in a bulk import, under `<user id>/<import id>/` | Kept for you to inspect, then removed after the [job retention](advanced-setup.md#event-log-and-job-history-retention) (90 days by default) or when the account is deleted |
 
 The activity data itself (route, streams, laps, heart rate and so on) is in the database. The original file is retained alongside it and is what a profile export includes, unless an administrator chose to keep original files for a limited time or not at all (see [Data retention](../features/server-settings.md#data-retention)); an activity whose file was removed keeps all its data. The database also holds one `activity_files` row per retained file (owner, content hash, storage key, size and state), which is how Endurain finds the file again. An activity from the same bytes, or the activities of one multi-activity file, share one file.
 
-On local storage every area is browsable under the `data` directory the image creates at start: `activity_files/files/<file id>.<ext>` (the id is a UUID; files imported before v0.22 stay at `activity_files/processed/<activity id>.<ext>`, where the first start after the upgrade gives each one a row without moving it; activities that hold the same bytes then share one of them and the other copies are deleted), `activity_media/`, `activity_thumbnails/`, `user_images/`, `server_images/`, `identity_provider_icons/`, the profile staging areas and `bulk_import_errors/`.
+On local storage every area is browsable under the `data` directory the image creates at start: `activity_files/files/<file id>.<ext>.gz` (the id is a UUID, and the file is gzip-compressed; see [Opening a stored activity file](#opening-a-stored-activity-file); a file stored before v2027.1 stays uncompressed, at `files/<file id>.<ext>` or, for one imported before v0.22, at `processed/<activity id>.<ext>`, until the v2027.1 compression moves it to `files/<file id>.<ext>.gz`), `activity_media/`, `activity_thumbnails/`, `user_images/`, `server_images/`, `identity_provider_icons/`, the profile staging areas and `bulk_import_errors/`.
+
+### Opening a stored activity file
+
+Retained activity files (`.gpx`, `.tcx` and `.fit`) are stored gzip-compressed at level 6, and the `.gz` suffix marks a compressed file, as in `files/<file id>.fit.gz`. GPX and TCX files shrink to about 2 to 9 % of their size and FIT files to about 25 to 45 % for most. To open one, run `gunzip -k files/<file id>.fit.gz` (or `gzip -dc files/<file id>.fit.gz > out.fit`), or use any archive tool. Downloads from the app, the profile export and reprocessing still use the original file, and the API does not change. A file stored before v0.22 under `processed/` that has no row yet stays uncompressed.
+
+After the upgrade to v2027.1, a background pass compresses the files stored before it, with Endurain running. It removes each old copy about an hour after its compressed copy replaces it, so the area holds both copies of about an hour of the walk's files at a time, and shrinks as the pass goes. The database lists the old copies still to remove in the `activity_file_replaced_blobs` table, so a restart does not forget them. See [Background work by module](background-work-by-module.md#scheduled-jobs).
 
 ## What to back up
 
@@ -54,7 +60,7 @@ On local storage every area is browsable under the `data` directory the image cr
 
 The logs (`backend/logs`) are optional to back up.
 
-Take the database dump and the blob copy close together. They can disagree slightly if you take them hours apart: a retained file that the restored database has no row for stays in storage unused, because the nightly sweep reads the database and no longer lists storage (only the files stored before v0.22 are still listed), and a row whose file is missing simply has no original to show.
+Take the database dump and the blob copy close together. They can disagree slightly if you take them hours apart: a retained file that the restored database has no row for stays in storage unused, because the nightly sweep reads the database and does not list storage, and a row whose file is missing simply has no original to show.
 
 ## Restoring
 
@@ -95,16 +101,17 @@ Leftovers do not pile up forever. Scheduled sweeps remove:
 | What | When it is removed |
 | ---- | ------------------ |
 | Thumbnails and photos whose activity is gone | Daily |
-| Retained files of crashed uploads, of activities that were deleted (found through the deletion records of the last 7 days, so a lost cleanup is caught for a week) and files past the retention an administrator set (found by a database query, not by listing storage), plus the files stored before v0.22 whose activity is gone | Daily. A crashed upload is removed after a day. Nothing expires while the retention is *Keep forever*, the default |
+| Old files of activity photos [converted to WebP](../features/server-settings.md#activity-photos) | Hourly, at least an hour after the conversion |
+| Retained files of crashed uploads, of activities that were deleted (found through the deletion records of the last 7 days, so a lost cleanup is caught for a week) and files past the retention an administrator set (found by a database query, not by listing storage) | Daily. A crashed upload is removed after a day. Nothing expires while the retention is *Keep forever*, the default |
 | Staged upload and bulk-import archives that no job references | After about 2 days |
 | Staged profile import archives that were never used | A sweep every 6 hours |
 | Profile export archives past their download window | A sweep every 6 hours (the download itself is available for 2 hours) |
 | Identity provider icons whose provider is gone or has no icon | Daily |
 | Ingestion job records past their retention | Daily |
-| Failed bulk-import files past the job retention (`JOBS_RETENTION_DAYS`) | Daily |
-| Audit trail days older than 90 days | Checked every 5 minutes |
+| Failed bulk-import files past the [job retention](advanced-setup.md#event-log-and-job-history-retention) (90 days by default) | Daily |
+| Audit trail days past the [audit retention](advanced-setup.md#audit-trail) (90 days by default) | Checked every 5 minutes. Nothing is removed while a legal hold is set or the retention is `0` |
 
-Failed bulk-import files in `bulk_import_errors` are removed after `JOBS_RETENTION_DAYS` (90 days by default), so copy out any you still need before then. Setting `JOBS_RETENTION_DAYS` to `0` keeps them until the account is deleted.
+Failed bulk-import files in `bulk_import_errors` are removed after the [job retention](advanced-setup.md#event-log-and-job-history-retention) (90 days by default), so copy out any you still need before then. Setting `jobs_retention_days` to `0` keeps them until the account is deleted.
 
 Deleting an activity or an account removes its blobs too, so you rarely need to touch the folders by hand. Do not delete files from `activity_files` or `activity_media` directly: the database would still point to them.
 

@@ -11,11 +11,12 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.timezone as core_timezone
 import modules.health.constants as health_constants
+import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_steps.crud as health_steps_crud
 import modules.health.health_steps.models as health_steps_models
 import modules.health.health_steps.schema as health_steps_schema
 import modules.health.health_steps.service as health_steps_service
-from tests._factories.health import make_health_steps
+from tests._factories.health import make_client_source, make_health_steps, writer
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -32,13 +33,13 @@ def _stored(db, record_id):
 
 def _create(db, user, **fields):
     return health_steps_service.create_health_steps(
-        user.id, health_steps_schema.HealthStepsCreate(**{"date": _DAY, "steps": 5000, **fields}), db
+        writer(user.id), health_steps_schema.HealthStepsCreate(**{"date": _DAY, "steps": 5000, **fields}), db
     )
 
 
 def _edit(db, user, record, *, if_match=None, **changes):
     return health_steps_service.edit_health_steps(
-        user.id,
+        writer(user.id),
         record.id,
         health_steps_schema.HealthStepsUpdate(**changes),
         db,
@@ -242,8 +243,33 @@ class TestChart:
 
 
 class TestRestoreProfileRecords:
-    def _restore(self, db, user, records):
-        return health_steps_service.restore_profile_records(records, user.id, {}, db)
+    def _restore(self, db, user, records, ids=None):
+        return health_steps_service.restore_profile_records(records, user.id, ids or {}, db)
+
+    def test_an_archive_without_data_sources_goes_to_the_users_own_by_kind(self, db, user):
+        records = [
+            {"date": "2025-03-01", "steps": 4000, "source": "manual"},
+            {"date": "2025-03-01", "steps": 6000, "source": "garmin"},
+        ]
+
+        assert self._restore(db, user, records) == 2
+
+        [day] = health_steps_service.list_health_step_days(user.id, db).items
+        assert [(r.source, r.steps) for r in day.records] == [("manual", 4000), ("garmin", 6000)]
+
+    def test_an_api_keys_records_follow_their_restored_source_and_are_skipped_without_one(self, db, user):
+        restored, archived_id = make_client_source(db, user.id), uuid.uuid4()
+        row = {"date": "2025-03-01", "steps": 4000, "source": "client"}
+        records = [
+            {**row, "data_source_id": str(archived_id)},
+            {**row, "data_source_id": str(uuid.uuid4())},
+            row,
+        ]
+
+        assert self._restore(db, user, records, {"health_data_sources": {archived_id: restored.id}}) == 1
+
+        [stored] = health_steps_crud.get_health_steps_by_user_id(user.id, db)
+        assert (stored.data_source_id, stored.source, stored.steps) == (restored.id, "client", 4000)
 
     def test_the_archived_records_are_stored_for_the_importing_user_not_the_exporter(self, db, user):
         archived_id = uuid.uuid4()
@@ -291,7 +317,7 @@ class TestRestoreProfileRecords:
 
 class TestUpsert:
     def _upsert(self, db, user, **fields):
-        record = health_steps_schema.HealthStepsImport(**{"date": _DAY, "steps": 5000, **fields})
+        record = health_steps_contracts.HealthStepsImport(**{"date": _DAY, "steps": 5000, **fields})
         return health_steps_service.stage_upsert_health_steps(user.id, record, db)
 
     def test_a_new_day_is_created_with_the_source_it_came_from(self, db, user):

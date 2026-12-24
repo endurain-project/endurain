@@ -1,0 +1,318 @@
+{
+  "title": "Προπόνηση",
+  "subtitle": "Δείτε όλα τα προπονητικά δεδομένα σας σε ένα μέρος",
+  "buttonAdd": "Προσθήκη τιμής",
+  "allSports": "Όλα τα αθλήματα",
+  "nav": {
+    "label": "Ενότητες προπόνησης",
+    "dashboard": "Πίνακας ελέγχου",
+    "load": "Προπονητικό φορτίο",
+    "thresholds": "Όρια",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Η σημερινή φόρμα σας, το φορτίο σας τους τελευταίους τρεις μήνες και τα όρια σε χρήση.",
+    "loadLink": "Προβολή προπονητικού φορτίου",
+    "thresholdsLink": "Διαχείριση ορίων"
+  },
+  "metric": {
+    "max_hr": {
+      "name": "Μέγιστος καρδιακός παλμός",
+      "description": "Ο υψηλότερος καρδιακός παλμός που μπορείτε να φτάσετε. Οι ζώνες καρδιακού παλμού βασίζονται σε αυτόν."
+    },
+    "resting_hr": {
+      "name": "Παλμός ηρεμίας",
+      "description": "Ο καρδιακός σας παλμός σε ηρεμία, ο χαμηλότερος στον οποίο σταθεροποιείται κατά τη διάρκεια της νύχτας."
+    },
+    "threshold_hr": {
+      "name": "Παλμός ορίου",
+      "description": "Ο καρδιακός παλμός που μπορείτε να διατηρήσετε για περίπου μία ώρα στη σκληρότερη σταθερή προσπάθειά σας."
+    },
+    "ftp": {
+      "name": "Λειτουργική ισχύς ορίου (FTP)",
+      "description": "Η ισχύς που μπορείτε να διατηρήσετε για περίπου μία ώρα, σε watt."
+    },
+    "threshold_pace": {
+      "name": "Ρυθμός ορίου",
+      "description": "Ο ρυθμός που μπορείτε να διατηρήσετε για περίπου μία ώρα στη σκληρότερη σταθερή προσπάθειά σας."
+    },
+    "css": {
+      "name": "Κρίσιμη ταχύτητα κολύμβησης (CSS)",
+      "description": "Ο ρυθμός κολύμβησης που μπορείτε να διατηρήσετε χωρίς να κουραστείτε γρήγορα, ανά 100 m ή 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Τρέξιμο",
+    "bike": "Ποδηλασία",
+    "swim": "Κολύμβηση",
+    "walk": "Περπάτημα",
+    "hike": "Πεζοπορία",
+    "rowing": "Κωπηλασία",
+    "snow_ski": "Σκι",
+    "snowboard": "Σνόουμπορντ",
+    "windsurf": "Γουίντσερφ",
+    "stand_up_paddling": "Κωπηλασία όρθια",
+    "surf": "Σερφ",
+    "kayaking": "Καγιάκ",
+    "sailing": "Ιστιοπλοΐα",
+    "snow_shoeing": "Πεζοπορία με χιονοπέδιλα",
+    "inline_skating": "Πατινάζ με ρόλερ"
+  },
+  "source": {
+    "entered": "Καταχωρήθηκε",
+    "detected": "Εντοπίστηκε από τις δραστηριότητές σας",
+    "measured": "Μετρήθηκε από τον ύπνο",
+    "estimated": "Εκτιμήθηκε από την ηλικία σας"
+  },
+  "card": {
+    "inUse": "Σε χρήση σήμερα",
+    "notSet": "Δεν έχει οριστεί",
+    "enteredSince": "Από {date}",
+    "measuredOn": "Στις {date}",
+    "detectedSince": "Εντοπίστηκε στις {date}",
+    "agedToday": "Σε χρήση σήμερα: {value}. Με την ηλικία, το Endurain μειώνει λίγο τον καρδιακό παλμό που εντοπίστηκε.",
+    "maxHrHint": "Προσθέστε την ημερομηνία γέννησής σας στο προφίλ σας για να λάβετε εκτίμηση.",
+    "restingHrHint": "Οι καταγραφές ύπνου με παλμό ηρεμίας σε 3 από τις τελευταίες 14 νύχτες δίνουν μια μετρημένη τιμή.",
+    "recorded": "Καταγεγραμμένες τιμές",
+    "noValues": "Δεν έχουν καταγραφεί τιμές ακόμη",
+    "since": "Από {date}",
+    "showHistory": "Εμφάνιση ιστορικού για {scope}",
+    "hideHistory": "Απόκρυψη ιστορικού για {scope}",
+    "add": "Προσθήκη",
+    "addFor": "Προσθήκη τιμής για {metric}",
+    "edit": "Επεξεργασία της τιμής από {date}",
+    "delete": "Διαγραφή της τιμής από {date}",
+    "openActivity": "Άνοιγμα της δραστηριότητας από {date}"
+  },
+  "error": {
+    "title": "Δεν ήταν δυνατή η φόρτωση των ορίων σας",
+    "description": "Κάτι πήγε στραβά κατά τη φόρτωση των ορίων προπόνησής σας. Μπορείτε να δοκιμάσετε ξανά.",
+    "retry": "Δοκιμάστε ξανά"
+  },
+  "delete": {
+    "title": "Διαγραφή τιμής",
+    "body": "Είστε βέβαιοι ότι θέλετε να διαγράψετε αυτήν την τιμή; Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.",
+    "confirm": "Διαγραφή",
+    "cancel": "Άκυρο",
+    "close": "Κλείσιμο",
+    "success": "Η τιμή διαγράφηκε",
+    "error": "Δεν ήταν δυνατή η διαγραφή της τιμής. Δοκιμάστε ξανά."
+  },
+  "form": {
+    "addTitle": "Προσθήκη τιμής",
+    "editTitle": "Επεξεργασία τιμής",
+    "description": "Μια τιμή ισχύει από την ημερομηνία της μέχρι να την αντικαταστήσει μια μεταγενέστερη.",
+    "create": "Προσθήκη τιμής",
+    "save": "Αποθήκευση αλλαγών",
+    "cancel": "Άκυρο",
+    "close": "Κλείσιμο",
+    "metric": "Όριο",
+    "sport": "Άθλημα",
+    "value": "Τιμή",
+    "effectiveFrom": "Ισχύει από",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
+    "paceFormat": "Χρησιμοποιήστε λεπτά και δευτερόλεπτα, όπως 4:05.",
+    "valueInvalid": "Εισαγάγετε μια τιμή μεταξύ {min} και {max}.",
+    "paceInvalid": "Εισαγάγετε έναν ρυθμό μεταξύ {min} και {max}, όπως 4:05.",
+    "dateInvalid": "Εισαγάγετε μια ημερομηνία που δεν είναι στο μέλλον.",
+    "createSuccess": "Η τιμή προστέθηκε",
+    "updateSuccess": "Η τιμή ενημερώθηκε",
+    "saveError": "Δεν ήταν δυνατή η αποθήκευση της τιμής. Δοκιμάστε ξανά.",
+    "duplicate": "Έχετε ήδη τιμή για αυτό το όριο και άθλημα σε αυτήν την ημερομηνία."
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
+    "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set here yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Όρια",
+  "thresholdsSubtitle": "Οι τιμές με τις οποίες το Endurain μετρά το προπονητικό φορτίο και τις ζώνες σας. Προσθέστε δικές σας για να αντικαταστήσετε όσες εντοπίζει ή εκτιμά.",
+  "load": {
+    "title": "Προπονητικό φορτίο",
+    "subtitle": "Πώς οι δραστηριότητές σας χτίζουν τη φυσική κατάσταση και την κόπωσή σας με τον χρόνο.",
+    "rangeLabel": "Χρονικό διάστημα",
+    "range": {
+      "weeks6": "6 εβδομάδες",
+      "months3": "3 μήνες",
+      "year1": "1 έτος"
+    },
+    "fitness": "Fitness",
+    "fatigue": "Κόπωση",
+    "form": "Φόρμα",
+    "fitnessHint": "Το φορτίο σας τις τελευταίες 6 εβδομάδες",
+    "fatigueHint": "Το φορτίο σας την τελευταία εβδομάδα",
+    "formHint": "Fitness μείον κόπωση μέχρι σήμερα",
+    "dailyLoad": "Φορτίο",
+    "curveTitle": "Fitness, κόπωση και φόρμα",
+    "dailyTitle": "Ημερήσιο φορτίο",
+    "empty": {
+      "title": "Δεν υπάρχει ακόμη προπονητικό φορτίο",
+      "description": "Καταγράψτε δραστηριότητες και το προπονητικό τους φορτίο θα εμφανιστεί εδώ. Προσθέστε τα όριά σας για να μετρηθεί."
+    },
+    "error": {
+      "title": "Δεν ήταν δυνατή η φόρτωση του προπονητικού φορτίου",
+      "description": "Παρουσιάστηκε σφάλμα κατά τη φόρτωση του προπονητικού φορτίου σας. Μπορείτε να δοκιμάσετε ξανά."
+    },
+    "updating": "Ενημερώνεται με τις τελευταίες αλλαγές σας…",
+    "activityTitle": "Προπονητικό φορτίο",
+    "load": "Φορτίο",
+    "intensityFactor": "Συντελεστής έντασης",
+    "methodLabel": "Βασίζεται σε",
+    "method": {
+      "power": "Ισχύς",
+      "swim": "Ρυθμός κολύμβησης",
+      "pace": "Ρυθμός",
+      "heart_rate": "Καρδιακός παλμός",
+      "rpe": "Αντιληπτή προσπάθεια",
+      "usual": "Σύνηθες για το άθλημα",
+      "assumed": "Τιμή κατά προσέγγιση"
+    },
+    "metricShort": {
+      "max_hr": "μέγιστος καρδιακός παλμός",
+      "resting_hr": "καρδιακός παλμός ηρεμίας",
+      "threshold_hr": "παλμός ορίου",
+      "ftp": "FTP",
+      "threshold_pace": "ρυθμός ορίου",
+      "css": "κρίσιμη ταχύτητα κολύμβησης"
+    },
+    "thresholdSource": {
+      "entered": "καταχωρήθηκε",
+      "detected": "εντοπίστηκε από τις δραστηριότητές σας",
+      "measured": "μετρήθηκε από τον ύπνο",
+      "estimated": "εκτιμήθηκε από την ηλικία σας"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Από {metric} {value}, {source}",
+    "missing": "Δεν υπάρχει προπονητικό φορτίο για αυτή τη δραστηριότητα. Προσθέστε μια τιμή για {thresholds} για να αποκτήσετε.",
+    "estimate": "Αυτό το φορτίο είναι εκτίμηση.",
+    "estimated": "Αυτό το φορτίο είναι εκτίμηση. Προσθέστε μια τιμή για {thresholds} για να μετρηθεί.",
+    "missingLink": "Μετάβαση στα όρια προπόνησης",
+    "settings": {
+      "title": "Πρώτα ο καρδιακός παλμός",
+      "description": "Το Endurain μετρά κάθε δραστηριότητα με την πρώτη μέθοδο για την οποία έχει τα δεδομένα και τα όρια. Ενεργοποιήστε ένα άθλημα για να μετριέται πρώτα με τον καρδιακό παλμό, και για παλαιότερες δραστηριότητες. Τα υπόλοιπα αθλήματα μετρώνται μόνο με τον καρδιακό παλμό.",
+      "loadError": "Δεν ήταν δυνατή η φόρτωση αυτής της ρύθμισης",
+      "saveError": "Δεν ήταν δυνατή η αποθήκευση αυτής της ρύθμισης. Δοκιμάστε ξανά."
+    }
+  }
+}

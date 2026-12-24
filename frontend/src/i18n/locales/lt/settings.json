@@ -12,7 +12,8 @@
     "import": "Importavimas",
     "users": "Naudotojai",
     "idp": "Tapatybės teikėjai",
-    "server": "Serverio nustatymai"
+    "server": "Serverio nustatymai",
+    "adminConsole": "Administravimo konsolė"
   },
   "users": {
     "title": "Naudotojai",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "Svarai (lb)",
       "height": "Ūgis",
       "heightInvalid": "Ūgis turi būti nuo 50 iki 272 cm",
-      "maxHeartRateInvalid": "Maksimalus pulsas turi būti nuo 30 iki 250 dūžių/min.",
       "feetInvalid": "Pėdos turi būti nuo 0 iki 10",
       "inchesInvalid": "Coliai turi būti nuo 0 iki 11",
-      "maxHeartRate": "Maks. pulsas",
       "currency": "Valiuta",
       "currencies": {
         "euro": "Euras",
@@ -193,6 +192,7 @@
       "notFoundDescription": "Ši paskyra galėjo būti ištrinta",
       "securityTitle": "Saugumas",
       "securitySubtitle": "Tvarkykite šios paskyros prisijungimą",
+      "ownSecurityManagedIn": "Jūsų slaptažodis ir dviejų veiksnių autentifikavimas keičiami saugumo nustatymuose.",
       "error": {
         "title": "Nepavyko įkelti naudotojo",
         "description": "Įkeliant šį naudotoją kažkas nepavyko. Galite bandyti dar kartą.",
@@ -437,6 +437,19 @@
         "none": "Jokie pirminiai failai nesaugomi. Jau išsaugoti failai ištrinami per kitą kasdienį paleidimą, o ištrynimo atšaukti negalima."
       }
     },
+    "bulkImport": {
+      "folderScan": "Kas valandą importuoti naujus failus iš naudotojų importavimo aplankų",
+      "folderScanHint": "Veiklų failai, kuriuos naudotojai įkelia į savo masinio importavimo aplanką serveryje, importuojami automatiškai ir po to pašalinami iš aplanko."
+    },
+    "activityPhotos": {
+      "title": "Veiklų nuotraukos",
+      "webp": "Saugoti veiklų nuotraukas WebP formatu",
+      "webpHint": "WebP nuotraukos užima mažiau vietos. Naujos nuotraukos saugomos WebP formatu, o jau išsaugotos konvertuojamos fone, šiek tiek prarandant kokybę, ir jų pirminiai failai ištrinami. To atšaukti negalima.",
+      "webpEnabledHint": "Veiklų nuotraukos saugomos WebP formatu. To išjungti negalima, nes konvertavus nuotraukas pirminiai failai ištrinami.",
+      "webpConfirmTitle": "Saugoti veiklų nuotraukas WebP formatu?",
+      "webpConfirmDescription": "Kai išsaugosite nustatymus, visos visų naudotojų veiklų nuotraukos bus konvertuotos į WebP, o jų pirminiai failai ištrinti. Kelio atgal nėra: to nebebus galima išjungti, o pirminių failų nebus galima atkurti.",
+      "webpConfirm": "Įjungti"
+    },
     "signup": {
       "title": "Registracija",
       "enabled": "Leisti naujų naudotojų registracijas",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Serveris",
       "hostHint": "Serverio vardas su pasirinktiniu prievadu, be schemos. Privačiame tinkle esantis serveris turi būti išvardytas SSRF_ALLOWED_HOSTS.",
+      "path": "Kelias",
+      "pathHint": "Tai, kas yra prieš /reverse, pavyzdžiui, /v1/photon. Palikite tuščią, jei jo nėra.",
+      "pathInvalid": "Tarp pasvirųjų brūkšnių naudokite raides, skaitmenis ir - . _ ~.",
       "useHttps": "Jungtis per HTTPS",
       "rateLimit": "Užklausų per sekundę",
       "rateLimitHint": "0 išjungia ribojimą. Viešoms Nominatim ir Photon paslaugoms palikite 1.",
@@ -494,7 +510,13 @@
       "apiKey": "API raktas",
       "apiKeyStored": "Raktas išsaugotas. Palikite tuščią, kad jį išsaugotumėte.",
       "apiKeyRemove": "Pašalinti išsaugotą API raktą",
-      "apiKeyRequired": "geocode.maps.co reikia API rakto."
+      "apiKeyRequired": "geocode.maps.co reikia API rakto.",
+      "apiKeyReenter": "Išsaugotas raktas buvo įvestas ne šiems nustatymams. Įveskite API raktą iš naujo arba jį pašalinkite.",
+      "apiKeyNeedsHttps": "API raktą galima siųsti tik per HTTPS.",
+      "apiKeyHeader": "API rakto antraštė",
+      "apiKeyHeaderHint": "Antraštė, iš kurios paslauga skaito raktą, pavyzdžiui, X-Api-Key.",
+      "apiKeyHeaderInvalid": "Įveskite tinkamą antraštės pavadinimą.",
+      "apiKeyHeaderRequired": "Įveskite antraštę, kurioje siunčiamas raktas."
     },
     "photo": {
       "title": "Prisijungimo nuotrauka",
@@ -503,7 +525,7 @@
       "add": "Įkelti prisijungimo nuotrauką",
       "replace": "Pakeisti prisijungimo nuotrauką",
       "delete": "Pašalinti prisijungimo nuotrauką",
-      "invalidType": "Pasirinkite PNG paveikslėlį.",
+      "invalidType": "Pasirinkite paveikslėlio failą.",
       "uploadSuccess": "Prisijungimo nuotrauka atnaujinta",
       "uploadError": "Nepavyko įkelti prisijungimo nuotraukos. Bandykite dar kartą.",
       "deleteTitle": "Pašalinti prisijungimo nuotrauką",
@@ -964,6 +986,7 @@
         "gears": "Įranga",
         "health": "Sveikata",
         "healthTargets": "Sveikatos tikslai",
+        "training": "Treniruotės",
         "notifications": "Pranešimai",
         "users": "Naudotojai"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Rašyti sveikatos duomenis",
         "healthTargetsRead": "Skaityti sveikatos tikslus",
         "healthTargetsWrite": "Keisti sveikatos tikslus",
+        "trainingRead": "Skaityti treniruočių ribas",
+        "trainingWrite": "Keisti treniruočių ribas",
         "notificationsRead": "Skaityti pranešimus",
         "notificationsWrite": "Tvarkyti pranešimus",
         "usersRead": "Peržiūrėti kitų naudotojų viešus profilius"
@@ -1067,7 +1092,7 @@
       "days": "Dienų skaičius",
       "startDate": "Pradžios data",
       "endDate": "Pabaigos data",
-      "rangeTooLong": "Pasirinkite ne ilgesnį nei {count} dienos laikotarpį. | Pasirinkite ne ilgesnį nei {count} dienų laikotarpį. | Pasirinkite ne ilgesnį nei {count} dienų laikotarpį."
+      "startBeforeFloor": "Pasirinkite pradžios datą nuo {date} arba vėlesnę."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "Strava negavo visų Endurain reikalingų leidimų. Prisijunkite iš naujo ir palikite visus leidimus pažymėtus.",
       "completing": "Baigiamas Strava prijungimas…",
       "linkSuccess": "Strava prijungta",
+      "linkBusy": "Strava vis dar jungiasi arba atsijungia. Prisijunkite iš naujo, kai tai baigsis.",
       "retrieveActivitiesTitle": "Gauti Strava veiklas",
       "retrievingActivities": "Jūsų Strava veiklos gaunamos fone…",
       "retrieveActivitiesError": "Nepavyko pradėti gauti Strava veiklų. Bandykite dar kartą.",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "Endurain nustos importuoti iš Strava ir ištrins iš Strava sinchronizuotas veiklas ir įrangą. Veiklos iš kitų šaltinių, įskaitant įkeltus Strava eksporto failus, bus išsaugotos.",
       "unlinkSuccess": "Strava atjungta",
       "unlinkError": "Nepavyko atjungti Strava. Bandykite dar kartą.",
+      "unlinkRateLimited": "Strava šiuo metu riboja užklausas. Atjungimas bus tęsiamas automatiškai {time}.",
+      "unlinkAlreadyRunning": "Strava jau atjungiama ir tai baigsis automatiškai.",
       "revokedNotice": "Prieiga prie Strava baigėsi {revokedAt}. Su Strava sinchronizuotos veiklos ir įranga bus ištrintos {deletionAt}, jei neprisijungsite iš naujo."
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "Jūsų Garmin Connect naudotojo vardas arba slaptažodis neteisingas.",
       "linkError": "Nepavyko prisijungti prie Garmin Connect. Bandykite dar kartą.",
       "mfaError": "Nepavyko pateikti kodo. Bandykite dar kartą.",
+      "methodApiKey": "Asmeninis API raktas (rekomenduojama)",
+      "methodPassword": "Naudotojo vardas ir slaptažodis",
+      "apiKey": "Asmeninis API raktas",
+      "apiKeyStepOpen": "Atidarykite „Garmin Connect“ puslapį Personal API Token",
+      "apiKeyStepOpenCn": "Atidarykite tą patį puslapį Personal API Token adresu connect.garmin.cn",
+      "apiKeyStepCreate": "Sukurkite raktą, sutikite su sąlygomis ir pasirinkite, kiek laiko jis galios.",
+      "apiKeyStepCopy": "Nukopijuokite raktą („Garmin“ jį parodo tik vieną kartą) ir įklijuokite žemiau.",
+      "apiKeyNoteStored": "Jūsų raktas saugomas užšifruotas.",
+      "apiKeyNoteExpiry": "Kai raktas baigs galioti, „Endurain“ atjungs „Garmin Connect“ ir jus informuos. Prijunkite iš naujo su nauju raktu.",
+      "apiKeyNoteUnavailable": "Įranga, miego fazės ir odos temperatūra su asmeniniu API raktu nesinchronizuojamos.",
+      "invalidApiKey": "„Garmin Connect“ atmetė šį asmeninį API raktą. Patikrinkite, ar nukopijavote jį visą ir ar jis nebaigė galioti.",
+      "apiKeyInvalidCharacters": "Raktą gali sudaryti tik matomi ASCII simboliai be tarpų. Patikrinkite, ar jį nukopijavote teisingai.",
+      "tooManyRequests": "„Garmin Connect“ šiuo metu ribojamos užklausos. Pabandykite dar kartą po kelių minučių.",
+      "linkedWithApiKey": "Prijungta asmeniniu API raktu",
+      "linkedWithPassword": "Prijungta naudotojo vardu ir slaptažodžiu",
+      "unavailableWithKey": "Įranga, miego fazės ir odos temperatūra su asmeniniu API raktu neprieinamos.",
       "retrieveActivitiesTitle": "Gauti Garmin Connect veiklas",
       "retrievingActivities": "Jūsų Garmin Connect veiklos gaunamos fone…",
       "retrieveActivitiesError": "Nepavyko pradėti gauti Garmin Connect veiklų. Bandykite dar kartą.",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "Jūsų duomenų gavimas iš {provider} baigtas.",
     "retrieveFailed": "Nepavyko gauti jūsų duomenų iš {provider}. Bandykite dar kartą.",
-    "retrieveAlreadyRunning": "Duomenų gavimas iš {provider} jau vyksta. Pranešime, kai jis baigsis."
+    "retrieveAlreadyRunning": "Duomenų gavimas iš {provider} jau vyksta. Pranešime, kai jis baigsis.",
+    "retrieveRateLimited": "{provider} šiuo metu riboja užklausas. Duomenų gavimas bus tęsiamas automatiškai {time}.",
+    "rangeSyncActivities": "Gaunamos veiklos nuo {start} iki {end}…",
+    "rangeSyncHealth": "Gaunami sveikatos duomenys nuo {start} iki {end}…",
+    "rangeSyncRateLimited": "Laukiama {provider} užklausų limito; tęsiama {time}"
   },
   "import": {
     "title": "Importavimas",
     "subtitle": "Importuokite veiklas ir įrangą iš failų, Strava masinio eksporto arba Garmin duomenų eksporto",
-    "beta": "Beta",
+    "menu": "Importuoti",
+    "activitiesUpload": "Importuoti veiklas (įkelti ZIP)",
+    "activitiesFolder": "Importuoti veiklas (serverio aplankas)",
     "bulk": {
       "title": "Masinis importavimas",
       "subtitle": "Importuokite veiklų failus, įdėtus į serverio masinio importavimo aplanką",
-      "uploadButton": "Įkelti ZIP",
-      "folderButton": "Importuoti iš aplanko",
       "started": "Veiklos importuojamos fone…",
       "alreadyRunning": "Masinis importavimas jau vyksta. Palaukite, kol jis baigsis.",
-      "error": "Nepavyko pradėti importavimo. Bandykite dar kartą."
+      "error": "Nepavyko pradėti importavimo. Bandykite dar kartą.",
+      "startError": {
+        "tooLarge": "ZIP failas per didelis įkelti. Įdėkite eksportą į savo aplanką serveryje ir importuokite iš aplanko.",
+        "refusedArchive": "ZIP failas atmestas: jis gali būti sugadintas arba nesaugus. Patikrinkite jį ir bandykite dar kartą.",
+        "noImportableFiles": "Nėra veiklų failų, kuriuos būtų galima importuoti.",
+        "missingManifest": "Tai nėra pilnas „Strava“ eksportas: trūksta activities.csv.",
+        "exportInFolder": "Eksportas yra aplanke ZIP faile. Suarchyvuokite eksporto turinį (activities.csv ir aplanką activities), o ne jį talpinantį aplanką."
+      }
     },
     "strava": {
       "title": "Strava importavimas",
-      "subtitle": "Importuokite iš Strava masinio eksporto, įdėto į serverio strava-import aplanką",
-      "import": "Importuoti",
+      "subtitle": "Importuokite Strava masinio eksporto veiklas, nuotraukas ir įrangą iš ZIP arba serverio aplanko",
       "activities": "Importuoti veiklas",
+      "everythingUpload": "Importuoti viską (įkelti ZIP)",
+      "everythingFolder": "Importuoti viską (serverio aplankas)",
       "bikes": "Importuoti dviračius",
       "shoes": "Importuoti batus",
-      "activitiesQueued": "Strava veiklos pridėtos į importavimo eilę; būseną žiūrėkite žurnaluose…",
-      "activitiesError": "Nepavyko pridėti Strava veiklų importavimo į eilę. Bandykite dar kartą.",
-      "bikesSuccess": "Strava dviračiai importuoti",
+      "components": "Importuoti komponentus",
+      "activitiesQueued": "Strava eksportas įtrauktas į importavimo eilę. Galite išeiti iš šio puslapio; importavimas tęsiamas fone.",
+      "activitiesError": "Nepavyko įtraukti Strava eksporto importavimo į eilę. Bandykite dar kartą.",
+      "bikesSuccess": "Strava dviračiai importuoti: sukurta {imported}, praleista {skipped}",
       "bikesError": "Nepavyko importuoti Strava dviračių. Bandykite dar kartą.",
-      "shoesSuccess": "Strava batai importuoti",
+      "shoesSuccess": "Strava batai importuoti: sukurta {imported}, praleista {skipped}",
       "shoesError": "Nepavyko importuoti Strava batų. Bandykite dar kartą.",
-      "activitiesUpload": "Importuoti veiklas (įkelti ZIP)",
-      "activitiesFolder": "Importuoti veiklas (serverio aplankas)"
+      "componentsSuccess": "Strava komponentai importuoti: sukurta {imported}, praleista {skipped}",
+      "componentsError": "Nepavyko importuoti Strava komponentų. Bandykite dar kartą.",
+      "privacyNotice": "Strava privatumo zonos ir atskirų veiklų matomumas neimportuojami. Importuotos veiklos naudoja jūsų numatytuosius Endurain privatumo nustatymus.",
+      "privacyNoticeLink": "Peržiūrėti privatumo nustatymus"
     },
     "garmin": {
       "title": "Garmin importavimas",
-      "subtitle": "Importuokite Garmin duomenų eksportą su Garmin Connect pavadinimais: išskleiskite jame esančius UploadedFiles ZIP failus, tada įkelkite ZIP arba naudokite savo aplanką serveryje"
+      "subtitle": "Importuokite Garmin duomenų eksporto veiklas, įrangą ir sveikatos istoriją iš jo ZIP arba savo aplanko serveryje",
+      "upload": "Importuoti veiklas, įrangą ir sveikatos istoriją (įkelti ZIP)",
+      "folder": "Importuoti veiklas, įrangą ir sveikatos istoriją (serverio aplankas)",
+      "startError": {
+        "missingManifest": "Tai nėra Garmin duomenų eksportas: jame nėra nei summarizedActivities.json, nei sveikatos failų."
+      },
+      "failure": {
+        "missing_manifest": "Importas nepavyko: eksporte nėra nei summarizedActivities.json, nei sveikatos failų.",
+        "invalid_gear_file": "Importas nepavyko: nepavyko perskaityti eksporto failo gear.json, todėl niekas nebuvo importuota."
+      }
     },
     "job": {
       "preparing": "Ruošiamas importavimas…",
       "progress": "Importuota {done} iš {total} failo (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})…",
       "finished": "Importavimas baigtas: importuota {done} iš {total} failo, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}.",
+      "finishedWithoutActivities": "Importavimas baigtas. Jame nebuvo veiklų.",
+      "alreadyPresent": "Jau yra: {skipped}.",
+      "leftOut": "Praleisti failai be veiklos, pavyzdžiui, stebėjimo duomenys: {count}.",
+      "rowsUnmatched": "Eilutės, kurių nepavyko priskirti kelių sporto šakų veiklos daliai: {count}.",
+      "gear": "Įranga: sukurta {created}, praleista {skipped}.",
+      "components": "Komponentai: sukurta {created}, praleista {skipped}.",
+      "health": "{kind} – pridėta dienų: {created}, papildyta: {updated}, jau yra: {unchanged}, praleista: {skipped}.",
+      "healthFilesFailed": "Sveikatos failai, kurių nepavyko perskaityti: {count}.",
+      "failedFiles": "Nepavykę failai:",
+      "failedReason": {
+        "unsupported_format": "Šio tipo failas nepalaikomas",
+        "invalid_file": "Sugadintas arba turi netinkamų reikšmių",
+        "no_activities_found": "Šiame faile nėra įrašytos veiklos",
+        "processing_failed": "Importuojant įvyko klaida"
+      },
+      "failedFilesMore": "…ir dar {count}",
       "failed": "Importavimo užbaigti nepavyko.",
       "failure": {
         "unsupported_format": "Importas nepavyko: failų formatas nepalaikomas.",
         "invalid_file": "Importas nepavyko: failas netinkamas.",
+        "missing_manifest": "Importas nepavyko: eksporte nėra activities.csv.",
+        "unknown_export_layout": "Importas nepavyko: „Endurain“ neatpažįsta eksporto failo activities.csv stulpelių.",
+        "invalid_gear_file": "Importas nepavyko: nepavyko perskaityti eksporto failo bikes.csv, shoes.csv arba components.csv, todėl niekas nebuvo importuota.",
         "no_activities_found": "Importas nepavyko: veiklų nerasta.",
         "processing_failed": "Importas nepavyko apdorojant failus.",
         "provider_unavailable": "Importas nepavyko: teikėjas nepasiekiamas. Bandykite vėliau."
       }
+    },
+    "history": {
+      "title": "Ankstesni importavimai",
+      "subtitle": "Peržiūrėkite, ką pridėjo kiekvienas importavimas, ir jį anuliuokite.",
+      "empty": "Importavimų dar nėra",
+      "error": "Nepavyko įkelti jūsų importavimų.",
+      "retry": "Bandyti dar kartą",
+      "loadMore": "Įkelti daugiau",
+      "running": "Vykdoma",
+      "failed": "Nepavyko",
+      "filesFailed": "Nepavyko: {count}",
+      "source": {
+        "generic": "Veiklų failai",
+        "strava": "Strava eksportas",
+        "garmin": "Garmin eksportas"
+      },
+      "kind": {
+        "activity": "Veikla",
+        "gear": "Įranga",
+        "component": "Komponentas",
+        "steps": "Žingsniai",
+        "weight": "Svoris",
+        "sleep": "Miegas"
+      },
+      "none": "Iš šio importavimo nieko neliko. Endurain taip pat neturi importavimų, atliktų iki 2027.1 versijos, sąrašo.",
+      "changed": "Pakeista po importavimo",
+      "reason": {
+        "not_created": "Paliekama: buvo prieš šį importavimą",
+        "multisport_leg": "Paliekama: dabar yra kelių sporto šakų veiklos dalis",
+        "later_import": "Paliekama: vėlesnis importavimas ją papildė",
+        "other_source": "Paliekama: gauta ir iš kito šaltinio",
+        "gear_in_use": "Paliekama: ją naudoja kita veikla",
+        "gear_has_other_components": "Paliekama: ji turi kitų komponentų",
+        "gear_kept": "Paliekama: jo įranga paliekama"
+      }
+    },
+    "undo": {
+      "button": "Anuliuoti importavimą",
+      "until": "Galima anuliuoti iki {date}.",
+      "nothing": "Nėra ko anuliuoti: viskas, kas liko, paliekama.",
+      "title": "Anuliuoti šį importavimą?",
+      "deletes": "Bus ištrinta – veiklos: {activities}, įranga: {gear}, komponentai: {components}, sveikatos įrašai: {health_records}.",
+      "changed": "Iš jų po importavimo pakeistos veiklos: {changed}.",
+      "keeps": "Bus palikta – veiklos: {activities}, įranga: {gear}, komponentai: {components}, sveikatos įrašai: {health_records}.",
+      "final": "Šio veiksmo atšaukti negalima.",
+      "confirm": "Ištrinti",
+      "cancel": "Atšaukti",
+      "close": "Uždaryti",
+      "progress": "Importavimas anuliuojamas… Ištrinta veiklų: {activities}.",
+      "done": "Importavimas anuliuotas. Ištrinta – veiklos: {activities}, įranga: {gear}, komponentai: {components}, sveikatos įrašai: {health_records}.",
+      "failed": "Anuliavimas sustojo nebaigtas. Galite bandyti dar kartą.",
+      "error": "Nepavyko anuliuoti importavimo. Bandykite dar kartą."
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "Vandens veiklos",
       "racquetActivities": "Raketės veiklos",
       "snowActivities": "Sniego veiklos",
-      "run": "Bėgimas",
-      "trailRun": "Bėgimas takais",
-      "virtualRun": "Virtualus bėgimas",
-      "walk": "Ėjimas",
-      "hike": "Žygis",
-      "ride": "Važiavimas dviračiu",
-      "mtbRide": "Kalnų dviratis",
-      "gravelRide": "Važiavimas žvyrkeliais",
-      "virtualRide": "Virtualus važiavimas",
-      "ows": "Plaukimas atvirame vandenyje",
-      "windsurf": "Burlentės",
-      "tennis": "Tenisas",
-      "alpineSki": "Kalnų slidinėjimas",
-      "nordicSki": "Šiaurietiškas slidinėjimas",
-      "snowboard": "Snieglentės"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Jūsų duomenys",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "jūsų duomenys importuoti, bet kai kurių failų trūksta. Neimportuokite iš naujo, nes duomenys dubliuotųsi.",
         "processing_failed": "kažkas nepavyko. Nieko neimportuota, todėl galite bandyti dar kartą.",
         "wrong_account": "archyvas buvo eksportuotas iš kitos paskyros. Nieko neimportuota.",
-        "older_version": "archyvas buvo eksportuotas senesne Endurain versija. Nieko neimportuota."
+        "older_version": "archyvas buvo eksportuotas senesne Endurain versija. Nieko neimportuota.",
+        "newer_version": "archyvas buvo eksportuotas naujesne Endurain versija. Nieko neimportuota; pirmiausia atnaujinkite šį serverį."
       }
     },
     "blockedUsers": {

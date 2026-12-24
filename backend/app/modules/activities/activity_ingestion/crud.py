@@ -4,11 +4,12 @@ Pure persistence: staging, parsing and executor choice live in ``service``,
 so this module never touches the filesystem and never publishes events.
 """
 
+import dataclasses
 import uuid
 from collections.abc import Collection, Sequence
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, delete, func, or_, select, tuple_, update
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, tuple_, update
 from sqlalchemy.orm import Session
 
 import core.database as core_database
@@ -121,6 +122,9 @@ def create_ingestion_job(
         files_total=files_total,
         files_done=0 if import_source is not None else None,
         files_failed=0 if import_source is not None else None,
+        files_skipped=0 if import_source is not None else None,
+        rows_unmatched=0 if import_source is not None else None,
+        failed_files=[] if import_source is not None else None,
         status=activity_ingestion_constants.IngestionJobStatus.PENDING.value,
         created_at=now,
         updated_at=now,
@@ -281,8 +285,8 @@ def get_job_owner(job_id: uuid.UUID, db: Session) -> uuid.UUID | None:
 
 def get_refresh_scope(
     job_id: uuid.UUID, db: Session
-) -> tuple[uuid.UUID, str | None, datetime | None, datetime | None] | None:
-    """Read what a refresh job was asked to sync, for the background executor.
+) -> tuple[uuid.UUID, str | None, datetime | None, datetime | None, str | None] | None:
+    """Read what a refresh job was asked to sync and how far it got, for the background executor.
 
     Not user-scoped, for the same reason as :func:`get_job_owner`: the owner and
     scope come from the row, not from an event payload that could be tampered
@@ -293,27 +297,63 @@ def get_refresh_scope(
         db: Database session.
 
     Returns:
-        ``(user_id, provider, window_start, window_end)``, or ``None`` when the
-        job is unknown.
+        ``(user_id, provider, window_start, window_end, cursor)``, the cursor being the ISO datetime the next
+        chunk of the window starts at (``None`` before the first one finished), or ``None`` when the job is unknown.
     """
     orm_job = db.get(activity_ingestion_models.ActivityIngestionJob, job_id)
     if orm_job is None:
         return None
-    return orm_job.user_id, orm_job.provider, orm_job.window_start, orm_job.window_end
+    return orm_job.user_id, orm_job.provider, orm_job.window_start, orm_job.window_end, orm_job.cursor
 
 
-def get_user_ids_with_active_refresh(user_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
-    """Return which of the given users already have a refresh queued or running.
+def get_range_refresh_end(job_id: uuid.UUID, db: Session) -> activity_ingestion_contracts.RangeRefreshEnd | None:
+    """Read how a date-range refresh ended, from the job row a terminal write just recorded.
+
+    Called on the session that made the write, so the row is the one it holds. The days are the ones the user
+    asked for: the window is stored as the start of the first day and the end of the last, in UTC.
+
+    Args:
+        job_id: The job identifier.
+        db: The session that recorded the job's outcome.
+
+    Returns:
+        The end, or ``None`` when the job is unknown, has not ended, or is not a date-range refresh of one provider
+        (an upload, a bulk import, or a refresh of the default window).
+    """
+    orm_job = db.get(activity_ingestion_models.ActivityIngestionJob, job_id)
+    if (
+        orm_job is None
+        or orm_job.completed_at is None
+        or orm_job.kind != activity_ingestion_constants.IngestionJobKind.REFRESH.value
+        or orm_job.window_start is None
+        or orm_job.window_end is None
+        or orm_job.provider is None
+    ):
+        return None
+    return activity_ingestion_contracts.RangeRefreshEnd(
+        user_id=orm_job.user_id,
+        job_id=orm_job.id,
+        provider=orm_job.provider,
+        start_date=orm_job.window_start.astimezone(UTC).date(),
+        end_date=orm_job.window_end.astimezone(UTC).date(),
+        succeeded=orm_job.status == activity_ingestion_constants.IngestionJobStatus.COMPLETED.value,
+        error_code=orm_job.error_code,
+    )
+
+
+def get_user_ids_with_open_default_refresh(user_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
+    """Return which of the given users already have a default-window refresh queued or running.
 
     Lets the scheduled fan-out skip a user whose previous refresh has not finished
-    instead of piling a second one behind it.
+    instead of piling a second one behind it. A date-range refresh does not count: it
+    can run for hours and must not hold back the regular one.
 
     Args:
         user_ids: Candidate users.
         db: Database session.
 
     Returns:
-        The subset with a pending, processing or deferred refresh job.
+        The subset with a pending, processing or deferred refresh job that has no explicit window.
     """
     if not user_ids:
         return set()
@@ -321,9 +361,32 @@ def get_user_ids_with_active_refresh(user_ids: Sequence[uuid.UUID], db: Session)
         activity_ingestion_models.ActivityIngestionJob.user_id.in_(user_ids),
         activity_ingestion_models.ActivityIngestionJob.kind
         == activity_ingestion_constants.IngestionJobKind.REFRESH.value,
+        activity_ingestion_models.ActivityIngestionJob.window_start.is_(None),
         activity_ingestion_models.ActivityIngestionJob.completed_at.is_(None),
     )
     return set(db.scalars(stmt).all())
+
+
+def get_open_range_refresh_job_id(user_id: uuid.UUID, provider: str, db: Session) -> uuid.UUID | None:
+    """Return the id of the user's date-range refresh of a provider that has not finished, if any.
+
+    Args:
+        user_id: The user.
+        provider: The provider the range refresh syncs.
+        db: Database session.
+
+    Returns:
+        The open job's id, or ``None``.
+    """
+    stmt = select(activity_ingestion_models.ActivityIngestionJob.id).where(
+        activity_ingestion_models.ActivityIngestionJob.user_id == user_id,
+        activity_ingestion_models.ActivityIngestionJob.provider == provider,
+        activity_ingestion_models.ActivityIngestionJob.kind
+        == activity_ingestion_constants.IngestionJobKind.REFRESH.value,
+        activity_ingestion_models.ActivityIngestionJob.window_start.is_not(None),
+        activity_ingestion_models.ActivityIngestionJob.completed_at.is_(None),
+    )
+    return db.scalars(stmt).first()
 
 
 #: Advisory-lock namespace of a user's upload admission, kept apart from every other advisory lock.
@@ -386,6 +449,45 @@ def get_active_bulk_import_job_id(user_id: uuid.UUID, db: Session) -> uuid.UUID 
     return db.scalars(stmt).first()
 
 
+def get_last_folder_import(
+    user_id: uuid.UUID, import_source: str, db: Session
+) -> activity_ingestion_contracts.LastFolderImport | None:
+    """Return the user's latest bulk import of their server folder in one format.
+
+    An uploaded archive has a filename and a folder has none, which tells the two apart.
+
+    Args:
+        user_id: The user.
+        import_source: The format the folder was read as.
+        db: Database session.
+
+    Returns:
+        The import, or ``None`` when no folder import of the user is on record.
+    """
+    stmt = (
+        select(
+            activity_ingestion_models.ActivityIngestionJob.created_at,
+            activity_ingestion_models.ActivityIngestionJob.status,
+        )
+        .where(
+            activity_ingestion_models.ActivityIngestionJob.user_id == user_id,
+            activity_ingestion_models.ActivityIngestionJob.kind
+            == activity_ingestion_constants.IngestionJobKind.BULK_IMPORT.value,
+            activity_ingestion_models.ActivityIngestionJob.import_source == import_source,
+            activity_ingestion_models.ActivityIngestionJob.filename.is_(None),
+        )
+        .order_by(activity_ingestion_models.ActivityIngestionJob.created_at.desc())
+        .limit(1)
+    )
+    row = db.execute(stmt).one_or_none()
+    if row is None:
+        return None
+    return activity_ingestion_contracts.LastFolderImport(
+        created_at=row.created_at,
+        failed=row.status == activity_ingestion_constants.IngestionJobStatus.FAILED.value,
+    )
+
+
 def get_bulk_import_state(job_id: uuid.UUID, db: Session) -> activity_ingestion_contracts.BulkImportState | None:
     """Read a bulk-import job's resume state, for the background executor.
 
@@ -409,6 +511,15 @@ def get_bulk_import_state(job_id: uuid.UUID, db: Session) -> activity_ingestion_
         files_total=orm_job.files_total or 0,
         files_done=orm_job.files_done or 0,
         files_failed=orm_job.files_failed or 0,
+        files_skipped=orm_job.files_skipped or 0,
+        rows_unmatched=orm_job.rows_unmatched or 0,
+        files_left_out=orm_job.files_left_out,
+        gear_created=orm_job.gear_created,
+        gear_skipped=orm_job.gear_skipped,
+        components_created=orm_job.components_created,
+        components_skipped=orm_job.components_skipped,
+        health_imported=orm_job.health_records is not None,
+        failed_files=activity_ingestion_serializers.to_failed_files(orm_job.failed_files or []),
         created_at=orm_job.created_at,
         finished=orm_job.completed_at is not None,
     )
@@ -450,11 +561,68 @@ def touch_job(job_id: uuid.UUID, db: Session) -> None:
         db.flush()
 
 
+def touch_claimed_job(job_id: uuid.UUID, db: Session, *, claim_token: uuid.UUID) -> None:
+    """Stage a sign of life on a job the caller holds (not committed).
+
+    Unlike :func:`touch_job`, which a folder import uses before it holds a claim, this one is fenced by the claim,
+    so a worker whose job was taken over or closed learns it at once.
+
+    Args:
+        job_id: The job identifier.
+        db: Database session.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
+    orm_job.updated_at = func.now()
+    db.flush()
+
+
+def record_refresh_progress(
+    job_id: uuid.UUID,
+    cursor: str,
+    db: Session,
+    *,
+    claim_token: uuid.UUID,
+    release: bool = False,
+) -> None:
+    """Stage a refresh's resume point (not committed).
+
+    A checkpoint is progress, so it restarts the count of deferrals without progress.
+
+    Args:
+        job_id: The job identifier.
+        cursor: The ISO datetime the next chunk of the window starts at.
+        db: Database session.
+        claim_token: The caller's claim on the job.
+        release: Leave the job ``pending`` instead of ``processing``, so the continuation queued with this
+            checkpoint can claim it.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
+    orm_job.status = (
+        activity_ingestion_constants.IngestionJobStatus.PENDING.value
+        if release
+        else activity_ingestion_constants.IngestionJobStatus.PROCESSING.value
+    )
+    orm_job.cursor = cursor
+    orm_job.deferrals_without_progress = 0
+    orm_job.updated_at = func.now()
+    db.flush()
+
+
 def record_bulk_progress(
     job_id: uuid.UUID,
     cursor: str | None,
     files_done: int,
     files_failed: int,
+    files_skipped: int,
+    rows_unmatched: int,
+    failed_files: Sequence[activity_ingestion_contracts.FailedFile],
     db: Session,
     *,
     claim_token: uuid.UUID,
@@ -465,8 +633,11 @@ def record_bulk_progress(
     Args:
         job_id: The job identifier.
         cursor: The last member handled.
-        files_done: Files imported so far.
+        files_done: Files handled without error so far.
         files_failed: Files that could not be imported.
+        files_skipped: Of ``files_done``, the files that added nothing because everything in them was already stored.
+        rows_unmatched: Manifest rows of multisport groups that could not be placed on a leg.
+        failed_files: The failed files, in order.
         db: Database session.
         claim_token: The caller's claim on the job.
         release: Leave the job ``pending`` instead of ``processing``, so the
@@ -484,6 +655,92 @@ def record_bulk_progress(
     orm_job.cursor = cursor
     orm_job.files_done = files_done
     orm_job.files_failed = files_failed
+    orm_job.files_skipped = files_skipped
+    orm_job.rows_unmatched = rows_unmatched
+    orm_job.failed_files = [dataclasses.asdict(failed) for failed in failed_files]
+    orm_job.updated_at = func.now()
+    db.flush()
+
+
+def record_bulk_gear(
+    job_id: uuid.UUID,
+    imported: activity_ingestion_contracts.ImportedGear,
+    db: Session,
+    *,
+    claim_token: uuid.UUID,
+) -> None:
+    """Stage what a bulk import's gear step did (not committed).
+
+    Args:
+        job_id: The job identifier.
+        imported: The gear and components created and skipped.
+        db: Database session, holding the gear the step staged.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
+    orm_job.gear_created = len(imported.gear_ids)
+    orm_job.gear_skipped = imported.gear_skipped
+    orm_job.components_created = len(imported.component_ids)
+    orm_job.components_skipped = imported.components_skipped
+    orm_job.updated_at = func.now()
+    db.flush()
+
+
+def record_bulk_health(
+    job_id: uuid.UUID,
+    imported: Sequence[activity_ingestion_contracts.ImportedHealth],
+    db: Session,
+    *,
+    claim_token: uuid.UUID,
+) -> None:
+    """Stage what a bulk import's health step did (not committed).
+
+    Args:
+        job_id: The job identifier.
+        imported: What it did with each kind of health record.
+        db: Database session, holding the records the step staged.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
+    orm_job.health_records = [
+        {
+            "kind": health.kind.value,
+            "created": len(health.created),
+            "updated": len(health.updated),
+            "unchanged": health.unchanged,
+            "skipped": health.skipped,
+            "files_failed": health.files_failed,
+        }
+        for health in imported
+    ]
+    orm_job.updated_at = func.now()
+    db.flush()
+
+
+def record_bulk_total(
+    job_id: uuid.UUID, files_total: int, files_left_out: int, db: Session, *, claim_token: uuid.UUID
+) -> None:
+    """Stage the number of files and entries a bulk import imports and leaves out (not committed).
+
+    Args:
+        job_id: The job identifier.
+        files_total: The archive's activity files, and the manifest's entries without a file.
+        files_left_out: The archive's files that hold no activity.
+        db: Database session.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
+    orm_job.files_total = files_total
+    orm_job.files_left_out = files_left_out
     orm_job.updated_at = func.now()
     db.flush()
 
@@ -493,6 +750,9 @@ def mark_bulk_completed(
     cursor: str | None,
     files_done: int,
     files_failed: int,
+    files_skipped: int,
+    rows_unmatched: int,
+    failed_files: Sequence[activity_ingestion_contracts.FailedFile],
     db: Session,
     *,
     claim_token: uuid.UUID,
@@ -505,8 +765,11 @@ def mark_bulk_completed(
     Args:
         job_id: The job identifier.
         cursor: The last member handled.
-        files_done: Files imported.
+        files_done: Files handled without error.
         files_failed: Files that could not be imported.
+        files_skipped: Of ``files_done``, the files that added nothing because everything in them was already stored.
+        rows_unmatched: Manifest rows of multisport groups that could not be placed on a leg.
+        failed_files: The failed files, in order.
         db: Database session.
         claim_token: The caller's claim on the job.
 
@@ -520,6 +783,9 @@ def mark_bulk_completed(
     orm_job.cursor = cursor
     orm_job.files_done = files_done
     orm_job.files_failed = files_failed
+    orm_job.files_skipped = files_skipped
+    orm_job.rows_unmatched = rows_unmatched
+    orm_job.failed_files = [dataclasses.asdict(failed) for failed in failed_files]
     orm_job.staged_key = None
     orm_job.updated_at = now
     orm_job.completed_at = now
@@ -618,8 +884,27 @@ def release_job(job_id: uuid.UUID, db: Session, *, claim_token: uuid.UUID) -> No
     db.flush()
 
 
+def get_deferrals_without_progress(job_id: uuid.UUID, db: Session, *, claim_token: uuid.UUID) -> int:
+    """Read under the row lock how many times in a row a claimed refresh was deferred without a checkpoint.
+
+    Args:
+        job_id: The job identifier.
+        db: Database session.
+        claim_token: The caller's claim on the job.
+
+    Returns:
+        The count; 0 once a checkpoint recorded progress.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    return _get_claimed_job_for_update(job_id, claim_token, db).deferrals_without_progress
+
+
 def mark_deferred(job_id: uuid.UUID, wait: timedelta, db: Session, *, claim_token: uuid.UUID) -> None:
     """Stage a claimed refresh waiting until a provider's rate limit clears (not committed).
+
+    The deferral counts one more toward the refresh's deferrals without progress.
 
     The refresh is due ``wait`` after the database clock's now, the clock :func:`release_due_deferred_jobs` judges it
     by, so a replica whose clock is ahead of or behind the database's neither lengthens nor shortens the wait.
@@ -636,15 +921,48 @@ def mark_deferred(job_id: uuid.UUID, wait: timedelta, db: Session, *, claim_toke
     orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
     orm_job.status = activity_ingestion_constants.IngestionJobStatus.DEFERRED.value
     orm_job.retry_after = func.now() + wait
+    orm_job.deferrals_without_progress += 1
     orm_job.updated_at = func.now()
     db.flush()
+
+
+def defer_released_job(job_id: uuid.UUID, db: Session) -> bool:
+    """Stage a released refresh as waiting for the next redispatch, with no rate limit to wait for (not committed).
+
+    For a pass the in-process pool had no room to queue. The job keeps its cursor and claim, counts no deferral and
+    has no ``retry_after``, so it reads as queued and is due at once.
+
+    Args:
+        job_id: The job identifier.
+        db: Database session.
+
+    Returns:
+        ``True`` when the job was pending and is deferred; ``False`` when it is gone, ended or claimed again.
+    """
+    model = activity_ingestion_models.ActivityIngestionJob
+    stmt = (
+        update(model)
+        .where(
+            model.id == job_id,
+            model.kind == activity_ingestion_constants.IngestionJobKind.REFRESH.value,
+            model.completed_at.is_(None),
+            model.status == activity_ingestion_constants.IngestionJobStatus.PENDING.value,
+        )
+        .values(
+            status=activity_ingestion_constants.IngestionJobStatus.DEFERRED.value,
+            retry_after=None,
+            updated_at=func.now(),
+        )
+    )
+    return core_database.rowcount(db, stmt) > 0
 
 
 def release_due_deferred_jobs(limit: int, db: Session) -> list[tuple[uuid.UUID, uuid.UUID]]:
     """Stage returning deferred refreshes whose wait is over to ``pending`` (not committed).
 
     The due test uses the database clock, like :func:`mark_processing`, so replicas with skewed
-    clocks agree on what is due. Rows another replica is releasing right now are skipped.
+    clocks agree on what is due. A refresh with no ``retry_after`` waits for no rate limit and is due
+    at once (:func:`defer_released_job`). Rows another replica is releasing right now are skipped.
 
     Args:
         limit: The most jobs to release in one call.
@@ -659,9 +977,9 @@ def release_due_deferred_jobs(limit: int, db: Session) -> list[tuple[uuid.UUID, 
         .where(
             model.status == activity_ingestion_constants.IngestionJobStatus.DEFERRED.value,
             model.completed_at.is_(None),
-            model.retry_after <= func.now(),
+            or_(model.retry_after.is_(None), model.retry_after <= func.now()),
         )
-        .order_by(model.retry_after)
+        .order_by(model.retry_after.nulls_first())
         .limit(limit)
         .with_for_update(skip_locked=True)
     )
@@ -800,10 +1118,11 @@ def fail_jobs_idle_since(
     return failed
 
 
-def fail_open_refresh_jobs(error_code: activity_ingestion_constants.IngestionJobErrorCode, db: Session) -> int:
-    """Stage the failure of every refresh that is still pending or processing (not committed).
+def fail_open_default_refresh_jobs(error_code: activity_ingestion_constants.IngestionJobErrorCode, db: Session) -> int:
+    """Stage the failure of every default-window refresh that is still pending or processing (not committed).
 
-    A deferred refresh is left alone: it waits in the row, not in a worker's memory.
+    A deferred refresh is left alone: it waits in the row, not in a worker's memory. So is a date-range
+    refresh: the next scheduled refresh does not cover it, and its row holds the cursor it resumes from.
 
     Args:
         error_code: Sanitized failure reason shown to the owner.
@@ -818,6 +1137,7 @@ def fail_open_refresh_jobs(error_code: activity_ingestion_constants.IngestionJob
         update(model)
         .where(
             model.kind == activity_ingestion_constants.IngestionJobKind.REFRESH.value,
+            model.window_start.is_(None),
             model.completed_at.is_(None),
             model.status.in_(
                 (
@@ -836,44 +1156,85 @@ def fail_open_refresh_jobs(error_code: activity_ingestion_constants.IngestionJob
     return core_database.rowcount(db, stmt)
 
 
-def release_open_upload_and_bulk_jobs(
-    db: Session,
-) -> list[tuple[uuid.UUID, activity_ingestion_constants.IngestionJobKind, str | None]]:
-    """Stage returning every claimed upload and bulk import to ``pending`` and list the open ones (not committed).
+def _resumable(model: type[activity_ingestion_models.ActivityIngestionJob]) -> ColumnElement[bool]:
+    """The jobs a restart can run again: uploads, bulk imports and windowed range refreshes."""
+    return or_(
+        model.kind.in_(
+            (
+                activity_ingestion_constants.IngestionJobKind.UPLOAD.value,
+                activity_ingestion_constants.IngestionJobKind.BULK_IMPORT.value,
+            )
+        ),
+        and_(
+            model.kind == activity_ingestion_constants.IngestionJobKind.REFRESH.value,
+            model.window_start.is_not(None),
+        ),
+    )
+
+
+def release_processing_jobs(db: Session) -> None:
+    """Stage returning every claimed upload, bulk import and date-range refresh to ``pending``.
 
     For a process that is the only owner of its jobs, so a ``processing`` row is one whose worker died with
-    the previous process.
+    the previous process. A deferred range refresh is not returned: it waits for its rate limit to clear and
+    is queued again then. A default-window refresh is not returned: the next scheduled refresh covers its
+    window. The change is not committed.
 
     Args:
         db: Database session.
-
-    Returns:
-        ``(job id, kind, staged key)`` of every open upload and bulk import, oldest first.
     """
     model = activity_ingestion_models.ActivityIngestionJob
-    kinds = (
-        activity_ingestion_constants.IngestionJobKind.UPLOAD.value,
-        activity_ingestion_constants.IngestionJobKind.BULK_IMPORT.value,
-    )
     db.execute(
         update(model)
         .where(
-            model.kind.in_(kinds),
+            _resumable(model),
             model.completed_at.is_(None),
             model.status == activity_ingestion_constants.IngestionJobStatus.PROCESSING.value,
         )
         .values(status=activity_ingestion_constants.IngestionJobStatus.PENDING.value, updated_at=func.now())
     )
-    rows = db.execute(
-        select(model.id, model.kind, model.staged_key)
+
+
+def list_open_resumable_jobs(
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+    db: Session,
+) -> list[activity_ingestion_contracts.OpenResumableJob]:
+    """List one page of the open upload, bulk-import and range-refresh jobs, oldest first by ``(created_at, id)``.
+
+    A deferred range refresh is not listed: it waits for its rate limit to clear and is queued again then. A
+    default-window refresh is not listed: the next scheduled refresh covers its window.
+
+    Args:
+        after: Only jobs strictly newer than this ``(created_at, id)`` position, or ``None`` from the oldest.
+        limit: The most jobs to return.
+        db: Database session.
+
+    Returns:
+        At most ``limit`` jobs with their keyset position. A range refresh has no staged key.
+    """
+    model = activity_ingestion_models.ActivityIngestionJob
+    stmt = (
+        select(model.id, model.kind, model.staged_key, model.created_at)
         .where(
-            model.kind.in_(kinds),
+            _resumable(model),
             model.completed_at.is_(None),
             model.status == activity_ingestion_constants.IngestionJobStatus.PENDING.value,
         )
         .order_by(model.created_at, model.id)
-    ).all()
-    return [(row.id, activity_ingestion_constants.IngestionJobKind(row.kind), row.staged_key) for row in rows]
+        .limit(limit)
+    )
+    if after is not None:
+        stmt = stmt.where(tuple_(model.created_at, model.id) > after)
+    return [
+        activity_ingestion_contracts.OpenResumableJob(
+            id=row.id,
+            kind=activity_ingestion_constants.IngestionJobKind(row.kind),
+            staged_key=row.staged_key,
+            created_at=row.created_at,
+        )
+        for row in db.execute(stmt)
+    ]
 
 
 def get_referenced_staged_keys(staged_keys: Sequence[str], db: Session) -> set[str]:
@@ -892,6 +1253,25 @@ def get_referenced_staged_keys(staged_keys: Sequence[str], db: Session) -> set[s
         activity_ingestion_models.ActivityIngestionJob.staged_key.in_(staged_keys)
     )
     return {key for key in db.scalars(stmt).all() if key is not None}
+
+
+def delete_pending_job(job_id: uuid.UUID, db: Session) -> bool:
+    """Stage the deletion of a job nobody has started (not committed).
+
+    Args:
+        job_id: The job identifier.
+        db: Database session.
+
+    Returns:
+        ``True`` when the job was pending and is deleted; ``False`` when it is gone or already started.
+    """
+    model = activity_ingestion_models.ActivityIngestionJob
+    stmt = delete(model).where(
+        model.id == job_id,
+        model.status == activity_ingestion_constants.IngestionJobStatus.PENDING.value,
+        model.claim_token.is_(None),
+    )
+    return core_database.rowcount(db, stmt) > 0
 
 
 def delete_jobs_before(cutoff: datetime, db: Session) -> int:

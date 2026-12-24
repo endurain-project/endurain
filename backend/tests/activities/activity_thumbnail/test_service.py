@@ -7,6 +7,7 @@ import threading
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import jasil.jobs as platform_jobs
 import jasil.providers as platform_providers
 import jasil.runtime as platform_runtime
 import pytest
@@ -16,6 +17,7 @@ from PIL import Image
 from sqlalchemy import delete
 
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_thumbnail.constants as thumbnail_constants
@@ -156,6 +158,27 @@ class TestGenerateForActivity:
         assert key == f"{activity.id}.webp"
         assert (tiles.requests, storage.get(_AREA, f"{activity.id}.webp")) == ([], b"existing")
 
+    def test_a_render_replaces_the_stored_thumbnail_in_place(self, db, owner, storage, tiles):
+        activity = _routed(db, owner)
+        activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
+        storage.save(_AREA, f"{activity.id}.webp", b"existing")
+
+        key = thumbnail_service.render_thumbnail(activity.id, owner.id, storage, db)
+
+        assert key == _key_of(db, activity) == f"{activity.id}.webp"
+        with Image.open(io.BytesIO(storage.get(_AREA, key))) as image:
+            assert image.format == "WEBP"
+
+    def test_a_render_of_an_activity_without_a_route_keeps_the_stored_thumbnail(self, db, owner, storage, tiles):
+        activity = _plain(db, owner)
+        activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
+        storage.save(_AREA, f"{activity.id}.webp", b"existing")
+
+        assert thumbnail_service.render_thumbnail(activity.id, None, storage, db) is None
+
+        key = f"{activity.id}.webp"
+        assert (_key_of(db, activity), storage.get(_AREA, key)) == (key, b"existing")
+
     @pytest.mark.parametrize("route", [None, _ROUTE[:1], "heart rate only"])
     def test_an_activity_without_a_route_of_two_points_stores_nothing_and_asks_for_no_tiles(
         self, db, owner, storage, tiles, route
@@ -178,11 +201,11 @@ class TestGenerateForActivity:
 
         assert (_key_of(db, activity), list(storage.list_keys(_AREA, ""))) == (None, [])
 
-    def test_a_tile_server_that_fails_is_a_processing_error_and_stores_nothing(self, db, owner, storage, tiles):
+    def test_a_tile_server_that_fails_is_unavailable_and_stores_nothing(self, db, owner, storage, tiles):
         tiles.status = 500
         activity = _routed(db, owner)
 
-        with pytest.raises(core_exceptions.ProcessingError):
+        with pytest.raises(core_exceptions.ServiceUnavailableError):
             thumbnail_service.generate_thumbnail_for_activity(activity.id, owner.id, storage, db)
 
         assert (_key_of(db, activity), list(storage.list_keys(_AREA, ""))) == (None, [])
@@ -208,13 +231,13 @@ class TestGenerateForActivity:
 
 
 class _Renders:
-    """Stands in for the renderer: keeps the route it was asked to draw for each activity and draws nothing."""
+    """Stands in for the renderer: keeps the lines it was asked to draw for each activity and draws nothing."""
 
     def __init__(self) -> None:
-        self.routes: dict[uuid.UUID, list[tuple[float, float]]] = {}
+        self.routes: dict[uuid.UUID, list[tuple[activity_constants.ActivityType, list[tuple[float, float]]]]] = {}
 
-    def __call__(self, activity_id, route, **_kwargs):
-        self.routes[activity_id] = list(route)
+    def __call__(self, activity_id, lines, **_kwargs):
+        self.routes[activity_id] = [(line.activity_type, list(line.points)) for line in lines]
 
 
 @pytest.fixture
@@ -227,6 +250,8 @@ def renders(monkeypatch):
 _SWIM = [(1.0, 1.0), (1.1, 1.1)]
 _RIDE = [(2.0, 2.0), (2.1, 2.1)]
 _RUN = [(3.0, 3.0), (3.1, 3.1)]
+_TYPE = activity_constants.ActivityType
+_TRIATHLON_LINES = [(_TYPE.OPEN_WATER_SWIMMING, _SWIM), (_TYPE.RIDE, _RIDE), (_TYPE.RUN, _RUN)]
 
 
 def _triathlon(db, owner):
@@ -238,12 +263,12 @@ def _triathlon(db, owner):
 
 
 class TestAMultisportActivity:
-    def test_its_thumbnail_is_drawn_from_the_routes_of_its_legs_in_start_order(self, db, owner, storage, renders):
+    def test_its_thumbnail_draws_each_leg_in_its_sport_in_start_order(self, db, owner, storage, renders):
         parent, _legs = _triathlon(db, owner)
 
         thumbnail_service.generate_thumbnail_for_activity(parent.id, owner.id, storage, db)
 
-        assert renders.routes[parent.id] == [*_SWIM, *_RIDE, *_RUN]
+        assert renders.routes[parent.id] == _TRIATHLON_LINES
 
     def test_a_multisport_activity_whose_legs_have_no_map_stores_nothing(self, db, owner, storage, tiles):
         parent, _legs = make_multisport(db, owner.id)
@@ -259,9 +284,9 @@ class TestAMultisportActivity:
 
         thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db)
 
-        assert renders.routes[parent.id] == [*_SWIM, *_RIDE, *_RUN]
-        assert renders.routes[legs[0].id] == _SWIM
-        assert renders.routes[legs[2].id] == _RIDE
+        assert renders.routes[parent.id] == _TRIATHLON_LINES
+        assert renders.routes[legs[0].id] == [(_TYPE.OPEN_WATER_SWIMMING, _SWIM)]
+        assert renders.routes[legs[2].id] == [(_TYPE.RIDE, _RIDE)]
         assert legs[1].id not in renders.routes
 
 
@@ -367,22 +392,22 @@ class TestBackfill:
 
         assert (counting.listings, _key_of(db, gone)) == (0, f"{gone.id}.webp")
 
-    def test_a_pass_renders_at_most_the_cap_and_leaves_the_rest_due_instead_of_deferred(
+    def test_a_pass_stops_once_its_time_budget_is_spent_and_leaves_the_rest_due_instead_of_deferred(
         self, db, owner, storage, lock, clock, tiles
     ):
         activities = [_routed(db, owner, day) for day in range(3)]
 
-        thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db, max_renders=2)
+        thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db, time_budget=0.0)
 
         keys = [_key_of(db, activity) for activity in activities]
-        assert sum(key is not None for key in keys) == 2
+        assert sum(key is not None for key in keys) == 1
         left = [a for a, key in zip(activities, keys, strict=True) if key is None]
         due = activity_integration.list_activities_without_thumbnail(db, due_at=clock.now())
-        assert [ref.id for ref in due] == [left[0].id]
+        assert sorted(ref.id for ref in due) == sorted(activity.id for activity in left)
 
-        thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db, max_renders=2)
+        thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db, time_budget=0.0)
 
-        assert _key_of(db, left[0]) == f"{left[0].id}.webp"
+        assert sum(_key_of(db, activity) is not None for activity in left) == 1
 
     def test_a_pass_renders_nothing_while_the_backfill_lock_is_held(self, db, owner, storage, clock, tiles):
         activity = _routed(db, owner)
@@ -398,7 +423,7 @@ class TestBackfill:
 
 
 class TestLeaseLost:
-    """A durable job whose lease is gone stops at its next unit of work; the next pass reconciles."""
+    """A durable job whose lease is gone stops at its next unit of work, and what is left still gets done."""
 
     @staticmethod
     def _lost() -> threading.Event:
@@ -414,20 +439,42 @@ class TestLeaseLost:
 
         assert (_key_of(db, activity), tiles.requests) == (None, [])
 
-    def test_a_regeneration_that_lost_its_lease_leaves_the_keys_and_the_blobs_for_the_next_pass(
+    def test_a_regeneration_that_lost_its_lease_while_deleting_fails_so_the_job_is_retried(
         self, db, owner, storage, clock, tiles
     ):
         activity = _routed(db, owner)
         activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
         storage.save(_AREA, f"{activity.id}.webp", b"kept")
 
-        with job_lease(self._lost()):
+        with job_lease(self._lost()), pytest.raises(platform_jobs.LeaseLostError):
             thumbnail_service.delete_and_regenerate_all_activity_thumbnails(
                 storage, platform_runtime.get_active_platform().lock, clock, db
             )
 
         assert (_key_of(db, activity), storage.get(_AREA, f"{activity.id}.webp")) == (f"{activity.id}.webp", b"kept")
         assert tiles.requests == []
+
+    def test_a_regeneration_that_lost_its_lease_while_rendering_ends_and_the_backfill_renders_the_rest(
+        self, db, owner, lock, clock, tiles, tmp_path
+    ):
+        lost = threading.Event()
+
+        class LeaseLosingStorage(LocalStorage):
+            """Local storage whose first save is the moment the job loses its lease."""
+
+            def save(self, *args, **kwargs):
+                lost.set()
+                return super().save(*args, **kwargs)
+
+        storage = LeaseLosingStorage(str(tmp_path / "losing"), clock=platform_clock())
+        activities = [_routed(db, owner, days) for days in range(2)]
+
+        with job_lease(lost):
+            thumbnail_service.delete_and_regenerate_all_activity_thumbnails(storage, lock, clock, db)
+        assert sum(_key_of(db, activity) is not None for activity in activities) == 1
+
+        thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db)
+        assert all(_key_of(db, activity) is not None for activity in activities)
 
 
 class TestRegenerateAll:

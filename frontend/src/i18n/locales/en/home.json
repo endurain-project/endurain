@@ -1,5 +1,9 @@
 {
   "addActivity": "Add activity",
+  "addActivityMenu": {
+    "upload": "Upload file",
+    "manual": "Manual entry"
+  },
   "upload": {
     "uploading": "Importing…",
     "success": "Activity uploaded successfully",

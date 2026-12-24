@@ -12,7 +12,8 @@
     "import": "匯入",
     "users": "使用者",
     "idp": "身分提供者",
-    "server": "伺服器設定"
+    "server": "伺服器設定",
+    "adminConsole": "管理主控台"
   },
   "users": {
     "title": "使用者",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "磅 (lb)",
       "height": "身高",
       "heightInvalid": "身高必須介於 50 到 272 公分之間",
-      "maxHeartRateInvalid": "最大心率必須介於 30 到 250 bpm 之間",
       "feetInvalid": "英尺必須介於 0 到 10 之間",
       "inchesInvalid": "英寸必須介於 0 到 11 之間",
-      "maxHeartRate": "最大心率",
       "currency": "貨幣",
       "currencies": {
         "euro": "歐元",
@@ -193,6 +192,7 @@
       "notFoundDescription": "此帳戶可能已被刪除",
       "securityTitle": "安全性",
       "securitySubtitle": "管理此帳戶的登入方式",
+      "ownSecurityManagedIn": "您的密碼和雙重驗證需在安全性設定中變更。",
       "error": {
         "title": "無法載入使用者",
         "description": "載入此使用者時發生錯誤，請再試一次。",
@@ -437,6 +437,19 @@
         "none": "不保留任何原始檔案。已儲存的檔案將在下一次每日執行時刪除，刪除後無法復原。"
       }
     },
+    "bulkImport": {
+      "folderScan": "每小時匯入使用者匯入資料夾中的新檔案",
+      "folderScanHint": "使用者放入伺服器上自己的批量匯入資料夾的活動檔案會自動匯入，然後從該資料夾中移除。"
+    },
+    "activityPhotos": {
+      "title": "活動照片",
+      "webp": "將活動照片儲存為 WebP",
+      "webpHint": "WebP 照片占用的儲存空間較少。新照片會儲存為 WebP，已儲存的照片會在背景轉換（畫質略有損失），其原始檔案會被刪除。此操作無法復原。",
+      "webpEnabledHint": "活動照片以 WebP 格式儲存。由於照片轉換後原始檔案會被刪除，此選項無法關閉。",
+      "webpConfirmTitle": "將活動照片儲存為 WebP？",
+      "webpConfirmDescription": "儲存設定後，所有使用者的全部活動照片都會轉換為 WebP，其原始檔案會被刪除。此操作無法回頭：此選項無法再次關閉，原始檔案也無法復原。",
+      "webpConfirm": "開啟"
+    },
     "signup": {
       "title": "註冊",
       "enabled": "允許新使用者註冊",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "主機",
       "hostHint": "主機名稱，可附連接埠，不含通訊協定。私有網路中的主機必須列入 SSRF_ALLOWED_HOSTS。",
+      "path": "路徑",
+      "pathHint": "/reverse 之前的部分，例如 /v1/photon。沒有則留空。",
+      "pathInvalid": "斜線之間只能使用字母、數字和 - . _ ~。",
       "useHttps": "透過 HTTPS 連線",
       "rateLimit": "每秒請求數",
       "rateLimitHint": "0 表示關閉速率限制。公開的 Nominatim 與 Photon 服務請保持為 1。",
@@ -494,7 +510,13 @@
       "apiKey": "API 金鑰",
       "apiKeyStored": "已儲存金鑰。留空則保留。",
       "apiKeyRemove": "移除已儲存的 API 金鑰",
-      "apiKeyRequired": "geocode.maps.co 需要 API 金鑰。"
+      "apiKeyRequired": "geocode.maps.co 需要 API 金鑰。",
+      "apiKeyReenter": "已儲存的金鑰不是為這些設定輸入的。請重新輸入 API 金鑰或將其移除。",
+      "apiKeyNeedsHttps": "API 金鑰只能透過 HTTPS 傳送。",
+      "apiKeyHeader": "API 金鑰標頭",
+      "apiKeyHeaderHint": "服務從中讀取金鑰的標頭，例如 X-Api-Key。",
+      "apiKeyHeaderInvalid": "請輸入有效的標頭名稱。",
+      "apiKeyHeaderRequired": "請輸入用於傳送金鑰的標頭。"
     },
     "photo": {
       "title": "登入頁面照片",
@@ -503,7 +525,7 @@
       "add": "上傳登入照片",
       "replace": "更換登入照片",
       "delete": "移除登入照片",
-      "invalidType": "請選擇 PNG 圖片。",
+      "invalidType": "請選擇圖片檔案。",
       "uploadSuccess": "登入照片已更新",
       "uploadError": "無法上傳登入照片，請再試一次。",
       "deleteTitle": "移除登入照片",
@@ -964,6 +986,7 @@
         "gears": "裝備",
         "health": "健康",
         "healthTargets": "健康目標",
+        "training": "訓練",
         "notifications": "通知",
         "users": "使用者"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "寫入健康資料",
         "healthTargetsRead": "讀取健康目標",
         "healthTargetsWrite": "變更健康目標",
+        "trainingRead": "讀取訓練閾值",
+        "trainingWrite": "變更訓練閾值",
         "notificationsRead": "讀取通知",
         "notificationsWrite": "管理通知",
         "usersRead": "查看其他使用者的公開檔案"
@@ -1067,7 +1092,7 @@
       "days": "天數",
       "startDate": "開始日期",
       "endDate": "結束日期",
-      "rangeTooLong": "請選擇不超過 {count} 天的範圍。"
+      "startBeforeFloor": "請選擇 {date} 或之後的開始日期。"
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "Strava 沒有取得 Endurain 所需的全部權限。請重新連線,並保持所有權限處於勾選狀態。",
       "completing": "正在完成 Strava 連接…",
       "linkSuccess": "Strava 已連接",
+      "linkBusy": "Strava 仍在連接或中斷連接。請在完成後重新連接。",
       "retrieveActivitiesTitle": "擷取 Strava 活動",
       "retrievingActivities": "正在背景擷取您的 Strava 活動…",
       "retrieveActivitiesError": "無法開始擷取 Strava 活動，請再試一次。",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "Endurain 將停止從 Strava 匯入，並刪除從 Strava 同步的活動和裝備。來自其他來源的活動（包括上傳的 Strava 匯出檔案）會保留。",
       "unlinkSuccess": "Strava 已中斷連接",
       "unlinkError": "無法中斷連接 Strava，請再試一次。",
+      "unlinkRateLimited": "Strava 目前正在限制請求。中斷連接將於 {time} 自動繼續。",
+      "unlinkAlreadyRunning": "正在中斷 Strava 連接，將自動完成。",
       "revokedNotice": "Strava 存取已於 {revokedAt} 結束。除非你重新連線，否則透過 Strava 同步的活動和裝備將於 {deletionAt} 刪除。"
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "您的 Garmin Connect 使用者名稱或密碼不正確。",
       "linkError": "無法連接至 Garmin Connect，請再試一次。",
       "mfaError": "無法提交驗證碼，請再試一次。",
+      "methodApiKey": "個人 API 金鑰（建議）",
+      "methodPassword": "使用者名稱和密碼",
+      "apiKey": "個人 API 金鑰",
+      "apiKeyStepOpen": "在 Garmin Connect 中開啟 Personal API Token 頁面",
+      "apiKeyStepOpenCn": "在 connect.garmin.cn 上開啟同一個 Personal API Token 頁面",
+      "apiKeyStepCreate": "建立金鑰、接受條款，並選擇其有效期限。",
+      "apiKeyStepCopy": "複製金鑰（Garmin 只會顯示一次），並貼到下方。",
+      "apiKeyNoteStored": "您的金鑰會以加密方式儲存。",
+      "apiKeyNoteExpiry": "金鑰過期後，Endurain 會解除 Garmin Connect 的連結並通知您。請使用新金鑰重新連結。",
+      "apiKeyNoteUnavailable": "使用個人 API 金鑰時無法同步裝備、睡眠階段和皮膚溫度。",
+      "invalidApiKey": "Garmin Connect 拒絕了此個人 API 金鑰。請檢查是否已完整複製，以及是否已過期。",
+      "apiKeyInvalidCharacters": "金鑰只能包含可見的 ASCII 字元，不能有空格。請檢查是否複製正確。",
+      "tooManyRequests": "Garmin Connect 目前正在限制請求。請幾分鐘後再試。",
+      "linkedWithApiKey": "已透過個人 API 金鑰連結",
+      "linkedWithPassword": "已透過使用者名稱和密碼連結",
+      "unavailableWithKey": "使用個人 API 金鑰時無法使用裝備、睡眠階段和皮膚溫度。",
       "retrieveActivitiesTitle": "擷取 Garmin Connect 活動",
       "retrievingActivities": "正在背景擷取您的 Garmin Connect 活動…",
       "retrieveActivitiesError": "無法開始擷取 Garmin Connect 活動，請再試一次。",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "已完成從 {provider} 取得你的資料。",
     "retrieveFailed": "從 {provider} 取得你的資料失敗，請重試。",
-    "retrieveAlreadyRunning": "來自 {provider} 的取得工作已在執行，完成後會通知你。"
+    "retrieveAlreadyRunning": "來自 {provider} 的取得工作已在執行，完成後會通知你。",
+    "retrieveRateLimited": "{provider} 目前正在限制請求。取得工作將於 {time} 自動繼續。",
+    "rangeSyncActivities": "正在擷取 {start} 至 {end} 的活動…",
+    "rangeSyncHealth": "正在擷取 {start} 至 {end} 的健康資料…",
+    "rangeSyncRateLimited": "正在等待 {provider} 的請求頻率限制；將於 {time} 繼續"
   },
   "import": {
     "title": "匯入",
     "subtitle": "從檔案、Strava 批量匯出或 Garmin 資料匯出匯入活動和裝備",
-    "beta": "測試版",
+    "menu": "匯入",
+    "activitiesUpload": "匯入活動（上傳 ZIP）",
+    "activitiesFolder": "匯入活動（伺服器資料夾）",
     "bulk": {
       "title": "批量匯入",
       "subtitle": "匯入放置於伺服器批量匯入資料夾中的活動檔案",
-      "uploadButton": "上傳 ZIP",
-      "folderButton": "從資料夾匯入",
       "started": "正在背景匯入活動…",
       "alreadyRunning": "批量匯入正在進行中，請等待其完成。",
-      "error": "無法開始匯入，請再試一次。"
+      "error": "無法開始匯入，請再試一次。",
+      "startError": {
+        "tooLarge": "ZIP 檔案太大，無法上傳。請把匯出檔案放到伺服器上你的資料夾中，然後從資料夾匯入。",
+        "refusedArchive": "ZIP 檔案被拒絕：它可能已損毀或不安全。請檢查後重試。",
+        "noImportableFiles": "沒有可匯入的活動檔案。",
+        "missingManifest": "這不是完整的 Strava 匯出：缺少 activities.csv。",
+        "exportInFolder": "匯出內容位於 ZIP 內的一個資料夾中。請壓縮匯出的內容（activities.csv 和 activities 資料夾），而不是包含它們的資料夾。"
+      }
     },
     "strava": {
       "title": "Strava 匯入",
-      "subtitle": "從放置於伺服器 Strava 匯入資料夾中的 Strava 批量匯出進行匯入",
-      "import": "匯入",
+      "subtitle": "從 ZIP 或伺服器資料夾匯入 Strava 批量匯出中的活動、照片和裝備",
       "activities": "匯入活動",
+      "everythingUpload": "匯入全部（上傳 ZIP）",
+      "everythingFolder": "匯入全部（伺服器資料夾）",
       "bikes": "匯入自行車",
       "shoes": "匯入跑鞋",
-      "activitiesQueued": "Strava 活動已排入匯入佇列，請查看日誌了解狀態…",
-      "activitiesError": "無法將 Strava 活動排入匯入佇列，請再試一次。",
-      "bikesSuccess": "Strava 自行車已匯入",
+      "components": "匯入零件",
+      "activitiesQueued": "Strava 匯出已加入匯入佇列。你可以離開此頁面，匯入將在背景繼續。",
+      "activitiesError": "無法將 Strava 匯出的匯入加入佇列，請再試一次。",
+      "bikesSuccess": "Strava 自行車已匯入：已建立 {imported} 個，已略過 {skipped} 個",
       "bikesError": "無法匯入 Strava 自行車，請再試一次。",
-      "shoesSuccess": "Strava 跑鞋已匯入",
+      "shoesSuccess": "Strava 跑鞋已匯入：已建立 {imported} 個，已略過 {skipped} 個",
       "shoesError": "無法匯入 Strava 跑鞋，請再試一次。",
-      "activitiesUpload": "匯入活動（上傳 ZIP）",
-      "activitiesFolder": "匯入活動（伺服器資料夾）"
+      "componentsSuccess": "Strava 零件已匯入：已建立 {imported} 個，已略過 {skipped} 個",
+      "componentsError": "無法匯入 Strava 零件，請再試一次。",
+      "privacyNotice": "Strava 的隱私區域和單項活動的可見性不會被匯入。匯入的活動將使用你在 Endurain 中的預設隱私設定。",
+      "privacyNoticeLink": "檢視你的隱私設定"
     },
     "garmin": {
       "title": "Garmin 匯入",
-      "subtitle": "匯入 Garmin 資料匯出並使用 Garmin Connect 中的名稱：先解壓縮其中的 UploadedFiles ZIP 檔案，然後上傳 ZIP 或使用你在伺服器上的資料夾"
+      "subtitle": "從 Garmin 資料匯出的 ZIP 或你在伺服器上的資料夾匯入其中的活動、裝備和健康歷史",
+      "upload": "匯入活動、裝備和健康歷史（上傳 ZIP）",
+      "folder": "匯入活動、裝備和健康歷史（伺服器資料夾）",
+      "startError": {
+        "missingManifest": "這不是 Garmin 資料匯出：其中沒有 summarizedActivities.json，也沒有健康檔案。"
+      },
+      "failure": {
+        "missing_manifest": "匯入失敗：匯出中沒有 summarizedActivities.json，也沒有健康檔案。",
+        "invalid_gear_file": "匯入失敗：無法讀取匯出中的 gear.json，因此未匯入任何內容。"
+      }
     },
     "job": {
       "preparing": "正在準備匯入…",
       "progress": "已匯入 {done}/{total} 個檔案（{failed} 個失敗）…",
       "finished": "匯入完成：共 {total} 個檔案，已匯入 {done} 個，{failed} 個失敗。",
+      "finishedWithoutActivities": "匯入完成。其中沒有活動。",
+      "alreadyPresent": "已存在：{skipped} 個。",
+      "leftOut": "已略過不含活動的檔案（例如監測資料）：{count}。",
+      "rowsUnmatched": "無法對應到多項運動活動某一段的列數：{count}。",
+      "gear": "裝備：已建立 {created} 個，已略過 {skipped} 個。",
+      "components": "零件：已建立 {created} 個，已略過 {skipped} 個。",
+      "health": "{kind}：新增 {created} 天，補全 {updated} 天，已存在 {unchanged} 天，略過 {skipped} 筆。",
+      "healthFilesFailed": "無法讀取的健康檔案：{count}。",
+      "failedFiles": "失敗的檔案：",
+      "failedReason": {
+        "unsupported_format": "不支援此檔案類型",
+        "invalid_file": "檔案已損壞或包含無效數值",
+        "no_activities_found": "此檔案中沒有已記錄的活動",
+        "processing_failed": "匯入時發生錯誤"
+      },
+      "failedFilesMore": "…另有 {count} 個",
       "failed": "匯入無法完成。",
       "failure": {
         "unsupported_format": "匯入失敗：檔案格式不受支援。",
         "invalid_file": "匯入失敗：檔案無效。",
+        "missing_manifest": "匯入失敗：匯出中沒有 activities.csv。",
+        "unknown_export_layout": "匯入失敗：Endurain 無法識別匯出中 activities.csv 的欄位。",
+        "invalid_gear_file": "匯入失敗：無法讀取匯出中的 bikes.csv、shoes.csv 或 components.csv，因此未匯入任何內容。",
         "no_activities_found": "匯入失敗：找不到任何活動。",
         "processing_failed": "匯入失敗：處理檔案時發生錯誤。",
         "provider_unavailable": "匯入失敗：服務提供者無法使用，請稍後重試。"
       }
+    },
+    "history": {
+      "title": "過往匯入",
+      "subtitle": "查看每次匯入新增的內容，並可將其復原。",
+      "empty": "還沒有匯入紀錄",
+      "error": "無法載入你的匯入紀錄。",
+      "retry": "再試一次",
+      "loadMore": "載入更多",
+      "running": "進行中",
+      "failed": "失敗",
+      "filesFailed": "{count} 個失敗",
+      "source": {
+        "generic": "活動檔案",
+        "strava": "Strava 匯出",
+        "garmin": "Garmin 匯出"
+      },
+      "kind": {
+        "activity": "活動",
+        "gear": "裝備",
+        "component": "零件",
+        "steps": "步數",
+        "weight": "體重",
+        "sleep": "睡眠"
+      },
+      "none": "此次匯入的內容已全部不在。Endurain 也沒有 2027.1 版本之前匯入的明細。",
+      "changed": "匯入後有變更",
+      "reason": {
+        "not_created": "保留：在此次匯入之前已存在",
+        "multisport_leg": "保留：現在是多項運動活動的一部分",
+        "later_import": "保留：之後的匯入為其新增了資料",
+        "other_source": "保留：也來自其他來源",
+        "gear_in_use": "保留：有其他活動在使用",
+        "gear_has_other_components": "保留：還有其他零件",
+        "gear_kept": "保留：其裝備會保留"
+      }
+    },
+    "undo": {
+      "button": "復原匯入",
+      "until": "可在 {date} 之前復原。",
+      "nothing": "沒有可復原的內容：剩餘內容都會保留。",
+      "title": "要復原此次匯入嗎？",
+      "deletes": "將刪除：活動 {activities}，裝備 {gear}，零件 {components}，健康紀錄 {health_records}。",
+      "changed": "其中匯入後有變更的活動：{changed}。",
+      "keeps": "將保留：活動 {activities}，裝備 {gear}，零件 {components}，健康紀錄 {health_records}。",
+      "final": "此操作無法還原。",
+      "confirm": "刪除",
+      "cancel": "取消",
+      "close": "關閉",
+      "progress": "正在復原匯入… 已刪除活動：{activities}。",
+      "done": "匯入已復原。已刪除：活動 {activities}，裝備 {gear}，零件 {components}，健康紀錄 {health_records}。",
+      "failed": "復原在完成前停止了，你可以重試。",
+      "error": "無法復原匯入，請再試一次。"
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "水上活動",
       "racquetActivities": "球拍運動活動",
       "snowActivities": "雪上活動",
-      "run": "跑步",
-      "trailRun": "越野跑",
-      "virtualRun": "虛擬跑步",
-      "walk": "健走",
-      "hike": "健行",
-      "ride": "騎車",
-      "mtbRide": "登山車騎行",
-      "gravelRide": "礫石道騎行",
-      "virtualRide": "虛擬騎車",
-      "ows": "開放水域游泳",
-      "windsurf": "風帆",
-      "tennis": "網球",
-      "alpineSki": "高山滑雪",
-      "nordicSki": "越野滑雪",
-      "snowboard": "單板滑雪"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "您的資料",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "您的資料已匯入，但缺少部分檔案。請勿再次匯入，否則會產生重複資料。",
         "processing_failed": "發生問題，未匯入任何內容，因此您可以再試一次。",
         "wrong_account": "此封存檔是從另一個帳號匯出的，未匯入任何內容。",
-        "older_version": "此封存檔由較舊版本的 Endurain 匯出，未匯入任何內容。"
+        "older_version": "此封存檔由較舊版本的 Endurain 匯出，未匯入任何內容。",
+        "newer_version": "此封存檔由較新版本的 Endurain 匯出，未匯入任何內容；請先更新此伺服器。"
       }
     },
     "blockedUsers": {

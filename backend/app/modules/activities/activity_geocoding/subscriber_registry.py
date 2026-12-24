@@ -31,4 +31,8 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
         activity_geocoding_subscribers.GEOCODING_SUBSCRIBER_ID,
         activity_geocoding_scheduled_jobs.run_missing_location_backfill,
     ),
+    DurableSubscriberNet(
+        activity_geocoding_subscribers.CATCH_UP_SUBSCRIBER_ID,
+        activity_geocoding_scheduled_jobs.run_missing_location_backfill,
+    ),
 )

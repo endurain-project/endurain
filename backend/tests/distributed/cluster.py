@@ -17,7 +17,6 @@ import boto3
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine, make_url
 
-import migrations.activity_merge as activity_merge
 import migrations.activity_reprocess as activity_reprocess
 import modules.activities.activity_thumbnail.subscribers as thumbnail_subscribers
 from tests._helpers.stand_ins import GeocodingServer, TileServer
@@ -30,16 +29,16 @@ _SUPPORT_DIR = Path(__file__).resolve().parent / "support"
 #: ``lease_seconds >= 3 * heartbeat_interval_seconds`` rule (15 s heartbeat).
 LEASE_SECONDS = 60
 
-#: The durable jobs an API process queues by itself when it starts (the thumbnail backfill, activity reprocess and
-#: activity merge requests, one each per hour). How many exist depends on how many processes started and in which hour,
+#: The durable jobs an API process queues by itself when it starts (the thumbnail backfill and activity reprocess
+#: requests, one each per hour). How many exist depends on how many processes started and in which hour,
 #: not on what a test did, so the counts of a test's jobs leave them out; they must still complete.
 STARTUP_SUBSCRIBERS = [
     thumbnail_subscribers.THUMBNAIL_BACKFILL_SUBSCRIBER_ID,
     activity_reprocess.REPROCESS_SUBSCRIBER_ID,
-    activity_merge.MERGE_SUBSCRIBER_ID,
 ]
 
 _STARTUP_MARKER = "Application startup complete"
+_SCHEDULER_MARKER = "Scheduler started"
 
 
 @dataclass(frozen=True)
@@ -57,6 +56,7 @@ class _Process:
     label: str
     popen: subprocess.Popen
     log_path: Path
+    #: Where it answers HTTP: the API, or the probes of a worker or a scheduler.
     port: int | None = None
 
 
@@ -75,9 +75,12 @@ class Cluster:
 
     The database is created fresh (the API migrates it on startup, as in
     production) and dropped on :meth:`close`; every process is killed then too.
+
+    With ``split_roles`` the API neither migrates nor schedules: the first replicas start beside a migration step and
+    a scheduler, which do it in processes of their own.
     """
 
-    def __init__(self, config: ClusterConfig, tmp_path: Path, *, name: str) -> None:
+    def __init__(self, config: ClusterConfig, tmp_path: Path, *, name: str, split_roles: bool = False) -> None:
         url = make_url(config.database_url)
         if "test" not in (url.database or ""):
             raise RuntimeError("TEST_DATABASE_URL must name a disposable database whose name contains 'test'")
@@ -88,6 +91,12 @@ class Cluster:
         self._processes: list[_Process] = []
         self._apis = 0
         self._workers = 0
+        self._split_roles = split_roles
+        #: The latest migration step and the first scheduler of a deployment with split roles.
+        self.migration: _Process | None = None
+        self.scheduler: _Process | None = None
+        self._schedulers = 0
+        self._migrations = 0
         self._admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
         with self._admin.connect() as connection:
             connection.execute(text(f'DROP DATABASE IF EXISTS "{self._db_name}" WITH (FORCE)'))
@@ -98,6 +107,11 @@ class Cluster:
         self.tiles = TileServer()
         self.tiles.start()
         self.geocoder = GeocodingServer()
+
+    @property
+    def redis_url(self) -> str:
+        """The Redis every process of the deployment shares."""
+        return self._config.redis_url
 
     # -- environment ---------------------------------------------------------
 
@@ -162,7 +176,11 @@ class Cluster:
             JOBS_LEASE_SECONDS=str(LEASE_SECONDS),
             DEPLOYMENT_PROFILE="distributed" if distributed else "local",
             SSRF_ALLOWED_HOSTS="127.0.0.1/32",
+            # No load balancer sends these replicas requests, so a stop does not wait for one.
+            SHUTDOWN_DRAIN_SECONDS="0",
         )
+        if self._split_roles:
+            env.update(MIGRATE_ON_STARTUP="false", SCHEDULER_ENABLED="false")
         if distributed:
             env.update(STORAGE_URI=f"s3://{self._config.s3_bucket}", **self._s3_env)
         return env
@@ -183,19 +201,31 @@ class Cluster:
         self._processes.append(process)
         return process
 
-    def start_api(self, *, distributed: bool, timeout: float = 150) -> _Process:
+    def _spawn_with_probes(self, label: str, script: str, env: dict[str, str]) -> _Process:
+        """Start a process without a web server, its probes on a port of its own: all of them share one host."""
+        port = _free_port()
+        return self._spawn(label, [sys.executable, script], env | {"HEALTH_PORT": str(port)}, port=port)
+
+    def start_api(self, *, distributed: bool, drain_seconds: int = 0, timeout: float = 150) -> _Process:
         """Start an API replica and wait until it has finished starting up."""
-        (process,) = self.start_apis(1, distributed=distributed, timeout=timeout)
+        (process,) = self.start_apis(1, distributed=distributed, drain_seconds=drain_seconds, timeout=timeout)
         return process
 
     def start_apis(
-        self, count: int, *, distributed: bool, slow_seconds: float | None = None, timeout: float = 150
+        self,
+        count: int,
+        *,
+        distributed: bool,
+        slow_seconds: float | None = None,
+        drain_seconds: int = 0,
+        timeout: float = 150,
     ) -> list[_Process]:
         """Start API replicas at the same moment, as a deployment's replicas start, and wait until all are up.
 
-        With ``slow_seconds``, each replica holds a health-poop create in flight that long.
+        With ``slow_seconds``, each replica holds a health-poop create in flight that long. With ``drain_seconds``, a
+        stopped replica keeps serving that long.
         """
-        env = self.env(distributed=distributed)
+        env = self.env(distributed=distributed) | {"SHUTDOWN_DRAIN_SECONDS": str(drain_seconds)}
         argv = [sys.executable, "-m", "uvicorn", "main:app", "--port"]
         if slow_seconds is not None:
             env["SLOW_SECONDS"] = str(slow_seconds)
@@ -205,12 +235,48 @@ class Cluster:
             port = _free_port()
             processes.append(self._spawn(f"api{self._apis}", [*argv, str(port)], env, port=port))
             self._apis += 1
+        if self._split_roles and self.scheduler is None:
+            # Started first, so the replicas find the database empty and wait for the migration step.
+            for process in processes:
+                self._wait_for_log(process, "waiting for another process to migrate it", timeout)
+            self.run_migration(distributed=distributed)
+            self.start_scheduler(distributed=distributed)
         for process in processes:
-            assert self.wait_for(lambda process=process: _STARTUP_MARKER in process.log_path.read_text(), timeout), (
-                f"{process.label} did not start:\n{process.log_path.read_text()[-2000:]}"
-            )
+            self._wait_for_log(process, _STARTUP_MARKER, timeout)
         self._use_stand_ins()
         return processes
+
+    def _wait_for_log(self, process: _Process, marker: str, timeout: float) -> None:
+        assert self.wait_for(lambda: marker in process.log_path.read_text(), timeout), (
+            f"{process.label} never logged {marker!r}:\n{process.log_path.read_text()[-2000:]}"
+        )
+
+    def run_migration(self, *, distributed: bool, timeout: float = 150) -> _Process:
+        """Run the migration step (``APP_ROLE=migrate``) until it exits."""
+        process = self._spawn(
+            f"migrate{self._migrations}", [sys.executable, "migrate.py"], self.env(distributed=distributed)
+        )
+        self._migrations += 1
+        process.popen.wait(timeout=timeout)
+        self.migration = process
+        return process
+
+    def start_scheduler(self, *, distributed: bool, eager: bool = False, timeout: float = 150) -> _Process:
+        """Start a dedicated scheduler and wait until it runs, optionally one whose locked jobs are due at once."""
+        env = self.env(distributed=distributed)
+        script = "scheduler.py"
+        if eager:
+            env["LOG_LEVEL"] = "debug"
+            script = str(_SUPPORT_DIR / "eager_scheduler.py")
+        process = self._spawn_with_probes(f"scheduler{self._schedulers}", script, env)
+        self._schedulers += 1
+        self.scheduler = self.scheduler or process
+        self._wait_for_log(process, _SCHEDULER_MARKER, timeout)
+        return process
+
+    def startup_log(self, api: _Process) -> str:
+        """The log of the process that ran the startup tasks: the API replica, or the scheduler with split roles."""
+        return self.log(self.scheduler or api)
 
     def _use_stand_ins(self) -> None:
         """Point the migrated server settings at the loopback tile and geocoding stand-ins.
@@ -239,7 +305,7 @@ class Cluster:
         if slow_seconds is not None:
             env["SLOW_SECONDS"] = str(slow_seconds)
             script = str(_SUPPORT_DIR / "slow_worker.py")
-        process = self._spawn(f"worker{self._workers}", [sys.executable, script], env)
+        process = self._spawn_with_probes(f"worker{self._workers}", script, env)
         self._workers += 1
         return process
 

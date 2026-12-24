@@ -24,8 +24,7 @@
     "title": "Endurain wird aktualisiert",
     "message": "Der Server aktualisiert deine Daten für diese Version. Bis dahin ist Endurain nicht verfügbar; diese Seite lädt danach von selbst neu.",
     "steps": {
-      "activityReprocess": "Noch neu zu berechnende Aktivitäten: {remaining}",
-      "activityMerge": "Noch auf doppelte Aktivitäten zu prüfende Benutzer: {remaining}"
+      "activityReprocess": "Noch neu zu berechnende Aktivitäten: {remaining}"
     },
     "stepOther": "Noch offen in diesem Schritt: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Zu viele Versuche. Versuche es in {seconds} Sekunden erneut.",
     "unavailable": "Die Anmeldung ist vorübergehend nicht verfügbar. Versuche es in {seconds} Sekunden erneut."
+  },
+  "photoCrop": {
+    "title": "Foto zuschneiden",
+    "description": "Ziehe das Foto, um festzulegen, was im Kreis zu sehen ist, und zoome mit dem Schieberegler.",
+    "descriptionSquare": "Ziehe das Foto, um festzulegen, was zu sehen ist, und zoome mit dem Schieberegler.",
+    "area": "Zuschneidebereich des Fotos. Verschiebe das Foto mit den Pfeiltasten und zoome mit + oder -.",
+    "zoom": "Zoom",
+    "save": "Foto speichern",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "loadError": "Dieses Bild konnte nicht geöffnet werden. Wähle ein JPEG-, PNG- oder WebP-Bild.",
+    "exportError": "Das Foto konnte nicht vorbereitet werden. Bitte versuche es erneut.",
+    "tooSmall": "Dieses Foto ist zu klein. Wähle eines mit mindestens {size} × {size} Pixeln."
+  },
+  "upload": {
+    "uploading": "Wird hochgeladen…",
+    "checking": "Datei wird geprüft…",
+    "keepOpen": "Lass diesen Tab geöffnet, bis das Hochladen abgeschlossen ist."
   }
 }

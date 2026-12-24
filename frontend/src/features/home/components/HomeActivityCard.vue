@@ -235,7 +235,6 @@ const ownerRoute = computed(() =>
 
     <!-- Media gallery: the static map thumbnail leads, then the photos. -->
     <ActivityGallery
-      :points="[]"
       :thumbnail-url="thumbnailUrl"
       :thumbnail-to="activityRoute"
       :thumbnail-pending="thumbnailPending"

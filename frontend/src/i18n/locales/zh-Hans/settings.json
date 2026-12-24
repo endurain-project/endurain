@@ -12,7 +12,8 @@
     "import": "导入",
     "users": "用户",
     "idp": "身份提供者",
-    "server": "服务器设置"
+    "server": "服务器设置",
+    "adminConsole": "管理控制台"
   },
   "users": {
     "title": "用户",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "磅 (lb)",
       "height": "身高",
       "heightInvalid": "身高必须介于 50 到 272 厘米之间",
-      "maxHeartRateInvalid": "最大心率必须介于 30 到 250 次/分之间",
       "feetInvalid": "英尺必须在 0 到 10 之间",
       "inchesInvalid": "英寸必须在 0 到 11 之间",
-      "maxHeartRate": "最大心率",
       "currency": "货币",
       "currencies": {
         "euro": "欧元",
@@ -193,6 +192,7 @@
       "notFoundDescription": "此账户可能已被删除",
       "securityTitle": "安全",
       "securitySubtitle": "管理此账户的登录",
+      "ownSecurityManagedIn": "您的密码和双重验证需在安全设置中更改。",
       "error": {
         "title": "无法加载用户",
         "description": "加载此用户时出现错误，请重试。",
@@ -437,6 +437,19 @@
         "none": "不保留任何原始文件。已保存的文件将在下一次每日运行时删除，删除后无法撤销。"
       }
     },
+    "bulkImport": {
+      "folderScan": "每小时导入用户导入文件夹中的新文件",
+      "folderScanHint": "用户放入服务器上自己的批量导入文件夹的活动文件会自动导入，然后从该文件夹中移除。"
+    },
+    "activityPhotos": {
+      "title": "活动照片",
+      "webp": "将活动照片存储为 WebP",
+      "webpHint": "WebP 照片占用的存储空间更少。新照片将存储为 WebP，已保存的照片会在后台转换（画质略有损失），其原始文件将被删除。此操作无法撤销。",
+      "webpEnabledHint": "活动照片以 WebP 格式存储。由于照片转换后原始文件会被删除，此选项无法关闭。",
+      "webpConfirmTitle": "将活动照片存储为 WebP？",
+      "webpConfirmDescription": "保存设置后，所有用户的全部活动照片都将转换为 WebP，其原始文件将被删除。此操作不可逆转：此选项无法再次关闭，原始文件也无法恢复。",
+      "webpConfirm": "开启"
+    },
     "signup": {
       "title": "注册",
       "enabled": "允许新用户注册",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "主机",
       "hostHint": "主机名，可带端口，不含协议。私有网络中的主机必须列入 SSRF_ALLOWED_HOSTS。",
+      "path": "路径",
+      "pathHint": "/reverse 之前的部分，例如 /v1/photon。没有则留空。",
+      "pathInvalid": "斜杠之间只能使用字母、数字和 - . _ ~。",
       "useHttps": "通过 HTTPS 连接",
       "rateLimit": "每秒请求数",
       "rateLimitHint": "0 表示关闭限速。公共 Nominatim 和 Photon 服务请保持为 1。",
@@ -494,7 +510,13 @@
       "apiKey": "API 密钥",
       "apiKeyStored": "已存储密钥。留空则保留。",
       "apiKeyRemove": "移除已存储的 API 密钥",
-      "apiKeyRequired": "geocode.maps.co 需要 API 密钥。"
+      "apiKeyRequired": "geocode.maps.co 需要 API 密钥。",
+      "apiKeyReenter": "已存储的密钥不是为这些设置输入的。请重新输入 API 密钥或将其移除。",
+      "apiKeyNeedsHttps": "API 密钥只能通过 HTTPS 发送。",
+      "apiKeyHeader": "API 密钥标头",
+      "apiKeyHeaderHint": "服务从中读取密钥的标头，例如 X-Api-Key。",
+      "apiKeyHeaderInvalid": "请输入有效的标头名称。",
+      "apiKeyHeaderRequired": "请输入用于发送密钥的标头。"
     },
     "photo": {
       "title": "登录页图片",
@@ -503,7 +525,7 @@
       "add": "上传登录页图片",
       "replace": "替换登录页图片",
       "delete": "移除登录页图片",
-      "invalidType": "请选择 PNG 图片。",
+      "invalidType": "请选择图片文件。",
       "uploadSuccess": "登录页图片已更新",
       "uploadError": "无法上传登录页图片，请重试。",
       "deleteTitle": "移除登录页图片",
@@ -964,6 +986,7 @@
         "gears": "装备",
         "health": "健康",
         "healthTargets": "健康目标",
+        "training": "训练",
         "notifications": "通知",
         "users": "用户"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "写入健康数据",
         "healthTargetsRead": "读取健康目标",
         "healthTargetsWrite": "更改健康目标",
+        "trainingRead": "读取训练阈值",
+        "trainingWrite": "更改训练阈值",
         "notificationsRead": "读取通知",
         "notificationsWrite": "管理通知",
         "usersRead": "查看其他用户的公开资料"
@@ -1067,7 +1092,7 @@
       "days": "天数",
       "startDate": "开始日期",
       "endDate": "结束日期",
-      "rangeTooLong": "请选择不超过 {count} 天的范围。"
+      "startBeforeFloor": "请选择 {date} 或之后的开始日期。"
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "Strava 没有获得 Endurain 所需的全部权限。请重新连接,并保持所有权限处于勾选状态。",
       "completing": "正在完成 Strava 连接…",
       "linkSuccess": "Strava 已连接",
+      "linkBusy": "Strava 仍在连接或断开连接。请在完成后重新连接。",
       "retrieveActivitiesTitle": "获取 Strava 活动",
       "retrievingActivities": "正在后台获取您的 Strava 活动…",
       "retrieveActivitiesError": "无法开始获取 Strava 活动，请重试。",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "Endurain 将停止从 Strava 导入，并删除从 Strava 同步的活动和装备。来自其他来源的活动（包括上传的 Strava 导出文件）会保留。",
       "unlinkSuccess": "Strava 已断开连接",
       "unlinkError": "无法断开 Strava 连接，请重试。",
+      "unlinkRateLimited": "Strava 目前正在限制请求。断开连接将于 {time} 自动继续。",
+      "unlinkAlreadyRunning": "正在断开 Strava 连接，将自动完成。",
       "revokedNotice": "Strava 访问已于 {revokedAt} 结束。除非你重新连接，否则通过 Strava 同步的活动和装备将在 {deletionAt} 被删除。"
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "Garmin Connect 用户名或密码不正确。",
       "linkError": "无法连接到 Garmin Connect，请重试。",
       "mfaError": "无法提交验证码，请重试。",
+      "methodApiKey": "个人 API 密钥（推荐）",
+      "methodPassword": "用户名和密码",
+      "apiKey": "个人 API 密钥",
+      "apiKeyStepOpen": "在 Garmin Connect 中打开 Personal API Token 页面",
+      "apiKeyStepOpenCn": "在 connect.garmin.cn 上打开同一个 Personal API Token 页面",
+      "apiKeyStepCreate": "创建密钥，接受条款，并选择其有效期。",
+      "apiKeyStepCopy": "复制密钥（Garmin 只显示一次），并粘贴到下方。",
+      "apiKeyNoteStored": "您的密钥以加密方式存储。",
+      "apiKeyNoteExpiry": "密钥过期后，Endurain 会取消 Garmin Connect 的关联并通知您。请使用新密钥重新关联。",
+      "apiKeyNoteUnavailable": "使用个人 API 密钥时无法同步装备、睡眠阶段和皮肤温度。",
+      "invalidApiKey": "Garmin Connect 拒绝了此个人 API 密钥。请检查是否已完整复制，以及是否已过期。",
+      "apiKeyInvalidCharacters": "密钥只能包含可见的 ASCII 字符，不能有空格。请检查是否复制正确。",
+      "tooManyRequests": "Garmin Connect 目前正在限制请求。请几分钟后重试。",
+      "linkedWithApiKey": "已通过个人 API 密钥关联",
+      "linkedWithPassword": "已通过用户名和密码关联",
+      "unavailableWithKey": "使用个人 API 密钥时无法使用装备、睡眠阶段和皮肤温度。",
       "retrieveActivitiesTitle": "获取 Garmin Connect 活动",
       "retrievingActivities": "正在后台获取您的 Garmin Connect 活动…",
       "retrieveActivitiesError": "无法开始获取 Garmin Connect 活动，请重试。",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "已完成从 {provider} 获取你的数据。",
     "retrieveFailed": "从 {provider} 获取你的数据失败，请重试。",
-    "retrieveAlreadyRunning": "来自 {provider} 的获取任务已在运行，完成后会通知你。"
+    "retrieveAlreadyRunning": "来自 {provider} 的获取任务已在运行，完成后会通知你。",
+    "retrieveRateLimited": "{provider} 目前正在限制请求。获取任务将于 {time} 自动继续。",
+    "rangeSyncActivities": "正在获取 {start} 至 {end} 的活动…",
+    "rangeSyncHealth": "正在获取 {start} 至 {end} 的健康数据…",
+    "rangeSyncRateLimited": "正在等待 {provider} 的请求频率限制；将于 {time} 继续"
   },
   "import": {
     "title": "导入",
     "subtitle": "从文件、Strava 批量导出或 Garmin 数据导出导入活动和装备",
-    "beta": "测试版",
+    "menu": "导入",
+    "activitiesUpload": "导入活动（上传 ZIP）",
+    "activitiesFolder": "导入活动（服务器文件夹）",
     "bulk": {
       "title": "批量导入",
       "subtitle": "导入放置在服务器批量导入文件夹中的活动文件",
-      "uploadButton": "上传 ZIP",
-      "folderButton": "从文件夹导入",
       "started": "正在后台导入活动…",
       "alreadyRunning": "批量导入正在进行中，请等待其完成。",
-      "error": "无法开始导入，请重试。"
+      "error": "无法开始导入，请重试。",
+      "startError": {
+        "tooLarge": "ZIP 文件太大，无法上传。请把导出文件放到服务器上你的文件夹中，然后从文件夹导入。",
+        "refusedArchive": "ZIP 文件被拒绝：它可能已损坏或不安全。请检查后重试。",
+        "noImportableFiles": "没有可导入的活动文件。",
+        "missingManifest": "这不是完整的 Strava 导出：缺少 activities.csv。",
+        "exportInFolder": "导出内容位于 ZIP 内的一个文件夹中。请压缩导出的内容（activities.csv 和 activities 文件夹），而不是包含它们的文件夹。"
+      }
     },
     "strava": {
       "title": "Strava 导入",
-      "subtitle": "从放置在服务器 strava-import 文件夹中的 Strava 批量导出导入",
-      "import": "导入",
+      "subtitle": "从 ZIP 或服务器文件夹导入 Strava 批量导出中的活动、照片和装备",
       "activities": "导入活动",
+      "everythingUpload": "导入全部（上传 ZIP）",
+      "everythingFolder": "导入全部（服务器文件夹）",
       "bikes": "导入自行车",
       "shoes": "导入跑鞋",
-      "activitiesQueued": "Strava 活动已加入导入队列，请查看日志了解状态…",
-      "activitiesError": "无法将 Strava 活动加入导入队列，请重试。",
-      "bikesSuccess": "Strava 自行车已导入",
+      "components": "导入零件",
+      "activitiesQueued": "Strava 导出已加入导入队列。你可以离开此页面，导入将在后台继续。",
+      "activitiesError": "无法将 Strava 导出的导入加入队列，请重试。",
+      "bikesSuccess": "Strava 自行车已导入：已创建 {imported} 个，已跳过 {skipped} 个",
       "bikesError": "无法导入 Strava 自行车，请重试。",
-      "shoesSuccess": "Strava 跑鞋已导入",
+      "shoesSuccess": "Strava 跑鞋已导入：已创建 {imported} 个，已跳过 {skipped} 个",
       "shoesError": "无法导入 Strava 跑鞋，请重试。",
-      "activitiesUpload": "导入活动（上传 ZIP）",
-      "activitiesFolder": "导入活动（服务器文件夹）"
+      "componentsSuccess": "Strava 零件已导入：已创建 {imported} 个，已跳过 {skipped} 个",
+      "componentsError": "无法导入 Strava 零件，请重试。",
+      "privacyNotice": "Strava 的隐私区域和单项活动的可见性不会被导入。导入的活动将使用你在 Endurain 中的默认隐私设置。",
+      "privacyNoticeLink": "查看你的隐私设置"
     },
     "garmin": {
       "title": "Garmin 导入",
-      "subtitle": "导入 Garmin 数据导出并使用 Garmin Connect 中的名称：先解压其中的 UploadedFiles ZIP 文件，然后上传 ZIP 或使用你在服务器上的文件夹"
+      "subtitle": "从 Garmin 数据导出的 ZIP 或你在服务器上的文件夹导入其中的活动、装备和健康历史",
+      "upload": "导入活动、装备和健康历史（上传 ZIP）",
+      "folder": "导入活动、装备和健康历史（服务器文件夹）",
+      "startError": {
+        "missingManifest": "这不是 Garmin 数据导出：其中没有 summarizedActivities.json，也没有健康文件。"
+      },
+      "failure": {
+        "missing_manifest": "导入失败：导出中没有 summarizedActivities.json，也没有健康文件。",
+        "invalid_gear_file": "导入失败：无法读取导出中的 gear.json，因此未导入任何内容。"
+      }
     },
     "job": {
       "preparing": "正在准备导入…",
       "progress": "已导入 {done}/{total} 个文件（{failed} 个失败）…",
       "finished": "导入完成：共 {total} 个文件，已导入 {done} 个，{failed} 个失败。",
+      "finishedWithoutActivities": "导入完成。其中没有活动。",
+      "alreadyPresent": "已存在：{skipped} 个。",
+      "leftOut": "已略过不含活动的文件（例如监测数据）：{count}。",
+      "rowsUnmatched": "无法匹配到多项运动活动某一段的行数：{count}。",
+      "gear": "装备：已创建 {created} 个，已跳过 {skipped} 个。",
+      "components": "零件：已创建 {created} 个，已跳过 {skipped} 个。",
+      "health": "{kind}：新增 {created} 天，补全 {updated} 天，已存在 {unchanged} 天，跳过 {skipped} 条。",
+      "healthFilesFailed": "无法读取的健康文件：{count}。",
+      "failedFiles": "失败的文件：",
+      "failedReason": {
+        "unsupported_format": "不支持该文件类型",
+        "invalid_file": "文件已损坏或包含无效数值",
+        "no_activities_found": "该文件中没有已记录的活动",
+        "processing_failed": "导入时出错"
+      },
+      "failedFilesMore": "…另有 {count} 个",
       "failed": "导入无法完成。",
       "failure": {
         "unsupported_format": "导入失败：文件格式不受支持。",
         "invalid_file": "导入失败：文件无效。",
+        "missing_manifest": "导入失败：导出中没有 activities.csv。",
+        "unknown_export_layout": "导入失败：Endurain 无法识别导出中 activities.csv 的列。",
+        "invalid_gear_file": "导入失败：无法读取导出中的 bikes.csv、shoes.csv 或 components.csv，因此未导入任何内容。",
         "no_activities_found": "导入失败：未找到任何活动。",
         "processing_failed": "导入失败：处理文件时出错。",
         "provider_unavailable": "导入失败：服务提供方不可用，请稍后重试。"
       }
+    },
+    "history": {
+      "title": "过往导入",
+      "subtitle": "查看每次导入添加的内容，并可将其撤销。",
+      "empty": "还没有导入记录",
+      "error": "无法加载你的导入记录。",
+      "retry": "重试",
+      "loadMore": "加载更多",
+      "running": "进行中",
+      "failed": "失败",
+      "filesFailed": "{count} 个失败",
+      "source": {
+        "generic": "活动文件",
+        "strava": "Strava 导出",
+        "garmin": "Garmin 导出"
+      },
+      "kind": {
+        "activity": "活动",
+        "gear": "装备",
+        "component": "零件",
+        "steps": "步数",
+        "weight": "体重",
+        "sleep": "睡眠"
+      },
+      "none": "此次导入的内容已全部不在。Endurain 也没有 2027.1 版本之前导入的明细。",
+      "changed": "导入后有改动",
+      "reason": {
+        "not_created": "保留：在此次导入之前已存在",
+        "multisport_leg": "保留：现在是多项运动活动的一部分",
+        "later_import": "保留：之后的导入为其添加了数据",
+        "other_source": "保留：也来自其他来源",
+        "gear_in_use": "保留：有其他活动在使用",
+        "gear_has_other_components": "保留：还有其他零件",
+        "gear_kept": "保留：其装备会保留"
+      }
+    },
+    "undo": {
+      "button": "撤销导入",
+      "until": "可在 {date} 之前撤销。",
+      "nothing": "没有可撤销的内容：剩余内容都会保留。",
+      "title": "撤销此次导入？",
+      "deletes": "将删除：活动 {activities}，装备 {gear}，零件 {components}，健康记录 {health_records}。",
+      "changed": "其中导入后有改动的活动：{changed}。",
+      "keeps": "将保留：活动 {activities}，装备 {gear}，零件 {components}，健康记录 {health_records}。",
+      "final": "此操作无法恢复。",
+      "confirm": "删除",
+      "cancel": "取消",
+      "close": "关闭",
+      "progress": "正在撤销导入… 已删除活动：{activities}。",
+      "done": "导入已撤销。已删除：活动 {activities}，装备 {gear}，零件 {components}，健康记录 {health_records}。",
+      "failed": "撤销在完成前停止了，你可以重试。",
+      "error": "无法撤销导入，请重试。"
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "水上活动",
       "racquetActivities": "球拍活动",
       "snowActivities": "雪地活动",
-      "run": "跑步",
-      "trailRun": "越野跑",
-      "virtualRun": "虚拟跑步",
-      "walk": "步行",
-      "hike": "徒步",
-      "ride": "骑行",
-      "mtbRide": "山地车骑行",
-      "gravelRide": "砾石路骑行",
-      "virtualRide": "虚拟骑行",
-      "ows": "公开水域游泳",
-      "windsurf": "帆板",
-      "tennis": "网球",
-      "alpineSki": "高山滑雪",
-      "nordicSki": "越野滑雪",
-      "snowboard": "单板滑雪"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "您的数据",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "您的数据已导入，但缺少部分文件。请勿再次导入，否则会产生重复数据。",
         "processing_failed": "出了点问题，未导入任何内容，因此您可以重试。",
         "wrong_account": "该归档是从另一个账户导出的，未导入任何内容。",
-        "older_version": "该归档由较旧版本的 Endurain 导出，未导入任何内容。"
+        "older_version": "该归档由较旧版本的 Endurain 导出，未导入任何内容。",
+        "newer_version": "该归档由较新版本的 Endurain 导出，未导入任何内容；请先更新此服务器。"
       }
     },
     "blockedUsers": {

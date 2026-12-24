@@ -412,7 +412,6 @@ def create_user_from_idp(
         birthdate=mapped_data.get("birthdate"),
         name=mapped_data.get("name", username),
         height=mapped_data.get("height"),
-        max_heart_rate=mapped_data.get("max_heart_rate"),
     )
 
     created_user = users_integration.create_sso_user(profile, server_settings, db, email_verified=True)

@@ -18,6 +18,7 @@ from datetime import datetime
 from typing import Literal
 
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_file_import.xml_values as activity_file_import_xml_values
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
@@ -40,13 +41,10 @@ MAX_DISTANCE = MAX_SESSION_SECONDS * MAX_SPEED
 #: a fraction of a metre, is no pace.
 MAX_PACE = float(MAX_SESSION_SECONDS)
 
-#: The largest whole number an activity's integer columns hold.
-_MAX_WHOLE = 2**31 - 1
-
 _TIME = (0, MAX_SESSION_SECONDS)
 _DISTANCE = (0, MAX_DISTANCE)
 _SPEED = (0, MAX_SPEED)
-_WHOLE = (0, _MAX_WHOLE)
+_WHOLE = (0, activity_constants.MAX_WHOLE)
 _HEART_RATE = (activity_file_import_xml_values.MIN_HEART_RATE, activity_file_import_xml_values.MAX_HEART_RATE)
 _CADENCE = (0, activity_file_import_xml_values.MAX_CADENCE)
 _FRACTION = (0, 1)
@@ -729,6 +727,7 @@ class Recording:
             type is ``auto_multi_sport``); its sessions are the legs.
         timer_time: Timed seconds of the whole file as the FIT ``activity`` message gives it, ``None`` when it gives
             none.
+        heart_rate_source: The heart-rate sensors the FIT ``device_info`` messages name, ``None`` when none names one.
     """
 
     format: FileFormat
@@ -741,6 +740,7 @@ class Recording:
     device_time_offset: int | None = None
     multisport: bool = False
     timer_time: float | None = None
+    heart_rate_source: activity_constants.HeartRateSource | None = None
 
 
 def samples_between(samples: Samples, start: datetime, end: datetime | None, *, end_inclusive: bool = False) -> Samples:

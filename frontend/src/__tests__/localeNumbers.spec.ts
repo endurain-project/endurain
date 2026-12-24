@@ -18,9 +18,9 @@ import {
 } from '@/features/health/utils/healthFormat'
 import {
   formatSummaryCalories,
-  formatSummaryDistance,
   formatSummaryElevation,
 } from '@/features/summary/utils/summaryFormat'
+import { formatTotalDistance } from '@/utils/units'
 import { buildChartConfiguration } from '@/providers/chartJsChartProvider'
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
 
@@ -84,8 +84,8 @@ describe('display formatters follow the app language', () => {
   })
 
   it('summary totals', () => {
-    expect(formatSummaryDistance(1234500, 'metric').value).toBe('1,234.50')
-    expect(inLocale('de', () => formatSummaryDistance(1234500, 'metric').value)).toBe('1.234,50')
+    expect(formatTotalDistance(1234500, 'metric').value).toBe('1,234.50')
+    expect(inLocale('de', () => formatTotalDistance(1234500, 'metric').value)).toBe('1.234,50')
     expect(formatSummaryElevation(2500, 'metric').value).toBe('2,500')
     expect(inLocale('de', () => formatSummaryElevation(2500, 'metric').value)).toBe('2.500')
     expect(formatSummaryCalories(12345.6).value).toBe('12,346')

@@ -111,16 +111,58 @@ class CaloriesInputs:
 
 
 @dataclass(frozen=True)
+class TrainingLoadInputs:
+    """What the training load of a stand-alone activity or a leg reads of it.
+
+    Attributes:
+        id: The activity's ID.
+        activity_type: Its type.
+        local_date: The day it started on, in its own timezone.
+        active_seconds: Its active (timer) time, ``None`` when it has none.
+        distance: Its distance in meters.
+        normalized_power: Its normalized power in watts, ``None`` when it recorded none.
+        average_hr: Its average heart rate in bpm, ``None`` when it recorded none.
+        workout_rpe: The athlete's perceived exertion, ``None`` when it has none.
+    """
+
+    id: uuid.UUID
+    activity_type: activity_constants.ActivityType
+    local_date: date
+    active_seconds: float | None
+    distance: int
+    normalized_power: int | None
+    average_hr: int | None
+    workout_rpe: int | None
+
+
+@dataclass(frozen=True)
+class ActivityDayRef:
+    """Which day a stand-alone activity or a leg took place on, and what kind it was.
+
+    Attributes:
+        id: The activity's ID.
+        activity_type: Its type.
+        local_date: The day it started on, in its own timezone.
+        heart_rate_source: The heart-rate sensors its file names, ``None`` when unknown.
+    """
+
+    id: uuid.UUID
+    activity_type: activity_constants.ActivityType
+    local_date: date
+    heart_rate_source: activity_constants.HeartRateSource | None
+
+
+@dataclass(frozen=True)
 class ActivityGarminGearRef:
     """Lightweight activity reference for assigning gear from Garmin Connect.
 
     Attributes:
         id: The activity id.
-        garminconnect_gear_id: The Garmin Connect gear UUID the activity carries.
+        garminconnect_gear_ids: The Garmin Connect gear UUIDs the activity was recorded with, in Garmin's order.
     """
 
     id: uuid.UUID
-    garminconnect_gear_id: str
+    garminconnect_gear_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -134,6 +176,51 @@ class ActivityThumbnailRef:
 
     id: uuid.UUID
     map_thumbnail_path: str | None = None
+
+
+@dataclass(frozen=True)
+class ActivityTrackLeg:
+    """A leg of a multisport activity on the global map, whose track is drawn in its own sport.
+
+    Attributes:
+        id: The leg's activity id.
+        activity_type: The leg's activity type code.
+    """
+
+    id: uuid.UUID
+    activity_type: int
+
+
+@dataclass(frozen=True)
+class ActivityTrackRef:
+    """Lightweight activity reference for the global map.
+
+    Carries what the map needs besides the track itself: the type for colouring, the name, distance and moving time
+    for listing, the instants for ordering activities into journeys and the local dates for bucketing.
+
+    Attributes:
+        id: The activity id.
+        activity_type: The activity type code.
+        name: The activity name.
+        distance: The distance in metres.
+        total_timer_time: The moving time in seconds.
+        start_time: When the activity started, in UTC.
+        end_time: When the activity ended, in UTC.
+        start_date: The local date the activity started on, in its own timezone.
+        end_date: The local date the activity ended on, in its own timezone.
+        legs: The legs of a multisport activity, which hold its tracks, in start order; empty for any other activity.
+    """
+
+    id: uuid.UUID
+    activity_type: int
+    name: str
+    distance: int
+    total_timer_time: float
+    start_time: datetime
+    end_time: datetime
+    start_date: date
+    end_date: date
+    legs: tuple[ActivityTrackLeg, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -237,8 +324,7 @@ class ImportSource:
     """Provenance of a parsed activity: what identifies it and how far its data is trusted.
 
     Attributes:
-        channel: How the activity arrived: one of the ``SOURCE_CHANNEL_*`` constants, which the stored source records,
-            or ``"reprocess"`` for a file read again, which records none. It is logged either way.
+        channel: How the activity arrived, one of the ``SOURCE_CHANNEL_*`` constants, which the stored source records.
         content_hash: SHA-256 of the parsed file's contents, set by the file ingestion path for sources that carry no
             provider id (upload, bulk import). The ingestion service turns it into the activity's file source, so
             importing the same file again is a no-op. ``None`` for provider syncs, which are identified by their id.
@@ -247,7 +333,8 @@ class ImportSource:
             on the activity it creates and on no leg; ``None`` when the source retains no file.
         linked_sources: Identities the importer knows the recording also has, which do not identify it, such as the
             Strava activity id of a file from a Strava export. The core stores each on the top-level activity the
-            recording ends in, whatever the outcome; one the user already holds is left as it is.
+            recording ends in; one the user already holds is left as it is. For a ``BETTER_SOURCE`` outcome the core
+            stores none: the caller stages them after it recomputes the activity.
     """
 
     channel: str
@@ -262,11 +349,11 @@ class NewSource:
     """One source row to stage with an activity: a single identity, a provider id or a file hash, or none at all.
 
     Attributes:
-        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
+        kind: ``file``, ``garmin``, ``strava``, ``unknown`` or ``manual``.
         external_id: The provider's activity id as text; set for ``garmin`` and ``strava``.
         file_sha256: The file's SHA-256; set for ``file``.
         session_start: The start of the recording, whole seconds; ``None`` for a whole file (a multisport activity),
-            for a Strava activity and for an unknown source.
+            for a Strava activity, for an unknown source and for a manual one.
         precedence: The source's precedence.
         channel: How the source reached the activity, one of the ``SOURCE_CHANNEL_*`` constants; ``None`` when it is
             not known.
@@ -283,6 +370,16 @@ class NewSource:
 #: The source of an activity whose recording is unknown: it has no identity, so it matches nothing.
 UNKNOWN_SOURCE = NewSource(
     activity_constants.SOURCE_KIND_UNKNOWN, None, None, None, activity_constants.SOURCE_PRECEDENCE_UNKNOWN
+)
+
+#: The source of an activity the athlete entered by hand: it has no identity, and a recording of the effort outranks it.
+MANUAL_SOURCE = NewSource(
+    activity_constants.SOURCE_KIND_MANUAL,
+    None,
+    None,
+    None,
+    activity_constants.SOURCE_PRECEDENCE_MANUAL,
+    activity_constants.SOURCE_CHANNEL_MANUAL,
 )
 
 
@@ -383,7 +480,7 @@ class EffortCandidate:
         start_time: When it starts.
         end_time: When it ends.
         activity_type: Its stored sport type.
-        is_hidden: Whether it is hidden: by its owner, or as a duplicate stored before v0.22 is until it is merged.
+        is_hidden: Whether it is hidden.
     """
 
     id: uuid.UUID
@@ -391,59 +488,6 @@ class EffortCandidate:
     end_time: datetime
     activity_type: int
     is_hidden: bool
-
-
-@dataclass(frozen=True)
-class MergeCandidate(EffortCandidate):
-    """A stored top-level activity that may be merged with another activity of its effort.
-
-    Attributes:
-        created_at: When it was stored.
-        precedence: The precedence of its best source.
-        description: Its description.
-        private_notes: Its private notes.
-        gear_id: Its gear.
-        is_live_strava: Whether its data is live Strava API data, which only its owner may see: it has a Strava source
-            and no other.
-    """
-
-    created_at: datetime
-    precedence: int
-    description: str | None
-    private_notes: str | None
-    gear_id: uuid.UUID | None
-    is_live_strava: bool
-
-
-@dataclass(frozen=True)
-class LegMerge:
-    """A leg that goes with the multisport activity a merge deletes, and what takes its texts and media.
-
-    Attributes:
-        leg_id: The leg.
-        into_id: The kept activity's leg it is a recording of, or the kept activity when none is.
-    """
-
-    leg_id: uuid.UUID
-    into_id: uuid.UUID
-
-
-@dataclass(frozen=True)
-class MergePlan:
-    """Two activities of one effort, and which of them a merge keeps.
-
-    Attributes:
-        kept_id: The activity that stays and takes the other's sources.
-        merged_id: The activity whose sources and media move to the kept one before it is deleted.
-        conflicts: The owner-filled fields that keep the pair from being merged: those both activities hold with
-            different values, and those too long once they hold the texts of the merged activity's legs.
-        legs: The merged activity's legs, in start order, each with what takes its texts and media.
-    """
-
-    kept_id: uuid.UUID
-    merged_id: uuid.UUID
-    conflicts: tuple[str, ...]
-    legs: tuple[LegMerge, ...] = ()
 
 
 #: A provider's activity id as text: a whole number of up to 19 digits, without leading zeros.
@@ -469,7 +513,9 @@ class SourceArchiveRecord(BaseModel):
     external_id: str | None = Field(default=None, pattern=PROVIDER_ACTIVITY_ID_PATTERN)
     file_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     session_start: datetime | None = None
-    precedence: int = Field(ge=0, le=activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE)
+    precedence: int = Field(
+        ge=activity_constants.SOURCE_PRECEDENCE_MANUAL, le=activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE
+    )
     channel: activity_constants.SourceChannel | None = None
 
     @field_validator("external_id", mode="before")
@@ -487,21 +533,48 @@ class SourceArchiveRecord(BaseModel):
 
     @model_validator(mode="after")
     def _one_identity(self) -> SourceArchiveRecord:
-        """Require exactly one of the external id and the file hash, and neither for an unknown source.
+        """Require one identity for a known source and none for an unknown or a manual one, and the manual precedence.
 
         Returns:
             The record.
 
         Raises:
-            ValueError: When a known source has both or neither, or an unknown one has either.
+            ValueError: When a known source has both or neither, or an identity-less one has either, or when the
+                precedence is the manual one for a recording or another one for a manual source.
         """
+        if (self.kind == activity_constants.SOURCE_KIND_MANUAL) != (
+            self.precedence == activity_constants.SOURCE_PRECEDENCE_MANUAL
+        ):
+            raise ValueError("only a manual source has the manual precedence")
         identities = (self.external_id is not None) + (self.file_sha256 is not None)
-        if self.kind == activity_constants.SOURCE_KIND_UNKNOWN:
+        if self.kind in activity_constants.IDENTITYLESS_SOURCE_KINDS:
             if identities:
-                raise ValueError("an unknown source has neither external_id nor file_sha256")
+                raise ValueError(f"a {self.kind} source has neither external_id nor file_sha256")
         elif identities != 1:
             raise ValueError("a source has exactly one of external_id and file_sha256")
         return self
+
+
+class ImportedActivity(NamedTuple):
+    """A stored activity as the review of the bulk import that touched it reads it.
+
+    Attributes:
+        id: The activity.
+        name: Its name.
+        activity_type: Its sport.
+        start_time: When it started.
+        is_leg: Whether it is a leg of a multisport activity.
+        has_other_source: Whether it, or one of its legs, holds a source that did not arrive by a bulk import.
+        changed: Whether it, or one of its legs, was changed since it was stored: an edit, a change of its gear.
+    """
+
+    id: uuid.UUID
+    name: str | None
+    activity_type: activity_constants.ActivityType
+    start_time: datetime
+    is_leg: bool
+    has_other_source: bool
+    changed: bool
 
 
 class DeletedActivity(NamedTuple):

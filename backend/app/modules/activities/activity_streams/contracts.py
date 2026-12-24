@@ -4,10 +4,13 @@ Separate from ``schema.py`` (the client-facing stream payloads) because these
 never reach a client. They carry parser output into generic activity ingestion.
 """
 
+import uuid
 from dataclasses import dataclass
+from datetime import datetime
 
 import numpy as np
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_streams.constants as activity_streams_constants
 
 
@@ -73,6 +76,30 @@ class ParsedSamples:
 
 
 @dataclass(frozen=True)
+class ActivityPeaks:
+    """The best efforts of an activity's samples, each the highest over its continuous stretches of recording.
+
+    A window never spans a pause, and a heart rate of 0 is a dropout that ends one. A peak is ``None`` when the channel
+    is absent or no stretch is as long as its window.
+
+    Attributes:
+        heart_rate_5s: Best mean heart rate over 5 seconds, in bpm.
+        heart_rate_20m: Best mean heart rate over 20 minutes, in bpm.
+        heart_rate_60m: Best mean heart rate over 60 minutes, in bpm.
+        power_20m: Best mean power over 20 minutes, in watts.
+        normalized_power_60m: Best normalized power over 60 minutes, in watts.
+        speed_45m: Best mean speed over 45 minutes, in m/s.
+    """
+
+    heart_rate_5s: float | None
+    heart_rate_20m: float | None
+    heart_rate_60m: float | None
+    power_20m: float | None
+    normalized_power_60m: float | None
+    speed_45m: float | None
+
+
+@dataclass(frozen=True)
 class HeatmapTrackGrid:
     """The cells an activity's route passes through in the heatmap grid of one zoom, each listed once.
 
@@ -131,3 +158,67 @@ class HeatmapViewport:
     south: float
     east: float
     north: float
+
+
+@dataclass(frozen=True)
+class TrackOverview:
+    """The simplified track of one activity's samples.
+
+    Attributes:
+        activity_id: The activity the track belongs to.
+        track: The simplified track as an encoded polyline.
+    """
+
+    activity_id: uuid.UUID
+    track: str
+
+
+@dataclass(frozen=True)
+class RouteLine:
+    """One line of an activity's route, in the sport it was recorded in.
+
+    Attributes:
+        activity_type: The sport of the activity or leg the line is from.
+        points: The ``(latitude, longitude)`` of its samples that have a position, in order.
+    """
+
+    activity_type: activity_constants.ActivityType
+    points: tuple[tuple[float, float], ...]
+
+
+@dataclass(frozen=True)
+class TrainingEffort:
+    """What an activity's samples say about how hard it was, independent of any threshold.
+
+    An effort whose fields are all ``None`` is an activity whose samples hold no heart-rate time or moving speed.
+
+    Attributes:
+        hr_min_bpm: The lowest heart rate of ``hr_seconds``, in bpm; ``None`` without heart-rate time.
+        hr_seconds: The seconds held at each whole bpm from ``hr_min_bpm`` up; ``None`` without heart-rate time.
+        normalized_graded_speed: The normalized grade-adjusted moving speed in m/s, which weighs the hard stretches
+            as normalized power does; ``None`` with less moving time than its rolling window.
+        moving_seconds: The moving time ``normalized_graded_speed`` covers, each pause capped at its threshold;
+            ``None`` together with it.
+        hr_graded_meters: The grade-adjusted meters covered at each bpm of ``hr_seconds``; ``None`` off foot or when no
+            moving time has a heart rate.
+        hr_moving_seconds: The seconds ``hr_graded_meters`` were covered in, ``None`` together with it. The speed at a
+            bpm is its meters over these, never over ``hr_seconds``, which also counts the samples left out here: those
+            below the moving speed minimum or without a speed.
+        recorded_seconds: The time the samples hold whatever their channels, each pause capped at its threshold: the
+            time the cleaning measures the share of usable heart rate over. ``None`` without ``hr_seconds``, and for an
+            effort stored by a version that did not keep it.
+        hr_rejected: Whether the samples hold heart-rate readings that the cleaning refused as too little usable time;
+            such an effort has no ``hr_seconds``, and its heart rate counts as absent.
+        samples_stored_at: When the samples it was computed from were stored; ``None`` for samples converted from
+            old streams, which have no stored row.
+    """
+
+    hr_min_bpm: int | None
+    hr_seconds: tuple[float, ...] | None
+    normalized_graded_speed: float | None
+    moving_seconds: float | None = None
+    hr_graded_meters: tuple[float, ...] | None = None
+    hr_moving_seconds: tuple[float, ...] | None = None
+    recorded_seconds: float | None = None
+    hr_rejected: bool = False
+    samples_stored_at: datetime | None = None

@@ -12,7 +12,8 @@
     "import": "Import",
     "users": "Utilizatori",
     "idp": "Furnizori de identitate",
-    "server": "Setări server"
+    "server": "Setări server",
+    "adminConsole": "Consolă de administrare"
   },
   "users": {
     "title": "Utilizatori",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "Livre (lb)",
       "height": "Înălțime",
       "heightInvalid": "Înălțimea trebuie să fie între 50 și 272 cm",
-      "maxHeartRateInvalid": "Frecvența cardiacă maximă trebuie să fie între 30 și 250 bpm",
       "feetInvalid": "Picioarele trebuie să fie între 0 și 10",
       "inchesInvalid": "Inchii trebuie să fie între 0 și 11",
-      "maxHeartRate": "Puls maxim",
       "currency": "Monedă",
       "currencies": {
         "euro": "Euro",
@@ -193,6 +192,7 @@
       "notFoundDescription": "Acest cont poate să fi fost șters",
       "securityTitle": "Securitate",
       "securitySubtitle": "Gestionează autentificarea acestui cont",
+      "ownSecurityManagedIn": "Parola și autentificarea în doi pași se schimbă din setările de Securitate.",
       "error": {
         "title": "Nu am putut încărca utilizatorul",
         "description": "Ceva nu a mers bine la încărcarea acestui utilizator. Poți încerca din nou.",
@@ -437,6 +437,19 @@
         "none": "Niciun fișier original nu este păstrat. Fișierele deja salvate sunt șterse la următoarea rulare zilnică, iar ștergerea nu poate fi anulată."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importă în fiecare oră fișierele noi din folderele de import ale utilizatorilor",
+      "folderScanHint": "Fișierele de activitate pe care utilizatorii le pun în propriul folder de import în masă de pe server sunt importate automat și apoi eliminate din folder."
+    },
+    "activityPhotos": {
+      "title": "Fotografii ale activităților",
+      "webp": "Stochează fotografiile activităților ca WebP",
+      "webpHint": "Fotografiile WebP ocupă mai puțin spațiu. Fotografiile noi sunt stocate ca WebP, iar cele deja salvate sunt convertite în fundal, cu o mică pierdere de calitate, și fișierele lor originale sunt șterse. Acest lucru nu poate fi anulat.",
+      "webpEnabledHint": "Fotografiile activităților sunt stocate ca WebP. Această opțiune nu poate fi dezactivată, deoarece fișierele originale sunt șterse după convertirea fotografiilor.",
+      "webpConfirmTitle": "Stochezi fotografiile activităților ca WebP?",
+      "webpConfirmDescription": "După ce salvezi setările, toate fotografiile activităților tuturor utilizatorilor sunt convertite în WebP și fișierele lor originale sunt șterse. Nu există cale de întoarcere: această opțiune nu mai poate fi dezactivată, iar fișierele originale nu pot fi recuperate.",
+      "webpConfirm": "Activează"
+    },
     "signup": {
       "title": "Înregistrare",
       "enabled": "Permite înscrierea de noi utilizatori",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Gazdă",
       "hostHint": "Numele gazdei cu un port opțional, fără schemă. O gazdă dintr-o rețea privată trebuie inclusă în SSRF_ALLOWED_HOSTS.",
+      "path": "Cale",
+      "pathHint": "Ce se află înainte de /reverse, de exemplu /v1/photon. Lasă gol dacă nu există.",
+      "pathInvalid": "Folosește litere, cifre și - . _ ~ între bare oblice.",
       "useHttps": "Conectare prin HTTPS",
       "rateLimit": "Cereri pe secundă",
       "rateLimitHint": "0 dezactivează limitarea. Păstrează 1 pentru serviciile publice Nominatim și Photon.",
@@ -494,7 +510,13 @@
       "apiKey": "Cheie API",
       "apiKeyStored": "Este stocată o cheie. Lasă gol pentru a o păstra.",
       "apiKeyRemove": "Elimină cheia API stocată",
-      "apiKeyRequired": "geocode.maps.co necesită o cheie API."
+      "apiKeyRequired": "geocode.maps.co necesită o cheie API.",
+      "apiKeyReenter": "Cheia stocată nu a fost introdusă pentru aceste setări. Introdu din nou cheia API sau elimin-o.",
+      "apiKeyNeedsHttps": "O cheie API poate fi trimisă doar prin HTTPS.",
+      "apiKeyHeader": "Antetul cheii API",
+      "apiKeyHeaderHint": "Antetul din care serviciul citește cheia, de exemplu X-Api-Key.",
+      "apiKeyHeaderInvalid": "Introdu un nume de antet valid.",
+      "apiKeyHeaderRequired": "Introdu antetul în care este trimisă cheia."
     },
     "photo": {
       "title": "Fotografie de autentificare",
@@ -503,7 +525,7 @@
       "add": "Încarcă fotografia de autentificare",
       "replace": "Înlocuiește fotografia de autentificare",
       "delete": "Elimină fotografia de autentificare",
-      "invalidType": "Te rugăm să alegi o imagine PNG.",
+      "invalidType": "Te rugăm să alegi un fișier imagine.",
       "uploadSuccess": "Fotografie de autentificare actualizată",
       "uploadError": "Nu am putut încărca fotografia de autentificare. Te rugăm să încerci din nou.",
       "deleteTitle": "Elimină fotografia de autentificare",
@@ -964,6 +986,7 @@
         "gears": "Echipament",
         "health": "Sănătate",
         "healthTargets": "Obiective de sănătate",
+        "training": "Antrenament",
         "notifications": "Notificări",
         "users": "Utilizatori"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Scrierea datelor de sănătate",
         "healthTargetsRead": "Citirea obiectivelor de sănătate",
         "healthTargetsWrite": "Modificarea obiectivelor de sănătate",
+        "trainingRead": "Citirea pragurilor de antrenament",
+        "trainingWrite": "Modificarea pragurilor de antrenament",
         "notificationsRead": "Citirea notificărilor",
         "notificationsWrite": "Gestionarea notificărilor",
         "usersRead": "Căutarea profilurilor publice ale altor utilizatori"
@@ -1067,7 +1092,7 @@
       "days": "Număr de zile",
       "startDate": "Dată de început",
       "endDate": "Dată de sfârșit",
-      "rangeTooLong": "Alege un interval de cel mult {count} zi. | Alege un interval de cel mult {count} zile. | Alege un interval de cel mult {count} de zile."
+      "startBeforeFloor": "Alege o dată de început de la {date} încoace."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "Strava nu a primit toate permisiunile de care are nevoie Endurain. Conectează-te din nou și lasă toate permisiunile bifate.",
       "completing": "Se finalizează conexiunea Strava…",
       "linkSuccess": "Strava conectat",
+      "linkBusy": "Strava încă se conectează sau se deconectează. Conectează-te din nou după ce se termină.",
       "retrieveActivitiesTitle": "Preia activitățile Strava",
       "retrievingActivities": "Se preiau activitățile tale Strava în fundal…",
       "retrieveActivitiesError": "Nu am putut începe preluarea activităților Strava. Te rugăm să încerci din nou.",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "Endurain va înceta importul din Strava și va șterge activitățile și echipamentul sincronizate din Strava. Activitățile din alte surse, inclusiv fișierele de export Strava încărcate, sunt păstrate.",
       "unlinkSuccess": "Strava deconectat",
       "unlinkError": "Nu am putut deconecta Strava. Te rugăm să încerci din nou.",
+      "unlinkRateLimited": "Strava limitează cererile chiar acum. Deconectarea continuă automat la {time}.",
+      "unlinkAlreadyRunning": "Deconectarea Strava este deja în curs și se încheie automat.",
       "revokedNotice": "Accesul la Strava a luat sfârșit la {revokedAt}. Activitățile și echipamentul sincronizate cu Strava vor fi șterse la {deletionAt}, dacă nu te reconectezi."
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "Numele de utilizator sau parola ta Garmin Connect este incorect.",
       "linkError": "Nu am putut conecta la Garmin Connect. Te rugăm să încerci din nou.",
       "mfaError": "Nu am putut trimite codul. Te rugăm să încerci din nou.",
+      "methodApiKey": "Cheie API personală (recomandat)",
+      "methodPassword": "Nume de utilizator și parolă",
+      "apiKey": "Cheie API personală",
+      "apiKeyStepOpen": "Deschide pagina Personal API Token din Garmin Connect",
+      "apiKeyStepOpenCn": "Deschide aceeași pagină Personal API Token pe connect.garmin.cn",
+      "apiKeyStepCreate": "Creează o cheie, acceptă termenii și alege cât timp să fie valabilă.",
+      "apiKeyStepCopy": "Copiază cheia (Garmin o afișează o singură dată) și lipește-o mai jos.",
+      "apiKeyNoteStored": "Cheia ta este stocată criptat.",
+      "apiKeyNoteExpiry": "Când cheia expiră, Endurain deconectează Garmin Connect și te notifică. Conectează din nou cu o cheie nouă.",
+      "apiKeyNoteUnavailable": "Echipamentul, fazele somnului și temperatura pielii nu se sincronizează cu o cheie API personală.",
+      "invalidApiKey": "Garmin Connect a respins această cheie API personală. Verifică dacă ai copiat-o complet și dacă nu a expirat.",
+      "apiKeyInvalidCharacters": "Cheia poate conține doar caractere ASCII vizibile, fără spații. Verificați dacă ați copiat-o corect.",
+      "tooManyRequests": "Garmin Connect limitează momentan cererile. Încearcă din nou peste câteva minute.",
+      "linkedWithApiKey": "Conectat cu o cheie API personală",
+      "linkedWithPassword": "Conectat cu nume de utilizator și parolă",
+      "unavailableWithKey": "Echipamentul, fazele somnului și temperatura pielii nu sunt disponibile cu o cheie API personală.",
       "retrieveActivitiesTitle": "Preia activitățile Garmin Connect",
       "retrievingActivities": "Se preiau activitățile tale Garmin Connect în fundal…",
       "retrieveActivitiesError": "Nu am putut începe preluarea activităților Garmin Connect. Te rugăm să încerci din nou.",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "Preluarea datelor tale din {provider} s-a încheiat.",
     "retrieveFailed": "Preluarea datelor tale din {provider} a eșuat. Încearcă din nou.",
-    "retrieveAlreadyRunning": "O preluare din {provider} este deja în curs. Vei fi notificat când se încheie."
+    "retrieveAlreadyRunning": "O preluare din {provider} este deja în curs. Vei fi notificat când se încheie.",
+    "retrieveRateLimited": "{provider} limitează cererile chiar acum. Preluarea continuă automat la {time}.",
+    "rangeSyncActivities": "Se preiau activitățile din {start} până în {end}…",
+    "rangeSyncHealth": "Se preiau datele de sănătate din {start} până în {end}…",
+    "rangeSyncRateLimited": "Se așteaptă limita de cereri {provider}; continuă la {time}"
   },
   "import": {
     "title": "Import",
     "subtitle": "Importă activități și echipament din fișiere, dintr-un export în masă Strava sau dintr-un export de date Garmin",
-    "beta": "Beta",
+    "menu": "Importă",
+    "activitiesUpload": "Importă activități (încarcă ZIP)",
+    "activitiesFolder": "Importă activități (folder de pe server)",
     "bulk": {
       "title": "Import în masă",
       "subtitle": "Importă fișiere de activitate plasate în folderul de import în masă al serverului",
-      "uploadButton": "Încarcă ZIP",
-      "folderButton": "Importă din folder",
       "started": "Se importă activitățile în fundal…",
       "alreadyRunning": "Un import în masă rulează deja. Așteaptă să se termine.",
-      "error": "Nu am putut începe importul. Te rugăm să încerci din nou."
+      "error": "Nu am putut începe importul. Te rugăm să încerci din nou.",
+      "startError": {
+        "tooLarge": "Fișierul ZIP este prea mare pentru încărcare. Pune exportul în dosarul tău de pe server și importă din dosar.",
+        "refusedArchive": "Fișierul ZIP a fost respins: poate fi deteriorat sau nesigur. Verifică-l și încearcă din nou.",
+        "noImportableFiles": "Nu există fișiere de activități de importat.",
+        "missingManifest": "Acesta nu este un export Strava complet: lipsește activities.csv.",
+        "exportInFolder": "Exportul se află într-un dosar în ZIP. Arhivează conținutul exportului (activities.csv și dosarul activities), nu dosarul care îl conține."
+      }
     },
     "strava": {
       "title": "Import Strava",
-      "subtitle": "Importă dintr-un export în masă Strava plasat în folderul strava-import al serverului",
-      "import": "Importă",
+      "subtitle": "Importă activitățile, fotografiile și echipamentul dintr-un export în masă Strava din ZIP sau folderul de pe server",
       "activities": "Importă activitățile",
+      "everythingUpload": "Importă tot (încarcă ZIP)",
+      "everythingFolder": "Importă tot (folder de pe server)",
       "bikes": "Importă bicicletele",
       "shoes": "Importă încălțămintea",
-      "activitiesQueued": "Activitățile Strava au fost puse în coadă pentru import; vezi jurnalele pentru stare…",
-      "activitiesError": "Nu am putut pune în coadă importul activităților Strava. Te rugăm să încerci din nou.",
-      "bikesSuccess": "Biciclete Strava importate",
+      "components": "Importă componentele",
+      "activitiesQueued": "Exportul Strava a fost pus în coada de import. Puteți părăsi această pagină; importul continuă în fundal.",
+      "activitiesError": "Importul exportului Strava nu a putut fi pus în coadă. Încercați din nou.",
+      "bikesSuccess": "Biciclete Strava importate: {imported} create, {skipped} omise",
       "bikesError": "Nu am putut importa bicicletele Strava. Te rugăm să încerci din nou.",
-      "shoesSuccess": "Încălțăminte Strava importată",
+      "shoesSuccess": "Încălțăminte Strava importată: {imported} create, {skipped} omise",
       "shoesError": "Nu am putut importa încălțămintea Strava. Te rugăm să încerci din nou.",
-      "activitiesUpload": "Importă activități (încarcă ZIP)",
-      "activitiesFolder": "Importă activități (folder de pe server)"
+      "componentsSuccess": "Componente Strava importate: {imported} create, {skipped} omise",
+      "componentsError": "Nu am putut importa componentele Strava. Te rugăm să încerci din nou.",
+      "privacyNotice": "Zonele de confidențialitate din Strava și vizibilitatea fiecărei activități nu se importă. Activitățile importate folosesc setările implicite de confidențialitate din Endurain.",
+      "privacyNoticeLink": "Verifică setările de confidențialitate"
     },
     "garmin": {
       "title": "Import Garmin",
-      "subtitle": "Importă un export de date Garmin cu numele din Garmin Connect: extrage arhivele ZIP UploadedFiles din el, apoi încarcă un ZIP sau folosește folderul tău de pe server"
+      "subtitle": "Importă activitățile, echipamentul și istoricul de sănătate dintr-un export de date Garmin din ZIP-ul lui sau din folderul tău de pe server",
+      "upload": "Importă activități, echipament și istoric de sănătate (încarcă ZIP)",
+      "folder": "Importă activități, echipament și istoric de sănătate (folder de pe server)",
+      "startError": {
+        "missingManifest": "Acesta nu este un export de date Garmin: nu conține nici summarizedActivities.json, nici fișiere de sănătate."
+      },
+      "failure": {
+        "missing_manifest": "Importul a eșuat: exportul nu conține nici summarizedActivities.json, nici fișiere de sănătate.",
+        "invalid_gear_file": "Importul a eșuat: fișierul gear.json din export nu a putut fi citit, așa că nu s-a importat nimic."
+      }
     },
     "job": {
       "preparing": "Se pregătește importul…",
       "progress": "Importate {done} din {total} fișier ({failed} eșuate)… | Importate {done} din {total} fișiere ({failed} eșuate)… | Importate {done} din {total} de fișiere ({failed} eșuate)…",
       "finished": "Import finalizat: {done} din {total} fișier importate, {failed} eșuate. | Import finalizat: {done} din {total} fișiere importate, {failed} eșuate. | Import finalizat: {done} din {total} de fișiere importate, {failed} eșuate.",
+      "finishedWithoutActivities": "Import finalizat. Nu conținea activități.",
+      "alreadyPresent": "Existau deja: {skipped}.",
+      "leftOut": "Fișiere fără activitate, cum ar fi datele de monitorizare, lăsate deoparte: {count}.",
+      "rowsUnmatched": "Rânduri care nu au putut fi asociate unei etape a unei activități multisport: {count}.",
+      "gear": "Echipament: create: {created}, omise: {skipped}.",
+      "components": "Componente: create: {created}, omise: {skipped}.",
+      "health": "{kind} – zile adăugate: {created}, completate: {updated}, deja existente: {unchanged}, omise: {skipped}.",
+      "healthFilesFailed": "Fișiere de sănătate care nu au putut fi citite: {count}.",
+      "failedFiles": "Fișiere eșuate:",
+      "failedReason": {
+        "unsupported_format": "Acest tip de fișier nu este acceptat",
+        "invalid_file": "Deteriorat sau cu valori nevalide",
+        "no_activities_found": "Nicio activitate înregistrată în acest fișier",
+        "processing_failed": "Ceva nu a mers bine la import"
+      },
+      "failedFilesMore": "…și încă {count}",
       "failed": "Importul nu a putut fi finalizat.",
       "failure": {
         "unsupported_format": "Importul a eșuat: fișierele au un format neacceptat.",
         "invalid_file": "Importul a eșuat: fișierul nu este valid.",
+        "missing_manifest": "Importul a eșuat: exportul nu conține activities.csv.",
+        "unknown_export_layout": "Importul a eșuat: Endurain nu recunoaște coloanele fișierului activities.csv din export.",
+        "invalid_gear_file": "Importul a eșuat: fișierul bikes.csv, shoes.csv sau components.csv din export nu a putut fi citit, așa că nu s-a importat nimic.",
         "no_activities_found": "Importul a eșuat: nu au fost găsite activități.",
         "processing_failed": "Importul a eșuat în timpul procesării fișierelor.",
         "provider_unavailable": "Importul a eșuat: furnizorul nu este disponibil. Încearcă din nou mai târziu."
       }
+    },
+    "history": {
+      "title": "Importuri anterioare",
+      "subtitle": "Vezi ce a adăugat fiecare import și anulează-l.",
+      "empty": "Niciun import încă",
+      "error": "Nu am putut încărca importurile tale.",
+      "retry": "Încearcă din nou",
+      "loadMore": "Încarcă mai multe",
+      "running": "În curs",
+      "failed": "Eșuat",
+      "filesFailed": "{count} eșuate",
+      "source": {
+        "generic": "Fișiere de activitate",
+        "strava": "Export Strava",
+        "garmin": "Export Garmin"
+      },
+      "kind": {
+        "activity": "Activitate",
+        "gear": "Echipament",
+        "component": "Componentă",
+        "steps": "Pași",
+        "weight": "Greutate",
+        "sleep": "Somn"
+      },
+      "none": "Nu a mai rămas nimic din acest import. Endurain nu are o listă nici pentru importurile făcute înainte de versiunea 2027.1.",
+      "changed": "Modificată după import",
+      "reason": {
+        "not_created": "Se păstrează: exista înainte de acest import",
+        "multisport_leg": "Se păstrează: face acum parte dintr-o activitate multisport",
+        "later_import": "Se păstrează: un import ulterior i-a adăugat date",
+        "other_source": "Se păstrează: a venit și din altă sursă",
+        "gear_in_use": "Se păstrează: îl folosește altă activitate",
+        "gear_has_other_components": "Se păstrează: are alte componente",
+        "gear_kept": "Se păstrează: echipamentul ei se păstrează"
+      }
+    },
+    "undo": {
+      "button": "Anulează importul",
+      "until": "Poate fi anulat până la {date}.",
+      "nothing": "Nimic de anulat: tot ce a rămas se păstrează.",
+      "title": "Anulezi acest import?",
+      "deletes": "Se vor șterge – activități: {activities}, echipament: {gear}, componente: {components}, înregistrări de sănătate: {health_records}.",
+      "changed": "Activități dintre acestea modificate după import: {changed}.",
+      "keeps": "Se vor păstra – activități: {activities}, echipament: {gear}, componente: {components}, înregistrări de sănătate: {health_records}.",
+      "final": "Această acțiune este ireversibilă.",
+      "confirm": "Șterge",
+      "cancel": "Anulează",
+      "close": "Închide",
+      "progress": "Se anulează importul… Activități șterse: {activities}.",
+      "done": "Import anulat. Șterse – activități: {activities}, echipament: {gear}, componente: {components}, înregistrări de sănătate: {health_records}.",
+      "failed": "Anularea s-a oprit înainte de final. Poți încerca din nou.",
+      "error": "Nu am putut anula importul. Te rugăm să încerci din nou."
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "Activități nautice",
       "racquetActivities": "Activități cu rachetă",
       "snowActivities": "Activități pe zăpadă",
-      "run": "Alergare",
-      "trailRun": "Alergare pe traseu",
-      "virtualRun": "Alergare virtuală",
-      "walk": "Mers",
-      "hike": "Drumeție",
-      "ride": "Tură cu bicicleta",
-      "mtbRide": "Tură cu mountain bike",
-      "gravelRide": "Tură pe pietriș",
-      "virtualRide": "Tură virtuală",
-      "ows": "Înot în ape deschise",
-      "windsurf": "Windsurf",
-      "tennis": "Tenis",
-      "alpineSki": "Schi alpin",
-      "nordicSki": "Schi fond",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Datele tale",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "datele tale au fost importate, dar lipsesc unele fișiere. Nu le importa din nou; ți-ar duplica datele.",
         "processing_failed": "ceva nu a mers bine. Nu s-a importat nimic, deci poți încerca din nou.",
         "wrong_account": "arhiva a fost exportată dintr-un alt cont. Nu s-a importat nimic.",
-        "older_version": "arhiva a fost exportată de o versiune mai veche de Endurain. Nu s-a importat nimic."
+        "older_version": "arhiva a fost exportată de o versiune mai veche de Endurain. Nu s-a importat nimic.",
+        "newer_version": "arhiva a fost exportată de o versiune mai nouă de Endurain. Nu s-a importat nimic; actualizați mai întâi acest server."
       }
     },
     "blockedUsers": {

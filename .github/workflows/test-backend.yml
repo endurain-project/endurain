@@ -1,5 +1,8 @@
 name: Test Backend
 
+# The suite runs in groups, each as its own job with a database of its own, so the
+# run takes as long as the slowest group rather than the sum. A group sees only part
+# of the coverage, so the gate runs on the combined data once every group has passed.
 on:
   push:
     branches:
@@ -26,19 +29,32 @@ permissions:
 jobs:
 
   test-backend:
-    name: Backend (pytest, PostgreSQL ${{ matrix.postgres.version }})
+    name: Backend (pytest, ${{ matrix.group.name }}, PostgreSQL ${{ matrix.postgres.version }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
-      # A failure on one PostgreSQL version says nothing about the other.
+      # One group or PostgreSQL version failing says nothing about the others.
       fail-fast: false
       matrix:
         postgres:
-          # The oldest supported major version and the one the compose file runs.
+          # The oldest supported major version, the one the compose file runs and the newest.
           - version: 17
-            image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+            image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
           - version: 18
-            image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+            image: postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+          - version: 19
+            image: postgres:19@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553
+        group:
+          - name: activities, health and migrations
+            tests: tests/activities tests/health tests/migrations
+          - name: auth, core, strava and users
+            tests: tests/auth tests/core tests/strava tests/users
+          # Whatever the groups above leave out, so a new test directory runs without being listed here.
+          - name: everything else
+            tests: >-
+              tests
+              --ignore=tests/activities --ignore=tests/health --ignore=tests/migrations
+              --ignore=tests/auth --ignore=tests/core --ignore=tests/strava --ignore=tests/users
     # Disposable maintenance database: the run migrates a template beside it and
     # gives each pytest-xdist worker a clone of its own.
     services:
@@ -88,4 +104,50 @@ jobs:
         working-directory: backend
         env:
           TEST_DATABASE_URL: postgresql+psycopg://endurain:test@localhost:5432/endurain_test
-        run: uv run --no-sync pytest -n auto --cov --cov-report=term-missing
+          COVERAGE_FILE: coverage-data/coverage.${{ strategy.job-index }}
+        run: uv run --no-sync pytest -n auto --cov --cov-report= --cov-fail-under=0 ${{ matrix.group.tests }}
+
+      - name: Upload coverage data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-${{ matrix.postgres.version }}-${{ strategy.job-index }}
+          path: backend/coverage-data/
+          if-no-files-found: error
+          retention-days: 1
+
+  coverage:
+    name: Backend (coverage, PostgreSQL ${{ matrix.postgres }})
+    needs: test-backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [17, 18, 19]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: backend
+
+      - name: Sync dependencies
+        working-directory: backend
+        run: uv sync --frozen --no-dev --group test --no-install-project
+
+      - name: Download coverage data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-${{ matrix.postgres }}-*
+          path: backend/coverage-data
+          merge-multiple: true
+
+      - name: Combine and check the coverage
+        working-directory: backend
+        run: |
+          uv run --no-sync coverage combine coverage-data/*
+          uv run --no-sync coverage report --show-missing

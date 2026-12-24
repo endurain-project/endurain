@@ -24,8 +24,7 @@
     "title": "Nadogradnja Enduraina",
     "message": "Poslužitelj ažurira vaše podatke za ovu verziju. Endurain nije dostupan dok to ne završi, a ova će se stranica zatim sama ponovno učitati.",
     "steps": {
-      "activityReprocess": "Aktivnosti preostale za ponovni izračun: {remaining}",
-      "activityMerge": "Korisnici preostali za provjeru dvostrukih aktivnosti: {remaining}"
+      "activityReprocess": "Aktivnosti preostale za ponovni izračun: {remaining}"
     },
     "stepOther": "Preostalo u ovom koraku: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Previše pokušaja. Pokušajte ponovno za {seconds} sekundi.",
     "unavailable": "Autentifikacija je privremeno nedostupna. Pokušajte ponovno za {seconds} sekundi."
+  },
+  "photoCrop": {
+    "title": "Obreži fotografiju",
+    "description": "Povucite fotografiju kako biste odabrali što se vidi u krugu i zumirajte klizačem.",
+    "descriptionSquare": "Povucite fotografiju kako biste odabrali što se vidi i zumirajte klizačem.",
+    "area": "Područje obrezivanja fotografije. Strelicama pomičite fotografiju, a tipkama + i - zumirajte.",
+    "zoom": "Zumiranje",
+    "save": "Spremi fotografiju",
+    "cancel": "Odustani",
+    "close": "Zatvori",
+    "loadError": "Ovu sliku nije moguće otvoriti. Odaberite sliku u formatu JPEG, PNG ili WebP.",
+    "exportError": "Fotografiju nije moguće pripremiti. Pokušajte ponovno.",
+    "tooSmall": "Ova je fotografija premala. Odaberite fotografiju od najmanje {size} × {size} piksela."
+  },
+  "upload": {
+    "uploading": "Prijenos…",
+    "checking": "Provjera datoteke…",
+    "keepOpen": "Ostavite ovu karticu otvorenom dok prijenos ne završi."
   }
 }

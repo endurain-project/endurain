@@ -22,11 +22,13 @@ class JobKind(StrEnum):
         ACTIVITY_UPLOAD: An uploaded activity file being imported.
         ACTIVITY_REFRESH: A pull of new activities from the linked providers.
         ACTIVITY_BULK_IMPORT: One dropped bulk-import archive being imported.
+        ACTIVITY_BULK_IMPORT_UNDO: What a bulk import created being deleted.
         ACTIVITIES_BULK_EDIT: A change to the visibility of all the user's activities.
         GEAR_DELETION: A gear being unassigned from its activities and deleted.
         GARMIN_LINK: A Garmin Connect login, which may wait for an MFA code.
         GARMIN_SYNC_GEAR: A pull of gear from Garmin Connect.
-        GARMIN_SYNC_HEALTH: A pull of health data from Garmin Connect.
+        GARMIN_SYNC_HEALTH: A pull of a range of health data from Garmin Connect.
+        GARMIN_SYNC_HEALTH_RECENT: The scheduled pull of the last day of health data from Garmin Connect.
         GARMIN_SYNC_ACTIVITY_FILE: A fetch of one activity's original file from Garmin Connect.
         STRAVA_LINK: A Strava account link.
         STRAVA_GEAR: A pull of gear from Strava.
@@ -39,11 +41,13 @@ class JobKind(StrEnum):
     ACTIVITY_UPLOAD = "activity_upload"
     ACTIVITY_REFRESH = "activity_refresh"
     ACTIVITY_BULK_IMPORT = "activity_bulk_import"
+    ACTIVITY_BULK_IMPORT_UNDO = "activity_bulk_import_undo"
     ACTIVITIES_BULK_EDIT = "activities_bulk_edit"
     GEAR_DELETION = "gear_deletion"
     GARMIN_LINK = "garmin_link"
     GARMIN_SYNC_GEAR = "garmin_sync_gear"
     GARMIN_SYNC_HEALTH = "garmin_sync_health"
+    GARMIN_SYNC_HEALTH_RECENT = "garmin_sync_health_recent"
     GARMIN_SYNC_ACTIVITY_FILE = "garmin_sync_activity_file"
     STRAVA_LINK = "strava_link"
     STRAVA_GEAR = "strava_gear"
@@ -56,6 +60,7 @@ class JobKind(StrEnum):
 #: A job's status, told apart by ``kind``; each kind adds its own fields to the shared envelope.
 JobRead = Annotated[
     activity_ingestion_schema.ActivityIngestionJobRead
+    | activity_ingestion_schema.BulkImportUndoStatus
     | activity_schema.ActivitiesBulkEditStatus
     | gears_schema.GearDeletionStatus
     | garmin_schema.GarminLinkStatus

@@ -4,11 +4,13 @@ Knows *how* to schedule, never *what*: it imports no domain module, so adding a
 scheduled job to a module never means editing ``core``.
 
 Each module declares its own work in a ``scheduled_jobs`` module and the
-composition root (``main``) hands the collected list to :func:`start_scheduler`.
+composition root (``bootstrap``) hands the collected list to :func:`start_scheduler`.
 The only jobs declared here are core's and the substrate's own.
 """
 
 import inspect
+import threading
+from collections import defaultdict
 from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -23,7 +25,6 @@ from jasil.providers import StateBackendUnavailableError
 from sqlalchemy.exc import SQLAlchemyError
 
 import core.logger as core_logger
-import core.network as core_network
 
 logger = core_logger.get_logger(__name__)
 
@@ -39,6 +40,11 @@ _DUE_MARK_FRACTION = 0.9
 #: process restarted more often than that (a daily sweep on a host that restarts nightly). The delay keeps the first
 #: runs clear of the startup work, and the shared run mark stops a replica repeating a run another one made.
 FIRST_RUN_DELAY_MINUTES = 5
+
+
+#: One lock per locked job for the threads of this process, which the ``noop://`` lock of a single-process deployment
+#: does not keep apart. Exclusion between replicas is the ``LockProvider``'s.
+_running_here: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
 
 
 @dataclass(frozen=True)
@@ -62,22 +68,51 @@ class ScheduledJob:
 
 
 @contextmanager
+def sole_run(name: str) -> Generator[bool]:
+    """Take a named piece of work for this thread, unless another thread of this process is on it.
+
+    Args:
+        name: Stable name of the work.
+
+    Yields:
+        ``True`` while this thread holds it, ``False`` when another one does.
+    """
+    lock = _running_here[name]
+    if not lock.acquire(blocking=False):
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        lock.release()
+
+
+@contextmanager
 def _held_lock(lock_name: str) -> Generator[bool]:
-    """Try to take a distributed lock, logging when another replica holds it.
+    """Try to take a distributed lock no thread of this process is under, logging when it is held.
 
     Args:
         lock_name: Stable coordination-lock name.
 
     Yields:
-        ``True`` when the lock is held for the duration of the block, ``False`` when another replica holds it.
+        ``True`` when the lock is held for the duration of the block, ``False`` when another replica or another thread
+        of this process holds it.
     """
-    with platform_runtime.get_active_platform().lock.try_acquire(lock_name) as acquired:
-        if not acquired:
+    with sole_run(lock_name) as alone:
+        if not alone:
             logger.debug(
-                "Scheduler job skipped because another replica holds its lock",
+                "Scheduler job skipped because this process is already running it",
                 extra=core_logger.context(lock_name=lock_name),
             )
-        yield acquired
+            yield False
+            return
+        with platform_runtime.get_active_platform().lock.try_acquire(lock_name) as acquired:
+            if not acquired:
+                logger.debug(
+                    "Scheduler job skipped because another replica holds its lock",
+                    extra=core_logger.context(lock_name=lock_name),
+                )
+            yield acquired
 
 
 @contextmanager
@@ -297,11 +332,6 @@ def platform_jobs() -> tuple[ScheduledJob, ...]:
         None.
     """
     return (
-        ScheduledJob(
-            core_network.refresh_trusted_proxy_hostnames,
-            1,
-            "refresh trusted proxy hostname resolutions",
-        ),
         # Prunes the substrate's append-only bookkeeping tables (event_log,
         # relayed outbox rows, completed jobs) so they don't grow without bound.
         # Self-gated by the retention settings and single-runner via the lock.

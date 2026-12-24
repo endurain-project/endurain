@@ -4,6 +4,7 @@ import { apiFetch } from '@/services/http'
 import {
   bulkImportFromArchive,
   bulkImportFromFolder,
+  importStravaComponents,
   importStravaGear,
 } from '@/features/import/services/import'
 
@@ -36,11 +37,16 @@ describe('import service', () => {
     vi.mocked(apiFetch).mockResolvedValueOnce(job)
     const archive = new File(['zip'], 'export.zip', { type: 'application/zip' })
 
-    await expect(bulkImportFromArchive(archive, 'generic')).resolves.toBe(job)
+    const onProgress = vi.fn<(percent: number) => void>()
+    await expect(bulkImportFromArchive(archive, 'generic', onProgress)).resolves.toBe(job)
 
     const [path, options] = vi.mocked(apiFetch).mock.calls[0]!
     expect(path).toBe('/activities/bulk-import?source=generic')
-    expect(options).toMatchObject({ method: 'POST', timeoutMs: 0 })
+    expect(options).toMatchObject({
+      method: 'POST',
+      timeoutMs: 0,
+      onUploadProgress: onProgress,
+    })
     const body = (options as { body: FormData }).body
     expect(body).toBeInstanceOf(FormData)
     expect((body.get('file') as File).name).toBe('export.zip')
@@ -49,7 +55,7 @@ describe('import service', () => {
   it('bulkImportFromArchive is an idempotent call, and the folder import is not', async () => {
     const archive = new File(['zip'], 'export.zip', { type: 'application/zip' })
 
-    await bulkImportFromArchive(archive, 'generic')
+    await bulkImportFromArchive(archive, 'generic', () => {})
     await bulkImportFromFolder('generic')
 
     const [, archiveOptions] = vi.mocked(apiFetch).mock.calls[0]!
@@ -62,14 +68,33 @@ describe('import service', () => {
     ['bike', 'bikes.csv'],
     ['shoes', 'shoes.csv'],
   ] as const)(
-    'importStravaGear uploads the %s CSV to the gear import path (void)',
+    'importStravaGear uploads the %s CSV to the gear import path and returns the counts',
     async (gearType, name) => {
-      await importStravaGear(csv(name), gearType)
+      vi.mocked(apiFetch).mockResolvedValueOnce({ imported: 3, skipped: 1 })
+
+      await expect(importStravaGear(csv(name), gearType)).resolves.toEqual({
+        imported: 3,
+        skipped: 1,
+      })
 
       const [path, options] = vi.mocked(apiFetch).mock.calls[0]!
       expect(path).toBe(`/strava/import/gear?gear_type=${gearType}`)
-      expect(options).toMatchObject({ method: 'POST', responseType: 'void' })
+      expect(options).toMatchObject({ method: 'POST' })
       expect(((options as { body: FormData }).body.get('file') as File).name).toBe(name)
     },
   )
+
+  it('importStravaComponents uploads components.csv to the components import path and returns the counts', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ imported: 5, skipped: 2 })
+
+    await expect(importStravaComponents(csv('components.csv'))).resolves.toEqual({
+      imported: 5,
+      skipped: 2,
+    })
+
+    const [path, options] = vi.mocked(apiFetch).mock.calls[0]!
+    expect(path).toBe('/strava/import/components')
+    expect(options).toMatchObject({ method: 'POST' })
+    expect(((options as { body: FormData }).body.get('file') as File).name).toBe('components.csv')
+  })
 })

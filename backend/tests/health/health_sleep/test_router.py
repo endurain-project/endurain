@@ -203,7 +203,9 @@ class TestCreate:
         [
             {"total_sleep_seconds": 3_000_000_000},
             {"awake_count": 3_000_000_000},
-            {"avg_respiration": 3_000_000_000},
+            {"avg_respiration": 100.1},
+            {"overnight_hrv_ms": 0.9},
+            {"overnight_hrv_ms": 300.1},
             {"avg_skin_temp_deviation": 1e9},
             {"sleep_start_time_gmt": "2024-01-15T22:00:00Z", "sleep_end_time_gmt": "2024-01-15T06:00:00"},
             {"total_sleep_seconds": "8h"},
@@ -215,6 +217,19 @@ class TestCreate:
     def test_a_body_the_schema_refuses_is_422_and_nothing_is_stored(self, me, body):
         assert me.client.post(_URL, json={"date": "2025-03-10", **body}).status_code == 422
         assert me.client.get(_URL).json()["total"] == 0
+
+    def test_respiration_and_overnight_hrv_keep_their_decimal(self, me):
+        readings = {
+            "avg_respiration": 14.6,
+            "lowest_respiration": 11.0,
+            "highest_respiration": 18.2,
+            "overnight_hrv_ms": 62.5,
+        }
+
+        created = me.client.post(_URL, json={"date": "2025-03-10", "total_sleep_seconds": 28800, **readings}).json()
+
+        read = me.client.get(f"{_URL}/{created['id']}").json()
+        assert {name: read[name] for name in readings} == readings
 
 
 class TestScoresAreTheServers:

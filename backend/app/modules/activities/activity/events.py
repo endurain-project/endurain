@@ -33,6 +33,11 @@ ACTIVITY_CREATED = "activity.created"
 # but nothing in between, and every consumer would have to poll.
 ACTIVITY_UPDATED = "activity.updated"
 
+# Published when the user's edit changes an activity's sport, alongside ``activity.updated``. Its own event so
+# what is drawn in the sport's colour (the map thumbnail of the activity and of its multisport activity) is
+# redrawn only when the sport changed, not on every edit that sends the type unchanged.
+ACTIVITY_SPORT_CHANGED = "activity.sport_changed"
+
 # Published by the delete-activity route after the activity row (and its
 # DB-cascaded children) has been removed, so each subsystem can clean up the
 # artifacts it owns — the map thumbnail today, media/search-index/... later —
@@ -63,6 +68,8 @@ class ActivityCreatedPayload(VersionedPayload):
         user_id: The owning user's ID (subscribers load the owner's data).
         parent_activity_id: The multisport activity this one is a leg of;
             ``None`` for the multisport activity itself and for any other.
+        channel: How the activity arrived (one of the ``SOURCE_CHANNEL_*`` constants); ``None`` when it is not known,
+            as for an activity with no provenance and for an event published before the field existed.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -73,6 +80,7 @@ class ActivityCreatedPayload(VersionedPayload):
     activity_id: uuid.UUID
     user_id: uuid.UUID
     parent_activity_id: uuid.UUID | None = None
+    channel: str | None = None
 
 
 class ActivityDeletedPayload(VersionedPayload):
@@ -82,6 +90,8 @@ class ActivityDeletedPayload(VersionedPayload):
         activity_id: The removed activity's ID.
         file_id: The retained source file row the activity referenced; ``None`` for a leg, an activity with no file
             row and an event published before the row existed.
+        user_id: The owning user's ID, so a subscriber can recompute what it derived from the owner's activities;
+            ``None`` for an activity without an owner and an event published before the field existed.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -90,6 +100,7 @@ class ActivityDeletedPayload(VersionedPayload):
 
     activity_id: uuid.UUID
     file_id: uuid.UUID | None = None
+    user_id: uuid.UUID | None = None
 
 
 class ActivityUpdatedPayload(VersionedPayload):
@@ -112,6 +123,24 @@ class ActivityUpdatedPayload(VersionedPayload):
     activity_id: uuid.UUID
     user_id: uuid.UUID | None = None
     changed_fields: list[str] = Field(default_factory=list)
+
+
+class ActivitySportChangedPayload(VersionedPayload):
+    """Validated payload for the ``activity.sport_changed`` event.
+
+    Attributes:
+        activity_id: The activity whose sport changed.
+        user_id: The owning user's ID.
+        parent_activity_id: The multisport activity it is a leg of, or ``None``.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    activity_id: uuid.UUID
+    user_id: uuid.UUID | None = None
+    parent_activity_id: uuid.UUID | None = None
 
 
 class VisibilityEditRequestedPayload(VersionedPayload):

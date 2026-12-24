@@ -22,18 +22,62 @@ from fastapi import (
 )
 
 import core.dependencies as core_dependencies
+import core.etag as core_etag
 import core.file_uploads as core_file_uploads
 import core.idempotency as core_idempotency
 import core.location as core_location
 import core.middleware_body_limit as core_middleware_body_limit
+import core.pagination as core_pagination
 import core.rate_limit as core_rate_limit
+import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.bulk_import_service as activity_ingestion_bulk_import_service
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
+import modules.activities.activity_ingestion.dependencies as activity_ingestion_dependencies
+import modules.activities.activity_ingestion.import_undo_service as import_undo_service
+import modules.activities.activity_ingestion.manual_entry_service as activity_ingestion_manual_entry_service
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.activities.activity_ingestion.service as activity_ingestion_service
 import modules.auth.dependencies as auth_dependencies
 
 router = APIRouter()
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=activity_ingestion_schema.ManualActivityRead,
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": "The owner already has an activity of this effort; the problem names it in `activity_id`."
+        }
+    },
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"]), core_idempotency.Idempotent],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.WRITE)
+def create_manual_activity(
+    request: Request,
+    activity: activity_ingestion_schema.ManualActivityCreate,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    response: Response,
+) -> activity_schema.ActivityRead:
+    """Add an activity entered by hand, with no recording.
+
+    The server derives the end time, the average speed and the pace from the start, the duration and the distance, and
+    gives the activity the owner's privacy defaults and default gear unless the request names them. Calories left out
+    are estimated from the sport; calories given are kept as entered.
+
+    An entry that overlaps an activity the owner already has in a compatible sport is refused with `409`, and the
+    problem's `activity_id` names that activity. A recording of the same effort that arrives later, a FIT, TCX or GPX
+    upload or the Garmin sync, replaces the entry's numbers and keeps its name and description.
+
+    Send an `Idempotency-Key` to make a retry safe. Requires the `activities:write` scope.
+    """
+    created = activity_ingestion_manual_entry_service.create_manual_activity(token_user_id, activity, db)
+    core_location.set_location(response, request, "read_activity", activity_id=created.id)
+    if created.version is not None:
+        core_etag.set_etag(response, created.version)
+    return created
 
 
 @router.post(
@@ -104,13 +148,14 @@ def create_activity_with_uploaded_file(
     responses=core_location.ACCEPTED_RESPONSE,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"])],
     openapi_extra=core_middleware_body_limit.upload_limit(
-        core_file_uploads.max_bytes_for(core_file_uploads.UploadKind.ZIP)
+        core_file_uploads.max_bytes_for(core_file_uploads.UploadKind.BULK_ARCHIVE)
     ),
 )
 @core_rate_limit.limiter.limit(core_rate_limit.UPLOAD)
 def create_bulk_import_from_archive(
     request: Request,
     token_user_id: auth_dependencies.CurrentUserId,
+    scopes: auth_dependencies.CurrentScopes,
     file: UploadFile,
     response: Response,
     db: core_dependencies.DbSession,
@@ -127,7 +172,7 @@ def create_bulk_import_from_archive(
     ] = activity_ingestion_bulk_import_service.GENERIC_FORMAT_NAME,
     idempotency_key: core_idempotency.IdempotencyKey = None,
 ) -> activity_ingestion_schema.ActivityIngestionJobRead:
-    """Import every activity file in an uploaded ZIP archive.
+    """Import an uploaded ZIP archive: its activity files, and the gear and health records of a provider export.
 
     Returns ``202`` once the archive is stored and queued: nothing inside it is
     read in the request beyond its directory listing. Poll
@@ -140,7 +185,11 @@ def create_bulk_import_from_archive(
 
     Send an ``Idempotency-Key`` to make a retry safe: a repeat of the same archive and ``source`` returns the
     original job instead of starting another, and the same key with a different archive is ``422``.
+
+    Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
+    `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
     """
+    auth_dependencies.require_scopes(scopes, *activity_ingestion_bulk_import_service.scopes_beyond_activities(source))
     job = activity_ingestion_bulk_import_service.accept_archive(
         token_user_id,
         file.filename,
@@ -166,6 +215,7 @@ def create_bulk_import_from_archive(
 def create_bulk_import_from_folder(
     request: Request,
     token_user_id: auth_dependencies.CurrentUserId,
+    scopes: auth_dependencies.CurrentScopes,
     response: Response,
     db: core_dependencies.DbSession,
     storage: core_dependencies.Storage,
@@ -190,10 +240,97 @@ def create_bulk_import_from_folder(
 
     One bulk import runs per user at a time; a second request while one is running
     is answered ``409`` with the running job's ``job_id`` and a ``Content-Location`` naming it.
+
+    Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
+    `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
     """
+    auth_dependencies.require_scopes(scopes, *activity_ingestion_bulk_import_service.scopes_beyond_activities(source))
     job = activity_ingestion_bulk_import_service.start_from_directory(token_user_id, source, storage, isolation, db)
     core_location.set_job_location(response, request, job.id, activity_ingestion_constants.job_poll_seconds(job.kind))
     return job
+
+
+@router.get(
+    "/bulk-import/{job_id}",
+    response_model=activity_ingestion_schema.BulkImportRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"])],
+)
+def read_bulk_import(
+    job_id: core_dependencies.UuidId,
+    token_user_id: auth_dependencies.CurrentUserId,
+    scopes: auth_dependencies.CurrentScopes,
+    db: core_dependencies.DbSession,
+) -> activity_ingestion_schema.BulkImportRead:
+    """Retrieve what is left of a bulk import and what undoing it would delete and keep.
+
+    `job_id` is the import's job. An import made before v2027.1 recorded nothing, so all its counts are 0. The import's
+    progress is read with `GET /jobs/{job_id}`.
+
+    Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+    import, and `health:write` for a `garmin` import.
+    """
+    auth_dependencies.require_scopes(scopes, *import_undo_service.scopes_beyond_activities(job_id, token_user_id, db))
+    return import_undo_service.read_import(job_id, token_user_id, db)
+
+
+@router.get(
+    "/bulk-import/{job_id}/items",
+    response_model=core_pagination.Page[activity_ingestion_schema.BulkImportItemRead],
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"])],
+)
+def list_bulk_import_items(
+    job_id: core_dependencies.UuidId,
+    token_user_id: auth_dependencies.CurrentUserId,
+    scopes: auth_dependencies.CurrentScopes,
+    db: core_dependencies.DbSession,
+    page: core_pagination.ListPage,
+) -> core_pagination.Page[activity_ingestion_schema.BulkImportItemRead]:
+    """Retrieve one page of the activities, gear, components and health records a bulk import created or added to.
+
+    The activities come first. An item deleted since the import is not listed, and `kept_reason` says why an undo
+    would leave an item.
+
+    Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+    import, and `health:write` for a `garmin` import.
+    """
+    auth_dependencies.require_scopes(scopes, *import_undo_service.scopes_beyond_activities(job_id, token_user_id, db))
+    return import_undo_service.list_import_items(
+        job_id, token_user_id, db, page_number=page.page_number, num_records=page.num_records
+    )
+
+
+@router.post(
+    "/bulk-import/{job_id}/undo",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=activity_ingestion_schema.BulkImportUndoStatus,
+    responses=core_location.ACCEPTED_RESPONSE,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.WRITE)
+def undo_bulk_import(
+    request: Request,
+    job_id: core_dependencies.UuidId,
+    token_user_id: auth_dependencies.CurrentUserId,
+    scopes: auth_dependencies.CurrentScopes,
+    response: Response,
+    db: core_dependencies.DbSession,
+    states: activity_ingestion_dependencies.ImportUndoStateStoreDep,
+) -> activity_ingestion_schema.BulkImportUndoStatus:
+    """Delete what a bulk import created, including the activities changed since.
+
+    What existed before the import, or gained data from elsewhere since, is kept, as is gear another activity
+    carries; `GET /activities/bulk-import/{job_id}/items` names each with its reason. Returns `202` with a job handle;
+    poll `GET /jobs/{job_id}` for progress.
+
+    While the import or an undo of it is running the answer is `409`, with a `Content-Location` naming the running job.
+
+    Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+    import, and `health:write` for a `garmin` import.
+    """
+    auth_dependencies.require_scopes(scopes, *import_undo_service.scopes_beyond_activities(job_id, token_user_id, db))
+    undo = import_undo_service.request_undo(job_id, token_user_id, states, db)
+    core_location.set_job_location(response, request, undo.id, activity_ingestion_constants.IMPORT_UNDO_POLL_SECONDS)
+    return undo
 
 
 @router.post(

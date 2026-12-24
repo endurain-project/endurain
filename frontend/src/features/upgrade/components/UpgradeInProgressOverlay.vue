@@ -13,7 +13,6 @@ const { data: status } = useUpgradeStatusQuery()
 // The message of each step the frontend knows, by the walk the server names; any other step gets the generic one.
 const STEP_MESSAGES: Partial<Record<string, string>> = {
   activity_reprocess: 'app.upgrade.steps.activityReprocess',
-  activity_merge: 'app.upgrade.steps.activityMerge',
 }
 
 // What the current step has left, once the server has reported it.

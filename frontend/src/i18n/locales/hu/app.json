@@ -24,8 +24,7 @@
     "title": "Az Endurain frissül",
     "message": "A szerver frissíti az adataidat ehhez a verzióhoz. Amíg ez tart, az Endurain nem érhető el, utána ez az oldal magától újratöltődik.",
     "steps": {
-      "activityReprocess": "Újraszámolásra váró tevékenységek: {remaining}",
-      "activityMerge": "Ismétlődő tevékenységek szempontjából még ellenőrizendő felhasználók: {remaining}"
+      "activityReprocess": "Újraszámolásra váró tevékenységek: {remaining}"
     },
     "stepOther": "Hátralévő ebben a lépésben: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Túl sok próbálkozás. Próbáld újra {seconds} másodperc múlva.",
     "unavailable": "A hitelesítés átmenetileg nem érhető el. Próbáld újra {seconds} másodperc múlva."
+  },
+  "photoCrop": {
+    "title": "Fénykép körbevágása",
+    "description": "Húzd a fényképet, hogy kiválaszd, mi látszódjon a körben, és nagyíts a csúszkával.",
+    "descriptionSquare": "Húzd a fényképet, hogy kiválaszd, mi látszódjon, és nagyíts a csúszkával.",
+    "area": "A fénykép körbevágási területe. A nyílbillentyűkkel mozgathatod a fényképet, a + és - billentyűkkel nagyíthatsz vagy kicsinyíthetsz.",
+    "zoom": "Nagyítás",
+    "save": "Fénykép mentése",
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "loadError": "Ezt a képet nem sikerült megnyitni. Válassz JPEG, PNG vagy WebP formátumú képet.",
+    "exportError": "Nem sikerült előkészíteni a fényképet. Próbáld újra.",
+    "tooSmall": "Ez a fénykép túl kicsi. Válassz legalább {size} × {size} képpontos fényképet."
+  },
+  "upload": {
+    "uploading": "Feltöltés…",
+    "checking": "Fájl ellenőrzése…",
+    "keepOpen": "Tartsd nyitva ezt a lapot, amíg a feltöltés befejeződik."
   }
 }

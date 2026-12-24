@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect trenger oppmerksomhet",
-      "body": "Garmin Connect-økten din utløp. Koble til på nytt for å fortsette synkroniseringen."
+      "body": "Garmin Connect-økten din utløp. Koble til på nytt for å fortsette synkroniseringen.",
+      "bodyApiKey": "Din personlige API-nøkkel for Garmin Connect har utløpt eller blitt slettet. Opprett en ny nøkkel og koble til på nytt."
     },
     "stravaTokenExpired": {
       "title": "Strava trenger oppmerksomhet",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "Varsel",
       "body": "Du har et nytt varsel."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktiviteter hentet",
+        "body": "Aktivitetene fra {provider} fra {start} til {end} er hentet."
+      },
+      "activitiesFailed": {
+        "title": "Aktivitetene kunne ikke hentes",
+        "body": "Aktivitetene fra {provider} fra {start} til {end} kunne ikke hentes."
+      },
+      "healthSucceeded": {
+        "title": "Helsedata hentet",
+        "body": "Helsedataene fra {provider} fra {start} til {end} er hentet."
+      },
+      "healthFailed": {
+        "title": "Helsedataene kunne ikke hentes",
+        "body": "Helsedataene fra {provider} fra {start} til {end} kunne ikke hentes."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importen er fullført",
+        "body": "Importerte filer: {imported}. Fantes allerede: {skipped}. Mislyktes: {failed}."
+      },
+      "failed": {
+        "title": "Importen mislyktes"
+      }
     }
   }
 }

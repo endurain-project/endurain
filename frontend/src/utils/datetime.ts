@@ -92,6 +92,22 @@ export function formatRelativeTime(
 }
 
 /**
+ * Formats a calendar day relative to another as a localized phrase such as "today", "yesterday" or
+ * "3 days ago", counting whole days so the time of day never matters.
+ *
+ * @param iso - The `YYYY-MM-DD` day to describe.
+ * @param today - The `YYYY-MM-DD` day it is measured from.
+ * @param locale - BCP-47 locale tag controlling the output language.
+ * @returns The localized relative-day phrase.
+ */
+export function formatRelativeDay(iso: string, today: string, locale = 'en'): string {
+  const days = Math.round(
+    (parseIsoDate(iso).getTime() - parseIsoDate(today).getTime()) / MS_PER_DAY,
+  )
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
+}
+
+/**
  * Returns today's date as a `yyyy-mm-dd` string, the value shape a native
  * `<input type="date">` expects. Shared by every form that defaults a date
  * field to today.
@@ -188,8 +204,107 @@ export function weekEnd(iso: string, firstDayOfWeek: Schemas['WeekDay']): string
  * @returns The shifted date as `YYYY-MM-DD`.
  */
 export function shiftWeeks(iso: string, delta: number): string {
+  return shiftDays(iso, delta * 7)
+}
+
+/**
+ * Shifts a `YYYY-MM-DD` date by whole days.
+ *
+ * @param iso - The `YYYY-MM-DD` date to shift.
+ * @param delta - Number of days to add or subtract.
+ * @returns The shifted date as `YYYY-MM-DD`.
+ */
+export function shiftDays(iso: string, delta: number): string {
   const date = parseIsoDate(iso)
-  return toIsoDate(new Date(date.getTime() + delta * 7 * MS_PER_DAY))
+  return toIsoDate(new Date(date.getTime() + delta * MS_PER_DAY))
+}
+
+/** An inclusive `[startDate, endDate]` range as `YYYY-MM-DD` strings. */
+export interface PeriodRange {
+  /** Inclusive first day of the period. */
+  startDate: string
+  /** Inclusive last day of the period. */
+  endDate: string
+}
+
+/** Parses a `YYYY-MM` string into its numeric year and 1-based month. */
+function parseMonth(month: string): { year: number; month: number } {
+  const parts = month.split('-')
+  return { year: Number(parts[0]), month: Number(parts[1] ?? 1) }
+}
+
+/**
+ * The first day of the given month.
+ *
+ * @param month - The target month as `YYYY-MM`.
+ * @returns The first day as `YYYY-MM-DD`.
+ */
+export function monthStart(month: string): string {
+  const { year, month: monthNumber } = parseMonth(month)
+  return `${year}-${String(monthNumber).padStart(2, '0')}-01`
+}
+
+/**
+ * The last day of the given month (inclusive).
+ *
+ * @param month - The target month as `YYYY-MM`.
+ * @returns The last day as `YYYY-MM-DD`.
+ */
+export function monthEnd(month: string): string {
+  const { year, month: monthNumber } = parseMonth(month)
+  // Day 0 of the next month rolls back to the last day of this month.
+  return toIsoDate(new Date(Date.UTC(year, monthNumber, 0)))
+}
+
+/**
+ * Shifts a month by whole months, rolling over years as needed.
+ *
+ * @param month - The `YYYY-MM` anchor month.
+ * @param delta - Number of months to add (negative to subtract).
+ * @returns The shifted month as `YYYY-MM`.
+ */
+export function shiftMonths(month: string, delta: number): string {
+  const { year, month: monthNumber } = parseMonth(month)
+  const shifted = new Date(Date.UTC(year, monthNumber - 1 + delta, 1))
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
+/**
+ * The inclusive date range spanning a calendar year.
+ *
+ * @param year - The target calendar year.
+ * @returns The `Jan 1 … Dec 31` range as `YYYY-MM-DD` strings.
+ */
+export function yearRange(year: number): PeriodRange {
+  return { startDate: `${year}-01-01`, endDate: `${year}-12-31` }
+}
+
+/**
+ * Formats a date-only string as a localized "month year" label, pinned to UTC.
+ *
+ * @param iso - Any `YYYY-MM-DD` date within the target month.
+ * @param locale - BCP-47 locale tag.
+ * @returns The localized label (e.g. "June 2026").
+ */
+export function monthLabel(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(parseIsoDate(iso))
+}
+
+/**
+ * Formats a date-only string as its localized year, pinned to UTC.
+ *
+ * @param iso - Any `YYYY-MM-DD` date within the target year.
+ * @param locale - BCP-47 locale tag.
+ * @returns The localized year (e.g. "2026").
+ */
+export function yearLabel(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { year: 'numeric', timeZone: 'UTC' }).format(
+    parseIsoDate(iso),
+  )
 }
 
 /**
@@ -259,4 +374,153 @@ export interface HoursMinutes {
 export function secondsToHoursMinutes(seconds: number): HoursMinutes {
   const totalMinutes = Math.max(0, Math.round(seconds / 60))
   return { hours: Math.floor(totalMinutes / 60), minutes: totalMinutes % 60 }
+}
+
+/** The Intl options that spell a wall clock down to the second, on a 00-23 hour clock. */
+const WALL_CLOCK_FORMAT: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+  numberingSystem: 'latn',
+}
+
+/**
+ * Whether the runtime knows an IANA timezone name.
+ *
+ * @param timeZone - The timezone name to check.
+ * @returns `true` when `Intl` accepts it.
+ */
+export function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Reads the wall clock a timezone shows at an instant.
+ *
+ * @param ms - The instant, in milliseconds since the epoch.
+ * @param timeZone - A valid IANA timezone name.
+ * @returns The wall clock's fields.
+ */
+function wallClockAt(
+  ms: number,
+  timeZone: string,
+): { year: string; month: string; day: string; hour: string; minute: string; second: string } {
+  const parts = new Intl.DateTimeFormat('en-US', { ...WALL_CLOCK_FORMAT, timeZone }).formatToParts(
+    ms,
+  )
+  const field = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? '00'
+  return {
+    year: field('year'),
+    month: field('month'),
+    day: field('day'),
+    hour: field('hour'),
+    minute: field('minute'),
+    second: field('second'),
+  }
+}
+
+/**
+ * The wall clock a timezone shows at an instant, read as if it were UTC.
+ *
+ * @param ms - The instant, in milliseconds since the epoch (whole seconds).
+ * @param timeZone - A valid IANA timezone name.
+ * @returns The wall clock as a UTC millisecond count.
+ */
+function wallClockAsUtc(ms: number, timeZone: string): number {
+  const c = wallClockAt(ms, timeZone)
+  return Date.UTC(
+    Number(c.year),
+    Number(c.month) - 1,
+    Number(c.day),
+    Number(c.hour),
+    Number(c.minute),
+    Number(c.second),
+  )
+}
+
+/**
+ * Splits an instant into the date and time a timezone shows at it.
+ *
+ * @param iso - The instant, as an ISO 8601 string carrying an offset.
+ * @param timeZone - IANA timezone to read the wall clock in.
+ * @returns The `yyyy-mm-dd` date and `hh:mm` time, or `null` when `iso` or the timezone is invalid.
+ */
+export function isoToZonedWallClock(
+  iso: string,
+  timeZone: string,
+): { date: string; time: string } | null {
+  const ms = Date.parse(iso)
+  if (Number.isNaN(ms) || !isValidTimeZone(timeZone)) {
+    return null
+  }
+  const c = wallClockAt(ms, timeZone)
+  return { date: `${c.year}-${c.month}-${c.day}`, time: `${c.hour}:${c.minute}` }
+}
+
+/**
+ * Turns a wall-clock date and time in an IANA timezone into the instant it names, as an ISO 8601
+ * string with that zone's offset at that moment. The browser's own zone plays no part, so an
+ * athlete who lives elsewhere (or travels) enters the time they read on their own clock.
+ *
+ * A wall clock that happens twice (the clocks go back) is read as its first occurrence. One that
+ * never happens (the clocks go forward over it) has no instant and gives `null`.
+ *
+ * @param date - The `yyyy-mm-dd` calendar date.
+ * @param time - The `hh:mm` or `hh:mm:ss` time of day.
+ * @param timeZone - IANA timezone the wall clock is read in.
+ * @returns The ISO 8601 string with an offset (`2026-06-01T07:30:00+01:00`), or `null` when the
+ *   date, the time or the timezone is invalid or the wall clock does not exist in the zone.
+ */
+export function zonedWallClockToIso(date: string, time: string, timeZone: string): string | null {
+  const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
+  const timeParts = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(time)
+  if (!dateParts || !timeParts || !isValidTimeZone(timeZone)) {
+    return null
+  }
+  const [year, month, day] = [Number(dateParts[1]), Number(dateParts[2]), Number(dateParts[3])]
+  const [hour, minute, second] = [
+    Number(timeParts[1]),
+    Number(timeParts[2]),
+    Number(timeParts[3] ?? 0),
+  ]
+  const wall = Date.UTC(year, month - 1, day, hour, minute, second)
+  const normalized = new Date(wall)
+  if (
+    normalized.getUTCFullYear() !== year ||
+    normalized.getUTCMonth() !== month - 1 ||
+    normalized.getUTCDate() !== day ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 59
+  ) {
+    return null
+  }
+  // The zone's offset a day before and a day after the wall clock bracket any clock change near it,
+  // so the right instant is one of the two candidates; keep those that read back as the same wall
+  // clock and take the first when the clock was read twice.
+  const offsetAt = (ms: number) => wallClockAsUtc(ms, timeZone) - ms
+  const candidates = [...new Set([offsetAt(wall - MS_PER_DAY), offsetAt(wall + MS_PER_DAY)])]
+    .map((offset) => wall - offset)
+    .filter((instant) => wallClockAsUtc(instant, timeZone) === wall)
+    .sort((a, b) => a - b)
+  const instant = candidates[0]
+  if (instant === undefined) {
+    return null
+  }
+  const offsetMinutes = Math.round(offsetAt(instant) / 60_000)
+  const sign = offsetMinutes < 0 ? '-' : '+'
+  const absolute = Math.abs(offsetMinutes)
+  const offset = `${sign}${String(Math.floor(absolute / 60)).padStart(2, '0')}:${String(absolute % 60).padStart(2, '0')}`
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date}T${pad(hour)}:${pad(minute)}:${pad(second)}${offset}`
 }

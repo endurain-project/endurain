@@ -3,7 +3,7 @@
 The behavioural core of the subsystem. Rendering (:mod:`render`) produces bytes;
 this module persists/removes them through the platform ``StorageProvider`` and
 records the storage *key* on the activity. It also owns the reconciling backfill
-(requested hourly, run by a subscriber of the request and capped per pass, guarded
+(requested hourly, run by a subscriber of the request and bounded in time per pass, guarded
 by the ``LockProvider`` so a single replica runs it), the daily reconciliation of the storage area against
 the activity rows (:func:`sweep_orphaned_thumbnails` and :func:`clear_references_to_missing_blobs`) and
 the full regeneration triggered when tile settings change.
@@ -12,6 +12,7 @@ Sessions are opened by the entry point (``integration_service``) and passed down
 """
 
 import functools
+import time
 import uuid
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime, timedelta
@@ -29,6 +30,7 @@ import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.activities.activity_thumbnail.constants as activity_thumbnail_constants
 import modules.activities.activity_thumbnail.event_publishers as activity_thumbnail_event_publishers
@@ -50,6 +52,18 @@ THUMBNAIL_RETRY_DELAY = timedelta(hours=6)
 #: time across replicas. Both take it themselves: a backfill that finds it held is skipped, because the next
 #: request asks again, while a regeneration that finds it held must be retried.
 BACKFILL_LOCK_NAME = "thumbnail_backfill"
+
+
+def _waypoint_count(lines: Sequence[activity_streams_contracts.RouteLine]) -> int:
+    """Return how many points a route has across its lines.
+
+    Args:
+        lines: The route's lines.
+
+    Returns:
+        The number of points.
+    """
+    return sum(len(line.points) for line in lines)
 
 
 class _ActivityPageFetcher(Protocol):
@@ -128,7 +142,7 @@ def resolve_tile_settings(db: Session) -> tuple[str, str, str | None]:
 
 def generate_and_store_thumbnail(
     activity_id: uuid.UUID,
-    route: Sequence[tuple[float, float]],
+    lines: Sequence[activity_streams_contracts.RouteLine],
     storage: platform_providers.StorageProvider,
     db: Session,
     *,
@@ -143,7 +157,7 @@ def generate_and_store_thumbnail(
 
     Args:
         activity_id: Target activity ID.
-        route: The route as ``(latitude, longitude)`` points.
+        lines: The route's lines, each in its sport.
         storage: The blob-storage provider.
         db: Database session used to persist the key.
         tile_url: Tile URL template.
@@ -158,7 +172,7 @@ def generate_and_store_thumbnail(
     db.commit()
     data = activity_thumbnail_render.render_activity_thumbnail(
         activity_id,
-        route,
+        lines,
         tile_url=tile_url,
         background_color=background_color,
         api_key=api_key,
@@ -187,7 +201,7 @@ def request_missing_thumbnail_backfill(now: datetime, db: Session) -> None:
     """Ask for one pass that renders the thumbnails still missing.
 
     Nothing is rendered here: the subscribers of the request run the pass, on an enrichment worker or on
-    the in-process subscriber pool. The request is named after the hour it is made in, so the hourly tick
+    the in-process network subscriber pool. The request is named after the hour it is made in, so the hourly tick
     and the start of every replica within one hour queue a single pass between them.
 
     Args:
@@ -228,8 +242,36 @@ def generate_thumbnail_for_activity(
             "Skipping thumbnail generation: already stored", extra=core_logger.context(activity_id=activity_id)
         )
         return existing_key
-    route = activity_streams_integration.get_routes_for_activities([activity_id], db).get(activity_id, [])
-    if len(route) < _MIN_WAYPOINTS:
+    return render_thumbnail(activity_id, user_id, storage, db)
+
+
+def render_thumbnail(
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID | None,
+    storage: platform_providers.StorageProvider,
+    db: Session,
+) -> str | None:
+    """Render an activity's thumbnail from its current route and store it, replacing any stored one.
+
+    The storage key is the activity's, so a new render overwrites the old image in place and the activity never
+    shows no thumbnail in between.
+
+    Args:
+        activity_id: The activity.
+        user_id: The owning user when known, recorded when the render is skipped.
+        storage: The blob-storage provider.
+        db: Database session.
+
+    Returns:
+        The storage key, or ``None`` when the activity has fewer than two GPS waypoints or the render was skipped.
+
+    Raises:
+        ServiceUnavailableError: When the tile server did not serve every tile.
+        ProcessingError: When the render was attempted and failed otherwise.
+    """
+    lines = activity_streams_integration.get_routes_for_activities([activity_id], db).get(activity_id, [])
+    waypoint_count = _waypoint_count(lines)
+    if waypoint_count < _MIN_WAYPOINTS:
         # Logged because "my activity has no thumbnail" is otherwise
         # indistinguishable from a failure.
         logger.debug(
@@ -237,7 +279,7 @@ def generate_thumbnail_for_activity(
             extra=core_logger.context(
                 activity_id=activity_id,
                 user_id=user_id,
-                waypoint_count=len(route),
+                waypoint_count=waypoint_count,
                 minimum_waypoints=_MIN_WAYPOINTS,
             ),
         )
@@ -245,7 +287,7 @@ def generate_thumbnail_for_activity(
     tile_url, background_color, api_key = resolve_tile_settings(db)
     return generate_and_store_thumbnail(
         activity_id,
-        route,
+        lines,
         storage,
         db,
         tile_url=tile_url,
@@ -326,6 +368,7 @@ def delete_and_regenerate_all_activity_thumbnails(
 
     Raises:
         ConflictError: When another replica holds the backfill lock.
+        LeaseLostError: When the durable job loses its lease before every thumbnail is deleted.
     """
     with lock.try_acquire(BACKFILL_LOCK_NAME) as acquired:
         if not acquired:
@@ -333,21 +376,20 @@ def delete_and_regenerate_all_activity_thumbnails(
             # so the caller is told; a durable job retries with backoff.
             logger.debug("Thumbnail regeneration: another replica holds the backfill lock")
             raise core_exceptions.ConflictError("Thumbnail generation is already running")
-        if not _delete_all_thumbnails(storage, db):
-            return
+        _delete_all_thumbnails(storage, db)
         _run_missing_thumbnail_generation(storage, clock.now(), db)
 
 
-def _delete_all_thumbnails(storage: platform_providers.StorageProvider, db: Session) -> bool:
+def _delete_all_thumbnails(storage: platform_providers.StorageProvider, db: Session) -> None:
     """Delete every stored thumbnail blob, then clear the keys that named them.
 
     Args:
         storage: The blob-storage provider.
         db: Database session.
 
-    Returns:
-        ``False`` when the durable job lost its lease part-way, so the caller must
-        not carry on: the keys are left set and the next pass reconciles them.
+    Raises:
+        LeaseLostError: When the durable job lost its lease part-way. The keys are left set, so no backfill pass
+            would render the rest: only a retry of the job does.
     """
     logger.info("Thumbnail regeneration: deleting all existing thumbnails")
 
@@ -356,9 +398,7 @@ def _delete_all_thumbnails(storage: platform_providers.StorageProvider, db: Sess
         # The page is plain data, so the read ends here: no transaction stays open across the blob deletes.
         db.commit()
         for activity in page:
-            if platform_jobs.lease_lost():
-                logger.warning("Thumbnail regeneration: lease lost; stopping before the keys are cleared")
-                return False
+            platform_jobs.raise_if_lease_lost()
             key = activity.map_thumbnail_path
             if key is None:
                 continue
@@ -376,7 +416,6 @@ def _delete_all_thumbnails(storage: platform_providers.StorageProvider, db: Sess
     db.commit()
 
     logger.info("Thumbnail regeneration: deleted thumbnails", extra=core_logger.context(deleted=deleted))
-    return True
 
 
 def generate_missing_activity_thumbnails(
@@ -385,27 +424,28 @@ def generate_missing_activity_thumbnails(
     clock: platform_providers.ClockProvider,
     db: Session,
     *,
-    max_renders: int = core_pagination.DEFAULT_EXTERNAL_IO_BATCH_SIZE,
+    time_budget: float = activity_thumbnail_constants.BACKFILL_TIME_BUDGET_SECONDS,
 ) -> None:
-    """Generate thumbnails for activities that are missing one, up to a cap.
+    """Generate thumbnails for activities that are missing one, for up to a time budget.
 
     Takes :data:`BACKFILL_LOCK_NAME` and returns without doing anything when it is held, by a full
     regeneration or another pass: the next request asks again. Renders and stores a thumbnail for each
     activity whose map_thumbnail_path is NULL. A failure on one activity is logged and the pass continues.
-    Activities past the cap stay due for the next pass.
+    Activities the budget did not reach stay due for the next pass.
 
     Args:
         storage: The blob-storage provider.
         lock: The coordination lock provider.
         clock: The platform clock, for the due time and the retry time.
         db: Database session.
-        max_renders: Maximum activities this pass renders, so one pass never holds a worker for the whole backlog.
+        time_budget: Seconds after which the pass stops, the thumbnail it is on finished; at least one is rendered.
+            So one pass never holds a worker for the whole backlog.
     """
     with lock.try_acquire(BACKFILL_LOCK_NAME) as acquired:
         if not acquired:
             logger.debug("Thumbnail backfill: another pass or a regeneration holds the backfill lock")
             return
-        _run_missing_thumbnail_generation(storage, clock.now(), db, max_renders=max_renders)
+        _run_missing_thumbnail_generation(storage, clock.now(), db, time_budget=time_budget)
 
 
 def clear_references_to_missing_blobs(storage: platform_providers.StorageProvider, db: Session) -> None:
@@ -456,7 +496,7 @@ def clear_references_to_missing_blobs(storage: platform_providers.StorageProvide
 
 
 def _run_missing_thumbnail_generation(
-    storage: platform_providers.StorageProvider, now: datetime, db: Session, *, max_renders: int | None = None
+    storage: platform_providers.StorageProvider, now: datetime, db: Session, *, time_budget: float | None = None
 ) -> None:
     """Render the thumbnails that are missing.
 
@@ -468,9 +508,10 @@ def _run_missing_thumbnail_generation(
         storage: The blob-storage provider.
         now: The current time; activities deferred past it are skipped.
         db: Database session.
-        max_renders: Maximum activities to render; ``None`` renders every one. An activity past the cap is
-            neither rendered nor deferred, so the next pass finds it due.
+        time_budget: Seconds after which the pass stops; ``None`` renders every one. An activity it did not reach
+            is neither rendered nor deferred, so the next pass finds it due.
     """
+    deadline = None if time_budget is None else time.monotonic() + time_budget
     retry_at = now + THUMBNAIL_RETRY_DELAY
     generated = 0
     candidates = 0
@@ -486,7 +527,7 @@ def _run_missing_thumbnail_generation(
         tile_url, background_color, api_key = tile_settings
 
         # Batch-load the routes through the streams service (the ORM stays confined to that
-        # package) as an {activity_id: route} mapping; a multisport activity's is its legs'.
+        # package) as an {activity_id: lines} mapping; a multisport activity's is one line per leg.
         routes_by_activity_id = activity_streams_integration.get_routes_for_activities(
             [activity.id for activity in page],
             db,
@@ -495,21 +536,23 @@ def _run_missing_thumbnail_generation(
         unrendered: list[uuid.UUID] = []
         for activity in page:
             if platform_jobs.lease_lost():
+                # Returns rather than raises: the activities left have no key, so the next backfill pass renders
+                # them, while a retried regeneration would first delete the thumbnails rendered so far.
                 logger.warning("Thumbnail scheduler: lease lost; stopping the pass")
                 return
-            route = routes_by_activity_id.get(activity.id)
+            lines = routes_by_activity_id.get(activity.id)
 
-            if not route:
+            if not lines:
                 unrendered.append(activity.id)
                 continue
-            if max_renders is not None and attempted >= max_renders:
+            if deadline is not None and attempted and time.monotonic() >= deadline:
                 break
             attempted += 1
 
             try:
                 key = generate_and_store_thumbnail(
                     activity.id,
-                    route,
+                    lines,
                     storage,
                     db,
                     tile_url=tile_url,
@@ -518,11 +561,12 @@ def _run_missing_thumbnail_generation(
                 )
             except (
                 core_exceptions.ProcessingError,
+                core_exceptions.ServiceUnavailableError,
                 platform_providers.StorageBackendUnavailableError,
                 SQLAlchemyError,
             ) as err:
-                # A render, storage or database failure on one activity must not stop the rest of the pass;
-                # any other error is a bug and propagates.
+                # A render, tile server, storage or database failure on one activity must not stop the rest of the
+                # pass; any other error is a bug and propagates.
                 db.rollback()
                 logger.warning(
                     "Thumbnail scheduler: could not generate a thumbnail",
@@ -539,7 +583,7 @@ def _run_missing_thumbnail_generation(
         if unrendered:
             activity_integration.defer_thumbnail_attempts(unrendered, retry_at, db)
             db.commit()
-        if max_renders is not None and attempted >= max_renders:
+        if deadline is not None and attempted and time.monotonic() >= deadline:
             break
 
     if not candidates:

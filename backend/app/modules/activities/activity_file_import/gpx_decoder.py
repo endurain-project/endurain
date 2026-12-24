@@ -229,12 +229,12 @@ def decode_gpx(path: str) -> activity_file_import_recording.Recording:
         raise core_exceptions.ProcessingError("Failed to read GPX file") from err
 
     if not reader.has_track:
-        raise core_exceptions.InvalidInputError("Invalid GPX file - no tracks found in the GPX file")
+        raise core_exceptions.NoActivityInFileError("Invalid GPX file - no tracks found in the GPX file")
     samples = len(reader.builder)
     if samples == 0:
-        raise core_exceptions.InvalidInputError("Invalid GPX file - no trackpoints with valid time data found")
+        raise core_exceptions.NoActivityInFileError("Invalid GPX file - no trackpoints with valid time data found")
     if samples < 2:
-        raise core_exceptions.InvalidInputError(
+        raise core_exceptions.NoActivityInFileError(
             "Invalid GPX file - no valid segments with at least two timed GPS trackpoints found"
         )
 

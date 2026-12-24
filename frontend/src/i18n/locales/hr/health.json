@@ -9,7 +9,6 @@
   "chartError": "Grafikon za ovo razdoblje nije bilo moguće učitati.",
   "nav": {
     "label": "Odjeljci zdravlja",
-    "soon": "Uskoro",
     "dashboard": "Nadzorna ploča",
     "sleep": "San",
     "rhr": "Broj otkucaja srca u mirovanju",
@@ -17,11 +16,17 @@
     "weight": "Težina",
     "fasting": "Post",
     "water": "Unos vode",
-    "poop": "Pražnjenje crijeva"
+    "poop": "Pražnjenje crijeva",
+    "sources": "Izvori"
   },
   "dashboard": {
     "title": "Nadzorna ploča",
     "subtitle": "Vaše dnevno blagostanje na prvi pogled",
+    "groups": {
+      "recovery": "Oporavak",
+      "body": "Tijelo",
+      "daily": "Dnevne navike"
+    },
     "sleep": "San",
     "restingHeartRate": "Otkucaji u mirovanju",
     "avgSkinTemperatureDeviation": "Odstup. temp. kože",
@@ -52,6 +57,7 @@
     "hrvLow": "Nisko",
     "hrvPoor": "Loše",
     "labelNoData": "Nema podataka",
+    "measured": "Izmjereno {when}",
     "errorTitle": "Vaši se zdravstveni podaci nisu mogli učitati",
     "errorDescription": "Nešto je pošlo po zlu prilikom učitavanja vaše dnevne zdravstvene statistike. Pokušajte ponovno.",
     "retry": "Pokušaj ponovno"
@@ -61,7 +67,6 @@
     "subtitle": "Pratite svoju težinu i tjelesni sastav tijekom vremena",
     "logButton": "Zabilježi težinu",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "toggleDetails": "Prikaži/sakrij detalje tjelesnog sastava",
     "chartTitle": "Trend težine",
     "chartWeightSeries": "Težina",
@@ -142,7 +147,6 @@
     "subtitle": "Pratite svoj dnevni broj koraka tijekom vremena",
     "logButton": "Zabilježi korake",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "chartTitle": "Trend koraka",
     "chartStepsSeries": "Koraci",
     "chartTargetSeries": "Cilj",
@@ -208,7 +212,6 @@
   "rhr": {
     "title": "Broj otkucaja srca u mirovanju",
     "subtitle": "Pratite svoj broj otkucaja srca u mirovanju tijekom vremena",
-    "sourceGarmin": "Iz Garmin Connect",
     "chartTitle": "Trend otkucaja srca u mirovanju",
     "chartSeries": "Broj otkucaja srca u mirovanju",
     "interval": {
@@ -234,7 +237,6 @@
     "subtitle": "Pratite trajanje i kvalitetu svog sna tijekom vremena",
     "logButton": "Zabilježi san",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "toggleDetails": "Prikaži/sakrij detalje sna",
     "chartTitle": "Trend sna",
     "chartSleepSeries": "San",
@@ -274,6 +276,7 @@
       "quality": "Kvaliteta",
       "duration": "Trajanje",
       "restingHeartRate": "Otkucaji u mirovanju",
+      "overnightHrv": "Noćni HRV",
       "avgHeartRate": "Prosj. otkucaji",
       "minHeartRate": "Min. otkucaji",
       "maxHeartRate": "Maks. otkucaji",
@@ -404,7 +407,6 @@
     "subtitle": "Pratite svoj dnevni unos vode tijekom vremena",
     "logButton": "Zabilježi vodu",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "chartTitle": "Trend unosa vode",
     "chartWaterSeries": "Voda",
     "chartTargetSeries": "Cilj",
@@ -435,8 +437,7 @@
       "close": "Zatvori",
       "createSuccess": "Voda je zabilježena.",
       "updateSuccess": "Unos vode je ažuriran.",
-      "saveError": "Nije moguće spremiti vaš unos vode. Pokušajte ponovno.",
-      "dayTakenError": "Unos vode za taj dan već postoji. Uredite ga umjesto dodavanja novog."
+      "saveError": "Nije moguće spremiti vaš unos vode. Pokušajte ponovno."
     },
     "target": {
       "title": "Postavi cilj vode",
@@ -674,6 +675,52 @@
       "close": "Zatvori",
       "success": "Sesija posta je izbrisana.",
       "error": "Nije moguće izbrisati sesiju posta. Pokušajte ponovno."
+    }
+  },
+  "sources": {
+    "title": "Izvori podataka",
+    "subtitle": "Odakle dolaze vaši zdravstveni podaci i koji se izvor koristi prvi",
+    "listTitle": "Izvori",
+    "added": "Dodano {date}",
+    "noKey": "Bez ključa",
+    "count": "{count} izvor | {count} izvora | {count} izvora",
+    "save": "Spremi",
+    "cancel": "Odustani",
+    "close": "Zatvori",
+    "saveError": "Nije moguće spremiti promjenu. Pokušajte ponovno.",
+    "dateTaken": "Već imate unos za ovaj dan. Umjesto toga uredite taj unos.",
+    "label": {
+      "manual": "Uneseno u Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API ključ {prefix}",
+      "unnamed": "Izvor bez naziva"
+    },
+    "rename": {
+      "button": "Preimenuj",
+      "title": "Preimenuj izvor podataka",
+      "description": "Dajte ovom izvoru naziv koji prepoznajete.",
+      "name": "Naziv",
+      "hint": "Ostavite prazno da se umjesto naziva prikaže API ključ.",
+      "success": "Izvor podataka je preimenovan."
+    },
+    "changeKey": {
+      "button": "Promijeni ključ",
+      "title": "Promijeni API ključ",
+      "description": "Unosi zapisani odabranim ključem od sada pripadaju ovom izvoru. Ključ koji koristi drugi izvor premješta se na ovaj.",
+      "key": "API ključ",
+      "success": "API ključ je promijenjen."
+    },
+    "priority": {
+      "title": "Redoslijed izvora",
+      "explanation": "Kada dan ima podatke iz više izvora, koristi se prvi izvor s podacima. Promjena redoslijeda mijenja i prošle dane.",
+      "moveUp": "Pomakni gore: {source}",
+      "moveDown": "Pomakni dolje: {source}",
+      "success": "Redoslijed izvora je spremljen."
+    },
+    "error": {
+      "title": "Nije moguće učitati vaše izvore podataka",
+      "description": "Nešto je pošlo po zlu pri učitavanju vaših izvora podataka. Pokušajte ponovno.",
+      "retry": "Pokušaj ponovno"
     }
   }
 }

@@ -1,6 +1,6 @@
 [project]
 name = "endurain"
-version = "0.22.4"
+version = "2027.1.0-beta1"
 description = "Endurain API for the Endurain app"
 authors = [{name = "João Vitória Silva", email = "joao@endurain.com"}]
 # readme intentionally omitted — internal app, not published to PyPI
@@ -38,12 +38,13 @@ dependencies = [
     "httpx2>=2.18.0",
     "itsdangerous>=2.2.0",
     "slowapi>=0.1.10",
-    "safeuploads[fastapi]>=4.0.1",
+    "safeuploads[fastapi]>=5.0.0",
     "nh3>=0.3.8",
+    "babel>=2.19.0",
     "staticmap>=0.5.7",
     # Pinned below the next minor: JASIL is pre-1.0 and documents breaking
     # changes on minor versions.
-    "jasil[audit,fastapi,geocoding,jobs,migrations]>=0.28.0,<0.29.0",
+    "jasil[audit,fastapi,geocoding,jobs,migrations]>=0.33.0,<0.34.0",
 ]
 
 [project.optional-dependencies]
@@ -53,7 +54,7 @@ dependencies = [
 distributed = [
     "boto3>=1.44.18",
     "redis>=8.2.0",
-    "jasil[redis,s3]>=0.28.0,<0.29.0",
+    "jasil[redis,s3]>=0.33.0,<0.34.0",
 ]
 
 [dependency-groups]
@@ -96,7 +97,7 @@ docs = [
 ]
 
 [tool.uv]
-required-version = "0.13.16"
+required-version = "0.13.17"
 exclude-newer = "7 days"
 # jasil and safeuploads are first-party (endurain-project) and published through
 # PyPI Trusted Publishing with PEP 740 attestations, so they are exempt from the
@@ -253,6 +254,7 @@ classmethod-decorators = ["sqlalchemy.orm.declared_attr"]
 "app/modules/auth/authentication/dependencies.py" = ["S105", "S106"]  # false positive on cookie name constants
 "app/modules/auth/account_security/events.py" = ["S105"]  # false positive on the password-change event values
 "app/modules/auth/known_devices/events.py" = ["S105"]  # false positive on the password sign-in method value
+"app/modules/garmin/constants.py" = ["S105"]  # false positive on the password link method value
 "app/modules/strava/client_service.py" = ["S105"]  # false positive on the SILENCE_TOKEN_WARNINGS switch value
 "app/modules/**/audit_actions.py" = ["S105"]  # false positive on enum members naming a credential kind ("password")
 

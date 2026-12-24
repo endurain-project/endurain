@@ -1,5 +1,9 @@
 {
   "addActivity": "Lisa tegevus",
+  "addActivityMenu": {
+    "upload": "Laadi fail üles",
+    "manual": "Käsitsi sisestus"
+  },
   "upload": {
     "uploading": "Üleslaadimine…",
     "success": "Tegevus laaditi edukalt üles",

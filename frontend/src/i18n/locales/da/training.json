@@ -1,0 +1,318 @@
+{
+  "title": "Træning",
+  "subtitle": "Se alle dine træningsdata ét sted",
+  "buttonAdd": "Tilføj værdi",
+  "allSports": "Alle sportsgrene",
+  "nav": {
+    "label": "Træningssektioner",
+    "dashboard": "Oversigt",
+    "load": "Træningsbelastning",
+    "thresholds": "Tærskler",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Din form i dag, din belastning over de sidste tre måneder og de tærskler, der bruges.",
+    "loadLink": "Se træningsbelastning",
+    "thresholdsLink": "Administrer tærskler"
+  },
+  "metric": {
+    "max_hr": {
+      "name": "Maksimal puls",
+      "description": "Den højeste puls, du kan nå. Pulszoner bygger på den."
+    },
+    "resting_hr": {
+      "name": "Hvilepuls",
+      "description": "Din puls i hvile, den laveste den falder til i løbet af natten."
+    },
+    "threshold_hr": {
+      "name": "Tærskelpuls",
+      "description": "Den puls, du kan holde i cirka en time ved din hårdeste jævne indsats."
+    },
+    "ftp": {
+      "name": "Funktionel tærskeleffekt (FTP)",
+      "description": "Den effekt, du kan holde i cirka en time, i watt."
+    },
+    "threshold_pace": {
+      "name": "Tærskeltempo",
+      "description": "Det tempo, du kan holde i cirka en time ved din hårdeste jævne indsats."
+    },
+    "css": {
+      "name": "Kritisk svømmehastighed (CSS)",
+      "description": "Det svømmetempo, du kan holde uden hurtigt at blive træt, pr. 100 m eller 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Løb",
+    "bike": "Cykling",
+    "swim": "Svømning",
+    "walk": "Gåtur",
+    "hike": "Vandring",
+    "rowing": "Roning",
+    "snow_ski": "Ski",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurfing",
+    "stand_up_paddling": "Stand-up paddling",
+    "surf": "Surfing",
+    "kayaking": "Kajakroning",
+    "sailing": "Sejlads",
+    "snow_shoeing": "Snesko-vandring",
+    "inline_skating": "Rulleskøjteløb"
+  },
+  "source": {
+    "entered": "Indtastet",
+    "detected": "Registreret ud fra dine aktiviteter",
+    "measured": "Målt ud fra søvn",
+    "estimated": "Anslået ud fra din alder"
+  },
+  "card": {
+    "inUse": "I brug i dag",
+    "notSet": "Ikke angivet",
+    "enteredSince": "Siden {date}",
+    "measuredOn": "Den {date}",
+    "detectedSince": "Registreret den {date}",
+    "agedToday": "I brug i dag: {value}. Endurain sænker en registreret puls en smule med alderen.",
+    "maxHrHint": "Tilføj din fødselsdato i din profil for at få et estimat.",
+    "restingHrHint": "Søvnregistreringer med hvilepuls på 3 af de seneste 14 nætter giver en målt værdi.",
+    "recorded": "Registrerede værdier",
+    "noValues": "Ingen værdier registreret endnu",
+    "since": "Siden {date}",
+    "showHistory": "Vis historik for {scope}",
+    "hideHistory": "Skjul historik for {scope}",
+    "add": "Tilføj",
+    "addFor": "Tilføj en værdi for {metric}",
+    "edit": "Rediger værdien fra {date}",
+    "delete": "Slet værdien fra {date}",
+    "openActivity": "Åbn aktiviteten fra {date}"
+  },
+  "error": {
+    "title": "Dine tærskler kunne ikke indlæses",
+    "description": "Noget gik galt under indlæsning af dine træningstærskler. Du kan prøve igen.",
+    "retry": "Prøv igen"
+  },
+  "delete": {
+    "title": "Slet værdi",
+    "body": "Er du sikker på, at du vil slette denne værdi? Det kan ikke fortrydes.",
+    "confirm": "Slet",
+    "cancel": "Annullér",
+    "close": "Luk",
+    "success": "Værdi slettet",
+    "error": "Værdien kunne ikke slettes. Prøv igen."
+  },
+  "form": {
+    "addTitle": "Tilføj værdi",
+    "editTitle": "Rediger værdi",
+    "description": "En værdi gælder fra sin dato, indtil en senere erstatter den.",
+    "create": "Tilføj værdi",
+    "save": "Gem ændringer",
+    "cancel": "Annullér",
+    "close": "Luk",
+    "metric": "Tærskel",
+    "sport": "Sportsgren",
+    "value": "Værdi",
+    "effectiveFrom": "Gælder fra",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
+    "paceFormat": "Brug minutter og sekunder, f.eks. 4:05.",
+    "valueInvalid": "Indtast en værdi mellem {min} og {max}.",
+    "paceInvalid": "Indtast et tempo mellem {min} og {max}, f.eks. 4:05.",
+    "dateInvalid": "Indtast en dato, der ikke ligger i fremtiden.",
+    "createSuccess": "Værdi tilføjet",
+    "updateSuccess": "Værdi opdateret",
+    "saveError": "Værdien kunne ikke gemmes. Prøv igen.",
+    "duplicate": "Du har allerede en værdi for denne tærskel og sportsgren på den dato."
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
+    "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set here yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Tærskler",
+  "thresholdsSubtitle": "De værdier, Endurain måler din træningsbelastning og dine zoner op imod. Tilføj dine egne for at erstatte dem, den registrerer eller anslår.",
+  "load": {
+    "title": "Træningsbelastning",
+    "subtitle": "Hvordan dine aktiviteter opbygger din kondition og træthed over tid.",
+    "rangeLabel": "Tidsperiode",
+    "range": {
+      "weeks6": "6 uger",
+      "months3": "3 måneder",
+      "year1": "1 år"
+    },
+    "fitness": "Fitness",
+    "fatigue": "Træthed",
+    "form": "Form",
+    "fitnessHint": "Din belastning de seneste 6 uger",
+    "fatigueHint": "Din belastning den seneste uge",
+    "formHint": "Fitness minus træthed frem til i dag",
+    "dailyLoad": "Belastning",
+    "curveTitle": "Fitness, træthed og form",
+    "dailyTitle": "Daglig belastning",
+    "empty": {
+      "title": "Ingen træningsbelastning endnu",
+      "description": "Registrér aktiviteter, så vises deres træningsbelastning her. Tilføj dine tærskler for at få den målt."
+    },
+    "error": {
+      "title": "Træningsbelastningen kunne ikke indlæses",
+      "description": "Der opstod en fejl under indlæsningen af din træningsbelastning. Du kan prøve igen."
+    },
+    "updating": "Opdaterer med dine seneste ændringer…",
+    "activityTitle": "Træningsbelastning",
+    "load": "Belastning",
+    "intensityFactor": "Intensitetsfaktor",
+    "methodLabel": "Baseret på",
+    "method": {
+      "power": "Effekt",
+      "swim": "Svømmetempo",
+      "pace": "Tempo",
+      "heart_rate": "Puls",
+      "rpe": "Oplevet anstrengelse",
+      "usual": "Sædvanlig for sporten",
+      "assumed": "Omtrentlig værdi"
+    },
+    "metricShort": {
+      "max_hr": "maksimal puls",
+      "resting_hr": "hvilepuls",
+      "threshold_hr": "tærskelpuls",
+      "ftp": "FTP",
+      "threshold_pace": "tærskeltempo",
+      "css": "kritisk svømmehastighed"
+    },
+    "thresholdSource": {
+      "entered": "indtastet",
+      "detected": "registreret ud fra dine aktiviteter",
+      "measured": "målt ud fra søvn",
+      "estimated": "anslået ud fra din alder"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Fra {metric} {value}, {source}",
+    "missing": "Ingen træningsbelastning for denne aktivitet. Tilføj en værdi for {thresholds} for at få en.",
+    "estimate": "Denne belastning er et skøn.",
+    "estimated": "Denne belastning er et skøn. Tilføj en værdi for {thresholds} for at få den målt.",
+    "missingLink": "Gå til træningstærskler",
+    "settings": {
+      "title": "Puls først",
+      "description": "Endurain måler hver aktivitet med den første metode, der er data og tærskler til. Slå en sport til for at måle den på puls først, også for tidligere aktiviteter. Andre sportsgrene måles kun på puls.",
+      "loadError": "Indstillingen kunne ikke indlæses",
+      "saveError": "Indstillingen kunne ikke gemmes. Prøv igen."
+    }
+  }
+}

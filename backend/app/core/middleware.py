@@ -149,10 +149,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                 connect_src = f"{connect_src} {' '.join(extra_connect_src)}"
 
             # No inline script or style is allowed; the SPA writes styles through the CSSOM, which style-src does not
-            # block.
+            # block. ``blob:`` images let the SPA show a picked file (the photo crop dialog) before it is uploaded.
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; "
-                f"img-src 'self' data: {tile_domains_str}{blob_src} "
+                f"img-src 'self' data: blob: {tile_domains_str}{blob_src} "
                 "https://fastapi.tiangolo.com; "
                 "style-src 'self'; "
                 "script-src 'self'; "

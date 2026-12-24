@@ -48,7 +48,8 @@ class TestProviderLookups:
 
     def test_the_garmin_gear_refs_page_in_id_order(self, db, owner):
         ids = sorted(
-            make_activity_at(db, owner.id, _DAY + timedelta(days=n), garminconnect_gear_id=f"g{n}").id for n in range(3)
+            make_activity_at(db, owner.id, _DAY + timedelta(days=n), garminconnect_gear_ids=[f"g{n}"]).id
+            for n in range(3)
         )
 
         first = activity_integration.list_garminconnect_gear_activity_refs(owner.id, db, limit=2)
@@ -69,31 +70,33 @@ class TestProviderLookups:
 
 
 class TestGearWrites:
-    def test_a_bulk_assignment_changes_the_gear_and_publishes_from_its_own_source(self, db, owner, published):
-        gear = make_gear(db, owner.id)
+    def test_an_assignment_changes_the_gear_and_publishes_from_its_own_source(self, db, owner, published):
+        gear = make_gear(db, owner.id, gear_type="shoes")
         activity = make_activity(db, owner.id)
 
-        assert activity_integration.bulk_set_activities_gear(owner.id, {activity.id: gear.id}, db) == 1
+        assert activity_integration.assign_activities_gear(owner.id, {activity.id: [gear.id]}, db) == 1
         db.commit()
 
-        assert db.get(activity_models.Activity, activity.id).gear_id == gear.id
+        assert db.get(activity_models.Activity, activity.id).gear_ids == [gear.id]
         [event] = published[activity_events.ACTIVITY_UPDATED]
-        assert event.source == "api:bulk_set_activities_gear"
+        assert event.source == "api:assign_activities_gear"
 
     def test_clearing_a_gear_unassigns_it_and_publishes_from_the_gear_deletion_source(self, db, owner, published):
         gear = make_gear(db, owner.id)
-        activity = make_activity(db, owner.id, gear_id=gear.id)
+        activity = make_activity(db, owner.id, gear_ids=[gear.id])
 
         assert activity_integration.clear_activities_gear(gear.id, owner.id, 10, db) == 1
         db.commit()
 
-        assert db.get(activity_models.Activity, activity.id).gear_id is None
+        assert db.get(activity_models.Activity, activity.id).gear_ids == []
         assert len(published[activity_events.ACTIVITY_UPDATED]) == 1
 
     def test_the_usage_of_a_gear_is_summed_overall_and_per_window(self, db, owner):
         gear = make_gear(db, owner.id)
-        make_activity_at(db, owner.id, _DAY, gear_id=gear.id, distance=1000, total_timer_time=60.0)
-        make_activity_at(db, owner.id, _DAY + timedelta(days=30), gear_id=gear.id, distance=2000, total_timer_time=30.0)
+        make_activity_at(db, owner.id, _DAY, gear_ids=[gear.id], distance=1000, total_timer_time=60.0)
+        make_activity_at(
+            db, owner.id, _DAY + timedelta(days=30), gear_ids=[gear.id], distance=2000, total_timer_time=30.0
+        )
         window = gears_contracts.UsageWindow(key=gear.id, start_date=_DAY.date() + timedelta(days=20))
 
         total = activity_integration.get_gear_usage_totals([gear.id], owner.id, db)[gear.id]
@@ -149,6 +152,15 @@ class TestReadsForOtherModules:
 
         assert (by_default.count, with_hidden.count) == (1, 2)
 
+    def test_the_types_of_several_activities_of_any_owner_are_read_together(self, db, owner, other):
+        run = make_activity(db, owner.id)
+        ride = make_activity(db, other.id, activity_type=activity_constants.ActivityType.RIDE.stored)
+
+        types = activity_integration.get_types_of_activities([run.id, ride.id, uuid.uuid4()], db)
+
+        assert types == {run.id: activity_constants.ActivityType.RUN, ride.id: activity_constants.ActivityType.RIDE}
+        assert activity_integration.get_types_of_activities([], db) == {}
+
     def test_the_profile_summary_is_the_services(self, db, owner):
         make_activity_at(db, owner.id, _DAY)
 
@@ -195,6 +207,18 @@ class TestDerivedArtifactWritesStageOnly:
         assert [ref.id for ref in activity_integration.list_activities_without_thumbnail(db, due_at=_NOW)] == [
             activity.id
         ]
+
+    def test_the_activities_with_a_thumbnail_after_a_position_are_counted(self, db, owner):
+        first, second = sorted(
+            (make_activity_at(db, owner.id, _DAY + timedelta(days=n)) for n in range(2)), key=lambda a: a.id
+        )
+        make_activity_at(db, owner.id, _DAY + timedelta(days=3))
+        for activity in (first, second):
+            activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
+
+        assert activity_integration.count_activities_with_thumbnail_after(None, db) == 2
+        assert activity_integration.count_activities_with_thumbnail_after(first.id, db) == 1
+        assert activity_integration.count_activities_with_thumbnail_after(second.id, db) == 0
 
     def test_a_deferred_thumbnail_attempt_waits_for_its_time(self, db, owner):
         activity = make_activity(db, owner.id, start_latitude=38.7, start_longitude=-9.1)
@@ -287,3 +311,14 @@ class TestHeatmapActivityIds:
         make_activity(db, owner.id, start_time=_DAY + timedelta(days=2), end_time=_DAY + timedelta(days=2, hours=1))
 
         assert self._ids(db, owner.id, start_date=_DAY.date(), end_date=_DAY.date()) == {inside.id}
+
+
+class TestDayRefs:
+    def test_the_day_refs_are_the_cruds_page_through_the_surface(self, db, owner, other):
+        mine = make_activity_at(db, owner.id, datetime(2026, 7, 15, 23, 30, tzinfo=UTC), timezone="Europe/Athens")
+        make_activity(db, other.id)
+
+        refs = activity_integration.list_day_refs(owner.id, db, limit=10)
+
+        assert [(ref.id, ref.local_date.isoformat()) for ref in refs] == [(mine.id, "2026-07-16")]
+        assert activity_integration.list_day_refs(owner.id, db, after_id=mine.id) == []

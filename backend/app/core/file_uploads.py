@@ -24,22 +24,26 @@ The unified pipeline gives every upload the same defenses:
 """
 
 import contextlib
+import functools
 import gzip
 import hashlib
 import io
+import lzma
 import os
 import shutil
 import tempfile
 import zipfile
-from collections.abc import Callable, Iterable, Mapping
+import zlib
+from collections.abc import Callable, Generator, Iterable, Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
+from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import MappingProxyType
-from typing import BinaryIO
+from typing import BinaryIO, ClassVar
 
 from fastapi import UploadFile
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
 from safeuploads import (
     ErrorCode,
     FileSecurityConfig,
@@ -81,6 +85,11 @@ _MAX_ZIP_BYTES = 500 * 1024 * 1024
 _MAX_UNCOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024
 _MAX_FILES_SAME_TYPE = 2000
 
+#: Most entries a bulk-import archive may hold, all of one extension if need be. The upload validator, the
+#: archive listing and the importer share the cap. The entries of the ZIPs an importer opens inside the archive count
+#: towards it: a Garmin export holds a file per day and device besides one per activity.
+MAX_ARCHIVE_MEMBERS = 100_000
+
 #: A profile archive holds one original file per activity plus media and the data entries, so it may hold this many
 #: entries, all of one extension if need be. The upload validator and the importer share the cap.
 MAX_PROFILE_ARCHIVE_ENTRIES = 100_000
@@ -89,14 +98,15 @@ MAX_PROFILE_ARCHIVE_ENTRIES = 100_000
 #: The upload byte cap and the compression-ratio cap still apply, and the importer reads one entry at a time.
 MAX_PROFILE_ARCHIVE_UNCOMPRESSED_BYTES = 8 * 1024 * 1024 * 1024
 
-#: Seconds checking a profile archive may take, per analysis pass and in all. The library's defaults end the check of
-#: an archive well below the entry cap, so these leave room for that many entries on a slow server.
-_PROFILE_ARCHIVE_ANALYSIS_SECONDS = 60.0
-_PROFILE_ARCHIVE_VALIDATION_SECONDS = 120.0
+#: Seconds checking an archive of many entries (a profile or bulk-import archive) may take, per analysis pass and in
+#: all. The library's defaults end the check of an archive well below the entry caps, so these leave room for that many
+#: entries on a slow server.
+_LARGE_ARCHIVE_ANALYSIS_SECONDS = 60.0
+_LARGE_ARCHIVE_VALIDATION_SECONDS = 120.0
 
-# Default 20 MiB image cap from safeuploads is kept; explicitly
-# stated here so it appears alongside the other ceilings.
-_MAX_IMAGE_BYTES = 20 * 1024 * 1024
+#: Default 20 MiB image cap from safeuploads is kept; explicitly stated here so it appears alongside the other
+#: ceilings. The cap on one image, whether uploaded or read out of an archive.
+MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
 # A compressed image can be tiny on disk and still decode to gigabytes, so the byte cap is not enough.
 # 50 megapixels covers the 48 MP photos phones take.
@@ -127,6 +137,16 @@ def _is_webp(data: bytes) -> bool:
     return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
 
 
+class _SecurityConfig(FileSecurityConfig):
+    """The library's settings, without the image formats the server cannot decode, such as HEIC."""
+
+    ALLOWED_IMAGE_TYPES: ClassVar[Mapping[str, frozenset[str]]] = {
+        media_type: extensions
+        for media_type, extensions in FileSecurityConfig.ALLOWED_IMAGE_TYPES.items()
+        if media_type in IMAGE_CONTENT_TYPES.values()
+    }
+
+
 def _build_security_config() -> FileSecurityConfig:
     """Build a :class:`FileSecurityConfig` with the Endurain-specific limits.
 
@@ -134,7 +154,7 @@ def _build_security_config() -> FileSecurityConfig:
         Configured instance with Endurain-specific limits applied.
     """
     limits = SecurityLimits(
-        max_image_size=_MAX_IMAGE_BYTES,
+        max_image_size=MAX_IMAGE_BYTES,
         max_image_pixels=_MAX_IMAGE_PIXELS,
         max_zip_size=_MAX_ZIP_BYTES,
         max_activity_file_size=_MAX_ACTIVITY_BYTES,
@@ -145,7 +165,7 @@ def _build_security_config() -> FileSecurityConfig:
         allow_nested_archives=True,
         enable_audit_logging=True,
     )
-    config = FileSecurityConfig()
+    config = _SecurityConfig()
     config.limits = limits
     return config
 
@@ -168,14 +188,52 @@ def _build_profile_archive_config() -> FileSecurityConfig:
         max_total_entries_recursive=MAX_PROFILE_ARCHIVE_ENTRIES,
         max_number_files_same_type=MAX_PROFILE_ARCHIVE_ENTRIES,
         max_uncompressed_size=MAX_PROFILE_ARCHIVE_UNCOMPRESSED_BYTES,
-        zip_analysis_timeout=_PROFILE_ARCHIVE_ANALYSIS_SECONDS,
-        max_validation_time_seconds=_PROFILE_ARCHIVE_VALIDATION_SECONDS,
+        zip_analysis_timeout=_LARGE_ARCHIVE_ANALYSIS_SECONDS,
+        max_validation_time_seconds=_LARGE_ARCHIVE_VALIDATION_SECONDS,
     )
     return config
 
 
 #: Validator for a profile export archive.
 _profile_archive_validator: FileValidator = FileValidator(config=_build_profile_archive_config())
+
+
+def _build_bulk_archive_config(nested_archive_patterns: tuple[str, ...] = ()) -> FileSecurityConfig:
+    """Build the limits of a bulk-import archive, which holds one activity file per activity.
+
+    Args:
+        nested_archive_patterns: Which ZIPs inside the archive the importer opens (:func:`is_opened_archive`). Only
+            their content is inspected, as nothing reads the others. None given means every ZIP inside is inspected.
+
+    Returns:
+        The shared limits with the entry and checking-time caps of a large archive; the byte caps stay the shared
+        ones, so the archive may still unpack to at most 2 GiB.
+    """
+    config = _build_security_config()
+    config.limits = replace(
+        config.limits,
+        max_zip_entries=MAX_ARCHIVE_MEMBERS,
+        max_total_entries_recursive=MAX_ARCHIVE_MEMBERS,
+        max_number_files_same_type=MAX_ARCHIVE_MEMBERS,
+        zip_analysis_timeout=_LARGE_ARCHIVE_ANALYSIS_SECONDS,
+        max_validation_time_seconds=_LARGE_ARCHIVE_VALIDATION_SECONDS,
+        nested_archive_patterns=nested_archive_patterns or None,
+    )
+    return config
+
+
+@functools.cache
+def _bulk_archive_validator(nested_archive_patterns: tuple[str, ...] = ()) -> FileValidator:
+    """Return the validator for a bulk-import archive, one per set of patterns the registered formats use.
+
+    Args:
+        nested_archive_patterns: Which ZIPs inside the archive the importer opens.
+
+    Returns:
+        The validator.
+    """
+    return FileValidator(config=_build_bulk_archive_config(nested_archive_patterns))
+
 
 #: Structured audit logger backing the ``safeuploads.audit`` Python
 #: logger. Records validation start/success/failure events with a
@@ -190,19 +248,30 @@ class UploadKind(StrEnum):
 
     IMAGE = "image"
     ZIP = "zip"
+    BULK_ARCHIVE = "bulk_archive"
     PROFILE_ARCHIVE = "profile_archive"
     ACTIVITY = "activity"
     GZIP = "gzip"
 
 
 def _validator_for(
-    kind: UploadKind,
+    kind: UploadKind, nested_archive_patterns: tuple[str, ...] = ()
 ) -> Callable[[SeekableFile, str], ValidationResult]:
-    """Return the safeuploads synchronous validator for a kind."""
+    """Return the safeuploads synchronous validator for a kind.
+
+    Args:
+        kind: The logical content type.
+        nested_archive_patterns: For a bulk-import archive, which ZIPs inside it the importer opens.
+
+    Returns:
+        The validator.
+    """
     if kind is UploadKind.IMAGE:
         return file_validator.validate_image_file_sync
     if kind is UploadKind.ZIP:
         return file_validator.validate_zip_file_sync
+    if kind is UploadKind.BULK_ARCHIVE:
+        return _bulk_archive_validator(nested_archive_patterns).validate_zip_file_sync
     if kind is UploadKind.PROFILE_ARCHIVE:
         return _profile_archive_validator.validate_zip_file_sync
     if kind is UploadKind.ACTIVITY:
@@ -219,6 +288,8 @@ def max_bytes_for(kind: UploadKind) -> int:
         return limits.max_image_size
     if kind is UploadKind.ZIP:
         return limits.max_zip_size
+    if kind is UploadKind.BULK_ARCHIVE:
+        return _bulk_archive_validator().config.limits.max_zip_size
     if kind is UploadKind.PROFILE_ARCHIVE:
         return _profile_archive_validator.config.limits.max_zip_size
     if kind is UploadKind.ACTIVITY:
@@ -275,7 +346,9 @@ def _to_domain_error(err: FileSecurityError) -> core_exceptions.DomainError:
 # ---------------------------------------------------------------------------
 
 
-def _validate_file(file: BinaryIO, filename: str, *, kind: UploadKind) -> str:
+def _validate_file(
+    file: BinaryIO, filename: str, *, kind: UploadKind, nested_archive_patterns: tuple[str, ...] = ()
+) -> str:
     """Validate a seekable binary file's content on the calling thread.
 
     The file is rewound to position 0 on success.
@@ -284,6 +357,7 @@ def _validate_file(file: BinaryIO, filename: str, *, kind: UploadKind) -> str:
         file: The content to validate.
         filename: Logical filename used for filename and extension checks.
         kind: Logical content type to validate against.
+        nested_archive_patterns: For a bulk-import archive, which ZIPs inside it the importer opens.
 
     Returns:
         The sanitized filename.
@@ -293,7 +367,7 @@ def _validate_file(file: BinaryIO, filename: str, *, kind: UploadKind) -> str:
             safeuploads exception (see :func:`_to_domain_error`).
     """
     try:
-        return _validator_for(kind)(file, filename).filename
+        return _validator_for(kind, nested_archive_patterns)(file, filename).filename
     except FileSecurityError as err:
         domain_error = _to_domain_error(err)
         if isinstance(domain_error, core_exceptions.ProcessingError):
@@ -382,7 +456,7 @@ def _apply_xml_prefix_fix(file: BinaryIO, fix: tuple[int, int, bytes]) -> None:
     logger.info("Activity file rewritten to start with its XML declaration")
 
 
-def _validate_upload(file: UploadFile, *, kind: UploadKind) -> None:
+def _validate_upload(file: UploadFile, *, kind: UploadKind, nested_archive_patterns: tuple[str, ...] = ()) -> None:
     """Validate an upload and replace its filename with the sanitized one.
 
     A GPX or TCX activity is first rewritten in the request's buffer to start
@@ -391,13 +465,16 @@ def _validate_upload(file: UploadFile, *, kind: UploadKind) -> None:
     Args:
         file: Incoming :class:`fastapi.UploadFile`.
         kind: Logical content type to validate against.
+        nested_archive_patterns: For a bulk-import archive, which ZIPs inside it the importer opens.
 
     Raises:
         DomainError: As :func:`_validate_file`.
     """
     if _is_xml_activity(kind, file.filename or "") and (fix := _xml_prefix_fix(file.file)) is not None:
         _apply_xml_prefix_fix(file.file, fix)
-    file.filename = _validate_file(file.file, file.filename or "", kind=kind)
+    file.filename = _validate_file(
+        file.file, file.filename or "", kind=kind, nested_archive_patterns=nested_archive_patterns
+    )
 
 
 def validate_local_file_sync(
@@ -579,6 +656,7 @@ def save_validated_upload_sync(
     kind: UploadKind,
     upload_dir: str,
     filename: str,
+    nested_archive_patterns: tuple[str, ...] = (),
 ) -> str:
     """Validate an upload then stream it to ``upload_dir/filename``.
 
@@ -592,6 +670,8 @@ def save_validated_upload_sync(
         upload_dir: Trusted destination directory.
         filename: **Server-generated** filename within ``upload_dir``. Must not
             contain path separators; verified by :func:`_resolve_upload_path`.
+        nested_archive_patterns: For a bulk-import archive, which ZIPs inside it the importer opens
+            (:func:`is_opened_archive`). The content of the others is not inspected, so nothing may read it.
 
     Returns:
         Absolute filesystem path of the saved file.
@@ -600,7 +680,7 @@ def save_validated_upload_sync(
         DomainError: 400/413/415/500 depending on the failure mode.
     """
     # Validate first; safeuploads rewinds the stream on success.
-    _validate_upload(file, kind=kind)
+    _validate_upload(file, kind=kind, nested_archive_patterns=nested_archive_patterns)
 
     try:
         os.makedirs(upload_dir, exist_ok=True)
@@ -670,6 +750,40 @@ _REWRITABLE_IMAGE_FORMATS: dict[str, dict[str, int]] = {
 }
 
 
+@contextlib.contextmanager
+def _open_upright_image(data: bytes) -> Generator[tuple[Image.Image, str, bytes | None]]:
+    """Decode an image, check it and turn it upright, keeping it open while the caller uses it.
+
+    Args:
+        data: The image bytes, already accepted by the byte-level validator.
+
+    Yields:
+        The decoded image with its EXIF orientation applied, its Pillow format name and its ICC profile, if any.
+
+    Raises:
+        UnsupportedMediaTypeError: When the image is not a JPEG, PNG or WebP.
+        InvalidInputError: When the bytes cannot be decoded as an image.
+        PayloadTooLargeError: When the image would decode to more than the pixel cap.
+    """
+    with contextlib.ExitStack() as stack:
+        try:
+            image = stack.enter_context(Image.open(io.BytesIO(data)))
+            image_format = image.format
+            if image_format is None or image_format not in _REWRITABLE_IMAGE_FORMATS:
+                raise core_exceptions.UnsupportedMediaTypeError("The image must be a JPEG, PNG or WebP file")
+            if image.width * image.height > _MAX_IMAGE_PIXELS:
+                raise core_exceptions.PayloadTooLargeError("Image dimensions are too large")
+            icc_profile = image.info.get("icc_profile")
+            # Transposing in place decodes the image once and only builds a second pixel buffer when the
+            # orientation needs one. The image stays open until the caller is done, since closing it frees its pixels.
+            ImageOps.exif_transpose(image, in_place=True)
+        except Image.DecompressionBombError as err:
+            raise core_exceptions.PayloadTooLargeError("Image dimensions are too large") from err
+        except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as err:
+            raise core_exceptions.InvalidInputError("The image could not be read") from err
+        yield image, image_format, icc_profile
+
+
 def strip_image_metadata(data: bytes, *, max_dimension: int | None = None) -> bytes:
     """Re-encode an image without its metadata.
 
@@ -690,23 +804,7 @@ def strip_image_metadata(data: bytes, *, max_dimension: int | None = None) -> by
         InvalidInputError: When the bytes cannot be decoded as an image.
         PayloadTooLargeError: When the image would decode to more than the pixel cap.
     """
-    with contextlib.ExitStack() as stack:
-        try:
-            image = stack.enter_context(Image.open(io.BytesIO(data)))
-            image_format = image.format
-            if image_format not in _REWRITABLE_IMAGE_FORMATS:
-                raise core_exceptions.UnsupportedMediaTypeError("The image must be a JPEG, PNG or WebP file")
-            if image.width * image.height > _MAX_IMAGE_PIXELS:
-                raise core_exceptions.PayloadTooLargeError("Image dimensions are too large")
-            icc_profile = image.info.get("icc_profile")
-            # Transposing in place decodes the image once and only builds a second pixel buffer when the
-            # orientation needs one. The image stays open until it is encoded, since closing it frees its pixels.
-            ImageOps.exif_transpose(image, in_place=True)
-        except Image.DecompressionBombError as err:
-            raise core_exceptions.PayloadTooLargeError("Image dimensions are too large") from err
-        except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as err:
-            raise core_exceptions.InvalidInputError("The image could not be read") from err
-
+    with _open_upright_image(data) as (image, image_format, icc_profile):
         if max_dimension is not None:
             image.thumbnail((max_dimension, max_dimension))
         # Only what is named here is written: the decoded metadata in ``info`` never reaches the encoder.
@@ -719,6 +817,114 @@ def strip_image_metadata(data: bytes, *, max_dimension: int | None = None) -> by
         output = io.BytesIO()
         image.save(output, format=image_format, **options)
     return output.getvalue()
+
+
+#: WebP quality of a photo: visually close to the source at a fraction of a JPEG's size.
+_WEBP_QUALITY = 85
+
+#: Longest side, in pixels, the WebP format can hold.
+_MAX_WEBP_SIDE = 16383
+
+
+def _to_rgb(image: Image.Image, icc_profile: bytes | None) -> tuple[Image.Image, bytes | None]:
+    """Convert an image to RGB, or RGBA when it has transparency, with the profile that describes the result.
+
+    An RGB profile still describes the converted pixels and is kept. CMYK pixels go through their profile to sRGB,
+    which is what a viewer reads an untagged image as. Any other profile, or one that cannot be read, describes no
+    RGB pixels, so it is left out.
+
+    Args:
+        image: The decoded image.
+        icc_profile: Its colour profile, if any.
+
+    Returns:
+        The converted image, and the profile to save with it, if any.
+    """
+    mode = "RGBA" if image.has_transparency_data else "RGB"
+    if icc_profile:
+        try:
+            profile = ImageCms.ImageCmsProfile(io.BytesIO(icc_profile))
+            color_space = profile.profile.xcolor_space.strip()
+            if color_space == "CMYK" and image.mode == "CMYK":
+                converted = ImageCms.profileToProfile(
+                    image,
+                    profile,
+                    ImageCms.createProfile("sRGB"),
+                    renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
+                    outputMode="RGB",
+                )
+                if converted is not None:
+                    return converted, None
+        except (OSError, ImageCms.PyCMSError) as err:
+            logger.debug("Left out a colour profile that cannot be read", exc_info=err)
+            color_space = None
+        if color_space != "RGB":
+            icc_profile = None
+    return image if image.mode == mode else image.convert(mode), icc_profile
+
+
+def _webp_bytes(image: Image.Image, icc_profile: bytes | None) -> bytes:
+    """Encode an RGB or RGBA image as WebP with its colour profile and no other metadata."""
+    # Only what is named here is written: the decoded metadata in ``info`` never reaches the encoder.
+    image.info = {}
+    options: dict[str, object] = {"quality": _WEBP_QUALITY}
+    if icc_profile:
+        options["icc_profile"] = icc_profile
+    output = io.BytesIO()
+    image.save(output, format="WEBP", **options)
+    return output.getvalue()
+
+
+def encode_webp(data: bytes) -> bytes | None:
+    """Re-encode an image as WebP at its own size, without its metadata.
+
+    The EXIF orientation is applied first. An RGB colour profile and transparency are kept, and CMYK pixels are
+    converted through their profile; EXIF, XMP, PNG text and comments are dropped.
+
+    Args:
+        data: The image bytes, already accepted by the byte-level validator.
+
+    Returns:
+        The WebP bytes, or ``None`` when a side is longer than the format can hold.
+
+    Raises:
+        UnsupportedMediaTypeError: When the image is not a JPEG, PNG or WebP.
+        InvalidInputError: When the bytes cannot be decoded as an image.
+        PayloadTooLargeError: When the image would decode to more than the pixel cap.
+    """
+    with _open_upright_image(data) as (image, _, icc_profile):
+        if max(image.width, image.height) > _MAX_WEBP_SIDE:
+            return None
+        return _webp_bytes(*_to_rgb(image, icc_profile))
+
+
+def encode_square_webp(data: bytes, *, max_side: int, min_side: int = 1) -> bytes:
+    """Crop an image to its centred square and re-encode it as WebP without its metadata.
+
+    The EXIF orientation is applied first, so the square is taken from the upright picture. The square is reduced
+    to at most ``max_side`` pixels a side and never enlarged. An RGB colour profile and transparency are kept, and
+    CMYK pixels are converted through their profile; EXIF, XMP, PNG text and comments are dropped.
+
+    Args:
+        data: The image bytes, already accepted by the byte-level validator.
+        max_side: The longest side, in pixels, the square may have.
+        min_side: The shortest side, in pixels, the image may have.
+
+    Returns:
+        The WebP bytes.
+
+    Raises:
+        UnsupportedMediaTypeError: When the image is not a JPEG, PNG or WebP.
+        InvalidInputError: When the bytes cannot be decoded as an image, or its shorter side is under ``min_side``.
+        PayloadTooLargeError: When the image would decode to more than the pixel cap.
+    """
+    with _open_upright_image(data) as (image, _, icc_profile):
+        if min(image.width, image.height) < min_side:
+            raise core_exceptions.InvalidInputError(f"The image must be at least {min_side} pixels on each side")
+        upright, icc_profile = _to_rgb(image, icc_profile)
+        side = min(upright.width, upright.height, max_side)
+        square = ImageOps.fit(upright, (side, side), method=Image.Resampling.LANCZOS)
+        return _webp_bytes(square, icc_profile)
 
 
 # ---------------------------------------------------------------------------
@@ -1233,6 +1439,40 @@ def decompress_gzip(file_path: str | os.PathLike[str]) -> tuple[str, str]:
         raise core_exceptions.InvalidInputError("Invalid gzip file") from err
 
 
+def sha256_activity_bytes(data: bytes, *, gzipped: bool) -> str:
+    """Return the hex SHA-256 of an activity file held in memory, decompressing it first when it is gzipped.
+
+    The digest is the one :func:`sha256_file` gives the decompressed file, so a ``.gz`` member and the file it holds
+    compare equal. The decompressed size is capped as :func:`decompress_gzip` caps it, so a decompression bomb is
+    refused without being inflated whole.
+
+    Args:
+        data: The file's bytes, as stored.
+        gzipped: Whether the bytes are a gzip stream of the file.
+
+    Returns:
+        The lowercase hex digest of the file's content.
+
+    Raises:
+        PayloadTooLargeError: When the decompressed content exceeds the size an activity file may have.
+        InvalidInputError: When the bytes are not valid gzip.
+    """
+    if not gzipped:
+        return hashlib.sha256(data).hexdigest()
+    digest = hashlib.sha256()
+    written = 0
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as stream:
+            while chunk := stream.read(_STREAM_CHUNK_BYTES):
+                written += len(chunk)
+                if written > _MAX_ACTIVITY_BYTES:
+                    raise core_exceptions.PayloadTooLargeError("Decompressed file exceeds maximum allowed size")
+                digest.update(chunk)
+    except (OSError, EOFError, gzip.BadGzipFile) as err:
+        raise core_exceptions.InvalidInputError("Invalid gzip file") from err
+    return digest.hexdigest()
+
+
 def extract_validated_zip_sync(
     zip_path: str | os.PathLike[str],
     *,
@@ -1312,12 +1552,22 @@ def extract_validated_zip_sync(
 #: Caps for a bulk-import archive, which is read member by member and never
 #: extracted to disk wholesale, so they are looser than the extraction caps: a
 #: Strava export holds thousands of activity files.
-MAX_ARCHIVE_MEMBERS = 20_000
-
 #: Largest archive member read into memory (a manifest or a photo); activity files
 #: are streamed to disk instead.
 MAX_READ_MEMBER_BYTES = 50 * 1024 * 1024
 MAX_ARCHIVE_UNCOMPRESSED_BYTES = 8 * 1024 * 1024 * 1024
+
+
+#: What reading a damaged, unsupported or encrypted archive member raises besides ``DomainError``
+#: (``RuntimeError`` is an encrypted member).
+UNREADABLE_MEMBER_ERRORS = (
+    zipfile.BadZipFile,
+    zlib.error,
+    lzma.LZMAError,
+    EOFError,
+    NotImplementedError,
+    RuntimeError,
+)
 
 
 @dataclass(frozen=True)
@@ -1325,15 +1575,18 @@ class ZipMember:
     r"""One regular file inside an archive.
 
     Attributes:
-        name: The member's path inside the archive, with ``/`` separators.
+        name: The member's path inside the archive, with ``/`` separators. A file of a ZIP inside the archive has that
+            ZIP's path in front of its own.
         size: Its uncompressed size in bytes.
         stored_name: The name the archive stores the member under, which opens it
             (it keeps a ``\`` the archive was written with).
+        nested_in: The ``name`` of the ZIP inside the archive that holds the member; ``None`` for the archive's own.
     """
 
     name: str
     size: int
     stored_name: str
+    nested_in: str | None = None
 
 
 def save_text_upload_sync(file: UploadFile, *, upload_dir: str, filename: str, max_bytes: int) -> str:
@@ -1360,17 +1613,105 @@ def save_text_upload_sync(file: UploadFile, *, upload_dir: str, filename: str, m
     return str(destination)
 
 
-def list_zip_members(zip_path: str | os.PathLike[str], *, max_entries: int | None = None) -> list[ZipMember]:
+def is_opened_archive(name: str, nested_archive_patterns: tuple[str, ...]) -> bool:
+    """Whether a file inside an archive is one of the ZIPs the importer opens.
+
+    The upload validator matches the same way, so what is opened is what was inspected.
+
+    Args:
+        name: The file's path inside the archive, with ``/`` separators.
+        nested_archive_patterns: The patterns, as :func:`fnmatch.fnmatchcase` reads them (``*`` also matches ``/``).
+
+    Returns:
+        True when a pattern matches.
+    """
+    return any(fnmatchcase(name, pattern) for pattern in nested_archive_patterns)
+
+
+class _MemberListing:
+    """Lists the files of an archive, and of the ZIPs opened inside it, under one set of caps."""
+
+    def __init__(self, max_entries: int, nested_archive_patterns: tuple[str, ...]) -> None:
+        """Start an empty listing.
+
+        Args:
+            max_entries: The most entries the archive may hold, those of the ZIPs opened inside it included.
+            nested_archive_patterns: Which ZIPs inside the archive are opened.
+        """
+        self._max_entries = max_entries
+        self._patterns = nested_archive_patterns
+        self._entries = 0
+        self._total_bytes = 0
+        self._names: set[str] = set()
+
+    def add(self, zip_ref: zipfile.ZipFile, *, nested_in: str | None = None) -> list[ZipMember]:
+        """Check and list the regular files of one ZIP.
+
+        Args:
+            zip_ref: The open ZIP.
+            nested_in: The path of the ZIP inside the archive; ``None`` for the archive itself.
+
+        Returns:
+            Its regular files, in archive order.
+
+        Raises:
+            InvalidInputError: When the ZIP is unsafe, or the archive passes the entry cap with it.
+            PayloadTooLargeError: When a size cap is exceeded.
+        """
+        infos = zip_ref.infolist()
+        self._entries += len(infos)
+        if self._entries > self._max_entries:
+            raise core_exceptions.InvalidInputError(
+                f"Archive contains {self._entries} entries; maximum allowed is {self._max_entries}"
+            )
+        members: list[ZipMember] = []
+        for info in infos:
+            if info.is_dir():
+                continue
+            mode = (info.external_attr >> 16) & 0xFFFF
+            if mode and (mode & 0o170000) == 0o120000:
+                raise core_exceptions.InvalidInputError("Archive contains a symlink entry")
+            name = info.filename.replace("\\", "/")
+            if (
+                not name
+                or name.startswith("/")
+                or "\x00" in name
+                or ".." in PurePosixPath(name).parts
+                or PureWindowsPath(name).drive
+            ):
+                raise core_exceptions.InvalidInputError("Archive contains an unsafe entry name")
+            opened = nested_in is None and is_opened_archive(name, self._patterns)
+            if nested_in is not None:
+                name = f"{nested_in}/{name}"
+            if name in self._names:
+                raise core_exceptions.InvalidInputError("Archive contains a duplicate entry")
+            self._names.add(name)
+            if info.file_size > (_MAX_ZIP_BYTES if opened else _MAX_EXTRACTED_ENTRY_BYTES):
+                raise core_exceptions.PayloadTooLargeError("Archive entry exceeds the allowed size")
+            self._total_bytes += info.file_size
+            if self._total_bytes > MAX_ARCHIVE_UNCOMPRESSED_BYTES:
+                raise core_exceptions.PayloadTooLargeError("Archive contents exceed the allowed size")
+            members.append(ZipMember(name=name, size=info.file_size, stored_name=info.filename, nested_in=nested_in))
+        return members
+
+
+def list_zip_members(
+    zip_path: str | os.PathLike[str],
+    *,
+    max_entries: int | None = None,
+    nested_archive_patterns: tuple[str, ...] = (),
+) -> list[ZipMember]:
     """List an archive's regular files after checking it is safe to read by name.
 
     Rejects what extraction would reject (traversal and absolute names, symlinks,
     duplicates, too many entries, an entry or total beyond the size caps) without
-    reading any member's bytes, so a caller can refuse an archive up front and then
-    read members one at a time with :func:`copy_zip_member`.
+    reading any member's bytes, so a caller can refuse an archive up front. A ZIP inside the archive is
+    listed as the one file it is; :func:`open_zip_archive` opens it.
 
     Args:
         zip_path: Path of the ZIP archive.
         max_entries: Hard cap on entries; defaults to :data:`MAX_ARCHIVE_MEMBERS`.
+        nested_archive_patterns: Which ZIPs inside the archive the importer opens; each may be as large as an upload.
 
     Returns:
         The archive's regular files, in archive order.
@@ -1380,43 +1721,115 @@ def list_zip_members(zip_path: str | os.PathLike[str], *, max_entries: int | Non
         PayloadTooLargeError: When a size cap is exceeded.
     """
     limit = MAX_ARCHIVE_MEMBERS if max_entries is None else max_entries
-    members: list[ZipMember] = []
-    seen: set[str] = set()
-    total = 0
     try:
         with zipfile.ZipFile(zip_path, "r") as zip_ref:
-            infos = zip_ref.infolist()
-            if len(infos) > limit:
-                raise core_exceptions.InvalidInputError(
-                    f"Archive contains {len(infos)} entries; maximum allowed is {limit}"
-                )
-            for info in infos:
-                if info.is_dir():
-                    continue
-                mode = (info.external_attr >> 16) & 0xFFFF
-                if mode and (mode & 0o170000) == 0o120000:
-                    raise core_exceptions.InvalidInputError("Archive contains a symlink entry")
-                name = info.filename.replace("\\", "/")
-                if (
-                    not name
-                    or name.startswith("/")
-                    or "\x00" in name
-                    or ".." in PurePosixPath(name).parts
-                    or PureWindowsPath(name).drive
-                ):
-                    raise core_exceptions.InvalidInputError("Archive contains an unsafe entry name")
-                if name in seen:
-                    raise core_exceptions.InvalidInputError("Archive contains a duplicate entry")
-                seen.add(name)
-                if info.file_size > _MAX_EXTRACTED_ENTRY_BYTES:
-                    raise core_exceptions.PayloadTooLargeError("Archive entry exceeds the allowed size")
-                total += info.file_size
-                if total > MAX_ARCHIVE_UNCOMPRESSED_BYTES:
-                    raise core_exceptions.PayloadTooLargeError("Archive contents exceed the allowed size")
-                members.append(ZipMember(name=name, size=info.file_size, stored_name=info.filename))
+            return _MemberListing(limit, nested_archive_patterns).add(zip_ref)
     except zipfile.BadZipFile as err:
         raise core_exceptions.InvalidInputError("Invalid ZIP archive") from err
-    return members
+
+
+class ZipArchive:
+    """An open archive whose files are read one at a time, those of the ZIPs opened inside it included.
+
+    Attributes:
+        members: The archive's regular files by their name. A ZIP that was opened is not one of them; its files are.
+    """
+
+    def __init__(self, members: Iterable[ZipMember], zips: Mapping[str | None, zipfile.ZipFile]) -> None:
+        """Wrap the open ZIPs.
+
+        Args:
+            members: The files of all of them.
+            zips: The open archive under ``None``, and each ZIP opened inside it under its name.
+        """
+        self.members = {member.name: member for member in members}
+        self._zips = zips
+
+    def copy(self, name: str, destination: str | os.PathLike[str]) -> int:
+        """Stream one file to a path the caller chose, as :func:`copy_zip_member` does.
+
+        Args:
+            name: The file's name in :attr:`members`.
+            destination: Where to write it.
+
+        Returns:
+            The number of bytes written.
+
+        Raises:
+            PayloadTooLargeError: When it inflates beyond the activity-file cap.
+        """
+        member = self.members[name]
+        return copy_zip_member(self._zips[member.nested_in], member.stored_name, destination)
+
+    def read(self, name: str, *, max_bytes: int) -> bytes:
+        """Read one file into memory, as :func:`read_zip_member` does.
+
+        Args:
+            name: The file's name in :attr:`members`.
+            max_bytes: Cap on bytes read.
+
+        Returns:
+            The file's bytes.
+
+        Raises:
+            PayloadTooLargeError: When it inflates beyond the cap.
+        """
+        member = self.members[name]
+        return read_zip_member(self._zips[member.nested_in], member.stored_name, max_bytes=max_bytes)
+
+    def read_head(self, name: str, size: int) -> bytes:
+        """Read the first bytes of one file, inflating no more than those.
+
+        Args:
+            name: The file's name in :attr:`members`.
+            size: How many bytes to read.
+
+        Returns:
+            The bytes; fewer when the file is shorter.
+        """
+        member = self.members[name]
+        with self._zips[member.nested_in].open(member.stored_name) as source:
+            return source.read(size)
+
+
+@contextlib.contextmanager
+def open_zip_archive(
+    zip_path: str | os.PathLike[str], work_dir: str, *, nested_archive_patterns: tuple[str, ...] = ()
+) -> Generator[ZipArchive]:
+    """Open an archive to read its files, and those of the ZIPs inside it that the patterns name.
+
+    Checks what :func:`list_zip_members` checks. The entry and byte caps hold for the archive and the opened ZIPs
+    together. A ZIP inside an opened ZIP stays closed.
+
+    Args:
+        zip_path: Path of the ZIP archive.
+        work_dir: A private directory the ZIPs inside the archive are copied to; it must outlive the archive.
+        nested_archive_patterns: Which ZIPs inside the archive to open.
+
+    Yields:
+        The open archive.
+
+    Raises:
+        InvalidInputError: When the archive or a ZIP to open is malformed or unsafe.
+        PayloadTooLargeError: When a size cap is exceeded.
+    """
+    with contextlib.ExitStack() as opened:
+        listing = _MemberListing(MAX_ARCHIVE_MEMBERS, nested_archive_patterns)
+        zips: dict[str | None, zipfile.ZipFile] = {}
+        members: list[ZipMember] = []
+        try:
+            outer = zips[None] = opened.enter_context(zipfile.ZipFile(zip_path, "r"))
+            for member in listing.add(outer):
+                if not is_opened_archive(member.name, nested_archive_patterns):
+                    members.append(member)
+                    continue
+                nested_path = os.path.join(work_dir, f"nested-{len(zips)}.zip")
+                copy_zip_member(outer, member.stored_name, nested_path, max_bytes=_MAX_ZIP_BYTES)
+                nested = zips[member.name] = opened.enter_context(zipfile.ZipFile(nested_path, "r"))
+                members.extend(listing.add(nested, nested_in=member.name))
+        except UNREADABLE_MEMBER_ERRORS as err:
+            raise core_exceptions.InvalidInputError("Invalid ZIP archive") from err
+        yield ZipArchive(members, zips)
 
 
 def copy_zip_member(
@@ -1447,21 +1860,63 @@ def copy_zip_member(
             file is removed.
     """
     cap = _MAX_ACTIVITY_BYTES if max_bytes is None else max_bytes
-    try:
-        source = zip_ref.open(member_name, "r")
-    except KeyError as err:
-        raise core_exceptions.InvalidInputError("Archive entry not found") from err
-
     written = 0
     try:
-        with source, open(destination, "wb") as out:
-            while chunk := source.read(_STREAM_CHUNK_BYTES):
+        with open(destination, "wb") as out:
+            for chunk in _iter_zip_member(zip_ref, member_name, cap):
                 written += len(chunk)
-                if written > cap:
-                    raise core_exceptions.PayloadTooLargeError("Archive entry exceeds the allowed size")
                 out.write(chunk)
     except BaseException:
         with contextlib.suppress(OSError):
             os.remove(destination)
         raise
     return written
+
+
+def read_zip_member(zip_ref: zipfile.ZipFile, member_name: str, *, max_bytes: int) -> bytes:
+    """Read one archive member into memory, inflating no more than the cap.
+
+    The cap is on bytes actually inflated, not on the size the archive header claims, so a member whose
+    header lies cannot grow memory beyond it.
+
+    Args:
+        zip_ref: An open archive.
+        member_name: The member to read, as its ``stored_name`` from :func:`list_zip_members`.
+        max_bytes: Cap on bytes read.
+
+    Returns:
+        The member's bytes.
+
+    Raises:
+        InvalidInputError: When the member does not exist.
+        PayloadTooLargeError: When the member inflates beyond the cap.
+    """
+    return b"".join(_iter_zip_member(zip_ref, member_name, max_bytes))
+
+
+def _iter_zip_member(zip_ref: zipfile.ZipFile, member_name: str, cap: int) -> Generator[bytes]:
+    """Yield an archive member in chunks, refusing it once it has inflated beyond the cap.
+
+    Args:
+        zip_ref: An open archive.
+        member_name: The member to read.
+        cap: Cap on bytes yielded in all.
+
+    Yields:
+        The member's content, one chunk at a time.
+
+    Raises:
+        InvalidInputError: When the member does not exist.
+        PayloadTooLargeError: When the member inflates beyond the cap.
+    """
+    try:
+        source = zip_ref.open(member_name, "r")
+    except KeyError as err:
+        raise core_exceptions.InvalidInputError("Archive entry not found") from err
+    total = 0
+    with source:
+        while chunk := source.read(_STREAM_CHUNK_BYTES):
+            total += len(chunk)
+            if total > cap:
+                raise core_exceptions.PayloadTooLargeError("Archive entry exceeds the allowed size")
+            yield chunk

@@ -37,9 +37,9 @@ describe('useMapProvider', () => {
     const { provider, isAvailable } = useMapProvider()
     expect(provider.name).toBe('noop')
     expect(isAvailable).toBe(false)
-    const instance = provider.mount(document.createElement('div'), { track: { points: [] } })
+    const instance = provider.mount(document.createElement('div'), { track: { lines: [] } })
     expect(() => {
-      instance.update({ track: { points: [] } })
+      instance.update({ track: { lines: [] } })
       instance.recenter()
       instance.destroy()
     }).not.toThrow()
@@ -61,6 +61,7 @@ describe('useMapProvider', () => {
       name: 'fake-map',
       mount: () => ({ update: () => {}, recenter: () => {}, destroy: () => {} }),
       mountHeatmap: () => ({ setPoints: () => {}, fitBounds: () => {}, destroy: () => {} }),
+      mountOverview: () => ({ update: () => {}, recenter: () => {}, destroy: () => {} }),
     }
     setMapProvider(fake)
     const { provider, isAvailable } = useMapProvider()

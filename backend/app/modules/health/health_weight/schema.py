@@ -30,10 +30,12 @@ class Source(Enum):
     Attributes:
         MANUAL: Manually entered data.
         GARMIN: Garmin fitness tracking platform as a data source.
+        CLIENT: Data an API key wrote.
     """
 
     MANUAL = "manual"
     GARMIN = "garmin"
+    CLIENT = "client"
 
 
 class HealthWeightBase(BaseModel):
@@ -42,8 +44,9 @@ class HealthWeightBase(BaseModel):
     This model defines the structure and validation rules for health weight information,
     including body composition metrics and related health indicators.
 
+    The date is declared by each subclass: optional and bounded on a write, always present on a read.
+
     Attributes:
-        date (datetime_date | None): The date of the health weight measurement.
         weight_kg (StrictFloat | None): Weight in kilograms. Must be between 0 and 500.
         bmi (StrictFloat | None): Body Mass Index value. Must be between 0 and 100.
         body_fat_percent (StrictFloat | None): Body fat percentage. Must be between 0 and 100.
@@ -61,7 +64,6 @@ class HealthWeightBase(BaseModel):
         - Uses enum values for serialization
     """
 
-    date: datetime_date | None = Field(default=None, description="Health weight date (date)")
     bmi: StrictFloat | None = Field(
         default=None,
         ge=0,
@@ -116,12 +118,16 @@ class HealthWeightRead(HealthWeightBase):
     and referencing weight records in the system.
 
     Attributes:
-        source (Source | None): The source or device from which the weight data was obtained.
+        date (datetime_date): The date of the measurement; every stored record has one.
+        source (Source): Kind of the data source: manual entry, Garmin Connect or an API key.
+        data_source_id (uuid.UUID): The data source that wrote the record.
         id (uuid.UUID): Unique identifier for the weight record to update.
         user_id (uuid.UUID): Foreign key reference to the user.
     """
 
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the weight data")
+    date: datetime_date = Field(..., description="Health weight date (date)")
+    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Kind of the data source")
+    data_source_id: uuid.UUID = Field(..., description="Data source that wrote the record, set by the server")
     id: uuid.UUID = Field(..., description="Unique identifier for the weight record to update")
     weight_kg: WeightKg | None = Field(default=None, description="Weight in kilograms")
     user_id: uuid.UUID = Field(..., description="Foreign key reference to the user")
@@ -139,28 +145,3 @@ class HealthWeightUpdate(core_partial_update.NotClearable, HealthWeightWrite):
     not_clearable: ClassVar[tuple[str, ...]] = ("date", "weight_kg")
 
     weight_kg: WeightKg | None = Field(default=None, description="Weight in kilograms")
-
-
-class HealthWeightImport(HealthWeightCreate):
-    """Weight record written by the server itself: a provider sync or a profile import.
-
-    Unlike :class:`HealthWeightCreate` it carries the provenance, which a client never sets. Every
-    server-side writer of ``source`` takes ``Health<Kind>Import`` (create) or ``Health<Kind>ImportUpdate``.
-
-    Attributes:
-        source (Source): The source the record came from; ``manual`` when none is given.
-    """
-
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the weight data")
-
-
-class HealthWeightImportUpdate(HealthWeightUpdate):
-    """Fields a provider sync or a profile import changes on a weight record, provenance included.
-
-    Attributes:
-        source (Source | None): The source the record came from.
-    """
-
-    not_clearable: ClassVar[tuple[str, ...]] = (*HealthWeightUpdate.not_clearable, "source")
-
-    source: Source | None = Field(default=None, description="Source of the weight data")

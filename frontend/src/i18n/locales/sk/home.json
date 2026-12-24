@@ -1,5 +1,9 @@
 {
   "addActivity": "Pridať aktivitu",
+  "addActivityMenu": {
+    "upload": "Nahrať súbor",
+    "manual": "Ručný záznam"
+  },
   "upload": {
     "uploading": "Nahrávanie…",
     "success": "Aktivita bola úspešne nahraná",

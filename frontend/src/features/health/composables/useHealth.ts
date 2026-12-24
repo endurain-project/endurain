@@ -13,7 +13,11 @@ import type {
   FastingEntryInput,
   FastingStatus,
   HealthChartMetric,
+  HealthDataSource,
+  HealthDataSourceInput,
   HealthInterval,
+  HealthSourceMetric,
+  HealthSourcePriority,
   PoopEntry,
   PoopEntryInput,
   SleepEntry,
@@ -45,18 +49,22 @@ import {
   deleteFastingEntry,
   deleteSleepEntry,
   fetchActiveFasting,
+  fetchDataSources,
   fetchFastingEntries,
   fetchFastingStats,
   fetchHealthChart,
   fetchHealthDashboard,
   fetchHealthTargets,
-  fetchStepsEntries,
-  fetchWaterEntries,
-  fetchWeightEntries,
+  fetchSourcePriorities,
+  fetchStepsDays,
+  fetchWaterDays,
+  fetchWeightDays,
   fetchPoopEntries,
-  fetchRhrEntries,
-  fetchSleepEntries,
+  fetchRhrDays,
+  fetchSleepDays,
   fetchSleepEntry,
+  replaceSourcePriority,
+  updateDataSource,
   updateStepsEntry,
   updateStepsTarget,
   updateWaterEntry,
@@ -204,11 +212,13 @@ export function useHealthChartQuery(
 function useCreateHealthEntryMutation<Entry, Input>(
   mutationKey: readonly unknown[],
   createEntry: (input: Input) => Promise<Entry>,
+  alsoInvalidate?: ReadonlyArray<readonly unknown[]>,
 ) {
   return useInvalidatingMutation<Entry, Input>({
     mutationKey,
     mutationFn: (input) => createEntry(input),
     invalidateKey: queryKeys.health.all(),
+    alsoInvalidate,
   })
 }
 
@@ -216,11 +226,13 @@ function useCreateHealthEntryMutation<Entry, Input>(
 function useUpdateHealthEntryMutation<Entry, Input>(
   mutationKey: readonly unknown[],
   updateEntry: (id: string, input: Input, version: number) => Promise<Entry>,
+  alsoInvalidate?: ReadonlyArray<readonly unknown[]>,
 ) {
   return useInvalidatingMutation<Entry, UpdateEntryVariables<Input>>({
     mutationKey,
     mutationFn: ({ id, input, version }) => updateEntry(id, input, version),
     invalidateKey: queryKeys.health.all(),
+    alsoInvalidate,
   })
 }
 
@@ -228,11 +240,13 @@ function useUpdateHealthEntryMutation<Entry, Input>(
 function useDeleteHealthEntryMutation(
   mutationKey: readonly unknown[],
   deleteEntry: (id: string, version: number) => Promise<void>,
+  alsoInvalidate?: ReadonlyArray<readonly unknown[]>,
 ) {
   return useInvalidatingMutation<void, DeleteEntryVariables>({
     mutationKey,
     mutationFn: ({ id, version }) => deleteEntry(id, version),
     invalidateKey: queryKeys.health.all(),
+    alsoInvalidate,
   })
 }
 
@@ -248,27 +262,21 @@ function useHealthTargetMutation<TVariables>(
 }
 
 /**
- * One page of the authenticated user's weight history, filtered to the chosen
+ * One page of the authenticated user's days with a weight, filtered to the chosen
  * interval. Keyed on page + size + interval; uses `keepPreviousData` so paging
  * keeps the current rows visible until the next page resolves. Gated on auth.
  *
  * @param page - Reactive 1-based page number.
  * @param pageSize - Reactive records-per-page (from server settings).
  * @param interval - Reactive time window to filter the history to.
- * @returns The TanStack Query result for the current weight-history page.
+ * @returns The TanStack Query result for the current page of days.
  */
-export function useWeightEntriesQuery(
+export function useWeightDaysQuery(
   page: MaybeRefOrGetter<number>,
   pageSize: MaybeRefOrGetter<number>,
   interval: MaybeRefOrGetter<WeightInterval>,
 ) {
-  return useHealthEntriesQuery(
-    queryKeys.health.weight,
-    fetchWeightEntries,
-    page,
-    pageSize,
-    interval,
-  )
+  return useHealthEntriesQuery(queryKeys.health.weight, fetchWeightDays, page, pageSize, interval)
 }
 
 /**
@@ -318,21 +326,21 @@ export function useUpdateWeightTargetMutation() {
 }
 
 /**
- * One page of the authenticated user's steps history, filtered to the chosen
+ * One page of the authenticated user's days with steps, filtered to the chosen
  * interval. Keyed on page + size + interval; uses `keepPreviousData` so paging
  * keeps the current rows visible until the next page resolves. Gated on auth.
  *
  * @param page - Reactive 1-based page number.
- * @param pageSize - Reactive records-per-page (from server settings).
+ * @param pageSize - Reactive days-per-page (from server settings).
  * @param interval - Reactive time window to filter the history to.
- * @returns The TanStack Query result for the current steps-history page.
+ * @returns The TanStack Query result for the current page of days.
  */
-export function useStepsEntriesQuery(
+export function useStepsDaysQuery(
   page: MaybeRefOrGetter<number>,
   pageSize: MaybeRefOrGetter<number>,
   interval: MaybeRefOrGetter<HealthInterval>,
 ) {
-  return useHealthEntriesQuery(queryKeys.health.steps, fetchStepsEntries, page, pageSize, interval)
+  return useHealthEntriesQuery(queryKeys.health.steps, fetchStepsDays, page, pageSize, interval)
 }
 
 /**
@@ -382,21 +390,21 @@ export function useUpdateStepsTargetMutation() {
 }
 
 /**
- * One page of the authenticated user's water history, filtered to the chosen
+ * One page of the authenticated user's days with water, filtered to the chosen
  * interval. Keyed on page + size + interval; uses `keepPreviousData` so paging
  * keeps the current rows visible until the next page resolves. Gated on auth.
  *
  * @param page - Reactive 1-based page number.
  * @param pageSize - Reactive records-per-page (from server settings).
  * @param interval - Reactive time window to filter the history to.
- * @returns The TanStack Query result for the current water-history page.
+ * @returns The TanStack Query result for the current page of days.
  */
-export function useWaterEntriesQuery(
+export function useWaterDaysQuery(
   page: MaybeRefOrGetter<number>,
   pageSize: MaybeRefOrGetter<number>,
   interval: MaybeRefOrGetter<HealthInterval>,
 ) {
-  return useHealthEntriesQuery(queryKeys.health.water, fetchWaterEntries, page, pageSize, interval)
+  return useHealthEntriesQuery(queryKeys.health.water, fetchWaterDays, page, pageSize, interval)
 }
 
 /**
@@ -511,7 +519,7 @@ export function useUpdatePoopTargetMutation() {
 }
 
 /**
- * One page of the authenticated user's resting-heart-rate history, filtered to
+ * One page of the authenticated user's days with a resting heart rate, filtered to
  * the chosen interval. RHR is a read-only view derived from the sleep records,
  * so this zone exposes only a query (no mutations). Keyed on page + size +
  * interval; uses `keepPreviousData` so paging keeps the current rows visible
@@ -520,14 +528,14 @@ export function useUpdatePoopTargetMutation() {
  * @param page - Reactive 1-based page number.
  * @param pageSize - Reactive records-per-page (from server settings).
  * @param interval - Reactive time window to filter the history to.
- * @returns The TanStack Query result for the current resting-heart-rate page.
+ * @returns The TanStack Query result for the current page of days.
  */
-export function useRhrEntriesQuery(
+export function useRhrDaysQuery(
   page: MaybeRefOrGetter<number>,
   pageSize: MaybeRefOrGetter<number>,
   interval: MaybeRefOrGetter<HealthInterval>,
 ) {
-  return useHealthEntriesQuery(queryKeys.health.rhr, fetchRhrEntries, page, pageSize, interval)
+  return useHealthEntriesQuery(queryKeys.health.rhr, fetchRhrDays, page, pageSize, interval)
 }
 
 /**
@@ -655,21 +663,21 @@ export function useUpdateFastingTargetMutation() {
 }
 
 /**
- * One page of the authenticated user's sleep history, filtered to the chosen
+ * One page of the authenticated user's days with sleep, filtered to the chosen
  * interval. Keyed on page + size + interval; uses `keepPreviousData` so paging
  * keeps the current rows visible until the next page resolves. Gated on auth.
  *
  * @param page - Reactive 1-based page number.
  * @param pageSize - Reactive records-per-page (from server settings).
  * @param interval - Reactive time window to filter the history to.
- * @returns The TanStack Query result for the current sleep-history page.
+ * @returns The TanStack Query result for the current page of days.
  */
-export function useSleepEntriesQuery(
+export function useSleepDaysQuery(
   page: MaybeRefOrGetter<number>,
   pageSize: MaybeRefOrGetter<number>,
   interval: MaybeRefOrGetter<HealthInterval>,
 ) {
-  return useHealthEntriesQuery(queryKeys.health.sleep, fetchSleepEntries, page, pageSize, interval)
+  return useHealthEntriesQuery(queryKeys.health.sleep, fetchSleepDays, page, pageSize, interval)
 }
 
 /**
@@ -697,7 +705,8 @@ export function useSleepEntryQuery(
 
 /**
  * Create-sleep mutation. Invalidates the health domain on settle so the sleep
- * history, dashboard, and RHR zone refetch the server-authoritative state.
+ * history, dashboard, and RHR zone refetch the server-authoritative state, and the
+ * training values, whose measured resting heart rate derives from sleep.
  *
  * @returns The TanStack Query mutation for creating a sleep entry.
  */
@@ -705,11 +714,13 @@ export function useCreateSleepEntryMutation() {
   return useCreateHealthEntryMutation<SleepEntry, SleepEntryInput>(
     queryKeys.health.sleepLists(),
     createSleepEntry,
+    [queryKeys.training.all()],
   )
 }
 
 /**
- * Update-sleep mutation. Invalidates the health domain on settle.
+ * Update-sleep mutation. Invalidates the health domain on settle, and the training values,
+ * whose measured resting heart rate derives from sleep.
  *
  * @returns The TanStack Query mutation for updating a sleep entry.
  */
@@ -717,16 +728,20 @@ export function useUpdateSleepEntryMutation() {
   return useUpdateHealthEntryMutation<SleepEntry, SleepEntryInput>(
     queryKeys.health.sleepLists(),
     updateSleepEntry,
+    [queryKeys.training.all()],
   )
 }
 
 /**
- * Delete-sleep mutation. Invalidates the health domain on settle.
+ * Delete-sleep mutation. Invalidates the health domain on settle, and the training values,
+ * whose measured resting heart rate derives from sleep.
  *
  * @returns The TanStack Query mutation for deleting a sleep entry.
  */
 export function useDeleteSleepEntryMutation() {
-  return useDeleteHealthEntryMutation(queryKeys.health.sleepLists(), deleteSleepEntry)
+  return useDeleteHealthEntryMutation(queryKeys.health.sleepLists(), deleteSleepEntry, [
+    queryKeys.training.all(),
+  ])
 }
 
 /**
@@ -740,4 +755,75 @@ export function useUpdateSleepTargetMutation() {
     version: number
     sleepSeconds: number | null
   }>(({ version, sleepSeconds }) => updateSleepTarget(version, sleepSeconds))
+}
+
+/**
+ * Every source of the authenticated user's health data, oldest first. Gated on authentication.
+ *
+ * @returns The TanStack Query result for the data sources.
+ */
+export function useDataSourcesQuery() {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQuery({
+    queryKey: queryKeys.health.dataSources(),
+    queryFn: ({ signal }) => fetchDataSources(signal),
+    staleTime: HEALTH_QUERY_STALE_TIME_MS,
+    enabled: isAuthenticated,
+  })
+}
+
+/**
+ * The order the authenticated user's data sources are used in, one per metric. Gated on
+ * authentication.
+ *
+ * @returns The TanStack Query result for the orders.
+ */
+export function useSourcePrioritiesQuery() {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQuery({
+    queryKey: queryKeys.health.sourcePriorities(),
+    queryFn: ({ signal }) => fetchSourcePriorities(signal),
+    staleTime: HEALTH_QUERY_STALE_TIME_MS,
+    enabled: isAuthenticated,
+  })
+}
+
+/**
+ * Update-data-source mutation. Invalidates the data sources on settle, so a refused stale edit also
+ * loads the current ones.
+ *
+ * @returns The TanStack Query mutation for renaming a client source or changing its API key.
+ */
+export function useUpdateDataSourceMutation() {
+  return useInvalidatingMutation<HealthDataSource, UpdateEntryVariables<HealthDataSourceInput>>({
+    mutationKey: queryKeys.health.dataSources(),
+    mutationFn: ({ id, input, version }) => updateDataSource(id, input, version),
+  })
+}
+
+/** Variables for {@link useReplaceSourcePriorityMutation}. */
+interface ReplaceSourcePriorityVariables {
+  /** The metric the order applies to. */
+  metric: HealthSourceMetric
+  /** The data sources, first wins. */
+  dataSourceIds: string[]
+  /** The row version the order was read at, for `If-Match`. */
+  version: number
+}
+
+/**
+ * Replace-source-order mutation. Invalidates the health domain on settle: the order decides which
+ * record every day, chart and dashboard value shows.
+ *
+ * @returns The TanStack Query mutation for saving the order of a metric's data sources.
+ */
+export function useReplaceSourcePriorityMutation() {
+  return useInvalidatingMutation<HealthSourcePriority, ReplaceSourcePriorityVariables>({
+    mutationKey: queryKeys.health.sourcePriorities(),
+    mutationFn: ({ metric, dataSourceIds, version }) =>
+      replaceSourcePriority(metric, dataSourceIds, version),
+    invalidateKey: queryKeys.health.all(),
+  })
 }

@@ -1,0 +1,318 @@
+{
+  "title": "Trening",
+  "subtitle": "Zobacz wszystkie swoje dane treningowe w jednym miejscu",
+  "buttonAdd": "Dodaj wartość",
+  "allSports": "Wszystkie sporty",
+  "nav": {
+    "label": "Sekcje treningu",
+    "dashboard": "Pulpit",
+    "load": "Obciążenie treningowe",
+    "thresholds": "Progi",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Dzisiejsza forma, obciążenie z ostatnich trzech miesięcy i używane progi.",
+    "loadLink": "Zobacz obciążenie treningowe",
+    "thresholdsLink": "Zarządzaj progami"
+  },
+  "metric": {
+    "max_hr": {
+      "name": "Tętno maksymalne",
+      "description": "Najwyższe tętno, jakie możesz osiągnąć. Strefy tętna są na nim oparte."
+    },
+    "resting_hr": {
+      "name": "Tętno spoczynkowe",
+      "description": "Twoje tętno w spoczynku, najniższe, do jakiego spada w nocy."
+    },
+    "threshold_hr": {
+      "name": "Tętno progowe",
+      "description": "Tętno, które możesz utrzymać przez około godzinę przy najcięższym równym wysiłku."
+    },
+    "ftp": {
+      "name": "Moc progowa (FTP)",
+      "description": "Moc, którą możesz utrzymać przez około godzinę, w watach."
+    },
+    "threshold_pace": {
+      "name": "Tempo progowe",
+      "description": "Tempo, które możesz utrzymać przez około godzinę przy najcięższym równym wysiłku."
+    },
+    "css": {
+      "name": "Krytyczna prędkość pływania",
+      "description": "Tempo pływania, które możesz utrzymać bez szybkiego zmęczenia, na 100 m lub 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Bieg",
+    "bike": "Jazda na rowerze",
+    "swim": "Pływanie",
+    "walk": "Spacer",
+    "hike": "Wędrówka",
+    "rowing": "Wioślarstwo",
+    "snow_ski": "Narciarstwo",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurfing",
+    "stand_up_paddling": "Pływanie na desce SUP",
+    "surf": "Surfing",
+    "kayaking": "Kajakarstwo",
+    "sailing": "Żeglarstwo",
+    "snow_shoeing": "Wędrówka w rakietach śnieżnych",
+    "inline_skating": "Jazda na rolkach"
+  },
+  "source": {
+    "entered": "Wprowadzono",
+    "detected": "Wykryto na podstawie Twoich aktywności",
+    "measured": "Zmierzono na podstawie snu",
+    "estimated": "Oszacowano na podstawie wieku"
+  },
+  "card": {
+    "inUse": "Używane dzisiaj",
+    "notSet": "Nie ustawiono",
+    "enteredSince": "Od {date}",
+    "measuredOn": "Dnia {date}",
+    "detectedSince": "Wykryto dnia {date}",
+    "agedToday": "Używane dzisiaj: {value}. Wraz z wiekiem Endurain nieco obniża wykryte tętno.",
+    "maxHrHint": "Dodaj datę urodzenia w profilu, aby uzyskać oszacowanie.",
+    "restingHrHint": "Zapisy snu z tętnem spoczynkowym z 3 z ostatnich 14 nocy dają zmierzoną wartość.",
+    "recorded": "Zapisane wartości",
+    "noValues": "Nie zapisano jeszcze żadnych wartości",
+    "since": "Od {date}",
+    "showHistory": "Pokaż historię: {scope}",
+    "hideHistory": "Ukryj historię: {scope}",
+    "add": "Dodaj",
+    "addFor": "Dodaj wartość dla: {metric}",
+    "edit": "Edytuj wartość z dnia {date}",
+    "delete": "Usuń wartość z dnia {date}",
+    "openActivity": "Otwórz aktywność z dnia {date}"
+  },
+  "error": {
+    "title": "Nie udało się wczytać Twoich progów",
+    "description": "Coś poszło nie tak podczas wczytywania progów treningowych. Możesz spróbować ponownie.",
+    "retry": "Spróbuj ponownie"
+  },
+  "delete": {
+    "title": "Usuń wartość",
+    "body": "Czy na pewno chcesz usunąć tę wartość? Tej operacji nie można cofnąć.",
+    "confirm": "Usuń",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "success": "Wartość usunięta",
+    "error": "Nie udało się usunąć wartości. Spróbuj ponownie."
+  },
+  "form": {
+    "addTitle": "Dodaj wartość",
+    "editTitle": "Edytuj wartość",
+    "description": "Wartość obowiązuje od swojej daty, dopóki nie zastąpi jej późniejsza.",
+    "create": "Dodaj wartość",
+    "save": "Zapisz zmiany",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "metric": "Próg",
+    "sport": "Sport",
+    "value": "Wartość",
+    "effectiveFrom": "Obowiązuje od",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
+    "paceFormat": "Użyj minut i sekund, np. 4:05.",
+    "valueInvalid": "Wprowadź wartość od {min} do {max}.",
+    "paceInvalid": "Wprowadź tempo od {min} do {max}, np. 4:05.",
+    "dateInvalid": "Wprowadź datę, która nie jest w przyszłości.",
+    "createSuccess": "Wartość dodana",
+    "updateSuccess": "Wartość zaktualizowana",
+    "saveError": "Nie udało się zapisać wartości. Spróbuj ponownie.",
+    "duplicate": "Masz już wartość dla tego progu i sportu w tym dniu."
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
+    "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set here yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Progi",
+  "thresholdsSubtitle": "Wartości, według których Endurain mierzy obciążenie treningowe i strefy. Dodaj własne, aby zastąpić wykryte lub oszacowane.",
+  "load": {
+    "title": "Obciążenie treningowe",
+    "subtitle": "Jak aktywności z czasem budują formę i zmęczenie.",
+    "rangeLabel": "Zakres czasu",
+    "range": {
+      "weeks6": "6 tygodni",
+      "months3": "3 miesiące",
+      "year1": "1 rok"
+    },
+    "fitness": "Wydolność",
+    "fatigue": "Zmęczenie",
+    "form": "Forma",
+    "fitnessHint": "Twoje obciążenie z ostatnich 6 tygodni",
+    "fatigueHint": "Twoje obciążenie z ostatniego tygodnia",
+    "formHint": "Wydolność minus zmęczenie na początku dzisiejszego dnia",
+    "dailyLoad": "Obciążenie",
+    "curveTitle": "Wydolność, zmęczenie i forma",
+    "dailyTitle": "Dzienne obciążenie",
+    "empty": {
+      "title": "Brak jeszcze obciążenia treningowego",
+      "description": "Zapisuj aktywności, a ich obciążenie treningowe pojawi się tutaj. Dodaj progi, aby zostało zmierzone."
+    },
+    "error": {
+      "title": "Nie udało się wczytać obciążenia treningowego",
+      "description": "Podczas wczytywania obciążenia treningowego wystąpił błąd. Spróbuj ponownie."
+    },
+    "updating": "Aktualizowanie po ostatnich zmianach…",
+    "activityTitle": "Obciążenie treningowe",
+    "load": "Obciążenie",
+    "intensityFactor": "Współczynnik intensywności",
+    "methodLabel": "Oparte na",
+    "method": {
+      "power": "Moc",
+      "swim": "Tempo pływania",
+      "pace": "Tempo",
+      "heart_rate": "Tętno",
+      "rpe": "Odczuwany wysiłek",
+      "usual": "Typowe dla sportu",
+      "assumed": "Wartość przybliżona"
+    },
+    "metricShort": {
+      "max_hr": "tętno maksymalne",
+      "resting_hr": "tętno spoczynkowe",
+      "threshold_hr": "tętno progowe",
+      "ftp": "FTP",
+      "threshold_pace": "tempo progowe",
+      "css": "krytyczna prędkość pływania"
+    },
+    "thresholdSource": {
+      "entered": "wprowadzono",
+      "detected": "wykryto na podstawie Twoich aktywności",
+      "measured": "zmierzono na podstawie snu",
+      "estimated": "oszacowano na podstawie wieku"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Z {metric} {value}, {source}",
+    "missing": "Brak obciążenia treningowego dla tej aktywności. Dodaj wartość dla {thresholds}, aby je otrzymać.",
+    "estimate": "To obciążenie jest szacunkowe.",
+    "estimated": "To obciążenie jest szacunkowe. Dodaj wartość dla {thresholds}, aby zostało zmierzone.",
+    "missingLink": "Przejdź do progów treningowych",
+    "settings": {
+      "title": "Najpierw tętno",
+      "description": "Endurain mierzy każdą aktywność pierwszą metodą, dla której ma dane i progi. Włącz sport, aby mierzyć go najpierw według tętna, także dla wcześniejszych aktywności. Pozostałe sporty są mierzone tylko według tętna.",
+      "loadError": "Nie udało się wczytać tego ustawienia",
+      "saveError": "Nie udało się zapisać tego ustawienia. Spróbuj ponownie."
+    }
+  }
+}

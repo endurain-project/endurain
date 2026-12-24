@@ -443,6 +443,26 @@ class TestSecurityHeadersMiddleware:
         assert "media-src 'self' data:" in csp
         assert "amazonaws" not in csp
 
+    def test_csp_allows_blob_images_for_local_previews(self):
+        from fastapi import FastAPI
+        from fastapi.responses import HTMLResponse
+        from fastapi.testclient import TestClient
+
+        from core.middleware import SecurityHeadersMiddleware
+
+        app = FastAPI()
+        app.add_middleware(SecurityHeadersMiddleware)
+
+        @app.get("/html")
+        async def html_endpoint():
+            return HTMLResponse("<html><body>Hello</body></html>")
+
+        csp = TestClient(app).get("/html").headers["Content-Security-Policy"]
+
+        # The photo crop dialog decodes the picked file from an object URL before anything is uploaded.
+        directives = {d.split()[0]: d.split() for d in csp.split("; ")}
+        assert "blob:" in directives["img-src"]
+
     def test_allowed_tile_domains_uses_custom_when_set(self):
         from fastapi import FastAPI
         from fastapi.responses import HTMLResponse

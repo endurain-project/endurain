@@ -11,7 +11,7 @@ import modules.health.constants as health_constants
 import modules.health.health_sleep.crud as health_sleep_crud
 import modules.health.health_sleep.models as health_sleep_models
 import modules.health.health_sleep.schema as health_sleep_schema
-from tests._factories.health import make_health_sleep
+from tests._factories.health import make_health_sleep, manual_source
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -50,14 +50,18 @@ class TestCreate:
     def test_a_second_record_on_a_day_is_a_conflict(self, db, user):
         make_health_sleep(db, user.id, date=_DAY)
 
-        with pytest.raises(core_exceptions.ConflictError, match="Duplicate entry"):
+        with pytest.raises(core_exceptions.ConflictError, match="already has a record"):
             make_health_sleep(db, user.id, date=_DAY)
 
     def test_the_database_holds_one_record_per_user_and_day(self, db, user):
         make_health_sleep(db, user.id, date=_DAY)
 
-        with pytest.raises(IntegrityError, match="uq_health_sleep_user_date"):
-            db.add(health_sleep_models.HealthSleep(user_id=user.id, date=_DAY))
+        with pytest.raises(IntegrityError, match="uq_health_sleep_user_date_source"):
+            db.add(
+                health_sleep_models.HealthSleep(
+                    user_id=user.id, data_source_id=manual_source(db, user.id).id, date=_DAY
+                )
+            )
             db.flush()
 
     def test_two_users_may_each_have_a_record_on_a_day(self, db, user, other):
@@ -93,14 +97,24 @@ class TestRead:
         record = make_health_sleep(db, user.id, date=_DAY)
 
         assert health_sleep_crud.get_health_sleep_by_id(user.id, record.id, db).id == record.id
-        assert health_sleep_crud.get_health_sleep_by_date_and_user_id(user.id, _DAY.isoformat(), db).id == record.id
+        assert (
+            health_sleep_crud.get_health_sleep_by_date_and_source(
+                user.id, _DAY.isoformat(), manual_source(db, user.id).id, db
+            ).id
+            == record.id
+        )
 
     def test_another_users_record_is_not_found(self, db, user, other):
         theirs = make_health_sleep(db, other.id, date=_DAY)
 
         with pytest.raises(core_exceptions.NotFoundError, match="Health sleep not found"):
             health_sleep_crud.get_health_sleep_by_id(user.id, theirs.id, db)
-        assert health_sleep_crud.get_health_sleep_by_date_and_user_id(user.id, _DAY.isoformat(), db) is None
+        assert (
+            health_sleep_crud.get_health_sleep_by_date_and_source(
+                user.id, _DAY.isoformat(), manual_source(db, user.id).id, db
+            )
+            is None
+        )
 
     def test_the_count_and_the_list_cover_the_users_records_newest_first(self, db, user, other):
         days = [date(2025, 3, 2), date(2025, 3, 9), date(2025, 3, 5)]
@@ -224,9 +238,9 @@ class TestChart:
         make_health_sleep(db, other.id, date=date(2025, 3, 1), total_sleep_seconds=1, resting_heart_rate=99)
 
         day = health_constants.ChartBucket.DAY
-        total = health_sleep_crud.get_health_sleep_chart(user.id, date(2025, 3, 1), date(2025, 3, 7), day, db)
+        total = health_sleep_crud.get_health_sleep_chart(user.id, [], date(2025, 3, 1), date(2025, 3, 7), day, db)
         rate = health_sleep_crud.get_health_sleep_resting_heart_rate_chart(
-            user.id, date(2025, 3, 1), date(2025, 3, 7), day, db
+            user.id, [], date(2025, 3, 1), date(2025, 3, 7), day, db
         )
 
         assert [(p.date, p.value) for p in total] == [(date(2025, 3, 1), 20000.0), (date(2025, 3, 2), 30000.0)]

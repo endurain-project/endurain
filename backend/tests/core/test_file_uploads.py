@@ -1549,6 +1549,180 @@ class TestStripImageMetadata:
             core_file_uploads.strip_image_metadata(buffer.getvalue())
 
 
+def _encoded(image: Image.Image, image_format: str = "PNG", **options: object) -> bytes:
+    buffer = io.BytesIO()
+    image.save(buffer, image_format, **options)
+    return buffer.getvalue()
+
+
+class TestEncodeSquareWebp:
+    def test_a_landscape_image_becomes_a_square_of_the_cap(self):
+        square = core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (2000, 1000)), "JPEG"), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.format == "WEBP"
+            assert image.size == (512, 512)
+
+    def test_a_portrait_image_becomes_a_square(self):
+        square = core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (600, 1200))), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.size == (512, 512)
+
+    def test_a_small_image_is_not_enlarged(self):
+        square = core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (100, 300))), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.size == (100, 100)
+
+    def test_the_square_is_taken_from_the_centre(self):
+        bands = Image.new("RGB", (60, 20), (255, 0, 0))
+        bands.paste((0, 255, 0), (20, 0, 40, 20))
+        bands.paste((0, 0, 255), (40, 0, 60, 20))
+
+        square = core_file_uploads.encode_square_webp(_encoded(bands), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.size == (20, 20)
+            red, green, blue = image.convert("RGB").getpixel((10, 10))
+            assert green > 200 and red < 60 and blue < 60
+
+    def test_the_orientation_is_applied_before_the_crop(self):
+        square = core_file_uploads.encode_square_webp(images.jpeg_with_exif((40, 20), orientation=6), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.size == (20, 20)
+        assert not images.has_metadata(square)
+
+    def test_metadata_is_dropped(self):
+        square = core_file_uploads.encode_square_webp(images.jpeg_with_exif((600, 400)), max_side=512)
+
+        assert not images.has_metadata(square)
+
+    def test_the_icc_profile_is_kept(self):
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        buffer = io.BytesIO()
+        Image.new("RGB", (8, 8)).save(buffer, "JPEG", icc_profile=profile)
+
+        square = core_file_uploads.encode_square_webp(buffer.getvalue(), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.info["icc_profile"] == profile
+
+    def test_cmyk_pixels_are_converted_through_their_profile_and_saved_without_it(self):
+        # The profile says this ink mix is a mid red, which its plain conversion (a light blue) is far from.
+        buffer = io.BytesIO()
+        Image.new("CMYK", (16, 16), (100, 50, 20, 0)).save(
+            buffer, "JPEG", icc_profile=images.cmyk_profile((128, 200, 170))
+        )
+
+        square = core_file_uploads.encode_square_webp(buffer.getvalue(), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            red, green, blue = image.convert("RGB").getpixel((8, 8))
+            assert "icc_profile" not in image.info
+        assert red > 180
+        assert max(green, blue) < 90
+
+    @pytest.mark.parametrize("mode", ["CMYK", "L"])
+    def test_a_profile_that_cannot_describe_the_saved_pixels_is_left_out(self, mode):
+        buffer = io.BytesIO()
+        Image.new(mode, (16, 16)).save(buffer, "JPEG", icc_profile=b"not a profile")
+
+        square = core_file_uploads.encode_square_webp(buffer.getvalue(), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert "icc_profile" not in image.info
+
+    def test_transparency_is_kept(self):
+        square = core_file_uploads.encode_square_webp(images.png_with_text((8, 8)), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.mode == "RGBA"
+            assert image.getpixel((0, 0))[3] == 0
+
+    def test_a_palette_png_with_transparency_keeps_it(self):
+        buffer = io.BytesIO()
+        Image.new("P", (4, 4), 0).save(buffer, "PNG", transparency=0)
+
+        square = core_file_uploads.encode_square_webp(buffer.getvalue(), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.mode == "RGBA"
+
+    def test_an_image_whose_short_side_reaches_the_minimum_is_accepted(self):
+        square = core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (60, 40))), max_side=40, min_side=40)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.size == (40, 40)
+
+    def test_an_image_whose_short_side_is_below_the_minimum_is_invalid(self):
+        with pytest.raises(core_exceptions.InvalidInputError):
+            core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (60, 39))), max_side=40, min_side=40)
+
+    def test_bytes_that_are_not_an_image_are_invalid(self):
+        with pytest.raises(core_exceptions.InvalidInputError):
+            core_file_uploads.encode_square_webp(b"not an image", max_side=512)
+
+    def test_a_gif_is_unsupported(self):
+        with pytest.raises(core_exceptions.UnsupportedMediaTypeError):
+            core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (8, 8)), "GIF"), max_side=512)
+
+
+class TestEncodeWebp:
+    def test_the_photo_keeps_its_size_upright_and_loses_its_metadata(self):
+        webp = core_file_uploads.encode_webp(images.jpeg_with_exif((40, 20), orientation=6))
+
+        assert webp is not None and not images.has_metadata(webp)
+        with Image.open(io.BytesIO(webp)) as image:
+            assert (image.format, image.size) == ("WEBP", (20, 40))
+
+    def test_transparency_is_kept(self):
+        webp = core_file_uploads.encode_webp(images.png_with_text((8, 8)))
+
+        assert webp is not None
+        with Image.open(io.BytesIO(webp)) as image:
+            assert image.convert("RGBA").getpixel((0, 0))[3] == 0
+
+    def test_an_rgb_colour_profile_is_kept(self):
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+
+        webp = core_file_uploads.encode_webp(_encoded(Image.new("RGB", (20, 10)), "JPEG", icc_profile=profile))
+
+        assert webp is not None
+        with Image.open(io.BytesIO(webp)) as image:
+            assert image.info["icc_profile"] == profile
+
+    @pytest.mark.parametrize("profile", [None, b"not a profile"])
+    def test_a_cmyk_photo_becomes_rgb_without_a_profile_that_does_not_describe_it(self, profile):
+        cmyk = _encoded(Image.new("CMYK", (20, 10), (0, 255, 255, 0)), "JPEG", icc_profile=profile)
+
+        webp = core_file_uploads.encode_webp(cmyk)
+
+        assert webp is not None
+        with Image.open(io.BytesIO(webp)) as image:
+            red, green, blue = image.convert("RGB").getpixel((5, 5))
+            assert "icc_profile" not in image.info
+        assert red > 200 and green < 60 and blue < 60
+
+    def test_a_profile_of_another_colour_space_is_left_out(self):
+        lab = ImageCms.ImageCmsProfile(ImageCms.createProfile("LAB")).tobytes()
+
+        webp = core_file_uploads.encode_webp(_encoded(Image.new("L", (20, 10), 128), "PNG", icc_profile=lab))
+
+        assert webp is not None
+        with Image.open(io.BytesIO(webp)) as image:
+            assert "icc_profile" not in image.info
+
+    @pytest.mark.parametrize(("side", "converts"), [(16383, True), (16384, False)])
+    def test_a_side_longer_than_the_format_holds_is_not_converted(self, side, converts):
+        assert (core_file_uploads.encode_webp(_encoded(Image.new("RGB", (side, 1)))) is not None) is converts
+
+    def test_bytes_that_are_not_an_image_are_invalid(self):
+        with pytest.raises(core_exceptions.InvalidInputError):
+            core_file_uploads.encode_webp(b"not an image")
+
+
 class TestImageAllowList:
     def test_the_validator_accepts_exactly_the_shared_allow_list(self):
         config = core_file_uploads.file_validator.config
@@ -1645,3 +1819,67 @@ def test_a_profile_archive_keeps_the_zip_byte_cap():
     assert core_file_uploads.max_bytes_for(UploadKind.PROFILE_ARCHIVE) == core_file_uploads.max_bytes_for(
         UploadKind.ZIP
     )
+
+
+def _zip_of_gpx(count: int) -> bytes:
+    """A ZIP of ``count`` tiny ``.gpx`` members, each distinct."""
+    gpx = _make_gpx_bytes()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
+        for index in range(count):
+            zf.writestr(f"activities/{index}.gpx", gpx)
+    return buf.getvalue()
+
+
+class TestBulkArchiveUpload:
+    """A bulk-import archive may hold as many files of one type as the importer reads."""
+
+    def test_more_than_2000_files_of_one_type_are_accepted(self):
+        upload = _upload("export.zip", _zip_of_gpx(2500))
+        try:
+            read_validated_upload_sync(upload, kind=UploadKind.BULK_ARCHIVE)
+        finally:
+            upload.file.close()
+
+    def test_the_importer_cap_on_members_is_the_validators_cap(self):
+        limits = core_file_uploads._bulk_archive_validator().config.limits
+
+        assert limits.max_number_files_same_type == core_file_uploads.MAX_ARCHIVE_MEMBERS
+        assert limits.max_zip_entries == core_file_uploads.MAX_ARCHIVE_MEMBERS
+        assert limits.max_uncompressed_size == core_file_uploads._MAX_UNCOMPRESSED_BYTES
+
+    def test_the_plain_zip_upload_still_refuses_more_than_2000_files_of_one_type(self):
+        upload = _upload("export.zip", _zip_of_gpx(2500))
+        try:
+            with pytest.raises(core_exceptions.DomainError):
+                read_validated_upload_sync(upload, kind=UploadKind.ZIP)
+        finally:
+            upload.file.close()
+
+    def test_the_bulk_kind_has_the_zip_byte_cap(self):
+        assert core_file_uploads.max_bytes_for(UploadKind.BULK_ARCHIVE) == core_file_uploads.max_bytes_for(
+            UploadKind.ZIP
+        )
+
+
+def test_the_hash_of_a_gzipped_activity_is_that_of_its_decompressed_content(tmp_path: Path):
+    """A ``.gz`` member and the file it holds compare equal, and so do the bytes and the file on disk."""
+    content = b"activity bytes" * 100
+    stored = tmp_path / "a.fit"
+    stored.write_bytes(content)
+
+    assert core_file_uploads.sha256_activity_bytes(gzip.compress(content), gzipped=True) == (
+        core_file_uploads.sha256_file(stored)
+    )
+    assert core_file_uploads.sha256_activity_bytes(content, gzipped=False) == core_file_uploads.sha256_file(stored)
+
+
+def test_a_gzipped_activity_that_inflates_beyond_the_cap_is_refused_and_one_that_is_not_gzip_is_invalid(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setattr(core_file_uploads, "_MAX_ACTIVITY_BYTES", 16)
+
+    with pytest.raises(core_exceptions.PayloadTooLargeError):
+        core_file_uploads.sha256_activity_bytes(gzip.compress(b"x" * 4096), gzipped=True)
+    with pytest.raises(core_exceptions.InvalidInputError):
+        core_file_uploads.sha256_activity_bytes(b"not gzip", gzipped=True)

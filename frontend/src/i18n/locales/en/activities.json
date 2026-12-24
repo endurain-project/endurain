@@ -2,6 +2,7 @@
   "back": "Back",
   "athlete": "Athlete",
   "virtual": "Virtual",
+  "manualEntry": "Manual entry",
   "hidden": "Hidden",
   "privateNotes": "Private notes",
   "openInStrava": "Open in Strava",
@@ -65,6 +66,8 @@
     "recenter": "Recenter map"
   },
   "heatmap": {
+    "title": "Heatmap",
+    "subtitle": "See where your activities take you most often.",
     "mapLabel": "Heatmap of your activity routes",
     "explanation": "Brighter areas are places more of your activities pass through. Only you can see your heatmap.",
     "loading": "Loading the heatmap…",
@@ -122,8 +125,10 @@
     "basisDistance": "Distance",
     "basisTime": "Time"
   },
-  "hrZones": {
-    "title": "Heart rate zones",
+  "zones": {
+    "heartRate": "Heart rate zones",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {
@@ -219,9 +224,10 @@
     "remove": "Remove gear",
     "addTitle": "Add gear",
     "changeTitle": "Change gear",
-    "selectLabel": "Gear",
-    "selectPlaceholder": "Select a gear",
     "noGears": "No compatible gear found. Add gear from the gear page first.",
+    "optionsError": "Couldn't load your gear.",
+    "retry": "Try again",
+    "unfitDropped": "Saving removes the gear this activity type doesn't take.",
     "save": "Save",
     "cancel": "Cancel",
     "close": "Close",
@@ -349,7 +355,74 @@
     "error": "Couldn't update the activity",
     "staleError": "This activity was changed elsewhere while you were editing. Your changes were not saved. Reopen it to see the current version.",
     "legPrivacyNote": "Privacy is set on the multisport activity and applies to every leg.",
-    "multisportPrivacyNote": "Privacy applies to every leg of this activity."
+    "multisportPrivacyNote": "Privacy applies to every leg of this activity.",
+    "measuredHint": "This activity was entered by hand, so you can also change what a recording would have measured.",
+    "measuredByRecording": "A recording has since measured this activity, so its distance, time, elevation and calories can no longer be edited. The activity was refreshed."
+  },
+  "create": {
+    "title": "Add an activity by hand",
+    "loading": "Preparing the form",
+    "submit": "Add activity",
+    "cancel": "Cancel",
+    "close": "Close",
+    "success": "Activity added",
+    "error": "Couldn't add the activity",
+    "invalid": "The server refused one of the values. Check them and try again.",
+    "visibilityDefault": "My privacy default",
+    "useDefaultGear": "Use the default gear of this sport"
+  },
+  "ratings": {
+    "title": "How it felt",
+    "rpe": "Perceived effort (RPE)",
+    "feeling": "Feeling",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Not set",
+    "rpeLevels": {
+      "veryEasy": "Very easy",
+      "easy": "Easy",
+      "moderate": "Moderate",
+      "somewhatHard": "Somewhat hard",
+      "hard": "Hard",
+      "veryHard": "Very hard",
+      "maximal": "Maximal"
+    },
+    "feelingLevels": {
+      "veryWeak": "Very weak",
+      "weak": "Weak",
+      "normal": "Normal",
+      "strong": "Strong",
+      "veryStrong": "Very strong"
+    }
+  },
+  "measured": {
+    "start": "Start",
+    "startDate": "Start date",
+    "startTime": "Start time",
+    "timeZoneHint": "Times are in {timeZone}",
+    "duration": "Duration",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "seconds": "Seconds",
+    "hoursShort": "h",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Distance ({unit})",
+    "elevation": "Elevation gain ({unit})",
+    "calories": "Calories ({unit})",
+    "sameEffort": "This time overlaps an activity you already have in a compatible sport.",
+    "sameEffortLink": "View that activity",
+    "error": {
+      "startRequired": "Enter the date and time the activity started",
+      "startInvalid": "That date and time does not exist in this timezone, because the clocks change then",
+      "durationRequired": "Enter how long the activity lasted",
+      "durationInvalid": "Enter whole numbers of hours, minutes and seconds",
+      "durationTooLong": "An activity can last at most one week",
+      "distanceInvalid": "Enter a distance of zero or more",
+      "elevationInvalid": "Enter an elevation gain of zero or more",
+      "caloriesInvalid": "Enter a whole number of calories, zero or more",
+      "cannotClear": "This value can be changed but not removed"
+    }
   },
   "alerts": {
     "hidden": "This activity is hidden. Only you can see it.",
@@ -423,5 +496,55 @@
     "hiit": "HIIT",
     "jumpRope": "Jump rope",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Global map",
+    "subtitle": "Browse your activity tracks by week, month or year.",
+    "label": "Map of your activity tracks",
+    "keyboardHint": "Move the map with the arrow keys and zoom with plus and minus. Press Enter to list the activities at its centre.",
+    "recenter": "Fit map to tracks",
+    "cluster": "{count} activity here | {count} activities here",
+    "periodSize": "Group by",
+    "periodSizes": {
+      "all": "All",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year"
+    },
+    "period": "Period",
+    "previous": "Previous period with activities",
+    "next": "Next period with activities",
+    "allTime": "All time",
+    "weekRange": "{start} – {end}",
+    "hint": "Click a track to list its activities. A bubble counts the activities too small to see at this zoom: click it to zoom in.",
+    "error": "Couldn't load your tracks.",
+    "refreshError": "Couldn't refresh your tracks. The map shows them as they were last read.",
+    "empty": {
+      "title": "No tracks yet",
+      "description": "Activities recorded with GPS appear on this map."
+    },
+    "legend": {
+      "label": "Activities per sport",
+      "running": "Run",
+      "cycling": "Ride",
+      "swimming": "Swim",
+      "hiking": "Walk and hike",
+      "multisport": "Multisport",
+      "other": "Other"
+    },
+    "panel": {
+      "label": "Map details",
+      "show": "Show",
+      "activities": "Activities",
+      "journeys": "Journeys",
+      "noJourneys": "No journey in this period. A journey is two or more activities over several days, each starting where the last one ended.",
+      "selection": "Selected activities",
+      "selected": "{count} selected",
+      "clear": "Clear selection",
+      "journey": "Journey",
+      "journeyActivities": "{count} activities",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Show more"
+    }
   }
 }

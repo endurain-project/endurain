@@ -21,6 +21,7 @@ import modules.server_settings.constants as server_settings_constants
 import modules.server_settings.contracts as server_settings_contracts
 import modules.server_settings.crud as server_settings_crud
 import modules.server_settings.event_publishers as server_settings_publishers
+import modules.server_settings.mail_service as server_settings_mail_service
 import modules.server_settings.schema as server_settings_schema
 import modules.server_settings.tile_service as server_settings_tile_service
 
@@ -37,7 +38,8 @@ def _to_admin_read(
 
     Returns:
         The settings with a flag per API key saying whether one is stored, and the
-        settings whose change needs the administrator's step-up, and whether the log viewer is available.
+        settings whose change needs the administrator's step-up, whether the log viewer is available and the admin
+        console to link to.
     """
     return server_settings_schema.ServerSettingsAdminRead(
         **server_settings.model_dump(exclude=set(server_settings_constants.SECRET_FIELDS)),
@@ -45,6 +47,7 @@ def _to_admin_read(
         geocoding_api_key_set=bool(server_settings.geocoding_api_key),
         step_up_fields=sorted(server_settings_constants.SECURITY_FIELDS),
         logs_viewer_enabled=core_config.settings.logs_viewer_enabled,
+        admin_console_url=core_config.settings.resolved_admin_console_url,
     )
 
 
@@ -129,7 +132,7 @@ def get_server_settings_for_public(db: Session) -> server_settings_schema.Server
         db: Database session.
 
     Returns:
-        The public settings, with the configured SSO redirect schemes.
+        The public settings, with the configured SSO redirect schemes, account links and whether mail is configured.
 
     Raises:
         ServiceUnavailableError: If the settings row does not exist.
@@ -141,6 +144,8 @@ def get_server_settings_for_public(db: Session) -> server_settings_schema.Server
     return server_settings_schema.ServerSettingsReadPublic(
         **public_fields,
         allowed_redirect_uris=sorted(core_config.settings.ALLOWED_REDIRECT_URIS),
+        mail_configured=server_settings_mail_service.is_mail_configured(db),
+        account_portal_links=core_config.settings.resolved_account_portal_links,
     )
 
 
@@ -177,28 +182,51 @@ def get_allowed_tile_domains(db: Session) -> list[str]:
     return server_settings_tile_service.allowed_tile_domains_for_url(server_settings.tileserver_url)
 
 
-def _require_geocoding_key(
+def _geocoding_server(settings: server_settings_schema.ServerSettingsRead) -> tuple[str, ...]:
+    """Return what identifies the server the geocoding requests, and with them the API key, go to."""
+    service = core_geocoding.GeocodingService(settings.geocoding_service)
+    if service == core_geocoding.GeocodingService.GEOCODE:
+        return (service.value,)
+    host = settings.geocoding_host or core_geocoding.DEFAULT_HOSTS[service]
+    return (service.value, host, settings.geocoding_path or "")
+
+
+def _check_geocoding_key(
     attributes: server_settings_schema.ServerSettingsEdit,
     current: server_settings_schema.ServerSettingsRead,
 ) -> None:
-    """Refuse geocode.maps.co without an API key.
+    """Refuse geocoding settings that lack an API key they need, or would send one where it must not go.
+
+    A stored key belongs to the server it was entered for, so a change of server needs it entered again or removed.
+    A Nominatim or Photon service that names no header is sent no key, so one stored beside it may be another
+    service's: naming a header needs the key entered again too.
 
     Args:
         attributes: The request body.
         current: The settings as stored.
 
     Raises:
-        InvalidInputError: If the geocode.maps.co service has no API key.
+        InvalidInputError: If geocode.maps.co has no API key, a stored key would go to a server it was not entered
+            for, a new key has no header to be sent in, or a key would be sent over plain HTTP.
     """
-    if core_geocoding.GeocodingService(attributes.geocoding_service) != core_geocoding.GeocodingService.GEOCODE:
+    wanted = current.model_copy(update=attributes.model_dump(exclude_unset=True))
+    is_geocode = core_geocoding.GeocodingService(wanted.geocoding_service) == core_geocoding.GeocodingService.GEOCODE
+    if not wanted.geocoding_api_key:
+        if is_geocode:
+            raise core_exceptions.InvalidInputError("geocode.maps.co needs an API key")
         return
-    has_key = (
-        attributes.geocoding_api_key
-        if server_settings_constants.GEOCODING_API_KEY_FIELD in attributes.model_fields_set
-        else current.geocoding_api_key
-    )
-    if not has_key:
-        raise core_exceptions.InvalidInputError("geocode.maps.co needs an API key")
+    key_sent = server_settings_constants.GEOCODING_API_KEY_FIELD in attributes.model_fields_set
+    starts_sending = not is_geocode and wanted.geocoding_api_key_header and not current.geocoding_api_key_header
+    if not key_sent and (starts_sending or _geocoding_server(wanted) != _geocoding_server(current)):
+        raise core_exceptions.InvalidInputError(
+            "The stored geocoding API key was not entered for these settings; enter the API key again or remove it"
+        )
+    if is_geocode:
+        return
+    if key_sent and not wanted.geocoding_api_key_header:
+        raise core_exceptions.InvalidInputError("The geocoding API key needs the name of the header it is sent in")
+    if wanted.geocoding_api_key_header and not wanted.geocoding_use_https:
+        raise core_exceptions.InvalidInputError("The geocoding API key can only be sent over HTTPS")
 
 
 def _reject_unsafe_geocoding_host(attributes: server_settings_schema.ServerSettingsEdit) -> None:
@@ -244,11 +272,13 @@ def get_geocoding_config(db: Session) -> core_geocoding.GeocodingConfig | None:
     return core_geocoding.GeocodingConfig(
         service=core_geocoding.GeocodingService(row.geocoding_service),
         host=row.geocoding_host,
+        path=row.geocoding_path,
         use_https=row.geocoding_use_https,
         rate_limit=row.geocoding_rate_limit,
         api_key=server_settings_change_utils.decrypt_secret(
             row.geocoding_api_key, server_settings_constants.GEOCODING_API_KEY_LABEL
         ),
+        api_key_header=row.geocoding_api_key_header,
     )
 
 
@@ -260,7 +290,7 @@ def edit_server_settings(
     *,
     if_match: str,
 ) -> server_settings_schema.ServerSettingsAdminRead:
-    """Persist settings and publish a tile-settings fact when the tile source changed.
+    """Persist settings and publish what other modules react to: a new tile source, and photos stored as WebP.
 
     The checks that resolve DNS run before the settings row is locked, so a slow
     resolver never holds the lock. The row is then locked for the rest of the edit, so
@@ -269,6 +299,9 @@ def edit_server_settings(
     changed: a client that sends the whole record on every save does not trigger a
     tile-settings event, a thumbnail regeneration or a DNS lookup for settings it did
     not touch.
+
+    The storage of activity photos as WebP is refused a switch back off, before the step-up is asked for: the photos
+    already converted cannot be restored.
 
     A change to a security-relevant setting (``SECURITY_FIELDS``) needs the administrator's step-up, verified
     once the ``If-Match`` precondition holds, so the compared values are the stored ones, and before any other
@@ -286,7 +319,9 @@ def edit_server_settings(
 
     Raises:
         StepUpFailedError: If a security-relevant setting changes and the step-up does not verify.
-        InvalidInputError: If the tile server URL cannot be dialled safely.
+        InvalidInputError: If the tile server URL or the geocoding host cannot be dialled safely, or the geocoding
+            API key is missing or would be sent where it must not go.
+        ConflictError: If the storage of activity photos as WebP is switched off.
         PreconditionFailedError: If the settings changed since the client read them.
         ServiceUnavailableError: If the settings row does not exist.
     """
@@ -295,6 +330,12 @@ def edit_server_settings(
     snapshot_changes = server_settings_change_utils.changed_fields(
         attributes, snapshot, server_settings_constants.SECRET_FIELDS
     )
+    # The row can only change with its version, so the check holds for the row locked below.
+    if (
+        server_settings_constants.ACTIVITY_PHOTOS_WEBP_FIELD in snapshot_changes
+        and snapshot.activity_photos_webp_enabled
+    ):
+        raise core_exceptions.ConflictError("Storing activity photos as WebP cannot be switched off")
     # End the transaction the reads above opened: the network checks below must not pin a connection snapshot.
     if snapshot_changes & server_settings_constants.SECURITY_FIELDS:
         verify_step_up(
@@ -320,7 +361,7 @@ def edit_server_settings(
         return _to_admin_read(current)
 
     if changed_fields & server_settings_constants.GEOCODING_FIELDS:
-        _require_geocoding_key(attributes, current)
+        _check_geocoding_key(attributes, current)
     # An unchanged key keeps its stored token instead of being re-encrypted.
     stored_secrets = {
         field: server_settings_change_utils.encrypt_secret(getattr(attributes, field))
@@ -337,6 +378,8 @@ def edit_server_settings(
         server_settings_audit_actions.SETTINGS_UPDATE,
         details=server_settings_audit_actions.SettingsChangeDetails(changed_fields=sorted(changed_fields)),
     )
+    if server_settings_constants.ACTIVITY_PHOTOS_WEBP_FIELD in changed_fields:
+        server_settings_publishers.publish_activity_photos_webp_enabled(db)
     changed_map_fields = changed_fields & server_settings_constants.MAP_FIELDS
     if changed_map_fields:
         server_settings_publishers.publish_tile_settings_changed(

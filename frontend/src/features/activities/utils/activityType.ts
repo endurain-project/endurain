@@ -253,40 +253,53 @@ export function lapCyclesLabelKey(type: ActivityType): string {
 }
 
 /**
- * Maps an activity type to the gear type whose gears may be associated with it. Returns `null` for
- * activity families that have no associated gear (e.g. strength, cardio, HIIT).
- * Running/walking is checked before snow sports so snowshoeing (type 44, which
- * is in both groups) resolves to shoes.
+ * The gear types each activity type takes, in display order. An activity carries at most one gear of each; a type
+ * that is not listed takes no gear. Mirrors the backend's `GEAR_TYPES_BY_ACTIVITY_TYPE`, which refuses anything else.
+ */
+const GEAR_TYPES_BY_ACTIVITY_TYPE: Partial<Record<ActivityType, readonly GearType[]>> = {
+  run: [GEAR_TYPE.SHOES],
+  trail_run: [GEAR_TYPE.SHOES],
+  track_run: [GEAR_TYPE.SHOES],
+  walk: [GEAR_TYPE.SHOES],
+  hike: [GEAR_TYPE.SHOES],
+  snow_shoeing: [GEAR_TYPE.SHOES],
+  virtual_run: [GEAR_TYPE.SHOES, GEAR_TYPE.TREADMILL],
+  treadmill_run: [GEAR_TYPE.SHOES, GEAR_TYPE.TREADMILL],
+  indoor_walk: [GEAR_TYPE.SHOES, GEAR_TYPE.TREADMILL],
+  ride: [GEAR_TYPE.BICYCLE],
+  gravel_ride: [GEAR_TYPE.BICYCLE],
+  mtb_ride: [GEAR_TYPE.BICYCLE],
+  commuting_ride: [GEAR_TYPE.BICYCLE],
+  mixed_surface_ride: [GEAR_TYPE.BICYCLE],
+  ebike_ride: [GEAR_TYPE.BICYCLE],
+  ebike_mountain_ride: [GEAR_TYPE.BICYCLE],
+  virtual_ride: [GEAR_TYPE.BICYCLE, GEAR_TYPE.BIKE_TRAINER],
+  indoor_ride: [GEAR_TYPE.BICYCLE, GEAR_TYPE.BIKE_TRAINER],
+  lap_swimming: [GEAR_TYPE.WETSUIT],
+  open_water_swimming: [GEAR_TYPE.WETSUIT],
+  tennis: [GEAR_TYPE.RACQUET],
+  table_tennis: [GEAR_TYPE.RACQUET],
+  badminton: [GEAR_TYPE.RACQUET],
+  squash: [GEAR_TYPE.RACQUET],
+  racquetball: [GEAR_TYPE.RACQUET],
+  pickleball: [GEAR_TYPE.RACQUET],
+  padel: [GEAR_TYPE.RACQUET],
+  alpine_ski: [GEAR_TYPE.SKIS],
+  nordic_ski: [GEAR_TYPE.SKIS],
+  snowboard: [GEAR_TYPE.SNOWBOARD],
+  windsurf: [GEAR_TYPE.WINDSURF],
+  stand_up_paddling: [GEAR_TYPE.WATER_SPORTS_BOARD],
+  surf: [GEAR_TYPE.WATER_SPORTS_BOARD],
+}
+
+/**
+ * Lists the gear types an activity type takes, one gear of each at most.
  *
  * @param type - The activity type.
- * @returns The gear type, or `null` when no gear applies.
+ * @returns The gear types, in display order; empty when the activity type takes no gear.
  */
-export function activityTypeToGearType(type: ActivityType): GearType | null {
-  if (activityTypeIsCycling(type)) {
-    return GEAR_TYPE.BICYCLE
-  }
-  if (activityTypeIsRunning(type) || activityTypeIsWalking(type)) {
-    return GEAR_TYPE.SHOES
-  }
-  if (activityTypeIsSwimming(type)) {
-    return GEAR_TYPE.WETSUIT
-  }
-  if (activityTypeIsRacquet(type)) {
-    return GEAR_TYPE.RACQUET
-  }
-  if (activityTypeIsSnowSkiing(type)) {
-    return GEAR_TYPE.SKIS
-  }
-  if (activityTypeIsSnowboarding(type)) {
-    return GEAR_TYPE.SNOWBOARD
-  }
-  if (activityTypeIsWindsurf(type)) {
-    return GEAR_TYPE.WINDSURF
-  }
-  if (activityTypeIsStandUpPaddling(type) || activityTypeIsSurf(type)) {
-    return GEAR_TYPE.WATER_SPORTS_BOARD
-  }
-  return null
+export function activityTypeGearTypes(type: ActivityType): readonly GearType[] {
+  return GEAR_TYPES_BY_ACTIVITY_TYPE[type] ?? []
 }
 
 /** @returns Whether the type is a virtual run/ride (shows a "virtual" badge). */

@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "A Garmin Connect figyelmet igényel",
-      "body": "A Garmin Connect munkameneted lejárt. Csatlakoztasd újra a szinkronizálás folytatásához."
+      "body": "A Garmin Connect munkameneted lejárt. Csatlakoztasd újra a szinkronizálás folytatásához.",
+      "bodyApiKey": "A személyes Garmin Connect API-kulcsod lejárt vagy törölve lett. Hozz létre új kulcsot, és kapcsold össze újra."
     },
     "stravaTokenExpired": {
       "title": "A Strava figyelmet igényel",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "Értesítés",
       "body": "Új értesítésed van."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Tevékenységek lekérve",
+        "body": "A(z) {provider} tevékenységei {start} és {end} között lekérve."
+      },
+      "activitiesFailed": {
+        "title": "A tevékenységeket nem sikerült lekérni",
+        "body": "A(z) {provider} tevékenységeit {start} és {end} között nem sikerült lekérni."
+      },
+      "healthSucceeded": {
+        "title": "Egészségügyi adatok lekérve",
+        "body": "A(z) {provider} egészségügyi adatai {start} és {end} között lekérve."
+      },
+      "healthFailed": {
+        "title": "Az egészségügyi adatokat nem sikerült lekérni",
+        "body": "A(z) {provider} egészségügyi adatait {start} és {end} között nem sikerült lekérni."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Az importálás befejeződött",
+        "body": "Importált fájlok: {imported}. Már megvolt: {skipped}. Sikertelen: {failed}."
+      },
+      "failed": {
+        "title": "Az importálás sikertelen"
+      }
     }
   }
 }

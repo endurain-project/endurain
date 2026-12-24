@@ -16,7 +16,7 @@ import modules.health.constants as health_constants
 import modules.health.health_steps.crud as health_steps_crud
 import modules.health.health_steps.models as health_steps_models
 import modules.health.health_steps.schema as health_steps_schema
-from tests._factories.health import make_health_steps
+from tests._factories.health import make_health_steps, manual_source
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -34,6 +34,7 @@ class _Steps:
         self.db = db
         self.user = user
         self.steps = steps
+        self.source = manual_source(db, user.id)
         self.hide_existing = hide_existing
         self.finds = 0
         self.creates = 0
@@ -43,12 +44,14 @@ class _Steps:
         self.finds += 1
         if self.hide_existing and self.finds == 1:
             return None
-        return health_steps_crud.get_health_steps_by_date_and_user_id(self.user.id, _DAY.isoformat(), self.db)
+        return health_steps_crud.get_health_steps_by_date_and_source(
+            self.user.id, _DAY.isoformat(), self.source.id, self.db
+        )
 
     def create(self):
         self.creates += 1
         return health_steps_crud.create_health_steps(
-            self.user.id, health_steps_schema.HealthStepsCreate(date=_DAY, steps=self.steps), self.db
+            self.user.id, self.source, health_steps_schema.HealthStepsCreate(date=_DAY, steps=self.steps), self.db
         )
 
     def edit(self, record_id):

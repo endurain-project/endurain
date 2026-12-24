@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import garminconnect
+import httpx2
 import pytest
 from sqlalchemy import select
 
@@ -27,7 +28,9 @@ _BIKE_UUID = "7a1d6c1e-52c1-4b4e-9c55-0d3a3d3f8a10"
 
 
 def _sync(user, rate_limits):
-    return garmin_activity_service.get_user_garminconnect_activities_by_dates(user.id, _START, _END, rate_limits)
+    return garmin_activity_service.get_user_garminconnect_activities_by_dates(
+        user.id, _START, _END, rate_limits, lambda: None
+    )
 
 
 def _rows(sessions, user):
@@ -70,10 +73,10 @@ class TestSyncingAMultisportActivity:
             ).one()
         assert (parent.garminconnect_activity_id, parent.name) == (_PARENT_ID, "Triathlon")
         assert parent.activity_type == activity_constants.ActivityType.MULTISPORT.stored
-        assert (parent.gear_id, parent.garminconnect_gear_id) == (None, None)
+        assert (parent.gear_ids, parent.garminconnect_gear_ids) == ([], [])
         assert len(legs) == 5
-        assert [leg.gear_id for leg in legs] == [None, None, bike.id, None, None]
-        assert [leg.garminconnect_gear_id for leg in legs] == [None, None, _BIKE_UUID, None, None]
+        assert [leg.gear_ids for leg in legs] == [[], [], [bike.id], [], []]
+        assert [leg.garminconnect_gear_ids for leg in legs] == [[], [], [_BIKE_UUID], [], []]
         assert account.called("get_activity") == [(_PARENT_ID,)]
         assert account.called("get_activity_gear") == [(_PARENT_ID,)] + [(child,) for child in _CHILD_IDS]
 
@@ -100,9 +103,38 @@ class TestSyncingAMultisportActivity:
 
         legs = [row for row in _rows(committed_sessions, linked) if row.parent_activity_id is not None]
         assert len(legs) == 5
-        assert {leg.garminconnect_gear_id for leg in legs} == {None}
+        assert [leg.garminconnect_gear_ids for leg in legs] == [[]] * len(legs)
         [record] = [r for r in caplog.records if "leg gear" in r.getMessage()]
         assert (record.activity_id, record.leg_gear_count, record.leg_count) == (_PARENT_ID, 4, 5)
+
+
+class TestAKeyLinkedMultisportActivity:
+    def test_stores_one_parent_with_its_legs_and_asks_for_no_detail_or_gear(
+        self, key_linked, personal_api, rate_limits, committed_sessions
+    ):
+        start = datetime(2026, 1, 15, 12, 4, 15, tzinfo=UTC)
+        summary = {**garmin_factories.activity_summary(_PARENT_ID, name="Triathlon", start=start), "isParent": True}
+        archive = garmin_factories.zip_of({_TRIATHLON.name: _TRIATHLON.read_bytes()})
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+        personal_api.gets = [
+            httpx2.Response(200, json=[summary]),
+            httpx2.Response(200, json=[]),
+            httpx2.Response(200, content=archive),
+        ]
+
+        _sync(key_linked, rate_limits)
+
+        rows = _rows(committed_sessions, key_linked)
+        [parent] = [row for row in rows if row.parent_activity_id is None]
+        legs = [row for row in rows if row.parent_activity_id is not None]
+        assert (parent.garminconnect_activity_id, parent.name) == (_PARENT_ID, "Triathlon")
+        assert len(legs) == 5
+        assert [leg.garminconnect_gear_ids for leg in legs] == [[]] * len(legs)
+        assert [get["url"].split("/", 3)[3] for get in personal_api.calls("GET")] == [
+            "activitylist-service/activities/search/activities",
+            "activitylist-service/activities/search/activities",
+            f"download-service/files/activity/{_PARENT_ID}",
+        ]
 
 
 class TestAnActivityThatIsNotAParent:

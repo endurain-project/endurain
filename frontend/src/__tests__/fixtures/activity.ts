@@ -41,10 +41,11 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     name: 'Morning run',
     description: null,
     privateNotes: null,
+    sourceKinds: [],
     activityType: 'run',
     visibility: 'public',
     isHidden: false,
-    gearId: null,
+    gearIds: [],
     parentActivityId: null,
     startTime: '2024-05-01T07:00:00Z',
     timezone: 'Europe/Lisbon',
@@ -70,6 +71,8 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     caloriesMethod: 'recorded',
     totalCycles: null,
     stravaActivityId: null,
+    workoutRpe: null,
+    workoutFeeling: null,
     garminActivityId: null,
     mapThumbnailUrl: null,
     media: [],
@@ -87,6 +90,10 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
  * @returns A complete {@link ActivitySummary}.
  */
 export function makeActivitySummary(overrides: Partial<ActivitySummary> = {}): ActivitySummary {
-  const { privateNotes: _privateNotes, ...summary } = makeActivity(overrides)
+  const {
+    privateNotes: _privateNotes,
+    sourceKinds: _sourceKinds,
+    ...summary
+  } = makeActivity(overrides)
   return summary
 }

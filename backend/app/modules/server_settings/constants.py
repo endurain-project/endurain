@@ -3,9 +3,16 @@
 from typing import TypedDict
 
 #: Storage area and key of the custom login-page photo. On the local backend the area is the
-#: ``{DATA_DIR}/server_images`` directory.
+#: ``{DATA_DIR}/server_images`` directory. The area holds this one fixed key, so its lifecycle needs no
+#: sweep: the delete route removes the blob once the settings row clears the flag, a delete the storage
+#: backend refuses leaves a blob the next upload overwrites at the same key, and a leftover is invisible
+#: while the flag is clear — one server-branding image, not user data.
 LOGIN_PHOTO_STORAGE_AREA = "server_images"
-LOGIN_PHOTO_STORAGE_KEY = "login.png"
+LOGIN_PHOTO_STORAGE_KEY = "login.webp"
+
+#: Side, in pixels, of the stored login photo: an upload is cropped to its centred square, reduced to this size and
+#: stored as WebP, and an upload whose shorter side is under it is refused.
+LOGIN_PHOTO_SIZE = 1000
 
 #: Largest accepted login-photo upload, in bytes. The login page shows it full-bleed to
 #: every anonymous visitor, so it is capped well below the generic image upload limit.
@@ -23,11 +30,13 @@ DEFAULT_ALLOWED_TILE_DOMAINS: list[str] = [
 
 #: The settings that govern who can sign up or sign in, whether MFA is required, how long a session or token lives,
 #: whether public links reveal their owner, where the server sends its own requests (the geocoding service and the
-#: tile server, which the server dials with the stored API keys) and how long the original activity files are kept.
-#: Changing the stored value of any of them needs the administrator's step-up, so a stolen access token cannot weaken
-#: authentication, expose users, redirect outgoing requests or have the original files deleted for good. The
-#: write-only API keys, the geocoding rate limit, appearance, paging, the public-links switch and the
-#: notification-retention setting are not here.
+#: tile server, which the server dials with the stored API keys), how long the original activity files, the audit
+#: trail and the job history, which the failed bulk-import files follow, are kept, and whether the activity photos are
+#: converted to WebP, which deletes the ones it replaces. Changing the stored value of any of
+#: them needs the administrator's step-up, so a stolen access token cannot weaken authentication, expose users, redirect
+#: outgoing requests, or have users' files or the evidence in the audit trail deleted for good. The write-only API keys,
+#: the geocoding rate limit, appearance, paging, the public-links switch and the retention of notifications and of the
+#: event log are not here.
 SECURITY_FIELDS: frozenset[str] = frozenset(
     {
         "signup_enabled",
@@ -50,12 +59,25 @@ SECURITY_FIELDS: frozenset[str] = frozenset(
         "public_shareable_links_user_info",
         "geocoding_service",
         "geocoding_host",
+        "geocoding_path",
         "geocoding_use_https",
+        "geocoding_api_key_header",
         "tileserver_url",
         "activity_file_retention",
         "activity_file_retention_days",
+        "audit_retention_days",
+        "audit_legal_hold",
+        "jobs_retention_days",
+        "activity_photos_webp_enabled",
     }
 )
+
+#: Days the audit trail is kept until an administrator changes it.
+DEFAULT_AUDIT_RETENTION_DAYS = 90
+#: Shortest audit retention, in days: the database refuses to drop any part of the trail younger than this.
+MIN_AUDIT_RETENTION_DAYS = 30
+#: Days the event log and the job history are kept until an administrator changes them.
+DEFAULT_RECORD_RETENTION_DAYS = 90
 
 
 class TileMapsTemplateFields(TypedDict):
@@ -129,6 +151,9 @@ TILE_MAPS_TEMPLATES: dict[str, TileMapsTemplateFields] = {
     },
 }
 
+#: The switch that converts the activity photos to WebP, which is never switched off again.
+ACTIVITY_PHOTOS_WEBP_FIELD = "activity_photos_webp_enabled"
+
 #: Settings that change what a map renders, so a change to one regenerates the thumbnails.
 MAP_FIELDS = frozenset({"tileserver_url", "tileserver_api_key", "map_background_color"})
 
@@ -140,7 +165,15 @@ GEOCODING_API_KEY_LABEL = "geocoding API key"
 #: Write-only secret field name to what it is called in messages.
 SECRET_FIELDS = {API_KEY_FIELD: API_KEY_LABEL, GEOCODING_API_KEY_FIELD: GEOCODING_API_KEY_LABEL}
 GEOCODING_FIELDS = frozenset(
-    {"geocoding_service", "geocoding_host", "geocoding_use_https", "geocoding_rate_limit", "geocoding_api_key"}
+    {
+        "geocoding_service",
+        "geocoding_host",
+        "geocoding_path",
+        "geocoding_use_https",
+        "geocoding_rate_limit",
+        "geocoding_api_key",
+        "geocoding_api_key_header",
+    }
 )
 
 MAIL_CREDENTIAL_FIELD = "password"

@@ -51,7 +51,17 @@ class TestPublic:
         body = client.get(_url(activity.id)).json()
 
         assert body["offsets_ms"] == [0, 1000, 2000]
-        assert body["heart_rate_zones"]["zone_5"]["time_seconds"] == 1
+        assert body["heart_rate_zones"]["zones"][4]["time_seconds"] == 1
+
+    def test_an_anonymous_reader_gets_the_time_in_each_zone_without_its_bounds(self, client, make_owned_activity):
+        activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage)
+
+        zones = client.get(_url(activity.id)).json()["heart_rate_zones"]
+
+        assert zones["method"] == "percent_max_hr"
+        assert all(zone["low"] is None and zone["high"] is None for zone in zones["zones"])
+        assert zones["zones"][4]["time_seconds"] == 1
+        assert zones["zones"][4]["percent"] == 50.0
 
     def test_max_points_averages_the_samples_and_is_validated(self, client, make_owned_activity):
         activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage)
@@ -71,7 +81,7 @@ class TestPublic:
         body = client.get(_url(activity.id)).json()
 
         assert len(body["offsets_ms"]) == 2000
-        assert body["heart_rate_zones"]["zone_5"]["time_seconds"] == len(offsets) - 1
+        assert body["heart_rate_zones"]["zones"][4]["time_seconds"] == len(offsets) - 1
 
     @pytest.mark.parametrize("visibility", [_VISIBILITY.FOLLOWERS, _VISIBILITY.PRIVATE])
     def test_an_activity_that_is_not_public_answers_as_a_missing_one_does(

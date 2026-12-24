@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { ChevronLeft, ChevronRight, Trash2, X } from '@lucide/vue'
 
-import type { GeoPoint } from '@/composables/useMapProvider'
+import type { MapTrack } from '@/composables/useMapProvider'
 import type { ActivityMedia } from '@/features/activities/types'
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -19,14 +19,14 @@ import {
 
 const props = withDefaults(
   defineProps<{
-    /** GPS track points; when non-empty the interactive map leads the slides. */
-    points: GeoPoint[]
+    /** The map of the activity; when set, the interactive map leads the slides. */
+    track?: MapTrack | null
     /** The activity whose photos populate the remaining slides. */
     activityId: string
     /**
-     * Static map thumbnail used as the lead slide when no GPS `points` are
-     * given (e.g. the home feed, which avoids a live map per card). Ignored
-     * while `points` is non-empty.
+     * Static map thumbnail used as the lead slide when no `track` is given
+     * (e.g. the home feed, which avoids a live map per card). Ignored while
+     * `track` is set.
      */
     thumbnailUrl?: string | null
     /** Optional route that turns the thumbnail slide into a link to the activity. */
@@ -47,6 +47,7 @@ const props = withDefaults(
     isOwner?: boolean
   }>(),
   {
+    track: null,
     thumbnailUrl: null,
     thumbnailTo: undefined,
     thumbnailPending: false,
@@ -61,7 +62,7 @@ const toasts = useToasts()
 const { data: media } = useActivityMediaQuery(() => props.activityId)
 const deleteMutation = useDeleteActivityMediaMutation(() => props.activityId)
 const photos = computed(() => media.value ?? [])
-const hasMap = computed(() => props.points.length > 0)
+const hasMap = computed(() => props.track !== null)
 // The static thumbnail stands in for the map when no live track is supplied.
 const hasThumbnail = computed(() => !hasMap.value && Boolean(props.thumbnailUrl))
 // Placeholder for a thumbnail still being rendered: it takes the exact slide the
@@ -71,14 +72,14 @@ const hasPendingThumbnail = computed(
 )
 
 type Slide =
-  | { kind: 'map' }
+  | { kind: 'map'; track: MapTrack }
   | { kind: 'thumbnail' }
   | { kind: 'thumbnailPending' }
   | { kind: 'photo'; media: ActivityMedia }
 
 // The lead slide (interactive map or static thumbnail) comes first, then the photos.
 const slides = computed<Slide[]>(() => [
-  ...(hasMap.value ? [{ kind: 'map' as const }] : []),
+  ...(props.track ? [{ kind: 'map' as const, track: props.track }] : []),
   ...(hasThumbnail.value ? [{ kind: 'thumbnail' as const }] : []),
   ...(hasPendingThumbnail.value ? [{ kind: 'thumbnailPending' as const }] : []),
   ...photos.value.map((item) => ({ kind: 'photo' as const, media: item })),
@@ -187,7 +188,7 @@ async function confirmDelete(): Promise<void> {
         :class="heightClass"
         :aria-hidden="index !== current"
       >
-        <ActivityMap v-if="slide.kind === 'map'" :points="points" />
+        <ActivityMap v-if="slide.kind === 'map'" :track="slide.track" />
         <component
           :is="thumbnailTo ? RouterLink : 'div'"
           v-else-if="slide.kind === 'thumbnail'"

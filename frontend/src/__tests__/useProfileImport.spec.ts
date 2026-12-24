@@ -16,7 +16,7 @@ import { queryKeys } from '@/services/queryKeys'
 
 vi.mock('@/features/profile/services/dataTransfer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/profile/services/dataTransfer')>()),
-  importProfileData: vi.fn<(file: File) => Promise<ProfileImportStatus>>(),
+  importProfileData: vi.fn<typeof importProfileData>(),
 }))
 vi.mock('@/services/jobStatus', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/jobStatus')>()),
@@ -38,6 +38,8 @@ const completed: ProfileImportStatus = {
   imported: { activities: 2 },
 }
 
+const onQueued = vi.fn<() => void>()
+const onError = vi.fn<(error: Error) => void>()
 let wrapper: ReturnType<typeof mount> | undefined
 
 afterEach(() => {
@@ -52,7 +54,7 @@ function mountComposables(queryClient: QueryClient) {
   const TestComponent = defineComponent({
     setup() {
       job = useProfileImportQuery()
-      mutation = useImportProfileMutation()
+      mutation = useImportProfileMutation({ onQueued, onError })
       return () => h('div')
     },
   })
@@ -91,6 +93,29 @@ describe('profile import composables', () => {
       id: '00000000-0000-4000-8000-0000000000b1',
     })
     expect(job.value?.id).toBe('00000000-0000-4000-8000-0000000000b1')
+  })
+
+  it('reports the outcome of an upload that ends after the user left the page', async () => {
+    vi.mocked(listJobs).mockResolvedValue({ items: [], num_records: 0 })
+    let fail!: (error: Error) => void
+    vi.mocked(importProfileData).mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = reject
+      }),
+    )
+    const { mutation } = mountComposables(new QueryClient())
+    mutation.mutate(new File(['x'], 'a.zip'))
+    await flushPromises()
+    vi.mocked(importProfileData).mock.calls[0]![1](30)
+    expect(mutation.percent.value).toBe(30)
+
+    wrapper?.unmount()
+    const lost = new TypeError('Failed to fetch')
+    fail(lost)
+    await flushPromises()
+
+    expect(onError).toHaveBeenCalledWith(lost)
+    expect(onQueued).not.toHaveBeenCalled()
   })
 
   it('refetches what the import changed once it goes from running to completed', async () => {

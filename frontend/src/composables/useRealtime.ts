@@ -68,10 +68,15 @@ const SESSION_ENDED_CLOSE_CODE = 4401
 interface Invalidation {
   /** The domain prefix to invalidate. */
   queryKey: readonly unknown[]
-  /** Key prefixes under `queryKey` the event cannot have changed. */
+  /** Key prefixes under `queryKey` the event cannot have changed, or that another invalidation of it covers. */
   excludeKeys?: ReadonlyArray<readonly unknown[]>
   /** Run at most once per this many milliseconds, for events that arrive in bursts. */
   coalesceMs?: number
+  /**
+   * `none` marks the queries stale without refetching the ones on screen; they are read when next shown. It waits for
+   * a read in flight, whose end would mark them fresh again.
+   */
+  refetchType?: 'none'
 }
 
 const NOTIFICATIONS: Invalidation = { queryKey: queryKeys.notifications.all() }
@@ -82,8 +87,19 @@ const NOTIFICATIONS: Invalidation = { queryKey: queryKeys.notifications.all() }
  */
 const ACTIVITIES: Invalidation = {
   queryKey: queryKeys.activities.all(),
-  excludeKeys: ACTIVITY_ROW_INDEPENDENT_KEYS,
+  excludeKeys: [...ACTIVITY_ROW_INDEPENDENT_KEYS, queryKeys.activities.tracks()],
   coalesceMs: 1_000,
+}
+
+/**
+ * The global map reads every one of the user's tracks, slice after slice, so refetching them for each activity a bulk
+ * import announces would restart that walk every second and spend the route's rate limit. A stored activity marks
+ * them stale instead, and the map reads them again when it is next shown.
+ */
+const ACTIVITY_TRACKS: Invalidation = {
+  queryKey: queryKeys.activities.tracks(),
+  coalesceMs: 1_000,
+  refetchType: 'none',
 }
 
 /** Goal progress counts activities, so a stored activity changes it too. */
@@ -97,14 +113,18 @@ const GEARS: Invalidation = {
 
 const HEALTH: Invalidation = { queryKey: queryKeys.health.all() }
 
+/** The resting heart rate and the zones and load that follow from it are measured from the health data. */
+const TRAINING: Invalidation = { queryKey: queryKeys.training.all() }
+
 /**
  * A like or comment on one of the viewer's activities changes its counts on the lists, feeds and
  * detail, and its likers or comments; the hint does not say which activity, so every activity's
- * data is refetched except the owners' identities. Coalesced, since interactions arrive in bursts.
+ * data is refetched except the owners' identities and the tracks, which neither changes. Coalesced,
+ * since interactions arrive in bursts.
  */
 const ACTIVITY_SOCIAL: Invalidation = {
   queryKey: queryKeys.activities.all(),
-  excludeKeys: [queryKeys.activities.owners()],
+  excludeKeys: [queryKeys.activities.owners(), queryKeys.activities.tracks()],
   coalesceMs: 1_000,
 }
 
@@ -116,7 +136,7 @@ const ACTIVITY_SOCIAL: Invalidation = {
  * queries; invalidating a key with no active query is a harmless no-op.
  */
 const EVENT_QUERY_INVALIDATIONS: Record<string, ReadonlyArray<Invalidation>> = {
-  NEW_ACTIVITY_NOTIFICATION: [NOTIFICATIONS, ACTIVITIES, GOAL_RESULTS],
+  NEW_ACTIVITY_NOTIFICATION: [NOTIFICATIONS, ACTIVITIES, ACTIVITY_TRACKS, GOAL_RESULTS],
   NEW_ACTIVITY_LIKE_NOTIFICATION: [NOTIFICATIONS, ACTIVITY_SOCIAL],
   NEW_ACTIVITY_COMMENT_NOTIFICATION: [NOTIFICATIONS, ACTIVITY_SOCIAL],
   NEW_FOLLOWER_REQUEST_NOTIFICATION: [NOTIFICATIONS],
@@ -124,6 +144,18 @@ const EVENT_QUERY_INVALIDATIONS: Record<string, ReadonlyArray<Invalidation>> = {
   NEW_FOLLOWER_REQUEST_ACCEPTED_NOTIFICATION: [NOTIFICATIONS],
   ADMIN_NEW_SIGN_UP_APPROVAL_REQUEST_NOTIFICATION: [NOTIFICATIONS],
   ADMIN_USER_PROMOTED_NOTIFICATION: [NOTIFICATIONS],
+  // The synced data refreshes through its own hints (new activities, `HEALTH_CHANGED`); only the bell is new.
+  PROVIDER_SYNC_FINISHED_NOTIFICATION: [NOTIFICATIONS],
+  // What an import brings in sends no hint of its own, so the end of the import refreshes it all at once.
+  BULK_IMPORT_FINISHED_NOTIFICATION: [
+    NOTIFICATIONS,
+    ACTIVITIES,
+    ACTIVITY_TRACKS,
+    GOAL_RESULTS,
+    GEARS,
+    HEALTH,
+    TRAINING,
+  ],
   GARMIN_TOKEN_EXPIRED_NOTIFICATION: [NOTIFICATIONS],
   STRAVA_TOKEN_EXPIRED_NOTIFICATION: [NOTIFICATIONS],
   STRAVA_DATA_DELETED_NOTIFICATION: [NOTIFICATIONS],
@@ -131,15 +163,17 @@ const EVENT_QUERY_INVALIDATIONS: Record<string, ReadonlyArray<Invalidation>> = {
   ACCOUNT_SECURITY_CHANGED_NOTIFICATION: [NOTIFICATIONS],
   NEW_DEVICE_SIGN_IN_NOTIFICATION: [NOTIFICATIONS],
   GEARS_CHANGED: [GEARS],
-  HEALTH_CHANGED: [HEALTH],
+  HEALTH_CHANGED: [HEALTH, TRAINING],
 }
 
 /** What a re-connect refetches: the data the hints missed while the socket was down may have changed. */
 const RECONNECT_INVALIDATIONS: ReadonlyArray<Invalidation> = [
   ACTIVITIES,
+  ACTIVITY_TRACKS,
   GOAL_RESULTS,
   GEARS,
   HEALTH,
+  TRAINING,
 ]
 
 // Module-level state guarantees a single connection per browser tab regardless
@@ -168,9 +202,17 @@ const pendingInvalidations = new Map<Invalidation, ReturnType<typeof setTimeout>
 function invalidate(invalidation: Invalidation): void {
   const run = () => {
     if (invalidation.excludeKeys) {
-      void invalidateExcept(queryClient, invalidation.queryKey, invalidation.excludeKeys)
+      void invalidateExcept(
+        queryClient,
+        invalidation.queryKey,
+        invalidation.excludeKeys,
+        invalidation.refetchType,
+      )
     } else {
-      void queryClient.invalidateQueries({ queryKey: invalidation.queryKey })
+      void queryClient.invalidateQueries({
+        queryKey: invalidation.queryKey,
+        refetchType: invalidation.refetchType,
+      })
     }
   }
   if (!invalidation.coalesceMs) {
@@ -180,7 +222,14 @@ function invalidate(invalidation: Invalidation): void {
       invalidation,
       setTimeout(() => {
         pendingInvalidations.delete(invalidation)
-        run()
+        if (
+          invalidation.refetchType === 'none' &&
+          queryClient.isFetching({ queryKey: invalidation.queryKey }) > 0
+        ) {
+          invalidate(invalidation)
+        } else {
+          run()
+        }
       }, invalidation.coalesceMs),
     )
   }

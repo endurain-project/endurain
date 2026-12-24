@@ -6,7 +6,7 @@ If you run one container with the default compose file, you do not need to chang
 
 ## How background work flows
 
-Some work happens after a request returns: map thumbnails, reverse geocoding, retained source files, imports and notifications. Heart-rate zones are not stored; they are computed from your current max heart rate whenever an activity's streams are read. Endurain publishes an event when something happens (for example an activity is created), and independent subscribers react to it.
+Some work happens after a request returns: map thumbnails, reverse geocoding, retained source files, imports and notifications. Heart-rate, power and pace zones are not stored; they are computed from the zones and thresholds in force on the activity's day whenever an activity's streams are read. Endurain publishes an event when something happens (for example an activity is created), and independent subscribers react to it.
 
 | Mode | Setting | Behaviour |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ flowchart TB
     W1 & W2 -. advisory lock .-> PG
 ```
 
-Replicas share no local state: rate limits, login lockout and pending MFA live in Redis, files live in the bucket, a PostgreSQL advisory lock makes sure a scheduled job runs on one replica at a time, and a mark in the shared state makes it run once per interval rather than once per replica. The two platform jobs, the bookkeeping prune and the audit trail maintenance, have no such mark: each replica runs them every interval, and their own lock only keeps two runs from overlapping.
+Replicas share no local state: rate limits, login lockout and pending MFA live in Redis, files live in the bucket, a PostgreSQL advisory lock makes sure a scheduled job runs on one replica at a time, and a mark in the shared state makes it run once per interval rather than once per replica. The two platform jobs, the bookkeeping prune and the audit trail maintenance, have no such mark: each process that runs the scheduler runs them every interval, and their own lock only keeps two runs from overlapping. By default that is every API replica, so this load grows with them; [a scheduler of its own](#a-scheduler-of-its-own) stops that.
 
 ### Live updates
 
@@ -88,6 +88,7 @@ The `custom` profile is held to the same rule: if it declares more than one proc
 | Several web workers | One host, more request capacity | `WEB_WORKERS>1` and `REDIS_URL` |
 | Distributed | Several hosts or containers behind a load balancer | `DEPLOYMENT_PROFILE=distributed`, `JOBS_ENABLED=true`, Redis, S3-compatible storage, a shared lock |
 | Dedicated worker | Keep job processing off the API | `JOBS_ENABLED=true`, `JOBS_RUN_IN_PROCESS_WORKER=false`, `REDIS_URL`, a second container with `APP_ROLE=worker` |
+| Split roles | Many replicas or frequent rollouts: migrate once per rollout and schedule in one place | A distributed or dedicated-worker deployment, and the [migrate](#deploying-with-a-migration-step) or [scheduler](#a-scheduler-of-its-own) role. Each is optional |
 
 !!! warning "Check your image first"
     The Redis and S3 client libraries ship in the `distributed` extra, which is **not** installed in an image built without it. If you use `REDIS_URL`, `EVENTS_URI=redis://…` or `STORAGE_URI=s3://…`, make sure your image was built with `--build-arg PYTHON_EXTRAS=distributed`.
@@ -102,7 +103,7 @@ The `custom` profile is held to the same rule: if it declares more than one proc
 | `EVENTS_URI` | unset | Event bus. Falls back to `REDIS_URL`, then `memory://` (in-process). `redis://…` uses Redis Streams. The same URI carries the live-update hints between processes (Redis pub/sub). Run that Redis with persistence (`appendonly yes`): one restarted without it loses the events not yet handled, which the scheduled backfills and sweeps repair later, and the log shows an `Event bus consumer poll failed` error with `NOGROUP`. |
 | `REDIS_URL` | unset | Default DSN for every Redis-backed capability that has no explicit URI. |
 | `STORAGE_URI` | `local://` | Where blobs go (thumbnails, media, images, retained files). `local://` uses `DATA_DIR`; `s3://bucket/prefix` uses S3-compatible storage. |
-| `LOCK_URI` | profile default | `noop://` (single process) or `postgres-advisory://` (coordinates scheduled jobs across replicas). Defaults to `postgres-advisory://` when more than one process runs. |
+| `LOCK_URI` | profile default | `noop://` (single process) or `postgres-advisory://` (coordinates scheduled jobs across replicas). Defaults to `postgres-advisory://` when more than one process runs. Takes nothing after `://`: the lock always uses the main database. |
 | `JOBS_ENABLED` | `false` | Turns on the durable job queue. |
 | `JOBS_QUEUES` | unset | The queues a dedicated worker (`APP_ROLE=worker`) serves, comma-separated: `default`, `background`, `enrichment`. Unset, it serves all three. Needs `JOBS_ENABLED=true` and `JOBS_RUN_IN_PROCESS_WORKER=false`; see [Separate workers for background work](#separate-workers-for-background-work). |
 | `JOBS_RUN_IN_PROCESS_WORKER` | `true` | Whether the API process also drains jobs. Set `false` when running dedicated workers, and set it on the API and every worker container: a dedicated worker is a separate process, so the deployment then needs shared state (see [Startup validation](#startup-validation)). |
@@ -112,10 +113,23 @@ The `custom` profile is held to the same rule: if it declares more than one proc
 | `JOBS_LEASE_SECONDS` | `300` | How long a worker may go silent before its jobs are requeued. A running worker renews the lease every 15 seconds, so this is not a limit on how long a job may run. Must be between 45 and 1800. |
 | `JOBS_BATCH_SIZE` | `10` | Jobs claimed (and outbox rows relayed) per pass. |
 | `JOBS_POLL_INTERVAL_SECONDS` | `2.0` | Idle wait between empty polls. |
-| `JOBS_RETENTION_DAYS` | `90` | Pruning age for completed job bookkeeping and for finished activity ingestion job records. Dead-lettered and in-flight rows are kept. `0` disables pruning. |
 | `EVENT_LOG_ENABLED` | `true` | Record each event's lifecycle in the `jasil_event_log` table for diagnostics. |
-| `EVENT_LOG_RETENTION_DAYS` | `90` | Pruning age for `jasil_event_log`. `0` disables pruning. |
-| `APP_ROLE` | `api` | Container role: `api` serves HTTP, `worker` drains the job queue. Requires `JOBS_ENABLED=true`. |
+| `APP_ROLE` | `api` | What the container runs: `api`, `worker`, `scheduler` or `migrate`. See [Container roles](#container-roles). |
+| `MIGRATE_ON_STARTUP` | `true` | Whether the API migrates the database when it starts. With `false` it waits until the [migration step](#deploying-with-a-migration-step) has. |
+| `SCHEDULER_ENABLED` | `true` | Whether the API runs the scheduler, the outbox relay, the lease reaper and the startup tasks. With `false` it only serves HTTP and WebSockets, and [a scheduler of its own](#a-scheduler-of-its-own) must run. |
+| `SHUTDOWN_DRAIN_SECONDS` | profile default | How long the API keeps serving after `SIGTERM`, while its readiness probe fails. `0` with `local`, `10` with the other profiles. The container needs a longer stop grace period; see [Stopping an instance](monitoring.md#stopping-an-instance). |
+| `HEALTH_PORT` | `8081` | Where a worker or a scheduler answers its [health probes](monitoring.md#probes-per-role). It refuses to start when the port is taken, so give each its own when they share a host network. The API does not use it. |
+
+### Container roles
+
+One image runs every role. With the default settings a single `api` container does all of it, and you need none of the others.
+
+| `APP_ROLE` | Runs | How many | Needs |
+| --- | --- | --- | --- |
+| `api` | HTTP and WebSockets. By default also the migrations, the scheduler and the job worker | One or more | Nothing extra for one |
+| `worker` | The durable jobs of the queues in `JOBS_QUEUES`, or of every queue | One or more, or one or more per queue | `JOBS_ENABLED=true` |
+| `scheduler` | The recurring jobs, the audit trail maintenance, the outbox relay, the lease reaper and the startup tasks | One; several are safe | `JOBS_ENABLED=true` and several processes with shared state |
+| `migrate` | The database migrations, then exits | One run per rollout, before the others | Nothing extra |
 
 ## Startup validation
 
@@ -123,15 +137,22 @@ Endurain refuses to start on an inconsistent topology and names the variable at 
 
 - `distributed` or `WEB_WORKERS>1` with state or events resolving to `memory://`;
 - `distributed` with `STORAGE_URI` unset or `local://`, because replicas do not share a disk;
+- `distributed` with `AUDIT_EXTERNAL_SINK_URI` on `file://`, for the same reason;
 - `distributed` with `JOBS_ENABLED=false`, because the Redis event bus has no retry and does not recover a crashed consumer's in-flight events; only the durable outbox cannot silently drop them;
 - more than one process with `LOCK_URI=noop://`;
+- `SCHEDULER_ENABLED=false` or `APP_ROLE=scheduler` without `JOBS_ENABLED=true`, or in a deployment of a single process. Without durable jobs the API runs that work on pools of its own, and a second process would take it for work lost in a restart;
 - `JOBS_QUEUES` without dedicated workers (`JOBS_ENABLED=true` and `JOBS_RUN_IN_PROCESS_WORKER=false`), or naming a queue other than `default`, `background` and `enrichment`;
 - dedicated workers (`JOBS_RUN_IN_PROCESS_WORKER=false` with `JOBS_ENABLED=true`) with state or events resolving to `memory://`, because the API and the workers are separate processes. Every rule above applies to them, even on the `local` profile with one web worker;
-- a non-`local` profile that leaves a capability unset.
+- a non-`local` profile that leaves a capability unset;
+- a state, event, storage, lock or audit copy address with an unsupported scheme, or that is malformed (an `s3://` address without a bucket, or a `LOCK_URI` with anything after `://`, for example).
 
-With `ENVIRONMENT=development` the deployment-topology rules (the memory, storage, `JOBS_ENABLED`, lock and unset-capability rules above) become warnings instead. The `JOBS_QUEUES` rules refuse to start in every environment.
+With `ENVIRONMENT=development` the deployment-topology rules (the memory, storage, `JOBS_ENABLED`, lock and unset-capability rules above) become warnings instead. The `JOBS_QUEUES`, scheduler and address rules refuse to start in every environment.
 
 Endurain also refuses to start when `JOBS_LEASE_SECONDS` is below 45 (three worker heartbeats) or above 1800 (the longest a single job may run).
+
+An API with `SCHEDULER_ENABLED=false` logs a warning at startup that a scheduler must run, as it does for a worker with `JOBS_RUN_IN_PROCESS_WORKER=false`: it cannot see whether one does.
+
+To run these checks before a rollout, use [`python -m cli check-config`](operations.md#check-the-configuration-first).
 
 ## Recipes
 
@@ -164,7 +185,7 @@ Set `JOBS_RUN_IN_PROCESS_WORKER=false` for the API and for the worker alike. `RE
       - endurain
 ```
 
-The API applies database migrations at startup; the worker does not. A worker started earlier waits, logging that it is waiting, until the schema is current, then starts claiming jobs.
+The API applies database migrations at startup, or a [migration step](#deploying-with-a-migration-step) does; the worker does not. A worker started earlier waits, logging that it is waiting, until the schema is current, then starts claiming jobs.
 
 ### Separate workers for background work
 
@@ -174,7 +195,7 @@ A worker claims up to `JOBS_BATCH_SIZE` jobs at a time and runs them one after a
 | --- | --- | --- |
 | `default` | Everything a user waits on: an upload's import, a provider sync, an email, a notification | Short; it must never wait behind the others |
 | `background` | A bulk import, a profile export or import, a gear or account deletion | A user asked for it and waits for it to finish, but it can take minutes |
-| `enrichment` | Map thumbnails and reverse geocoding of stored activities, and the reprocess of every activity and the merge of the activities of one effort stored apart after the v0.22 upgrade | Nobody waits on it. Thumbnails and geocoding call outside servers at their pace: a lookup books its turn under the geocoding rate limit (one a second for the public Nominatim) and the job runs again then, so a burst of uploads leaves a geocoding backlog that drains at that rate without holding the worker. The reprocess and the merge each run one bounded pass at a time, each ending after about a third of `JOBS_LEASE_SECONDS` |
+| `enrichment` | Map thumbnails and reverse geocoding of stored activities, the reprocess of every activity below the current analysis version, and the background data migrations of an upgrade | Nobody waits on it. Thumbnails and geocoding call outside servers at their pace: a lookup books its turn under the geocoding rate limit (one a second for the public Nominatim) and the job runs again then, so a burst of uploads leaves a geocoding backlog that drains at that rate without holding the worker. The reprocess and each data migration run one bounded pass at a time, each ending after about a third of `JOBS_LEASE_SECONDS` |
 
 Give each queue workers of its own:
 
@@ -209,7 +230,7 @@ Give each queue workers of its own:
 
 A worker that serves several queues takes a batch from each in turn, so `JOBS_QUEUES: background,enrichment` on one worker still keeps an export or a deletion from waiting behind more than one batch of thumbnails and lookups. A geocoding lookup waits for no turn, so it never holds an enrichment worker back from thumbnails. More enrichment workers make thumbnails faster, but not geocoding, whose rate limit is shared by every process.
 
-A worker logs the queues it serves when it starts. Jobs on a queue no running worker serves stay pending. The v0.22 upgrade runs on `enrichment` and keeps the API closed until it ends, so while it is pending and no running worker serves that queue, the API logs an error every hour. The API's in-process worker serves every queue, so a single container has no such split, and Endurain refuses to start when `JOBS_QUEUES` is set without `JOBS_RUN_IN_PROCESS_WORKER=false`.
+A worker logs the queues it serves when it starts. Jobs on a queue no running worker serves stay pending. An upgrade whose data migration keeps the API closed until it ends runs it on `enrichment`, so while it is pending and no running worker serves that queue, the process that runs the scheduler logs an error every hour. The API's in-process worker serves every queue, so a single container has no such split, and Endurain refuses to start when `JOBS_QUEUES` is set without `JOBS_RUN_IN_PROCESS_WORKER=false`.
 
 ### Distributed
 
@@ -223,12 +244,71 @@ JOBS_ENABLED=true
 
 Every replica must share the same database, Redis and bucket. Run one or more workers with `APP_ROLE=worker`.
 
+Point the load balancer at each replica's [readiness probe](monitoring.md#probes-per-role), and give the API containers `stop_grace_period: 30s`: a stopped replica keeps serving for 10 seconds, and Docker kills it after 10 seconds by default.
+
+### Deploying with a migration step
+
+By default the first API replica to start migrates the database while the others wait. With a migration step, a container of its own does it once per rollout and the API never changes the schema:
+
+```env
+MIGRATE_ON_STARTUP=false
+```
+
+```yaml
+  endurain-migrate:
+    image: ghcr.io/endurain-project/endurain:latest
+    env_file: .env
+    environment:
+      APP_ROLE: migrate
+    restart: "no"
+
+  endurain:
+    # …
+    depends_on:
+      endurain-migrate:
+        condition: service_completed_successfully
+```
+
+Give the step the same environment as the API and, with `local://` storage, the same volumes: some data migrations rewrite stored files.
+
+It upgrades the schema, runs the data migrations startup runs, publishes the audit catalog, logs the revisions before and after, and exits. The exit status is `0` on success and non-zero on failure, so a pipeline can stop the rollout there. Running it again on a current database changes nothing. Two runs at once are safe: the second waits for the first, for up to 10 minutes.
+
+An API, worker or scheduler started before the step has finished waits until the schema is current, logging that it is waiting, and does not answer requests meanwhile (a worker and a scheduler answer their [health probes](monitoring.md#probes-per-role)). An API stopped while it waits ends only when the container's stop grace period runs out. The wait has no limit: if no migration step runs, the process waits on.
+
+**Data migrations of an upgrade that run in the background** are not part of the step, because they can take hours. The process that runs the scheduler requests them at startup and every hour, and the job workers run them on the `enrichment` queue. An upgrade that keeps the API closed until its data is ready (`GET /api/v1/public/upgrade`) therefore ends only when a scheduler and a worker that serves `enrichment` run.
+
+**Database users.** The migration step is the only role that changes the schema, so it alone needs to connect as the owner of the tables. The other roles can connect as a user that only reads and writes rows: the audit trail's daily partitions, which the scheduler creates and drops, go through database functions that run with the rights of the owner, so that user needs `EXECUTE` on them.
+
+### A scheduler of its own
+
+Every API process runs the scheduler by default, so its database load grows with the number of replicas, and each rolling deploy repeats the startup tasks. To run it once, turn it off in the API:
+
+```env
+SCHEDULER_ENABLED=false
+```
+
+and add a scheduler:
+
+```yaml
+  endurain-scheduler:
+    image: ghcr.io/endurain-project/endurain:latest
+    env_file: .env
+    environment:
+      APP_ROLE: scheduler
+```
+
+One scheduler is the normal setup. A second one is safe: a job with a lock still runs once per interval. The scheduler runs no durable job and serves nothing over HTTP but its [health probes](monitoring.md#probes-per-role).
+
+While no scheduler runs, requests are served but no event becomes a job: uploads stay queued, and nothing repairs missed work. The queued events are relayed once it is back. The audit trail also reports `degraded` in [`/api/v1/health`](monitoring.md#health-endpoints) after about an hour.
+
+On a new installation the scheduler prints the [setup token](quick-start.md#first-sign-in), because printing it is a startup task.
+
 ## What to watch
 
 - When the event bus is Redis and `JOBS_ENABLED=false`, the API logs a warning at startup: delivery is best-effort, with no per-subscriber retry and no recovery of a crashed consumer's in-flight events. The scheduled backfills still repair the results; enable `JOBS_ENABLED` for retries you can see.
 - Without `JOBS_ENABLED`, a Strava or Garmin Connect sync runs on a small pool inside the API process and is lost if that process stops. Its claim in the shared state then blocks another sync of the same kind for that user until it expires (30 minutes). A Strava or Garmin Connect account link always runs on such a pool, because it holds a one-time code or the user's credentials that are never stored in a job; a link lost this way is simply started again once its claim expires.
-- A burst of events that fills the in-process subscriber pool (500 pending) drops the excess subscribers with a warning. Derived work such as thumbnails is repaired by its scheduled backfill; a notification is not, so enable `JOBS_ENABLED` when losing one is not acceptable.
-- With `JOBS_ENABLED=true` and `JOBS_RUN_IN_PROCESS_WORKER=false`, jobs accumulate unless a worker is running, and with `JOBS_QUEUES` set, unless a worker serves their queue.
+- A burst of events that fills an in-process subscriber pool (500 pending in each of the two, one for thumbnails and geocoding and one for the rest) drops the excess subscribers with a warning. Derived work such as thumbnails is repaired by its scheduled backfill, at once after a bulk import; a notification is not, so enable `JOBS_ENABLED` when losing one is not acceptable.
+- With `JOBS_ENABLED=true` and `JOBS_RUN_IN_PROCESS_WORKER=false`, jobs accumulate unless a worker is running, and with `JOBS_QUEUES` set, unless a worker serves their queue. With `SCHEDULER_ENABLED=false`, events do not even become jobs unless a scheduler is running.
 - A worker killed mid-job is not noticed instantly: its job is requeued once the lease expires and the reaper (which runs every minute) sees it, so expect it to finish a few minutes late rather than be lost.
 - A single job is abandoned after 30 minutes of running, even while its worker is healthy; it is handed back to the reaper like a job whose worker died.
 - Dead-lettered jobs are kept for review and are never pruned automatically.
@@ -241,7 +321,7 @@ Every replica must share the same database, Redis and bucket. Run one or more wo
 
 Each web process keeps its own database pool of up to 60 connections by default (`DB_POOL_SIZE` 20 plus `DB_MAX_OVERFLOW` 40) and about 40 request threads. A request waits up to `DB_POOL_TIMEOUT_SECONDS` (30 seconds by default) for a free connection before it fails.
 
-- Total connections are `(DB_POOL_SIZE + DB_MAX_OVERFLOW) × (web workers + replicas + dedicated workers)`, which is `60 × …` by default. Keep that below PostgreSQL's `max_connections` (100 by default): lower `DB_POOL_SIZE` and `DB_MAX_OVERFLOW`, or put PgBouncer in front of the database. At startup the API logs a warning when its own pools (`WEB_WORKERS` processes, plus one when `JOBS_ENABLED=true`) could already exceed what PostgreSQL allows; it cannot see replicas or further workers, so a missing warning does not prove the whole deployment fits.
+- Total connections are `(DB_POOL_SIZE + DB_MAX_OVERFLOW) × (web workers + replicas + dedicated workers + schedulers)`, which is `60 × …` by default. Keep that below PostgreSQL's `max_connections` (100 by default): lower `DB_POOL_SIZE` and `DB_MAX_OVERFLOW`, or put PgBouncer in front of the database. At startup the API logs a warning when its own pools (`WEB_WORKERS` processes, plus one when `JOBS_ENABLED=true`) could already exceed what PostgreSQL allows; it cannot see replicas, schedulers or further workers, so a missing warning does not prove the whole deployment fits.
 - Each coordination lock held through `postgres-advisory://` keeps one more connection open for as long as the job runs.
 - `postgres-advisory://` uses session-level advisory locks, which only work on a connection that stays pinned to one PostgreSQL backend. Behind PgBouncer in transaction pooling mode the lock and its release can land on different backends, so two replicas can both believe they hold it. Point `DB_HOST` at PgBouncer in session mode, or at PostgreSQL directly. Either way the lock is lost if its connection drops mid-job, so every coordinated job is idempotent: the lock only avoids duplicated work.
 - Each activity file is parsed in a child process limited to 1.5 GiB of data and 5 minutes of CPU time; a file past either is refused. A parse still running after 10 minutes, which only a host busy with other work reaches, is retried instead. A file at the 500,000-sample cap peaks at about 700 MB; a typical file needs a few tens of MB. Size memory for one parse per ingestion worker thread (2 in the API process without durable jobs) plus one for the activity reprocess, on top of the processes themselves.
@@ -251,15 +331,17 @@ Each web process keeps its own database pool of up to 60 connections by default 
 
 ## Strava and Garmin Connect syncs
 
-Every hour Endurain queues one refresh job per user who has linked Strava or Garmin Connect, and each job syncs the last 24 hours for that user (and refreshes their Strava token first). A user whose previous refresh has not finished is skipped, so a backed-up queue does not grow. The same jobs back the "retrieve activities" buttons in settings, which return a job you can poll.
+Every hour Endurain queues one refresh job per user who has linked Strava or Garmin Connect, and each job syncs the last 24 hours for that user (and refreshes their Strava token first). A user whose previous refresh of the last 24 hours has not finished is skipped, so a backed-up queue does not grow; a date-range sync the user started does not hold it back. The same jobs back the "retrieve activities" buttons in settings, which return a job you can poll. A date-range sync is fetched in parts of at most 30 days, fewer when a provider's API allows less per call (both providers' activities use 30), and a user has one open per provider; on a durable worker a pass ends at its time budget and the same job continues, so a long range does not hold a worker.
 
 - Each job is independent, so jobs are spread across workers, retried with backoff when durable jobs are enabled, and one slow account cannot hold up the others.
 - Strava's rate limits are per application. When one is hit, every process and replica stops calling Strava until it expires; the state is shared through `STATE_URI`.
-- A provider activity sync that hits a rate limit is not retried into it and does not fail. Its job is `queued` with `retry_after` set to the time the limit clears (Strava: 15 minutes for the short limit, UTC midnight for the daily one; Garmin Connect: 15 minutes per account), and a check that runs every five minutes queues it again once that time has passed. The wait is counted on the database's clock, so replicas whose clocks drift apart agree on when the job is due. This works the same with and without `JOBS_ENABLED`, and does not use up the job's retry attempts. A gear sync that hits a limit still ends as failed, and the user starts it again.
-- Without `JOBS_ENABLED`, the jobs run on the API process's small background pool. Refreshes lost in a restart are failed at startup and queued again right away by the startup fan-out, while uploads and bulk imports are resumed at startup instead (both with a single web worker only).
+- A provider activity sync that hits a rate limit is not retried into it and does not fail at once. Its job is `queued` with `retry_after` set to the time the limit clears (Strava: 15 minutes for the short limit, UTC midnight for the daily one; Garmin Connect: 15 minutes per account), and a check that runs every five minutes queues it again once that time has passed. The wait is counted on the database's clock, so replicas whose clocks drift apart agree on when the job is due. This works the same with and without `JOBS_ENABLED`, and does not use up the job's retry attempts. After 12 waits in a row without finishing a part, the next limit fails it. A Garmin Connect health range sync that hits a limit waits the same way: its job is `queued` with `retry_after`, and a check every five minutes queues it again from the part it had not finished, up to 12 waits in a row without finishing a part, after which it fails. Its wait is counted on the platform clock, not the database's. A Strava gear sync or unlink that hits a limit waits the same way and starts over when it runs again, up to 12 waits in a row; without `JOBS_ENABLED` and with the in-memory state, a restart loses it and the user starts it again. A Garmin Connect gear sync, an activity file sync or the last-day health pull that hits a limit still ends as failed, and the user starts it again or waits for the next pull.
+- Without `JOBS_ENABLED`, the jobs run on the API process's small background pool. Hourly refreshes lost in a restart are failed at startup and queued again right away by the startup fan-out, while uploads, bulk imports and date-range activity syncs are resumed at startup instead, a date-range sync from the part it had not finished (all with a single web worker only). A Garmin Connect health range sync is lost in a restart and the user starts it again; with several web workers its claim stays for up to 30 minutes.
 
 ## Bulk imports
 
 A bulk import is one job over one staged archive. It runs in short batches (each bounded by a number of files and a fraction of `JOBS_LEASE_SECONDS`); a batch that leaves files over records how far it got and queues its own continuation, which goes to the back of the queue so large imports interleave with other work. A crash resumes from the recorded position. Without `JOBS_ENABLED` the whole import runs on the API process's background pool instead. A restart of a single-worker local deployment submits the open imports to the pool again at startup; they continue after the recorded position, and a folder import that was still being packed is failed.
 
 Importing from a folder on the server is node-bound: the folder is packed on the instance that received the request, so on a deployment with several API replicas it must be mounted where that request can reach it. Uploading a ZIP has no such requirement.
+
+The [automatic import of the folders](../features/importing.md#importing-the-folder-automatically) reads and packs them on the instance that runs the scheduler: the API by default, or the [scheduler of its own](#a-scheduler-of-its-own). Mount the `activity_files/bulk_import` directory there, writable, because the imported files are removed. When several instances run the scheduler, any of them may do an hour's scan, so mount the same directory on all of them.

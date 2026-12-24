@@ -399,7 +399,7 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
     except OSError as err:
         raise core_exceptions.ProcessingError("Can't open TCX file") from err
     if not sessions:
-        raise core_exceptions.InvalidInputError(_NO_TIME_MESSAGE)
+        raise core_exceptions.NoActivityInFileError(_NO_TIME_MESSAGE)
     return activity_file_import_recording.Recording(
         format="tcx",
         sessions=tuple(sessions),

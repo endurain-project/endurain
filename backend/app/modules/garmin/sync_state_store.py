@@ -8,6 +8,9 @@ Interface::
     begin(user_id, kind, conflict=...)  - queue a sync as a job; raises while one is still pending
     read_job(job)                       - read the sync a job reference names
     set_status(user_id, kind, status)   - record progress or the outcome
+    defer(user_id, kind, retry_at=...)  - leave a rate-limited sync queued until the limit clears
+    list_deferred(kind)                 - list the syncs that wait for a rate limit
+    remove_deferred(user_id, kind)      - take a sync off that list
     get(user_id, kind)                  - read the current state, or None once expired
     close_pending(user_id, kind)        - fail a sync that is still pending
 """

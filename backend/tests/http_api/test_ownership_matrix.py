@@ -20,6 +20,8 @@ from sqlalchemy import inspect, select
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_ingestion.constants as ingestion_constants
+import modules.activities.activity_ingestion.import_item_crud as import_item_crud
 import modules.activities.activity_ingestion.models as ingestion_models
 import modules.activities.activity_laps.models as laps_models
 import modules.activities.activity_media.models as media_models
@@ -35,6 +37,7 @@ import modules.auth.sessions.models as session_models
 import modules.followers.models as follower_models
 import modules.gears.gear.models as gear_models
 import modules.gears.gear_components.models as gear_component_models
+import modules.health.health_data_sources.models as data_source_models
 import modules.health.health_fasting.models as fasting_models
 import modules.health.health_poop.models as poop_models
 import modules.health.health_sleep.models as sleep_models
@@ -42,6 +45,8 @@ import modules.health.health_steps.models as steps_record_models
 import modules.health.health_water.models as water_models
 import modules.health.health_weight.models as weight_models
 import modules.notifications.models as notification_models
+import modules.training.training_thresholds.models as training_threshold_models
+import modules.training.training_zones.models as training_zone_models
 import modules.users.users.models as user_models
 import modules.users.users_goals.models as goal_models
 from tests._factories import activities as activity_factories
@@ -52,8 +57,10 @@ from tests._factories import gears as gear_factories
 from tests._factories import goals as goal_factories
 from tests._factories import health as health_factories
 from tests._factories import identity_links as identity_link_factories
+from tests._factories import ingestion as ingestion_factories
 from tests._factories import jobs as job_factories
 from tests._factories import notifications as notification_factories
+from tests._factories import training as training_factories
 from tests._factories.users import PASSWORD, make_user
 
 _IF_MATCH = {"If-Match": '"1"'}
@@ -137,11 +144,14 @@ def world(committed_sessions, sign_in) -> World:
         component = gear_factories.make_gear_component(db, a.id, gear.id)
         weight = health_factories.make_health_weight(db, a.id)
         steps = health_factories.make_health_steps(db, a.id)
+        data_source = health_factories.make_client_source(db, a.id)
         water = health_factories.make_health_water(db, a.id)
         sleep = health_factories.make_health_sleep(db, a.id)
         poop = health_factories.make_health_poop(db, a.id)
         fasting = health_factories.make_health_fasting(db, a.id)
         goal = goal_factories.make_goal(db, a.id)
+        threshold = training_factories.make_threshold(db, a.id)
+        zone_set = training_factories.make_zone_set(db, a.id)
         notification = notification_factories.make_notification(db, a.id)
         follower_factories.make_follow(db, follower.id, a.id, accepted=True)
         follower_factories.make_follow(db, requester.id, a.id, accepted=False)
@@ -150,6 +160,12 @@ def world(committed_sessions, sign_in) -> World:
         idp_id = identity_link_factories.make_identity_provider(db, "provider-of-a")
         link = identity_link_factories.make_identity_link(db, a.id, idp_id, "subject-of-a")
         ingestion = job_factories.make_ingestion_job(db, a.id)
+        bulk_import = ingestion_factories.stage_job(
+            db, a.id, kind=ingestion_constants.IngestionJobKind.BULK_IMPORT, status="completed"
+        )
+        import_item_crud.record_activities(
+            bulk_import.id, [private.id], ingestion_constants.ImportItemOutcome.CREATED, db
+        )
         db.commit()
 
     a_second_session = sign_in(a)
@@ -163,17 +179,21 @@ def world(committed_sessions, sign_in) -> World:
         "gear_component_id": component.id,
         "health_weight_id": weight.id,
         "health_steps_id": steps.id,
+        "data_source_id": data_source.id,
         "health_water_id": water.id,
         "health_sleep_id": sleep.id,
         "health_poop_id": poop.id,
         "health_fasting_id": fasting.id,
         "goal_id": goal.id,
+        "threshold_id": threshold.id,
+        "zone_set_id": zone_set.id,
         "notification_id": notification.id,
         "session_id": a_second_session.session_id,
         "device_id": device_id,
         "api_key_id": key.id,
         "idp_id": idp_id,
         "job_id": ingestion.id,
+        "bulk_import_id": bulk_import.id,
         "bulk_edit_job_id": job_factories.make_bulk_edit_job(a.id),
         "user_id": a.id,
         "follower_id": follower.id,
@@ -197,17 +217,22 @@ def world(committed_sessions, sign_in) -> World:
         (gear_component_models.GearComponents, "id", component.id),
         (weight_models.HealthWeight, "id", weight.id),
         (steps_record_models.HealthSteps, "id", steps.id),
+        (data_source_models.HealthDataSource, "id", data_source.id),
         (water_models.HealthWater, "id", water.id),
         (sleep_models.HealthSleep, "id", sleep.id),
         (poop_models.HealthPoop, "id", poop.id),
         (fasting_models.HealthFasting, "id", fasting.id),
         (goal_models.UsersGoal, "id", goal.id),
+        (training_threshold_models.TrainingThreshold, "id", threshold.id),
+        (training_zone_models.TrainingZoneSet, "id", zone_set.id),
         (notification_models.Notification, "id", notification.id),
         (session_models.UsersSessions, "id", a_second_session.session_id),
         (device_models.KnownDevice, "id", device_id),
         (api_keys_models.UsersApiKeys, "id", key.id),
         (identity_link_models.IdentityLink, "id", link.id),
         (ingestion_models.ActivityIngestionJob, "id", ingestion.id),
+        (ingestion_models.ActivityIngestionJob, "id", bulk_import.id),
+        (ingestion_models.ActivityIngestionJobItem, "job_id", bulk_import.id),
         (user_models.Users, "id", a.id),
         (follower_models.Follower, "followee_id", a.id),
     ):
@@ -293,6 +318,8 @@ CASES: list[Case] = [
     Case("DELETE /gear-components/{gear_component_id}"),
     *_health("weight", {"weight_kg": 99.0}),
     *_health("steps", {"steps": 1}),
+    Case("GET /health/data-sources/{data_source_id}"),
+    Case("PATCH /health/data-sources/{data_source_id}", body={"name": "hijacked"}),
     *_health("water", {"amount_ml": 1}),
     *_health("sleep", {"total_sleep_seconds": 1}),
     *_health("poop", {"notes": "hijacked"}),
@@ -304,6 +331,13 @@ CASES: list[Case] = [
         body={"interval": "weekly", "activity_type": "run", "goal_type": "distance", "goal_distance": 1},
     ),
     Case("DELETE /profile/goals/{goal_id}"),
+    Case("GET /training/load/activities/{activity_id}"),
+    Case("GET /training/thresholds/{threshold_id}"),
+    Case("PATCH /training/thresholds/{threshold_id}", body={"value": 1}),
+    Case("DELETE /training/thresholds/{threshold_id}"),
+    Case("GET /training/zone-sets/{zone_set_id}"),
+    Case("PUT /training/zone-sets/{zone_set_id}", body={"method": "percent_hrr", "edges_percent": [50, 60]}),
+    Case("DELETE /training/zone-sets/{zone_set_id}"),
     Case("GET /notifications/{notification_id}"),
     Case("POST /notifications/{notification_id}/read"),
     Case("DELETE /notifications/{notification_id}"),
@@ -312,6 +346,9 @@ CASES: list[Case] = [
     Case("POST /profile/api-keys/{api_key_id}/revoke"),
     Case("DELETE /profile/api-keys/{api_key_id}"),
     Case("POST /profile/identity-providers/{idp_id}/unlink", body=_STEP_UP, same_detail=False),
+    Case("GET /activities/bulk-import/{job_id}", use={"job_id": "bulk_import_id"}),
+    Case("GET /activities/bulk-import/{job_id}/items", use={"job_id": "bulk_import_id"}),
+    Case("POST /activities/bulk-import/{job_id}/undo", use={"job_id": "bulk_import_id"}),
     Case("GET /jobs/{job_id}", use={"job_id": "job_id"}),
     Case("GET /jobs/{job_id}", use={"job_id": "bulk_edit_job_id"}),
     Case("POST /profile/follow-requests/{follower_id}/accept", use={"follower_id": "requester_id"}),

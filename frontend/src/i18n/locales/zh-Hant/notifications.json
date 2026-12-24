@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect 需要重新連線",
-      "body": "您的 Garmin Connect 工作階段已過期，請重新連線以繼續同步。"
+      "body": "您的 Garmin Connect 工作階段已過期，請重新連線以繼續同步。",
+      "bodyApiKey": "您的 Garmin Connect 個人 API 金鑰已過期或已被刪除。請建立新金鑰並重新連結。"
     },
     "stravaTokenExpired": {
       "title": "Strava 需要處理",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "通知",
       "body": "您有一則新通知。"
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "活動已擷取",
+        "body": "已擷取 {provider} 在 {start} 至 {end} 的活動。"
+      },
+      "activitiesFailed": {
+        "title": "無法擷取活動",
+        "body": "無法擷取 {provider} 在 {start} 至 {end} 的活動。"
+      },
+      "healthSucceeded": {
+        "title": "健康資料已擷取",
+        "body": "已擷取 {provider} 在 {start} 至 {end} 的健康資料。"
+      },
+      "healthFailed": {
+        "title": "無法擷取健康資料",
+        "body": "無法擷取 {provider} 在 {start} 至 {end} 的健康資料。"
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "匯入完成",
+        "body": "已匯入檔案：{imported}。已存在：{skipped}。失敗：{failed}。"
+      },
+      "failed": {
+        "title": "匯入失敗"
+      }
     }
   }
 }

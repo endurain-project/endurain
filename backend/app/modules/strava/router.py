@@ -1,6 +1,5 @@
-"""Strava routes: account linking, activity and gear sync, and gear CSV import."""
+"""Strava routes: account linking, activity and gear sync, and gear and component CSV import."""
 
-from datetime import date
 from functools import partial
 from typing import Annotated
 
@@ -9,7 +8,6 @@ from fastapi import APIRouter, Query, Request, Response, Security, UploadFile, s
 import core.cache_control as core_cache_control
 import core.date_range as core_date_range
 import core.dependencies as core_dependencies
-import core.etag as core_etag
 import core.file_uploads as core_file_uploads
 import core.location as core_location
 import core.middleware_body_limit as core_middleware_body_limit
@@ -74,8 +72,7 @@ def strava_link(
 def strava_retrieve_activities_days(
     request: Request,
     response: Response,
-    start_date: date,
-    end_date: date,
+    sync_range: core_date_range.SyncDateRangeQuery,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
     storage: core_dependencies.Storage,
@@ -84,10 +81,12 @@ def strava_retrieve_activities_days(
 
     Returns ``202`` with a job handle; poll ``GET /jobs/{job_id}``
     for the outcome. The range is fetched by a background job, never on this
-    request or an API worker thread.
+    request or an API worker thread. A second range while one is still open for the same user and provider is
+    answered 409 with a ``Content-Location`` naming the open job.
     """
-    core_date_range.refuse_reversed_range(start_date, end_date)
-    job = strava_sync_service.request_activities_sync(token_user_id, start_date, end_date, storage, db)
+    job = strava_sync_service.request_activities_sync(
+        token_user_id, sync_range.start_date, sync_range.end_date, storage, db
+    )
     core_location.set_job_location(response, request, job.id, activity_ingestion_constants.job_poll_seconds(job.kind))
     return job
 
@@ -111,7 +110,8 @@ def strava_retrieve_gear(
     """Queue a sync of the user's Strava gear; a background job runs it.
 
     Poll ``GET /jobs/{job_id}`` for the outcome. A second request while one is
-    pending is answered 409.
+    pending is answered 409. When Strava rate limits the application the job waits: it reads
+    ``queued`` with ``retry_after`` and runs again then.
     """
     sync = strava_sync_service.request_gear_sync(token_user_id, sync_states, rate_limits, db)
     core_location.set_job_location(
@@ -134,37 +134,32 @@ def import_gear_from_strava_export(
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
 ) -> strava_schema.StravaGearImportResult:
-    """Create the gear listed in an uploaded Strava ``bikes.csv`` or ``shoes.csv`` and report how many."""
+    """Create the gear listed in an uploaded Strava ``bikes.csv`` or ``shoes.csv``; report the created and skipped."""
     save_csv = partial(core_file_uploads.save_text_upload_sync, file, max_bytes=strava_constants.GEAR_CSV_MAX_BYTES)
-    return strava_schema.StravaGearImportResult(
-        imported=strava_gear_service.import_gear(save_csv, token_user_id, gears_schema.GearType[gear_type.name], db)
-    )
+    return strava_gear_service.import_gear(save_csv, token_user_id, gears_schema.GearType[gear_type.name], db)
 
 
-@router.put(
-    "/client",
-    response_model=None,
-    status_code=status.HTTP_204_NO_CONTENT,
-    responses={204: {"headers": core_openapi_contract.ETAG_HEADERS}},
-    dependencies=[Security(auth_dependencies.check_scopes, scopes=["account:integrations"])],
+@router.post(
+    "/import/components",
+    response_model=strava_schema.StravaComponentImportResult,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["gears:write"])],
+    openapi_extra=core_middleware_body_limit.upload_limit(strava_constants.GEAR_CSV_MAX_BYTES),
 )
-@core_rate_limit.limiter.limit(core_rate_limit.WRITE)
-def strava_set_user_client(
+@core_rate_limit.limiter.limit(core_rate_limit.UPLOAD)
+def import_components_from_strava_export(
     request: Request,
-    client: strava_schema.StravaClientCredentials,
+    file: UploadFile,
     token_user_id: auth_dependencies.CurrentUserId,
-    verify_step_up: auth_dependencies.StepUpVerifierDep,
     db: core_dependencies.DbSession,
-    response: Response,
-    if_match: core_dependencies.IfMatch,
-) -> None:
-    """Store the user's Strava API client id and secret, after the user's step-up verification in `step_up`.
+) -> strava_schema.StravaComponentImportResult:
+    """Create the bike components listed in an uploaded Strava ``components.csv``; report the created and skipped.
 
-    Replacing the client changes which Strava application the account is linked through. It needs a signed-in
-    session: an API key cannot step up. Send the `integrations_version` the client read in `If-Match`.
+    A row names a bike by its nickname and a Strava component type. It is skipped when the bike is not one of
+    yours (or two bikes have that name), when Endurain has no equivalent of the type, or when the bike already has
+    a component of that type, brand and model. A component is dated the day it is imported.
     """
-    version = strava_service.set_client(token_user_id, client, verify_step_up, db, if_match=if_match)
-    core_etag.set_etag(response, version)
+    save_csv = partial(core_file_uploads.save_text_upload_sync, file, max_bytes=strava_constants.GEAR_CSV_MAX_BYTES)
+    return strava_gear_service.import_components(save_csv, token_user_id, db)
 
 
 @router.post(
@@ -178,15 +173,22 @@ def strava_set_user_client(
 def strava_begin_state(
     request: Request,
     response: Response,
+    credentials: strava_schema.StravaClientCredentials,
     token_user_id: auth_dependencies.CurrentUserId,
+    verify_step_up: auth_dependencies.StepUpVerifierDep,
     oauth_states: strava_dependencies.StravaOAuthStateStoreDep,
+    db: core_dependencies.DbSession,
 ) -> strava_schema.StravaState:
-    """Issue the one-time state that correlates the OAuth callback with the user.
+    """Issue the one-time state that correlates the OAuth callback with the user, after the step-up in `step_up`.
 
-    Replaces any state the user issued earlier.
+    The Strava application's client id and secret are held with the state and stored only when `POST /strava/link`
+    completes, together with the tokens issued through them, so a sign-in the user abandons changes nothing. Replaces
+    any state the user issued earlier. It needs a signed-in session: an API key cannot step up.
     """
     core_cache_control.set_no_store(response)
-    return strava_schema.StravaState(state=strava_service.begin_state(token_user_id, oauth_states))
+    return strava_schema.StravaState(
+        state=strava_service.begin_state(token_user_id, credentials, verify_step_up, oauth_states, db)
+    )
 
 
 @router.post(
@@ -211,7 +213,9 @@ def strava_unlink(
 
     The job revokes the authorization with Strava and deletes the activities and gear
     imported from it. It needs a signed-in session: an API key cannot step up. Poll
-    ``GET /jobs/{job_id}`` for the outcome.
+    ``GET /jobs/{job_id}`` for the outcome. When Strava rate limits the application the job waits: it reads
+    ``queued`` with ``retry_after`` and runs again then. The account stays linked until it runs. A request while a link
+    or an unlink is pending is answered 409.
     """
     sync = strava_sync_service.request_unlink(token_user_id, body.step_up, verify_step_up, sync_states, rate_limits, db)
     core_location.set_job_location(

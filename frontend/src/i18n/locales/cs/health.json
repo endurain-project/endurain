@@ -9,7 +9,6 @@
   "chartError": "Graf pro toto časové období se nepodařilo načíst.",
   "nav": {
     "label": "Sekce zdraví",
-    "soon": "Brzy",
     "dashboard": "Přehled",
     "sleep": "Spánek",
     "rhr": "Klidová tepová frekvence",
@@ -17,11 +16,17 @@
     "weight": "Hmotnost",
     "fasting": "Půst",
     "water": "Příjem vody",
-    "poop": "Stolice"
+    "poop": "Stolice",
+    "sources": "Zdroje"
   },
   "dashboard": {
     "title": "Přehled",
     "subtitle": "Vaše každodenní pohoda na první pohled",
+    "groups": {
+      "recovery": "Regenerace",
+      "body": "Tělo",
+      "daily": "Denní návyky"
+    },
     "sleep": "Spánek",
     "restingHeartRate": "Klidová TF",
     "avgSkinTemperatureDeviation": "Odchylka tepl. kůže",
@@ -52,6 +57,7 @@
     "hrvLow": "Nízká",
     "hrvPoor": "Špatná",
     "labelNoData": "Žádná data",
+    "measured": "Změřeno {when}",
     "errorTitle": "Nepodařilo se načíst vaše zdravotní data",
     "errorDescription": "Při načítání vašich denních zdravotních statistik se něco pokazilo. Zkuste to prosím znovu.",
     "retry": "Zkusit znovu"
@@ -61,7 +67,6 @@
     "subtitle": "Sledujte svou hmotnost a složení těla v čase",
     "logButton": "Zaznamenat hmotnost",
     "targetButton": "Nastavit cíl",
-    "sourceGarmin": "Z Garmin Connect",
     "toggleDetails": "Přepnout podrobnosti o složení těla",
     "chartTitle": "Trend hmotnosti",
     "chartWeightSeries": "Hmotnost",
@@ -142,7 +147,6 @@
     "subtitle": "Sledujte svůj denní počet kroků v čase",
     "logButton": "Zaznamenat kroky",
     "targetButton": "Nastavit cíl",
-    "sourceGarmin": "Z Garmin Connect",
     "chartTitle": "Trend kroků",
     "chartStepsSeries": "Kroky",
     "chartTargetSeries": "Cíl",
@@ -208,7 +212,6 @@
   "rhr": {
     "title": "Klidová tepová frekvence",
     "subtitle": "Sledujte svou klidovou tepovou frekvenci v čase",
-    "sourceGarmin": "Z Garmin Connect",
     "chartTitle": "Trend klidové tepové frekvence",
     "chartSeries": "Klidová tepová frekvence",
     "interval": {
@@ -234,7 +237,6 @@
     "subtitle": "Sledujte délku a kvalitu svého spánku v čase",
     "logButton": "Zaznamenat spánek",
     "targetButton": "Nastavit cíl",
-    "sourceGarmin": "Z Garmin Connect",
     "toggleDetails": "Přepnout podrobnosti o spánku",
     "chartTitle": "Trend spánku",
     "chartSleepSeries": "Spánek",
@@ -274,6 +276,7 @@
       "quality": "Kvalita",
       "duration": "Doba trvání",
       "restingHeartRate": "Klidová TF",
+      "overnightHrv": "Noční HRV",
       "avgHeartRate": "Průměrná TF",
       "minHeartRate": "Min. TF",
       "maxHeartRate": "Max. TF",
@@ -404,7 +407,6 @@
     "subtitle": "Sledujte svůj denní příjem vody v čase",
     "logButton": "Zaznamenat vodu",
     "targetButton": "Nastavit cíl",
-    "sourceGarmin": "Z Garmin Connect",
     "chartTitle": "Trend příjmu vody",
     "chartWaterSeries": "Voda",
     "chartTargetSeries": "Cíl",
@@ -435,8 +437,7 @@
       "close": "Zavřít",
       "createSuccess": "Voda zaznamenána.",
       "updateSuccess": "Záznam vody aktualizován.",
-      "saveError": "Nepodařilo se uložit záznam vody. Zkuste to prosím znovu.",
-      "dayTakenError": "Záznam o vodě pro tento den již existuje. Upravte jej místo přidání dalšího."
+      "saveError": "Nepodařilo se uložit záznam vody. Zkuste to prosím znovu."
     },
     "target": {
       "title": "Nastavit cíl vody",
@@ -674,6 +675,52 @@
       "close": "Zavřít",
       "success": "Relace půstu smazána.",
       "error": "Nepodařilo se smazat relaci půstu. Zkuste to prosím znovu."
+    }
+  },
+  "sources": {
+    "title": "Zdroje dat",
+    "subtitle": "Odkud pocházejí vaše zdravotní data a který zdroj se použije jako první",
+    "listTitle": "Zdroje",
+    "added": "Přidáno {date}",
+    "noKey": "Bez klíče",
+    "count": "{count} zdroj | {count} zdroje | {count} zdrojů",
+    "save": "Uložit",
+    "cancel": "Zrušit",
+    "close": "Zavřít",
+    "saveError": "Změnu se nepodařilo uložit. Zkuste to prosím znovu.",
+    "dateTaken": "Pro tento den už záznam máte. Upravte místo toho daný záznam.",
+    "label": {
+      "manual": "Zadáno v Endurain",
+      "garmin": "Garmin Connect",
+      "apiKey": "API klíč {prefix}",
+      "unnamed": "Nepojmenovaný zdroj"
+    },
+    "rename": {
+      "button": "Přejmenovat",
+      "title": "Přejmenovat zdroj dat",
+      "description": "Dejte tomuto zdroji název, který poznáte.",
+      "name": "Název",
+      "hint": "Ponechte prázdné, aby se místo názvu zobrazil API klíč.",
+      "success": "Zdroj dat přejmenován."
+    },
+    "changeKey": {
+      "button": "Změnit klíč",
+      "title": "Změnit API klíč",
+      "description": "Záznamy zapsané vybraným klíčem budou od této chvíle patřit tomuto zdroji. Klíč, který používá jiný zdroj, se přesune k tomuto.",
+      "key": "API klíč",
+      "success": "API klíč změněn."
+    },
+    "priority": {
+      "title": "Pořadí zdrojů",
+      "explanation": "Když má den data z více než jednoho zdroje, použije se první zdroj s daty. Změna pořadí změní i minulé dny.",
+      "moveUp": "Posunout {source} nahoru",
+      "moveDown": "Posunout {source} dolů",
+      "success": "Pořadí zdrojů uloženo."
+    },
+    "error": {
+      "title": "Nepodařilo se načíst vaše zdroje dat",
+      "description": "Při načítání vašich zdrojů dat se něco pokazilo. Zkuste to prosím znovu.",
+      "retry": "Zkusit znovu"
     }
   }
 }

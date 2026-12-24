@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import ServerSettingsForm from '@/features/serverSettings/components/ServerSettingsForm.vue'
@@ -45,6 +45,30 @@ const templatesQuery = useTileMapsTemplatesQuery()
 const isLoading = computed(() => settingsQuery.isPending.value || templatesQuery.isPending.value)
 const settings = computed(() => settingsQuery.data.value ?? null)
 const templates = computed(() => templatesQuery.data.value ?? [])
+
+/** The settings version the form was built from; a new one rebuilds the form from the stored values. */
+const formVersion = ref(0)
+/** The version the settings have while only the login photo changed since the form was built. */
+let expectedVersion = 0
+
+// Every write raises the version by one, so a version other than the expected one means something besides the
+// photo changed, even an API key, which the settings never show. The form is then rebuilt, so that a save cannot
+// overwrite that change; otherwise it keeps its edits and saves them on the new version.
+watch(
+  () => settings.value?.version,
+  (version) => {
+    if (version !== undefined && version !== expectedVersion) {
+      expectedVersion = version
+      formVersion.value = version
+    }
+  },
+  { immediate: true },
+)
+
+/** Expects the version the login photo change raised the settings to. */
+function onPhotoChanged(): void {
+  expectedVersion += 1
+}
 </script>
 
 <template>
@@ -77,8 +101,12 @@ const templates = computed(() => templatesQuery.data.value ?? [])
     </Card>
 
     <template v-else-if="settings">
-      <!-- Keyed on the version: a refetch that changes it rebuilds the form, so its If-Match is the one it shows. -->
-      <ServerSettingsForm :key="settings.version" :settings="settings" :templates="templates" />
+      <ServerSettingsForm
+        :key="formVersion"
+        :settings="settings"
+        :templates="templates"
+        @photo-changed="onPhotoChanged"
+      />
     </template>
   </div>
 </template>

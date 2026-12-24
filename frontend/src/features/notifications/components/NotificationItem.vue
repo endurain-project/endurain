@@ -24,13 +24,14 @@ const emit = defineEmits<{
   dismiss: [id: string]
 }>()
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const router = useRouter()
 
 const presentation = computed(() =>
   presentNotification(props.notification, {
     currentUserId: props.currentUserId,
     locale: locale.value,
+    hasMessage: (key) => te(key),
   }),
 )
 

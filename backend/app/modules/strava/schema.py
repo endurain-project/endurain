@@ -1,9 +1,10 @@
-"""Strava request and response shapes."""
+"""Strava request and response shapes, and the settings its profile archive entry carries."""
 
+from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictBool
 
 import core.job_status as core_job_status
 import modules.auth.schema as auth_schema
@@ -68,10 +69,27 @@ class StravaGearImportResult(BaseModel):
     """What a Strava gear CSV import created.
 
     Attributes:
-        imported: How many gear entries the upload produced.
+        imported: How many gear entries were created.
+        skipped: How many rows of the file created nothing: no name, a name repeated in the file, or a nickname the
+            user already has.
     """
 
     imported: int
+    skipped: int
+
+
+class StravaComponentImportResult(BaseModel):
+    """What a Strava components CSV import created.
+
+    Attributes:
+        imported: How many components were created.
+        skipped: How many rows of the file created nothing: a bike the user does not have or has twice under that
+            name, a component type Endurain has no equivalent of, a value too long to store, or a component the bike
+            already has (same type, brand and model).
+    """
+
+    imported: int
+    skipped: int
 
 
 class StravaSyncStatus(core_job_status.JobStatusOpenFailure):
@@ -79,6 +97,23 @@ class StravaSyncStatus(core_job_status.JobStatusOpenFailure):
 
     Attributes:
         kind: The job kind: ``strava_link``, ``strava_gear`` or ``strava_unlink``.
+        retry_after: When a gear sync or unlink waiting for Strava's rate limit runs again; ``null`` unless it waits.
+            ``error_code`` is ``too_many_requests`` when the sync kept meeting the limit and was failed.
     """
 
     kind: Literal["strava_link", "strava_gear", "strava_unlink"]
+    retry_after: datetime | None = Field(
+        default=None, description="When a sync waiting for Strava's rate limit runs again"
+    )
+
+
+class StravaProfileSettings(BaseModel):
+    """The Strava settings a profile archive carries: never a token or a credential.
+
+    Attributes:
+        sync_gear: Whether Strava gear is synchronised.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    sync_gear: StrictBool

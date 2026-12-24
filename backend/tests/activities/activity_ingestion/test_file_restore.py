@@ -1,29 +1,39 @@
 """Restoring an activity's original file fetched again from its provider: what it stores, regroups and refuses."""
 
+import concurrent.futures
 import hashlib
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.crud as activity_crud
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.constants as file_storage_constants
+import modules.activities.activity_file_storage.integration_service as file_storage_integration
 import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
 import modules.activities.computation as activities_computation
-from tests._factories.ingestion import fit_file, retained_file
+from tests._factories.activities import make_activity
+from tests._factories.gears import make_gear
+from tests._factories.ingestion import fit_file, retained_file, stored_bytes
 from tests._factories.reprocess import RUN, TRIATHLON, degrade, import_fixture, import_legacy_legs, start_ordered
-from tests._factories.users import make_user
+from tests._factories.users import audit_rows_of, make_user
 
 _AREA = file_storage_constants.ACTIVITY_FILE_STORAGE_AREA
 _CHANNEL = activity_constants.SOURCE_CHANNEL_GARMIN_SYNC
 _Outcome = ingestion_constants.RestoreOutcome
 _GARMIN_ID = "24846754341"
+_VISIBILITY = activity_constants.ActivityVisibility
+OLD = datetime(2020, 1, 1, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -57,7 +67,7 @@ def _file_row(db: Session, activity_id: uuid.UUID) -> file_models.ActivityFile:
 
 
 def _drop_files(db: Session, activity_ids: list[uuid.UUID], storage) -> None:
-    """Leave activities with no retained file at all: no row, no blob and no legacy copy."""
+    """Leave activities with no retained file at all: no row and no blob."""
     db.expire_all()
     file_ids = [
         file_id
@@ -75,9 +85,6 @@ def _drop_files(db: Session, activity_ids: list[uuid.UUID], storage) -> None:
     db.commit()
     for key in keys:
         storage.delete(_AREA, key)
-    for activity_id in activity_ids:
-        for extension in (".fit", ".gpx", ".tcx"):
-            storage.delete(_AREA, f"processed/{activity_id}{extension}")
 
 
 def _garmin_sources(db: Session, user_id: uuid.UUID, activity_ids: list[uuid.UUID]) -> None:
@@ -97,6 +104,39 @@ def _garmin_sources(db: Session, user_id: uuid.UUID, activity_ids: list[uuid.UUI
                 precedence=2,
             )
         )
+    db.commit()
+
+
+def _synced_legs(db: Session, user_id: uuid.UUID, tmp_path: Path, storage, monkeypatch) -> list[uuid.UUID]:
+    """Store the triathlon's sessions as the Garmin sync did before groups, in start order: no file, one Garmin id."""
+    legs = start_ordered(db, import_legacy_legs(db, user_id, TRIATHLON, tmp_path, storage, monkeypatch))
+    _drop_files(db, legs, storage)
+    _garmin_sources(db, user_id, legs)
+    _set(db, legs, analysis_version=activities_computation.ANALYSIS_VERSION)
+    return legs
+
+
+def _set(db: Session, activity_ids: list[uuid.UUID], **values: object) -> None:
+    db.execute(update(activity_models.Activity).where(activity_models.Activity.id.in_(activity_ids)).values(**values))
+    db.commit()
+
+
+def _sources_of(db: Session, activity_id: uuid.UUID) -> list[tuple[str, str | None, bool]]:
+    """Return an activity's sources as ``(kind, provider id, has a start)``."""
+    rows = db.scalars(
+        select(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == activity_id)
+    ).all()
+    return sorted((row.kind, row.external_id, row.session_start is not None) for row in rows)
+
+
+def _take_the_parent_key(db: Session, user_id: uuid.UUID) -> None:
+    """Store an activity under the source the regrouped parent would take: the Garmin id with no session start."""
+    taken = make_activity(db, user_id, start_time=OLD, end_time=OLD + timedelta(hours=1))
+    db.add(
+        activity_models.ActivitySource(
+            activity_id=taken.id, user_id=user_id, kind="garmin", external_id=_GARMIN_ID, precedence=2
+        )
+    )
     db.commit()
 
 
@@ -172,15 +212,7 @@ class TestAnActivityWithNoFile:
 
 class TestLegsStoredOnTheirOwnBeforeGroups:
     def test_end_under_one_multisport_parent_that_keeps_the_file(self, db, owner, storage, tmp_path, monkeypatch):
-        legs = start_ordered(db, import_legacy_legs(db, owner.id, TRIATHLON, tmp_path, storage, monkeypatch))
-        _drop_files(db, legs, storage)
-        _garmin_sources(db, owner.id, legs)
-        db.execute(
-            update(activity_models.Activity)
-            .where(activity_models.Activity.id.in_(legs))
-            .values(analysis_version=activities_computation.ANALYSIS_VERSION)
-        )
-        db.commit()
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
 
         outcome = _restore(legs[2], _staged(tmp_path, TRIATHLON.read_bytes()))
 
@@ -194,6 +226,247 @@ class TestLegsStoredOnTheirOwnBeforeGroups:
         assert _file_row(db, parent_id).sha256 == hashlib.sha256(TRIATHLON.read_bytes()).hexdigest()
         assert retained_file(parent_id, storage) == (".fit", TRIATHLON.read_bytes())
         assert all(_row(db, leg).file_id is None for leg in legs)
+        assert _sources_of(db, parent_id) == [("garmin", _GARMIN_ID, False)]
+        for leg in legs:
+            assert _sources_of(db, leg) == [("garmin", _GARMIN_ID, True)]
+            assert _row(db, leg).analysis_version == activities_computation.ANALYSIS_VERSION
+
+    def test_the_list_shows_the_parent_and_not_the_legs(self, db, owner, storage, tmp_path, monkeypatch):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+
+        _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        parent_id = _row(db, legs[0]).parent_activity_id
+        listed = activity_crud.get_user_activities_with_pagination(owner.id, db, user_is_owner=True)
+        assert [activity.id for activity in listed] == [parent_id]
+        with_legs = activity_crud.get_user_activities_with_pagination(
+            owner.id, db, user_is_owner=True, include_legs=True
+        )
+        assert {activity.id for activity in with_legs} == {parent_id, *legs}
+
+    def test_the_most_private_combination_is_applied_to_the_parent_and_every_leg(
+        self, db, owner, storage, tmp_path, monkeypatch
+    ):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+        _set(db, [legs[0]], visibility=_VISIBILITY.PUBLIC.stored, hide_hr=True)
+        _set(db, [legs[1]], visibility=_VISIBILITY.FOLLOWERS.stored, hide_map=True)
+        _set(db, [legs[2]], visibility=_VISIBILITY.PUBLIC.stored, is_hidden=True)
+        _set(db, [legs[3]], visibility=_VISIBILITY.PUBLIC.stored, hide_gear=True)
+        _set(db, [legs[4]], visibility=_VISIBILITY.PUBLIC.stored)
+
+        _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        parent_id = _row(db, legs[0]).parent_activity_id
+        assert parent_id is not None
+        for activity_id in (parent_id, *legs):
+            row = _row(db, activity_id)
+            assert row.visibility == _VISIBILITY.FOLLOWERS.stored
+            assert {flag for flag in activity_constants.PRIVACY_FIELDS if getattr(row, flag) is True} == {
+                "is_hidden",
+                "hide_hr",
+                "hide_map",
+                "hide_gear",
+            }
+
+    def test_each_leg_whose_visibility_changed_gets_one_audit_row_without_values(
+        self, db, owner, storage, tmp_path, monkeypatch
+    ):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+        _set(db, legs, visibility=_VISIBILITY.PRIVATE.stored)
+        _set(db, [legs[1]], visibility=_VISIBILITY.PUBLIC.stored, hide_hr=True)
+        _set(db, [legs[3]], hide_map=True)
+
+        _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        rows = audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id)
+        details = {row.target_id: sorted(row.details["changed_fields"]) for row in rows}
+        assert len(rows) == len(details)
+        assert details == {
+            str(legs[0]): ["hide_hr", "hide_map"],
+            str(legs[1]): ["hide_map", "visibility"],
+            str(legs[2]): ["hide_hr", "hide_map"],
+            str(legs[3]): ["hide_hr"],
+            str(legs[4]): ["hide_hr", "hide_map"],
+        }
+        assert {row.target_owner_id for row in rows} == {str(owner.id)}
+
+    def test_a_leg_with_nothing_to_change_in_privacy_has_no_audit_row(self, db, owner, storage, tmp_path, monkeypatch):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+        _set(db, legs, visibility=_VISIBILITY.FOLLOWERS.stored)
+
+        _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        assert audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id) == []
+
+    def test_leg_names_notes_types_and_gear_are_kept(self, db, owner, storage, tmp_path, monkeypatch):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+        gear = make_gear(db, owner.id)
+        db.commit()
+        for index, leg in enumerate(legs):
+            _set(db, [leg], name=f"Leg {index}", description=f"About {index}", private_notes=f"Note {index}")
+        db.add(activity_models.ActivityGear(activity_id=legs[1], gear_id=gear.id))
+        db.commit()
+        kept = ("name", "description", "private_notes", "activity_type", "gear_ids")
+        before = {leg: [getattr(_row(db, leg), field) for field in kept] for leg in legs}
+
+        _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        assert {leg: [getattr(_row(db, leg), field) for field in kept] for leg in legs} == before
+
+    def test_the_parent_takes_the_name_and_description_the_legs_share(self, db, owner, storage, tmp_path, monkeypatch):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+        _set(db, legs, name="Race day", description="Sunny")
+
+        _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        parent = _row(db, _row(db, legs[0]).parent_activity_id)
+        assert (parent.name, parent.description) == ("Race day", "Sunny")
+
+    def test_the_parent_takes_the_files_name_when_the_legs_differ(
+        self, db, owner, other, storage, tmp_path, monkeypatch
+    ):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+        [expected_id] = import_fixture(db, other.id, TRIATHLON, tmp_path, storage)
+        _set(db, [legs[0]], name="First", description="One")
+        _set(db, [legs[1]], name="Second", description="Two")
+
+        _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        parent = _row(db, _row(db, legs[0]).parent_activity_id)
+        expected = _row(db, expected_id)
+        assert (parent.name, parent.description) == (expected.name, expected.description)
+
+    def test_each_leg_has_its_version_bumped_and_updated_at_stamped(self, db, owner, storage, tmp_path, monkeypatch):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+        _set(db, legs, updated_at=OLD)
+        versions = {leg: _row(db, leg).version for leg in legs}
+
+        _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        for leg in legs:
+            assert _row(db, leg).version > versions[leg]
+            assert _row(db, leg).updated_at > OLD
+
+    def test_the_file_is_staged_before_the_group_commits_and_attached_with_it(
+        self, db, owner, storage, tmp_path, monkeypatch
+    ):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+        real = file_storage_integration.stage_file
+        seen: list[int] = []
+
+        def recording(*args, **kwargs):
+            db.expire_all()
+            seen.append(
+                len(
+                    db.execute(
+                        select(activity_models.Activity.id).where(
+                            activity_models.Activity.activity_type == activity_constants.ActivityType.MULTISPORT.stored
+                        )
+                    ).all()
+                )
+            )
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(file_storage_integration, "stage_file", recording)
+
+        _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        assert seen == [0]
+        parent_id = _row(db, legs[0]).parent_activity_id
+        [row] = _file_rows(db)
+        assert (_row(db, parent_id).file_id, row.state) == (row.id, file_storage_constants.ActivityFileState.ATTACHED)
+
+    def test_a_transaction_that_raises_leaves_no_parent_and_no_file(self, db, owner, storage, tmp_path, monkeypatch):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+
+        def boom(*args, **kwargs):
+            raise RuntimeError("database is down")
+
+        monkeypatch.setattr(activity_integration, "regroup_legs", boom)
+
+        with pytest.raises(RuntimeError, match="database is down"):
+            _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        assert {_row(db, leg).parent_activity_id for leg in legs} == {None}
+        assert {_row(db, leg).file_id for leg in legs} == {None}
+        assert _file_rows(db) == []
+
+    def test_a_parent_key_that_is_already_stored_changes_nothing(self, db, owner, storage, tmp_path, monkeypatch):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+        _take_the_parent_key(db, owner.id)
+
+        outcome = _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        assert outcome is _Outcome.CHANGED
+        assert {_row(db, leg).parent_activity_id for leg in legs} == {None}
+        assert _file_rows(db) == []
+
+    def test_a_concurrent_sync_holding_the_matching_lock_is_seen_and_nothing_is_regrouped(
+        self, committed_sessions, storage, tmp_path, monkeypatch
+    ):
+        with committed_sessions() as db:
+            user = make_user(db, timezone="Europe/Lisbon")
+            db.commit()
+            legs = _synced_legs(db, user.id, tmp_path, storage, monkeypatch)
+        # A sync of the same Garmin activity, mid-transaction: it holds the owner's matching lock and has staged the
+        # parent's source, which commits only once the restore is waiting.
+        importer = committed_sessions()
+        try:
+            activity_integration.lock_user_matching(user.id, importer)
+            synced = make_activity(importer, user.id, start_time=OLD, end_time=OLD + timedelta(hours=1))
+            importer.add(
+                activity_models.ActivitySource(
+                    activity_id=synced.id, user_id=user.id, kind="garmin", external_id=_GARMIN_ID, precedence=2
+                )
+            )
+            importer.flush()
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+                restored = executor.submit(_restore, legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+                with committed_sessions() as watcher:
+                    deadline = time.monotonic() + 30
+                    while not watcher.scalar(
+                        select(func.count()).select_from(text("pg_locks")).where(text("NOT granted"))
+                    ):
+                        assert time.monotonic() < deadline, "the restore never waited for the sync"
+                        watcher.rollback()
+                importer.commit()
+                outcome = restored.result(timeout=60)
+        finally:
+            importer.close()
+
+        assert outcome is _Outcome.CHANGED
+        with committed_sessions() as db:
+            assert {_row(db, leg).parent_activity_id for leg in legs} == {None}
+            assert _file_rows(db) == []
+
+    def test_a_leg_that_references_the_file_row_leaves_it_to_the_parent(
+        self, db, owner, storage, tmp_path, monkeypatch
+    ):
+        legs = start_ordered(db, import_legacy_legs(db, owner.id, TRIATHLON, tmp_path, storage, monkeypatch))
+        [shared] = _file_rows(db)
+        _garmin_sources(db, owner.id, legs)
+        _set(db, [legs[0]], file_id=None)
+
+        outcome = _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        assert outcome is _Outcome.RESTORED
+        parent_id = _row(db, legs[0]).parent_activity_id
+        assert parent_id is not None
+        assert _row(db, parent_id).file_id == shared.id
+        assert {_row(db, leg).file_id for leg in legs} == {None}
+        assert [row.id for row in _file_rows(db)] == [shared.id]
+
+    def test_another_users_legs_of_the_same_garmin_activity_are_not_siblings(
+        self, db, owner, other, storage, tmp_path, monkeypatch
+    ):
+        legs = _synced_legs(db, owner.id, tmp_path, storage, monkeypatch)
+        others = _synced_legs(db, other.id, tmp_path, storage, monkeypatch)
+
+        _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes()))
+
+        parent_id = _row(db, legs[0]).parent_activity_id
+        assert {_row(db, leg).parent_activity_id for leg in legs} == {parent_id}
+        assert {_row(db, leg).parent_activity_id for leg in others} == {None}
 
     def test_are_not_grouped_with_an_activity_of_another_provider_recording(
         self, db, owner, storage, tmp_path, monkeypatch
@@ -220,7 +493,7 @@ class TestAFileRowWhoseBlobIsGone:
 
         assert outcome is _Outcome.RESTORED
         assert [file.id for file in _file_rows(db)] == [row.id]
-        assert storage.get(_AREA, row.storage_key) == RUN.read_bytes()
+        assert stored_bytes(storage, row.storage_key) == RUN.read_bytes()
         assert _row(db, activity_id).updated_at == updated_at
 
     def test_other_bytes_replace_the_row_and_recompute_the_activity(self, db, owner, storage, tmp_path):

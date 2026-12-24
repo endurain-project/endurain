@@ -18,6 +18,8 @@
     "snowboard": "Snieglentė",
     "windsurf": "Burlentė",
     "waterSportsBoard": "Vandens sporto lenta",
+    "treadmill": "Bėgimo takelis",
+    "bikeTrainer": "Dviračio treniruoklis",
     "unknown": "Įranga"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Slapyvardis turi būti ne ilgesnis nei 250 simbolių",
     "nicknameTaken": "Jūs jau turite įrangą su tokiu slapyvardžiu",
     "componentsOutsideType": "Pirmiausia pašalinkite komponentus, kurie netinka naujam įrangos tipui.",
+    "gearTypeInUse": "Veiklos ar numatytoji įranga su šia įranga nepriima naujo tipo arba jau turi to tipo įrangą.",
     "gearType": "Tipas",
     "brand": "Prekės ženklas",
     "brandTooLong": "Prekės ženklas turi būti ne ilgesnis nei 250 simbolių",

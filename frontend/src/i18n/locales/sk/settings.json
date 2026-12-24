@@ -12,7 +12,8 @@
     "import": "Import",
     "users": "Používatelia",
     "idp": "Poskytovatelia identity",
-    "server": "Nastavenia servera"
+    "server": "Nastavenia servera",
+    "adminConsole": "Administrátorská konzola"
   },
   "users": {
     "title": "Používatelia",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "Libry (lb)",
       "height": "Výška",
       "heightInvalid": "Výška musí byť medzi 50 a 272 cm",
-      "maxHeartRateInvalid": "Maximálna tepová frekvencia musí byť medzi 30 a 250 úderov za minútu",
       "feetInvalid": "Stopy musia byť medzi 0 a 10",
       "inchesInvalid": "Palce musia byť medzi 0 a 11",
-      "maxHeartRate": "Max. tepová frekvencia",
       "currency": "Mena",
       "currencies": {
         "euro": "Euro",
@@ -193,6 +192,7 @@
       "notFoundDescription": "Tento účet mohol byť odstránený",
       "securityTitle": "Zabezpečenie",
       "securitySubtitle": "Spravujte prihlásenie tohto účtu",
+      "ownSecurityManagedIn": "Vaše heslo a dvojfaktorové overovanie sa menia v nastaveniach zabezpečenia.",
       "error": {
         "title": "Používateľa sa nepodarilo načítať",
         "description": "Pri načítavaní tohto používateľa sa niečo pokazilo. Môžete to skúsiť znova.",
@@ -437,6 +437,19 @@
         "none": "Žiadny pôvodný súbor sa neuchováva. Už uložené súbory sa odstránia pri ďalšom dennom spustení a odstránenie sa nedá vrátiť späť."
       }
     },
+    "bulkImport": {
+      "folderScan": "Každú hodinu importovať nové súbory z priečinkov na import používateľov",
+      "folderScanHint": "Súbory aktivít, ktoré používatelia vložia do svojho priečinka na hromadný import na serveri, sa automaticky importujú a potom sa z priečinka odstránia."
+    },
+    "activityPhotos": {
+      "title": "Fotky aktivít",
+      "webp": "Ukladať fotky aktivít ako WebP",
+      "webpHint": "Fotky vo formáte WebP zaberajú menej miesta. Nové fotky sa ukladajú ako WebP a už uložené sa na pozadí prevedú s malou stratou kvality a ich pôvodné súbory sa odstránia. Toto sa nedá vrátiť späť.",
+      "webpEnabledHint": "Fotky aktivít sa ukladajú ako WebP. Nedá sa to vypnúť, pretože pôvodné súbory sa po prevode fotiek odstránia.",
+      "webpConfirmTitle": "Ukladať fotky aktivít ako WebP?",
+      "webpConfirmDescription": "Po uložení nastavení sa všetky fotky aktivít všetkých používateľov prevedú do formátu WebP a ich pôvodné súbory sa odstránia. Niet cesty späť: túto voľbu už nemožno vypnúť a pôvodné súbory sa nedajú obnoviť.",
+      "webpConfirm": "Zapnúť"
+    },
     "signup": {
       "title": "Registrácia",
       "enabled": "Povoliť registrácie nových používateľov",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Hostiteľ",
       "hostHint": "Názov hostiteľa s voliteľným portom, bez schémy. Hostiteľ v privátnej sieti musí byť uvedený v SSRF_ALLOWED_HOSTS.",
+      "path": "Cesta",
+      "pathHint": "Časť pred /reverse, napríklad /v1/photon. Ak žiadna nie je, ponechajte prázdne.",
+      "pathInvalid": "Medzi lomkami použite písmená, číslice a - . _ ~.",
       "useHttps": "Pripojiť cez HTTPS",
       "rateLimit": "Požiadaviek za sekundu",
       "rateLimitHint": "0 vypne obmedzovanie. Pre verejné služby Nominatim a Photon ponechajte 1.",
@@ -494,7 +510,13 @@
       "apiKey": "Kľúč API",
       "apiKeyStored": "Kľúč je uložený. Ak ho chcete zachovať, ponechajte prázdne.",
       "apiKeyRemove": "Odstrániť uložený kľúč API",
-      "apiKeyRequired": "geocode.maps.co vyžaduje kľúč API."
+      "apiKeyRequired": "geocode.maps.co vyžaduje kľúč API.",
+      "apiKeyReenter": "Uložený kľúč nebol zadaný pre tieto nastavenia. Zadajte kľúč API znova alebo ho odstráňte.",
+      "apiKeyNeedsHttps": "Kľúč API možno odosielať iba cez HTTPS.",
+      "apiKeyHeader": "Hlavička kľúča API",
+      "apiKeyHeaderHint": "Hlavička, z ktorej služba číta kľúč, napríklad X-Api-Key.",
+      "apiKeyHeaderInvalid": "Zadajte platný názov hlavičky.",
+      "apiKeyHeaderRequired": "Zadajte hlavičku, v ktorej sa kľúč odosiela."
     },
     "photo": {
       "title": "Prihlasovacia fotka",
@@ -503,7 +525,7 @@
       "add": "Nahrať prihlasovaciu fotku",
       "replace": "Nahradiť prihlasovaciu fotku",
       "delete": "Odstrániť prihlasovaciu fotku",
-      "invalidType": "Vyberte obrázok PNG.",
+      "invalidType": "Vyberte obrazový súbor.",
       "uploadSuccess": "Prihlasovacia fotka aktualizovaná",
       "uploadError": "Prihlasovaciu fotku sa nepodarilo nahrať. Skúste to znova.",
       "deleteTitle": "Odstrániť prihlasovaciu fotku",
@@ -964,6 +986,7 @@
         "gears": "Vybavenie",
         "health": "Zdravie",
         "healthTargets": "Zdravotné ciele",
+        "training": "Tréning",
         "notifications": "Oznámenia",
         "users": "Používatelia"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Zapisovať zdravotné údaje",
         "healthTargetsRead": "Čítať zdravotné ciele",
         "healthTargetsWrite": "Meniť zdravotné ciele",
+        "trainingRead": "Čítať tréningové prahy",
+        "trainingWrite": "Meniť tréningové prahy",
         "notificationsRead": "Čítať oznámenia",
         "notificationsWrite": "Spravovať oznámenia",
         "usersRead": "Vyhľadávať verejné profily ostatných používateľov"
@@ -1067,7 +1092,7 @@
       "days": "Počet dní",
       "startDate": "Počiatočný dátum",
       "endDate": "Koncový dátum",
-      "rangeTooLong": "Vyberte rozsah najviac {count} deň. | Vyberte rozsah najviac {count} dni. | Vyberte rozsah najviac {count} dní."
+      "startBeforeFloor": "Vyberte dátum začiatku od {date} alebo neskôr."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "Strava nezískala všetky oprávnenia, ktoré Endurain potrebuje. Pripojte sa znova a nechajte všetky oprávnenia zaškrtnuté.",
       "completing": "Dokončovanie pripojenia Strava…",
       "linkSuccess": "Strava pripojená",
+      "linkBusy": "Strava sa ešte pripája alebo odpája. Pripojte ju znova, keď sa to skončí.",
       "retrieveActivitiesTitle": "Načítať aktivity zo Strava",
       "retrievingActivities": "Načítavanie vašich Strava aktivít na pozadí…",
       "retrieveActivitiesError": "Načítavanie Strava aktivít sa nepodarilo spustiť. Skúste to znova.",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "Endurain prestane importovať zo Strava a odstráni aktivity a vybavenie synchronizované zo Strava. Aktivity z iných zdrojov, vrátane nahraných exportných súborov Strava, zostanú zachované.",
       "unlinkSuccess": "Strava odpojená",
       "unlinkError": "Strava sa nepodarilo odpojiť. Skúste to znova.",
+      "unlinkRateLimited": "Strava momentálne obmedzuje počet požiadaviek. Odpájanie bude automaticky pokračovať o {time}.",
+      "unlinkAlreadyRunning": "Odpájanie služby Strava už prebieha a skončí samo.",
       "revokedNotice": "Prístup k Strava skončil {revokedAt}. Aktivity a vybavenie synchronizované so Strava budú odstránené {deletionAt}, ak sa znova nepripojíte."
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "Vaše používateľské meno alebo heslo Garmin Connect je nesprávne.",
       "linkError": "Pripojenie ku Garmin Connect sa nepodarilo. Skúste to znova.",
       "mfaError": "Kód sa nepodarilo odoslať. Skúste to znova.",
+      "methodApiKey": "Osobný kľúč API (odporúčané)",
+      "methodPassword": "Používateľské meno a heslo",
+      "apiKey": "Osobný kľúč API",
+      "apiKeyStepOpen": "Otvorte stránku Personal API Token v Garmin Connect",
+      "apiKeyStepOpenCn": "Otvorte tú istú stránku Personal API Token na connect.garmin.cn",
+      "apiKeyStepCreate": "Vytvorte kľúč, prijmite podmienky a vyberte, ako dlho bude platiť.",
+      "apiKeyStepCopy": "Skopírujte kľúč (Garmin ho zobrazí len raz) a vložte ho nižšie.",
+      "apiKeyNoteStored": "Váš kľúč sa ukladá zašifrovaný.",
+      "apiKeyNoteExpiry": "Keď kľúč vyprší, Endurain odpojí Garmin Connect a upozorní vás. Prepojte znova s novým kľúčom.",
+      "apiKeyNoteUnavailable": "Výstroj, fázy spánku a teplota pokožky sa s osobným kľúčom API nesynchronizujú.",
+      "invalidApiKey": "Garmin Connect tento osobný kľúč API odmietol. Skontrolujte, či ste ho skopírovali celý a či nevypršal.",
+      "apiKeyInvalidCharacters": "Kľúč môže obsahovať iba viditeľné znaky ASCII, bez medzier. Skontrolujte, či ste ho skopírovali správne.",
+      "tooManyRequests": "Garmin Connect momentálne obmedzuje počet požiadaviek. Skúste to znova o niekoľko minút.",
+      "linkedWithApiKey": "Prepojené pomocou osobného kľúča API",
+      "linkedWithPassword": "Prepojené pomocou používateľského mena a hesla",
+      "unavailableWithKey": "Výstroj, fázy spánku a teplota pokožky nie sú s osobným kľúčom API dostupné.",
       "retrieveActivitiesTitle": "Načítať aktivity z Garmin Connect",
       "retrievingActivities": "Načítavanie vašich aktivít Garmin Connect na pozadí…",
       "retrieveActivitiesError": "Načítavanie aktivít Garmin Connect sa nepodarilo spustiť. Skúste to znova.",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "Načítanie vašich údajov z {provider} sa skončilo.",
     "retrieveFailed": "Načítanie vašich údajov z {provider} zlyhalo. Skúste to znova.",
-    "retrieveAlreadyRunning": "Načítanie z {provider} už prebieha. Po jeho dokončení dostanete upozornenie."
+    "retrieveAlreadyRunning": "Načítanie z {provider} už prebieha. Po jeho dokončení dostanete upozornenie.",
+    "retrieveRateLimited": "Služba {provider} momentálne obmedzuje počet požiadaviek. Načítanie bude automaticky pokračovať o {time}.",
+    "rangeSyncActivities": "Načítavajú sa aktivity od {start} do {end}…",
+    "rangeSyncHealth": "Načítavajú sa zdravotné údaje od {start} do {end}…",
+    "rangeSyncRateLimited": "Čaká sa na limit požiadaviek služby {provider}; pokračuje o {time}"
   },
   "import": {
     "title": "Import",
     "subtitle": "Importujte aktivity a vybavenie zo súborov, hromadného exportu Strava alebo exportu údajov z Garminu",
-    "beta": "Beta",
+    "menu": "Importovať",
+    "activitiesUpload": "Importovať aktivity (nahrať ZIP)",
+    "activitiesFolder": "Importovať aktivity (priečinok na serveri)",
     "bulk": {
       "title": "Hromadný import",
       "subtitle": "Importujte súbory aktivít umiestnené v priečinku hromadného importu servera",
-      "uploadButton": "Nahrať ZIP",
-      "folderButton": "Importovať z priečinka",
       "started": "Importovanie aktivít na pozadí…",
       "alreadyRunning": "Hromadný import už prebieha. Počkajte, kým skončí.",
-      "error": "Import sa nepodarilo spustiť. Skúste to znova."
+      "error": "Import sa nepodarilo spustiť. Skúste to znova.",
+      "startError": {
+        "tooLarge": "Súbor ZIP je príliš veľký na nahratie. Vložte export do svojho priečinka na serveri a importujte z priečinka.",
+        "refusedArchive": "Súbor ZIP bol odmietnutý: môže byť poškodený alebo nebezpečný. Skontrolujte ho a skúste to znova.",
+        "noImportableFiles": "Nie sú žiadne súbory aktivít na import.",
+        "missingManifest": "Toto nie je úplný export zo Stravy: chýba activities.csv.",
+        "exportInFolder": "Export je v ZIP súbore vnútri priečinka. Zabaľte obsah exportu (activities.csv a priečinok activities), nie priečinok, ktorý ho obsahuje."
+      }
     },
     "strava": {
       "title": "Import zo Strava",
-      "subtitle": "Importujte z hromadného exportu Strava umiestneného v priečinku strava-import servera",
-      "import": "Importovať",
+      "subtitle": "Importujte aktivity, fotky a vybavenie z hromadného exportu Strava zo ZIP alebo priečinka na serveri",
       "activities": "Importovať aktivity",
+      "everythingUpload": "Importovať všetko (nahrať ZIP)",
+      "everythingFolder": "Importovať všetko (priečinok na serveri)",
       "bikes": "Importovať bicykle",
       "shoes": "Importovať topánky",
-      "activitiesQueued": "Strava aktivity zaradené do frontu na import; stav nájdete v logoch…",
-      "activitiesError": "Import Strava aktivít sa nepodarilo zaradiť do frontu. Skúste to znova.",
-      "bikesSuccess": "Strava bicykle importované",
+      "components": "Importovať komponenty",
+      "activitiesQueued": "Export zo služby Strava bol zaradený do frontu na import. Túto stránku môžete opustiť; import pokračuje na pozadí.",
+      "activitiesError": "Import exportu zo služby Strava sa nepodarilo zaradiť do frontu. Skúste to znova.",
+      "bikesSuccess": "Strava bicykle importované: vytvorených {imported}, preskočených {skipped}",
       "bikesError": "Strava bicykle sa nepodarilo importovať. Skúste to znova.",
-      "shoesSuccess": "Strava topánky importované",
+      "shoesSuccess": "Strava topánky importované: vytvorených {imported}, preskočených {skipped}",
       "shoesError": "Strava topánky sa nepodarilo importovať. Skúste to znova.",
-      "activitiesUpload": "Importovať aktivity (nahrať ZIP)",
-      "activitiesFolder": "Importovať aktivity (priečinok na serveri)"
+      "componentsSuccess": "Strava komponenty importované: vytvorených {imported}, preskočených {skipped}",
+      "componentsError": "Strava komponenty sa nepodarilo importovať. Skúste to znova.",
+      "privacyNotice": "Zóny súkromia zo Stravy a viditeľnosť jednotlivých aktivít sa neimportujú. Importované aktivity používajú vaše predvolené nastavenia súkromia v Endurain.",
+      "privacyNoticeLink": "Skontrolovať nastavenia súkromia"
     },
     "garmin": {
       "title": "Import z Garminu",
-      "subtitle": "Importujte export údajov z Garminu s názvami z Garmin Connect: rozbaľte v ňom súbory ZIP UploadedFiles, potom nahrajte ZIP alebo použite svoj priečinok na serveri"
+      "subtitle": "Importujte aktivity, vybavenie a zdravotnú históriu z exportu údajov z Garminu z jeho ZIPu alebo zo svojho priečinka na serveri",
+      "upload": "Importovať aktivity, vybavenie a zdravotnú históriu (nahrať ZIP)",
+      "folder": "Importovať aktivity, vybavenie a zdravotnú históriu (priečinok na serveri)",
+      "startError": {
+        "missingManifest": "Toto nie je export údajov z Garminu: neobsahuje summarizedActivities.json ani zdravotné súbory."
+      },
+      "failure": {
+        "missing_manifest": "Import zlyhal: export neobsahuje summarizedActivities.json ani zdravotné súbory.",
+        "invalid_gear_file": "Import zlyhal: súbor gear.json z exportu sa nepodarilo prečítať, takže sa nič neimportovalo."
+      }
     },
     "job": {
       "preparing": "Pripravuje sa import…",
       "progress": "Importovaných {done} z {total} súboru ({failed} zlyhalo)… | Importovaných {done} z {total} súborov ({failed} zlyhalo)… | Importovaných {done} z {total} súborov ({failed} zlyhalo)…",
       "finished": "Import dokončený: importovaných {done} z {total} súboru, {failed} zlyhalo. | Import dokončený: importovaných {done} z {total} súborov, {failed} zlyhalo. | Import dokončený: importovaných {done} z {total} súborov, {failed} zlyhalo.",
+      "finishedWithoutActivities": "Import dokončený. Neobsahoval žiadne aktivity.",
+      "alreadyPresent": "Už existuje: {skipped}.",
+      "leftOut": "Vynechané súbory bez aktivity, napríklad údaje z monitorovania: {count}.",
+      "rowsUnmatched": "Riadky, ktoré sa nepodarilo priradiť k úseku multišportovej aktivity: {count}.",
+      "gear": "Vybavenie: vytvorených {created}, preskočených {skipped}.",
+      "components": "Komponenty: vytvorených {created}, preskočených {skipped}.",
+      "health": "{kind} – pridané dni: {created}, doplnené: {updated}, už prítomné: {unchanged}, preskočené: {skipped}.",
+      "healthFilesFailed": "Zdravotné súbory, ktoré sa nepodarilo prečítať: {count}.",
+      "failedFiles": "Súbory, ktoré zlyhali:",
+      "failedReason": {
+        "unsupported_format": "Tento typ súboru nie je podporovaný",
+        "invalid_file": "Poškodený alebo obsahuje neplatné hodnoty",
+        "no_activities_found": "V tomto súbore nie je žiadna zaznamenaná aktivita",
+        "processing_failed": "Pri importe sa niečo pokazilo"
+      },
+      "failedFilesMore": "…a ďalších {count}",
       "failed": "Import sa nepodarilo dokončiť.",
       "failure": {
         "unsupported_format": "Import zlyhal: súbory majú nepodporovaný formát.",
         "invalid_file": "Import zlyhal: súbor nie je platný.",
+        "missing_manifest": "Import zlyhal: export neobsahuje activities.csv.",
+        "unknown_export_layout": "Import zlyhal: Endurain nerozpoznal stĺpce súboru activities.csv z exportu.",
+        "invalid_gear_file": "Import zlyhal: súbor bikes.csv, shoes.csv alebo components.csv z exportu sa nepodarilo prečítať, takže sa nič neimportovalo.",
         "no_activities_found": "Import zlyhal: nenašli sa žiadne aktivity.",
         "processing_failed": "Import zlyhal pri spracovaní súborov.",
         "provider_unavailable": "Import zlyhal: poskytovateľ nie je dostupný. Skúste to neskôr."
       }
+    },
+    "history": {
+      "title": "Predchádzajúce importy",
+      "subtitle": "Pozrite si, čo každý import pridal, a vráťte ho späť.",
+      "empty": "Zatiaľ žiadne importy",
+      "error": "Vaše importy sa nepodarilo načítať.",
+      "retry": "Skúsiť znova",
+      "loadMore": "Načítať viac",
+      "running": "Prebieha",
+      "failed": "Zlyhal",
+      "filesFailed": "Zlyhalo: {count}",
+      "source": {
+        "generic": "Súbory aktivít",
+        "strava": "Export zo Stravy",
+        "garmin": "Export z Garminu"
+      },
+      "kind": {
+        "activity": "Aktivita",
+        "gear": "Vybavenie",
+        "component": "Komponent",
+        "steps": "Kroky",
+        "weight": "Hmotnosť",
+        "sleep": "Spánok"
+      },
+      "none": "Z tohto importu nič nezostalo. Endurain nemá zoznam ani pre importy vykonané pred verziou 2027.1.",
+      "changed": "Zmenené po importe",
+      "reason": {
+        "not_created": "Zostane: existovala pred týmto importom",
+        "multisport_leg": "Zostane: je teraz súčasťou multišportovej aktivity",
+        "later_import": "Zostane: neskorší import k nej pridal údaje",
+        "other_source": "Zostane: pochádza aj z iného zdroja",
+        "gear_in_use": "Zostane: používa ho iná aktivita",
+        "gear_has_other_components": "Zostane: má ďalšie komponenty",
+        "gear_kept": "Zostane: jeho vybavenie zostane"
+      }
+    },
+    "undo": {
+      "button": "Vrátiť import späť",
+      "until": "Možno vrátiť späť do {date}.",
+      "nothing": "Nie je čo vracať: všetko, čo zostalo, sa zachová.",
+      "title": "Vrátiť tento import späť?",
+      "deletes": "Vymaže sa – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}, zdravotné záznamy: {health_records}.",
+      "changed": "Aktivity z nich zmenené po importe: {changed}.",
+      "keeps": "Zachová sa – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}, zdravotné záznamy: {health_records}.",
+      "final": "Túto akciu nemožno zvrátiť.",
+      "confirm": "Odstrániť",
+      "cancel": "Zrušiť",
+      "close": "Zavrieť",
+      "progress": "Import sa vracia späť… Vymazané aktivity: {activities}.",
+      "done": "Import bol vrátený späť. Vymazané – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}, zdravotné záznamy: {health_records}.",
+      "failed": "Vracanie sa zastavilo pred dokončením. Môžete to skúsiť znova.",
+      "error": "Import sa nepodarilo vrátiť späť. Skúste to znova."
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "Vodné aktivity",
       "racquetActivities": "Raketové aktivity",
       "snowActivities": "Snehové aktivity",
-      "run": "Beh",
-      "trailRun": "Trailový beh",
-      "virtualRun": "Virtuálny beh",
-      "walk": "Chôdza",
-      "hike": "Turistika",
-      "ride": "Jazda",
-      "mtbRide": "Horská cyklistika",
-      "gravelRide": "Gravelová jazda",
-      "virtualRide": "Virtuálna jazda",
-      "ows": "Plávanie v otvorenej vode",
-      "windsurf": "Windsurfing",
-      "tennis": "Tenis",
-      "alpineSki": "Zjazdové lyžovanie",
-      "nordicSki": "Bežecké lyžovanie",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Vaše údaje",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "vaše údaje boli importované, ale niektoré súbory chýbajú. Neimportujte ich znova, údaje by sa zduplikovali.",
         "processing_failed": "niečo sa pokazilo. Nič sa neimportovalo, takže to môžete skúsiť znova.",
         "wrong_account": "archív bol exportovaný z iného účtu. Nič sa neimportovalo.",
-        "older_version": "archív bol exportovaný staršou verziou Endurain. Nič sa neimportovalo."
+        "older_version": "archív bol exportovaný staršou verziou Endurain. Nič sa neimportovalo.",
+        "newer_version": "archív bol exportovaný novšou verziou Endurain. Nič sa neimportovalo; najprv aktualizujte tento server."
       }
     },
     "blockedUsers": {

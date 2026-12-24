@@ -4,6 +4,7 @@ import tempfile
 from datetime import UTC, datetime, timedelta
 
 import garminconnect
+import httpx2
 import jasil.runtime as jasil_runtime
 import pytest
 from jasil.providers import StateBackendUnavailableError, StorageBackendUnavailableError
@@ -16,7 +17,9 @@ import modules.activities.activity_file_import.integration_service as file_impor
 import modules.garmin.activity_service as garmin_activity_service
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.gear_service as garmin_gear_service
+import modules.garmin.integration_service as garmin_integration_service
 import modules.gears.gear.models as gear_models
+import modules.notifications.constants as notifications_constants
 from modules.garmin.rate_limit_store import GarminRateLimitStore
 from tests._factories import garmin as garmin_factories
 from tests._factories.tokens import audit_rows
@@ -26,8 +29,8 @@ _START = datetime(2026, 1, 14, tzinfo=UTC)
 _END = datetime(2026, 1, 16, tzinfo=UTC)
 
 
-def _sync(user, rate_limits):
-    return garmin_activity_service.get_user_garminconnect_activities_by_dates(user.id, _START, _END, rate_limits)
+def _sync(user, rate_limits, touch=lambda: None):
+    return garmin_activity_service.get_user_garminconnect_activities_by_dates(user.id, _START, _END, rate_limits, touch)
 
 
 def _activities(sessions, user):
@@ -58,6 +61,27 @@ def _add_archive_of_three(account) -> list[datetime]:
         }
     )
     return starts
+
+
+class TestTheSignOfLife:
+    def test_the_callback_is_called_after_each_activity_of_the_window(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.add_activity(555)
+        account.add_activity(556)
+        touched: list[int] = []
+
+        _sync(linked, rate_limits, lambda: touched.append(1))
+
+        assert len(touched) == 2
+
+    def test_the_registered_fetch_forwards_the_callback(self, account, linked, committed_sessions):
+        account.add_activity(555)
+        touched: list[int] = []
+
+        garmin_integration_service._fetch_window(linked.id, _START, _END, lambda: touched.append(1))
+
+        assert len(touched) == 1
 
 
 class TestStoringTheWindow:
@@ -107,17 +131,37 @@ class TestStoringTheWindow:
     def test_the_gear_of_a_synced_gear_is_assigned_to_the_activity(
         self, account, linked, rate_limits, committed_sessions
     ):
-        account.gear = [garmin_factories.gear_payload("g-1", gearTypeName="Bike", displayName="Gravel")]
+        account.gear = [garmin_factories.gear_payload("g-1", displayName="Road shoes")]
         account.activity_gear[555] = [{"uuid": "g-1"}]
         assert garmin_gear_service.get_user_gear(linked.id, rate_limits) is True
-        account.add_activity(555)
+        account.add_activity(555, sport="running")
 
         _sync(linked, rate_limits)
 
         [activity] = _activities(committed_sessions, linked)
         with committed_sessions() as db:
             gear = db.scalars(select(gear_models.Gear).where(gear_models.Gear.garminconnect_gear_id == "g-1")).one()
-        assert (activity.gear_id, activity.garminconnect_gear_id) == (gear.id, "g-1")
+        assert (activity.gear_ids, activity.garminconnect_gear_ids) == ([gear.id], ["g-1"])
+
+    def test_the_first_synced_gear_of_each_type_the_activity_takes_is_assigned(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.gear = [
+            garmin_factories.gear_payload("g-1", displayName="Road shoes"),
+            garmin_factories.gear_payload("g-2", gearTypeName="Bike", displayName="Gravel"),
+            garmin_factories.gear_payload("g-3", displayName="Spare shoes"),
+        ]
+        account.activity_gear[555] = [{"uuid": "g-1"}, {"uuid": "g-2"}, {"uuid": "g-3"}]
+        assert garmin_gear_service.get_user_gear(linked.id, rate_limits) is True
+        account.add_activity(555, sport="running")
+
+        _sync(linked, rate_limits)
+
+        [activity] = _activities(committed_sessions, linked)
+        with committed_sessions() as db:
+            by_garmin_id = {gear.garminconnect_gear_id: gear.id for gear in db.scalars(select(gear_models.Gear)).all()}
+        assert activity.gear_ids == [by_garmin_id["g-1"]]
+        assert activity.garminconnect_gear_ids == ["g-1", "g-2", "g-3"]
 
     def test_without_gear_sync_the_garmin_gear_id_is_recorded_but_no_local_gear_is_assigned(
         self, account, linked, rate_limits, committed_sessions
@@ -128,7 +172,7 @@ class TestStoringTheWindow:
         _sync(linked, rate_limits)
 
         [activity] = _activities(committed_sessions, linked)
-        assert (activity.garminconnect_gear_id, activity.gear_id) == ("g-1", None)
+        assert (activity.garminconnect_gear_ids, activity.gear_ids) == (["g-1"], [])
 
     def test_a_gear_answer_that_is_not_a_list_fails_the_activity_and_the_sync(
         self, account, linked, rate_limits, committed_sessions
@@ -421,3 +465,44 @@ class TestRateLimit:
 
         assert raised.value.retry_at == until
         assert account.clients == []
+
+
+class TestKeyLinkedAccount:
+    """An account linked with a personal API key syncs through the Personal API, which has no gear."""
+
+    def test_an_activity_is_listed_downloaded_and_stored_with_no_gear_call(
+        self, key_linked, personal_api, rate_limits, committed_sessions
+    ):
+        archive = garmin_factories.activity_archive(555, name="Lunch run")
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+        personal_api.gets = [
+            httpx2.Response(200, json=[garmin_factories.activity_summary(555, name="Lunch run")]),
+            httpx2.Response(200, json=[]),
+            httpx2.Response(200, content=archive),
+        ]
+
+        stored = _sync(key_linked, rate_limits)
+
+        [activity] = _activities(committed_sessions, key_linked)
+        assert [row.garminconnect_activity_id for row in stored] == [555]
+        assert (activity.garminconnect_activity_id, activity.name, activity.gear_ids) == (555, "Lunch run", [])
+        assert [get["url"].split("/", 3)[3] for get in personal_api.calls("GET")] == [
+            "activitylist-service/activities/search/activities",
+            "activitylist-service/activities/search/activities",
+            "download-service/files/activity/555",
+        ]
+
+    def test_a_key_garmin_no_longer_accepts_unlinks_the_account_and_tells_the_user(
+        self, key_linked, personal_api, rate_limits, committed_sessions
+    ):
+        # The token expired during the run and the key is refused when it is exchanged again.
+        personal_api.exchanges = [httpx2.Response(200, text="token"), httpx2.Response(401)]
+        personal_api.gets = [httpx2.Response(401)]
+
+        assert _sync(key_linked, rate_limits) is None
+
+        assert stored_token(committed_sessions, key_linked.id) is None
+        [notification] = notifications_of(committed_sessions, key_linked.id)
+        assert notification.type == notifications_constants.NotificationType.GARMIN_TOKEN_EXPIRED.stored
+        [row] = audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_REVOKE)
+        assert (row.target_id, row.details) == (str(key_linked.id), None)

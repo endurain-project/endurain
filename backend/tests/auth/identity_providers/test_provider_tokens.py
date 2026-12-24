@@ -233,12 +233,13 @@ class TestRefresh:
         _due(committed_sessions)
         (row,) = _stored(committed_sessions)
         claims = refresh_claim_store.IdpRefreshClaimStore(platform_runtime.get_state())
-        assert claims.claim(row.session_id)
+        owner = claims.claim(row.session_id)
+        assert owner is not None
 
         assert client.refresh().status_code == 200
 
         assert _grants(provider, "refresh_token") == []
-        claims.release(row.session_id)
+        claims.release(row.session_id, owner)
 
     def test_a_stored_token_the_key_cannot_decrypt_is_cleared_and_the_session_lives_on(
         self, sign_in_mobile, committed_sessions, provider

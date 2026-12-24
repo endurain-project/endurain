@@ -13,14 +13,18 @@ import modules.activities.activity.models as activity_models
 import modules.activities.activity_laps.models as activity_laps_models
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.models as activity_streams_models
+import modules.gears.gear.crud as gears_crud
 import modules.gears.gear.integration_service as gears_integration
+import modules.gears.gear.schema as gears_schema
 import modules.strava.activity_service as strava_activity_service
 import modules.strava.client_service as strava_client_service
-import modules.users.users_integrations.integration_service as user_integrations_integration
+import modules.strava.crud as strava_crud
+import modules.strava.integration_service as strava_integration_service
 import modules.users.users_privacy_settings.models as privacy_models
 from tests._factories import strava as strava_factories
 from tests._factories.activities import make_activity
-from tests._factories.gears import gear_payload
+from tests._factories.gears import gear_payload, make_gear
+from tests._factories.ingestion import set_default_gear
 from tests._factories.users import make_user
 
 _START = datetime(2025, 3, 1, tzinfo=UTC)
@@ -67,8 +71,8 @@ def _list(strava, *activity_ids):
     )
 
 
-def _sync(user, rate_limits):
-    return strava_activity_service.get_user_strava_activities_by_dates(user.id, _START, _END, rate_limits)
+def _sync(user, rate_limits, touch=lambda: None):
+    return strava_activity_service.get_user_strava_activities_by_dates(user.id, _START, _END, rate_limits, touch)
 
 
 def _stored(user_id):
@@ -76,16 +80,6 @@ def _stored(user_id):
         rows = db.scalars(select(activity_models.Activity).where(activity_models.Activity.user_id == user_id)).all()
         db.expunge_all()
         return sorted(rows, key=lambda row: row.strava_activity_id or 0)
-
-
-def _streams_of(activity_id):
-    with core_database.SessionLocal() as db:
-        rows = db.scalars(
-            select(activity_streams_models.ActivityStreams).where(
-                activity_streams_models.ActivityStreams.activity_id == activity_id
-            )
-        ).all()
-        return {row.stream_type: row.stream_waypoints for row in rows}
 
 
 def _laps_of(activity_id):
@@ -97,6 +91,29 @@ def _laps_of(activity_id):
         ).all()
         db.expunge_all()
         return list(rows)
+
+
+class TestTheSignOfLife:
+    def test_the_callback_is_called_after_each_activity_of_the_window(self, db, strava, rate_limits):
+        user = _linked(db)
+        _list(strava, 1001, 1002)
+        _activity(strava, 1001)
+        _activity(strava, 1002)
+        touched: list[int] = []
+
+        _sync(user, rate_limits, lambda: touched.append(1))
+
+        assert len(touched) == 2
+
+    def test_the_registered_fetch_forwards_the_callback(self, db, strava, rate_limits):
+        user = _linked(db)
+        _list(strava, 1001)
+        _activity(strava, 1001)
+        touched: list[int] = []
+
+        strava_integration_service._fetch_window(user.id, _START, _END, lambda: touched.append(1))
+
+        assert len(touched) == 1
 
 
 class TestASyncedWindow:
@@ -117,7 +134,6 @@ class TestASyncedWindow:
         (activity,) = _stored(user.id)
         assert [a.id for a in stored] == [activity.id]
         assert (activity.name, activity.distance, activity.strava_activity_id) == ("Lunch run", 10000, 1001)
-        assert activity.dedup_key is None, "the legacy key is no longer written"
         (source,) = activity.sources
         assert (source.kind, source.external_id, source.session_start, source.precedence, source.channel) == (
             "strava",
@@ -143,7 +159,6 @@ class TestASyncedWindow:
             "latitude",
             "longitude",
         }
-        assert _streams_of(activity.id) == {}, "nothing writes the old waypoint streams"
         (lap,) = _laps_of(activity.id)
         assert (lap.avg_heart_rate, lap.max_heart_rate) == (140, 150)
 
@@ -225,7 +240,6 @@ class TestAnActivityThatIsIncomplete:
 
         (activity,) = _stored(user.id)
         assert _samples_of(activity.id) is None
-        assert _streams_of(activity.id) == {}
 
     def test_an_activity_without_laps_is_stored_without_them(self, user, strava, rate_limits):
         _list(strava, 1001)
@@ -359,7 +373,7 @@ class TestStoredSamples:
         (activity,) = _stored(user.id)
         samples = _samples_of(activity.id)
         assert samples is not None
-        return activity, samples, _streams_of(activity.id)
+        return activity, samples
 
     @pytest.mark.parametrize(
         ("sport_type", "cadence"), [("Ride", [80, 82, 84, 86, 88]), ("Run", [160, 164, 168, 172, 176])]
@@ -367,7 +381,7 @@ class TestStoredSamples:
     def test_each_channel_holds_the_values_strava_sent_on_the_timeline_of_its_seconds(
         self, user, strava, rate_limits, sport_type, cadence
     ):
-        _, samples, streams = self._store(user, strava, rate_limits, sport_type, _SAMPLES_STREAMS)
+        _, samples = self._store(user, strava, rate_limits, sport_type, _SAMPLES_STREAMS)
 
         assert samples.offsets_ms == [0, 10_000, 20_000, 30_000, 40_000]
         assert samples.heart_rate == [120, None, 140, 150, 160]
@@ -379,16 +393,15 @@ class TestStoredSamples:
         assert list(zip(samples.latitude, samples.longitude, strict=True)) == [
             tuple(point) for point in _SAMPLES_STREAMS["latlng"]
         ]
-        assert streams == {}
 
     def test_a_dropout_is_a_none_element_and_the_running_cadence_is_doubled(self, user, strava, rate_limits):
-        _, samples, _ = self._store(user, strava, rate_limits, "Run", _SAMPLES_STREAMS)
+        _, samples = self._store(user, strava, rate_limits, "Run", _SAMPLES_STREAMS)
 
         assert samples.heart_rate == [120, None, 140, 150, 160]
         assert samples.cadence == [160, 164, 168, 172, 176]
 
     def test_a_channel_strava_did_not_send_is_none(self, user, strava, rate_limits):
-        _, samples, _ = self._store(user, strava, rate_limits, "Ride", {"time": [0, 1], "heartrate": [100, 110]})
+        _, samples = self._store(user, strava, rate_limits, "Ride", {"time": [0, 1], "heartrate": [100, 110]})
 
         assert samples.heart_rate == [100, 110]
         assert (
@@ -401,12 +414,12 @@ class TestStoredSamples:
         ) == (None, None, None, None, None, None)
 
     def test_the_start_point_is_the_first_position(self, user, strava, rate_limits):
-        activity, _, _ = self._store(user, strava, rate_limits, "Ride", _SAMPLES_STREAMS)
+        activity, _ = self._store(user, strava, rate_limits, "Ride", _SAMPLES_STREAMS)
 
         assert (activity.start_latitude, activity.start_longitude) == (38.7, -9.1)
 
     def test_an_activity_without_a_position_has_no_start_point(self, user, strava, rate_limits):
-        activity, _, _ = self._store(user, strava, rate_limits, "Ride", {"time": [0, 1], "heartrate": [100, 110]})
+        activity, _ = self._store(user, strava, rate_limits, "Ride", {"time": [0, 1], "heartrate": [100, 110]})
 
         assert (activity.start_latitude, activity.start_longitude) == (None, None)
 
@@ -424,16 +437,47 @@ class TestGearAndTimezone:
     def test_an_activity_gets_the_gear_the_user_synced_from_strava(self, db, strava, rate_limits):
         user = _linked(db, sync_gear=True)
         gears_integration.create_multiple_gears(
-            [gear_payload("Strava bike", user_id=user.id, strava_gear_id="b1")], user.id, db
+            [gear_payload("Strava shoes", user_id=user.id, strava_gear_id="g1", gear_type="shoes")], user.id, db
         )
-        gear = gears_integration.get_gear_by_strava_id("b1", user.id, db)
+        gear = gears_integration.get_gear_by_strava_id("g1", user.id, db)
         _list(strava, 1001)
-        _activity(strava, 1001, detail=strava_factories.detailed_activity(1001, gear_id="b1"))
+        _activity(strava, 1001, detail=strava_factories.detailed_activity(1001, gear_id="g1"))
 
         _sync(user, rate_limits)
 
         (activity,) = _stored(user.id)
-        assert (activity.gear_id, activity.strava_gear_id) == (gear.id, "b1")
+        assert (activity.gear_ids, activity.strava_gear_id) == ([gear.id], "g1")
+
+    def test_the_synced_gear_is_joined_by_the_default_gear_of_the_other_gear_types(self, db, strava, rate_limits):
+        user = _linked(db, sync_gear=True)
+        gears_integration.create_multiple_gears(
+            [gear_payload("Strava shoes", user_id=user.id, strava_gear_id="g1", gear_type="shoes")], user.id, db
+        )
+        shoes = gears_integration.get_gear_by_strava_id("g1", user.id, db)
+        default_shoes = make_gear(db, user.id, nickname="Default shoes", gear_type="shoes")
+        treadmill = make_gear(db, user.id, nickname="Treadmill", gear_type="treadmill")
+        set_default_gear(db, user.id, virtual_run=[default_shoes.id, treadmill.id])
+        db.commit()
+        _list(strava, 1001)
+        _activity(strava, 1001, detail=strava_factories.detailed_activity(1001, gear_id="g1", sport_type="VirtualRun"))
+
+        _sync(user, rate_limits)
+
+        (activity,) = _stored(user.id)
+        assert sorted(activity.gear_ids) == sorted([shoes.id, treadmill.id])
+
+    def test_a_synced_gear_the_activity_type_does_not_take_is_dropped(self, db, strava, rate_limits):
+        user = _linked(db, sync_gear=True)
+        gears_integration.create_multiple_gears(
+            [gear_payload("Strava shoes", user_id=user.id, strava_gear_id="g1", gear_type="shoes")], user.id, db
+        )
+        _list(strava, 1001)
+        _activity(strava, 1001, detail=strava_factories.detailed_activity(1001, gear_id="g1", sport_type="Ride"))
+
+        _sync(user, rate_limits)
+
+        (activity,) = _stored(user.id)
+        assert (activity.gear_ids, activity.strava_gear_id) == ([], "g1")
 
     def test_an_activity_on_gear_the_user_does_not_have_is_stored_without_gear(self, db, strava, rate_limits):
         user = _linked(db, sync_gear=True)
@@ -443,7 +487,38 @@ class TestGearAndTimezone:
         _sync(user, rate_limits)
 
         (activity,) = _stored(user.id)
-        assert (activity.gear_id, activity.strava_gear_id) == (None, "unknown")
+        assert (activity.gear_ids, activity.strava_gear_id) == ([], "unknown")
+
+    def test_gear_that_becomes_another_type_while_the_activity_is_fetched_is_left_out(
+        self, db, strava, rate_limits, monkeypatch
+    ):
+        user = _linked(db)
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        set_default_gear(db, user.id, run=[shoes.id])
+        db.commit()
+        _list(strava, 1001)
+        _activity(strava, 1001)
+        parse = strava_activity_service.parse_activity
+
+        def parse_while_the_shoes_become_a_bike(*args, **kwargs):
+            parsed = parse(*args, **kwargs)
+            with core_database.SessionLocal() as other:
+                gears_crud.edit_gear(
+                    shoes.id,
+                    gears_schema.GearUpdate(gear_type=gears_schema.GearType.BIKE),
+                    user.id,
+                    other,
+                    if_match="*",
+                )
+                other.commit()
+            return parsed
+
+        monkeypatch.setattr(strava_activity_service, "parse_activity", parse_while_the_shoes_become_a_bike)
+
+        _sync(user, rate_limits)
+
+        (activity,) = _stored(user.id)
+        assert activity.gear_ids == []
 
     def test_a_ride_with_a_gps_track_takes_the_timezone_of_where_it_was_ridden(self, db, strava, rate_limits):
         user = _linked(db)
@@ -519,8 +594,8 @@ class TestRefusalsEndTheWindow:
             _sync(user, rate_limits)
 
         with core_database.SessionLocal() as session:
-            stored = user_integrations_integration.require_user_integrations(user.id, session)
-        assert (stored.strava_token, stored.strava_revoked_at is not None) == (None, True)
+            stored = strava_crud.require_strava_integration(user.id, session)
+        assert (stored.access_token, stored.revoked_at is not None) == (None, True)
         assert strava.made("GET", "/activities/1002") == []
         assert _stored(user.id) == []
 
@@ -530,7 +605,7 @@ class TestStreamConversion:
     def context(self, db, strava, rate_limits):
         user = _linked(db)
         with core_database.SessionLocal() as session:
-            integrations = user_integrations_integration.require_user_integrations(user.id, session)
+            integrations = strava_crud.require_strava_integration(user.id, session)
         return user, integrations, strava_client_service.create_strava_client(integrations)
 
     def _streams(self, context, rate_limits, strava, **streams):
@@ -619,7 +694,7 @@ class TestLaps:
     def context(self, db, strava, rate_limits):
         user = _linked(db)
         with core_database.SessionLocal() as session:
-            integrations = user_integrations_integration.require_user_integrations(user.id, session)
+            integrations = strava_crud.require_strava_integration(user.id, session)
         return user, integrations, strava_client_service.create_strava_client(integrations)
 
     def _laps(self, context, rate_limits, strava, stream_data, *laps):
@@ -899,7 +974,7 @@ class TestLapsThroughTheSharedAnalysis:
     def context(self, db, strava, rate_limits):
         user = _linked(db)
         with core_database.SessionLocal() as session:
-            integrations = user_integrations_integration.require_user_integrations(user.id, session)
+            integrations = strava_crud.require_strava_integration(user.id, session)
         return user, integrations, strava_client_service.create_strava_client(integrations)
 
     def _lap(self, context, rate_limits, strava, stream_data, **lap):

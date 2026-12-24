@@ -9,13 +9,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 import core.config as core_config
+import modules.strava.crud as strava_crud
 import modules.users.users_goals.crud as goals_crud
-import modules.users.users_integrations.integration_service as integrations_integration
 import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.export_service as export_service
 import modules.users.users_profile.import_service as import_service
 import modules.users.users_profile.subscribers as profile_subscribers
 import modules.users.users_profile.transfer_pool as transfer_pool
+from tests._factories import garmin as garmin_factories
+from tests._factories import strava as strava_factories
 from tests._factories.profile import png, profile_archive
 from tests._factories.server_settings import edit_mail_settings
 from tests._factories.tokens import confirm_email_change
@@ -74,15 +76,34 @@ class TestReadProfile:
         assert (body["id"], body["username"], body["city"]) == (str(user.id), "ada", "Porto")
         assert (body["is_strava_linked"], body["has_local_password"], body["mfa_enabled"]) == (False, True, False)
 
+    def test_the_profile_names_how_garmin_connect_is_linked(self, me, user, committed_sessions):
+        unlinked = me.client.get(_PROFILE).json()
+        assert (unlinked["is_garminconnect_linked"], unlinked["garminconnect_link_method"]) == (False, None)
+
+        with committed_sessions() as db:
+            garmin_factories.link_garmin(db, user.id)
+            db.commit()
+        by_password = me.client.get(_PROFILE).json()
+        assert (by_password["is_garminconnect_linked"], by_password["garminconnect_link_method"]) == (True, "password")
+
+        with committed_sessions() as db:
+            garmin_factories.link_garmin_api_key(db, user.id)
+            db.commit()
+        by_key = me.client.get(_PROFILE).json()
+        assert (by_key["is_garminconnect_linked"], by_key["garminconnect_link_method"]) == (True, "personal_api_key")
+
     def test_intact_and_revoked_strava_access_tell_the_day_the_data_is_deleted(self, me, user, committed_sessions):
         assert me.client.get(_PROFILE).json()["strava_revoked_at"] is None
 
         with committed_sessions() as db:
-            integrations_integration.link_strava_account(
-                user.id, {"access_token": "a", "refresh_token": "r", "expires_at": 1_900_000_000}, db
+            strava_crud.link_strava_account(
+                user.id,
+                strava_factories.CLIENT,
+                {"access_token": "a", "refresh_token": "r", "expires_at": 1_900_000_000},
+                db,
             )
-            refresh = integrations_integration.require_user_integrations(user.id, db).strava_refresh_token
-            integrations_integration.unlink_strava_tokens_if_refresh_token(
+            refresh = strava_crud.require_strava_integration(user.id, db).refresh_token
+            strava_crud.unlink_strava_tokens_if_refresh_token(
                 user.id, refresh, db, revoked_at=datetime(2025, 3, 1, tzinfo=UTC)
             )
             db.commit()

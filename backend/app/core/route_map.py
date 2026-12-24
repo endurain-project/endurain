@@ -16,7 +16,9 @@ from urllib.parse import urlparse, urlunparse
 
 from staticmap import CircleMarker, Line, StaticMap
 from urllib3 import HTTPConnectionPool, HTTPSConnectionPool
+from urllib3.exceptions import ConnectTimeoutError, HTTPError
 
+import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.network as core_network
 
@@ -26,16 +28,23 @@ _DEFAULT_TILE_REQUEST_TIMEOUT_SECONDS = 10.0
 
 
 @dataclass(frozen=True)
-class RouteMapRenderRequest:
-    """Renderer-neutral request to render a route over map tiles."""
+class RouteMapLine:
+    """One line of a route map, in its own colour."""
 
     coordinates: tuple[tuple[float, float], ...]
+    color: str
+
+
+@dataclass(frozen=True)
+class RouteMapRenderRequest:
+    """Renderer-neutral request to render a route, made of one or more lines, over map tiles."""
+
+    lines: tuple[RouteMapLine, ...]
     tile_url: str
     background_color: str
     headers: dict[str, str]
     width: int
     height: int
-    line_color: str
     line_width: int
     marker_outer_color: str
     marker_outer_radius: int
@@ -98,8 +107,25 @@ def _ensure_safe_url(url: str) -> tuple[str, ...]:
     return addresses
 
 
-def _pinned_get(url: str, address: str, *, timeout: float, headers: dict[str, str]) -> tuple[int, bytes]:
-    """Fetch a URL by validated IP while preserving its HTTP and TLS hostname."""
+def _pinned_get(url: str, addresses: tuple[str, ...], *, timeout: float, headers: dict[str, str]) -> tuple[int, bytes]:
+    """Fetch a URL from its validated addresses while preserving its HTTP and TLS hostname.
+
+    The addresses are dialled in turn until one accepts the connection, as a client resolving the name itself would. A
+    connection that was accepted and then failed is not sent again to another address.
+
+    Args:
+        url: The URL to fetch.
+        addresses: The validated addresses of the URL's host, at least one.
+        timeout: Seconds to wait to connect and for each read.
+        headers: The request headers.
+
+    Returns:
+        The status code and body of the response.
+
+    Raises:
+        UnsafeTileServerError: When the URL has no hostname.
+        ConnectTimeoutError: When no address accepts the connection; the last address's refusal.
+    """
     parsed = urlparse(url)
     hostname = parsed.hostname
     if hostname is None:
@@ -109,8 +135,22 @@ def _pinned_get(url: str, address: str, *, timeout: float, headers: dict[str, st
     request_headers["Host"] = parsed.netloc.rsplit("@", maxsplit=1)[-1]
     target = urlunparse(("", "", parsed.path or "/", parsed.params, parsed.query, ""))
     port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+    *others, last = addresses
+    for address in others:
+        try:
+            return _get_from_address(parsed.scheme, hostname, address, port, target, timeout, request_headers)
+        except ConnectTimeoutError:
+            # NewConnectionError (refused, unreachable) is a ConnectTimeoutError too.
+            continue
+    return _get_from_address(parsed.scheme, hostname, last, port, target, timeout, request_headers)
+
+
+def _get_from_address(
+    scheme: str, hostname: str, address: str, port: int, target: str, timeout: float, headers: dict[str, str]
+) -> tuple[int, bytes]:
+    """Send one GET to one address, without redirects or retries, presenting ``hostname`` for TLS."""
     pool: HTTPConnectionPool
-    if parsed.scheme.lower() == "https":
+    if scheme.lower() == "https":
         pool = HTTPSConnectionPool(
             address,
             port=port,
@@ -124,7 +164,7 @@ def _pinned_get(url: str, address: str, *, timeout: float, headers: dict[str, st
         response = pool.request(
             "GET",
             target,
-            headers=request_headers,
+            headers=headers,
             timeout=timeout,
             redirect=False,
             retries=False,
@@ -135,24 +175,24 @@ def _pinned_get(url: str, address: str, *, timeout: float, headers: dict[str, st
 
 
 class _GuardedStaticMap(StaticMap):
-    """StaticMap variant that dials one validated address and refuses redirects.
+    """StaticMap variant that dials only the validated addresses of one host and refuses redirects.
 
-    The tile host is resolved and checked once per render; every tile request reuses that address, so a render
+    The tile host is resolved and checked once per render; every tile request reuses those addresses, so a render
     makes one DNS lookup instead of one per tile and a name that changes its answer mid-render cannot redirect it.
     """
 
-    def __init__(self, *args: Any, pinned_host: str, pinned_address: str, **kwargs: Any) -> None:
+    def __init__(self, *args: Any, pinned_host: str, pinned_addresses: tuple[str, ...], **kwargs: Any) -> None:
         """Build the map for tiles served by one validated host.
 
         Args:
             *args: Positional ``StaticMap`` arguments.
             pinned_host: The only host tile URLs may name.
-            pinned_address: The validated address of ``pinned_host`` every tile request dials.
+            pinned_addresses: The validated addresses of ``pinned_host``, which every tile request dials in turn.
             **kwargs: Keyword ``StaticMap`` arguments.
         """
         super().__init__(*args, **kwargs)
         self._pinned_host = pinned_host
-        self._pinned_address = pinned_address
+        self._pinned_addresses = pinned_addresses
 
     def get(
         self,
@@ -172,16 +212,51 @@ class _GuardedStaticMap(StaticMap):
 
         Returns:
             The status code and body of the tile response.
+
+        Raises:
+            UnsafeTileServerError: When the URL names another host.
+            HTTPError: When the tile server could not be reached or dropped the connection.
+            OSError: When the connection failed below urllib3.
         """
         if urlparse(url).hostname != self._pinned_host:
             raise UnsafeTileServerError("URL names a host other than the validated tile host")
-        return _pinned_get(
-            url, self._pinned_address, timeout=timeout or _DEFAULT_TILE_REQUEST_TIMEOUT_SECONDS, headers=headers or {}
-        )
+        try:
+            return _pinned_get(
+                url,
+                self._pinned_addresses,
+                timeout=timeout or _DEFAULT_TILE_REQUEST_TIMEOUT_SECONDS,
+                headers=headers or {},
+            )
+        except (HTTPError, OSError) as err:
+            # StaticMap swallows the error and retries the tile, so this is the only record of why it failed. Only the
+            # type is logged: the message can carry the tile URL, whose query can carry the API key.
+            logger.warning(
+                "Could not fetch a map tile",
+                extra=core_logger.context(host=self._pinned_host, error_type=type(err).__name__),
+            )
+            raise
+
+    def _draw_base_layer(self, image: Any) -> None:
+        """Draw the tiles under the map, refusing a map the tile server did not serve every tile of.
+
+        Args:
+            image: The Pillow map image StaticMap pastes the tiles into.
+
+        Raises:
+            ServiceUnavailableError: When a tile was still not served after StaticMap's retries. It is not chained to
+                StaticMap's error, whose message lists the tile URLs, and so can carry the API key.
+        """
+        try:
+            super()._draw_base_layer(image)
+        except RuntimeError:
+            raise core_exceptions.ServiceUnavailableError("The map tile server did not serve every tile") from None
 
 
 def render(request: RouteMapRenderRequest) -> bytes:
-    """Render one route as WebP bytes.
+    """Render one route as WebP bytes, each line in its colour, marked at the route's start and end.
+
+    A line with fewer than two coordinates is not drawn. The start markers sit on the first coordinate of the first
+    line, the end markers on the last coordinate of the last line.
 
     Args:
         request: The route geometry, tile source, and encoding options.
@@ -190,11 +265,14 @@ def render(request: RouteMapRenderRequest) -> bytes:
         The rendered map as WebP-encoded bytes.
 
     Raises:
-        ValueError: When fewer than two coordinates are supplied.
+        ValueError: When fewer than two coordinates are supplied across the lines, or a line has none.
         UnsafeTileServerError: When the tile URL targets a non-public address.
+        ServiceUnavailableError: When the tile server did not serve every tile.
     """
-    if len(request.coordinates) < 2:
+    if sum(len(line.coordinates) for line in request.lines) < 2:
         raise ValueError("At least two route coordinates are required")
+    if any(not line.coordinates for line in request.lines):
+        raise ValueError("A route line has no coordinates")
 
     sample_url = request.tile_url.format(z=0, x=0, y=0)
     addresses = _ensure_safe_url(sample_url)
@@ -206,15 +284,17 @@ def render(request: RouteMapRenderRequest) -> bytes:
         background_color=request.background_color,
         headers=request.headers,
         pinned_host=urlparse(sample_url).hostname or "",
-        pinned_address=addresses[0],
+        pinned_addresses=addresses,
     )
-    static_map.add_line(Line(list(request.coordinates), request.line_color, request.line_width))
-    static_map.add_marker(CircleMarker(request.coordinates[0], request.marker_outer_color, request.marker_outer_radius))
-    static_map.add_marker(CircleMarker(request.coordinates[0], request.start_color, request.marker_inner_radius))
-    static_map.add_marker(
-        CircleMarker(request.coordinates[-1], request.marker_outer_color, request.marker_outer_radius)
-    )
-    static_map.add_marker(CircleMarker(request.coordinates[-1], request.end_color, request.marker_inner_radius))
+    for line in request.lines:
+        if len(line.coordinates) >= 2:
+            static_map.add_line(Line(list(line.coordinates), line.color, request.line_width))
+    start = request.lines[0].coordinates[0]
+    end = request.lines[-1].coordinates[-1]
+    static_map.add_marker(CircleMarker(start, request.marker_outer_color, request.marker_outer_radius))
+    static_map.add_marker(CircleMarker(start, request.start_color, request.marker_inner_radius))
+    static_map.add_marker(CircleMarker(end, request.marker_outer_color, request.marker_outer_radius))
+    static_map.add_marker(CircleMarker(end, request.end_color, request.marker_inner_radius))
 
     image = static_map.render()
     buffer = BytesIO()

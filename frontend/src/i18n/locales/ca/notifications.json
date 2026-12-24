@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect necessita atenció",
-      "body": "La teva sessió de Garmin Connect ha caducat. Reconnecta-la per continuar sincronitzant."
+      "body": "La teva sessió de Garmin Connect ha caducat. Reconnecta-la per continuar sincronitzant.",
+      "bodyApiKey": "La teva clau d'API personal de Garmin Connect ha caducat o s'ha eliminat. Crea una clau nova i torna a vincular."
     },
     "stravaTokenExpired": {
       "title": "Strava necessita atenció",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "Notificació",
       "body": "Tens una nova notificació."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Activitats obtingudes",
+        "body": "S'han obtingut les activitats de {provider} del {start} al {end}."
+      },
+      "activitiesFailed": {
+        "title": "No s'han pogut obtenir les activitats",
+        "body": "No s'han pogut obtenir les activitats de {provider} del {start} al {end}."
+      },
+      "healthSucceeded": {
+        "title": "Dades de salut obtingudes",
+        "body": "S'han obtingut les dades de salut de {provider} del {start} al {end}."
+      },
+      "healthFailed": {
+        "title": "No s'han pogut obtenir les dades de salut",
+        "body": "No s'han pogut obtenir les dades de salut de {provider} del {start} al {end}."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importació finalitzada",
+        "body": "Fitxers importats: {imported}. Ja presents: {skipped}. Fallits: {failed}."
+      },
+      "failed": {
+        "title": "La importació ha fallat"
+      }
     }
   }
 }

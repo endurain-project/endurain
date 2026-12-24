@@ -24,8 +24,7 @@
     "title": "Endurain wordt bijgewerkt",
     "message": "De server werkt je gegevens bij voor deze versie. Endurain is niet beschikbaar tot dit klaar is; deze pagina laadt daarna vanzelf opnieuw.",
     "steps": {
-      "activityReprocess": "Nog te herberekenen activiteiten: {remaining}",
-      "activityMerge": "Nog op dubbele activiteiten te controleren gebruikers: {remaining}"
+      "activityReprocess": "Nog te herberekenen activiteiten: {remaining}"
     },
     "stepOther": "Nog te doen in deze stap: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Te veel pogingen. Probeer het over {seconds} seconden opnieuw.",
     "unavailable": "Authenticatie is tijdelijk niet beschikbaar. Probeer het over {seconds} seconden opnieuw."
+  },
+  "photoCrop": {
+    "title": "Foto bijsnijden",
+    "description": "Sleep de foto om te kiezen wat er in de cirkel te zien is, en zoom met de schuifregelaar.",
+    "descriptionSquare": "Sleep de foto om te kiezen wat er te zien is, en zoom met de schuifregelaar.",
+    "area": "Bijsnijgebied van de foto. Gebruik de pijltjestoetsen om de foto te verplaatsen en + of - om te zoomen.",
+    "zoom": "Zoom",
+    "save": "Foto opslaan",
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "loadError": "Deze afbeelding kan niet worden geopend. Kies een JPEG-, PNG- of WebP-afbeelding.",
+    "exportError": "De foto kon niet worden voorbereid. Probeer het opnieuw.",
+    "tooSmall": "Deze foto is te klein. Kies er een van minstens {size} × {size} pixels."
+  },
+  "upload": {
+    "uploading": "Uploaden…",
+    "checking": "Bestand controleren…",
+    "keepOpen": "Houd dit tabblad open tot het uploaden klaar is."
   }
 }

@@ -11,6 +11,7 @@ import { inputFieldClass } from '@/components/ui/input/fieldClasses'
 import { useForm } from '@/composables/useForm'
 import { applyServerFieldErrors } from '@/services/fieldErrors'
 import { isStaleWrite } from '@/services/ifMatch'
+import { isProblem } from '@/services/problems'
 import { todayIsoDate } from '@/utils/datetime'
 import { toNumberOrNull } from '@/utils/number'
 import { compose, required } from '@/utils/validators'
@@ -110,8 +111,12 @@ async function submitForm(values: StepsFormValues): Promise<void> {
     }
     if (isStaleWrite(error)) {
       open.value = false
+      emit('error', t('app.staleError'))
+    } else if (isProblem(error, 'conflict')) {
+      emit('error', t('health.sources.dateTaken'))
+    } else {
+      emit('error', t('health.steps.form.saveError'))
     }
-    emit('error', isStaleWrite(error) ? t('app.staleError') : t('health.steps.form.saveError'))
   }
 }
 

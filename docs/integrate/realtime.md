@@ -52,7 +52,9 @@ The server sends JSON text frames. The client sends nothing: a text or binary fr
 | `NEW_FOLLOWER_REQUEST_ACCEPTED_NOTIFICATION` | Someone accepted your follow request |
 | `NEW_ACTIVITY_LIKE_NOTIFICATION` | Someone liked an activity of yours. Not sent again while you have an unread one from the same person about the same activity |
 | `NEW_ACTIVITY_COMMENT_NOTIFICATION` | Someone commented on an activity of yours. Not sent again while you have an unread one from the same person about the same activity |
-| `GARMIN_TOKEN_EXPIRED_NOTIFICATION` | Garmin Connect was unlinked because its login expired |
+| `GARMIN_TOKEN_EXPIRED_NOTIFICATION` | Garmin Connect was unlinked because its login or personal API key was rejected |
+| `PROVIDER_SYNC_FINISHED_NOTIFICATION` | A date-range sync you started (Garmin Connect or Strava activities, or Garmin Connect health data) ended, `succeeded` or `failed` |
+| `BULK_IMPORT_FINISHED_NOTIFICATION` | A bulk import of yours ended, `succeeded` or `failed`. What it brought in sends no hint of its own, so refresh your activities, gear and health data too |
 | `STRAVA_TOKEN_EXPIRED_NOTIFICATION` | Strava was unlinked because it rejected the stored token, or because access was revoked on Strava |
 | `STRAVA_DATA_DELETED_NOTIFICATION` | The Strava-synced activities and gear were deleted after access was revoked on Strava |
 | `IDP_LINKED_NOTIFICATION` | An identity provider was linked to your account |
@@ -73,6 +75,7 @@ Ignore a `message` you do not recognise: new types can be added. The notificatio
 | `1008` | Invalid or expired ticket, origin not allowed, or the client sent data | Get a fresh ticket and reconnect. If it keeps failing, check the access token and the origin |
 | `1013` | The ticket store is unavailable, or too many handshakes came from your network | Retry later with backoff |
 | `1001` | The server ended a connection after 15 minutes | Reconnect with a new ticket |
+| `1012` | The server is stopping, as in an update | Reconnect with a new ticket and backoff; another instance, or the restarted one, answers |
 | `4001` | This connection was replaced by a newer one | **Do not reconnect** automatically |
 | `4401` | The session this connection belongs to ended: it was revoked, the user signed out, changed or reset the password, or the account was deactivated or deleted | **Do not reconnect** automatically. A new ticket needs a valid session, so try again only when the user is back in the app: the ticket request fails if the session is gone |
 

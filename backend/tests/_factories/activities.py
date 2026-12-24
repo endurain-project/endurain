@@ -31,7 +31,6 @@ import modules.activities.activity_streams.contracts as activity_streams_contrac
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 import modules.activities.activity_streams.models as activity_streams_models
-import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 import modules.activities.activity_workout_steps.crud as activity_workout_steps_crud
 import modules.activities.activity_workout_steps.schema as activity_workout_steps_schema
@@ -188,7 +187,7 @@ def make_multisport(
         user_id: The activities' owner.
         start: Where the first leg and the parent start.
         legs: One mapping per leg: ``activity_type``, ``distance`` and ``minutes`` of duration, and any other
-            field of :func:`make_activity` (``calories``, ``elevation_gain``, ``gear_id`` ...) to set on the leg.
+            field of :func:`make_activity` (``calories``, ``elevation_gain``, ``gear_ids`` ...) to set on the leg.
         **overrides: Field values as for :func:`make_activity`, set on the parent and on every leg.
 
     Returns:
@@ -437,8 +436,8 @@ def make_samples(
 ) -> activity_streams_models.ActivitySamples:
     """Stage the columnar samples of an activity through the module's create function (flushed, not committed).
 
-    Positioned samples also get their heatmap track, as every stored samples row does, and set the activity's start
-    point, and its multisport parent's when that has none yet, as an import does.
+    Every samples row also gets its peaks and a positioned one its heatmap track, as stored samples do. Positioned
+    samples set the activity's start point, and its multisport parent's when that has none yet, as an import does.
 
     Args:
         db: Database session.
@@ -475,33 +474,6 @@ def make_samples(
             )
         db.flush()
     return row
-
-
-def make_stream(
-    db: Session,
-    activity: activity_schema.ActivityRead,
-    stream_type: int,
-    waypoints: Sequence[Mapping[str, object]],
-) -> activity_streams_schema.ActivityStreamsRead:
-    """Stage one old-format stream for an activity, as an activity stored before v0.22 has it (flushed, not committed).
-
-    Nothing writes this format any more, so the row is added to the table directly.
-
-    Args:
-        db: Database session.
-        activity: The parent activity.
-        stream_type: The stored stream type code.
-        waypoints: The stream's samples.
-
-    Returns:
-        The stream as stored.
-    """
-    row = activity_streams_models.ActivityStreams(
-        activity_id=activity.id, stream_type=stream_type, stream_waypoints=[dict(w) for w in waypoints]
-    )
-    db.add(row)
-    db.flush()
-    return activity_streams_schema.ActivityStreamsRead.model_validate(row)
 
 
 def make_stored_media(

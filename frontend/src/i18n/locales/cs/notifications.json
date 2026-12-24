@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect vyžaduje pozornost",
-      "body": "Vaše relace Garmin Connect vypršela. Znovu ji připojte, aby synchronizace pokračovala."
+      "body": "Vaše relace Garmin Connect vypršela. Znovu ji připojte, aby synchronizace pokračovala.",
+      "bodyApiKey": "Váš osobní klíč API pro Garmin Connect vypršel nebo byl smazán. Vytvořte nový klíč a propojte znovu."
     },
     "stravaTokenExpired": {
       "title": "Strava vyžaduje pozornost",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "Oznámení",
       "body": "Máte nové oznámení."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktivity načteny",
+        "body": "Aktivity ze služby {provider} od {start} do {end} byly načteny."
+      },
+      "activitiesFailed": {
+        "title": "Aktivity se nepodařilo načíst",
+        "body": "Aktivity ze služby {provider} od {start} do {end} se nepodařilo načíst."
+      },
+      "healthSucceeded": {
+        "title": "Zdravotní data načtena",
+        "body": "Zdravotní data ze služby {provider} od {start} do {end} byla načtena."
+      },
+      "healthFailed": {
+        "title": "Zdravotní data se nepodařilo načíst",
+        "body": "Zdravotní data ze služby {provider} od {start} do {end} se nepodařilo načíst."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import dokončen",
+        "body": "Importované soubory: {imported}. Již přítomné: {skipped}. Neúspěšné: {failed}."
+      },
+      "failed": {
+        "title": "Import selhal"
+      }
     }
   }
 }

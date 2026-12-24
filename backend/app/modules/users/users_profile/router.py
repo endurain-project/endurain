@@ -85,7 +85,8 @@ def put_profile_image(
 ) -> users_schema.UserPhotoRead:
     """Set the authenticated user's profile image, with security validation.
 
-    Answers 201 when the user had no photo and 200 when it replaced one.
+    Answers 201 when the user had no photo and 200 when it replaced one. The image is cropped to its centred
+    square, reduced to at most 512 by 512 pixels and stored as WebP.
     """
     photo, replaced = profile_photo_service.set_photo(
         token_user_id,

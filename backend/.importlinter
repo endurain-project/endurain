@@ -21,7 +21,7 @@ root_packages =
 
 # The same rule one layer up, for ``core``: the platform never reaches into the
 # domain to ask what work exists. Each module declares its own ``scheduled_jobs``,
-# and the composition root (``main``) hands the collected list to
+# and the composition root (``bootstrap``) hands the collected list to
 # ``start_scheduler``.
 [importlinter:contract:core-not-domain]
 name = Core must not import domain modules
@@ -99,6 +99,11 @@ ignore_imports =
 #
 # Stating the rule over the whole module means a new sub-package inherits it
 # instead of having to be added to a list.
+#
+# This contract and three below (``activity-file-import-purity``,
+# ``providers-no-users-orm``, ``users-profile-owns-no-sections``) name every
+# provider module. ``tests/architecture/test_provider_import_contracts.py`` finds
+# the modules that register an activity provider and fails when a list leaves one out.
 [importlinter:contract:activities-provider-agnostic]
 name = The activities module must not import a provider — providers register with it
 type = forbidden
@@ -202,12 +207,11 @@ source_modules =
     modules.strava
     modules.garmin
 forbidden_modules =
-    modules.users.users_integrations.models
     modules.users.users_privacy_settings.models
 
 # The profile export and import owns the archive, not the sections in it. ``users``
-# declares the section contracts (``users_profile/contracts.py``); gears, activities
-# and the health packages implement them, and ``module_registry.configure_user_contributors``
+# declares the section contracts (``users_profile/contracts.py``); gears, activities,
+# the health packages, Strava and Garmin implement them, and ``module_registry.configure_user_contributors``
 # installs them. A section implementation imported back here would restore the
 # users -> domain dependency the sections exist to remove.
 [importlinter:contract:users-profile-owns-no-sections]
@@ -219,6 +223,9 @@ source_modules =
 forbidden_modules =
     modules.gears
     modules.health
+    modules.strava
+    modules.garmin
+    modules.training
     modules.activities.contributor_registry
     modules.activities.activity_file_storage
     modules.activities.activity_media

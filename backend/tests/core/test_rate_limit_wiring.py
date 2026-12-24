@@ -83,6 +83,7 @@ import modules.garmin.router as garmin_router
 import modules.gears.gear.router as gear_router
 import modules.gears.gear_components.router as gear_components_router
 import modules.health.health_dashboard.router as health_dashboard_router
+import modules.health.health_data_sources.router as health_data_sources_router
 import modules.health.health_fasting.router as health_fasting_router
 import modules.health.health_poop.router as health_poop_router
 import modules.health.health_sleep.router as health_sleep_router
@@ -96,6 +97,9 @@ import modules.server_settings.logs_router as server_settings_logs_router
 import modules.server_settings.public_router as server_settings_public_router
 import modules.server_settings.router as server_settings_router
 import modules.strava.router as strava_router
+import modules.training.training_load.router as training_load_router
+import modules.training.training_thresholds.router as training_thresholds_router
+import modules.training.training_zones.router as training_zones_router
 import modules.users.users.photo_router as users_photo_router
 import modules.users.users.router as users_router
 import modules.users.users_default_gear.router as users_default_gear_router
@@ -263,6 +267,7 @@ _TIERED_ENDPOINTS = [
     pytest.param(users_goals_router.update_user_goal, core_rate_limit.WRITE, id="goal-update"),
     pytest.param(users_goals_router.delete_user_goal, core_rate_limit.WRITE, id="goal-delete"),
     pytest.param(users_default_gear_router.edit_user_default_gear, core_rate_limit.WRITE, id="default-gear-edit"),
+    pytest.param(ingestion_router.create_manual_activity, core_rate_limit.WRITE, id="activity-manual-create"),
     pytest.param(
         ingestion_router.create_activity_with_uploaded_file,
         core_rate_limit.UPLOAD,
@@ -279,11 +284,14 @@ _TIERED_ENDPOINTS = [
         id="activity-bulk-import-folder",
     ),
     pytest.param(strava_router.import_gear_from_strava_export, core_rate_limit.UPLOAD, id="strava-import-gear"),
+    pytest.param(
+        strava_router.import_components_from_strava_export, core_rate_limit.UPLOAD, id="strava-import-components"
+    ),
     pytest.param(strava_router.strava_link, core_rate_limit.WRITE, id="strava-link"),
-    pytest.param(strava_router.strava_set_user_client, core_rate_limit.WRITE, id="strava-set-client"),
     pytest.param(strava_router.strava_begin_state, core_rate_limit.WRITE, id="strava-begin-state"),
     pytest.param(strava_router.strava_retrieve_gear, core_rate_limit.PROVIDER_SYNC, id="strava-retrieve-gear"),
     pytest.param(strava_router.strava_unlink, core_rate_limit.WRITE, id="strava-unlink"),
+    pytest.param(ingestion_router.undo_bulk_import, core_rate_limit.WRITE, id="bulk-import-undo"),
     pytest.param(ingestion_router.refresh_activities, core_rate_limit.PROVIDER_SYNC, id="provider-refresh"),
     pytest.param(
         strava_router.strava_retrieve_activities_days, core_rate_limit.PROVIDER_SYNC, id="strava-retrieve-activities"
@@ -303,6 +311,7 @@ _TIERED_ENDPOINTS = [
         garmin_router.garminconnect_retrieve_health_days, core_rate_limit.PROVIDER_SYNC, id="garmin-retrieve-health"
     ),
     pytest.param(garmin_router.garminconnect_link, core_rate_limit.SENSITIVE, id="garmin-link"),
+    pytest.param(garmin_router.garminconnect_link_api_key, core_rate_limit.SENSITIVE, id="garmin-link-api-key"),
     pytest.param(garmin_router.garminconnect_mfa_code, core_rate_limit.SENSITIVE, id="garmin-mfa"),
     pytest.param(garmin_router.garminconnect_unlink, core_rate_limit.WRITE, id="garmin-unlink"),
     pytest.param(activity_media_router.create_activity_media, core_rate_limit.UPLOAD, id="media-upload"),
@@ -336,10 +345,35 @@ _TIERED_ENDPOINTS = [
     pytest.param(health_sleep_router.create_health_sleep, core_rate_limit.WRITE, id="health-sleep-create"),
     pytest.param(health_sleep_router.edit_health_sleep, core_rate_limit.WRITE, id="health-sleep-edit"),
     pytest.param(health_sleep_router.delete_health_sleep, core_rate_limit.WRITE, id="health-sleep-delete"),
+    pytest.param(
+        health_data_sources_router.edit_health_data_source, core_rate_limit.WRITE, id="health-data-source-edit"
+    ),
+    pytest.param(
+        health_data_sources_router.replace_health_source_priority,
+        core_rate_limit.WRITE,
+        id="health-source-priority-replace",
+    ),
     pytest.param(health_steps_router.create_health_steps, core_rate_limit.WRITE, id="health-steps-create"),
     pytest.param(health_steps_router.edit_health_steps, core_rate_limit.WRITE, id="health-steps-edit"),
     pytest.param(health_steps_router.delete_health_steps, core_rate_limit.WRITE, id="health-steps-delete"),
     pytest.param(health_targets_router.update_health_targets, core_rate_limit.WRITE, id="health-targets-update"),
+    pytest.param(
+        training_thresholds_router.create_training_threshold, core_rate_limit.WRITE, id="training-threshold-create"
+    ),
+    pytest.param(
+        training_thresholds_router.edit_training_threshold, core_rate_limit.WRITE, id="training-threshold-edit"
+    ),
+    pytest.param(
+        training_thresholds_router.delete_training_threshold, core_rate_limit.WRITE, id="training-threshold-delete"
+    ),
+    pytest.param(training_zones_router.create_training_zone_set, core_rate_limit.WRITE, id="training-zone-set-create"),
+    pytest.param(
+        training_zones_router.replace_training_zone_set, core_rate_limit.WRITE, id="training-zone-set-replace"
+    ),
+    pytest.param(training_zones_router.delete_training_zone_set, core_rate_limit.WRITE, id="training-zone-set-delete"),
+    pytest.param(
+        training_load_router.update_training_load_settings, core_rate_limit.WRITE, id="training-load-settings-update"
+    ),
     pytest.param(health_water_router.create_health_water, core_rate_limit.WRITE, id="health-water-create"),
     pytest.param(health_water_router.edit_health_water, core_rate_limit.WRITE, id="health-water-edit"),
     pytest.param(health_water_router.delete_health_water, core_rate_limit.WRITE, id="health-water-delete"),
@@ -384,18 +418,38 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(health_fasting_router.read_fasting_stats, core_rate_limit.EXPENSIVE_READ, id="health-fasting-stats"),
     pytest.param(health_poop_router.read_health_poop_chart, core_rate_limit.EXPENSIVE_READ, id="health-poop-chart"),
+    pytest.param(health_sleep_router.read_health_sleep_days, core_rate_limit.EXPENSIVE_READ, id="health-sleep-days"),
     pytest.param(health_sleep_router.read_health_sleep_chart, core_rate_limit.EXPENSIVE_READ, id="health-sleep-chart"),
     pytest.param(
         health_sleep_router.read_health_sleep_resting_heart_rate_chart,
         core_rate_limit.EXPENSIVE_READ,
         id="health-sleep-resting-heart-rate-chart",
     ),
+    pytest.param(health_steps_router.read_health_steps_days, core_rate_limit.EXPENSIVE_READ, id="health-steps-days"),
     pytest.param(health_steps_router.read_health_steps_chart, core_rate_limit.EXPENSIVE_READ, id="health-steps-chart"),
+    pytest.param(health_water_router.read_health_water_days, core_rate_limit.EXPENSIVE_READ, id="health-water-days"),
     pytest.param(health_water_router.read_health_water_chart, core_rate_limit.EXPENSIVE_READ, id="health-water-chart"),
+    pytest.param(health_weight_router.read_health_weight_days, core_rate_limit.EXPENSIVE_READ, id="health-weight-days"),
     pytest.param(
         health_weight_router.read_health_weight_chart, core_rate_limit.EXPENSIVE_READ, id="health-weight-chart"
     ),
     pytest.param(users_goals_router.get_user_goals_results, core_rate_limit.EXPENSIVE_READ, id="goals-results"),
+    pytest.param(
+        training_thresholds_router.get_effective_training_thresholds,
+        core_rate_limit.EXPENSIVE_READ,
+        id="training-thresholds-effective",
+    ),
+    pytest.param(
+        training_load_router.get_training_load_series, core_rate_limit.EXPENSIVE_READ, id="training-load-series"
+    ),
+    pytest.param(
+        training_load_router.get_activity_training_load, core_rate_limit.EXPENSIVE_READ, id="training-load-activity"
+    ),
+    pytest.param(
+        training_zones_router.get_effective_training_zones,
+        core_rate_limit.EXPENSIVE_READ,
+        id="training-zones-effective",
+    ),
     pytest.param(activity_public_router.read_public_activity, core_rate_limit.PUBLIC_READ, id="public-activity"),
     pytest.param(activity_laps_public_router.list_public_activity_laps, core_rate_limit.PUBLIC_READ, id="public-laps"),
     pytest.param(activity_public_router.list_public_activity_legs, core_rate_limit.PUBLIC_READ, id="public-legs"),
@@ -693,6 +747,19 @@ def test_job_polling_has_its_own_tier(enabled_limiter, me):
     statuses = _statuses(me.client, f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}", cap + 1)
 
     assert 429 not in statuses[:cap]
+    assert statuses[cap] == 429
+
+
+def test_the_global_map_reads_its_tracks_on_the_default_tier(enabled_limiter, me):
+    """A slice of ``GET /activities/tracks`` is one index range and its tracks, so the route keeps the default tier.
+
+    The global map reads every slice in one load: 120 slices a minute, about 24,000 activities, are served.
+    """
+    cap = parse_limit(core_rate_limit.DEFAULT).amount
+
+    statuses = _statuses(me.client, f"{core_config.ROOT_PATH}/activities/tracks?num_records=200", cap + 1)
+
+    assert statuses[:cap] == [200] * cap
     assert statuses[cap] == 429
 
 

@@ -35,6 +35,8 @@ class TestSeededRows:
         assert stored.require_mfa == "off"
         assert stored.password_breach_check_enabled is False
         assert stored.signup_sso_enabled is False
+        assert stored.bulk_import_folder_scan_enabled is False
+        assert stored.activity_photos_webp_enabled is False
         assert stored.session_absolute_timeout_hours == 720
         assert stored.api_key_max_lifetime_days == 365
         assert (stored.tileserver_api_key, stored.geocoding_api_key) == (None, None)
@@ -72,11 +74,25 @@ class TestConstraints:
             ("activity_file_retention", "week", "activity_file_retention_check"),
             ("activity_file_retention_days", 0, "activity_file_retention_days_check"),
             ("activity_file_retention_days", 3651, "activity_file_retention_days_check"),
+            ("audit_retention_days", -1, "audit_retention_days_check"),
+            ("audit_retention_days", 1, "audit_retention_days_check"),
+            ("audit_retention_days", 29, "audit_retention_days_check"),
+            ("audit_retention_days", 3651, "audit_retention_days_check"),
+            ("event_log_retention_days", -1, "event_log_retention_days_check"),
+            ("event_log_retention_days", 36501, "event_log_retention_days_check"),
+            ("jobs_retention_days", -1, "jobs_retention_days_check"),
+            ("jobs_retention_days", 36501, "jobs_retention_days_check"),
         ],
     )
     def test_the_database_refuses_a_value_out_of_range(self, db, column, value, constraint):
         with pytest.raises(IntegrityError, match=constraint):
             db.execute(update(_SERVER_SETTINGS).values({column: value}))
+
+    @pytest.mark.parametrize("days", [0, 30, 3650])
+    def test_the_database_accepts_the_bounds_of_the_audit_retention(self, db, days):
+        db.execute(update(_SERVER_SETTINGS).values(audit_retention_days=days))
+
+        assert _stored_server_settings(db).audit_retention_days == days
 
     def test_the_absolute_timeout_may_not_be_below_the_idle_timeout(self, db):
         with pytest.raises(IntegrityError, match="session_absolute_not_below_idle_check"):

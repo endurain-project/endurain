@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect benötigt Aufmerksamkeit",
-      "body": "Deine Garmin Connect-Sitzung ist abgelaufen. Verbinde es erneut, um die Synchronisierung fortzusetzen."
+      "body": "Deine Garmin Connect-Sitzung ist abgelaufen. Verbinde es erneut, um die Synchronisierung fortzusetzen.",
+      "bodyApiKey": "Dein persönlicher Garmin-Connect-API-Schlüssel ist abgelaufen oder wurde gelöscht. Erstelle einen neuen Schlüssel und verbinde erneut."
     },
     "stravaTokenExpired": {
       "title": "Strava braucht deine Aufmerksamkeit",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "Benachrichtigung",
       "body": "Du hast eine neue Benachrichtigung."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktivitäten abgerufen",
+        "body": "Die Aktivitäten von {provider} vom {start} bis {end} wurden abgerufen."
+      },
+      "activitiesFailed": {
+        "title": "Aktivitäten konnten nicht abgerufen werden",
+        "body": "Die Aktivitäten von {provider} vom {start} bis {end} konnten nicht abgerufen werden."
+      },
+      "healthSucceeded": {
+        "title": "Gesundheitsdaten abgerufen",
+        "body": "Die Gesundheitsdaten von {provider} vom {start} bis {end} wurden abgerufen."
+      },
+      "healthFailed": {
+        "title": "Gesundheitsdaten konnten nicht abgerufen werden",
+        "body": "Die Gesundheitsdaten von {provider} vom {start} bis {end} konnten nicht abgerufen werden."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import abgeschlossen",
+        "body": "Importierte Dateien: {imported}. Bereits vorhanden: {skipped}. Fehlgeschlagen: {failed}."
+      },
+      "failed": {
+        "title": "Import fehlgeschlagen"
+      }
     }
   }
 }

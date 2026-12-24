@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 import core.types as core_types
+import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.schema as health_weight_schema
 
 _BOUNDED_FIELDS = [
@@ -24,6 +25,19 @@ _SERVER_OWNED = ["id", "user_id", "version", "updated_at", "source"]
 
 def _create(**fields: object) -> health_weight_schema.HealthWeightCreate:
     return health_weight_schema.HealthWeightCreate(**{"weight_kg": 70.0, **fields})
+
+
+def _read(**fields: object) -> health_weight_schema.HealthWeightRead:
+    return health_weight_schema.HealthWeightRead(
+        **{
+            "id": "00000000-0000-4000-8000-000000000001",
+            "user_id": "00000000-0000-4000-8000-000000000002",
+            "data_source_id": "00000000-0000-4000-8000-000000000003",
+            "updated_at": datetime.now(UTC),
+            "weight_kg": 70.0,
+            **fields,
+        }
+    )
 
 
 def _tomorrow() -> date:
@@ -91,7 +105,7 @@ class TestDateBounds:
         assert health_weight_schema.HealthWeightCreate(weight_kg=70.0, date=_tomorrow()).date == _tomorrow()
 
     def test_a_stored_row_read_back_is_not_held_to_the_bounds(self):
-        record = health_weight_schema.HealthWeightBase(date=date(1800, 1, 1))
+        record = _read(date=date(1800, 1, 1))
 
         assert record.date == date(1800, 1, 1)
 
@@ -121,17 +135,23 @@ class TestUpdate:
 
 class TestServerWrites:
     def test_a_provider_import_carries_its_source(self):
-        record = health_weight_schema.HealthWeightImport(weight_kg=70.0, source="garmin")
+        record = health_weight_contracts.HealthWeightImport(weight_kg=70.0, source="garmin")
 
         assert record.source == health_weight_schema.Source.GARMIN.value
 
     def test_an_import_without_a_source_is_manual(self):
-        assert health_weight_schema.HealthWeightImport(weight_kg=70.0).source == "manual"
+        assert health_weight_contracts.HealthWeightImport(weight_kg=70.0).source == "manual"
 
     def test_a_source_that_is_not_known_is_refused(self):
         with pytest.raises(ValidationError):
-            health_weight_schema.HealthWeightImport(weight_kg=70.0, source="fitbit")
+            health_weight_contracts.HealthWeightImport(weight_kg=70.0, source="fitbit")
 
     def test_an_import_update_cannot_clear_the_source(self):
         with pytest.raises(ValidationError, match="source cannot be null"):
-            health_weight_schema.HealthWeightImportUpdate(source=None)
+            health_weight_contracts.HealthWeightImportUpdate(source=None)
+
+
+class TestRead:
+    def test_a_read_record_always_has_its_date(self):
+        with pytest.raises(ValidationError, match="date"):
+            _read()

@@ -24,8 +24,7 @@
     "title": "Aktualizacja Endurain",
     "message": "Serwer aktualizuje Twoje dane do tej wersji. Do czasu zakończenia Endurain jest niedostępny, a ta strona sama się wtedy odświeży.",
     "steps": {
-      "activityReprocess": "Aktywności pozostałe do przeliczenia: {remaining}",
-      "activityMerge": "Użytkownicy pozostali do sprawdzenia pod kątem zduplikowanych aktywności: {remaining}"
+      "activityReprocess": "Aktywności pozostałe do przeliczenia: {remaining}"
     },
     "stepOther": "Pozostało w tym kroku: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Zbyt wiele prób. Spróbuj ponownie za {seconds} s.",
     "unavailable": "Uwierzytelnianie jest tymczasowo niedostępne. Spróbuj ponownie za {seconds} s."
+  },
+  "photoCrop": {
+    "title": "Przytnij zdjęcie",
+    "description": "Przeciągnij zdjęcie, aby wybrać, co będzie widać w kółku, i powiększ je suwakiem.",
+    "descriptionSquare": "Przeciągnij zdjęcie, aby wybrać, co będzie widać, i powiększ je suwakiem.",
+    "area": "Obszar przycinania zdjęcia. Użyj strzałek, aby przesunąć zdjęcie, oraz + lub -, aby je powiększyć lub pomniejszyć.",
+    "zoom": "Powiększenie",
+    "save": "Zapisz zdjęcie",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "loadError": "Nie udało się otworzyć tego obrazu. Wybierz obraz JPEG, PNG lub WebP.",
+    "exportError": "Nie udało się przygotować zdjęcia. Spróbuj ponownie.",
+    "tooSmall": "To zdjęcie jest za małe. Wybierz zdjęcie o rozmiarze co najmniej {size} × {size} pikseli."
+  },
+  "upload": {
+    "uploading": "Przesyłanie…",
+    "checking": "Sprawdzanie pliku…",
+    "keepOpen": "Nie zamykaj tej karty, dopóki przesyłanie się nie zakończy."
   }
 }

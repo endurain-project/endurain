@@ -810,7 +810,6 @@ class TestCheckRequiredDirs:
             patch("core.config.settings.LOGS_DIR", str(tmp_path / "logs")),
             patch("core.config.settings.FILES_DIR", str(test_data / "activity_files")),
             patch("core.config.SERVER_IMAGES_DIR", str(test_data / "server_images")),
-            patch("core.config.FILES_PROCESSED_DIR", str(test_data / "activity_files" / "processed")),
             patch("core.config.FILES_BULK_IMPORT_DIR", str(test_data / "activity_files" / "bulk_import")),
             patch(
                 "core.config.FILES_UPLOAD_INCOMING_DIR",
@@ -833,7 +832,6 @@ class TestCheckRequiredDirs:
             "core.config.settings.LOGS_DIR": tmp_path / "logs",
             "core.config.settings.FILES_DIR": test_data / "files",
             "core.config.SERVER_IMAGES_DIR": test_data / "server_images",
-            "core.config.FILES_PROCESSED_DIR": test_data / "files" / "processed",
             "core.config.FILES_BULK_IMPORT_DIR": test_data / "files" / "bulk_import",
             "core.config.FILES_UPLOAD_INCOMING_DIR": test_data / "files" / "upload_incoming",
         }
@@ -857,7 +855,6 @@ class TestCheckRequiredDirs:
             patch("core.config.settings.LOGS_DIR", str(tmp_path / "logs")),
             patch("core.config.settings.FILES_DIR", str(tmp_path / "files")),
             patch("core.config.SERVER_IMAGES_DIR", str(tmp_path / "server_images")),
-            patch("core.config.FILES_PROCESSED_DIR", str(tmp_path / "processed")),
             patch("core.config.FILES_BULK_IMPORT_DIR", str(tmp_path / "bulk_import")),
             pytest.raises(OSError, match="Required directory is not a directory"),
         ):
@@ -870,7 +867,7 @@ class TestModuleLevelConstants:
     def test_api_version(self):
         from core.config import API_VERSION
 
-        assert API_VERSION == "v0.22.4"
+        assert API_VERSION == "v2027.1.0-beta1"
 
     def test_license_constants(self):
         from core.config import LICENSE_IDENTIFIER, LICENSE_NAME, LICENSE_URL
@@ -1071,6 +1068,31 @@ class TestCheckDeprecatedEnvVars:
 
         for retired in ("RATE_LIMIT_STORAGE_URI", "AUTH_SECURITY_STORAGE_URI"):
             assert "REDIS_URL" in DEPRECATED_ENV_VARS[retired]
+
+
+class TestWarnImportedEnvVars:
+    """warn_imported_env_vars: a variable the v2027.1 upgrade moved to the server settings warns while it is set."""
+
+    @patch.dict(os.environ, {"SOME_CURRENT_VAR": "value"}, clear=True)
+    def test_is_silent_when_none_is_set(self):
+        with _config_log() as mock_log:
+            core_config.warn_imported_env_vars()
+
+        assert mock_log.records == []
+
+    @pytest.mark.parametrize("name", ["EVENT_LOG_RETENTION_DAYS", "JOBS_RETENTION_DAYS"])
+    def test_a_leftover_variable_starts_with_a_warning_naming_its_setting(self, name):
+        with patch.dict(os.environ, {name: "30"}, clear=True), _config_log() as mock_log:
+            core_config.check_deprecated_env_vars()
+            core_config.warn_imported_env_vars()
+
+        (record,) = mock_log.records
+        assert record.levelname == "WARNING"
+        assert name in record.getMessage()
+        assert name.lower() in record.getMessage()
+
+    def test_the_settings_no_longer_read_them(self):
+        assert not {"EVENT_LOG_RETENTION_DAYS", "JOBS_RETENTION_DAYS"} & set(core_config.Settings.model_fields)
 
 
 class TestBulkImportDirectoriesArePerUser:

@@ -41,12 +41,15 @@ class TestListOwnActivities:
             end_time=_DAY + timedelta(days=1, hours=1),
             name="New",
             private_notes="secret",
+            average_hr=150,
+            heart_rate_source=activity_constants.HeartRateSource.WRIST,
         )
 
         response = me.client.get(_URL)
 
         assert response.status_code == 200
         body = response.json()
+        assert [item["heart_rate_source"] for item in body["items"]] == ["wrist", None]
         assert [item["id"] for item in body["items"]] == [str(new.id), str(old.id)]
         assert (body["total"], body["page"], body["num_records"], body["next"]) == (2, 1, 25, None)
         assert "private_notes" not in body["items"][0] and "sources" not in body["items"][0]
@@ -114,7 +117,7 @@ class TestListOwnActivities:
         gear = arrange(lambda db: make_gear(db, owner.id))
         on_gear, _ = arrange(
             lambda db: (
-                make_activity_at(db, owner.id, _DAY, gear_id=gear.id),
+                make_activity_at(db, owner.id, _DAY, gear_ids=[gear.id]),
                 make_activity_at(db, owner.id, _DAY + timedelta(days=1)),
             )
         )
@@ -122,6 +125,7 @@ class TestListOwnActivities:
         body = me.client.get(_URL, params={"gear_id": str(gear.id)}).json()
 
         assert [i["id"] for i in body["items"]] == [str(on_gear.id)] and body["total"] == 1
+        assert body["items"][0]["gear_ids"] == [str(gear.id)]
 
     @pytest.mark.parametrize(
         "params",
@@ -227,6 +231,7 @@ class TestUserActivities:
                 visibility=_Visibility.PUBLIC,
                 city="Porto",
                 average_hr=150,
+                heart_rate_source=activity_constants.HeartRateSource.WRIST,
                 hide_location=True,
                 hide_hr=True,
                 private_notes="n",
@@ -236,6 +241,7 @@ class TestUserActivities:
         [item] = me.client.get(f"{_USERS}/{other.id}/activities").json()["items"]
 
         assert (item["city"], item["timezone"], item["average_hr"]) == (None, None, None)
+        assert item["heart_rate_source"] is None
 
     @pytest.mark.parametrize("state", [{"active": False}, {"active": False, "pending_admin_approval": True}])
     def test_the_activities_and_stats_of_an_inactive_or_pending_user_are_404(self, me, arrange, state):
@@ -318,13 +324,17 @@ class TestRead:
     def test_the_activity_comes_with_its_version_as_the_etag_and_the_owners_private_fields(
         self, me, owner, make_committed_activity
     ):
-        activity = make_committed_activity(owner, private_notes="mine", description="d")
+        source = activity_constants.HeartRateSource.EXTERNAL
+        activity = make_committed_activity(
+            owner, private_notes="mine", description="d", average_hr=150, heart_rate_source=source
+        )
 
         response = me.client.get(f"{_URL}/{activity.id}")
 
         assert response.status_code == 200
         assert response.headers["ETag"] == '"1"'
         body = response.json()
+        assert body["heart_rate_source"] == "external"
         assert (body["id"], body["private_notes"], body["description"], body["version"]) == (
             str(activity.id),
             "mine",
@@ -493,16 +503,26 @@ class TestEdit:
     def test_a_gear_of_another_user_is_404_and_nothing_changes(self, me, activity, other, arrange, committed_sessions):
         theirs = arrange(lambda db: make_gear(db, other.id))
 
-        response = self._patch(me.client, activity.id, {"name": "New", "gear_id": str(theirs.id)})
+        response = self._patch(me.client, activity.id, {"name": "New", "gear_ids": [str(theirs.id)]})
 
         assert response.status_code == 404
         assert _stored(committed_sessions, activity.id).name == "Original"
 
     def test_the_owners_own_gear_is_assigned(self, me, owner, activity, arrange, committed_sessions):
-        gear = arrange(lambda db: make_gear(db, owner.id))
+        gear = arrange(lambda db: make_gear(db, owner.id, gear_type="shoes"))
 
-        assert self._patch(me.client, activity.id, {"gear_id": str(gear.id)}).status_code == 200
-        assert _stored(committed_sessions, activity.id).gear_id == gear.id
+        assert self._patch(me.client, activity.id, {"gear_ids": [str(gear.id)]}).status_code == 200
+        assert _stored(committed_sessions, activity.id).gear_ids == [gear.id]
+
+    def test_a_gear_the_activity_type_does_not_take_is_400_and_nothing_changes(
+        self, me, owner, activity, arrange, committed_sessions
+    ):
+        treadmill = arrange(lambda db: make_gear(db, owner.id, gear_type="treadmill"))
+
+        response = self._patch(me.client, activity.id, {"name": "New", "gear_ids": [str(treadmill.id)]})
+
+        assert response.status_code == 400
+        assert _stored(committed_sessions, activity.id).name == "Original"
 
     @pytest.mark.parametrize(
         "body",
@@ -510,8 +530,10 @@ class TestEdit:
             {"id": _ANY_ID},
             {"user_id": _ANY_ID},
             {"version": 5},
-            {"distance": 1},
+            {"end_time": "2026-03-10T07:10:00Z"},
+            {"average_speed": 1},
             {"strava_activity_id": 1},
+            {"heart_rate_source": "wrist"},
             {"sources": []},
             {"import_info": {"imported": True}},
             {"visibility": 0},

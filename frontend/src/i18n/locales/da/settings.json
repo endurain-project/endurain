@@ -12,7 +12,8 @@
     "import": "Importér",
     "users": "Brugere",
     "idp": "Identitetsudbydere",
-    "server": "Serverindstillinger"
+    "server": "Serverindstillinger",
+    "adminConsole": "Administrationskonsol"
   },
   "users": {
     "title": "Brugere",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "Pund (lb)",
       "height": "Højde",
       "heightInvalid": "Højden skal være mellem 50 og 272 cm",
-      "maxHeartRateInvalid": "Maksimal puls skal være mellem 30 og 250 slag/min",
       "feetInvalid": "Fod skal være mellem 0 og 10",
       "inchesInvalid": "Tommer skal være mellem 0 og 11",
-      "maxHeartRate": "Maks. puls",
       "currency": "Valuta",
       "currencies": {
         "euro": "Euro",
@@ -193,6 +192,7 @@
       "notFoundDescription": "Denne konto er muligvis blevet slettet",
       "securityTitle": "Sikkerhed",
       "securitySubtitle": "Administrér denne kontos login",
+      "ownSecurityManagedIn": "Din adgangskode og tofaktorgodkendelse ændres i sikkerhedsindstillingerne.",
       "error": {
         "title": "Kunne ikke indlæse bruger",
         "description": "Noget gik galt under indlæsningen af denne bruger. Du kan prøve igen.",
@@ -437,6 +437,19 @@
         "none": "Ingen originale filer beholdes. De allerede gemte filer slettes ved næste daglige kørsel, og sletningen kan ikke fortrydes."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importér nye filer fra brugernes importmapper hver time",
+      "folderScanHint": "Aktivitetsfiler, som brugerne lægger i deres egen masseimportmappe på serveren, importeres automatisk og fjernes derefter fra mappen."
+    },
+    "activityPhotos": {
+      "title": "Aktivitetsbilleder",
+      "webp": "Gem aktivitetsbilleder som WebP",
+      "webpHint": "WebP-billeder fylder mindre. Nye billeder gemmes som WebP, og de allerede gemte billeder konverteres i baggrunden med et lille kvalitetstab, og deres originale filer slettes. Dette kan ikke fortrydes.",
+      "webpEnabledHint": "Aktivitetsbilleder gemmes som WebP. Dette kan ikke slås fra, fordi de originale filer slettes, når billederne er konverteret.",
+      "webpConfirmTitle": "Gem aktivitetsbilleder som WebP?",
+      "webpConfirmDescription": "Når du gemmer indstillingerne, konverteres alle brugeres aktivitetsbilleder til WebP, og deres originale filer slettes. Der er ingen vej tilbage: dette kan ikke slås fra igen, og de originale filer kan ikke gendannes.",
+      "webpConfirm": "Slå til"
+    },
     "signup": {
       "title": "Registrering",
       "enabled": "Tillad nye brugertilmeldinger",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Vært",
       "hostHint": "Værtsnavn med valgfri port, uden skema. En vært på et privat netværk skal være opført i SSRF_ALLOWED_HOSTS.",
+      "path": "Sti",
+      "pathHint": "Det, der står før /reverse, f.eks. /v1/photon. Lad feltet stå tomt, hvis der ikke er nogen.",
+      "pathInvalid": "Brug bogstaver, tal og - . _ ~ mellem skråstreger.",
       "useHttps": "Opret forbindelse via HTTPS",
       "rateLimit": "Forespørgsler pr. sekund",
       "rateLimitHint": "0 slår begrænsning fra. Behold 1 for de offentlige Nominatim- og Photon-tjenester.",
@@ -494,7 +510,13 @@
       "apiKey": "API-nøgle",
       "apiKeyStored": "En nøgle er gemt. Lad feltet stå tomt for at beholde den.",
       "apiKeyRemove": "Fjern den gemte API-nøgle",
-      "apiKeyRequired": "geocode.maps.co kræver en API-nøgle."
+      "apiKeyRequired": "geocode.maps.co kræver en API-nøgle.",
+      "apiKeyReenter": "Den gemte nøgle blev ikke indtastet til disse indstillinger. Indtast API-nøglen igen, eller fjern den.",
+      "apiKeyNeedsHttps": "En API-nøgle kan kun sendes via HTTPS.",
+      "apiKeyHeader": "Header til API-nøgle",
+      "apiKeyHeaderHint": "Den header, tjenesten læser nøglen fra, f.eks. X-Api-Key.",
+      "apiKeyHeaderInvalid": "Indtast et gyldigt headernavn.",
+      "apiKeyHeaderRequired": "Indtast den header, nøglen sendes i."
     },
     "photo": {
       "title": "Login-billede",
@@ -503,7 +525,7 @@
       "add": "Upload login-billede",
       "replace": "Erstat login-billede",
       "delete": "Fjern login-billede",
-      "invalidType": "Vælg venligst et PNG-billede.",
+      "invalidType": "Vælg venligst en billedfil.",
       "uploadSuccess": "Login-billede opdateret",
       "uploadError": "Kunne ikke uploade login-billedet. Prøv venligst igen.",
       "deleteTitle": "Fjern login-billede",
@@ -964,6 +986,7 @@
         "gears": "Udstyr",
         "health": "Sundhed",
         "healthTargets": "Sundhedsmål",
+        "training": "Træning",
         "notifications": "Notifikationer",
         "users": "Brugere"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Skrive sundhedsdata",
         "healthTargetsRead": "Læse sundhedsmål",
         "healthTargetsWrite": "Ændre sundhedsmål",
+        "trainingRead": "Læse træningstærskler",
+        "trainingWrite": "Ændre træningstærskler",
         "notificationsRead": "Læse notifikationer",
         "notificationsWrite": "Administrere notifikationer",
         "usersRead": "Slå andre brugeres offentlige profiler op"
@@ -1067,7 +1092,7 @@
       "days": "Antal dage",
       "startDate": "Startdato",
       "endDate": "Slutdato",
-      "rangeTooLong": "Vælg en periode på højst {count} dag. | Vælg en periode på højst {count} dage."
+      "startBeforeFloor": "Vælg en startdato fra og med {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "Strava fik ikke alle de tilladelser, Endurain har brug for. Opret forbindelse igen, og lad alle tilladelser være afkrydset.",
       "completing": "Fuldfører Strava-forbindelsen…",
       "linkSuccess": "Strava forbundet",
+      "linkBusy": "Strava er stadig ved at forbinde eller afbryde forbindelsen. Forbind igen, når det er færdigt.",
       "retrieveActivitiesTitle": "Hent Strava-aktiviteter",
       "retrievingActivities": "Henter dine Strava-aktiviteter i baggrunden…",
       "retrieveActivitiesError": "Kunne ikke begynde at hente Strava-aktiviteter. Prøv venligst igen.",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "Endurain holder op med at importere fra Strava og sletter aktiviteter og udstyr, der er synkroniseret fra Strava. Aktiviteter fra andre kilder, også uploadede Strava-eksportfiler, bevares.",
       "unlinkSuccess": "Strava-forbindelse afbrudt",
       "unlinkError": "Kunne ikke afbryde forbindelsen til Strava. Prøv venligst igen.",
+      "unlinkRateLimited": "Strava begrænser forespørgsler lige nu. Afbrydelsen af forbindelsen fortsætter af sig selv {time}.",
+      "unlinkAlreadyRunning": "Afbrydelsen af forbindelsen til Strava er allerede i gang og afsluttes af sig selv.",
       "revokedNotice": "Adgangen til Strava ophørte den {revokedAt}. Aktiviteter og udstyr, der er synkroniseret med Strava, slettes den {deletionAt}, medmindre du forbinder igen."
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "Dit Garmin Connect-brugernavn eller -adgangskode er forkert.",
       "linkError": "Kunne ikke forbinde til Garmin Connect. Prøv venligst igen.",
       "mfaError": "Kunne ikke indsende koden. Prøv venligst igen.",
+      "methodApiKey": "Personlig API-nøgle (anbefalet)",
+      "methodPassword": "Brugernavn og adgangskode",
+      "apiKey": "Personlig API-nøgle",
+      "apiKeyStepOpen": "Åbn siden Personal API Token i Garmin Connect",
+      "apiKeyStepOpenCn": "Åbn den samme Personal API Token-side på connect.garmin.cn",
+      "apiKeyStepCreate": "Opret en nøgle, accepter vilkårene, og vælg, hvor længe den skal gælde.",
+      "apiKeyStepCopy": "Kopiér nøglen (Garmin viser den kun én gang), og indsæt den nedenfor.",
+      "apiKeyNoteStored": "Din nøgle gemmes krypteret.",
+      "apiKeyNoteExpiry": "Når nøglen udløber, afbryder Endurain forbindelsen til Garmin Connect og giver dig besked. Tilslut igen med en ny nøgle.",
+      "apiKeyNoteUnavailable": "Udstyr, søvnstadier og hudtemperatur synkroniseres ikke med en personlig API-nøgle.",
+      "invalidApiKey": "Garmin Connect afviste denne personlige API-nøgle. Tjek, at du har kopieret hele nøglen, og at den ikke er udløbet.",
+      "apiKeyInvalidCharacters": "Nøglen må kun indeholde synlige ASCII-tegn uden mellemrum. Kontrollér, at du har kopieret den korrekt.",
+      "tooManyRequests": "Garmin Connect begrænser forespørgsler lige nu. Prøv igen om et par minutter.",
+      "linkedWithApiKey": "Tilsluttet med en personlig API-nøgle",
+      "linkedWithPassword": "Tilsluttet med brugernavn og adgangskode",
+      "unavailableWithKey": "Udstyr, søvnstadier og hudtemperatur er ikke tilgængelige med en personlig API-nøgle.",
       "retrieveActivitiesTitle": "Hent Garmin Connect-aktiviteter",
       "retrievingActivities": "Henter dine Garmin Connect-aktiviteter i baggrunden…",
       "retrieveActivitiesError": "Kunne ikke begynde at hente Garmin Connect-aktiviteter. Prøv venligst igen.",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "Hentningen af dine data fra {provider} er færdig.",
     "retrieveFailed": "Hentningen af dine data fra {provider} mislykkedes. Prøv igen.",
-    "retrieveAlreadyRunning": "En hentning fra {provider} kører allerede. Du får besked, når den er færdig."
+    "retrieveAlreadyRunning": "En hentning fra {provider} kører allerede. Du får besked, når den er færdig.",
+    "retrieveRateLimited": "{provider} begrænser forespørgsler lige nu. Hentningen fortsætter af sig selv {time}.",
+    "rangeSyncActivities": "Henter aktiviteter fra {start} til {end}…",
+    "rangeSyncHealth": "Henter sundhedsdata fra {start} til {end}…",
+    "rangeSyncRateLimited": "Venter på {provider}s grænse for forespørgsler; fortsætter {time}"
   },
   "import": {
     "title": "Importér",
     "subtitle": "Importér aktiviteter og udstyr fra filer, en Strava-masseeksport eller en Garmin-dataeksport",
-    "beta": "Beta",
+    "menu": "Importér",
+    "activitiesUpload": "Importér aktiviteter (upload ZIP)",
+    "activitiesFolder": "Importér aktiviteter (servermappe)",
     "bulk": {
       "title": "Masseimport",
       "subtitle": "Importér aktivitetsfiler placeret i serverens masseimport-mappe",
-      "uploadButton": "Upload ZIP",
-      "folderButton": "Importér fra mappe",
       "started": "Importerer aktiviteter i baggrunden…",
       "alreadyRunning": "En masseimport kører allerede. Vent, til den er færdig.",
-      "error": "Kunne ikke starte importen. Prøv venligst igen."
+      "error": "Kunne ikke starte importen. Prøv venligst igen.",
+      "startError": {
+        "tooLarge": "ZIP-filen er for stor til at blive uploadet. Læg eksporten i din mappe på serveren, og importér fra mappen i stedet.",
+        "refusedArchive": "ZIP-filen blev afvist: den kan være beskadiget eller usikker. Kontrollér den, og prøv igen.",
+        "noImportableFiles": "Der er ingen aktivitetsfiler at importere.",
+        "missingManifest": "Det er ikke en komplet Strava-eksport: activities.csv mangler.",
+        "exportInFolder": "Eksporten ligger i en mappe i ZIP-filen. Zip eksportens indhold (activities.csv og mappen activities), ikke den mappe, der rummer det."
+      }
     },
     "strava": {
       "title": "Strava-import",
-      "subtitle": "Importér fra en Strava-masseeksport placeret i serverens strava-import-mappe",
-      "import": "Importér",
+      "subtitle": "Importér aktiviteter, fotos og udstyr fra en Strava-masseeksport fra dens ZIP eller din servermappe",
       "activities": "Importér aktiviteter",
+      "everythingUpload": "Importér alt (upload ZIP)",
+      "everythingFolder": "Importér alt (servermappe)",
       "bikes": "Importér cykler",
       "shoes": "Importér sko",
-      "activitiesQueued": "Strava-aktiviteter sat i kø til import; se logfiler for status…",
-      "activitiesError": "Kunne ikke sætte Strava-aktivitetsimporten i kø. Prøv venligst igen.",
-      "bikesSuccess": "Strava-cykler importeret",
+      "components": "Importér komponenter",
+      "activitiesQueued": "Strava-eksporten er sat i kø til import. Du kan forlade denne side; importen fortsætter i baggrunden.",
+      "activitiesError": "Importen af Strava-eksporten kunne ikke sættes i kø. Prøv igen.",
+      "bikesSuccess": "Strava-cykler importeret: {imported} oprettet, {skipped} sprunget over",
       "bikesError": "Kunne ikke importere Strava-cykler. Prøv venligst igen.",
-      "shoesSuccess": "Strava-sko importeret",
+      "shoesSuccess": "Strava-sko importeret: {imported} oprettet, {skipped} sprunget over",
       "shoesError": "Kunne ikke importere Strava-sko. Prøv venligst igen.",
-      "activitiesUpload": "Importér aktiviteter (upload ZIP)",
-      "activitiesFolder": "Importér aktiviteter (servermappe)"
+      "componentsSuccess": "Strava-komponenter importeret: {imported} oprettet, {skipped} sprunget over",
+      "componentsError": "Kunne ikke importere Strava-komponenter. Prøv venligst igen.",
+      "privacyNotice": "Strava-privatlivszoner og synlighed for den enkelte aktivitet importeres ikke. Importerede aktiviteter bruger dine standardindstillinger for privatliv i Endurain.",
+      "privacyNoticeLink": "Gennemgå dine privatlivsindstillinger"
     },
     "garmin": {
       "title": "Garmin-import",
-      "subtitle": "Importér en Garmin-dataeksport med navnene fra Garmin Connect: udpak UploadedFiles-ZIP-filerne i den, og upload derefter en ZIP eller brug din mappe på serveren"
+      "subtitle": "Importér aktiviteter, udstyr og sundhedshistorik fra en Garmin-dataeksport fra dens ZIP eller din mappe på serveren",
+      "upload": "Importér aktiviteter, udstyr og sundhedshistorik (upload ZIP)",
+      "folder": "Importér aktiviteter, udstyr og sundhedshistorik (servermappe)",
+      "startError": {
+        "missingManifest": "Det er ikke en Garmin-dataeksport: den har hverken summarizedActivities.json eller sundhedsfiler."
+      },
+      "failure": {
+        "missing_manifest": "Importen mislykkedes: eksporten har hverken summarizedActivities.json eller sundhedsfiler.",
+        "invalid_gear_file": "Importen mislykkedes: eksportens gear.json kunne ikke læses, så intet blev importeret."
+      }
     },
     "job": {
       "preparing": "Forbereder importen…",
       "progress": "Importeret {done} af {total} fil ({failed} mislykkedes)… | Importeret {done} af {total} filer ({failed} mislykkedes)…",
       "finished": "Importen er færdig: {done} af {total} fil importeret, {failed} mislykkedes. | Importen er færdig: {done} af {total} filer importeret, {failed} mislykkedes.",
+      "finishedWithoutActivities": "Importen er færdig. Den indeholdt ingen aktiviteter.",
+      "alreadyPresent": "Fandtes allerede: {skipped}.",
+      "leftOut": "Filer uden en aktivitet, f.eks. overvågningsdata, der blev udeladt: {count}.",
+      "rowsUnmatched": "Rækker, der ikke er knyttet til en etape af en multisportsaktivitet: {count}.",
+      "gear": "Udstyr: {created} oprettet, {skipped} sprunget over.",
+      "components": "Komponenter: {created} oprettet, {skipped} sprunget over.",
+      "health": "{kind} – dage tilføjet: {created}, udfyldt: {updated}, findes allerede: {unchanged}, sprunget over: {skipped}.",
+      "healthFilesFailed": "Sundhedsfiler, der ikke kunne læses: {count}.",
+      "failedFiles": "Filer der mislykkedes:",
+      "failedReason": {
+        "unsupported_format": "Denne filtype understøttes ikke",
+        "invalid_file": "Beskadiget eller med ugyldige værdier",
+        "no_activities_found": "Ingen registreret aktivitet i filen",
+        "processing_failed": "Noget gik galt under importen"
+      },
+      "failedFilesMore": "…og {count} mere",
       "failed": "Importen kunne ikke gennemføres.",
       "failure": {
         "unsupported_format": "Importen mislykkedes: filerne har et format, der ikke understøttes.",
         "invalid_file": "Importen mislykkedes: filen er ikke gyldig.",
+        "missing_manifest": "Importen mislykkedes: eksporten har ingen activities.csv.",
+        "unknown_export_layout": "Importen mislykkedes: Endurain genkender ikke kolonnerne i eksportens activities.csv.",
+        "invalid_gear_file": "Importen mislykkedes: eksportens bikes.csv, shoes.csv eller components.csv kunne ikke læses, så intet blev importeret.",
         "no_activities_found": "Importen mislykkedes: der blev ikke fundet nogen aktiviteter.",
         "processing_failed": "Importen mislykkedes under behandlingen af filerne.",
         "provider_unavailable": "Importen mislykkedes: udbyderen er ikke tilgængelig. Prøv igen senere."
       }
+    },
+    "history": {
+      "title": "Tidligere importer",
+      "subtitle": "Se, hvad hver import tilføjede, og fortryd den.",
+      "empty": "Ingen importer endnu",
+      "error": "Kunne ikke indlæse dine importer.",
+      "retry": "Prøv igen",
+      "loadMore": "Indlæs mere",
+      "running": "I gang",
+      "failed": "Mislykket",
+      "filesFailed": "{count} mislykkedes",
+      "source": {
+        "generic": "Aktivitetsfiler",
+        "strava": "Strava-eksport",
+        "garmin": "Garmin-eksport"
+      },
+      "kind": {
+        "activity": "Aktivitet",
+        "gear": "Udstyr",
+        "component": "Komponent",
+        "steps": "Skridt",
+        "weight": "Vægt",
+        "sleep": "Søvn"
+      },
+      "none": "Der er intet tilbage fra denne import. Endurain har heller ingen liste for importer lavet før version 2027.1.",
+      "changed": "Ændret siden importen",
+      "reason": {
+        "not_created": "Beholdes: den fandtes før denne import",
+        "multisport_leg": "Beholdes: den er nu en del af en multisportsaktivitet",
+        "later_import": "Beholdes: en senere import føjede data til den",
+        "other_source": "Beholdes: den kom også fra en anden kilde",
+        "gear_in_use": "Beholdes: en anden aktivitet bruger det",
+        "gear_has_other_components": "Beholdes: det har andre komponenter",
+        "gear_kept": "Beholdes: dens udstyr beholdes"
+      }
+    },
+    "undo": {
+      "button": "Fortryd import",
+      "until": "Kan fortrydes indtil {date}.",
+      "nothing": "Intet at fortryde: alt, der er tilbage, beholdes.",
+      "title": "Fortryd denne import?",
+      "deletes": "Slettes – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}, sundhedsposter: {health_records}.",
+      "changed": "Aktiviteter blandt dem, der er ændret siden importen: {changed}.",
+      "keeps": "Beholdes – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}, sundhedsposter: {health_records}.",
+      "final": "Dette kan ikke gøres om.",
+      "confirm": "Slet",
+      "cancel": "Annullér",
+      "close": "Luk",
+      "progress": "Fortryder importen… Slettede aktiviteter: {activities}.",
+      "done": "Importen er fortrudt. Slettet – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}, sundhedsposter: {health_records}.",
+      "failed": "Fortrydelsen stoppede, før den var færdig. Du kan prøve igen.",
+      "error": "Kunne ikke fortryde importen. Prøv venligst igen."
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "Vand-aktiviteter",
       "racquetActivities": "Ketsjer-aktiviteter",
       "snowActivities": "Sne-aktiviteter",
-      "run": "Løb",
-      "trailRun": "Trailløb",
-      "virtualRun": "Virtuelt løb",
-      "walk": "Gåtur",
-      "hike": "Vandring",
-      "ride": "Cykling",
-      "mtbRide": "Mountainbike-tur",
-      "gravelRide": "Gruscykling",
-      "virtualRide": "Virtuel cykling",
-      "ows": "Åbentvandssvømning",
-      "windsurf": "Windsurfing",
-      "tennis": "Tennis",
-      "alpineSki": "Alpinski",
-      "nordicSki": "Langrend",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Dine data",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "dine data blev importeret, men nogle filer mangler. Importér ikke igen, da det ville duplikere dine data.",
         "processing_failed": "noget gik galt. Intet blev importeret, så du kan prøve igen.",
         "wrong_account": "arkivet blev eksporteret fra en anden konto. Intet blev importeret.",
-        "older_version": "arkivet blev eksporteret fra en ældre version af Endurain. Intet blev importeret."
+        "older_version": "arkivet blev eksporteret fra en ældre version af Endurain. Intet blev importeret.",
+        "newer_version": "arkivet blev eksporteret fra en nyere version af Endurain. Intet blev importeret; opdater først denne server."
       }
     },
     "blockedUsers": {

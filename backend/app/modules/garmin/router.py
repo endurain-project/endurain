@@ -1,7 +1,5 @@
 """Garmin Connect routes: account linking, MFA, activity, gear and health sync, and fetching an activity file again."""
 
-from datetime import date
-
 from fastapi import APIRouter, Request, Response, Security, status
 
 import core.date_range as core_date_range
@@ -36,17 +34,49 @@ def garminconnect_link(
     response: Response,
     garmin_user: garmin_schema.GarminLogin,
     token_user_id: auth_dependencies.CurrentUserId,
+    verify_step_up: auth_dependencies.StepUpVerifierDep,
     mfa_codes: garmin_dependencies.GarminMFACodeStoreDep,
     link_states: garmin_dependencies.GarminLinkStateStoreDep,
+    db: core_dependencies.DbSession,
 ) -> garmin_schema.GarminLinkStatus:
-    """Start linking a Garmin Connect account and return at once.
+    """Start linking a Garmin Connect account after the step-up in `step_up`, and return at once.
 
-    The login runs in the background. Poll ``GET /jobs/{job_id}``: when it reports
-    ``mfa_required``, submit the code to ``POST /garmin/mfa`` and keep polling until it
-    reports ``succeeded`` or ``failed``. A second request while one is running is answered 409 with a
-    ``Content-Location`` naming that job.
+    It needs a signed-in session: an API key cannot step up. The login runs in the background. Poll
+    ``GET /jobs/{job_id}``: when it reports ``mfa_required``, submit the code to ``POST /garmin/mfa`` and keep
+    polling until it reports ``succeeded`` or ``failed``. A second request while one is running is answered 409 with
+    a ``Content-Location`` naming that job.
     """
-    link_status = garmin_link_service.start_link(token_user_id, garmin_user, mfa_codes, link_states)
+    link_status = garmin_link_service.start_link(token_user_id, garmin_user, verify_step_up, mfa_codes, link_states, db)
+    core_location.set_job_location(response, request, link_status.id, garmin_constants.LINK_POLL_SECONDS)
+    return link_status
+
+
+@router.post(
+    "/link/api-key",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=garmin_schema.GarminLinkStatus,
+    responses=core_location.ACCEPTED_RESPONSE,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["account:integrations"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+def garminconnect_link_api_key(
+    request: Request,
+    response: Response,
+    api_key_link: garmin_schema.GarminApiKeyLink,
+    token_user_id: auth_dependencies.CurrentUserId,
+    verify_step_up: auth_dependencies.StepUpVerifierDep,
+    link_states: garmin_dependencies.GarminLinkStateStoreDep,
+    db: core_dependencies.DbSession,
+) -> garmin_schema.GarminLinkStatus:
+    """Start linking a Garmin Connect account with a personal API key after the step-up in `step_up`.
+
+    It needs a signed-in session: an API key cannot step up. The key is exchanged with Garmin Connect in the
+    background and stored encrypted once Garmin Connect accepts it. Poll ``GET /jobs/{job_id}`` until it reports
+    ``succeeded`` or ``failed``; a refused key fails with ``error_code`` ``invalid_api_key``. A second request
+    while a link is running is answered 409 with a ``Content-Location`` naming that job. An account linked with a
+    key syncs activities and health data but no gear.
+    """
+    link_status = garmin_link_service.start_api_key_link(token_user_id, api_key_link, verify_step_up, link_states, db)
     core_location.set_job_location(response, request, link_status.id, garmin_constants.LINK_POLL_SECONDS)
     return link_status
 
@@ -80,8 +110,7 @@ def garminconnect_mfa_code(
 def garminconnect_retrieve_activities_days(
     request: Request,
     response: Response,
-    start_date: date,
-    end_date: date,
+    sync_range: core_date_range.SyncDateRangeQuery,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
     storage: core_dependencies.Storage,
@@ -90,10 +119,12 @@ def garminconnect_retrieve_activities_days(
 
     Returns ``202`` with a job handle; poll ``GET /jobs/{job_id}``
     for the outcome. The range is fetched by a background job, never on this
-    request or an API worker thread.
+    request or an API worker thread. A second range while one is still open for the same user and provider is
+    answered 409 with a ``Content-Location`` naming the open job.
     """
-    core_date_range.refuse_reversed_range(start_date, end_date)
-    job = garmin_sync_service.request_activities_sync(token_user_id, start_date, end_date, storage, db)
+    job = garmin_sync_service.request_activities_sync(
+        token_user_id, sync_range.start_date, sync_range.end_date, storage, db
+    )
     core_location.set_job_location(response, request, job.id, activity_ingestion_constants.job_poll_seconds(job.kind))
     return job
 
@@ -167,8 +198,7 @@ def garminconnect_retrieve_gear(
 def garminconnect_retrieve_health_days(
     request: Request,
     response: Response,
-    start_date: date,
-    end_date: date,
+    sync_range: core_date_range.SyncDateRangeQuery,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
     sync_states: garmin_dependencies.GarminSyncStateStoreDep,
@@ -176,12 +206,13 @@ def garminconnect_retrieve_health_days(
 ) -> garmin_schema.GarminSyncStatus:
     """Queue a sync of the user's Garmin Connect health data for a date range.
 
-    The range must not exceed 31 days; a background job runs it. Poll
-    ``GET /jobs/{job_id}`` for the outcome. A second request while one is pending is
-    answered 409.
+    A background job runs it; the range may start no earlier than 2000-01-01 and may not end in
+    the future. Poll ``GET /jobs/{job_id}`` for the outcome. A second request while one is pending
+    is answered 409.
     """
-    core_date_range.refuse_reversed_range(start_date, end_date)
-    sync = garmin_sync_service.request_health_sync(token_user_id, start_date, end_date, sync_states, rate_limits, db)
+    sync = garmin_sync_service.request_health_sync(
+        token_user_id, sync_range.start_date, sync_range.end_date, sync_states, rate_limits, db
+    )
     core_location.set_job_location(response, request, sync.id, garmin_constants.SYNC_POLL_SECONDS)
     return sync
 

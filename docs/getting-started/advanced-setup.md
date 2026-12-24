@@ -7,8 +7,8 @@ A new installation has no default account. Complete the onboarding page with the
 Endurain provides a Docker image for simplified deployment. To get started, check out the `docker-compose.yml.example` file in the project repository and adjust it according to your setup. Supported tags are:
 
 - **latest:** contains the latest released version;
-- **major.minor version, example "v0.18":** latest patch release within the v0.18.x train;
-- **version, example "v0.3.0":** contains the app state available at the time of the version specified;
+- **year.month version, example "v2027.1":** latest fix release of the v2027.1.x line. Releases before v2027.1 use major.minor, for example "v0.22";
+- **version, example "v2027.1.0":** contains the app state available at the time of the version specified;
 - **development version, example "dev-<commit sha>":** contains a development build of the commit specified. This is not a stable release and may contain issues and bugs. Please do not open issues if using a version like this unless asked by me.
 
 ## Supported Environment Variables
@@ -22,7 +22,7 @@ Table below shows supported environment variables. Variables marked with optiona
 | BACKEND_DIR | `/app/backend` | Yes | You will only need to change this value if installing using bare metal method |
 | DATA_DIR | `/app/backend/data` | Yes | You will only need to change this value if installing using bare metal method |
 | LOGS_DIR | `/app/backend/logs` | Yes | You will only need to change this value if installing using bare metal method |
-| FILES_DIR | `$DATA_DIR/activity_files` | Yes | Directory for activity files (processed, bulk import, upload staging). You will only need to change this value if installing using bare metal method |
+| FILES_DIR | `$DATA_DIR/activity_files` | Yes | Directory for activity files (bulk import, upload staging). You will only need to change this value if installing using bare metal method |
 | ENDURAIN_HOST | No default set | `No` | Required for internal communication and Strava. For Strava https must be used. Host or local ip (example: http://192.168.1.10:8080 or https://endurain.com). Must be only `scheme://host[:port]`: no user info, path, trailing slash, query or fragment, or Endurain refuses to start. Endurain lower-cases the scheme and host and drops the default port (`:443` for `https`, `:80` for `http`), so `HTTPS://Endurain.Example.com:443` is used as `https://endurain.example.com`; that form is the token issuer and audience and the allowed browser origin. Plain `http` logs a warning at startup except for `localhost`, `127.0.0.1` and `::1` |
 | DB_HOST | postgres | Yes | postgres |
 | DB_PORT | 5432 | Yes | PostgreSQL port |
@@ -52,13 +52,36 @@ Table below shows supported environment variables. Variables marked with optiona
 | WEB_WORKERS | 1 | Yes | Number of web-server worker processes. When `> 1`, shared state (Redis) is required even under the `local` profile. |
 | STATE_URI | No default set | Yes | Explicit override for the shared ephemeral-state backend (rate-limit counters, login/step-up lockout, pending-MFA, MFA setup secrets, Garmin MFA codes, websocket tickets). Takes precedence over `REDIS_URL`. `memory://` or `redis://…`. |
 | REDIS_URL | No default set | Yes | Shared Redis DSN for every Redis capability with no explicit URI. Required for `distributed` or `WEB_WORKERS > 1`. |
-| EVENT_LOG_RETENTION_DAYS | 90 | Yes | Age in days after which event-log observability rows are pruned by a scheduled cleanup (runs daily and once at startup). The `jasil_event_log` table records every background event's lifecycle for diagnostics; it is best-effort and safe to lose, so every row older than this is removed. Accepts up to 36500. Set to `0` (or negative) to disable pruning and keep rows forever. |
 | EVENT_LOG_ENABLED | true | Yes | Record every background event's lifecycle in the `jasil_event_log` table. Set to `false` to skip those writes. See [Troubleshooting](troubleshooting.md#follow-one-event). |
 | AUDIT_SIGNING_KEY | No default set | Yes | Optional Ed25519 private key that signs the audit trail's checkpoints, so a changed row can be told from a resealed one. See [Audit trail](#audit-trail) to generate one. Alternatively, use `AUDIT_SIGNING_KEY_FILE` for Docker secrets |
 | AUDIT_EXTERNAL_SINK_URI | No default set | Yes | Optional write-once copy of every audit checkpoint, kept outside the database: `file:///absolute/directory` or `s3://bucket/prefix`. See [Audit trail](#audit-trail) |
-| STORAGE_URI, EVENTS_URI, LOCK_URI, JOBS_ENABLED, JOBS_*, APP_ROLE | see page | Yes | Blob storage, event bus, coordination lock and the durable job queue. Documented in [Scaling and background jobs](scaling-and-background-jobs.md). |
-| JOBS_RETENTION_DAYS | 90 | Yes | Age in days after which completed durable-job bookkeeping is pruned by the same scheduled cleanup: relayed outbox rows and completed background-job rows. In-flight work (pending/running jobs, unrelayed outbox rows) and dead-lettered jobs (kept for review) are never pruned. The durable-job part is only relevant when the durable job queue is enabled. The same age also prunes ingestion job records and the failed bulk-import files in `bulk_import_errors`, with or without the queue. Accepts up to 36500; set to `0` (or a negative value) to disable pruning. |
+| STORAGE_URI, EVENTS_URI, LOCK_URI, JOBS_ENABLED, JOBS_*, APP_ROLE, MIGRATE_ON_STARTUP, SCHEDULER_ENABLED, SHUTDOWN_DRAIN_SECONDS, HEALTH_PORT | see page | Yes | Blob storage, event bus, coordination lock, the durable job queue, what each container runs, how it stops and where it answers health probes. Documented in [Scaling and background jobs](scaling-and-background-jobs.md). |
+| ACCOUNT_PORTAL_LINKS | No default set | Yes | Links every user sees in the settings menu, such as a billing portal. Used only with `DEPLOYMENT_PROFILE=distributed`; other profiles show none. See [Account links](#account-links) |
+| ADMIN_CONSOLE_URL | No default set | Yes | Admin console linked in the settings menu of administrators, under **Administration**. An `https://` address, or a path on the same origin such as `/admin/`; anything else stops startup. Used only with `DEPLOYMENT_PROFILE=distributed`. Only administrators are told the address, but the console must still check who signs in to it |
 | ALLOW_API_KEY_QUERY_PARAM | false | Yes | Allow API keys to be passed as a `?api_key=` query parameter. Disabled by default because query-string credentials appear in server access logs, reverse-proxy logs, and browser history. Enable only for integrations that cannot set custom request headers (e.g. some webhook senders). The `X-API-Key` header is always preferred. When enabled, every request that uses the query parameter emits a warning in the application log. |
+
+### Account links
+
+`ACCOUNT_PORTAL_LINKS` adds external links to every user's settings menu, under **Account**, in the order written. It applies only with `DEPLOYMENT_PROFILE=distributed`. It is a JSON list:
+
+```env
+ACCOUNT_PORTAL_LINKS='[{"url":"/billing/","label":"Manage account","translations":{"pt-PT":"Gerir conta","de":"Konto verwalten"}},{"url":"https://help.example.com","label":"Help centre"}]'
+```
+
+In a Compose `environment:` list, quote the whole entry, not the value after `=`, which would keep the quotes and stop startup:
+
+```yaml
+environment:
+  - 'ACCOUNT_PORTAL_LINKS=[{"url":"/billing/","label":"Manage account"}]'
+```
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `url` | Yes | An `https://` address, or a path on the same origin such as `/other/`. Other schemes and `//host` values are refused |
+| `label` | Yes | The link text, shown when there is no translation for the user's language |
+| `translations` | No | The link text per language, keyed by the language code Endurain uses, such as `pt-PT` or `zh-Hans` |
+
+A value that breaks these rules, an unknown language code or an unknown key stops startup, on every profile. The links are part of the public server settings, so do not put a secret in them.
 
 ### TRUSTED_PROXIES Examples
 
@@ -215,7 +238,29 @@ Health entries, gear, goals, notifications, media, single activity uploads and d
 
 Each row says who acted, from which address, on what, and how it ended. Work that runs in the background names the system as the actor, with the id of the request that started it. A row never holds a password, token, code, key or email address: only ids, counts, reasons and the names of the fields that changed. A row is written in the same transaction as the change it describes, so a change is never saved without its row. Endurain has no screen for the trail; query the table directly.
 
-**Retention.** The trail is kept for 90 days and this is not configurable. The database refuses to drop anything younger than 30 days. Startup creates the table's missing daily partitions, a week ahead. A maintenance job runs every 5 minutes: it keeps the partitions a week ahead and drops those older than 90 days, a whole day at a time.
+**Retention.** The trail is kept for 90 days by default. Two server settings change that:
+
+| Setting | Default | What it does |
+| ------- | ------- | ------------ |
+| `audit_retention_days` | `90` | Days the trail is kept: `0` keeps everything, otherwise 30 to 3650. The database refuses to drop anything younger than 30 days |
+| `audit_legal_hold` | `false` | `true` stops all deletion from the trail, whatever the number of days, until it is set back to `false` |
+
+Startup creates the table's missing daily partitions, a week ahead. A maintenance job runs every 5 minutes: it reads both settings, keeps the partitions a week ahead and drops those past the retention, a whole day at a time. A change applies without a restart, and deletion follows once the job has sealed a checkpoint under the new values, usually within half an hour. A shorter retention, or lifting a legal hold, deletes the older days for good.
+
+The settings are changed through the API only; the Server settings page does not show them, and saving that page keeps their values. The change needs an administrator's signed-in session (an API key cannot make it) and that administrator's password, plus an MFA code if the account has MFA. The API replaces the whole settings record, so read it first, change it and send it back. With `$TOKEN` an administrator's [access token](../integrate/authentication.md#sign-in-steps):
+
+```bash
+URL=https://endurain.example.com/api/v1/server-settings
+
+curl -s -H "Authorization: Bearer $TOKEN" "$URL" > settings.json
+
+jq 'del(.id, .version, .login_photo_set, .tileserver_api_key_set, .geocoding_api_key_set, .step_up_fields, .logs_viewer_enabled)
+  + {audit_retention_days: 365, audit_legal_hold: false, step_up: {current_password: env.ADMIN_PASSWORD}}' settings.json |
+  curl -X PUT "$URL" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -H "If-Match: \"$(jq .version settings.json)\"" --data-binary @-
+```
+
+Export `ADMIN_PASSWORD` first, and add `mfa_code` to `step_up` when the account has MFA. An account without a local password proves a [fresh identity provider sign-in](../integrate/account-security.md#step-up-for-accounts-without-a-password) instead.
 
 **Tamper evidence.** The same job seals the trail every 15 minutes into a hash chain of checkpoints (`jasil_audit_checkpoints`). Updating, deleting or truncating rows is refused by the database. To sign the checkpoints, generate a key pair and set `AUDIT_SIGNING_KEY` to the private key:
 
@@ -232,6 +277,23 @@ Keep the public key for whoever verifies the trail, and the private key with you
 !!! warning "What the audit trail does not prevent"
     Endurain connects to PostgreSQL with one role, which owns the audit table. Anyone with that role or superuser access can disable the protection and rewrite rows. The signature and, above all, the external copy are what reveal it. Restoring a database backup also rolls the trail back to the backup.
 
+## Event log and job history retention
+
+Two server settings say how long Endurain keeps the records of its background work:
+
+| Setting | Default | What it deletes once it is that many days old |
+| ------- | ------- | --------------------------------------------- |
+| `event_log_retention_days` | `90` | The rows of `jasil_event_log`, which record each background event for [diagnostics](troubleshooting.md#follow-one-event) |
+| `jobs_retention_days` | `90` | Completed background jobs and relayed events of the durable job queue, finished ingestion job records, and the files that failed in a bulk import (`bulk_import_errors`), for good. The last two apply with or without the durable job queue |
+
+Both take 0 to 36500, and `0` keeps everything. Jobs still pending or running, events not yet relayed and dead-lettered jobs are never deleted.
+
+The deletion runs daily and reads the settings each time, so a change applies without a restart. The records of the event log and of the job queue are also cleaned up when Endurain starts.
+
+Like the audit retention, both are changed through the API only: use the commands under [Audit trail](#audit-trail) with these names. Changing `jobs_retention_days` needs the administrator's password (and MFA code), because it deletes users' files; `event_log_retention_days` does not.
+
+They replace the `EVENT_LOG_RETENTION_DAYS` and `JOBS_RETENTION_DAYS` environment variables, whose values the upgrade to v2027.1 saves. See [Changes from v0.22 to v2027.1](../integrate/changes-v0.22-to-v2027.1.md#before-you-upgrade).
+
 ## Volumes
 
 Docker image runs as a non-root user (`appuser`, UID and GID 1000 by default). For named Docker volumes, permissions are handled automatically. For host bind mounts, ensure target directories on the host are writable by the container's UID (default 1000). Use `user:` in docker-compose to run as a custom UID/GID, and ensure host bind mounts are writable by that user. It is recommended to configure the following volumes for data persistence:
@@ -246,8 +308,7 @@ Docker image runs as a non-root user (`appuser`, UID and GID 1000 by default). F
 It is possible to personalize the login image in the login page. To do that, map the data/server_images directory for image persistence on container updates (with local storage; with object storage the image is kept there) and:
 
  - Set the image in the server settings zone of the settings page
- - A square image is expected. Default one uses 1000px vs 1000px
- - Up to 5 MB. The settings page accepts PNG; the API also accepts JPEG and WebP
+ - A JPEG, PNG or WebP image of up to 5 MB and at least 1000 by 1000 pixels. You choose the square part to show, which is stored as a 1000 by 1000 pixel WebP
 
 
 ## Map tile server

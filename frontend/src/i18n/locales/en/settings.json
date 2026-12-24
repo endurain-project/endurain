@@ -12,7 +12,8 @@
     "import": "Import",
     "users": "Users",
     "idp": "Identity providers",
-    "server": "Server settings"
+    "server": "Server settings",
+    "adminConsole": "Admin console"
   },
   "users": {
     "title": "Users",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "Pounds (lb)",
       "height": "Height",
       "heightInvalid": "Height must be between 50 and 272 cm",
-      "maxHeartRateInvalid": "Maximum heart rate must be between 30 and 250 bpm",
       "feetInvalid": "Feet must be between 0 and 10",
       "inchesInvalid": "Inches must be between 0 and 11",
-      "maxHeartRate": "Max heart rate",
       "currency": "Currency",
       "currencies": {
         "euro": "Euro",
@@ -193,6 +192,7 @@
       "notFoundDescription": "This account may have been deleted",
       "securityTitle": "Security",
       "securitySubtitle": "Manage this account's sign-in",
+      "ownSecurityManagedIn": "Your password and two-factor authentication are changed in Security settings.",
       "error": {
         "title": "Couldn't load user",
         "description": "Something went wrong while loading this user. You can try again.",
@@ -437,6 +437,19 @@
         "none": "No original file is kept. The files already stored are deleted at the next daily run, and the deletion cannot be undone."
       }
     },
+    "bulkImport": {
+      "folderScan": "Import new files from the users' import folders every hour",
+      "folderScanHint": "Activity files that users put in their own bulk import folder on the server are imported automatically and then removed from the folder."
+    },
+    "activityPhotos": {
+      "title": "Activity photos",
+      "webp": "Store activity photos as WebP",
+      "webpHint": "WebP photos take less storage space. New photos are stored as WebP, and the photos already stored are converted in the background, with a small loss of quality, and their original files deleted. This cannot be undone.",
+      "webpEnabledHint": "Activity photos are stored as WebP. This cannot be switched off, because the original files are deleted once the photos are converted.",
+      "webpConfirmTitle": "Store activity photos as WebP?",
+      "webpConfirmDescription": "Once you save the settings, all activity photos of all users are converted to WebP and their original files deleted. There is no going back: this cannot be switched off again, and the original files cannot be recovered.",
+      "webpConfirm": "Switch on"
+    },
     "signup": {
       "title": "Registration",
       "enabled": "Allow new user sign-ups",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Host",
       "hostHint": "Hostname with an optional port, without a scheme. A host on a private network must be listed in SSRF_ALLOWED_HOSTS.",
+      "path": "Path",
+      "pathHint": "What comes before /reverse, such as /v1/photon. Leave empty if there is none.",
+      "pathInvalid": "Use letters, digits and - . _ ~ between slashes.",
       "useHttps": "Connect over HTTPS",
       "rateLimit": "Requests per second",
       "rateLimitHint": "0 turns throttling off. Keep 1 for the public Nominatim and Photon services.",
@@ -494,7 +510,13 @@
       "apiKey": "API key",
       "apiKeyStored": "A key is stored. Leave empty to keep it.",
       "apiKeyRemove": "Remove the stored API key",
-      "apiKeyRequired": "geocode.maps.co needs an API key."
+      "apiKeyRequired": "geocode.maps.co needs an API key.",
+      "apiKeyReenter": "The stored key was not entered for these settings. Enter the API key again or remove it.",
+      "apiKeyNeedsHttps": "An API key can only be sent over HTTPS.",
+      "apiKeyHeader": "API key header",
+      "apiKeyHeaderHint": "Header the service reads the key from, such as X-Api-Key.",
+      "apiKeyHeaderInvalid": "Enter a valid header name.",
+      "apiKeyHeaderRequired": "Enter the header the key is sent in."
     },
     "photo": {
       "title": "Login photo",
@@ -503,7 +525,7 @@
       "add": "Upload login photo",
       "replace": "Replace login photo",
       "delete": "Remove login photo",
-      "invalidType": "Please choose a PNG image.",
+      "invalidType": "Please choose an image file.",
       "uploadSuccess": "Login photo updated",
       "uploadError": "Couldn't upload the login photo. Please try again.",
       "deleteTitle": "Remove login photo",
@@ -964,6 +986,7 @@
         "gears": "Gear",
         "health": "Health",
         "healthTargets": "Health targets",
+        "training": "Training",
         "notifications": "Notifications",
         "users": "Users"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Write health data",
         "healthTargetsRead": "Read health targets",
         "healthTargetsWrite": "Change health targets",
+        "trainingRead": "Read training thresholds",
+        "trainingWrite": "Change training thresholds",
         "notificationsRead": "Read notifications",
         "notificationsWrite": "Manage notifications",
         "usersRead": "Look up other users' public profiles"
@@ -1067,7 +1092,7 @@
       "days": "Number of days",
       "startDate": "Start date",
       "endDate": "End date",
-      "rangeTooLong": "Choose a range of up to {count} day. | Choose a range of up to {count} days."
+      "startBeforeFloor": "Choose a start date on or after {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "Strava didn't get every permission Endurain needs. Connect again and keep all permissions ticked.",
       "completing": "Finishing the Strava connection…",
       "linkSuccess": "Strava connected",
+      "linkBusy": "Strava is still connecting or disconnecting. Connect again once that has finished.",
       "retrieveActivitiesTitle": "Retrieve Strava activities",
       "retrievingActivities": "Retrieving your Strava activities in the background…",
       "retrieveActivitiesError": "Couldn't start retrieving Strava activities. Please try again.",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "Endurain will stop importing from Strava and delete the activities and gear it synced from Strava. Activities from other sources, including uploaded Strava export files, are kept.",
       "unlinkSuccess": "Strava disconnected",
       "unlinkError": "Couldn't disconnect Strava. Please try again.",
+      "unlinkRateLimited": "Strava is limiting requests right now. Disconnecting continues by itself at {time}.",
+      "unlinkAlreadyRunning": "Disconnecting Strava is already in progress and finishes by itself.",
       "revokedNotice": "Strava access ended on {revokedAt}. Strava-synced activities and gear will be deleted on {deletionAt} unless you reconnect."
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "Your Garmin Connect username or password is incorrect.",
       "linkError": "Couldn't connect to Garmin Connect. Please try again.",
       "mfaError": "Couldn't submit the code. Please try again.",
+      "methodApiKey": "Personal API key (recommended)",
+      "methodPassword": "Username and password",
+      "apiKey": "Personal API key",
+      "apiKeyStepOpen": "Open the Personal API Token page in Garmin Connect",
+      "apiKeyStepOpenCn": "Open the same Personal API Token page on connect.garmin.cn",
+      "apiKeyStepCreate": "Create a key, accept the terms and choose how long it lasts.",
+      "apiKeyStepCopy": "Copy the key (Garmin shows it only once) and paste it below.",
+      "apiKeyNoteStored": "Your key is stored encrypted.",
+      "apiKeyNoteExpiry": "When the key expires, Endurain unlinks Garmin Connect and notifies you. Link again with a new key.",
+      "apiKeyNoteUnavailable": "Gear, sleep stages and skin temperature are not synced with a personal API key.",
+      "invalidApiKey": "Garmin Connect rejected this personal API key. Check that you copied all of it and that it has not expired.",
+      "apiKeyInvalidCharacters": "The key can only contain visible ASCII characters, with no spaces. Check that you copied it correctly.",
+      "tooManyRequests": "Garmin Connect is limiting requests right now. Please try again in a few minutes.",
+      "linkedWithApiKey": "Linked with a personal API key",
+      "linkedWithPassword": "Linked with username and password",
+      "unavailableWithKey": "Gear, sleep stages and skin temperature are not available with a personal API key.",
       "retrieveActivitiesTitle": "Retrieve Garmin Connect activities",
       "retrievingActivities": "Retrieving your Garmin Connect activities in the background…",
       "retrieveActivitiesError": "Couldn't start retrieving Garmin Connect activities. Please try again.",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "Finished retrieving your data from {provider}.",
     "retrieveFailed": "Retrieving your data from {provider} failed. Please try again.",
-    "retrieveAlreadyRunning": "A retrieval from {provider} is already running. You will be notified when it finishes."
+    "retrieveAlreadyRunning": "A retrieval from {provider} is already running. You will be notified when it finishes.",
+    "retrieveRateLimited": "{provider} is limiting requests right now. The retrieval continues by itself at {time}.",
+    "rangeSyncActivities": "Retrieving activities from {start} to {end}…",
+    "rangeSyncHealth": "Retrieving health data from {start} to {end}…",
+    "rangeSyncRateLimited": "Waiting for {provider}'s rate limit; continues at {time}"
   },
   "import": {
     "title": "Import",
     "subtitle": "Import activities and gear from files, a Strava bulk export or a Garmin data export",
-    "beta": "Beta",
+    "menu": "Import",
+    "activitiesUpload": "Import activities (upload ZIP)",
+    "activitiesFolder": "Import activities (server folder)",
     "bulk": {
       "title": "Bulk import",
       "subtitle": "Import a ZIP of activity files, or the files in your folder on the server",
-      "uploadButton": "Upload ZIP",
-      "folderButton": "Import from folder",
       "started": "Import started. You can leave this page; it continues in the background.",
       "alreadyRunning": "A bulk import is already running. Wait for it to finish.",
-      "error": "Couldn't start the import. Please try again."
+      "error": "Couldn't start the import. Please try again.",
+      "startError": {
+        "tooLarge": "The ZIP is too large to upload. Put the export in your folder on the server and import from the folder instead.",
+        "refusedArchive": "The ZIP was refused: it may be damaged or unsafe. Check it and try again.",
+        "noImportableFiles": "There are no activity files to import.",
+        "missingManifest": "This is not a complete Strava export: activities.csv is missing.",
+        "exportInFolder": "The export is inside a folder in the ZIP. Zip the export's contents (activities.csv and the activities folder), not the folder that holds them."
+      }
     },
     "strava": {
       "title": "Strava import",
-      "subtitle": "Import from a Strava bulk export: upload its ZIP, or use the files in your folder on the server",
-      "import": "Import",
+      "subtitle": "Import a Strava bulk export's activities, photos and gear from its ZIP or your server folder",
       "activities": "Import activities",
+      "everythingUpload": "Import everything (upload ZIP)",
+      "everythingFolder": "Import everything (server folder)",
       "bikes": "Import bikes (upload bikes.csv)",
       "shoes": "Import shoes (upload shoes.csv)",
-      "activitiesQueued": "Strava activities queued for import. You can leave this page; it continues in the background.",
-      "activitiesError": "Couldn't queue the Strava activities import. Please try again.",
-      "bikesSuccess": "Strava bikes imported",
+      "components": "Import components (upload components.csv)",
+      "activitiesQueued": "Strava export queued for import. You can leave this page; it continues in the background.",
+      "activitiesError": "Couldn't queue the Strava export import. Please try again.",
+      "bikesSuccess": "Strava bikes imported: {imported} created, {skipped} skipped",
       "bikesError": "Couldn't import Strava bikes. Please try again.",
-      "shoesSuccess": "Strava shoes imported",
+      "shoesSuccess": "Strava shoes imported: {imported} created, {skipped} skipped",
       "shoesError": "Couldn't import Strava shoes. Please try again.",
-      "activitiesUpload": "Import activities (upload ZIP)",
-      "activitiesFolder": "Import activities (server folder)"
+      "componentsSuccess": "Strava components imported: {imported} created, {skipped} skipped",
+      "componentsError": "Couldn't import Strava components. Please try again.",
+      "privacyNotice": "Strava privacy zones and per-activity visibility aren't imported. Imported activities use your Endurain privacy defaults.",
+      "privacyNoticeLink": "Review your privacy settings"
     },
     "garmin": {
       "title": "Garmin import",
-      "subtitle": "Import a Garmin data export with its Garmin Connect names: extract the UploadedFiles ZIPs inside it, then upload a ZIP or use the files in your folder on the server"
+      "subtitle": "Import a Garmin data export's activities, gear and health history from its ZIP or your server folder",
+      "upload": "Import activities, gear and health history (upload ZIP)",
+      "folder": "Import activities, gear and health history (server folder)",
+      "startError": {
+        "missingManifest": "This is not a Garmin data export: it has no summarizedActivities.json and no health files."
+      },
+      "failure": {
+        "missing_manifest": "The import failed: the export has no summarizedActivities.json and no health files.",
+        "invalid_gear_file": "The import failed: the export's gear.json could not be read, so nothing was imported."
+      }
     },
     "job": {
       "preparing": "Preparing the import…",
       "progress": "Imported {done} of {total} file ({failed} failed)… | Imported {done} of {total} files ({failed} failed)…",
       "finished": "Import finished: {done} of {total} file imported, {failed} failed. | Import finished: {done} of {total} files imported, {failed} failed.",
+      "finishedWithoutActivities": "Import finished. It had no activities.",
+      "alreadyPresent": "Already present: {skipped}.",
+      "leftOut": "Files without an activity, such as monitoring data, left out: {count}.",
+      "rowsUnmatched": "Rows not matched to a leg of a multisport activity: {count}.",
+      "gear": "Gear: {created} created, {skipped} skipped.",
+      "components": "Components: {created} created, {skipped} skipped.",
+      "health": "{kind} – days added: {created}, completed: {updated}, already present: {unchanged}, skipped: {skipped}.",
+      "healthFilesFailed": "Health files that could not be read: {count}.",
+      "failedFiles": "Files that failed:",
+      "failedReason": {
+        "unsupported_format": "This file type isn't supported",
+        "invalid_file": "Damaged, or has values that aren't valid",
+        "no_activities_found": "No recorded activity in this file",
+        "processing_failed": "Something went wrong while importing it"
+      },
+      "failedFilesMore": "…and {count} more",
       "failed": "The import could not be completed.",
       "failure": {
         "unsupported_format": "The import failed: the files are in an unsupported format.",
         "invalid_file": "The import failed: the file is not valid.",
+        "missing_manifest": "The import failed: the export has no activities.csv.",
+        "unknown_export_layout": "The import failed: Endurain doesn't recognize the columns of the export's activities.csv.",
+        "invalid_gear_file": "The import failed: the export's bikes.csv, shoes.csv or components.csv could not be read, so nothing was imported.",
         "no_activities_found": "The import failed: no activities were found.",
         "processing_failed": "The import failed while processing the files.",
         "provider_unavailable": "The import failed: the provider is unavailable. Try again later."
       }
+    },
+    "history": {
+      "title": "Past imports",
+      "subtitle": "See what each import added, and undo it.",
+      "empty": "No imports yet",
+      "error": "Couldn't load your imports.",
+      "retry": "Try again",
+      "loadMore": "Load more",
+      "running": "Running",
+      "failed": "Failed",
+      "filesFailed": "{count} failed",
+      "source": {
+        "generic": "Activity files",
+        "strava": "Strava export",
+        "garmin": "Garmin export"
+      },
+      "kind": {
+        "activity": "Activity",
+        "gear": "Gear",
+        "component": "Gear component",
+        "steps": "Steps",
+        "weight": "Weight",
+        "sleep": "Sleep"
+      },
+      "none": "Nothing from this import is left. Endurain also has no list for imports made before version 2027.1.",
+      "changed": "Changed since the import",
+      "reason": {
+        "not_created": "Kept: it was there before this import",
+        "multisport_leg": "Kept: it is now part of a multisport activity",
+        "later_import": "Kept: a later import added to it",
+        "other_source": "Kept: it also came from another source",
+        "gear_in_use": "Kept: another activity uses it",
+        "gear_has_other_components": "Kept: it has other components",
+        "gear_kept": "Kept: its gear is kept"
+      }
+    },
+    "undo": {
+      "button": "Undo import",
+      "until": "Can be undone until {date}.",
+      "nothing": "Nothing to undo: everything left is kept.",
+      "title": "Undo this import?",
+      "deletes": "Will be deleted – activities: {activities}, gear: {gear}, components: {components}, health records: {health_records}.",
+      "changed": "Activities among them changed since the import: {changed}.",
+      "keeps": "Will be kept – activities: {activities}, gear: {gear}, components: {components}, health records: {health_records}.",
+      "final": "This can't be reversed.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "close": "Close",
+      "progress": "Undoing the import… Activities deleted: {activities}.",
+      "done": "Import undone. Deleted – activities: {activities}, gear: {gear}, components: {components}, health records: {health_records}.",
+      "failed": "The undo stopped before it finished. You can try again.",
+      "error": "Couldn't undo the import. Please try again."
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "Water activities",
       "racquetActivities": "Racquet activities",
       "snowActivities": "Snow activities",
-      "run": "Run",
-      "trailRun": "Trail run",
-      "virtualRun": "Virtual run",
-      "walk": "Walk",
-      "hike": "Hike",
-      "ride": "Ride",
-      "mtbRide": "Mountain bike ride",
-      "gravelRide": "Gravel ride",
-      "virtualRide": "Virtual ride",
-      "ows": "Open water swim",
-      "windsurf": "Windsurf",
-      "tennis": "Tennis",
-      "alpineSki": "Alpine ski",
-      "nordicSki": "Nordic ski",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Your data",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "your data was imported but some files are missing. Don't import it again; it would duplicate your data.",
         "processing_failed": "something went wrong. Nothing was imported, so you can try again.",
         "wrong_account": "the archive was exported from a different account. Nothing was imported.",
-        "older_version": "the archive was exported by an older Endurain version. Nothing was imported."
+        "older_version": "the archive was exported by an older Endurain version. Nothing was imported.",
+        "newer_version": "the archive was exported by a newer Endurain version. Nothing was imported; update this server first."
       }
     },
     "blockedUsers": {

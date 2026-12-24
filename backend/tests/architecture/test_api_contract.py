@@ -82,14 +82,26 @@ _FREE_STRING_BYTES = 4096
 
 #: Optional properties of a ``PUT`` body whose omission is part of a full replacement, as
 #: ``"PUT <route>: <field>"``. Permanent; the value says what omitting the field means: a write-only secret the
-#: server never returns is kept, any other optional field is cleared.
+#: server never returns, or a field added in a later release than its route, is kept; any other is cleared.
 _PUT_OPTIONAL_FIELDS: dict[str, str] = {
     "PUT /profile/goals/{goal_id}: goal_activities_number": "cleared when omitted; a goal type uses one target",
     "PUT /profile/goals/{goal_id}: goal_calories": "cleared when omitted; a goal type uses one target",
     "PUT /profile/goals/{goal_id}: goal_distance": "cleared when omitted; a goal type uses one target",
     "PUT /profile/goals/{goal_id}: goal_duration": "cleared when omitted; a goal type uses one target",
     "PUT /profile/goals/{goal_id}: goal_elevation": "cleared when omitted; a goal type uses one target",
+    "PUT /server-settings: activity_photos_webp_enabled": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: audit_legal_hold": "added in v2027.1, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: audit_retention_days": "added in v2027.1, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: bulk_import_folder_scan_enabled": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: event_log_retention_days": "added in v2027.1, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: geocoding_api_key": "write-only secret, kept when omitted",
+    "PUT /server-settings: geocoding_api_key_header": "added in v2027.1, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: geocoding_path": "added in v2027.1, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: jobs_retention_days": "added in v2027.1, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: tileserver_api_key": "write-only secret, kept when omitted",
     "PUT /server-settings/email/settings: password": "write-only secret, kept when omitted",
 }
@@ -100,7 +112,9 @@ _UNAUTHENTICATED_OUTSIDE_PUBLIC: dict[str, str] = {
     "GET /about": "the version probe of a reverse proxy or client, kept at the API root",
     "GET /activities/{activity_id}/media/{media_id}/file": "a signed URL that an image tag follows, no header",
     "GET /activities/{activity_id}/thumbnail": "a signed URL that an image tag follows, no header",
-    "GET /health": "the liveness probe of the container and the orchestrator, kept at the API root",
+    "GET /health": "the health check of a monitor, kept at the API root",
+    "GET /health/live": "the liveness probe of the container and the orchestrator, beside /health",
+    "GET /health/ready": "the readiness probe of the load balancer and the orchestrator, beside /health",
     "GET /users/{user_id}/photo": "a signed URL that an image tag follows, no header",
 }
 
@@ -134,6 +148,9 @@ _DOCUMENTED_REMOVED_PATHS: dict[str, str] = {
         "/users/username/contains/{username}",
         "/users/{user_id}/image",
     )
+} | {
+    f"integrate/{page}: /strava/client": "the changes page names a route v2027.1 removed"
+    for page in ("changes-v0.20-to-v0.21.md", "changes-v0.22-to-v2027.1.md")
 }
 
 
@@ -467,8 +484,8 @@ class TestApiContract:
         """Every optional property of a ``PUT`` body is listed with what omitting it means.
 
         ``PUT`` means "this is what the resource looks like now", so an omitted field is cleared; only a
-        write-only secret may be kept when omitted. The schema cannot show which a service does, so each
-        optional field is reviewed into ``_PUT_OPTIONAL_FIELDS``.
+        write-only secret, or a field added in a later release than the route, may be kept when omitted. The schema
+        cannot show which a service does, so each optional field is reviewed into ``_PUT_OPTIONAL_FIELDS``.
         """
         partial: set[str] = set()
         secrets: set[str] = set()

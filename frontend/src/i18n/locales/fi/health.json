@@ -9,7 +9,6 @@
   "chartError": "Kaaviota ei voitu ladata tälle aikavälille.",
   "nav": {
     "label": "Terveysosiot",
-    "soon": "Pian",
     "dashboard": "Kojelauta",
     "sleep": "Uni",
     "rhr": "Leposyke",
@@ -17,11 +16,17 @@
     "weight": "Paino",
     "fasting": "Paasto",
     "water": "Vedenjuonti",
-    "poop": "Suolentoiminta"
+    "poop": "Suolentoiminta",
+    "sources": "Lähteet"
   },
   "dashboard": {
     "title": "Kojelauta",
     "subtitle": "Päivittäinen hyvinvointisi yhdellä silmäyksellä",
+    "groups": {
+      "recovery": "Palautuminen",
+      "body": "Keho",
+      "daily": "Päivittäiset tavat"
+    },
     "sleep": "Uni",
     "restingHeartRate": "Leposyke",
     "avgSkinTemperatureDeviation": "Ihon lämpöpoikk.",
@@ -52,6 +57,7 @@
     "hrvLow": "Matala",
     "hrvPoor": "Heikko",
     "labelNoData": "Ei tietoja",
+    "measured": "Mitattu {when}",
     "errorTitle": "Terveystietojasi ei voitu ladata",
     "errorDescription": "Päivittäisten terveystilastojesi lataamisessa tapahtui virhe. Yritä uudelleen.",
     "retry": "Yritä uudelleen"
@@ -61,7 +67,6 @@
     "subtitle": "Seuraa painoasi ja kehonkoostumustasi ajan myötä",
     "logButton": "Kirjaa paino",
     "targetButton": "Aseta tavoite",
-    "sourceGarmin": "Garmin Connectista",
     "toggleDetails": "Näytä/piilota kehonkoostumustiedot",
     "chartTitle": "Painon kehitys",
     "chartWeightSeries": "Paino",
@@ -142,7 +147,6 @@
     "subtitle": "Seuraa päivittäistä askelmäärääsi ajan myötä",
     "logButton": "Kirjaa askeleet",
     "targetButton": "Aseta tavoite",
-    "sourceGarmin": "Garmin Connectista",
     "chartTitle": "Askelten kehitys",
     "chartStepsSeries": "Askeleet",
     "chartTargetSeries": "Tavoite",
@@ -208,7 +212,6 @@
   "rhr": {
     "title": "Leposyke",
     "subtitle": "Seuraa leposykettäsi ajan myötä",
-    "sourceGarmin": "Garmin Connectista",
     "chartTitle": "Leposykkeen kehitys",
     "chartSeries": "Leposyke",
     "interval": {
@@ -234,7 +237,6 @@
     "subtitle": "Seuraa unesi kestoa ja laatua ajan myötä",
     "logButton": "Kirjaa uni",
     "targetButton": "Aseta tavoite",
-    "sourceGarmin": "Garmin Connectista",
     "toggleDetails": "Näytä/piilota unen tiedot",
     "chartTitle": "Unen kehitys",
     "chartSleepSeries": "Uni",
@@ -274,6 +276,7 @@
       "quality": "Laatu",
       "duration": "Kesto",
       "restingHeartRate": "Leposyke",
+      "overnightHrv": "Yön HRV",
       "avgHeartRate": "Keskisyke",
       "minHeartRate": "Minimisyke",
       "maxHeartRate": "Maksimisyke",
@@ -404,7 +407,6 @@
     "subtitle": "Seuraa päivittäistä vedenjuontiasi ajan myötä",
     "logButton": "Kirjaa vesi",
     "targetButton": "Aseta tavoite",
-    "sourceGarmin": "Garmin Connectista",
     "chartTitle": "Vedenjuonnin kehitys",
     "chartWaterSeries": "Vesi",
     "chartTargetSeries": "Tavoite",
@@ -435,8 +437,7 @@
       "close": "Sulje",
       "createSuccess": "Vesi kirjattu.",
       "updateSuccess": "Vesimerkintä päivitetty.",
-      "saveError": "Vesimerkintääsi ei voitu tallentaa. Yritä uudelleen.",
-      "dayTakenError": "Tälle päivälle on jo vesimerkintä. Muokkaa sitä uuden lisäämisen sijaan."
+      "saveError": "Vesimerkintääsi ei voitu tallentaa. Yritä uudelleen."
     },
     "target": {
       "title": "Aseta vesitavoite",
@@ -674,6 +675,52 @@
       "close": "Sulje",
       "success": "Paastojakso poistettu.",
       "error": "Paastojaksoa ei voitu poistaa. Yritä uudelleen."
+    }
+  },
+  "sources": {
+    "title": "Tietolähteet",
+    "subtitle": "Mistä terveystietosi tulevat ja mitä lähdettä käytetään ensin",
+    "listTitle": "Lähteet",
+    "added": "Lisätty {date}",
+    "noKey": "Ei avainta",
+    "count": "{count} lähde | {count} lähdettä",
+    "save": "Tallenna",
+    "cancel": "Peruuta",
+    "close": "Sulje",
+    "saveError": "Muutosta ei voitu tallentaa. Yritä uudelleen.",
+    "dateTaken": "Sinulla on jo merkintä tälle päivälle. Muokkaa sen sijaan kyseistä merkintää.",
+    "label": {
+      "manual": "Syötetty Endurainissa",
+      "garmin": "Garmin Connect",
+      "apiKey": "API-avain {prefix}",
+      "unnamed": "Nimetön lähde"
+    },
+    "rename": {
+      "button": "Nimeä uudelleen",
+      "title": "Nimeä tietolähde uudelleen",
+      "description": "Anna lähteelle nimi, jonka tunnistat.",
+      "name": "Nimi",
+      "hint": "Jätä tyhjäksi, jos haluat näyttää API-avaimen.",
+      "success": "Tietolähde nimetty uudelleen."
+    },
+    "changeKey": {
+      "button": "Vaihda avain",
+      "title": "Vaihda API-avain",
+      "description": "Valitsemallasi avaimella kirjoitetut merkinnät kuuluvat tästä lähtien tähän lähteeseen. Toisen lähteen käyttämä avain siirtyy tähän.",
+      "key": "API-avain",
+      "success": "API-avain vaihdettu."
+    },
+    "priority": {
+      "title": "Lähteiden järjestys",
+      "explanation": "Kun päivällä on tietoja useammasta kuin yhdestä lähteestä, käytetään ensimmäistä lähdettä, jossa on tietoja. Järjestyksen muuttaminen muuttaa myös menneitä päiviä.",
+      "moveUp": "Siirrä ylös: {source}",
+      "moveDown": "Siirrä alas: {source}",
+      "success": "Lähteiden järjestys tallennettu."
+    },
+    "error": {
+      "title": "Tietolähteitäsi ei voitu ladata",
+      "description": "Tietolähteiden lataamisessa meni jokin pieleen. Yritä uudelleen.",
+      "retry": "Yritä uudelleen"
     }
   }
 }

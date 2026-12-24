@@ -18,7 +18,7 @@ An action that falls in one of these categories gets an audit action and a row.
 | Identity and account lifecycle | Accounts created, confirmed, approved, changed or deleted; refused first-run onboarding attempts; email changes; sign-in providers linked or unlinked | `users.user.create`, `auth.onboarding.refuse`, `auth.sign_up.confirm`, `users.email.change`, `auth.identity_link.link` |
 | Admin actions | Anything an administrator does to another user or to server settings | `users.user.update`, `auth.identity_provider.update`, `server_settings.settings.update`, `server_settings.logs.clear` |
 | Integrations | Linking or unlinking a third-party account, storing its secrets | `strava.account.link`, `garmin.account.revoke`, `strava.client.update` |
-| Data leaving or entering the system | Exports, downloads, imports | `users.profile_export.download`, `users.profile_import.request`, `activities.import.request` |
+| Data leaving or entering the system | Exports, downloads, imports and their undo | `users.profile_export.download`, `users.profile_import.request`, `activities.import.request`, `activities.import.undo` |
 | Who can see data | Privacy and visibility changes, followers | `users.privacy.update`, `activities.visibility.update`, `activities.visibility.owner_only_end`, `followers.follow.accept` |
 
 These are not audited:

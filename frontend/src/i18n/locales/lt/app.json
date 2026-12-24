@@ -24,8 +24,7 @@
     "title": "Endurain atnaujinamas",
     "message": "Serveris atnaujina jūsų duomenis šiai versijai. Kol tai nebaigta, Endurain nepasiekiamas, o vėliau šis puslapis įsikels iš naujo savaime.",
     "steps": {
-      "activityReprocess": "Liko perskaičiuoti veiklų: {remaining}",
-      "activityMerge": "Liko patikrinti naudotojų dėl pasikartojančių veiklų: {remaining}"
+      "activityReprocess": "Liko perskaičiuoti veiklų: {remaining}"
     },
     "stepOther": "Liko šiame etape: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Per daug bandymų. Bandykite dar kartą po {seconds} s.",
     "unavailable": "Autentifikavimas laikinai nepasiekiamas. Bandykite dar kartą po {seconds} s."
+  },
+  "photoCrop": {
+    "title": "Apkarpyti nuotrauką",
+    "description": "Vilkite nuotrauką, kad pasirinktumėte, kas matysis apskritime, ir priartinkite slankikliu.",
+    "descriptionSquare": "Vilkite nuotrauką, kad pasirinktumėte, kas matysis, ir priartinkite slankikliu.",
+    "area": "Nuotraukos apkarpymo sritis. Nuotrauką perkelkite rodyklių klavišais, o priartinkite ar nutolinkite klavišais + ir -.",
+    "zoom": "Mastelis",
+    "save": "Išsaugoti nuotrauką",
+    "cancel": "Atšaukti",
+    "close": "Uždaryti",
+    "loadError": "Šio vaizdo nepavyko atidaryti. Pasirinkite JPEG, PNG arba WebP vaizdą.",
+    "exportError": "Nepavyko paruošti nuotraukos. Bandykite dar kartą.",
+    "tooSmall": "Ši nuotrauka per maža. Pasirinkite bent {size} × {size} pikselių nuotrauką."
+  },
+  "upload": {
+    "uploading": "Įkeliama…",
+    "checking": "Failas tikrinamas…",
+    "keepOpen": "Laikykite šį skirtuką atidarytą, kol įkėlimas bus baigtas."
   }
 }

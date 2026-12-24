@@ -1,4 +1,4 @@
-"""The ingestion operations the reprocess and merge data migrations need, and nothing else.
+"""The ingestion operations the reprocess and heart-rate source data migrations need, and nothing else.
 
 Imported only by ``app/migrations``. Each write is a wrapper that owns its commit, which CRUD never performs.
 """
@@ -9,13 +9,10 @@ import jasil.providers as platform_providers
 
 import core.database as core_database
 import modules.activities.activity.integration_service as activity_integration
-import modules.activities.activity_ingestion.merge_service as activity_ingestion_merge_service
 import modules.activities.activity_ingestion.reprocess_service as activity_ingestion_reprocess_service
-import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.activities.computation as activities_computation
 
 ReprocessOutcome = activity_ingestion_reprocess_service.ReprocessOutcome
-MergeCounts = activity_ingestion_merge_service.MergeCounts
 
 
 def reprocess_activity(
@@ -25,10 +22,9 @@ def reprocess_activity(
 ) -> ReprocessOutcome:
     """Recompute one activity from its retained file and write it over the stored values.
 
-    Opens its own short sessions, so none is held while the file is read, parsed or adopted, and commits one transaction
-    per step: the adoption of a file stored before file rows, then the activity (a multisport activity with its legs).
-    It publishes no event. An activity with no retained file, no session that starts where it does, or an unreadable
-    file keeps its values, though its file, when it has one, is adopted.
+    Opens its own short sessions, so none is held while the file is read or parsed, and commits the activity (a
+    multisport activity with its legs) in one transaction. It publishes no event. An activity with no retained file, no
+    session that starts where it does, or an unreadable file keeps its values.
 
     Args:
         activity_id: The activity to reprocess.
@@ -39,23 +35,6 @@ def reprocess_activity(
         What was done.
     """
     return activity_ingestion_reprocess_service.reprocess_activity(activity_id, storage, isolation)
-
-
-def convert_legacy_streams(activity_id: uuid.UUID) -> bool:
-    """Convert the old waypoint streams of an activity the reprocess did not rewrite to its samples, and delete them.
-
-    Commits its own transaction.
-
-    Args:
-        activity_id: The activity.
-
-    Returns:
-        ``True`` when the activity had old streams.
-    """
-    with core_database.SessionLocal() as db:
-        converted = activity_streams_integration.convert_legacy_streams(activity_id, db)
-        db.commit()
-    return converted
 
 
 def count_activities_to_reprocess() -> int:
@@ -113,43 +92,54 @@ def mark_reprocess_visited(activity_id: uuid.UUID, file_id: uuid.UUID | None) ->
         db.commit()
 
 
-def count_owners_after(after: uuid.UUID | None) -> int:
-    """Count the users who own activities after a position, in id order.
+def count_activities_without_heart_rate_source_after(after: uuid.UUID | None) -> int:
+    """Count the activities that reference a retained file and have no heart-rate source, in id order after a position.
 
     Args:
-        after: Count the users after this id; ``None`` counts them all.
+        after: Count the activities after this id; ``None`` from the first.
 
     Returns:
         How many there are.
     """
     with core_database.SessionLocal() as db:
-        return activity_integration.count_owners_after(after, db)
+        return activity_integration.count_without_heart_rate_source_after(after, db)
 
 
-def list_owner_ids_after(after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
-    """List the users who own activities, in id order, after a position.
+def list_activities_without_heart_rate_source_after(after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
+    """List the activities that reference a retained file and have no heart-rate source, in id order after a position.
 
     Args:
-        after: List the users after this id; ``None`` from the first.
+        after: List the activities after this id; ``None`` from the first.
         limit: The most ids to return.
 
     Returns:
-        Up to ``limit`` user ids.
+        Up to ``limit`` activity ids.
     """
     with core_database.SessionLocal() as db:
-        return activity_integration.list_owner_ids_after(after, limit, db)
+        return activity_integration.list_ids_without_heart_rate_source_after(after, limit, db)
 
 
-def merge_same_efforts(user_id: uuid.UUID, storage: platform_providers.StorageProvider) -> MergeCounts:
-    """Merge every pair of a user's activities that are of one effort, the owner-filled fields of which do not conflict.
+def fill_heart_rate_source(
+    activity_id: uuid.UUID,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> bool:
+    """Store the heart-rate source an activity's retained file names, on it and its legs without a file of their own.
 
-    Opens its own short sessions, so none is held while media blobs are copied, and commits one transaction per pair.
+    Opens its own short sessions, so none is held while the file is read or parsed, and commits one transaction. It
+    publishes no event.
 
     Args:
-        user_id: The owner.
-        storage: The blob-storage provider the media is stored in.
+        activity_id: The activity that references the file.
+        storage: The blob-storage provider the file is retained in.
+        isolation: The isolation provider the file is parsed on.
 
     Returns:
-        What was done.
+        ``True`` when an activity took the source, ``False`` when there was nothing to write.
+
+    Raises:
+        OriginalFileMissingError: When the file's bytes are gone from storage.
+        ServiceUnavailableError: When the parse could not run, which says nothing of the file.
+        DomainError: When the file cannot be parsed.
     """
-    return activity_ingestion_merge_service.merge_same_efforts(user_id, storage)
+    return activity_ingestion_reprocess_service.fill_heart_rate_source(activity_id, storage, isolation)

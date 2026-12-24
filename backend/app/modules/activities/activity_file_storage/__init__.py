@@ -13,7 +13,9 @@ The activity core holds only the row's opaque id; this package sits above it.
   is) and ``activity_export`` (the owner's download) call.
 - :mod:`service` — the file lifecycle (``pending``, ``attached``, ``deleting``),
   the daily sweep and the erasure of a user's files.
-- :mod:`crud`, :mod:`models`, :mod:`serializers` — the ``activity_files`` table.
+- :mod:`migration_service` — the compression data migration's operations, imported only by ``app/migrations``.
+- :mod:`crud`, :mod:`models`, :mod:`serializers` — the ``activity_files`` table and the
+  ``activity_file_replaced_blobs`` table, which lists the old blobs the compression replaced and has not deleted.
 - :mod:`subscribers` — the ``activity.deleted`` cleanup handler and registration.
 - :mod:`subscriber_registry` — event wiring called by ``main.py`` and ``worker.py``.
 

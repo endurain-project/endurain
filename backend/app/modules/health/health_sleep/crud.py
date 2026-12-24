@@ -1,16 +1,19 @@
 """CRUD operations for health sleep records."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import date as date_type
 from datetime import datetime
 
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, SQLColumnExpression, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, Float, select
+from sqlalchemy.orm import Session, aliased
 
 import core.sync as core_sync
 import modules.health.computation as health_computation
 import modules.health.constants as health_constants
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
+import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.models as health_sleep_models
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.record_crud as health_record_crud
@@ -198,29 +201,157 @@ def get_health_sleep_by_id(
     return health_computation.to_read_schema(SPEC.read_schema, row)
 
 
-def get_health_sleep_by_date_and_user_id(
-    user_id: uuid.UUID, date: str, db: Session
+def get_health_sleep_by_date_and_source(
+    user_id: uuid.UUID, date: str, data_source_id: uuid.UUID, db: Session
 ) -> health_sleep_schema.HealthSleepRead | None:
-    """Retrieve a user's sleep record for a date.
+    """Retrieve a data source's sleep record for a date.
 
     Args:
         user_id: The record's owner.
         date: The record's date.
+        data_source_id: The data source that wrote the record.
         db: Database session.
 
     Returns:
         The record, or ``None``.
     """
-    return health_record_crud.find_by_date(SPEC, user_id, date, db)
+    return health_record_crud.find_by_date_and_source(SPEC, user_id, date, data_source_id, db)
 
 
-def create_health_sleep(
-    user_id: uuid.UUID, health_sleep: health_sleep_schema.HealthSleepNew, db: Session
-) -> health_sleep_schema.HealthSleepRead:
-    """Stage a new sleep record for a user.
+def get_resolved_day(
+    user_id: uuid.UUID, day: date_type, order: Sequence[uuid.UUID], db: Session
+) -> health_sleep_schema.HealthSleepRead | None:
+    """Retrieve the sleep record that gives a day's value.
 
     Args:
         user_id: The record's owner.
+        day: The day.
+        order: The user's data sources, first wins.
+        db: Database session.
+
+    Returns:
+        The record of the first data source that has one, or ``None``.
+    """
+    return health_record_crud.find_resolved_day(SPEC, user_id, day, order, db)
+
+
+def _resolved_resting_heart_rate_conditions(
+    user_id: uuid.UUID,
+    order: Sequence[uuid.UUID],
+    since: date_type | None,
+    until: date_type | None,
+    has_resting_heart_rate: bool | None,
+) -> list[ColumnElement[bool]]:
+    """Build the condition that keeps the days whose value is a night with, or without, a resting heart rate.
+
+    Args:
+        user_id: The nights' owner.
+        order: The user's data sources, first wins.
+        since: First day of the window, or ``None`` for no lower bound.
+        until: Last day of the window, or ``None`` for no upper bound.
+        has_resting_heart_rate: ``True`` keeps days whose night records one, ``False`` days whose night does not,
+            ``None`` every day.
+
+    Returns:
+        The condition, or none.
+    """
+    if has_resting_heart_rate is None:
+        return []
+    model = health_sleep_models.HealthSleep
+    resolved = health_computation.resolved_rows(model, user_id, order, since, until).subquery()
+    rate = resolved.c.resting_heart_rate
+    kept = rate.is_not(None) if has_resting_heart_rate else rate.is_(None)
+    return [model.date.in_(select(resolved.c.date).where(kept))]
+
+
+def count_days(
+    user_id: uuid.UUID,
+    order: Sequence[uuid.UUID],
+    db: Session,
+    since: date_type | None = None,
+    until: date_type | None = None,
+    *,
+    has_resting_heart_rate: bool | None = None,
+) -> int:
+    """Count the days a user has a sleep record for.
+
+    Args:
+        user_id: The records' owner.
+        order: The user's data sources, first wins.
+        db: Database session.
+        since: Count only days on or after this date.
+        until: Count only days on or before this date.
+        has_resting_heart_rate: Count only days whose value is a night with (``True``) or without (``False``) a
+            resting heart rate.
+
+    Returns:
+        The number of days.
+    """
+    return health_record_crud.count_days(
+        SPEC,
+        user_id,
+        since,
+        until,
+        db,
+        _resolved_resting_heart_rate_conditions(user_id, order, since, until, has_resting_heart_rate),
+    )
+
+
+def list_days(
+    user_id: uuid.UUID,
+    order: Sequence[uuid.UUID],
+    page_number: int,
+    num_records: int,
+    db: Session,
+    since: date_type | None = None,
+    until: date_type | None = None,
+    *,
+    has_resting_heart_rate: bool | None = None,
+) -> list[health_schema.HealthDayRead[health_sleep_schema.HealthSleepListItem]]:
+    """Retrieve one page of a user's days, newest first, each with every data source's sleep record.
+
+    Args:
+        user_id: The records' owner.
+        order: The user's data sources, first wins.
+        page_number: 1-based page.
+        num_records: Days per page.
+        db: Database session.
+        since: Return only days on or after this date.
+        until: Return only days on or before this date.
+        has_resting_heart_rate: Return only days whose value is a night with (``True``) or without (``False``) a
+            resting heart rate.
+
+    Returns:
+        The days; the first record of each gives its value.
+    """
+    days = health_record_crud.list_days(
+        LIST_SPEC,
+        user_id,
+        order,
+        since,
+        until,
+        page_number,
+        num_records,
+        db,
+        _resolved_resting_heart_rate_conditions(user_id, order, since, until, has_resting_heart_rate),
+    )
+    return [
+        health_schema.HealthDayRead[health_sleep_schema.HealthSleepListItem](date=day, records=records)
+        for day, records in days
+    ]
+
+
+def create_health_sleep(
+    user_id: uuid.UUID,
+    data_source: health_data_sources_contracts.DataSourceRef,
+    health_sleep: health_sleep_contracts.HealthSleepNew,
+    db: Session,
+) -> health_sleep_schema.HealthSleepRead:
+    """Stage a new sleep record of one of a user's data sources.
+
+    Args:
+        user_id: The record's owner.
+        data_source: The data source that writes the record.
         health_sleep: The record to create.
         db: Database session.
 
@@ -228,17 +359,15 @@ def create_health_sleep(
         The staged record.
 
     Raises:
-        ConflictError: If the user already has a record for that date.
+        ConflictError: If the data source already has a record for that date.
     """
-    return health_record_crud.create(
-        SPEC, user_id, health_sleep, db, conflict=health_record_crud.duplicate_date_message(health_sleep.date)
-    )
+    return health_record_crud.create_for_source(SPEC, user_id, data_source, health_sleep, db, day=health_sleep.date)
 
 
 def edit_health_sleep(
     user_id: uuid.UUID,
     health_sleep_id: uuid.UUID,
-    health_sleep: health_sleep_schema.HealthSleepChange,
+    health_sleep: health_sleep_contracts.HealthSleepChange,
     db: Session,
     *,
     if_match: str,
@@ -257,7 +386,7 @@ def edit_health_sleep(
 
     Raises:
         NotFoundError: If the user has no such record.
-        ConflictError: If the new date already has a record.
+        ConflictError: If the record's data source already has a record for the new date.
         PreconditionFailedError: When ``if_match`` does not name the row's version.
     """
     return health_record_crud.edit(
@@ -267,7 +396,7 @@ def edit_health_sleep(
         health_sleep,
         db,
         if_match=if_match,
-        conflict=health_record_crud.DATE_TAKEN_MESSAGE,
+        conflict=health_record_crud.source_date_taken_message(health_sleep.date),
     )
 
 
@@ -287,19 +416,46 @@ def delete_health_sleep(user_id: uuid.UUID, health_sleep_id: uuid.UUID, db: Sess
     health_record_crud.delete(SPEC, health_sleep_id, user_id, db, if_match=if_match)
 
 
-def _average_by_bucket(
-    column: SQLColumnExpression[int | None],
+def list_resting_heart_rates(
+    user_id: uuid.UUID, order: Sequence[uuid.UUID], start_date: date_type | None, end_date: date_type, db: Session
+) -> list[tuple[date_type, float]]:
+    """List the resting heart rate of a user's nights in a date range, oldest first.
+
+    Args:
+        user_id: The records' owner.
+        order: The user's data sources; a date's night is the first one's that has any.
+        start_date: The first night listed, or ``None`` for no lower bound.
+        end_date: The last night listed.
+        db: Database session.
+
+    Returns:
+        One ``(date, resting heart rate)`` pair per date in the range whose night has a resting heart rate.
+    """
+    resolved = health_computation.resolved_rows(
+        health_sleep_models.HealthSleep, user_id, order, start_date, end_date
+    ).subquery()
+    night = aliased(health_sleep_models.HealthSleep, resolved)
+    stmt = (
+        select(night.date, night.resting_heart_rate.cast(Float))
+        .where(night.resting_heart_rate.is_not(None))
+        .order_by(night.date)
+    )
+    return [(day, rate) for day, rate in db.execute(stmt)]
+
+
+def get_health_sleep_chart(
     user_id: uuid.UUID,
+    order: Sequence[uuid.UUID],
     since: date_type,
     until: date_type | None,
     bucket: health_constants.ChartBucket,
     db: Session,
 ) -> list[health_schema.HealthChartPoint]:
-    """Average a sleep column per chart bucket.
+    """Average a user's total sleep seconds per chart bucket, each day counted once with its value.
 
     Args:
-        column: The sleep column to average.
         user_id: The records' owner.
+        order: The user's data sources; a day's value is the first one's that has a record.
         since: First day of the charted window.
         until: Last day of the charted window, or ``None`` for no upper bound.
         bucket: The span each point aggregates.
@@ -308,42 +464,24 @@ def _average_by_bucket(
     Returns:
         The buckets that hold a value, oldest first.
     """
-    model = health_sleep_models.HealthSleep
-    day = health_computation.chart_bucket_expression(model.date, bucket, since)
-    stmt = (
-        select(day, func.avg(column))
-        .where(model.user_id == user_id, column.is_not(None), *health_computation.date_bounds(model.date, since, until))
-        .group_by(day)
-        .order_by(day)
+    return health_record_crud.resolved_average_chart(
+        SPEC, health_sleep_models.HealthSleep.total_sleep_seconds, user_id, order, since, until, bucket, db
     )
-    return [health_schema.HealthChartPoint(date=d, value=float(value)) for d, value in db.execute(stmt).all()]
-
-
-def get_health_sleep_chart(
-    user_id: uuid.UUID, since: date_type, until: date_type | None, bucket: health_constants.ChartBucket, db: Session
-) -> list[health_schema.HealthChartPoint]:
-    """Average a user's total sleep seconds per chart bucket.
-
-    Args:
-        user_id: The records' owner.
-        since: First day of the charted window.
-        until: Last day of the charted window, or ``None`` for no upper bound.
-        bucket: The span each point aggregates.
-        db: Database session.
-
-    Returns:
-        The buckets that hold a value, oldest first.
-    """
-    return _average_by_bucket(health_sleep_models.HealthSleep.total_sleep_seconds, user_id, since, until, bucket, db)
 
 
 def get_health_sleep_resting_heart_rate_chart(
-    user_id: uuid.UUID, since: date_type, until: date_type | None, bucket: health_constants.ChartBucket, db: Session
+    user_id: uuid.UUID,
+    order: Sequence[uuid.UUID],
+    since: date_type,
+    until: date_type | None,
+    bucket: health_constants.ChartBucket,
+    db: Session,
 ) -> list[health_schema.HealthChartPoint]:
-    """Average a user's resting heart rate per chart bucket.
+    """Average a user's resting heart rate per chart bucket, each day counted once with its value.
 
     Args:
         user_id: The records' owner.
+        order: The user's data sources; a day's value is the first one's that has a record.
         since: First day of the charted window.
         until: Last day of the charted window, or ``None`` for no upper bound.
         bucket: The span each point aggregates.
@@ -352,7 +490,9 @@ def get_health_sleep_resting_heart_rate_chart(
     Returns:
         The buckets that hold a value, oldest first.
     """
-    return _average_by_bucket(health_sleep_models.HealthSleep.resting_heart_rate, user_id, since, until, bucket, db)
+    return health_record_crud.resolved_average_chart(
+        SPEC, health_sleep_models.HealthSleep.resting_heart_rate, user_id, order, since, until, bucket, db
+    )
 
 
 def list_changed(

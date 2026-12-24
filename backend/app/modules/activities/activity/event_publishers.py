@@ -30,6 +30,7 @@ def publish_activity_created(
     *,
     source: str,
     parent_activity_id: uuid.UUID | None = None,
+    channel: str | None = None,
 ) -> None:
     """Publish ``activity.created`` for a freshly stored activity.
 
@@ -45,11 +46,14 @@ def publish_activity_created(
             correlation.
         parent_activity_id: The multisport activity the stored activity is a leg
             of, so a subscriber can tell a leg from the activity the athlete sees.
+        channel: How the activity arrived, so a subscriber can tell a bulk import from an upload; ``None`` when not
+            known.
     """
     payload = activity_events.ActivityCreatedPayload(
         activity_id=activity_id,
         user_id=user_id,
         parent_activity_id=parent_activity_id,
+        channel=channel,
     )
     metadata = {
         core_event_metadata.META_ACTIVITY_ID: str(activity_id),
@@ -98,6 +102,43 @@ def publish_activity_updated(
     }
     platform_publisher.publish_on_commit(
         activity_events.ACTIVITY_UPDATED,
+        payload.model_dump(mode="json"),
+        source=source,
+        metadata=metadata,
+        db=db,
+        schema_version=payload.SCHEMA_VERSION,
+    )
+
+
+def publish_activity_sport_changed(
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID | None,
+    parent_activity_id: uuid.UUID | None,
+    db: Session,
+    *,
+    source: str,
+) -> None:
+    """Publish ``activity.sport_changed`` after an edit changed an activity's sport.
+
+    Args:
+        activity_id: The activity whose sport changed.
+        user_id: The owning user's ID, carried in the payload and mirrored into the metadata for event-log
+            correlation.
+        parent_activity_id: The multisport activity it is a leg of, or ``None``.
+        db: The producer's DB session, used for durable outbox delivery when durable jobs are enabled.
+        source: Origin label identifying the operation, for event-log correlation.
+    """
+    payload = activity_events.ActivitySportChangedPayload(
+        activity_id=activity_id,
+        user_id=user_id,
+        parent_activity_id=parent_activity_id,
+    )
+    metadata = {
+        core_event_metadata.META_ACTIVITY_ID: str(activity_id),
+        core_event_metadata.META_USER_ID: str(user_id),
+    }
+    platform_publisher.publish_on_commit(
+        activity_events.ACTIVITY_SPORT_CHANGED,
         payload.model_dump(mode="json"),
         source=source,
         metadata=metadata,
@@ -172,14 +213,16 @@ def publish_activities_deleted(
 
     Args:
         deleted: The removed activities. May be empty, in which case nothing is published.
-        user_id: The owning user's ID, attached as correlation metadata.
+        user_id: The owning user's ID, carried in each payload and attached as correlation metadata.
         db: The producer's DB session holding the staged deletes.
         source: Origin label identifying the bulk operation.
     """
     platform_publisher.publish_many_on_commit(
         activity_events.ACTIVITY_DELETED,
         [
-            activity_events.ActivityDeletedPayload(activity_id=item.id, file_id=item.file_id).model_dump(mode="json")
+            activity_events.ActivityDeletedPayload(
+                activity_id=item.id, file_id=item.file_id, user_id=user_id
+            ).model_dump(mode="json")
             for item in deleted
         ],
         source=source,

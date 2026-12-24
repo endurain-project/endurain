@@ -175,3 +175,23 @@ class TestSourceArchiveRecord:
         assert (record.external_id, record.file_sha256) == (None, None)
         with pytest.raises(ValidationError):
             SourceArchiveRecord(activity_id=self._ACTIVITY, kind="unknown", precedence=2, external_id="7")
+
+    def test_a_manual_source_has_no_identity(self):
+        record = SourceArchiveRecord(activity_id=self._ACTIVITY, kind="manual", precedence=-1, channel="manual")
+
+        assert (record.external_id, record.file_sha256) == (None, None)
+        with pytest.raises(ValidationError):
+            SourceArchiveRecord(activity_id=self._ACTIVITY, kind="manual", precedence=-1, external_id="7")
+        with pytest.raises(ValidationError):
+            SourceArchiveRecord(activity_id=self._ACTIVITY, kind="manual", precedence=-1, file_sha256="a" * 64)
+
+    def test_a_manual_source_has_the_manual_precedence(self):
+        with pytest.raises(ValidationError):
+            SourceArchiveRecord(activity_id=self._ACTIVITY, kind="manual", precedence=0, channel="manual")
+
+    @pytest.mark.parametrize("kind", ["file", "strava", "unknown"])
+    def test_a_recording_source_never_takes_the_manual_precedence(self, kind):
+        identity = {"file_sha256": "a" * 64} if kind == "file" else {"external_id": "7"} if kind == "strava" else {}
+
+        with pytest.raises(ValidationError):
+            SourceArchiveRecord(activity_id=self._ACTIVITY, kind=kind, precedence=-1, **identity)

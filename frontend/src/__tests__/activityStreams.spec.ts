@@ -35,6 +35,8 @@ function samples(channels: Partial<ActivityStreams>): ActivityStreams {
     temperature: null,
     distance: null,
     hrZones: null,
+    powerZones: null,
+    paceZones: null,
     ...channels,
   }
 }

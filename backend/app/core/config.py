@@ -15,6 +15,7 @@ working unchanged.
 """
 
 import ipaddress
+import json
 import os
 import stat
 import uuid
@@ -27,19 +28,23 @@ from urllib.parse import urlsplit
 import jasil.capabilities as platform_capabilities
 import jasil.profile as platform_profile
 from cryptography.fernet import Fernet
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+import core.backend_uris as core_backend_uris
 import core.environment as core_environment
 import core.job_queues as core_job_queues
 import core.logger as core_logger
 import core.network as core_network
+import core.portal_links as core_portal_links
 import core.redirect_schemes as core_redirect_schemes
 
 logger = core_logger.get_logger(__name__)
 
 # Pure constants — neither env-driven nor derived from settings.
-API_VERSION = "v0.22.4"
+API_VERSION = "v2027.1.0-beta1"
+#: The release's year and month, ``2027.1`` for ``v2027.1.0-beta1``: what a profile archive's format follows.
+API_RELEASE = ".".join(API_VERSION.removeprefix("v").split(".")[:2])
 LICENSE_NAME = "GNU Affero General Public License v3.0 or later"
 LICENSE_IDENTIFIER = "AGPL-3.0-or-later"
 LICENSE_URL = "https://spdx.org/licenses/AGPL-3.0-or-later.html"
@@ -79,6 +84,13 @@ SUPPORTED_FILE_FORMATS = [
 ]  # used to screen bulk import files
 
 
+#: What a deployment needs before a process other than the API may run the scheduler.
+DEDICATED_SCHEDULER_REQUIREMENT = (
+    "JOBS_ENABLED=true and a deployment of several processes with shared state (JOBS_RUN_IN_PROCESS_WORKER=false, "
+    "WEB_WORKERS above 1 or DEPLOYMENT_PROFILE=distributed); a single container runs the scheduler in the API"
+)
+
+
 # Settings — every value driven by an environment variable.
 class Settings(BaseSettings):
     """Environment-driven configuration values.
@@ -93,6 +105,8 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=True,
         extra="ignore",
+        # A refused value may be an address with a password, and the error ends up in logs.
+        hide_input_in_errors=True,
     )
 
     # --- Logging / environment ---
@@ -112,6 +126,17 @@ class Settings(BaseSettings):
     # the deployment needs shared state even under the local profile.
     DEPLOYMENT_PROFILE: platform_profile.DeploymentProfile = platform_profile.DeploymentProfile.LOCAL
     WEB_WORKERS: int = 1
+    # Whether the API brings the schema and the data to this release when it starts. Turn off when a migration step
+    # (APP_ROLE=migrate) does it before a rollout: the API then waits for the current schema, as a worker does.
+    MIGRATE_ON_STARTUP: bool = True
+    # Whether the API runs the scheduler: the recurring jobs, the outbox relay, the lease reaper and the startup tasks.
+    # Turn off when a process of its own (APP_ROLE=scheduler) runs them, so their load does not grow with the replicas.
+    SCHEDULER_ENABLED: bool = True
+    # How long the API keeps serving after SIGTERM while its readiness probe fails, so a load balancer stops sending it
+    # requests first. Unset, it depends on the profile (``resolved_shutdown_drain_seconds``).
+    SHUTDOWN_DRAIN_SECONDS: int | None = Field(default=None, ge=0)
+    # Where a worker or a scheduler, which has no web server, answers its liveness and readiness probes.
+    HEALTH_PORT: int = Field(default=8081, ge=1, le=65535)
     # Sync-route concurrency. Every activities/followers route is now a sync
     # ``def`` handler, so FastAPI runs it in Starlette's shared anyio worker
     # threadpool (default ~40 tokens per process). That thread count — not the event
@@ -161,6 +186,15 @@ class Settings(BaseSettings):
     # deployed environments. It only matters once the operator submits the
     # domain to hstspreload.org, and removal from the list is slow.
     HSTS_PRELOAD: bool = False
+
+    # --- External account links ---
+    # A JSON list of links every user sees in their settings, such as a billing portal:
+    # [{"url": "/billing/", "label": "Manage account", "translations": {"de": "Konto verwalten"}}].
+    # Shown only under the distributed profile (``resolved_account_portal_links``).
+    ACCOUNT_PORTAL_LINKS: Annotated[list[core_portal_links.AccountPortalLink], NoDecode] = []
+    # The address of the hosting provider's admin console, ``https://`` or a same-origin path such as ``/admin/``.
+    # Only administrators read it, and only under the distributed profile (``resolved_admin_console_url``).
+    ADMIN_CONSOLE_URL: str | None = None
 
     # --- Internal caches (populated at startup) ---
     # Hostnames from TRUSTED_PROXIES, resolved to IPs at startup and cached.
@@ -212,11 +246,6 @@ class Settings(BaseSettings):
     # it can be queried for diagnostics. Disable to skip the
     # per-event database writes if the extra import-path latency ever matters.
     EVENT_LOG_ENABLED: bool = True
-    # Age in days after which ``event_log`` rows are pruned by a scheduled cleanup
-    # (daily, plus once at startup). event_log is a best-effort, safe-to-lose
-    # observability trail, so every row past this age is removed regardless of
-    # status. Set to 0 (or negative) to disable pruning and keep rows forever.
-    EVENT_LOG_RETENTION_DAYS: int = 90
 
     # --- Audit trail (jasil_audit_log) ---
     # Append-only record of security-relevant actions, written in the same
@@ -264,13 +293,6 @@ class Settings(BaseSettings):
     # ``enrichment``); unset, it serves them all. A worker per queue keeps the work a user
     # waits on from queueing behind thumbnails, geocoding, imports and exports (``core.job_queues``).
     JOBS_QUEUES: Annotated[tuple[str, ...] | None, NoDecode] = None
-    # Age in days after which completed durable-job bookkeeping is pruned by a
-    # scheduled cleanup (daily, plus once at startup): relayed ``event_outbox``
-    # rows and ``completed`` ``processing_jobs`` rows. In-flight and
-    # human-actionable rows are never pruned — unrelayed outbox rows (pending
-    # relay), pending/claimed jobs (in-flight work), and dead-lettered jobs (kept
-    # for operator review). Set to 0 (or negative) to disable pruning.
-    JOBS_RETENTION_DAYS: int = 90
 
     # --- API key delivery ---
     # Allow API keys to be passed as a ``?api_key=`` query parameter.
@@ -368,7 +390,7 @@ class Settings(BaseSettings):
             if scheme in core_redirect_schemes.UNSAFE_REDIRECT_SCHEMES:
                 raise ValueError(f"ALLOWED_REDIRECT_URIS must not contain unsafe schemes: {scheme}")
             address = core_redirect_schemes.normalise_redirect_uri(entry)
-            if scheme == "https" and not cls._is_https_address_with_host(address):
+            if scheme == "https" and not core_redirect_schemes.is_https_address_with_host(address):
                 raise ValueError(
                     f"ALLOWED_REDIRECT_URIS https entry '{entry}' must look like https://host/path, "
                     "with a host, no user info and a valid port"
@@ -376,24 +398,34 @@ class Settings(BaseSettings):
             uris.add(address)
         return uris
 
-    @staticmethod
-    def _is_https_address_with_host(address: str) -> bool:
-        """Report whether an ``https`` address is ``https://host...`` without userinfo and with a valid port.
+    @field_validator("ACCOUNT_PORTAL_LINKS", mode="before")
+    @classmethod
+    def _parse_account_portal_links(cls, v: object) -> object:
+        """Read the env value as JSON; blank means no link.
 
-        Args:
-            address: The address, its scheme already lower-cased.
-
-        Returns:
-            True when the address has an authority with a host, no ``@``, no whitespace or backslash, and a parsable
-            port.
+        Raises:
+            ValueError: If the text is not JSON.
         """
-        if not address.startswith("https://") or any(char.isspace() or char == "\\" for char in address):
-            return False
+        if not isinstance(v, str):
+            return v
+        if not v.strip():
+            return []
         try:
-            parts = urlsplit(address)
-            return bool(parts.hostname) and "@" not in parts.netloc and (parts.port is None or parts.port > 0)
-        except ValueError:
-            return False
+            return json.loads(v)
+        except json.JSONDecodeError as err:
+            raise ValueError(f"ACCOUNT_PORTAL_LINKS must be a JSON list: {err.msg} at position {err.pos}") from err
+
+    @field_validator("ADMIN_CONSOLE_URL")
+    @classmethod
+    def _validate_admin_console_url(cls, v: str | None) -> str | None:
+        """Read blank as unset and apply the address rule of an operator's link.
+
+        Raises:
+            ValueError: If the address is neither ``https://host/...`` nor a same-origin path.
+        """
+        if v is None or not v.strip():
+            return None
+        return core_portal_links.require_link_address(v.strip())
 
     @field_validator("JOBS_QUEUES", mode="before")
     @classmethod
@@ -428,6 +460,27 @@ class Settings(BaseSettings):
                 "JOBS_QUEUES selects the queues of a dedicated worker: set JOBS_ENABLED=true and "
                 "JOBS_RUN_IN_PROCESS_WORKER=false, and run the worker with APP_ROLE=worker"
             )
+        return self
+
+    @property
+    def supports_dedicated_scheduler(self) -> bool:
+        """Whether a process other than the API may run the scheduler.
+
+        It needs durable jobs: without them the API's own pools run the work, and another process would take what they
+        hold for work lost in a restart. It also needs the shared state and lock only a deployment of several
+        processes is held to.
+        """
+        return self.JOBS_ENABLED and self.resolved_deployment_topology.multi_process
+
+    @model_validator(mode="after")
+    def _require_a_deployment_that_can_split_the_scheduler(self) -> Self:
+        """Refuse ``SCHEDULER_ENABLED=false`` where no other process could run the scheduler.
+
+        Raises:
+            ValueError: If the API leaves the scheduler out of a deployment without durable jobs or shared state.
+        """
+        if not self.SCHEDULER_ENABLED and not self.supports_dedicated_scheduler:
+            raise ValueError(f"SCHEDULER_ENABLED=false requires {DEDICATED_SCHEDULER_REQUIREMENT}")
         return self
 
     @field_validator("TRUSTED_PROXIES", mode="before")
@@ -628,6 +681,21 @@ class Settings(BaseSettings):
         return self
 
     @property
+    def _shows_operator_links(self) -> bool:
+        """Whether the operator's links are shown: only under the ``distributed`` profile."""
+        return self.DEPLOYMENT_PROFILE is platform_profile.DeploymentProfile.DISTRIBUTED
+
+    @property
+    def resolved_account_portal_links(self) -> list[core_portal_links.AccountPortalLink]:
+        """The account links to show: ``ACCOUNT_PORTAL_LINKS`` under the ``distributed`` profile, else none."""
+        return self.ACCOUNT_PORTAL_LINKS if self._shows_operator_links else []
+
+    @property
+    def resolved_admin_console_url(self) -> str | None:
+        """The admin console link to show: ``ADMIN_CONSOLE_URL`` under the ``distributed`` profile, else None."""
+        return self.ADMIN_CONSOLE_URL if self._shows_operator_links else None
+
+    @property
     def resolved_state_uri(self) -> str:
         """Effective storage URI for all shared ephemeral state.
 
@@ -677,6 +745,17 @@ class Settings(BaseSettings):
         if self.resolved_deployment_topology.multi_process:
             return "postgres-advisory://"
         return "noop://"
+
+    @property
+    def resolved_shutdown_drain_seconds(self) -> int:
+        """Effective drain after SIGTERM: ``SHUTDOWN_DRAIN_SECONDS`` or the profile default.
+
+        The ``local`` profile defaults to none: a single container has no replica to move its traffic to, and a drain
+        would use up the 10 seconds Docker gives it to stop. Every other profile defaults to 10 seconds.
+        """
+        if self.SHUTDOWN_DRAIN_SECONDS is not None:
+            return self.SHUTDOWN_DRAIN_SECONDS
+        return 0 if self.DEPLOYMENT_PROFILE is platform_profile.DeploymentProfile.LOCAL else 10
 
     @property
     def job_worker_mode(self) -> platform_profile.JobWorkerMode:
@@ -793,7 +872,8 @@ class Settings(BaseSettings):
         state and the event bus) — they would diverge silently across processes —
         nor an in-process ``noop`` coordination lock, or every process would run
         every scheduled job. A ``distributed`` deployment also cannot use the
-        local filesystem for blob storage, because replicas do not share a disk.
+        local filesystem for blob storage or for the copies of the audit checkpoints,
+        because replicas do not share a disk.
         A profile other than ``local`` additionally has to name each capability
         outright, because only ``local`` carries defaults.
 
@@ -837,6 +917,11 @@ class Settings(BaseSettings):
             storage_uri=self.resolved_storage_uri,
             storage_label="STORAGE_URI",
         )
+        issues += platform_capabilities.check_audit_sink_consistency(
+            topology=self.resolved_deployment_topology,
+            sink_uri=self.AUDIT_EXTERNAL_SINK_URI or None,
+            sink_label="AUDIT_EXTERNAL_SINK_URI",
+        )
         issues += platform_capabilities.check_lock_consistency(
             topology=self.resolved_deployment_topology,
             lock_uri=self.resolved_lock_uri,
@@ -852,6 +937,35 @@ class Settings(BaseSettings):
             raise ValueError("Inconsistent deployment configuration:\n" + "\n".join(f"  - {issue}" for issue in issues))
         return self
 
+    @model_validator(mode="after")
+    def _require_usable_backend_uris(self) -> Self:
+        """Refuse a backend address the platform cannot build a backend from, in every environment.
+
+        Only the addresses in use are judged: ``REDIS_URL`` is not read once ``STATE_URI`` and ``EVENTS_URI`` are set.
+
+        Raises:
+            ValueError: If an address has an unsupported scheme or is malformed.
+        """
+        addresses = [
+            ("STATE_URI" if self.STATE_URI else "REDIS_URL", self.resolved_state_uri, core_backend_uris.STATE_SCHEMES),
+            (
+                "EVENTS_URI" if self.EVENTS_URI else "REDIS_URL",
+                self.resolved_events_uri,
+                core_backend_uris.EVENTS_SCHEMES,
+            ),
+            ("STORAGE_URI", self.resolved_storage_uri, core_backend_uris.STORAGE_SCHEMES),
+            ("LOCK_URI", self.resolved_lock_uri, core_backend_uris.LOCK_SCHEMES),
+        ]
+        if self.AUDIT_EXTERNAL_SINK_URI:
+            addresses.append(
+                ("AUDIT_EXTERNAL_SINK_URI", self.AUDIT_EXTERNAL_SINK_URI, core_backend_uris.AUDIT_COPY_SCHEMES)
+            )
+        problems = [core_backend_uris.uri_problem(*address) for address in addresses]
+        # REDIS_URL serves two capabilities, so its problem can be found twice.
+        if found := dict.fromkeys(problem for problem in problems if problem):
+            raise ValueError("\n".join(found))
+        return self
+
 
 settings = Settings()
 
@@ -859,7 +973,6 @@ settings = Settings()
 # Derived module-level paths and runtime state.
 SERVER_IMAGES_DIR = f"{settings.DATA_DIR}/{SERVER_IMAGES_URL_PATH}"
 
-FILES_PROCESSED_DIR = f"{settings.FILES_DIR}/processed"
 FILES_BULK_IMPORT_DIR = f"{settings.FILES_DIR}/bulk_import"
 # Landing spot for an upload's stream, between the request receiving the bytes
 # and the platform StorageProvider taking ownership of them. This is the only
@@ -1201,6 +1314,30 @@ def warn_unsafe_settings() -> None:
         )
 
 
+#: Variables the v2027.1 upgrade stores in the server settings, and that nothing reads afterwards, by the setting that
+#: replaces each.
+IMPORTED_ENV_VARS: dict[str, str] = {
+    "EVENT_LOG_RETENTION_DAYS": "event_log_retention_days",
+    "JOBS_RETENTION_DAYS": "jobs_retention_days",
+}
+
+
+def warn_imported_env_vars() -> None:
+    """Warn about each variable of ``IMPORTED_ENV_VARS`` that is still set.
+
+    It does not refuse to start, as :func:`check_deprecated_env_vars` does: the upgrade needs the variable set to
+    import it.
+    """
+    for name, setting in IMPORTED_ENV_VARS.items():
+        if name in os.environ:
+            logger.warning(
+                f"{name} is deprecated. The upgrade to v2027.1 saves its value to the server setting {setting}, and "
+                "changing the variable afterwards does nothing. Remove it once the upgrade has finished: the "
+                "release after v2027.1 refuses to start while it is set.",
+                extra=core_logger.context(console=True),
+            )
+
+
 # Environment variables retired in v0.19.x, v0.20.0, v0.21.0 and v0.22.0. Maps the removed variable
 # name to a short, actionable remediation string. These are validated by
 # ``check_deprecated_env_vars`` at startup: because ``Settings`` uses
@@ -1334,7 +1471,6 @@ def check_required_dirs() -> None:
         settings.DATA_DIR,
         SERVER_IMAGES_DIR,
         settings.FILES_DIR,
-        FILES_PROCESSED_DIR,
         FILES_BULK_IMPORT_DIR,
         FILES_UPLOAD_INCOMING_DIR,
         settings.LOGS_DIR,
@@ -1352,17 +1488,42 @@ def check_required_dirs() -> None:
             raise OSError(f"Required directory is not a directory: {required_dir}") from err
 
 
-def check_environment() -> None:
-    """Validate the environment a process starts in: the server, the worker and the command line alike.
+def check_worker_role() -> None:
+    """Refuse the settings a dedicated job worker (``APP_ROLE=worker``) cannot run with.
 
-    Refuses retired and missing environment variables, warns about unsafe settings and ensures the required
-    directories. Logging is set up after it, so log routing reflects the validated settings.
+    Raises:
+        EnvironmentError: If ``JOBS_ENABLED`` is false, since a worker has no queue to drain without it.
+    """
+    if not settings.JOBS_ENABLED:
+        message = "APP_ROLE=worker requires JOBS_ENABLED=true; without durable jobs there is no queue to drain"
+        logger.error(message, extra=core_logger.context(console=True))
+        raise OSError(message)
+
+
+def check_scheduler_role() -> None:
+    """Refuse the settings a dedicated scheduler (``APP_ROLE=scheduler``) cannot run with.
+
+    Raises:
+        EnvironmentError: If the deployment has no durable jobs or no shared state.
+    """
+    if not settings.supports_dedicated_scheduler:
+        message = f"APP_ROLE=scheduler requires {DEDICATED_SCHEDULER_REQUIREMENT}"
+        logger.error(message, extra=core_logger.context(console=True))
+        raise OSError(message)
+
+
+def check_environment() -> None:
+    """Validate the environment any process starts in, the command line included.
+
+    Refuses retired and missing environment variables, warns about imported variables and unsafe settings, and
+    ensures the required directories. Logging is set up after it, so log routing reflects the validated settings.
 
     Raises:
         EnvironmentError: If a retired variable is set, a required one is missing or a directory is not valid.
     """
     check_deprecated_env_vars()
     check_required_env_vars()
+    warn_imported_env_vars()
     warn_unsafe_settings()
     check_required_dirs()
 

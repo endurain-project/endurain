@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 import core.etag as core_etag
 import core.exceptions as core_exceptions
+import modules.health.health_fasting.contracts as health_fasting_contracts
 import modules.health.health_fasting.crud as health_fasting_crud
 import modules.health.health_fasting.models as health_fasting_models
 import modules.health.health_fasting.schema as health_fasting_schema
@@ -40,7 +41,7 @@ class TestCreate:
     def test_the_record_is_stored_for_the_user_with_its_values_and_the_given_duration(self, db, user):
         created = health_fasting_crud.create_health_fasting(
             user.id,
-            health_fasting_schema.HealthFastingImport(
+            health_fasting_contracts.HealthFastingImport(
                 fast_start_time=_hours(0),
                 fast_end_time=_hours(16),
                 status="completed",

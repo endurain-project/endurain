@@ -375,6 +375,39 @@ class TestAnActivityOfUnknownOrigin:
             make_source(db, mine, kind="unknown")
 
 
+class TestAManualSource:
+    def test_it_stores_with_no_identity_and_identifies_nothing(self, db, owner):
+        mine = make_activity_at(db, owner.id, DEFAULT_START, source=activity_contracts.MANUAL_SOURCE)
+        other = make_activity_at(db, owner.id, _LATER, source=activity_contracts.MANUAL_SOURCE)
+
+        row = db.scalars(
+            select(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == mine.id)
+        ).one()
+        assert (row.kind, row.external_id, row.file_sha256, row.session_start, row.precedence, row.channel) == (
+            "manual",
+            None,
+            None,
+            None,
+            activity_constants.SOURCE_PRECEDENCE_MANUAL,
+            activity_constants.SOURCE_CHANNEL_MANUAL,
+        )
+        assert _kinds(db, other.id) == [("manual", -1)]
+        assert activity_source_crud.get_activity_id_by_source(owner.id, activity_contracts.MANUAL_SOURCE, db) is None
+
+    def test_an_activity_has_at_most_one_manual_source(self, db, owner):
+        mine = make_activity_at(db, owner.id, DEFAULT_START, source=activity_contracts.MANUAL_SOURCE)
+
+        with pytest.raises(sa_exc.IntegrityError):
+            make_source(db, mine, kind="manual", precedence=-1, channel="manual")
+
+    @pytest.mark.parametrize("identity", [{"external_id": "7"}, {"file_sha256": _SHA}], ids=["external_id", "file"])
+    def test_an_identity_is_refused(self, db, owner, identity):
+        mine = make_activity_at(db, owner.id, DEFAULT_START)
+
+        with pytest.raises(sa_exc.IntegrityError):
+            make_source(db, mine, kind="manual", precedence=-1, channel="manual", **identity)
+
+
 class TestRegroupingLegs:
     def _legacy_legs(self, db, owner):
         legs = []
@@ -387,7 +420,7 @@ class TestRegroupingLegs:
     def _parent(owner_id, **source):
         return make_parsed_activity(
             owner_id,
-            source=activity_contracts.ImportSource(channel="reprocess", **source),
+            source=activity_contracts.ImportSource(channel="garmin_sync", **source),
             activity_type=activity_constants.ActivityType.MULTISPORT.stored,
         )
 
@@ -504,6 +537,22 @@ class TestTheChannelOfAProviderSource:
         bulk = self._source("garmin", activity_constants.SOURCE_CHANNEL_BULK_IMPORT)
 
         assert activity_source_crud.to_orm(owner.id, bulk).channel == activity_constants.SOURCE_CHANNEL_BULK_IMPORT
+
+
+class TestTheOrderOfAnActivitysSources:
+    def test_sources_staged_in_one_transaction_are_read_back_in_staging_order(self, db, owner):
+        activity = make_activity(db, owner.id)
+        ids = [str(1000 + n) for n in range(8)]
+        for external_id in ids:
+            source = activity_contracts.NewSource(
+                "strava", external_id, None, None, activity_constants.SOURCE_PRECEDENCE_API, None
+            )
+            assert activity_source_crud.add_source_if_absent(activity.id, owner.id, source, db)
+        db.expire_all()
+
+        read = db.get(activity_models.Activity, activity.id)
+
+        assert [source.external_id for source in read.sources if source.kind == "strava"] == ids
 
 
 class TestAttachingASource:

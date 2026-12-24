@@ -83,7 +83,14 @@ class ReceivedUpload:
 class UploadSaver(Protocol):
     """Callable that validates the request's upload and streams it to local disk."""
 
-    def __call__(self, *, kind: core_file_uploads.UploadKind, upload_dir: str, filename: str) -> str:
+    def __call__(
+        self,
+        *,
+        kind: core_file_uploads.UploadKind,
+        upload_dir: str,
+        filename: str,
+        nested_archive_patterns: tuple[str, ...] = (),
+    ) -> str:
         """Validate the upload and save it as ``upload_dir/filename``.
 
         The router binds the request's file to the shared upload writer and
@@ -94,6 +101,7 @@ class UploadSaver(Protocol):
             kind: Logical content type, which drives the validator and size cap.
             upload_dir: Trusted destination directory.
             filename: Server-generated filename within ``upload_dir``.
+            nested_archive_patterns: For a bulk-import archive, which ZIPs inside it the importer opens.
 
         Returns:
             Absolute filesystem path of the saved file.
@@ -270,7 +278,7 @@ def process_staged_upload(
 
         _, file_base_name = os.path.split(file_path)
 
-        created_activities = activity_ingestion_pipeline_service.store_activities_from_file(
+        stored = activity_ingestion_pipeline_service.store_activities_from_file(
             token_user_id,
             file_path,
             file_extension,
@@ -280,7 +288,7 @@ def process_staged_upload(
             storage=storage,
             isolation=isolation,
         )
-        return created_activities
+        return stored.activities if stored is not None else None
     except core_exceptions.DomainError:
         # Caught only so the partial artifacts are cleaned up before the error
         # propagates unchanged. The staged blob is deliberately kept:

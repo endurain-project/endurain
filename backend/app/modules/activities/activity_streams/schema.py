@@ -1,45 +1,82 @@
 """Pydantic schemas for activity stream data."""
 
 import uuid
-from typing import Any, Self
+from datetime import date
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
+import core.pagination as core_pagination
+import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
-import modules.activities.activity_streams.hr_zones as activity_streams_hr_zones
+import modules.training.training_zones.constants as training_zones_constants
 
 
-class ActivityStreamsBase(BaseModel):
-    """Schema for a stream stored before the columnar samples.
+class ZoneTime(BaseModel):
+    """The time an activity spent in one zone.
 
     Attributes:
-        id: Unique stream identifier.
-        activity_id: Parent activity identifier.
-        stream_type: Stream type code, as stored (1-8).
-        stream_waypoints: Waypoint data points, as stored: JSON objects with a ``time`` and the stream's value key(s).
-        strava_activity_stream_id: Strava stream ID.
+        zone: The zone's position, counting from 1 for the easiest zone.
+        low: The zone's lower bound, in the channel's unit; ``null`` for zone 1, and in every zone for a viewer other
+            than the owner.
+        high: The zone's upper bound, in the channel's unit; ``null`` for the last zone, and in every zone for a viewer
+            other than the owner.
+        time_seconds: The time in the zone, in seconds.
+        percent: The share of the counted time spent in the zone, 0-100.
     """
 
-    model_config = ConfigDict(
-        from_attributes=True,
-        extra="forbid",
+    model_config = ConfigDict(extra="forbid")
+
+    zone: StrictInt = Field(
+        description="The zone's position, counting from 1 for the easiest zone; a position, not a measurement"
+    )
+    low: float | None = Field(
+        description=(
+            "The zone's lower bound, inclusive: bpm for heart-rate zones, watts for power zones, metres per second "
+            "for pace zones; null for zone 1, and in every zone for a viewer other than the owner"
+        )
+    )
+    high: float | None = Field(
+        description=(
+            "The zone's upper bound, exclusive: bpm for heart-rate zones, watts for power zones, metres per second "
+            "for pace zones; null for the last zone, and in every zone for a viewer other than the owner"
+        )
+    )
+    time_seconds: StrictInt = Field(
+        description="Time spent in the zone in seconds, each sample counting the time it holds until the next"
+    )
+    percent: float = Field(
+        ge=0, le=100, description="Share of the counted time spent in the zone, as a percentage (0-100)"
     )
 
-    activity_id: uuid.UUID
-    stream_type: StrictInt
-    stream_waypoints: list[dict[str, Any]]
-    strava_activity_stream_id: StrictInt | None = None
 
-
-class ActivityStreamsRead(ActivityStreamsBase):
-    """A stored stream, as the services handle it.
+class ZoneBreakdown(BaseModel):
+    """An activity's time in each zone of one channel.
 
     Attributes:
-        id: Unique stream identifier.
+        method: How the zone edges were read: as a percentage of which threshold.
+        zones: The zones, from the easiest to the hardest.
     """
 
-    id: uuid.UUID
+    model_config = ConfigDict(extra="forbid")
+
+    method: training_zones_constants.ZoneMethod = Field(
+        description="How the zone edges were read, such as percent_max_hr or percent_ftp"
+    )
+    zones: list[ZoneTime] = Field(
+        max_length=training_zones_constants.MAX_EDGES + 1,
+        description="The time in each zone, from the easiest zone to the hardest",
+    )
 
 
 class ActivitySamplesRead(BaseModel):
@@ -62,8 +99,13 @@ class ActivitySamplesRead(BaseModel):
         temperature: Temperature per sample, in degrees Celsius.
         distance: Distance from the activity start per sample, in meters; ``null`` when the activity covers none or
             hides its speed or pace, which the distance over time gives away.
-        heart_rate_zones: The time in each heart-rate zone, computed from the owner's current thresholds and every
-            sample, never stored; ``null`` when there is no heart-rate time or the heart rate is hidden.
+        heart_rate_zones: The time in each heart-rate zone, computed from the owner's zones and thresholds in force on
+            the activity's day and every sample, never stored; ``null`` when there is no heart-rate time, no zones can
+            be worked out or the heart rate is hidden.
+        power_zones: The time in each power zone, computed the same way; ``null`` when there is no power time, no
+            zones can be worked out or the power is hidden.
+        pace_zones: The time in each pace zone, computed from the speed the same way, its bounds in meters per
+            second; ``null`` when there is no speed time, no zones can be worked out or the speed or pace is hidden.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -85,8 +127,15 @@ class ActivitySamplesRead(BaseModel):
     )
     temperature: list[float | None] | None = Field(description="Temperature per sample in degrees Celsius")
     distance: list[float | None] | None = Field(description="Distance from the activity start per sample in meters")
-    heart_rate_zones: activity_streams_hr_zones.HrZoneBreakdown | None = Field(
-        description="Time in each heart-rate zone, from the owner's current thresholds; null when there is none"
+    heart_rate_zones: ZoneBreakdown | None = Field(
+        description="Time in each heart-rate zone, from the owner's zones in force; null when there is none"
+    )
+    power_zones: ZoneBreakdown | None = Field(
+        description="Time in each power zone, from the owner's zones in force; null when there is none"
+    )
+    pace_zones: ZoneBreakdown | None = Field(
+        description="Time in each pace zone, bounded in metres per second, from the owner's zones in force; null when "
+        "there is none"
     )
 
 
@@ -239,3 +288,56 @@ class HeatmapRead(BaseModel):
         description="The box holding every matching activity's route, whatever the viewport; null when none has one"
     )
     cells: list[HeatmapCell] = Field(description="The cells of the viewport with at least one activity through them")
+
+
+class TrackOverviewLeg(BaseModel):
+    """One leg of a multisport activity on the global map: its sport, and its simplified track when it has one.
+
+    Attributes:
+        activity_type: The leg's type.
+        track: The leg's track simplified to within 10 metres, as an encoded polyline (Google format, five decimals);
+            ``None`` for a leg without GPS.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    activity_type: activity_schema.StoredActivityType
+    track: str | None
+
+
+class TrackOverviewRead(BaseModel):
+    """One of the caller's activities as the global map draws and lists it: its simplified tracks and when it happened.
+
+    Attributes:
+        activity_id: The activity.
+        activity_type: The activity's type.
+        name: The activity's name.
+        distance: The activity's distance in metres.
+        total_timer_time: The activity's moving time in seconds.
+        started_at: When the activity started, in UTC.
+        ended_at: When the activity ended, in UTC.
+        start_date: The local date the activity started on, in its own timezone.
+        end_date: The local date the activity ended on, in its own timezone.
+        track: The activity's own track simplified to within 10 metres, as an encoded polyline (Google format, five
+            decimals); ``None`` for an activity drawn by its legs alone.
+        legs: Every leg of a multisport activity in start order, each with its type and its track when it has one;
+            empty for any other activity.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    activity_id: uuid.UUID
+    activity_type: activity_schema.StoredActivityType
+    name: str = Field(max_length=250)
+    distance: int = Field(ge=0, description="Distance in meters")
+    total_timer_time: float = Field(ge=0, description="Moving time in seconds")
+    started_at: AwareDatetime
+    ended_at: AwareDatetime
+    start_date: date
+    end_date: date
+    track: str | None
+    legs: list[TrackOverviewLeg]
+
+
+class TrackOverviewPage(core_pagination.CursorPage[TrackOverviewRead]):
+    """A keyset slice of the caller's activity tracks, newest first."""

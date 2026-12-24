@@ -20,6 +20,7 @@ from sqlalchemy import select
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.service as activity_service
+import modules.activities.activity_ingestion.events as activity_ingestion_events
 import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.events as activity_social_events
 import modules.activities.activity_social.service as activity_social_service
@@ -50,7 +51,6 @@ from tests._factories.identity_links import make_identity_provider
 from tests._factories.notifications import make_notification_of
 from tests._factories.users import make_user
 from tests._helpers.concurrency import run_while_held
-from tests.activities.activity_social.test_merged_activities import _merge, _stage_pair
 
 _TYPES = notifications_constants.NotificationType
 _CHANGE = account_security_events.AccountSecurityChange
@@ -233,6 +233,76 @@ _DELIVERIES = {
         notifications_constants.ADMIN_USER_PROMOTED_WS_MESSAGE,
         _naming,
     ),
+    "range-refresh-finished": Delivery(
+        activity_ingestion_events.ACTIVITY_RANGE_REFRESH_FINISHED,
+        notifications_subscribers.RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "job_id": "22222222-2222-4222-8222-222222222222",
+            "provider": "strava",
+            "start_date": "2026-01-01",
+            "end_date": "2026-02-01",
+            "outcome": "failed",
+            "error_code": "provider_unavailable",
+        },
+        _TYPES.PROVIDER_SYNC_FINISHED,
+        notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE,
+        lambda _named, _idp_name: {
+            "provider": "strava",
+            "data": "activities",
+            "start_date": "2026-01-01",
+            "end_date": "2026-02-01",
+            "outcome": "failed",
+            "error_code": "provider_unavailable",
+        },
+    ),
+    # A Garmin Connect refresh job names its provider garminconnect, and the notification carries the same name
+    "garmin-range-refresh-finished": Delivery(
+        activity_ingestion_events.ACTIVITY_RANGE_REFRESH_FINISHED,
+        notifications_subscribers.RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "job_id": "33333333-3333-4333-8333-333333333333",
+            "provider": "garminconnect",
+            "start_date": "2024-03-24",
+            "end_date": "2026-12-18",
+            "outcome": "succeeded",
+        },
+        _TYPES.PROVIDER_SYNC_FINISHED,
+        notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE,
+        lambda _named, _idp_name: {
+            "provider": "garminconnect",
+            "data": "activities",
+            "start_date": "2024-03-24",
+            "end_date": "2026-12-18",
+            "outcome": "succeeded",
+            "error_code": None,
+        },
+    ),
+    "bulk-import-finished": Delivery(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
+        notifications_subscribers.BULK_IMPORT_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "job_id": "44444444-4444-4444-8444-444444444444",
+            "import_source": "garmin",
+            "outcome": "succeeded",
+            "error_code": None,
+            "files_imported": 12,
+            "files_skipped": 3,
+            "files_failed": 1,
+        },
+        _TYPES.BULK_IMPORT_FINISHED,
+        notifications_constants.BULK_IMPORT_FINISHED_WS_MESSAGE,
+        lambda _named, _idp_name: {
+            "import_source": "garmin",
+            "outcome": "succeeded",
+            "error_code": None,
+            "files_imported": 12,
+            "files_skipped": 3,
+            "files_failed": 1,
+        },
+    ),
 }
 
 
@@ -353,6 +423,53 @@ def test_a_leg_of_a_multisport_activity_creates_no_notification_while_its_parent
     )
 
 
+def _created_with_channel(user_id: uuid.UUID, channel: str | None, *, with_channel: bool = True) -> Event:
+    payload = {"activity_id": str(uuid.uuid4()), "user_id": str(user_id), "parent_activity_id": None}
+    if with_channel:
+        payload["channel"] = channel
+    return new_event(activity_events.ACTIVITY_CREATED, payload, source="test")
+
+
+@pytest.mark.parametrize(
+    "channel",
+    [
+        activity_constants.SOURCE_CHANNEL_UPLOAD,
+        activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
+        activity_constants.SOURCE_CHANNEL_GARMIN_SYNC,
+        activity_constants.SOURCE_CHANNEL_MANUAL,
+        None,
+    ],
+)
+def test_an_activity_that_did_not_come_from_a_bulk_import_creates_its_notification(db, scene, hints, durable, channel):
+    durable.get(notifications_subscribers.ACTIVITY_NOTIFICATION_SUBSCRIBER_ID)(
+        _created_with_channel(scene.me.id, channel)
+    )
+
+    (row,) = _stored(db)
+    assert (row.user_id, row.type) == (scene.me.id, _TYPES.NEW_ACTIVITY.stored)
+    assert len(hints) == 1
+
+
+def test_a_bulk_imported_activity_creates_no_notification_and_no_push(db, scene, hints, durable, bus):
+    event = _created_with_channel(scene.me.id, activity_constants.SOURCE_CHANNEL_BULK_IMPORT)
+
+    durable.get(notifications_subscribers.ACTIVITY_NOTIFICATION_SUBSCRIBER_ID)(event)
+    bus.publish(event)
+
+    assert _stored(db) == []
+    assert hints == []
+
+
+def test_a_created_event_written_before_the_channel_existed_still_notifies(db, scene, hints, durable):
+    event = _created_with_channel(scene.me.id, None, with_channel=False)
+
+    durable.get(notifications_subscribers.ACTIVITY_NOTIFICATION_SUBSCRIBER_ID)(event)
+
+    (row,) = _stored(db)
+    assert row.type == _TYPES.NEW_ACTIVITY.stored
+    assert len(hints) == 1
+
+
 def test_every_consumer_is_registered_for_both_delivery_paths(durable):
     registered = durable.subscriber_ids()
 
@@ -362,7 +479,7 @@ def test_every_consumer_is_registered_for_both_delivery_paths(durable):
         notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID,
         notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID,
     } < registered
-    assert len(registered) == 18
+    assert len(registered) == 20
 
 
 def test_a_malformed_event_fails_the_durable_job_and_is_absorbed_on_the_bus(db, hints, durable, bus):
@@ -674,23 +791,11 @@ class TestActivityInteractions:
 
         return legs[0], absorb
 
-    @staticmethod
-    def _by_merge(db, owner):
-        """An activity that is merged into another of its effort, and the function that does it."""
-        kept, merged = _stage_pair(db, owner.id)
-
-        def absorb():
-            _merge(owner.id)(db)
-            return kept.id
-
-        return merged, absorb
-
-    @pytest.mark.parametrize("setup", ["_by_regroup", "_by_merge"])
     @pytest.mark.parametrize("kind", ["like", "comment"])
     def test_an_interaction_moved_before_delivery_notifies_naming_the_surviving_activity(
-        self, db, hints, durable, owner, actor, kind, setup
+        self, db, hints, durable, owner, actor, kind
     ):
-        activity, absorb = getattr(self, setup)(db, owner)
+        activity, absorb = self._by_regroup(db, owner)
         like, comment = make_like(db, activity, actor.id), make_comment(db, activity, actor.id)
         event = (self._like_event if kind == "like" else self._comment_event)(
             owner, actor, activity, like.id if kind == "like" else comment.id
@@ -730,8 +835,8 @@ class TestActivityInteractions:
 
 
 class TestInteractionNotificationsRacingAnAbsorb:
-    """A regroup or merge that commits while a handler holds the interaction row leaves a notification that names
-    the surviving activity."""
+    """A regroup that commits while a handler holds the interaction row leaves a notification that names the surviving
+    activity."""
 
     @pytest.mark.parametrize("kind", ["like", "comment"])
     def test_a_regroup_committing_after_the_handler_took_the_row_repoints_its_notification(

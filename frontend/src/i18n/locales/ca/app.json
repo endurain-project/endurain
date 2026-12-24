@@ -24,8 +24,7 @@
     "title": "S'està actualitzant Endurain",
     "message": "El servidor està actualitzant les teves dades per a aquesta versió. Endurain no estarà disponible fins que acabi, i aleshores aquesta pàgina es tornarà a carregar sola.",
     "steps": {
-      "activityReprocess": "Activitats pendents de recalcular: {remaining}",
-      "activityMerge": "Usuaris pendents de revisar per activitats duplicades: {remaining}"
+      "activityReprocess": "Activitats pendents de recalcular: {remaining}"
     },
     "stepOther": "Pendents en aquest pas: {remaining}"
   },
@@ -78,5 +77,23 @@
   "retryAfter": {
     "tooManyAttempts": "Massa intents. Torna-ho a provar d'aquí a {seconds} segons.",
     "unavailable": "L'autenticació no està disponible temporalment. Torna-ho a provar d'aquí a {seconds} segons."
+  },
+  "photoCrop": {
+    "title": "Retalla la foto",
+    "description": "Arrossega la foto per triar què es veu dins del cercle i fes zoom amb el control lliscant.",
+    "descriptionSquare": "Arrossega la foto per triar què es veu i fes zoom amb el control lliscant.",
+    "area": "Àrea de retall de la foto. Fes servir les fletxes per moure la foto i + o - per fer zoom.",
+    "zoom": "Zoom",
+    "save": "Desa la foto",
+    "cancel": "Cancel·la",
+    "close": "Tanca",
+    "loadError": "No s'ha pogut obrir aquesta imatge. Tria una imatge JPEG, PNG o WebP.",
+    "exportError": "No s'ha pogut preparar la foto. Torna-ho a provar.",
+    "tooSmall": "Aquesta foto és massa petita. Tria'n una d'almenys {size} × {size} píxels."
+  },
+  "upload": {
+    "uploading": "Pujant…",
+    "checking": "Comprovant el fitxer…",
+    "keepOpen": "Mantén aquesta pestanya oberta fins que acabi la pujada."
   }
 }

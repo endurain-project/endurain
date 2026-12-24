@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 
 import BulkImportCard from '@/features/import/components/BulkImportCard.vue'
+import BulkImportHistory from '@/features/import/components/BulkImportHistory.vue'
 import StravaImportCard from '@/features/import/components/StravaImportCard.vue'
 
 const { t } = useI18n()
@@ -17,5 +18,6 @@ const { t } = useI18n()
     <StravaImportCard />
     <BulkImportCard source="garmin" />
     <BulkImportCard source="generic" />
+    <BulkImportHistory />
   </div>
 </template>

@@ -1,18 +1,23 @@
 """The Garmin Connect gear sync on the real database: the gear stored and the activities it is assigned to."""
 
+from datetime import UTC, datetime
+
 import garminconnect
 import pytest
 from sqlalchemy import select
 
 import core.database as core_database
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
 import modules.garmin.gear_service as garmin_gear_service
+import modules.garmin.models as garmin_models
+import modules.gears.gear.integration_service as gears_integration
 import modules.gears.gear.models as gear_models
-import modules.users.users_integrations.models as user_integrations_models
 from tests._factories import garmin as garmin_factories
 from tests._factories.activities import make_activity
-from tests._factories.gears import make_gear
+from tests._factories.gears import gear_payload, make_gear
+from tests._factories.users import make_user
 from tests.garmin.conftest import notifications_of, stored_token
 
 
@@ -30,9 +35,7 @@ def _gears(sessions, user):
 def _sync_gear_is_on(sessions, user) -> bool:
     with sessions() as db:
         return db.scalars(
-            select(user_integrations_models.UsersIntegrations.garminconnect_sync_gear).where(
-                user_integrations_models.UsersIntegrations.user_id == user.id
-            )
+            select(garmin_models.GarminLinks.sync_gear).where(garmin_models.GarminLinks.user_id == user.id)
         ).one()
 
 
@@ -121,11 +124,9 @@ class TestGearSync:
             if method == "get_gear":
                 with committed_sessions() as db:
                     row = db.scalars(
-                        select(user_integrations_models.UsersIntegrations).where(
-                            user_integrations_models.UsersIntegrations.user_id == linked.id
-                        )
+                        select(garmin_models.GarminLinks).where(garmin_models.GarminLinks.user_id == linked.id)
                     ).one()
-                    row.garminconnect_token = None
+                    row.token = None
                     db.commit()
 
         account.on_call = unlink_meanwhile
@@ -155,6 +156,17 @@ class TestGearSync:
         assert {count for _, count in checked_out} == {0}
 
 
+class TestKeyLinkedAccount:
+    def test_a_job_for_a_key_linked_account_asks_garmin_nothing_and_gear_sync_stays_off(
+        self, key_linked, personal_api, rate_limits, committed_sessions
+    ):
+        assert garmin_gear_service.get_user_gear(key_linked.id, rate_limits) is False
+
+        assert personal_api.requests == []
+        assert _sync_gear_is_on(committed_sessions, key_linked) is False
+        assert _gears(committed_sessions, key_linked) == []
+
+
 class TestRejectedToken:
     def test_an_expired_token_unlinks_the_account_and_leaves_gear_sync_off(
         self, account, linked, rate_limits, committed_sessions
@@ -168,13 +180,30 @@ class TestRejectedToken:
         assert len(notifications_of(committed_sessions, linked.id)) == 1
 
 
+class TestRateLimit:
+    def test_a_rate_limit_is_recorded_and_surfaces_with_when_it_clears_and_leaves_gear_sync_off(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.fail("get_gear", garminconnect.GarminConnectTooManyRequestsError("429"))
+        before = datetime.now(UTC)
+
+        with pytest.raises(core_exceptions.TooManyRequestsError) as raised:
+            garmin_gear_service.get_user_gear(linked.id, rate_limits)
+
+        assert raised.value.scope == core_exceptions.TooManyRequestsScope.PROVIDER
+        assert raised.value.retry_at is not None and raised.value.retry_at > before
+        assert rate_limits.rate_limited_until(linked.id) == raised.value.retry_at
+        assert stored_token(committed_sessions, linked.id) is not None
+        assert _sync_gear_is_on(committed_sessions, linked) is False
+
+
 class TestGearOfActivities:
     def test_activities_carrying_a_garmin_gear_id_get_the_matching_local_gear(
         self, account, linked, rate_limits, committed_sessions
     ):
         with committed_sessions() as db:
-            matched = make_activity(db, linked.id, garminconnect_gear_id="g-1")
-            unmatched = make_activity(db, linked.id, garminconnect_gear_id="g-other", start_time=matched.start_time)
+            matched = make_activity(db, linked.id, garminconnect_gear_ids=["g-1"])
+            unmatched = make_activity(db, linked.id, garminconnect_gear_ids=["g-other"], start_time=matched.start_time)
             plain = make_activity(db, linked.id)
             db.commit()
         account.gear = [garmin_factories.gear_payload("g-1")]
@@ -183,23 +212,23 @@ class TestGearOfActivities:
 
         [gear] = _gears(committed_sessions, linked)
         with committed_sessions() as db:
-            assigned = dict(db.execute(select(activity_models.Activity.id, activity_models.Activity.gear_id)).all())
-        assert assigned[matched.id] == gear.id
-        assert assigned[unmatched.id] is None
-        assert assigned[plain.id] is None
+            assigned = {row.id: row.gear_ids for row in db.scalars(select(activity_models.Activity)).all()}
+        assert assigned[matched.id] == [gear.id]
+        assert assigned[unmatched.id] == []
+        assert assigned[plain.id] == []
 
     def test_an_activity_whose_gear_is_not_stored_stays_without_gear(
         self, account, linked, rate_limits, committed_sessions
     ):
         with committed_sessions() as db:
-            activity = make_activity(db, linked.id, garminconnect_gear_id="g-other")
+            activity = make_activity(db, linked.id, garminconnect_gear_ids=["g-other"])
             db.commit()
         account.gear = [garmin_factories.gear_payload("g-1")]
 
         assert garmin_gear_service.get_user_gear(linked.id, rate_limits) is True
 
         with committed_sessions() as db:
-            assert db.get(activity_models.Activity, activity.id).gear_id is None
+            assert db.get(activity_models.Activity, activity.id).gear_ids == []
 
 
 class TestGearList:
@@ -209,3 +238,40 @@ class TestGearList:
     def test_a_gear_answer_that_is_not_a_list_is_a_garmin_failure(self):
         with pytest.raises(core_exceptions.DependencyFailedError):
             garmin_gear_service.gear_list({"uuid": "a"})
+
+
+class TestSetActivitiesGear:
+    def test_gear_the_activity_type_does_not_take_is_not_counted(self, db):
+        user = make_user(db)
+        gears_integration.create_multiple_gears(
+            [gear_payload("Bike", user_id=user.id, garminconnect_gear_id="g-bike")], user.id, db
+        )
+        make_activity(db, user.id, garminconnect_gear_ids=["g-bike"])
+
+        assert garmin_gear_service.set_activities_gear(user.id, db) == 0
+
+    def test_every_garmin_gear_of_an_activity_is_linked_the_first_of_each_type_it_takes(self, db):
+        user = make_user(db)
+        gears_integration.create_multiple_gears(
+            [
+                gear_payload("Shoes", user_id=user.id, garminconnect_gear_id="g-shoes", gear_type="shoes"),
+                gear_payload("Treadmill", user_id=user.id, garminconnect_gear_id="g-mill", gear_type="treadmill"),
+                gear_payload("Spare", user_id=user.id, garminconnect_gear_id="g-spare", gear_type="shoes"),
+            ],
+            user.id,
+            db,
+        )
+        by_garmin_id = {gear.garminconnect_gear_id: gear.id for gear in gears_integration.get_gear_user(user.id, db)}
+        activity = make_activity(
+            db,
+            user.id,
+            activity_type=activity_constants.ActivityType.TREADMILL_RUN.stored,
+            garminconnect_gear_ids=["g-shoes", "g-mill", "g-spare"],
+        )
+
+        assert garmin_gear_service.set_activities_gear(user.id, db) == 1
+
+        db.expire_all()
+        assert sorted(db.get(activity_models.Activity, activity.id).gear_ids) == sorted(
+            [by_garmin_id["g-shoes"], by_garmin_id["g-mill"]]
+        )

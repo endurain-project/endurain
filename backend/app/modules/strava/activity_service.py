@@ -1,6 +1,7 @@
 """Strava activity sync: fetch a window, parse each activity with its streams and laps, and store it."""
 
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import TypedDict
 
@@ -24,10 +25,9 @@ import modules.activities.computation as activities_computation
 import modules.gears.gear.integration_service as gears_integration
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
+import modules.strava.contracts as strava_contracts
 import modules.strava.rate_limit_store as strava_rate_limit_store
 import modules.users.users.integration_service as users_integration
-import modules.users.users_default_gear.integration_service as users_default_gear_integration
-import modules.users.users_integrations.schema as user_integrations_schema
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
 
@@ -133,8 +133,9 @@ def fetch_and_process_activities_by_dates(
     start_date: datetime,
     end_date: datetime,
     user_id: uuid.UUID,
-    user_integrations: user_integrations_schema.UserIntegrationsRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
+    touch: Callable[[], None],
 ) -> list[activity_schema.ActivityRead] | None:
     """Fetch a user's Strava activities in a window and store the new ones.
 
@@ -147,8 +148,9 @@ def fetch_and_process_activities_by_dates(
         start_date: Start of the window.
         end_date: End of the window.
         user_id: The user the activities belong to.
-        user_integrations: The user's integration settings.
+        integration: The user's Strava application and link.
         rate_limits: The shared Strava rate-limit state.
+        touch: Called after each activity, so a long window keeps its job alive.
 
     Returns:
         The activities stored from the window, or ``None`` when Strava returned nothing or the user is rate
@@ -158,7 +160,7 @@ def fetch_and_process_activities_by_dates(
         DomainError: When Strava rejects the request, or the user or their privacy settings are missing.
         Exception: The first failure of an activity, once the rest of the window was processed.
     """
-    client_id = strava_client_service.get_client_id(user_integrations)
+    client_id = strava_client_service.get_client_id(integration)
     strava_client_service.raise_if_rate_limit_active(client_id, user_id, rate_limits)
 
     try:
@@ -166,7 +168,7 @@ def fetch_and_process_activities_by_dates(
             lambda client: list(client.get_activities(after=start_date, before=end_date)),
             strava_client,
             user_id,
-            user_integrations,
+            integration,
             rate_limits,
         )
     except core_exceptions.DomainError:
@@ -196,11 +198,12 @@ def fetch_and_process_activities_by_dates(
     processed = activity_ingestion_integration.run_provider_window(
         strava_activities,
         lambda activity: process_activity(
-            activity, user_id, user_privacy_settings, timezone, strava_client, user_integrations, rate_limits
+            activity, user_id, user_privacy_settings, timezone, strava_client, integration, rate_limits
         ),
         provider=strava_constants.PROVIDER_NAME,
         user_id=user_id,
         describe=lambda activity: {"strava_activity_id": activity.id},
+        touch=touch,
         propagate=(core_exceptions.TooManyRequestsError, strava_client_service.StravaTokenRejectedError),
     )
     # An activity that was already stored is processed as None.
@@ -281,7 +284,7 @@ def parse_activity(
     user_privacy_settings: users_privacy_settings_schema.UserPrivacySettingsRead,
     timezone: str,
     strava_client: Client,
-    user_integrations: user_integrations_schema.UserIntegrationsRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> ParsedStravaActivity:
     """Fetch one Strava activity in detail and convert it for storage.
@@ -292,7 +295,7 @@ def parse_activity(
         user_privacy_settings: The user's privacy defaults.
         timezone: The timezone for an activity with no GPS track.
         strava_client: A client authenticated as the user.
-        user_integrations: The user's integration settings.
+        integration: The user's Strava application and link.
         rate_limits: The shared Strava rate-limit state.
 
     Returns:
@@ -304,7 +307,7 @@ def parse_activity(
             sport type or elapsed time.
     """
     strava_activity_id = _strava_activity_id(activity, user_id)
-    client_id = strava_client_service.get_client_id(user_integrations)
+    client_id = strava_client_service.get_client_id(integration)
     strava_client_service.raise_if_rate_limit_active(client_id, user_id, rate_limits)
 
     try:
@@ -312,7 +315,7 @@ def parse_activity(
             lambda client: client.get_activity(strava_activity_id),
             strava_client,
             user_id,
-            user_integrations,
+            integration,
             rate_limits,
         )
     except core_exceptions.DomainError:
@@ -394,7 +397,7 @@ def parse_activity(
         strava_client,
         strava_activity_id,
         user_id,
-        user_integrations,
+        integration,
         rate_limits,
     )
 
@@ -475,20 +478,6 @@ def parse_activity(
         (is_map_set, activity_streams_constants.STREAM_TYPE_MAP, lat_lon_waypoints),
     ]
 
-    gear_id: uuid.UUID | None = None
-
-    if user_integrations.strava_sync_gear and detailed_activity.gear_id is not None:
-        # set the gear id for the activity
-        with core_database.SessionLocal() as db:
-            gear = gears_integration.get_gear_by_strava_id(detailed_activity.gear_id, user_id, db)
-
-        if gear is not None:
-            gear_id = gear.id
-
-    if gear_id is None:
-        with core_database.SessionLocal() as db:
-            gear_id = users_default_gear_integration.get_default_gear_for_activity_type(user_id, activity_type, db)
-
     if activity_type != 3 and activity_type != 7 and first_position:
         timezone = core_timezone.from_lat_lon(
             first_position["lat"],
@@ -524,7 +513,6 @@ def parse_activity(
         average_cad=round(avg_cadence) if avg_cadence else None,
         max_cad=round(max_cadence) if max_cadence else None,
         calories=round(detailed_activity.calories) if detailed_activity.calories is not None else None,
-        gear_id=gear_id,
         strava_gear_id=detailed_activity.gear_id,
         strava_activity_id=strava_activity_id,
         start_latitude=start_point["lat"] if start_point else None,
@@ -538,7 +526,7 @@ def parse_activity(
         strava_activity_id,
         user_id,
         stream_data,
-        user_integrations,
+        integration,
         rate_limits,
     )
 
@@ -679,13 +667,35 @@ def _summary_window(activity: SummaryActivity) -> tuple[int, datetime, datetime]
     return activity_constants.define_activity_type(activity.sport_type.root), start, start + timedelta(seconds=seconds)
 
 
+def _resolve_gear(
+    activity: activity_contracts.ActivityCore,
+    integration: strava_contracts.StravaIntegration,
+    db: Session,
+) -> None:
+    """Give a Strava activity the gear Strava recorded on it, when the user syncs gear, and default gear for the rest.
+
+    Args:
+        activity: The activity to store; its ``strava_gear_id`` is the gear Strava recorded.
+        integration: The user's Strava application and link.
+        db: The session that stores the activity.
+    """
+    provider_gear_ids: list[uuid.UUID] = []
+    if integration.sync_gear and activity.strava_gear_id is not None:
+        gear = gears_integration.get_gear_by_strava_id(activity.strava_gear_id, activity.user_id, db)
+        if gear is not None:
+            provider_gear_ids = [gear.id]
+    activity.gear_ids = activity_ingestion_integration.resolve_gear_ids(
+        activity.activity_type, activity.user_id, db, provider_gear_ids=provider_gear_ids
+    )
+
+
 def process_activity(
     activity: SummaryActivity,
     user_id: uuid.UUID,
     user_privacy_settings: users_privacy_settings_schema.UserPrivacySettingsRead,
     timezone: str,
     strava_client: Client,
-    user_integrations: user_integrations_schema.UserIntegrationsRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> activity_schema.ActivityRead | None:
     """Parse one Strava activity and store it, unless it is already stored.
@@ -702,7 +712,7 @@ def process_activity(
         user_privacy_settings: The user's privacy defaults.
         timezone: The timezone for an activity with no GPS track.
         strava_client: A client authenticated as the user.
-        user_integrations: The user's integration settings.
+        integration: The user's Strava application and link.
         rate_limits: The shared Strava rate-limit state.
 
     Returns:
@@ -739,10 +749,12 @@ def process_activity(
     )
 
     parsed_activity = parse_activity(
-        activity, user_id, user_privacy_settings, timezone, strava_client, user_integrations, rate_limits
+        activity, user_id, user_privacy_settings, timezone, strava_client, integration, rate_limits
     )
 
     with core_database.SessionLocal() as db:
+        # Resolved in the transaction that stores the activity, so the gear types it is checked against hold until then.
+        _resolve_gear(parsed_activity["activity_to_store"], integration, db)
         return save_activity_streams_laps(
             parsed_activity["activity_to_store"],
             parsed_activity["samples"],
@@ -755,7 +767,7 @@ def fetch_and_process_activity_streams(
     strava_client: Client,
     strava_activity_id: int,
     user_id: uuid.UUID,
-    user_integrations: user_integrations_schema.UserIntegrationsRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> StravaStreams:
     """Fetch an activity's streams from Strava and convert them to waypoint lists.
@@ -764,7 +776,7 @@ def fetch_and_process_activity_streams(
         strava_client: A client authenticated as the user.
         strava_activity_id: The Strava activity id.
         user_id: The user the activity belongs to.
-        user_integrations: The user's integration settings.
+        integration: The user's Strava application and link.
         rate_limits: The shared Strava rate-limit state.
 
     Returns:
@@ -775,7 +787,7 @@ def fetch_and_process_activity_streams(
         TooManyRequestsError: When Strava's rate limit is active or was just hit.
         DependencyFailedError: When Strava cannot return the streams.
     """
-    client_id = strava_client_service.get_client_id(user_integrations)
+    client_id = strava_client_service.get_client_id(integration)
     strava_client_service.raise_if_rate_limit_active(client_id, user_id, rate_limits)
 
     try:
@@ -795,7 +807,7 @@ def fetch_and_process_activity_streams(
             ),
             strava_client,
             user_id,
-            user_integrations,
+            integration,
             rate_limits,
         )
     except core_exceptions.DomainError:
@@ -896,7 +908,7 @@ def fetch_and_process_activity_laps(
     strava_activity_id: int,
     user_id: uuid.UUID,
     stream_data: list[StravaStreamEntry],
-    user_integrations: user_integrations_schema.UserIntegrationsRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> list[StravaLap] | None:
     """Fetch an activity's laps from Strava and derive each lap's metrics.
@@ -906,7 +918,7 @@ def fetch_and_process_activity_laps(
         strava_activity_id: The Strava activity id.
         user_id: The user the activity belongs to.
         stream_data: ``(is_set, stream_type, waypoints)`` tuples the lap metrics are cut from.
-        user_integrations: The user's integration settings.
+        integration: The user's Strava application and link.
         rate_limits: The shared Strava rate-limit state.
 
     Returns:
@@ -916,7 +928,7 @@ def fetch_and_process_activity_laps(
         TooManyRequestsError: When Strava's rate limit is active or was just hit.
         DependencyFailedError: When Strava cannot return the laps.
     """
-    client_id = strava_client_service.get_client_id(user_integrations)
+    client_id = strava_client_service.get_client_id(integration)
     strava_client_service.raise_if_rate_limit_active(client_id, user_id, rate_limits)
 
     try:
@@ -926,7 +938,7 @@ def fetch_and_process_activity_laps(
             lambda client: list(client.get_activity_laps(strava_activity_id)),
             strava_client,
             user_id,
-            user_integrations,
+            integration,
             rate_limits,
         )
     except core_exceptions.DomainError:
@@ -1069,6 +1081,7 @@ def get_user_strava_activities_by_dates(
     start_date: datetime,
     end_date: datetime,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
+    touch: Callable[[], None],
 ) -> list[activity_schema.ActivityRead] | None:
     """Fetch and store one user's Strava activities recorded in a window.
 
@@ -1081,6 +1094,7 @@ def get_user_strava_activities_by_dates(
         start_date: Start of the window.
         end_date: End of the window.
         rate_limits: The shared Strava rate-limit state.
+        touch: Called after each activity, so a long window keeps its job alive.
 
     Returns:
         The activities stored from the window, or ``None`` when Strava is not linked or nothing came back.
@@ -1091,16 +1105,16 @@ def get_user_strava_activities_by_dates(
     strava_client_service.refresh_user_strava_token(user_id, rate_limits)
 
     with core_database.SessionLocal() as db:
-        user_integrations = strava_client_service.fetch_user_integrations_and_validate_token(user_id, db)
+        integration = strava_client_service.fetch_integration_and_validate_token(user_id, db)
 
-    if user_integrations is None:
+    if integration is None:
         logger.debug("Strava not linked", extra=core_logger.context(user_id=user_id))
         return None
 
     logger.info("Started Strava activities processing", extra=core_logger.context(user_id=user_id))
-    strava_client = strava_client_service.create_strava_client(user_integrations)
+    strava_client = strava_client_service.create_strava_client(integration)
     processed = fetch_and_process_activities_by_dates(
-        strava_client, start_date, end_date, user_id, user_integrations, rate_limits
+        strava_client, start_date, end_date, user_id, integration, rate_limits, touch
     )
 
     logger.info(

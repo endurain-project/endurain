@@ -12,7 +12,8 @@
     "import": "Import",
     "users": "Kasutajad",
     "idp": "Identiteedipakkujad",
-    "server": "Serveri seaded"
+    "server": "Serveri seaded",
+    "adminConsole": "Halduskonsool"
   },
   "users": {
     "title": "Kasutajad",
@@ -129,10 +130,8 @@
       "weightUnitsImperial": "Naelad (lb)",
       "height": "Pikkus",
       "heightInvalid": "Pikkus peab olema vahemikus 1–300 cm",
-      "maxHeartRateInvalid": "Maksimaalne pulss peab olema vahemikus 30–250 lööki/min",
       "feetInvalid": "Jalad peavad olema vahemikus 0 kuni 10",
       "inchesInvalid": "Tollid peavad olema vahemikus 0 kuni 11",
-      "maxHeartRate": "Maksimaalne pulss",
       "currency": "Valuuta",
       "currencies": {
         "euro": "Euro",
@@ -193,6 +192,7 @@
       "notFoundDescription": "See konto võib olla kustutatud",
       "securityTitle": "Turvalisus",
       "securitySubtitle": "Halda selle konto sisselogimist",
+      "ownSecurityManagedIn": "Sinu parooli ja kaheastmelist autentimist muudetakse turvaseadetes.",
       "error": {
         "title": "Kasutajat ei õnnestunud laadida",
         "description": "Selle kasutaja laadimisel läks midagi valesti. Võid uuesti proovida.",
@@ -437,6 +437,19 @@
         "none": "Ühtegi algfaili ei säilitata. Juba salvestatud failid kustutatakse järgmisel päevasel käivitusel ja kustutamist ei saa tagasi võtta."
       }
     },
+    "bulkImport": {
+      "folderScan": "Impordi kasutajate impordikaustadest uued failid iga tund",
+      "folderScanHint": "Tegevusfailid, mille kasutajad panevad serveris oma hulgiimpordi kausta, imporditakse automaatselt ja eemaldatakse seejärel kaustast."
+    },
+    "activityPhotos": {
+      "title": "Tegevuste fotod",
+      "webp": "Salvesta tegevuste fotod WebP-vormingus",
+      "webpHint": "WebP-fotod võtavad vähem ruumi. Uued fotod salvestatakse WebP-vormingus ning juba salvestatud fotod teisendatakse taustal väikese kvaliteedikaoga ja nende algfailid kustutatakse. Seda ei saa tagasi võtta.",
+      "webpEnabledHint": "Tegevuste fotod salvestatakse WebP-vormingus. Seda ei saa välja lülitada, sest algfailid kustutatakse pärast fotode teisendamist.",
+      "webpConfirmTitle": "Kas salvestada tegevuste fotod WebP-vormingus?",
+      "webpConfirmDescription": "Kui salvestad seaded, teisendatakse kõigi kasutajate kõik tegevuste fotod WebP-vormingusse ja nende algfailid kustutatakse. Tagasiteed ei ole: seda ei saa uuesti välja lülitada ja algfaile ei saa taastada.",
+      "webpConfirm": "Lülita sisse"
+    },
     "signup": {
       "title": "Registreerimine",
       "enabled": "Luba uute kasutajate registreerumine",
@@ -487,6 +500,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Host",
       "hostHint": "Hostinimi koos valikulise pordiga, ilma skeemita. Privaatvõrgus olev host peab olema loetletud muutujas SSRF_ALLOWED_HOSTS.",
+      "path": "Tee",
+      "pathHint": "See, mis on enne /reverse osa, näiteks /v1/photon. Kui seda pole, jäta tühjaks.",
+      "pathInvalid": "Kasuta kaldkriipsude vahel tähti, numbreid ja märke - . _ ~.",
       "useHttps": "Ühenda HTTPS-i kaudu",
       "rateLimit": "Päringuid sekundis",
       "rateLimitHint": "0 lülitab piiramise välja. Avalike Nominatim- ja Photon-teenuste jaoks jäta 1.",
@@ -494,7 +510,13 @@
       "apiKey": "API-võti",
       "apiKeyStored": "Võti on salvestatud. Jäta tühjaks, et see alles jätta.",
       "apiKeyRemove": "Eemalda salvestatud API-võti",
-      "apiKeyRequired": "geocode.maps.co vajab API-võtit."
+      "apiKeyRequired": "geocode.maps.co vajab API-võtit.",
+      "apiKeyReenter": "Salvestatud võtit ei sisestatud nende seadete jaoks. Sisesta API-võti uuesti või eemalda see.",
+      "apiKeyNeedsHttps": "API-võtit saab saata ainult HTTPS-i kaudu.",
+      "apiKeyHeader": "API-võtme päis",
+      "apiKeyHeaderHint": "Päis, millest teenus võtme loeb, näiteks X-Api-Key.",
+      "apiKeyHeaderInvalid": "Sisesta kehtiv päise nimi.",
+      "apiKeyHeaderRequired": "Sisesta päis, milles võti saadetakse."
     },
     "photo": {
       "title": "Sisselogimise foto",
@@ -503,7 +525,7 @@
       "add": "Laadi sisselogimise foto üles",
       "replace": "Asenda sisselogimise foto",
       "delete": "Eemalda sisselogimise foto",
-      "invalidType": "Palun vali PNG-pilt.",
+      "invalidType": "Palun vali pildifail.",
       "uploadSuccess": "Sisselogimise foto uuendatud",
       "uploadError": "Sisselogimise fotot ei õnnestunud üles laadida. Palun proovi uuesti.",
       "deleteTitle": "Eemalda sisselogimise foto",
@@ -964,6 +986,7 @@
         "gears": "Varustus",
         "health": "Tervis",
         "healthTargets": "Tervise eesmärgid",
+        "training": "Treening",
         "notifications": "Teavitused",
         "users": "Kasutajad"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Terviseandmete kirjutamine",
         "healthTargetsRead": "Tervise eesmärkide lugemine",
         "healthTargetsWrite": "Tervise eesmärkide muutmine",
+        "trainingRead": "Treeningulävede lugemine",
+        "trainingWrite": "Treeningulävede muutmine",
         "notificationsRead": "Teavituste lugemine",
         "notificationsWrite": "Teavituste haldamine",
         "usersRead": "Teiste kasutajate avalike profiilide vaatamine"
@@ -1067,7 +1092,7 @@
       "days": "Päevade arv",
       "startDate": "Alguskuupäev",
       "endDate": "Lõppkuupäev",
-      "rangeTooLong": "Vali vahemik kuni {count} päev. | Vali vahemik kuni {count} päeva."
+      "startBeforeFloor": "Vali alguskuupäev alates {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1108,7 @@
       "scopeError": "Strava ei saanud kõiki õigusi, mida Endurain vajab. Ühenda uuesti ja jäta kõik õigused märgituks.",
       "completing": "Strava ühenduse lõpetamine…",
       "linkSuccess": "Strava ühendatud",
+      "linkBusy": "Strava ühendatakse või ühendus katkestatakse veel. Ühenda uuesti, kui see on lõppenud.",
       "retrieveActivitiesTitle": "Hangi Strava tegevused",
       "retrievingActivities": "Sinu Strava tegevuste hankimine taustal…",
       "retrieveActivitiesError": "Strava tegevuste hankimist ei õnnestunud alustada. Palun proovi uuesti.",
@@ -1092,6 +1118,8 @@
       "unlinkBody": "Endurain lõpetab Stravast importimise ja kustutab Stravast sünkroonitud tegevused ja varustuse. Teistest allikatest pärit tegevused, sealhulgas üleslaaditud Strava ekspordifailid, jäävad alles.",
       "unlinkSuccess": "Strava ühendus katkestatud",
       "unlinkError": "Strava ühendust ei õnnestunud katkestada. Palun proovi uuesti.",
+      "unlinkRateLimited": "Strava piirab praegu päringuid. Ühenduse katkestamine jätkub automaatselt {time}.",
+      "unlinkAlreadyRunning": "Strava ühenduse katkestamine juba käib ja lõpeb automaatselt.",
       "revokedNotice": "Juurdepääs Stravale lõppes {revokedAt}. Stravaga sünkroonitud tegevused ja varustus kustutatakse {deletionAt}, kui sa uuesti ei ühenda."
     },
     "garmin": {
@@ -1110,6 +1138,22 @@
       "invalidCredentials": "Sinu Garmin Connecti kasutajanimi või parool on vale.",
       "linkError": "Garmin Connectiga ei õnnestunud ühendust luua. Palun proovi uuesti.",
       "mfaError": "Koodi ei õnnestunud esitada. Palun proovi uuesti.",
+      "methodApiKey": "Isiklik API võti (soovitatav)",
+      "methodPassword": "Kasutajanimi ja parool",
+      "apiKey": "Isiklik API võti",
+      "apiKeyStepOpen": "Ava Garmin Connectis leht Personal API Token",
+      "apiKeyStepOpenCn": "Ava sama Personal API Token leht aadressil connect.garmin.cn",
+      "apiKeyStepCreate": "Loo võti, nõustu tingimustega ja vali, kui kaua see kehtib.",
+      "apiKeyStepCopy": "Kopeeri võti (Garmin näitab seda ainult ühe korra) ja kleebi see allpool.",
+      "apiKeyNoteStored": "Sinu võtit hoitakse krüptituna.",
+      "apiKeyNoteExpiry": "Kui võti aegub, katkestab Endurain Garmin Connecti ühenduse ja teavitab sind. Ühenda uuesti uue võtmega.",
+      "apiKeyNoteUnavailable": "Varustust, unefaase ja nahatemperatuuri isikliku API võtmega ei sünkroonita.",
+      "invalidApiKey": "Garmin Connect lükkas selle isikliku API võtme tagasi. Kontrolli, et kopeerisid selle täielikult ja et see pole aegunud.",
+      "apiKeyInvalidCharacters": "Võti võib sisaldada ainult nähtavaid ASCII-märke, ilma tühikuteta. Kontrollige, kas kopeerisite selle õigesti.",
+      "tooManyRequests": "Garmin Connect piirab praegu päringuid. Proovi mõne minuti pärast uuesti.",
+      "linkedWithApiKey": "Ühendatud isikliku API võtmega",
+      "linkedWithPassword": "Ühendatud kasutajanime ja parooliga",
+      "unavailableWithKey": "Varustus, unefaasid ja nahatemperatuur pole isikliku API võtmega saadaval.",
       "retrieveActivitiesTitle": "Hangi Garmin Connecti tegevused",
       "retrievingActivities": "Sinu Garmin Connecti tegevuste hankimine taustal…",
       "retrieveActivitiesError": "Garmin Connecti tegevuste hankimist ei õnnestunud alustada. Palun proovi uuesti.",
@@ -1126,53 +1170,148 @@
     },
     "retrieveFinished": "Sinu andmete toomine teenusest {provider} on lõpule jõudnud.",
     "retrieveFailed": "Sinu andmete toomine teenusest {provider} ebaõnnestus. Proovi uuesti.",
-    "retrieveAlreadyRunning": "Andmete toomine teenusest {provider} juba käib. Anname teada, kui see lõpeb."
+    "retrieveAlreadyRunning": "Andmete toomine teenusest {provider} juba käib. Anname teada, kui see lõpeb.",
+    "retrieveRateLimited": "{provider} piirab praegu päringuid. Toomine jätkub automaatselt {time}.",
+    "rangeSyncActivities": "Tegevuste toomine ajavahemikust {start} kuni {end}…",
+    "rangeSyncHealth": "Terviseandmete toomine ajavahemikust {start} kuni {end}…",
+    "rangeSyncRateLimited": "Ootan teenuse {provider} päringupiirangut; jätkub {time}"
   },
   "import": {
     "title": "Import",
     "subtitle": "Impordi tegevusi ja varustust failidest, Strava hulgiekspordist või Garmini andmeekspordist",
-    "beta": "Beeta",
+    "menu": "Impordi",
+    "activitiesUpload": "Impordi tegevused (laadi ZIP üles)",
+    "activitiesFolder": "Impordi tegevused (serveri kaust)",
     "bulk": {
       "title": "Hulgiimport",
       "subtitle": "Impordi serveri hulgiimpordi kausta paigutatud tegevusfailid",
-      "uploadButton": "Laadi ZIP üles",
-      "folderButton": "Impordi kaustast",
       "started": "Tegevuste importimine taustal…",
       "alreadyRunning": "Hulgiimport juba käib. Oota, kuni see lõpeb.",
-      "error": "Importi ei õnnestunud alustada. Palun proovi uuesti."
+      "error": "Importi ei õnnestunud alustada. Palun proovi uuesti.",
+      "startError": {
+        "tooLarge": "ZIP-fail on üleslaadimiseks liiga suur. Pane eksport oma kausta serveris ja impordi kaustast.",
+        "refusedArchive": "ZIP-fail lükati tagasi: see võib olla vigane või ebaturvaline. Kontrolli seda ja proovi uuesti.",
+        "noImportableFiles": "Imporditavaid tegevusfaile pole.",
+        "missingManifest": "See ei ole täielik Stravast eksport: activities.csv puudub.",
+        "exportInFolder": "Eksport on ZIP-failis kausta sees. Paki ZIP-i ekspordi sisu (activities.csv ja kaust activities), mitte seda sisaldav kaust."
+      }
     },
     "strava": {
       "title": "Stravast importimine",
-      "subtitle": "Impordi serveri strava-impordi kausta paigutatud Strava hulgiekspordist",
-      "import": "Impordi",
+      "subtitle": "Impordi Strava hulgiekspordi tegevused, fotod ja varustus ZIP-failist või serveri kaustast",
       "activities": "Impordi tegevused",
+      "everythingUpload": "Impordi kõik (laadi ZIP üles)",
+      "everythingFolder": "Impordi kõik (serveri kaust)",
       "bikes": "Impordi jalgrattad",
       "shoes": "Impordi jalanõud",
-      "activitiesQueued": "Strava tegevused on importimiseks järjekorda lisatud; olekut vaata logidest…",
-      "activitiesError": "Strava tegevuste importi ei õnnestunud järjekorda lisada. Palun proovi uuesti.",
-      "bikesSuccess": "Strava jalgrattad imporditud",
+      "components": "Impordi komponendid",
+      "activitiesQueued": "Strava eksport on impordijärjekorras. Võid sellelt lehelt lahkuda; import jätkub taustal.",
+      "activitiesError": "Strava ekspordi importi ei saanud järjekorda panna. Proovi uuesti.",
+      "bikesSuccess": "Strava jalgrattad imporditud: {imported} loodud, {skipped} vahele jäetud",
       "bikesError": "Strava jalgrattaid ei õnnestunud importida. Palun proovi uuesti.",
-      "shoesSuccess": "Strava jalanõud imporditud",
+      "shoesSuccess": "Strava jalanõud imporditud: {imported} loodud, {skipped} vahele jäetud",
       "shoesError": "Strava jalanõusid ei õnnestunud importida. Palun proovi uuesti.",
-      "activitiesUpload": "Impordi tegevused (laadi ZIP üles)",
-      "activitiesFolder": "Impordi tegevused (serveri kaust)"
+      "componentsSuccess": "Strava komponendid imporditud: {imported} loodud, {skipped} vahele jäetud",
+      "componentsError": "Strava komponente ei õnnestunud importida. Palun proovi uuesti.",
+      "privacyNotice": "Strava privaatsustsoone ja üksikute tegevuste nähtavust ei importita. Imporditud tegevused kasutavad sinu Endurain'i vaikimisi privaatsusseadeid.",
+      "privacyNoticeLink": "Vaata privaatsusseaded üle"
     },
     "garmin": {
       "title": "Garminist importimine",
-      "subtitle": "Impordi Garmini andmeeksport Garmin Connecti nimedega: paki selles olevad UploadedFiles ZIP-failid lahti, seejärel laadi üles ZIP või kasuta oma kausta serveris"
+      "subtitle": "Impordi Garmini andmeekspordi tegevused, varustus ja terviseajalugu selle ZIP-failist või oma kaustast serveris",
+      "upload": "Impordi tegevused, varustus ja terviseajalugu (laadi ZIP üles)",
+      "folder": "Impordi tegevused, varustus ja terviseajalugu (serveri kaust)",
+      "startError": {
+        "missingManifest": "See ei ole Garmini andmeeksport: selles pole faili summarizedActivities.json ega terviseandmete faile."
+      },
+      "failure": {
+        "missing_manifest": "Import ebaõnnestus: ekspordis pole faili summarizedActivities.json ega terviseandmete faile.",
+        "invalid_gear_file": "Import ebaõnnestus: ekspordi faili gear.json ei saanud lugeda, seega ei imporditud midagi."
+      }
     },
     "job": {
       "preparing": "Impordi ettevalmistamine…",
       "progress": "Imporditud {done} faili {total}-st ({failed} ebaõnnestus)… | Imporditud {done} faili {total}-st ({failed} ebaõnnestus)…",
       "finished": "Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus. | Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus.",
+      "finishedWithoutActivities": "Import lõppes. Selles polnud tegevusi.",
+      "alreadyPresent": "Juba olemas: {skipped}.",
+      "leftOut": "Välja jäetud failid, milles pole tegevust, näiteks jälgimisandmed: {count}.",
+      "rowsUnmatched": "Read, mida ei saanud mitmealase tegevuse lõiguga seostada: {count}.",
+      "gear": "Varustus: loodud {created}, vahele jäetud {skipped}.",
+      "components": "Komponendid: loodud {created}, vahele jäetud {skipped}.",
+      "health": "{kind} – lisatud päevi: {created}, täiendatud: {updated}, juba olemas: {unchanged}, vahele jäetud: {skipped}.",
+      "healthFilesFailed": "Terviseandmete failid, mida ei saanud lugeda: {count}.",
+      "failedFiles": "Ebaõnnestunud failid:",
+      "failedReason": {
+        "unsupported_format": "Seda failitüüpi ei toetata",
+        "invalid_file": "Kahjustatud või sisaldab sobimatuid väärtusi",
+        "no_activities_found": "Selles failis pole salvestatud tegevust",
+        "processing_failed": "Importimisel läks midagi valesti"
+      },
+      "failedFilesMore": "…ja veel {count}",
       "failed": "Importi ei õnnestunud lõpule viia.",
       "failure": {
         "unsupported_format": "Import ebaõnnestus: failid on toetamata vormingus.",
         "invalid_file": "Import ebaõnnestus: fail ei ole kehtiv.",
+        "missing_manifest": "Import ebaõnnestus: eksportimisel puudub activities.csv.",
+        "unknown_export_layout": "Import ebaõnnestus: Endurain ei tunne ära ekspordi faili activities.csv veerge.",
+        "invalid_gear_file": "Import ebaõnnestus: ekspordi faili bikes.csv, shoes.csv või components.csv ei saanud lugeda, seega ei imporditud midagi.",
         "no_activities_found": "Import ebaõnnestus: tegevusi ei leitud.",
         "processing_failed": "Import ebaõnnestus failide töötlemisel.",
         "provider_unavailable": "Import ebaõnnestus: pakkuja ei ole saadaval. Proovi hiljem uuesti."
       }
+    },
+    "history": {
+      "title": "Varasemad impordid",
+      "subtitle": "Vaata, mida iga import lisas, ja võta see tagasi.",
+      "empty": "Importe veel pole",
+      "error": "Importe ei õnnestunud laadida.",
+      "retry": "Proovi uuesti",
+      "loadMore": "Laadi veel",
+      "running": "Käimas",
+      "failed": "Ebaõnnestus",
+      "filesFailed": "{count} ebaõnnestus",
+      "source": {
+        "generic": "Tegevusfailid",
+        "strava": "Strava eksport",
+        "garmin": "Garmini eksport"
+      },
+      "kind": {
+        "activity": "Tegevus",
+        "gear": "Varustus",
+        "component": "Komponent",
+        "steps": "Sammud",
+        "weight": "Kaal",
+        "sleep": "Uni"
+      },
+      "none": "Sellest impordist pole midagi alles. Endurainil pole loendit ka enne versiooni 2027.1 tehtud importide kohta.",
+      "changed": "Muudetud pärast importi",
+      "reason": {
+        "not_created": "Jääb alles: oli olemas enne seda importi",
+        "multisport_leg": "Jääb alles: on nüüd osa mitmealasest tegevusest",
+        "later_import": "Jääb alles: hilisem import lisas sellele andmeid",
+        "other_source": "Jääb alles: tuli ka muust allikast",
+        "gear_in_use": "Jääb alles: teine tegevus kasutab seda",
+        "gear_has_other_components": "Jääb alles: sel on muid komponente",
+        "gear_kept": "Jääb alles: selle varustus jääb alles"
+      }
+    },
+    "undo": {
+      "button": "Võta import tagasi",
+      "until": "Saab tagasi võtta kuni {date}.",
+      "nothing": "Pole midagi tagasi võtta: kõik allesolev säilib.",
+      "title": "Kas võtta see import tagasi?",
+      "deletes": "Kustutatakse – tegevused: {activities}, varustus: {gear}, komponendid: {components}, tervisekirjed: {health_records}.",
+      "changed": "Neist pärast importi muudetud tegevused: {changed}.",
+      "keeps": "Jääb alles – tegevused: {activities}, varustus: {gear}, komponendid: {components}, tervisekirjed: {health_records}.",
+      "final": "Seda ei saa tagasi pöörata.",
+      "confirm": "Kustuta",
+      "cancel": "Tühista",
+      "close": "Sulge",
+      "progress": "Importi võetakse tagasi… Kustutatud tegevusi: {activities}.",
+      "done": "Import on tagasi võetud. Kustutatud – tegevused: {activities}, varustus: {gear}, komponendid: {components}, tervisekirjed: {health_records}.",
+      "failed": "Tagasivõtmine peatus enne lõppu. Võid uuesti proovida.",
+      "error": "Importi ei õnnestunud tagasi võtta. Palun proovi uuesti."
     }
   },
   "profile": {
@@ -1266,21 +1405,7 @@
       "waterActivities": "Veetegevused",
       "racquetActivities": "Reketitegevused",
       "snowActivities": "Lumetegevused",
-      "run": "Jooks",
-      "trailRun": "Maastikujooks",
-      "virtualRun": "Virtuaaljooks",
-      "walk": "Jalutuskäik",
-      "hike": "Matk",
-      "ride": "Rattasõit",
-      "mtbRide": "Mägirattasõit",
-      "gravelRide": "Kruusateesõit",
-      "virtualRide": "Virtuaalne rattasõit",
-      "ows": "Avaveeujumine",
-      "windsurf": "Purjelauasõit",
-      "tennis": "Tennis",
-      "alpineSki": "Mäesuusatamine",
-      "nordicSki": "Murdmaasuusatamine",
-      "snowboard": "Lumelauasõit"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Sinu andmed",
@@ -1326,7 +1451,8 @@
         "files_incomplete": "sinu andmed imporditi, kuid mõned failid puuduvad. Ära impordi uuesti, sest see dubleeriks sinu andmed.",
         "processing_failed": "midagi läks valesti. Midagi ei imporditud, nii et võid uuesti proovida.",
         "wrong_account": "arhiiv eksporditi teisest kontost. Midagi ei imporditud.",
-        "older_version": "arhiiv eksporditi Enduraini vanema versiooniga. Midagi ei imporditud."
+        "older_version": "arhiiv eksporditi Enduraini vanema versiooniga. Midagi ei imporditud.",
+        "newer_version": "arhiiv eksporditi Enduraini uuema versiooniga. Midagi ei imporditud; uuenda kõigepealt seda serverit."
       }
     },
     "blockedUsers": {

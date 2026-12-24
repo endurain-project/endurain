@@ -51,6 +51,10 @@ _FIELDS = [
     for kind, (_, forged, _, _) in _KINDS.items()
     for field, value in forged.items()
 ]
+_FIELDS += [
+    pytest.param(kind, "data_source_id", "6f1c2a4e-3b7d-4c58-9a10-5d2e8b7c9f01", id=f"{kind}-data_source_id")
+    for kind in _KINDS
+]
 _DATED = {"weight", "steps", "sleep", "water"}
 
 

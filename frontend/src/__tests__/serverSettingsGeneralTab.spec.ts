@@ -1,7 +1,7 @@
 import { defineComponent, h } from 'vue'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { StepUpInput } from '@/features/security/types'
 import type { ServerSettings, ServerSettingsUpdate } from '@/features/serverSettings/types'
@@ -60,8 +60,10 @@ function makeSettings(overrides: Partial<ServerSettings> = {}): ServerSettings {
     requireMfa: 'off',
     geocodingService: 'nominatim',
     geocodingHost: null,
+    geocodingPath: null,
     geocodingUseHttps: true,
     geocodingRateLimit: 1,
+    geocodingApiKeyHeader: null,
     sessionIdleTimeoutEnabled: false,
     sessionIdleTimeoutHours: 1,
     sessionAbsoluteTimeoutHours: 720,
@@ -69,11 +71,14 @@ function makeSettings(overrides: Partial<ServerSettings> = {}): ServerSettings {
     refreshTokenExpireDays: 7,
     apiKeyMaxLifetimeDays: 365,
     readNotificationRetentionDays: 90,
+    bulkImportFolderScanEnabled: false,
+    activityPhotosWebpEnabled: false,
     activityFileRetention: 'forever',
     activityFileRetentionDays: 365,
     geocodingApiKeySet: false,
     stepUpFields: ['publicShareableLinksUserInfo', 'requireMfa'],
     logsViewerEnabled: false,
+    adminConsoleUrl: null,
     ...overrides,
   }
 }
@@ -163,6 +168,19 @@ describe('GeneralTab audit trail retention', () => {
     expect(mutateAsync.mock.calls[0]?.[0].settings).toMatchObject({ activityFileRetention: 'none' })
   })
 
+  it('saves the scan of the import folders without a step-up', async () => {
+    const { wrapper, form } = mountGeneralTab()
+
+    await wrapper.get('[data-setting="bulk-import-folder-scan"] input').setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(form.isStepUpOpen.value).toBe(false)
+    expect(mutateAsync.mock.calls[0]?.[0].settings).toMatchObject({
+      bulkImportFolderScanEnabled: true,
+    })
+  })
+
   it('takes the number of days only while the files are kept for a number of days', async () => {
     const { wrapper } = mountGeneralTab()
     const days = (): HTMLInputElement =>
@@ -177,13 +195,14 @@ describe('GeneralTab audit trail retention', () => {
 
   it('warns that the files already stored are deleted, and that it cannot be undone', async () => {
     const { wrapper } = mountGeneralTab()
+    const retention = wrapper.get('[data-setting="section-retention"]')
 
-    expect(wrapper.text()).not.toContain('cannot be undone')
+    expect(retention.text()).not.toContain('cannot be undone')
 
     await wrapper.get('[data-setting="retention-activity-files"] select').setValue('none')
 
-    expect(wrapper.text()).toContain('already stored are deleted at the next daily run')
-    expect(wrapper.text()).toContain('cannot be undone')
+    expect(retention.text()).toContain('already stored are deleted at the next daily run')
+    expect(retention.text()).toContain('cannot be undone')
   })
 
   it('refuses a number of days outside 1 to 3650', async () => {
@@ -241,5 +260,105 @@ describe('GeneralTab audit trail retention', () => {
       kind: 'error',
       message: i18n.global.t('settings.server.staleError'),
     })
+  })
+})
+
+describe('GeneralTab activity photos as WebP', () => {
+  enableAutoUnmount(afterEach)
+
+  beforeEach(() => {
+    mutateAsync.mockReset()
+    mutateAsync.mockResolvedValue(makeSettings({ activityPhotosWebpEnabled: true }))
+  })
+
+  const SWITCH = '[data-setting="activity-photos-webp"] input'
+
+  /** The open warning, which is rendered outside the form. */
+  function dialog(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[role="dialog"]')
+  }
+
+  /**
+   * Clicks a button of the open warning.
+   *
+   * @param label - The visible label of the button.
+   */
+  async function clickInDialog(label: string): Promise<void> {
+    const button = [...(dialog()?.querySelectorAll('button') ?? [])].find(
+      (candidate) => candidate.textContent?.trim() === label,
+    )
+    if (!button) {
+      throw new Error(`the warning has no button "${label}"`)
+    }
+    button.click()
+    await flushPromises()
+  }
+
+  it('is off by default and warns that there is no going back when switched on', async () => {
+    const { wrapper } = mountGeneralTab()
+    expect(wrapper.get<HTMLInputElement>(SWITCH).element.checked).toBe(false)
+
+    await wrapper.get(SWITCH).setValue(true)
+    await flushPromises()
+
+    expect(dialog()?.textContent).toContain('There is no going back')
+    expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('stays off when the warning is dismissed', async () => {
+    const { wrapper, form } = mountGeneralTab()
+
+    await wrapper.get(SWITCH).setValue(true)
+    await flushPromises()
+    await clickInDialog('Cancel')
+
+    expect(dialog()).toBeNull()
+    expect(form.values.activityPhotosWebpEnabled).toBe(false)
+    expect(wrapper.get<HTMLInputElement>(SWITCH).element.checked).toBe(false)
+  })
+
+  it('is saved, with the step-up, only after the warning is confirmed and the form submitted', async () => {
+    const { wrapper, form } = mountGeneralTab(
+      makeSettings({ stepUpFields: ['activityPhotosWebpEnabled'] }),
+    )
+
+    await wrapper.get(SWITCH).setValue(true)
+    await flushPromises()
+    await clickInDialog('Switch on')
+
+    expect(dialog()).toBeNull()
+    expect(form.values.activityPhotosWebpEnabled).toBe(true)
+    expect(mutateAsync).not.toHaveBeenCalled()
+
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(form.isStepUpOpen.value).toBe(true)
+    await form.confirmStepUp(STEP_UP)
+
+    expect(mutateAsync.mock.calls[0]?.[0].settings).toMatchObject({
+      activityPhotosWebpEnabled: true,
+    })
+  })
+
+  it('can be switched back off without a warning before it is saved', async () => {
+    const { wrapper, form } = mountGeneralTab()
+    await wrapper.get(SWITCH).setValue(true)
+    await flushPromises()
+    await clickInDialog('Switch on')
+
+    await wrapper.get(SWITCH).setValue(false)
+    await flushPromises()
+
+    expect(dialog()).toBeNull()
+    expect(form.values.activityPhotosWebpEnabled).toBe(false)
+  })
+
+  it('cannot be switched off once it is saved, and says why', () => {
+    const { wrapper } = mountGeneralTab(makeSettings({ activityPhotosWebpEnabled: true }))
+
+    const input = wrapper.get<HTMLInputElement>(SWITCH).element
+    expect(input.checked).toBe(true)
+    expect(input.disabled).toBe(true)
+    expect(wrapper.text()).toContain('This cannot be switched off')
   })
 })

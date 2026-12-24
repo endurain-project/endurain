@@ -8,7 +8,8 @@ users surface), so users states what it needs and ``app/module_registry.py`` ins
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Protocol
+from datetime import datetime
+from typing import Literal, Protocol
 
 import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
@@ -31,8 +32,8 @@ StagedFilesEraser = Callable[[uuid.UUID, platform_providers.StorageProvider], No
 #: left. Runs before the user row is deleted, so a failure propagates and the deletion runs again.
 OwnedFilesEraser = Callable[[uuid.UUID, platform_providers.StorageProvider, float | None], bool]
 
-#: ``(user_id, db)`` -> stages the per-user rows other modules keep for a newly created user and returns what
-#: it staged; never commits, so the rows land in the creating transaction.
+#: ``(user_id, db)`` -> stages the per-user rows another module keeps for a newly created user; never commits, so the
+#: rows land in the creating transaction. What it returns is ignored.
 NewUserStager = Callable[[uuid.UUID, Session], object]
 
 #: ``(user_id, height_cm, db)`` -> stages the recalculation of what other modules derive from the user's
@@ -59,6 +60,47 @@ class FollowCounts(Protocol):
 FollowCountsReader = Callable[[uuid.UUID, uuid.UUID, Session], FollowCounts | None]
 
 
+class StravaStatus(Protocol):
+    """What the profile shows of the user's Strava link."""
+
+    @property
+    def is_linked(self) -> bool:
+        """Whether Strava is linked."""
+        ...
+
+    @property
+    def revoked_at(self) -> datetime | None:
+        """When Strava refused the refresh token, ``None`` while access is intact."""
+        ...
+
+    @property
+    def data_deletion_at(self) -> datetime | None:
+        """When the Strava data is deleted unless the user relinks, ``None`` while access is intact."""
+        ...
+
+
+#: ``(user_id, db)`` -> the user's Strava status for the profile.
+StravaStatusReader = Callable[[uuid.UUID, Session], StravaStatus]
+
+
+class GarminStatus(Protocol):
+    """What the profile shows of the user's Garmin Connect link."""
+
+    @property
+    def is_linked(self) -> bool:
+        """Whether Garmin Connect is linked."""
+        ...
+
+    @property
+    def link_method(self) -> Literal["password", "personal_api_key"] | None:
+        """How Garmin Connect is linked, ``None`` while it is not."""
+        ...
+
+
+#: ``(user_id, db)`` -> the user's Garmin Connect status for the profile.
+GarminStatusReader = Callable[[uuid.UUID, Session], GarminStatus]
+
+
 @dataclass(frozen=True, kw_only=True)
 class UserErasers:
     """The erasures composition installs for the users namespace.
@@ -83,11 +125,11 @@ class UserLifecycleHooks:
     """The staging composition installs for a user's creation and edits.
 
     Attributes:
-        stage_new_user: Stages the per-user rows other modules keep for a new user.
+        new_user_stagers: Each stages the per-user rows one module keeps for a new user.
         stage_height_change: Stages the recalculation of values derived from the user's height.
     """
 
-    stage_new_user: NewUserStager
+    new_user_stagers: tuple[NewUserStager, ...]
     stage_height_change: HeightChangeStager
 
 
@@ -97,6 +139,10 @@ class ProfileReaders:
 
     Attributes:
         follow_counts: Reads the profile owner's accepted follower and following counts.
+        strava_status: Reads the profile owner's Strava link status and Strava application version.
+        garmin_status: Reads the profile owner's Garmin Connect link status and how it is linked.
     """
 
     follow_counts: FollowCountsReader
+    strava_status: StravaStatusReader
+    garmin_status: GarminStatusReader

@@ -99,41 +99,41 @@ class TestAveragedCharts:
             health_factories.make_health_steps(db, user.id, date=day, steps=steps)
         health_factories.make_health_steps(db, other.id, date=date(2026, 3, 2), steps=99999)
 
-        assert _points(steps_crud.get_health_steps_chart(user.id, _SINCE, None, _BUCKET.DAY, db)) == [
+        assert _points(steps_crud.get_health_steps_chart(user.id, [], _SINCE, None, _BUCKET.DAY, db)) == [
             (date(2026, 3, 2), 4000.0),
             (date(2026, 3, 4), 8000.0),
             (date(2026, 3, 9), 6000.0),
         ]
-        assert _points(steps_crud.get_health_steps_chart(user.id, _SINCE, None, _BUCKET.WEEK, db)) == [
+        assert _points(steps_crud.get_health_steps_chart(user.id, [], _SINCE, None, _BUCKET.WEEK, db)) == [
             (date(2026, 3, 2), 6000.0),
             (date(2026, 3, 9), 6000.0),
         ]
-        assert _points(steps_crud.get_health_steps_chart(user.id, _SINCE, None, _BUCKET.MONTH, db)) == [
+        assert _points(steps_crud.get_health_steps_chart(user.id, [], _SINCE, None, _BUCKET.MONTH, db)) == [
             (date(2026, 3, 1), 6000.0)
         ]
 
     def test_no_records_is_an_empty_series(self, db, user):
-        assert steps_crud.get_health_steps_chart(user.id, _SINCE, None, _BUCKET.DAY, db) == []
+        assert steps_crud.get_health_steps_chart(user.id, [], _SINCE, None, _BUCKET.DAY, db) == []
 
     def test_the_window_excludes_days_outside_it(self, db, user):
         for day in (date(2025, 12, 31), date(2026, 1, 1), date(2026, 1, 5)):
             health_factories.make_health_steps(db, user.id, date=day, steps=1000)
 
-        assert _points(steps_crud.get_health_steps_chart(user.id, _SINCE, date(2026, 1, 4), _BUCKET.DAY, db)) == [
+        assert _points(steps_crud.get_health_steps_chart(user.id, [], _SINCE, date(2026, 1, 4), _BUCKET.DAY, db)) == [
             (date(2026, 1, 1), 1000.0)
         ]
-        assert len(steps_crud.get_health_steps_chart(user.id, date.min, None, _BUCKET.DAY, db)) == 3
+        assert len(steps_crud.get_health_steps_chart(user.id, [], date.min, None, _BUCKET.DAY, db)) == 3
 
     def test_the_bucket_the_window_opens_in_is_dated_the_window_start(self, db, user):
         # 2026-03-04 is a Wednesday: its week starts on Monday 03-02, before the window does.
         for day, steps in ((date(2026, 3, 3), 1000), (date(2026, 3, 4), 3000), (date(2026, 3, 9), 5000)):
             health_factories.make_health_steps(db, user.id, date=day, steps=steps)
 
-        assert _points(steps_crud.get_health_steps_chart(user.id, date(2026, 3, 4), None, _BUCKET.WEEK, db)) == [
+        assert _points(steps_crud.get_health_steps_chart(user.id, [], date(2026, 3, 4), None, _BUCKET.WEEK, db)) == [
             (date(2026, 3, 4), 3000.0),
             (date(2026, 3, 9), 5000.0),
         ]
-        assert _points(steps_crud.get_health_steps_chart(user.id, date(2026, 3, 4), None, _BUCKET.MONTH, db)) == [
+        assert _points(steps_crud.get_health_steps_chart(user.id, [], date(2026, 3, 4), None, _BUCKET.MONTH, db)) == [
             (date(2026, 3, 4), 4000.0)
         ]
 
@@ -142,10 +142,10 @@ class TestAveragedCharts:
             health_factories.make_health_weight(db, user.id, date=date(2026, 3, day), weight_kg=kg)
             health_factories.make_health_water(db, user.id, date=date(2026, 3, day), amount_ml=ml)
 
-        assert _points(weight_crud.get_health_weight_chart(user.id, _SINCE, None, _BUCKET.WEEK, db)) == [
+        assert _points(weight_crud.get_health_weight_chart(user.id, [], _SINCE, None, _BUCKET.WEEK, db)) == [
             (date(2026, 3, 2), 70.5)
         ]
-        assert _points(water_crud.get_health_water_chart(user.id, _SINCE, None, _BUCKET.WEEK, db)) == [
+        assert _points(water_crud.get_health_water_chart(user.id, [], _SINCE, None, _BUCKET.WEEK, db)) == [
             (date(2026, 3, 2), 2000.0)
         ]
 
@@ -155,11 +155,11 @@ class TestAveragedCharts:
                 db, user.id, date=date(2026, 3, day), total_sleep_seconds=seconds, resting_heart_rate=rate
             )
 
-        assert _points(sleep_crud.get_health_sleep_chart(user.id, _SINCE, None, _BUCKET.WEEK, db)) == [
+        assert _points(sleep_crud.get_health_sleep_chart(user.id, [], _SINCE, None, _BUCKET.WEEK, db)) == [
             (date(2026, 3, 2), 25200.0)
         ]
         assert _points(
-            sleep_crud.get_health_sleep_resting_heart_rate_chart(user.id, _SINCE, None, _BUCKET.WEEK, db)
+            sleep_crud.get_health_sleep_resting_heart_rate_chart(user.id, [], _SINCE, None, _BUCKET.WEEK, db)
         ) == [(date(2026, 3, 2), 52.0)]
 
 

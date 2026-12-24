@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect потребує уваги",
-      "body": "Ваша сесія Garmin Connect застаріла. Підключіть її повторно, щоб продовжити синхронізацію."
+      "body": "Ваша сесія Garmin Connect застаріла. Підключіть її повторно, щоб продовжити синхронізацію.",
+      "bodyApiKey": "Термін дії вашого особистого API-ключа Garmin Connect сплив, або його видалено. Створіть новий ключ і підключіть знову."
     },
     "stravaTokenExpired": {
       "title": "Strava потребує вашої уваги",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "Сповіщення",
       "body": "У вас нове сповіщення."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Активності отримано",
+        "body": "Активності з {provider} з {start} по {end} отримано."
+      },
+      "activitiesFailed": {
+        "title": "Не вдалося отримати активності",
+        "body": "Не вдалося отримати активності з {provider} з {start} по {end}."
+      },
+      "healthSucceeded": {
+        "title": "Дані про здоров'я отримано",
+        "body": "Дані про здоров'я з {provider} з {start} по {end} отримано."
+      },
+      "healthFailed": {
+        "title": "Не вдалося отримати дані про здоров'я",
+        "body": "Не вдалося отримати дані про здоров'я з {provider} з {start} по {end}."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Імпорт завершено",
+        "body": "Імпортовано файлів: {imported}. Уже були: {skipped}. Не вдалося: {failed}."
+      },
+      "failed": {
+        "title": "Не вдалося виконати імпорт"
+      }
     }
   }
 }

@@ -1,4 +1,4 @@
-"""Constants for activity stream types."""
+"""Constants for activity streams."""
 
 from core.stored_enum import StoredStrEnum
 
@@ -35,9 +35,6 @@ STREAM_TYPE_CADENCE: int = ActivityStreamType.CADENCE.stored
 STREAM_TYPE_ELEVATION: int = ActivityStreamType.ELEVATION.stored
 STREAM_TYPE_SPEED: int = ActivityStreamType.SPEED.stored
 STREAM_TYPE_MAP: int = ActivityStreamType.MAP.stored
-STREAM_TYPE_TEMPERATURE: int = ActivityStreamType.TEMPERATURE.stored
-
-
 #: The channel columns of ``activity_samples``, each an array aligned with ``offsets_ms``, in column order.
 SAMPLE_CHANNELS = (
     "latitude",
@@ -86,3 +83,20 @@ HEATMAP_MAX_ZOOM = 19
 
 #: The latitude limit of Web Mercator, in degrees: the map is square between these.
 HEATMAP_MAX_LATITUDE = 85.05112878
+
+#: The smallest share of the recorded time that the readings that count have to cover for a heart rate to measure an
+#: effort.
+MIN_HEART_RATE_COVERAGE = 0.6
+
+#: Length of the heart-rate window of the peak heart rate, in seconds. A mean rather than the highest sample, so a
+#: one-sample optical spike does not become a peak heart rate; 5 s is also the window of the max speed.
+PEAK_HEART_RATE_SECONDS = 5
+
+#: Length of the window of the threshold heart rate test and of the FTP test, in seconds.
+PEAK_20_MIN_SECONDS = 20 * 60
+
+#: Length of the window of the run threshold pace, in seconds.
+PEAK_45_MIN_SECONDS = 45 * 60
+
+#: Length of the window of the 60-minute heart rate and of the normalized power the FTP is read from, in seconds.
+PEAK_60_MIN_SECONDS = 60 * 60

@@ -2,6 +2,7 @@
   "back": "Terug",
   "athlete": "Atleet",
   "virtual": "Virtueel",
+  "manualEntry": "Handmatige invoer",
   "hidden": "Verborgen",
   "privateNotes": "Privénotities",
   "openInStrava": "Openen in Strava",
@@ -65,6 +66,8 @@
     "recenter": "Kaart centreren"
   },
   "heatmap": {
+    "title": "Heatmap",
+    "subtitle": "Zie waar je activiteiten je het vaakst naartoe brengen.",
     "mapLabel": "Heatmap van de routes van je activiteiten",
     "explanation": "Lichtere gebieden zijn plekken waar meer van je activiteiten langskomen. Alleen jij kunt je heatmap zien.",
     "loading": "Heatmap laden…",
@@ -122,8 +125,10 @@
     "basisDistance": "Afstand",
     "basisTime": "Tijd"
   },
-  "hrZones": {
-    "title": "Hartslagzones",
+  "zones": {
+    "heartRate": "Hartslagzones",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {
@@ -219,9 +224,10 @@
     "remove": "Uitrusting verwijderen",
     "addTitle": "Uitrusting toevoegen",
     "changeTitle": "Uitrusting wijzigen",
-    "selectLabel": "Uitrusting",
-    "selectPlaceholder": "Selecteer uitrusting",
     "noGears": "Geen compatibele uitrusting gevonden. Voeg eerst uitrusting toe op de uitrustingspagina.",
+    "optionsError": "Je uitrusting kon niet worden geladen.",
+    "retry": "Opnieuw proberen",
+    "unfitDropped": "Opslaan verwijdert de uitrusting die dit activiteitstype niet gebruikt.",
     "save": "Opslaan",
     "cancel": "Annuleren",
     "close": "Sluiten",
@@ -349,7 +355,74 @@
     "error": "Activiteit kon niet worden bijgewerkt",
     "staleError": "Deze activiteit is elders gewijzigd terwijl je hem bewerkte. Je wijzigingen zijn niet opgeslagen. Open hem opnieuw om de huidige versie te zien.",
     "legPrivacyNote": "Privacy wordt ingesteld op de multisportactiviteit en geldt voor elk onderdeel.",
-    "multisportPrivacyNote": "Privacy geldt voor elk onderdeel van deze activiteit."
+    "multisportPrivacyNote": "Privacy geldt voor elk onderdeel van deze activiteit.",
+    "measuredHint": "Deze activiteit is handmatig ingevoerd, dus je kunt ook wijzigen wat een opname zou hebben gemeten.",
+    "measuredByRecording": "Een opname heeft deze activiteit inmiddels gemeten, dus de afstand, tijd, hoogtestijging en calorieën kunnen niet meer worden bewerkt. De activiteit is vernieuwd."
+  },
+  "create": {
+    "title": "Een activiteit handmatig toevoegen",
+    "loading": "Het formulier wordt voorbereid",
+    "submit": "Activiteit toevoegen",
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "success": "Activiteit toegevoegd",
+    "error": "De activiteit kon niet worden toegevoegd",
+    "invalid": "De server heeft een van de waarden geweigerd. Controleer ze en probeer het opnieuw.",
+    "visibilityDefault": "Mijn standaardprivacy",
+    "useDefaultGear": "De standaarduitrusting van deze sport gebruiken"
+  },
+  "ratings": {
+    "title": "Hoe het voelde",
+    "rpe": "Ervaren inspanning (RPE)",
+    "feeling": "Gevoel",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Niet ingesteld",
+    "rpeLevels": {
+      "veryEasy": "Zeer licht",
+      "easy": "Licht",
+      "moderate": "Matig",
+      "somewhatHard": "Redelijk zwaar",
+      "hard": "Zwaar",
+      "veryHard": "Zeer zwaar",
+      "maximal": "Maximaal"
+    },
+    "feelingLevels": {
+      "veryWeak": "Zeer zwak",
+      "weak": "Zwak",
+      "normal": "Normaal",
+      "strong": "Sterk",
+      "veryStrong": "Zeer sterk"
+    }
+  },
+  "measured": {
+    "start": "Start",
+    "startDate": "Startdatum",
+    "startTime": "Starttijd",
+    "timeZoneHint": "Tijden zijn in {timeZone}",
+    "duration": "Duur",
+    "hours": "Uren",
+    "minutes": "Minuten",
+    "seconds": "Seconden",
+    "hoursShort": "u",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Afstand ({unit})",
+    "elevation": "Hoogtestijging ({unit})",
+    "calories": "Calorieën ({unit})",
+    "sameEffort": "Dit tijdstip overlapt met een activiteit die je al hebt in een compatibele sport.",
+    "sameEffortLink": "Die activiteit bekijken",
+    "error": {
+      "startRequired": "Voer de datum en tijd in waarop de activiteit begon",
+      "startInvalid": "Die datum en tijd bestaan niet in deze tijdzone, omdat de klok dan wordt verzet",
+      "durationRequired": "Voer in hoelang de activiteit duurde",
+      "durationInvalid": "Voer hele getallen in voor uren, minuten en seconden",
+      "durationTooLong": "Een activiteit kan hooguit een week duren",
+      "distanceInvalid": "Voer een afstand van nul of meer in",
+      "elevationInvalid": "Voer een hoogtestijging van nul of meer in",
+      "caloriesInvalid": "Voer een geheel aantal calorieën in, nul of meer",
+      "cannotClear": "Deze waarde kan worden gewijzigd, maar niet worden verwijderd"
+    }
   },
   "alerts": {
     "hidden": "Deze activiteit is verborgen. Alleen jij kunt hem zien.",
@@ -423,5 +496,55 @@
     "hiit": "HIIT",
     "jumpRope": "Springtouw",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Globale kaart",
+    "subtitle": "Blader door de routes van je activiteiten per week, maand of jaar.",
+    "label": "Kaart van de routes van je activiteiten",
+    "keyboardHint": "Verplaats de kaart met de pijltjestoetsen en zoom met plus en min. Druk op Enter om de activiteiten in het midden te tonen.",
+    "recenter": "Kaart aan routes aanpassen",
+    "cluster": "{count} activiteit hier | {count} activiteiten hier",
+    "periodSize": "Groeperen per",
+    "periodSizes": {
+      "all": "Alle",
+      "week": "Week",
+      "month": "Maand",
+      "year": "Jaar"
+    },
+    "period": "Periode",
+    "previous": "Vorige periode met activiteiten",
+    "next": "Volgende periode met activiteiten",
+    "allTime": "Altijd",
+    "weekRange": "{start} – {end}",
+    "hint": "Klik op een route om de activiteiten ervan te tonen. Een bel telt de activiteiten die bij deze zoom te klein zijn: klik erop om in te zoomen.",
+    "error": "Je routes konden niet worden geladen.",
+    "refreshError": "Je routes konden niet worden vernieuwd. De kaart toont ze zoals ze het laatst zijn gelezen.",
+    "empty": {
+      "title": "Nog geen routes",
+      "description": "Activiteiten die met gps zijn opgenomen, verschijnen op deze kaart."
+    },
+    "legend": {
+      "label": "Activiteiten per sport",
+      "running": "Hardlopen",
+      "cycling": "Fietsen",
+      "swimming": "Zwemmen",
+      "hiking": "Wandelen en wandeltochten",
+      "multisport": "Multisport",
+      "other": "Overig"
+    },
+    "panel": {
+      "label": "Kaartdetails",
+      "show": "Tonen",
+      "activities": "Activiteiten",
+      "journeys": "Tochten",
+      "noJourneys": "Geen tocht in deze periode. Een tocht bestaat uit twee of meer activiteiten over meerdere dagen, die elk beginnen waar de vorige eindigde.",
+      "selection": "Geselecteerde activiteiten",
+      "selected": "{count} geselecteerd",
+      "clear": "Selectie wissen",
+      "journey": "Tocht",
+      "journeyActivities": "{count} activiteiten",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Meer tonen"
+    }
   }
 }

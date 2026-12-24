@@ -56,17 +56,18 @@ function invalidateProfileAndShell(client: ReturnType<typeof useQueryClient>): v
  * Invalidates data whose date range depends on the first weekday.
  *
  * @param client - The active query client.
+ * @param previous - The current user as cached before the save.
  * @param firstDayOfWeek - Successfully persisted first weekday.
  */
 function invalidateWeekDependentQueries(
   client: ReturnType<typeof useQueryClient>,
+  previous: User | undefined,
   firstDayOfWeek: ProfileEditInput['firstDayOfWeek'] | undefined,
 ): void {
   if (firstDayOfWeek === undefined) {
     return
   }
-  const currentUser = client.getQueryData<User>(queryKeys.currentUser())
-  if (currentUser?.firstDayOfWeek === firstDayOfWeek) {
+  if (previous?.firstDayOfWeek === firstDayOfWeek) {
     return
   }
   void client.invalidateQueries({ queryKey: queryKeys.activities.all() })
@@ -77,36 +78,60 @@ function invalidateWeekDependentQueries(
  * Invalidates health data when the height changed, since BMI derives from it.
  *
  * @param client - The active query client.
+ * @param previous - The profile as cached before the save, which a read during it may replace.
  * @param height - Successfully persisted height in centimetres, or `null`.
  */
 export function invalidateHeightDependentQueries(
   client: ReturnType<typeof useQueryClient>,
+  previous: ProfileDetails | undefined,
   height: ProfileEditInput['height'] | undefined,
 ): void {
   if (height === undefined) {
     return
   }
-  const profile = client.getQueryData<ProfileDetails>(queryKeys.profile.detail())
-  if (profile?.height === height) {
+  if (previous?.height === height) {
     return
   }
   void client.invalidateQueries({ queryKey: queryKeys.health.all() })
 }
 
 /**
+ * Invalidates the training thresholds and the activities when the birthdate
+ * changed, since the estimated max heart rate derives from the age and the
+ * activity heart-rate zones derive from that.
+ *
+ * @param client - The active query client.
+ * @param previous - The profile as cached before the save, which a read during it may replace.
+ * @param birthdate - Successfully persisted birthdate, or `null`.
+ */
+function invalidateBirthdateDependentQueries(
+  client: ReturnType<typeof useQueryClient>,
+  previous: ProfileDetails | undefined,
+  birthdate: ProfileEditInput['birthdate'] | undefined,
+): void {
+  if (birthdate === undefined) {
+    return
+  }
+  if (previous?.birthdate === birthdate) {
+    return
+  }
+  void client.invalidateQueries({ queryKey: queryKeys.training.all() })
+  void client.invalidateQueries({ queryKey: queryKeys.activities.all() })
+}
+
+/**
  * Switches the interface to a newly saved preferred language, so a profile
  * edit takes effect without a reload.
  *
- * @param client - The active query client.
+ * @param previous - The profile as cached before the save.
  * @param language - Successfully persisted language, if the edit sent one.
  */
 async function applyChangedLanguage(
-  client: ReturnType<typeof useQueryClient>,
+  previous: ProfileDetails | undefined,
   language: ProfileEditInput['preferredLanguage'] | undefined,
 ): Promise<void> {
-  const profile = client.getQueryData<ProfileDetails>(queryKeys.profile.detail())
   const locale = getLocaleForBackendLanguage(language)
-  if (!locale || profile?.preferredLanguage === language) {
+  if (!locale || previous?.preferredLanguage === language) {
     return
   }
   await loadLocaleMessages(locale)
@@ -122,13 +147,24 @@ async function applyChangedLanguage(
 export function useUpdateProfileMutation() {
   const client = useQueryClient()
 
-  return useMutation<void, Error, { input: Partial<ProfileEditInput>; version: number }>({
+  return useMutation<
+    void,
+    Error,
+    { input: Partial<ProfileEditInput>; version: number },
+    { profile: ProfileDetails | undefined; currentUser: User | undefined }
+  >({
     mutationKey: queryKeys.profile.all(),
     mutationFn: ({ input, version }) => updateProfile(input, version),
-    onSuccess: async (_data, { input }) => {
-      invalidateWeekDependentQueries(client, input.firstDayOfWeek)
-      invalidateHeightDependentQueries(client, input.height)
-      await applyChangedLanguage(client, input.preferredLanguage)
+    // What the save changes is told from the caches as they were before it: a read during it may store its result.
+    onMutate: () => ({
+      profile: client.getQueryData<ProfileDetails>(queryKeys.profile.detail()),
+      currentUser: client.getQueryData<User>(queryKeys.currentUser()),
+    }),
+    onSuccess: async (_data, { input }, { profile, currentUser }) => {
+      invalidateWeekDependentQueries(client, currentUser, input.firstDayOfWeek)
+      invalidateHeightDependentQueries(client, profile, input.height)
+      invalidateBirthdateDependentQueries(client, profile, input.birthdate)
+      await applyChangedLanguage(profile, input.preferredLanguage)
     },
     onSettled: () => invalidateProfileAndShell(client),
   })

@@ -6,6 +6,8 @@ the application only reads, so this surface is reads. Writes stay behind the
 module's admin routes.
 """
 
+import jasil.audit as jasil_audit
+import jasil.retention as jasil_retention
 from sqlalchemy.orm import Session
 
 import core.geocoding as core_geocoding
@@ -184,6 +186,72 @@ def get_read_notification_retention_days(db: Session) -> int:
         ServiceUnavailableError: If the settings row does not exist.
     """
     return server_settings_service.get_server_settings(db).read_notification_retention_days
+
+
+def get_audit_retention(db: Session) -> jasil_audit.AuditRetention:
+    """Return how long the audit trail is kept and whether a legal hold suspends its pruning.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        The audit retention.
+
+    Raises:
+        ServiceUnavailableError: If the settings row does not exist.
+    """
+    settings = server_settings_service.get_server_settings(db)
+    return jasil_audit.AuditRetention(
+        retention_days=settings.audit_retention_days, legal_hold=settings.audit_legal_hold
+    )
+
+
+def get_record_retention(db: Session) -> jasil_retention.RecordRetention:
+    """Return how long the event log and the job history are kept.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        Both retentions in days; 0 disables that pruning.
+
+    Raises:
+        ServiceUnavailableError: If the settings row does not exist.
+    """
+    settings = server_settings_service.get_server_settings(db)
+    return jasil_retention.RecordRetention(
+        event_log_days=settings.event_log_retention_days, jobs_days=settings.jobs_retention_days
+    )
+
+
+def is_bulk_import_folder_scan_enabled(db: Session) -> bool:
+    """Return whether the files in the users' bulk-import folders are imported on a schedule.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        True when an administrator switched the scan on.
+
+    Raises:
+        ServiceUnavailableError: If the settings row does not exist.
+    """
+    return server_settings_service.get_server_settings(db).bulk_import_folder_scan_enabled
+
+
+def is_activity_photos_webp_enabled(db: Session) -> bool:
+    """Return whether activity photos are stored as WebP.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        True when an administrator switched it on, which is never undone.
+
+    Raises:
+        ServiceUnavailableError: If the settings row does not exist.
+    """
+    return server_settings_service.get_server_settings(db).activity_photos_webp_enabled
 
 
 def get_activity_file_retention(db: Session) -> server_settings_contracts.ActivityFileRetentionPolicy:

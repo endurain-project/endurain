@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect wymaga uwagi",
-      "body": "Twoja sesja Garmin Connect wygasła. Połącz ją ponownie, aby kontynuować synchronizację."
+      "body": "Twoja sesja Garmin Connect wygasła. Połącz ją ponownie, aby kontynuować synchronizację.",
+      "bodyApiKey": "Twój osobisty klucz API do Garmin Connect wygasł lub został usunięty. Utwórz nowy klucz i połącz ponownie."
     },
     "stravaTokenExpired": {
       "title": "Strava wymaga uwagi",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "Powiadomienie",
       "body": "Masz nowe powiadomienie."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktywności pobrane",
+        "body": "Aktywności z {provider} od {start} do {end} zostały pobrane."
+      },
+      "activitiesFailed": {
+        "title": "Nie udało się pobrać aktywności",
+        "body": "Nie udało się pobrać aktywności z {provider} od {start} do {end}."
+      },
+      "healthSucceeded": {
+        "title": "Dane zdrowotne pobrane",
+        "body": "Dane zdrowotne z {provider} od {start} do {end} zostały pobrane."
+      },
+      "healthFailed": {
+        "title": "Nie udało się pobrać danych zdrowotnych",
+        "body": "Nie udało się pobrać danych zdrowotnych z {provider} od {start} do {end}."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import zakończony",
+        "body": "Zaimportowane pliki: {imported}. Już obecne: {skipped}. Nieudane: {failed}."
+      },
+      "failed": {
+        "title": "Import nie powiódł się"
+      }
     }
   }
 }

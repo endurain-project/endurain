@@ -18,6 +18,7 @@ import modules.users.users.constants as users_constants
 import modules.users.users_profile.constants as profile_constants
 from tests._factories.garmin import activity_gpx, zip_of
 from tests._factories.gears import make_gear
+from tests._factories.ingestion import stage_job
 from tests._factories.jobs import make_ingestion_job, make_ingestion_job_at
 from tests._factories.users import PASSWORD, make_admin, make_user
 
@@ -55,6 +56,13 @@ def _upload(me, **_):
 def _bulk_import(me, **_):
     archive = zip_of({"ride.gpx": activity_gpx()})
     return me.client.post(f"{_API}/activities/bulk-import", files={"file": ("export.zip", archive)})
+
+
+def _bulk_import_undo(me, committed_sessions, **_):
+    with committed_sessions() as db:
+        imported = stage_job(db, me.user.id, kind=_Kind.BULK_IMPORT, status="completed")
+        db.commit()
+    return me.client.post(f"{_API}/activities/bulk-import/{imported.id}/undo")
 
 
 def _refresh(me, **_):
@@ -96,6 +104,12 @@ _ACCEPTING_ROUTES = [
         "activity_bulk_import",
         ingestion_constants.JOB_POLL_SECONDS[_Kind.BULK_IMPORT],
         id="bulk-import",
+    ),
+    pytest.param(
+        _bulk_import_undo,
+        "activity_bulk_import_undo",
+        ingestion_constants.IMPORT_UNDO_POLL_SECONDS,
+        id="bulk-import-undo",
     ),
     pytest.param(_refresh, "activity_refresh", ingestion_constants.JOB_POLL_SECONDS[_Kind.REFRESH], id="refresh"),
     pytest.param(_bulk_edit, "activities_bulk_edit", bulk_edit_constants.BULK_EDIT_POLL_SECONDS, id="bulk-edit"),

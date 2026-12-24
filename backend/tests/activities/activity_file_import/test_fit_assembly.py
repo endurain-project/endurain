@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pytest
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_file_import.assembly as assembly
 import modules.activities.activity_file_import.recording as recording
 import modules.activities.computation as activities_computation
@@ -64,6 +65,20 @@ class TestIdentity:
 
         assert activity.tracker_manufacturer is None
         assert activity.tracker_model is None
+
+    def test_the_files_heart_rate_source_is_carried(self):
+        source = activity_constants.HeartRateSource.WRIST
+
+        assert _activity(rec_fields={"heart_rate_source": source}).heart_rate_source is source
+
+    def test_an_activity_without_heart_rate_has_no_heart_rate_source(self):
+        activity = _activity(
+            summary=_summary(avg_heart_rate=None, max_heart_rate=None),
+            rec_fields={"heart_rate_source": activity_constants.HeartRateSource.EXTERNAL},
+        )
+
+        assert activity.average_hr is None
+        assert activity.heart_rate_source is None
 
 
 class TestHeartRate:

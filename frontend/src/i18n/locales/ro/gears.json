@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Placă de windsurf",
     "waterSportsBoard": "Placă pentru sporturi nautice",
+    "treadmill": "Bandă de alergare",
+    "bikeTrainer": "Trainer pentru bicicletă",
     "unknown": "Echipament"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Porecla trebuie să aibă cel mult 250 de caractere",
     "nicknameTaken": "Ai deja un echipament cu acea poreclă",
     "componentsOutsideType": "Elimină mai întâi componentele care nu se potrivesc noului tip de echipament.",
+    "gearTypeInUse": "Activitățile sau echipamentul implicit cu acest echipament nu acceptă noul tip sau au deja echipament de acel tip.",
     "gearType": "Tip",
     "brand": "Marcă",
     "brandTooLong": "Marca trebuie să aibă cel mult 250 de caractere",

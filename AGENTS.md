@@ -21,6 +21,7 @@ Deployment: Docker multi-stage image (amd64, arm64).
 | Versioned writes (`ETag`, `If-Match`) | `docs/developer-guide/optimistic-concurrency.md` |
 | Audit trail (what to record and how) | `docs/developer-guide/audit-trail.md` |
 | Activity ingestion pipeline | `docs/developer-guide/activity-ingestion.md` |
+| Adding or changing a provider integration | `docs/developer-guide/activity-ingestion.md` (Adding a provider) |
 | Visual design | `docs/developer-guide/brand-and-ux-guidelines.md` |
 | Scaling, jobs, storage settings | `docs/getting-started/scaling-and-background-jobs.md` |
 
@@ -43,7 +44,8 @@ Backend (from `backend/`, Python 3.15, `uv`):
 ```bash
 uv sync
 PYTHONPATH=app uv run lint-imports
-uv run pytest tests/<area> -q
+uv run pytest tests/<area> -q -n auto   # always parallel: the suite is ~17k tests, a serial full pass takes ~1h
+uv run hatch run test --no-cov          # whole suite, parallel; drop --no-cov for the coverage gate CI runs
 uv run ruff format --check . && uv run ruff check .
 uv run mypy && uv run ty check
 ```
@@ -113,6 +115,8 @@ npm run gen:api      # after backend API changes
 - State shared across requests or replicas (rate limits, OAuth state, tickets, claims) goes through the platform `StateProvider`, never a module-level dict, lock or cache; review against `.agents/skills/endurain-backend/references/scaling-review.md`.
 - A security-relevant change or refusal (auth, credentials, admin actions, integrations, data leaving or entering, who can see data) writes an audit row as `docs/developer-guide/audit-trail.md` says; `details` never hold a value or a secret.
 - A provider rate-limit response becomes `TooManyRequestsError` with `retry_at`, so ingestion defers the work instead of burning retries.
+  A provider declares a `WindowLimit` per data kind and never writes its own range chunking, deferral redispatch, give-up rule or token-refresh claim.
+  Those live in `core.sync_range` (`walk_days`, `walk_instants`), `core.sync_runner` (`ranged_pass`, `redispatch_deferred`, `deferrals_exhausted`) and `core.refresh_claim`.
 - A route follows `docs/developer-guide/http-api.md`; `backend/tests/architecture/test_api_contract.py` enforces it, and its registers of existing violations only shrink.
 - A request schema never accepts a field the server owns: `id`, `user_id`, `version`, `created_at`, `updated_at`, `source` or a provider id.
 - An API change updates `docs/integrate/` in the same change; a privacy or security default stated in `docs/features/` is pinned by a test.

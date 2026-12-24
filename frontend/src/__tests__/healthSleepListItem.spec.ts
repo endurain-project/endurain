@@ -44,6 +44,7 @@ function makeRow(overrides: Partial<SleepListEntry> = {}): SleepListEntry {
     maxHeartRate: null,
     avgSkinTempDeviation: null,
     hrvStatus: null,
+    overnightHrv: null,
     avgSpo2: null,
     lowestSpo2: null,
     highestSpo2: null,
@@ -52,7 +53,8 @@ function makeRow(overrides: Partial<SleepListEntry> = {}): SleepListEntry {
     highestRespiration: null,
     avgSleepStress: null,
     awakeCount: null,
-    source: null,
+    dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+    source: 'manual',
     hasSleepStages: true,
     ...overrides,
   }
@@ -73,9 +75,18 @@ const fullDto = {
   ],
 }
 
+const LABELS: Record<string, string> = { garmin: 'Garmin Connect', manual: 'Entered in Endurain' }
+
 function mountRow(entry: SleepListEntry, retry = true) {
+  return mountNights([entry], retry)
+}
+
+function mountNights(entries: SleepListEntry[], retry = true) {
   return mount(HealthSleepListItem, {
-    props: { entry },
+    props: {
+      day: { date: '2026-06-25', records: entries },
+      labelOf: (id: string) => LABELS[id] ?? '',
+    },
     global: {
       plugins: [
         i18n,
@@ -91,6 +102,36 @@ function mountRow(entry: SleepListEntry, retry = true) {
 
 const toggle = (wrapper: ReturnType<typeof mountRow>) =>
   wrapper.get(`button[aria-label="${i18n.global.t('health.sleep.toggleDetails')}"]`)
+
+describe('HealthSleepListItem overnight HRV', () => {
+  const bare = { sleepScoreOverall: null, hasSleepStages: false }
+
+  async function openDetails(entry: SleepListEntry) {
+    const wrapper = mountRow(entry)
+    await toggle(wrapper).trigger('click')
+    const tabs = wrapper.findAll('[role="tab"]')
+    await tabs[1]!.trigger('mousedown', { button: 0 })
+    await flushPromises()
+    return wrapper
+  }
+
+  it.each([
+    [47, '47 ms'],
+    [47.5, '47.5 ms'],
+  ])('shows %s in the details of a night that has nothing else', async (overnightHrv, shown) => {
+    const wrapper = await openDetails(makeRow({ ...bare, overnightHrv }))
+
+    expect(wrapper.text()).toContain('Overnight HRV')
+    expect(wrapper.text()).toContain(shown)
+  })
+
+  it('leaves it out of a night without one', async () => {
+    const wrapper = await openDetails(makeRow({ ...bare, restingHeartRate: 50 }))
+
+    expect(wrapper.text()).toContain('50 bpm')
+    expect(wrapper.text()).not.toContain('Overnight HRV')
+  })
+})
 
 describe('HealthSleepListItem stage timeline', () => {
   beforeEach(() => {
@@ -153,5 +194,52 @@ describe('HealthSleepListItem stage timeline', () => {
 
     expect(apiFetch).not.toHaveBeenCalled()
     expect(wrapper.findComponent(HealthSleepHypnogram).exists()).toBe(false)
+  })
+
+  it('reads the stages of the night whose details are opened, on a day with two sources', async () => {
+    const wrapper = mountNights([
+      makeRow({ id: 'night-garmin', dataSourceId: 'garmin', source: 'garmin' }),
+      makeRow({ id: 'night-manual', dataSourceId: 'manual', totalSleepSeconds: 6 * 3600 }),
+    ])
+    vi.mocked(apiFetch).mockResolvedValue(fullDto)
+
+    await wrapper.get('[aria-expanded]').trigger('click')
+    const nights = wrapper.findAll('li')
+    expect(nights.map((night) => night.text())).toEqual([
+      expect.stringContaining('Garmin Connect'),
+      expect.stringContaining('Entered in Endurain'),
+    ])
+    expect(apiFetch).not.toHaveBeenCalled()
+
+    await nights[1]!.get('[aria-label="Toggle sleep details"]').trigger('click')
+    await flushPromises()
+
+    expect(vi.mocked(apiFetch).mock.calls.map(([path]) => path)).toEqual([
+      '/health/sleep/night-manual',
+    ])
+    expect(nights[0]!.findComponent(HealthSleepHypnogram).exists()).toBe(false)
+    expect(nights[1]!.findComponent(HealthSleepHypnogram).exists()).toBe(true)
+  })
+
+  it('shows respiration with its decimal, and a whole number without one', async () => {
+    const wrapper = mountRow(
+      makeRow({ hasSleepStages: false, avgRespiration: 14.5, lowestRespiration: 11 }),
+    )
+    await toggle(wrapper).trigger('click')
+    const details = wrapper
+      .findAll('[role="tab"]')
+      .find((tab) => tab.text() === i18n.global.t('health.sleep.detail.tabDetails'))
+    await details?.trigger('mousedown', { button: 0 })
+    await flushPromises()
+
+    const shown = wrapper.findAll('dd').map((value) => value.text())
+    expect(shown).toContain('14.5')
+    expect(shown).toContain('11')
+  })
+
+  it('offers no details for a night with nothing but its duration', () => {
+    const wrapper = mountRow(makeRow({ hasSleepStages: false, sleepScoreOverall: null }))
+
+    expect(wrapper.find('[aria-label="Toggle sleep details"]').exists()).toBe(false)
   })
 })

@@ -10,8 +10,12 @@ they take. Each kind of slow work has a queue of its own, so a deployment can gi
 - :data:`BACKGROUND`: long work a user asked for and waits to finish (a bulk import, a profile export or import, a
   gear or account deletion).
 - :data:`ENRICHMENT`: work derived from stored activities, which nobody waits on: a call to an outside provider at the
-  provider's pace (a map thumbnail, reverse geocoding, which waits for its turn under the configured rate limit) and
-  the reprocess of the activities stored under an older file analysis.
+  provider's pace (a map thumbnail, reverse geocoding, which waits for its turn under the configured rate limit),
+  the reprocess of the activities stored under an older file analysis and the repair of derived work after a bulk
+  import.
+
+Without durable jobs, the subscribers that wait on an outside provider run on an in-process pool of their own
+(``module_registry``).
 """
 
 from jasil.jobs.registry import DEFAULT_QUEUE

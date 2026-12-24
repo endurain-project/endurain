@@ -1,0 +1,318 @@
+{
+  "title": "Тренировка",
+  "subtitle": "Вижте всичките си тренировъчни данни на едно място",
+  "buttonAdd": "Добавяне на стойност",
+  "allSports": "Всички спортове",
+  "nav": {
+    "label": "Раздели за тренировки",
+    "dashboard": "Табло",
+    "load": "Тренировъчно натоварване",
+    "thresholds": "Прагове",
+    "zones": "Zones"
+  },
+  "dashboard": {
+    "subtitle": "Формата ви днес, натоварването ви през последните три месеца и праговете в употреба.",
+    "loadLink": "Към тренировъчното натоварване",
+    "thresholdsLink": "Управление на праговете"
+  },
+  "metric": {
+    "max_hr": {
+      "name": "Максимален пулс",
+      "description": "Най-високият пулс, който можете да достигнете. Пулсовите зони се изграждат върху него."
+    },
+    "resting_hr": {
+      "name": "Пулс в покой",
+      "description": "Пулсът ви в покой – най-ниският, до който се понижава през нощта."
+    },
+    "threshold_hr": {
+      "name": "Праг на пулса",
+      "description": "Пулсът, който можете да поддържате около един час при най-тежкото си равномерно усилие."
+    },
+    "ftp": {
+      "name": "Функционална прагова мощност (FTP)",
+      "description": "Мощността, която можете да поддържате около един час, във ватове."
+    },
+    "threshold_pace": {
+      "name": "Прагово темпо",
+      "description": "Темпото, което можете да поддържате около един час при най-тежкото си равномерно усилие."
+    },
+    "css": {
+      "name": "Критична скорост на плуване (CSS)",
+      "description": "Темпото на плуване, което можете да поддържате без бързо да се изморите, на 100 m или 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Бягане",
+    "bike": "Колоездене",
+    "swim": "Плуване",
+    "walk": "Ходене",
+    "hike": "Преход",
+    "rowing": "Гребане",
+    "snow_ski": "Ски",
+    "snowboard": "Сноуборд",
+    "windsurf": "Уиндсърф",
+    "stand_up_paddling": "Падълборд",
+    "surf": "Сърф",
+    "kayaking": "Каяк",
+    "sailing": "Ветроходство",
+    "snow_shoeing": "Ходене със снегоходки",
+    "inline_skating": "Ролкови кънки"
+  },
+  "source": {
+    "entered": "Въведено",
+    "detected": "Открито от вашите активности",
+    "measured": "Измерено от съня",
+    "estimated": "Оценено по възрастта ви"
+  },
+  "card": {
+    "inUse": "Използва се днес",
+    "notSet": "Не е зададено",
+    "enteredSince": "От {date}",
+    "measuredOn": "На {date}",
+    "detectedSince": "Открито на {date}",
+    "agedToday": "Използва се днес: {value}. С възрастта Endurain леко понижава открития пулс.",
+    "maxHrHint": "Добавете датата си на раждане в профила си, за да получите оценка.",
+    "restingHrHint": "Записите за сън с пулс в покой през 3 от последните 14 нощи дават измерена стойност.",
+    "recorded": "Записани стойности",
+    "noValues": "Все още няма записани стойности",
+    "since": "От {date}",
+    "showHistory": "Показване на историята за {scope}",
+    "hideHistory": "Скриване на историята за {scope}",
+    "add": "Добавяне",
+    "addFor": "Добавяне на стойност за {metric}",
+    "edit": "Редактиране на стойността от {date}",
+    "delete": "Изтриване на стойността от {date}",
+    "openActivity": "Отваряне на активността от {date}"
+  },
+  "error": {
+    "title": "Праговете ви не можаха да се заредят",
+    "description": "При зареждането на прагове за тренировка нещо се обърка. Можете да опитате отново.",
+    "retry": "Опитайте отново"
+  },
+  "delete": {
+    "title": "Изтриване на стойност",
+    "body": "Сигурни ли сте, че искате да изтриете тази стойност? Това действие не може да бъде отменено.",
+    "confirm": "Изтрий",
+    "cancel": "Отказ",
+    "close": "Затвори",
+    "success": "Стойността е изтрита",
+    "error": "Стойността не можа да бъде изтрита. Моля, опитайте отново."
+  },
+  "form": {
+    "addTitle": "Добавяне на стойност",
+    "editTitle": "Редактиране на стойност",
+    "description": "Стойността важи от нейната дата, докато не бъде заменена от по-късна.",
+    "create": "Добави стойност",
+    "save": "Запази промените",
+    "cancel": "Отказ",
+    "close": "Затвори",
+    "metric": "Праг",
+    "sport": "Спорт",
+    "value": "Стойност",
+    "effectiveFrom": "В сила от",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
+    "paceFormat": "Използвайте минути и секунди, например 4:05.",
+    "valueInvalid": "Въведете стойност между {min} и {max}.",
+    "paceInvalid": "Въведете темпо между {min} и {max}, например 4:05.",
+    "dateInvalid": "Въведете дата, която не е в бъдещето.",
+    "createSuccess": "Стойността е добавена",
+    "updateSuccess": "Стойността е обновена",
+    "saveError": "Стойността не можа да бъде запазена. Моля, опитайте отново.",
+    "duplicate": "Вече имате стойност за този праг и спорт на тази дата."
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
+    "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set here yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  },
+  "thresholdsTitle": "Прагове",
+  "thresholdsSubtitle": "Стойностите, спрямо които Endurain измерва тренировъчното ви натоварване и зоните. Добавете свои, за да замените откритите или изчислените.",
+  "load": {
+    "title": "Тренировъчно натоварване",
+    "subtitle": "Как активностите ви изграждат вашата форма и умора с времето.",
+    "rangeLabel": "Период",
+    "range": {
+      "weeks6": "6 седмици",
+      "months3": "3 месеца",
+      "year1": "1 година"
+    },
+    "fitness": "Фитнес",
+    "fatigue": "Умора",
+    "form": "Форма",
+    "fitnessHint": "Вашето натоварване през последните 6 седмици",
+    "fatigueHint": "Вашето натоварване през последната седмица",
+    "formHint": "Фитнес минус умора към днес",
+    "dailyLoad": "Натоварване",
+    "curveTitle": "Фитнес, умора и форма",
+    "dailyTitle": "Дневно натоварване",
+    "empty": {
+      "title": "Още няма тренировъчно натоварване",
+      "description": "Запишете активности и тяхното тренировъчно натоварване ще се появи тук. Добавете праговете си, за да бъде измерено."
+    },
+    "error": {
+      "title": "Тренировъчното натоварване не можа да се зареди",
+      "description": "Възникна грешка при зареждането на тренировъчното натоварване. Можете да опитате отново."
+    },
+    "updating": "Обновява се с последните ви промени…",
+    "activityTitle": "Тренировъчно натоварване",
+    "load": "Натоварване",
+    "intensityFactor": "Коефициент на интензивност",
+    "methodLabel": "Основано на",
+    "method": {
+      "power": "Мощност",
+      "swim": "Темпо при плуване",
+      "pace": "Темпо",
+      "heart_rate": "Пулс",
+      "rpe": "Усещано усилие",
+      "usual": "Обичайно за спорта",
+      "assumed": "Приблизителна стойност"
+    },
+    "metricShort": {
+      "max_hr": "максимален пулс",
+      "resting_hr": "пулс в покой",
+      "threshold_hr": "праг на пулса",
+      "ftp": "FTP",
+      "threshold_pace": "прагово темпо",
+      "css": "критична скорост на плуване"
+    },
+    "thresholdSource": {
+      "entered": "въведен",
+      "detected": "открит от вашите активности",
+      "measured": "измерен от съня",
+      "estimated": "оценен по възрастта ви"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "От {metric} {value}, {source}",
+    "missing": "Няма тренировъчно натоварване за тази активност. Добавете стойност за {thresholds}, за да получите такова.",
+    "estimate": "Това натоварване е приблизително.",
+    "estimated": "Това натоварване е приблизително. Добавете стойност за {thresholds}, за да бъде измерено.",
+    "missingLink": "Към праговете за тренировка",
+    "settings": {
+      "title": "Първо по пулс",
+      "description": "Endurain измерва всяка активност по първия метод, за който има данни и прагове. Включете спорт, за да се измерва първо по пулс, и за минали активности. Останалите спортове се измерват само по пулс.",
+      "loadError": "Настройката не можа да се зареди",
+      "saveError": "Настройката не можа да бъде запазена. Моля, опитайте отново."
+    }
+  }
+}

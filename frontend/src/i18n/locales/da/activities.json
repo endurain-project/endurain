@@ -2,6 +2,7 @@
   "back": "Tilbage",
   "athlete": "Atlet",
   "virtual": "Virtuel",
+  "manualEntry": "Manuel registrering",
   "hidden": "Skjult",
   "privateNotes": "Private noter",
   "openInStrava": "Åbn i Strava",
@@ -65,6 +66,8 @@
     "recenter": "Centrér kort igen"
   },
   "heatmap": {
+    "title": "Heatmap",
+    "subtitle": "Se, hvor dine aktiviteter oftest fører dig hen.",
     "mapLabel": "Heatmap over dine aktivitetsruter",
     "explanation": "Lysere områder er steder, hvor flere af dine aktiviteter kommer forbi. Kun du kan se dit heatmap.",
     "loading": "Indlæser heatmap…",
@@ -122,8 +125,10 @@
     "basisDistance": "Distance",
     "basisTime": "Tid"
   },
-  "hrZones": {
-    "title": "Pulszoner",
+  "zones": {
+    "heartRate": "Pulszoner",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {
@@ -219,9 +224,10 @@
     "remove": "Fjern udstyr",
     "addTitle": "Tilføj udstyr",
     "changeTitle": "Skift udstyr",
-    "selectLabel": "Udstyr",
-    "selectPlaceholder": "Vælg udstyr",
     "noGears": "Intet kompatibelt udstyr fundet. Tilføj udstyr fra udstyrssiden først.",
+    "optionsError": "Dit udstyr kunne ikke indlæses.",
+    "retry": "Prøv igen",
+    "unfitDropped": "Når du gemmer, fjernes det udstyr, som denne aktivitetstype ikke bruger.",
     "save": "Gem",
     "cancel": "Annullér",
     "close": "Luk",
@@ -349,7 +355,74 @@
     "error": "Kunne ikke opdatere aktiviteten",
     "staleError": "Denne aktivitet blev ændret et andet sted, mens du redigerede. Dine ændringer blev ikke gemt. Åbn den igen for at se den aktuelle version.",
     "legPrivacyNote": "Privatlivet indstilles på multisportaktiviteten og gælder for hver etape.",
-    "multisportPrivacyNote": "Privatlivet gælder for hver etape af denne aktivitet."
+    "multisportPrivacyNote": "Privatlivet gælder for hver etape af denne aktivitet.",
+    "measuredHint": "Aktiviteten er indtastet manuelt, så du kan også ændre det, en optagelse ellers ville have målt.",
+    "measuredByRecording": "En optagelse har siden målt denne aktivitet, så dens distance, tid, stigning og kalorier ikke længere kan redigeres. Aktiviteten er opdateret."
+  },
+  "create": {
+    "title": "Tilføj en aktivitet manuelt",
+    "loading": "Forbereder formularen",
+    "submit": "Tilføj aktivitet",
+    "cancel": "Annullér",
+    "close": "Luk",
+    "success": "Aktivitet tilføjet",
+    "error": "Kunne ikke tilføje aktiviteten",
+    "invalid": "Serveren afviste en af værdierne. Tjek dem, og prøv igen.",
+    "visibilityDefault": "Min standard for privatliv",
+    "useDefaultGear": "Brug standardudstyret til denne sport"
+  },
+  "ratings": {
+    "title": "Hvordan det føltes",
+    "rpe": "Oplevet anstrengelse (RPE)",
+    "feeling": "Følelse",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Ikke angivet",
+    "rpeLevels": {
+      "veryEasy": "Meget let",
+      "easy": "Let",
+      "moderate": "Moderat",
+      "somewhatHard": "Lidt hårdt",
+      "hard": "Hårdt",
+      "veryHard": "Meget hårdt",
+      "maximal": "Maksimalt"
+    },
+    "feelingLevels": {
+      "veryWeak": "Meget svagt",
+      "weak": "Svagt",
+      "normal": "Normalt",
+      "strong": "Stærkt",
+      "veryStrong": "Meget stærkt"
+    }
+  },
+  "measured": {
+    "start": "Start",
+    "startDate": "Startdato",
+    "startTime": "Starttidspunkt",
+    "timeZoneHint": "Tidspunkter er i {timeZone}",
+    "duration": "Varighed",
+    "hours": "Timer",
+    "minutes": "Minutter",
+    "seconds": "Sekunder",
+    "hoursShort": "t",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Distance ({unit})",
+    "elevation": "Stigning ({unit})",
+    "calories": "Kalorier ({unit})",
+    "sameEffort": "Dette tidspunkt overlapper en aktivitet, du allerede har, i en kompatibel sport.",
+    "sameEffortLink": "Se den aktivitet",
+    "error": {
+      "startRequired": "Indtast dato og tidspunkt for aktivitetens start",
+      "startInvalid": "Den dato og det tidspunkt findes ikke i denne tidszone, fordi uret skiftes dengang",
+      "durationRequired": "Indtast, hvor længe aktiviteten varede",
+      "durationInvalid": "Indtast hele tal for timer, minutter og sekunder",
+      "durationTooLong": "En aktivitet kan højst vare en uge",
+      "distanceInvalid": "Indtast en distance på nul eller mere",
+      "elevationInvalid": "Indtast en stigning på nul eller mere",
+      "caloriesInvalid": "Indtast et helt antal kalorier, nul eller mere",
+      "cannotClear": "Denne værdi kan ændres, men ikke fjernes"
+    }
   },
   "alerts": {
     "hidden": "Denne aktivitet er skjult. Kun du kan se den.",
@@ -423,5 +496,55 @@
     "hiit": "HIIT",
     "jumpRope": "Sjipning",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Globalt kort",
+    "subtitle": "Gennemse dine aktivitetsspor efter uge, måned eller år.",
+    "label": "Kort over dine aktiviteters ruter",
+    "keyboardHint": "Flyt kortet med piletasterne, og zoom med plus og minus. Tryk på Enter for at se aktiviteterne i midten.",
+    "recenter": "Tilpas kortet til ruterne",
+    "cluster": "{count} aktivitet her | {count} aktiviteter her",
+    "periodSize": "Gruppér efter",
+    "periodSizes": {
+      "all": "Alle",
+      "week": "Uge",
+      "month": "Måned",
+      "year": "År"
+    },
+    "period": "Periode",
+    "previous": "Forrige periode med aktiviteter",
+    "next": "Næste periode med aktiviteter",
+    "allTime": "Hele perioden",
+    "weekRange": "{start} – {end}",
+    "hint": "Klik på en rute for at se dens aktiviteter. En boble tæller de aktiviteter, der er for små til at ses ved denne zoom: klik på den for at zoome ind.",
+    "error": "Dine ruter kunne ikke indlæses.",
+    "refreshError": "Dine ruter kunne ikke opdateres. Kortet viser dem, som de sidst blev læst.",
+    "empty": {
+      "title": "Ingen ruter endnu",
+      "description": "Aktiviteter optaget med GPS vises på dette kort."
+    },
+    "legend": {
+      "label": "Aktiviteter pr. sport",
+      "running": "Løb",
+      "cycling": "Cykling",
+      "swimming": "Svømning",
+      "hiking": "Gåtur og vandring",
+      "multisport": "Multisport",
+      "other": "Andre"
+    },
+    "panel": {
+      "label": "Kortdetaljer",
+      "show": "Vis",
+      "activities": "Aktiviteter",
+      "journeys": "Rejser",
+      "noJourneys": "Ingen rejse i denne periode. En rejse er to eller flere aktiviteter over flere dage, der hver starter, hvor den forrige sluttede.",
+      "selection": "Valgte aktiviteter",
+      "selected": "{count} valgt",
+      "clear": "Ryd valg",
+      "journey": "Rejse",
+      "journeyActivities": "{count} aktiviteter",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Vis flere"
+    }
   }
 }

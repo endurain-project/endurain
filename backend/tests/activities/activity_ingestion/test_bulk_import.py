@@ -5,15 +5,24 @@ platform storage and one job row tracks it. The local profile runs the whole imp
 profile works it in batches that a worker's handler runs, each continuing the same job.
 """
 
+import gzip
+import io
 import logging
 import os
+import socket
 import stat
+import struct
+import tempfile
 import threading
+import tracemalloc
 import uuid
+import zipfile
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import cast
 
+import jasil.audit as jasil_audit
 import jasil.audit.models as audit_models
 import jasil.jobs.registry as jobs_registry
 import pytest
@@ -23,6 +32,7 @@ from sqlalchemy import select, update
 
 import core.config as core_config
 import core.exceptions as core_exceptions
+import core.file_uploads as core_file_uploads
 import core.local_pool as core_local_pool
 import modules.activities.activity_ingestion.audit_actions as ingestion_audit_actions
 import modules.activities.activity_ingestion.background as ingestion_background
@@ -31,8 +41,11 @@ import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.contracts as ingestion_contracts
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
 import modules.activities.activity_ingestion.models as ingestion_models
+import modules.activities.activity_ingestion.pipeline_service as ingestion_pipeline_service
 import modules.activities.activity_ingestion.service as ingestion_service
 import modules.activities.activity_ingestion.subscribers as ingestion_subscribers
+import modules.garmin.constants as garmin_constants
+import modules.strava.constants as strava_constants
 from tests._factories.garmin import EMPTY_GPX, activity_gpx
 from tests._factories.ingestion import (
     activities_of,
@@ -48,6 +61,7 @@ from tests._factories.ingestion import (
     staged_keys,
 )
 from tests._factories.profile import FaultyStorage
+from tests.activities.activity_file_import import fit_files
 
 _API = core_config.ROOT_PATH
 _BULK = f"{_API}/activities/bulk-import"
@@ -75,22 +89,30 @@ def _import(user, members: dict[str, bytes], *, source: str | None = None, key: 
 
 def _drop_folder(user_id: uuid.UUID, files: dict[str, bytes]) -> Path:
     folder = Path(core_config.bulk_import_dir_for(user_id))
+    _put(folder, files)
+    return folder
+
+
+def _put(folder: Path, files: dict[str, bytes]) -> None:
     for name, content in files.items():
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
-    return folder
 
 
-def _audit_rows(sessions) -> list[audit_models.AuditLog]:
+def _audit_rows(
+    sessions, action: jasil_audit.AuditAction = ingestion_audit_actions.IMPORT_REQUEST
+) -> list[audit_models.AuditLog]:
     with sessions() as db:
-        return list(
-            db.scalars(
-                select(audit_models.AuditLog).where(
-                    audit_models.AuditLog.action_id == ingestion_audit_actions.IMPORT_REQUEST.id
-                )
-            )
-        )
+        return list(db.scalars(select(audit_models.AuditLog).where(audit_models.AuditLog.action_id == action.id)))
+
+
+def _refusal(sessions, outcome: str, reason: str, *, source: str, fmt: str | None = "generic") -> None:
+    """Assert the one row a refused request left: its outcome, its reason and no name."""
+    (entry,) = _audit_rows(sessions)
+    assert entry.outcome == outcome
+    assert entry.details == {"source": source, "file_count": None, "format": fmt, "reason": reason}
+    assert entry.target_id is None
 
 
 def _handler():
@@ -173,7 +195,7 @@ class TestAnImportedArchive:
             response.json()["id"],
             str(me.user.id),
         )
-        assert entry.details == {"source": "archive", "file_count": 2}
+        assert entry.details == {"source": "archive", "file_count": 2, "format": "generic", "reason": None}
 
     def test_a_storage_outage_fails_the_job_and_drops_the_archive_since_nothing_retries(
         self, me, pool, committed_sessions, storage, break_storage
@@ -207,7 +229,52 @@ class TestARefusedArchive:
         assert all_jobs(committed_sessions) == []
         assert staged_keys(storage) == []
         assert not os.listdir(core_config.FILES_UPLOAD_INCOMING_DIR)
-        assert _audit_rows(committed_sessions) == []
+        _refusal(committed_sessions, "failure", "no_importable_files", source="archive")
+
+    def test_one_with_nothing_importable_says_so_in_its_problem_type(self, me, pool, committed_sessions):
+        response = _import(me, {"notes.txt": b"x"})
+
+        assert response.json()["type"] == "urn:endurain:error:no-importable-files"
+
+    def test_a_layout_the_format_refuses_is_refused_before_a_job_exists_with_the_formats_problem_type(
+        self, me, providers, pool, committed_sessions, storage
+    ):
+        ingestion_integration.register_bulk_import_format(_acme_format_checking(_refuse_without_manifest))
+
+        response = _import(me, {"activities/a.gpx": _ride(1)}, source="acme")
+
+        assert response.status_code == 400
+        assert response.json()["type"] == "urn:endurain:error:missing-manifest"
+        assert response.json()["detail"] == "The export has no manifest"
+        assert all_jobs(committed_sessions) == []
+        assert staged_keys(storage) == []
+        assert not os.listdir(core_config.FILES_UPLOAD_INCOMING_DIR)
+
+    def test_the_check_sees_every_member_name_and_an_archive_it_accepts_is_imported(
+        self, me, providers, pool, committed_sessions
+    ):
+        seen: list[list[str]] = []
+
+        def check(names) -> None:
+            seen.append(sorted(names))
+
+        ingestion_integration.register_bulk_import_format(_acme_format_checking(check))
+
+        response = _import(me, {"manifest.csv": b"m", "activities/a.gpx": _ride(1)}, source="acme")
+        pool.drain()
+
+        assert response.status_code == 202
+        assert seen == [["activities/a.gpx", "manifest.csv"]]
+
+    def test_the_check_runs_before_the_nothing_importable_refusal(self, me, providers, pool, committed_sessions):
+        ingestion_integration.register_bulk_import_format(_acme_format_checking(_refuse_without_manifest))
+
+        response = _import(me, {"notes.txt": b"x"}, source="acme")
+
+        assert response.json()["type"] == "urn:endurain:error:missing-manifest"
+
+    def test_a_format_without_a_check_refuses_nothing_on_layout(self, me, pool, committed_sessions):
+        assert bulk.resolve_format("generic").check_layout is None
 
     def test_only_a_zip_is_accepted(self, me, pool, committed_sessions):
         response = me.client.post(_BULK, files={"file": ("ride.fit", fit_file())})
@@ -254,7 +321,14 @@ class TestASecondImport:
         assert second.json()["job_id"] == first.json()["id"]
         assert len(all_jobs(committed_sessions)) == 1
         assert len(staged_keys(storage)) == 1
-        assert len(_audit_rows(committed_sessions)) == 1
+        assert sorted(entry.outcome for entry in _audit_rows(committed_sessions)) == ["denied", "success"]
+        refusal = next(entry for entry in _audit_rows(committed_sessions) if entry.outcome == "denied")
+        assert refusal.details == {
+            "source": "archive",
+            "file_count": None,
+            "format": "generic",
+            "reason": "already_running",
+        }
 
     def test_is_allowed_once_the_first_finished(self, me, committed_sessions):
         first = _import(me, {"a.gpx": _ride(1)})
@@ -429,6 +503,198 @@ def _acme_format(build_source) -> ingestion_contracts.BulkImportFormat:
     )
 
 
+def _acme_format_checking(check_layout) -> ingestion_contracts.BulkImportFormat:
+    return replace(_acme_format(lambda user_id, *_args: _plain_source(user_id)), check_layout=check_layout)
+
+
+def _refuse_without_manifest(names) -> None:
+    if "manifest.csv" not in names:
+        raise core_exceptions.MissingManifestError("The export has no manifest")
+
+
+def _refuse_in_folder(names) -> None:
+    raise core_exceptions.ExportInFolderError("The export is inside a folder")
+
+
+def _no_activity(name: str) -> dict:
+    """The failed file a job names for a file without an activity."""
+    return {"name": name, "reason": "no_activities_found"}
+
+
+class TestHonestCounts:
+    """A job says how many files added something, which were already stored, and which failed."""
+
+    def _job(self, me, response) -> dict:
+        return me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
+
+    def test_a_fresh_import_counts_every_file_imported_and_none_skipped(self, me, pool, committed_sessions):
+        response = _import(me, {"a.gpx": _ride(1), "b.gpx": _ride(2)})
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.files_done, row.files_skipped, row.files_failed, row.failed_files) == (2, 0, 0, [])
+
+    def test_a_format_that_imports_no_gear_counts_none(self, me, pool, committed_sessions):
+        response = _import(me, {"a.gpx": _ride(1)})
+        pool.drain()
+
+        job = self._job(me, response)
+        counts = ("gear_created", "gear_skipped", "components_created", "components_skipped")
+        assert (job["status"], [job[name] for name in counts]) == ("succeeded", [None] * 4)
+
+    def test_running_the_same_archive_again_counts_every_file_skipped(self, me, pool, committed_sessions):
+        members = {"a.gpx": _ride(1), "b.gpx": _ride(2), "c.gpx": _ride(3)}
+        _import(me, members)
+        pool.drain()
+
+        response = _import(me, members)
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.files_total, row.files_done, row.files_skipped, row.files_failed) == (3, 3, 3, 0)
+        assert len(activities_of(committed_sessions, me.user.id)) == 3
+
+    def test_a_file_with_something_new_is_imported_while_the_stored_ones_are_skipped(
+        self, me, pool, committed_sessions
+    ):
+        _import(me, {"a.gpx": _ride(1)})
+        pool.drain()
+
+        response = _import(me, {"a.gpx": _ride(1), "b.gpx": _ride(2)})
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.files_done, row.files_skipped) == (2, 1)
+
+    def test_a_failed_file_is_named_by_its_base_name(self, me, pool, committed_sessions):
+        response = _import(me, {"a.gpx": _ride(1), "deep/folder/bad.gpx": EMPTY_GPX, "z.gpx": EMPTY_GPX})
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.files_done, row.files_failed, row.failed_files) == (
+            1,
+            2,
+            [_no_activity("bad.gpx"), _no_activity("z.gpx")],
+        )
+        job = self._job(me, response)
+        assert (job["files_skipped"], job["failed_files"]) == (0, [_no_activity("bad.gpx"), _no_activity("z.gpx")])
+
+    def test_only_the_first_failures_are_named_but_all_are_counted(self, me, pool, committed_sessions, monkeypatch):
+        monkeypatch.setattr(bulk, "_MAX_FAILED_FILES", 3)
+        response = _import(me, {f"bad{number}.gpx": EMPTY_GPX for number in range(5)})
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert row.files_failed == 5
+        assert row.failed_files == [_no_activity(f"bad{number}.gpx") for number in range(3)]
+
+    def test_a_hundred_failures_are_named_by_default(self):
+        assert bulk._MAX_FAILED_FILES == 100
+
+    def test_a_name_is_cut_to_the_length_of_a_file_name(self, me, pool, committed_sessions, monkeypatch):
+        assert bulk._MAX_FAILED_FILE_NAME_LENGTH == 255
+        monkeypatch.setattr(bulk, "_MAX_FAILED_FILE_NAME_LENGTH", 8)
+        response = _import(me, {"folder/a-long-name.gpx": EMPTY_GPX})
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert row.failed_files == [_no_activity("a-long-n")]
+
+
+class TestFailureReasons:
+    """A job says why each file failed, in a closed set of reasons and never in the server's own words."""
+
+    @pytest.mark.parametrize(
+        ("name", "content", "reason"),
+        [
+            ("empty.gpx", EMPTY_GPX, "no_activities_found"),
+            ("damaged.gpx", b"<?xml version='1.0'?><gpx><trk>", "invalid_file"),
+            ("not_a_fit.fit", b"not a FIT file" * 9, "invalid_file"),
+            ("not_a_fit.fit.gz", gzip.compress(b"not a FIT file" * 9), "invalid_file"),
+            ("notes.txt.gz", gzip.compress(b"a note"), "unsupported_format"),
+        ],
+    )
+    def test_a_file_the_import_refuses_says_why(self, me, pool, name, content, reason):
+        response = _import(me, {"a.gpx": _ride(1), name: content})
+        pool.drain()
+
+        job = me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
+        assert (job["status"], job["files_done"]) == ("succeeded", 1)
+        assert job["failed_files"] == [{"name": name, "reason": reason}]
+
+    def test_a_file_whose_bytes_in_the_archive_are_damaged_is_an_invalid_file(self, me, pool, monkeypatch):
+        def unreadable(self, name, destination):
+            raise zipfile.BadZipFile("Bad CRC-32 for file")
+
+        monkeypatch.setattr(core_file_uploads.ZipArchive, "copy", unreadable)
+        response = _import(me, {"a.gpx": _ride(1)})
+        pool.drain()
+
+        job = me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
+        assert job["failed_files"] == [{"name": "a.gpx", "reason": "invalid_file"}]
+
+    @pytest.mark.parametrize("error", [RuntimeError("/srv/secret"), core_exceptions.ProcessingError("/srv/secret")])
+    def test_any_other_failure_is_told_apart_without_its_text(self, me, pool, monkeypatch, error):
+        def failing(*args, **kwargs):
+            raise error
+
+        monkeypatch.setattr(ingestion_pipeline_service, "store_activities_from_file", failing)
+        response = _import(me, {"a.gpx": _ride(1)})
+        pool.drain()
+
+        read = me.client.get(f"{_API}/jobs/{response.json()['id']}")
+        assert read.json()["failed_files"] == [{"name": "a.gpx", "reason": "processing_failed"}]
+        assert "secret" not in read.text
+
+
+class TestCountsAcrossBatches:
+    """The skipped count and the failed names are checkpointed and resumed with the cursor."""
+
+    @pytest.fixture(autouse=True)
+    def _durable(self, durable_jobs):
+        """Every test here runs on the durable profile."""
+
+    def test_they_survive_a_checkpoint_and_the_resume(self, me, committed_sessions, monkeypatch):
+        monkeypatch.setattr(bulk, "_BATCH_MAX_FILES", 2)
+        first = uuid.UUID(_import(me, {"a.gpx": _ride(1), "c.gpx": _ride(3)}).json()["id"])
+        _handler()(queued_events(committed_sessions)[0])
+        assert read_job(committed_sessions, first).status == "completed"
+
+        members = {"a.gpx": _ride(1), "b.gpx": EMPTY_GPX, "c.gpx": _ride(3), "d.gpx": _ride(4), "e.gpx": EMPTY_GPX}
+        job_id = uuid.UUID(_import(me, members).json()["id"])
+        event = queued_events(committed_sessions)[-1]
+
+        with pytest.raises(ContinueJob):
+            _handler()(event)
+        row = read_job(committed_sessions, job_id)
+        assert (row.files_done, row.files_skipped, row.files_failed, row.failed_files) == (
+            1,
+            1,
+            1,
+            [_no_activity("b.gpx")],
+        )
+
+        with pytest.raises(ContinueJob):
+            _handler()(event)
+        row = read_job(committed_sessions, job_id)
+        assert (row.files_done, row.files_skipped, row.files_failed, row.failed_files) == (
+            3,
+            2,
+            1,
+            [_no_activity("b.gpx")],
+        )
+
+        _handler()(event)
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.files_done, row.files_skipped, row.files_failed, row.failed_files) == (
+            "completed",
+            3,
+            2,
+            2,
+            [_no_activity("b.gpx"), _no_activity("e.gpx")],
+        )
+
+
 class TestInBatches:
     """On the durable profile a batch stops at its budget, records its cursor and asks for the next one."""
 
@@ -451,6 +717,18 @@ class TestInBatches:
         assert (row.status, row.files_done, row.cursor) == ("pending", 2, "b.gpx")
         assert len(queued_events(committed_sessions)) == events_before, "the same job runs the next batch"
         assert len(staged_keys(storage)) == 1
+
+    def test_a_batch_past_the_shared_pass_deadline_stops_after_one_file_so_the_job_always_advances(
+        self, me, committed_sessions, monkeypatch
+    ):
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
+        job_id = self._accept(me, {f"{name}.gpx": _ride(day) for day, name in enumerate("ab", 1)})
+
+        with pytest.raises(ContinueJob):
+            _handler()(queued_events(committed_sessions)[0])
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.files_done, row.cursor) == ("pending", 1, "a.gpx")
 
     def test_the_batches_import_each_file_once_in_order_and_the_last_one_finishes(
         self, me, committed_sessions, storage, monkeypatch
@@ -638,8 +916,8 @@ class TestAProviderFormat:
         read: dict[str, object] = {}
 
         def build_source(user_id, read_member, member_names):
-            read["manifest"] = read_member("manifest.csv")
-            read["missing"] = read_member("nope")
+            read["manifest"] = read_member("manifest.csv", 1024)
+            read["missing"] = read_member("nope", 1024)
             read["names"] = sorted(member_names)
             return _plain_source(user_id)
 
@@ -658,6 +936,36 @@ class TestAProviderFormat:
             "missing": None,
             "names": ["activities/a.gpx", "b.gpx", "manifest.csv", "media/p.jpg"],
         }
+
+    def test_a_file_the_format_leaves_out_is_done_and_skipped(self, me, providers, pool, committed_sessions):
+        class _LeavesOutB(ingestion_contracts.BulkImportSource):
+            def should_import(self, activity, activity_metadata, *, activities_in_file):
+                return activity.name != "Skipped"
+
+        response = self._import(
+            me,
+            committed_sessions,
+            {"activities/a.gpx": _ride(1), "activities/b.gpx": _ride(2, name="Skipped")},
+            lambda user_id, *_args: _LeavesOutB(user_id=user_id),
+        )
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.files_done, row.files_skipped, row.files_failed) == (2, 1, 0)
+        assert len(activities_of(committed_sessions, me.user.id)) == 1
+
+    def test_an_archive_without_the_manifest_fails_the_job_as_missing_manifest(
+        self, me, providers, pool, committed_sessions, storage
+    ):
+        def build_source(*_args):
+            raise core_exceptions.MissingManifestError("The export has no manifest")
+
+        response = self._import(me, committed_sessions, {"activities/a.gpx": _ride(1)}, build_source)
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code, row.staged_key) == ("failed", "missing_manifest", None)
+        assert staged_keys(storage) == []
 
     def test_an_archive_that_is_not_a_valid_export_fails_the_job_with_a_specific_code(
         self, me, providers, pool, committed_sessions, storage
@@ -697,14 +1005,16 @@ class TestAFolderImport:
 
         (entry,) = _audit_rows(committed_sessions)
         assert entry.target_id == response.json()["id"]
-        assert entry.details == {"source": "server_directory", "file_count": None}
+        assert entry.details == {"source": "server_directory", "file_count": None, "format": "generic", "reason": None}
 
-    def test_an_empty_folder_is_refused_before_a_job_exists_and_is_not_audited(self, me, pool, committed_sessions):
+    def test_an_empty_folder_is_refused_before_a_job_exists_and_is_audited_as_a_failure(
+        self, me, pool, committed_sessions
+    ):
         response = me.client.post(f"{_BULK}/folder")
 
         assert response.status_code == 400
         assert all_jobs(committed_sessions) == []
-        assert _audit_rows(committed_sessions) == []
+        _refusal(committed_sessions, "failure", "no_importable_files", source="server_directory")
 
     def test_another_users_folder_is_neither_imported_nor_consumed(self, me, make_signed_in, pool, committed_sessions):
         other = make_signed_in()
@@ -730,6 +1040,35 @@ class TestAFolderImport:
 
         assert len(activities_of(committed_sessions, me.user.id)) == 1
         assert secret.exists()
+
+    def test_a_folder_over_the_archive_caps_fails_and_leaves_the_users_files_where_they_were(
+        self, me, pool, committed_sessions, monkeypatch
+    ):
+        folder = _drop_folder(me.user.id, {"a.gpx": _ride(1), "b.gpx": _ride(2)})
+        monkeypatch.setattr(bulk.core_file_uploads, "MAX_ARCHIVE_MEMBERS", 1)
+
+        response = me.client.post(f"{_BULK}/folder")
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code) == ("failed", "processing_failed")
+        assert sorted(path.name for path in folder.iterdir()) == ["a.gpx", "b.gpx"]
+
+    def test_a_file_the_server_cannot_read_fails_and_leaves_the_users_files_where_they_were(
+        self, me, pool, committed_sessions
+    ):
+        folder = _drop_folder(me.user.id, {"a.gpx": _ride(1), "b.gpx": _ride(2)})
+        os.chmod(folder / "b.gpx", 0)
+        try:
+            response = me.client.post(f"{_BULK}/folder")
+            pool.drain()
+        finally:
+            os.chmod(folder / "b.gpx", stat.S_IRUSR | stat.S_IWUSR)
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code) == ("failed", "processing_failed")
+        assert (folder / "a.gpx").exists()
+        assert (folder / "b.gpx").exists()
 
     def test_a_failure_staging_leaves_the_users_files_where_they_were(
         self, me, pool, committed_sessions, break_storage
@@ -765,6 +1104,23 @@ class TestAFolderImport:
         assert activities_of(committed_sessions, me.user.id) == []
         assert staged_keys(storage) == []
 
+    def test_a_folder_without_the_manifest_is_refused_before_a_job_exists_and_keeps_its_files(
+        self, me, providers, pool, committed_sessions
+    ):
+        acme = _acme_format_checking(_refuse_without_manifest)
+        ingestion_integration.register_bulk_import_format(acme)
+        folder = Path(acme.drop_directory(me.user.id))
+        (folder / "activities").mkdir(parents=True)
+        (folder / "activities" / "a.gpx").write_bytes(_ride(1))
+
+        response = me.client.post(f"{_BULK}/folder", params={"source": "acme"})
+
+        assert response.status_code == 400
+        assert response.json()["type"] == "urn:endurain:error:missing-manifest"
+        assert all_jobs(committed_sessions) == []
+        _refusal(committed_sessions, "failure", "missing_manifest", source="server_directory", fmt=None)
+        assert (folder / "activities" / "a.gpx").exists()
+
     def test_a_second_import_while_one_is_running_is_a_conflict(self, me, committed_sessions):
         _drop_folder(me.user.id, {"a.gpx": _ride(1)})
         with committed_sessions() as db:
@@ -775,6 +1131,236 @@ class TestAFolderImport:
 
         assert response.status_code == 409
         assert response.json()["job_id"] == str(running.id)
+
+
+class _ChangesTheFolderWhileStaging:
+    """A storage that lets another process change the folder after it was packed and before its files are removed.
+
+    Staging the archive is the step between the two, so the change runs when the archive is saved.
+    """
+
+    def __init__(self, inner, change) -> None:
+        self.inner = inner
+        self._change = change
+
+    def __getattr__(self, name: str):
+        return getattr(self.inner, name)
+
+    def save_stream(self, *args, **kwargs):
+        self._change()
+        return self.inner.save_stream(*args, **kwargs)
+
+
+def _not_removed_warnings(caplog) -> list[logging.LogRecord]:
+    return [record for record in caplog.records if "replaced before it could be removed" in record.getMessage()]
+
+
+class TestAFolderAnotherProcessChanges:
+    """The folder may be writable by a less-trusted process: packing it and consuming it never reach outside it."""
+
+    def test_a_file_swapped_for_a_link_after_it_was_listed_is_not_followed(
+        self, me, providers, pool, committed_sessions, tmp_path
+    ):
+        secret = tmp_path / "secret.gpx"
+        secret.write_bytes(_ride(5))
+        folder = _drop_folder(me.user.id, {"a.gpx": _ride(1), "b.gpx": _ride(2)})
+
+        def swap_then_accept(name: str) -> bool:
+            # The format's filter runs between listing the folder and opening the file: the swap lands there.
+            if name == "b.gpx" and not (folder / "b.gpx").is_symlink():
+                (folder / "b.gpx").unlink()
+                os.symlink(secret, folder / "b.gpx")
+            return True
+
+        ingestion_integration.register_bulk_import_format(
+            ingestion_contracts.BulkImportFormat(
+                name="acme",
+                is_activity_member=bulk.is_activity_file_member,
+                is_export_member=swap_then_accept,
+                drop_directory=core_config.bulk_import_dir_for,
+                build_source=lambda user_id, _read, _names: _plain_source(user_id),
+            )
+        )
+
+        response = me.client.post(f"{_BULK}/folder", params={"source": "acme"})
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.files_total, row.files_done) == ("completed", 1, 1)
+        assert len(activities_of(committed_sessions, me.user.id)) == 1
+        assert (folder / "b.gpx").is_symlink(), "what was not packed is not consumed"
+        assert secret.read_bytes() == _ride(5)
+
+    def test_a_hard_linked_file_is_neither_packed_nor_consumed(self, me, pool, committed_sessions):
+        folder = _drop_folder(me.user.id, {"a.gpx": _ride(1)})
+        outside = folder.parent / "outside.gpx"
+        outside.write_bytes(_ride(5))
+        os.link(outside, folder / "linked.gpx")
+
+        response = me.client.post(f"{_BULK}/folder")
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.files_total, row.files_done) == ("completed", 1, 1)
+        assert len(activities_of(committed_sessions, me.user.id)) == 1
+        assert (folder / "linked.gpx").exists()
+        assert outside.stat().st_nlink == 2
+
+    def test_a_named_pipe_is_skipped_without_waiting_for_a_writer(self, tmp_path):
+        folder = tmp_path / "folder"
+        folder.mkdir()
+        (folder / "a.gpx").write_bytes(_ride(1))
+        os.mkfifo(folder / "pipe.gpx")
+        archive_path = tmp_path / "import.zip"
+        packed: list = []
+        packing = threading.Thread(
+            target=bulk._pack_directory,
+            args=(str(folder), str(archive_path), bulk.resolve_format("generic"), packed),
+            daemon=True,
+        )
+
+        packing.start()
+        packing.join(timeout=10)
+
+        assert not packing.is_alive(), "opening the pipe waited for a writer"
+        with zipfile.ZipFile(archive_path) as archive:
+            assert archive.namelist() == ["a.gpx"]
+
+    def test_a_socket_is_skipped_and_the_other_files_are_packed(self):
+        # A Unix socket path is limited to about 100 bytes, so the folder is made under a short root.
+        with tempfile.TemporaryDirectory(dir="/tmp", prefix="e") as root:
+            folder = Path(root) / "f"
+            folder.mkdir()
+            (folder / "a.gpx").write_bytes(_ride(1))
+            with socket.socket(socket.AF_UNIX) as sock:
+                sock.bind(str(folder / "s.gpx"))
+                archive_path = Path(root) / "import.zip"
+                packed: list = []
+
+                bulk._pack_directory(str(folder), str(archive_path), bulk.resolve_format("generic"), packed)
+
+            with zipfile.ZipFile(archive_path) as archive:
+                assert archive.namelist() == ["a.gpx"]
+
+    @pytest.mark.parametrize("mtime", [0, 5_000_000_000], ids=["before-1980", "after-2107"])
+    def test_a_file_dated_outside_what_a_zip_stores_is_packed_with_the_nearest_date(self, tmp_path, mtime):
+        folder = tmp_path / "folder"
+        folder.mkdir()
+        (folder / "a.gpx").write_bytes(_ride(1))
+        os.utime(folder / "a.gpx", (mtime, mtime))
+        archive_path = tmp_path / "import.zip"
+
+        bulk._pack_directory(str(folder), str(archive_path), bulk.resolve_format("generic"), [])
+
+        with zipfile.ZipFile(archive_path) as archive:
+            (entry,) = archive.infolist()
+        # A zip stores seconds in steps of two, so 23:59:59 reads back as 23:59:58.
+        assert entry.date_time == ((1980, 1, 1, 0, 0, 0) if mtime == 0 else (2107, 12, 31, 23, 59, 58))
+
+    def test_a_file_on_another_device_is_not_packed(self, tmp_path, monkeypatch):
+        folder = tmp_path / "folder"
+        (folder / "mounted").mkdir(parents=True)
+        (folder / "a.gpx").write_bytes(_ride(1))
+        (folder / "mounted" / "b.gpx").write_bytes(_ride(2))
+        real_fstat = os.fstat
+
+        def fstat_of_a_mount(fd):
+            # Stands in for a file system mounted inside the folder: every file but a.gpx reports another device.
+            result = real_fstat(fd)
+            if stat.S_ISREG(result.st_mode) and result.st_ino != (folder / "a.gpx").stat().st_ino:
+                fields = list(result[:10])
+                fields[2] = result.st_dev + 1
+                return os.stat_result(fields)
+            return result
+
+        monkeypatch.setattr(os, "fstat", fstat_of_a_mount)
+        archive_path = tmp_path / "import.zip"
+
+        bulk._pack_directory(str(folder), str(archive_path), bulk.resolve_format("generic"), [])
+
+        with zipfile.ZipFile(archive_path) as archive:
+            assert archive.namelist() == ["a.gpx"]
+
+    def test_a_folder_swapped_for_a_link_before_its_files_are_removed_leaves_the_files_outside(
+        self, me, committed_sessions, storage, isolation, durable_jobs, tmp_path, caplog
+    ):
+        folder = _drop_folder(me.user.id, {"sub/a.gpx": _ride(1)})
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "a.gpx").write_bytes(b"not the user's")
+        with committed_sessions() as db:
+            job = stage_job(db, me.user.id, kind=_Kind.BULK_IMPORT, import_source="generic")
+            db.commit()
+
+        def swap_the_folder_for_a_link() -> None:
+            os.rename(folder / "sub", folder / "moved")
+            os.symlink(outside, folder / "sub")
+
+        with caplog.at_level(logging.WARNING, logger=bulk.logger.name):
+            bulk.feed_archive_from_directory(
+                job.id,
+                me.user.id,
+                "generic",
+                str(folder),
+                _ChangesTheFolderWhileStaging(storage, swap_the_folder_for_a_link),
+                isolation,
+            )
+
+        assert (outside / "a.gpx").read_bytes() == b"not the user's"
+        assert (folder / "moved" / "a.gpx").exists()
+        assert read_job(committed_sessions, job.id).staged_key is not None
+        assert any("could not remove the original" in record.getMessage() for record in caplog.records)
+
+    def test_a_file_replaced_before_it_is_removed_is_left_in_place(
+        self, me, committed_sessions, storage, isolation, durable_jobs, caplog
+    ):
+        folder = _drop_folder(me.user.id, {"a.gpx": _ride(1), "b.gpx": _ride(2)})
+        with committed_sessions() as db:
+            job = stage_job(db, me.user.id, kind=_Kind.BULK_IMPORT, import_source="generic")
+            db.commit()
+
+        def replace_a() -> None:
+            # Written beside it first, so the replacement cannot reuse the packed file's inode.
+            (folder / "a.gpx.new").write_bytes(b"replacement")
+            os.replace(folder / "a.gpx.new", folder / "a.gpx")
+
+        with caplog.at_level(logging.WARNING, logger=bulk.logger.name):
+            bulk.feed_archive_from_directory(
+                job.id, me.user.id, "generic", str(folder), _ChangesTheFolderWhileStaging(storage, replace_a), isolation
+            )
+
+        assert (folder / "a.gpx").read_bytes() == b"replacement"
+        assert not (folder / "b.gpx").exists()
+        (warning,) = _not_removed_warnings(caplog)
+        assert warning.file == "a.gpx"
+
+    def test_a_file_still_being_written_when_it_was_packed_is_left_in_place(
+        self, me, committed_sessions, storage, isolation, durable_jobs, caplog
+    ):
+        whole = _ride(1)
+        folder = _drop_folder(me.user.id, {"a.gpx": whole[:100], "b.gpx": _ride(2)})
+        with committed_sessions() as db:
+            job = stage_job(db, me.user.id, kind=_Kind.BULK_IMPORT, import_source="generic")
+            db.commit()
+
+        def finish_the_copy() -> None:
+            with (folder / "a.gpx").open("ab") as copy:
+                copy.write(whole[100:])
+
+        with caplog.at_level(logging.WARNING, logger=bulk.logger.name):
+            bulk.feed_archive_from_directory(
+                job.id,
+                me.user.id,
+                "generic",
+                str(folder),
+                _ChangesTheFolderWhileStaging(storage, finish_the_copy),
+                isolation,
+            )
+
+        assert (folder / "a.gpx").read_bytes() == whole
+        assert not (folder / "b.gpx").exists()
+        (warning,) = _not_removed_warnings(caplog)
+        assert warning.file == "a.gpx"
 
 
 def _beat_warnings(caplog) -> list[logging.LogRecord]:
@@ -941,7 +1527,7 @@ class TestAFormatThatReadsTooMuch:
         monkeypatch.setattr(bulk.core_file_uploads, "MAX_READ_MEMBER_BYTES", 10)
 
         def build_source(user_id, read_member, _member_names):
-            read_member("manifest.csv")
+            read_member("manifest.csv", 1024)
             return _plain_source(user_id)
 
         ingestion_integration.register_bulk_import_format(_acme_format(build_source))
@@ -952,6 +1538,240 @@ class TestAFormatThatReadsTooMuch:
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
         assert (row.status, row.error_code) == ("failed", "processing_failed")
         assert activities_of(committed_sessions, me.user.id) == []
+
+
+_PARTS = ("uploads/part_*.zip",)
+
+
+def _parts_format(**changes) -> ingestion_contracts.BulkImportFormat:
+    """The generic format as a provider whose export holds its activity files in ZIPs inside it."""
+    return replace(bulk.resolve_format("generic"), name="acme", nested_archives=_PARTS, **changes)
+
+
+def _monitoring(day: int = 1) -> bytes:
+    """A FIT file a watch writes of a day's monitoring: a valid one that holds no activity."""
+    return fit_files.fit_file(
+        fit_files.message("file_id", type=32, manufacturer=1, time_created=_START + timedelta(days=day))
+    )
+
+
+class TestAnExportWithZipsInsideIt:
+    @pytest.fixture(autouse=True)
+    def _acme(self, providers):
+        ingestion_integration.register_bulk_import_format(_parts_format())
+
+    def test_the_files_of_every_named_zip_are_imported_beside_those_of_the_archive(
+        self, me, pool, committed_sessions, storage
+    ):
+        response = _import(
+            me,
+            {
+                "uploads/part_1.zip": archive_of({"a.gpx": _ride(1), "same.gpx": _ride(2)}),
+                "uploads/part_2.zip": archive_of({"deep/b.gpx": _ride(3), "same.gpx": _ride(4)}),
+                "c.gpx": _ride(5),
+            },
+            source="acme",
+        )
+        assert response.status_code == 202, response.text
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.files_total, row.files_done, row.files_failed) == ("completed", 5, 5, 0)
+        assert row.files_left_out == 0
+        assert len(activities_of(committed_sessions, me.user.id)) == 5
+        assert staged_keys(storage) == []
+
+    def test_a_zip_the_format_does_not_name_is_neither_opened_nor_in_the_way(self, me, pool, committed_sessions):
+        response = _import(
+            me,
+            {
+                "uploads/part_1.zip": archive_of({"a.gpx": _ride(1), "inner.zip": archive_of({"no.gpx": _ride(2)})}),
+                "devices/backup.zip": archive_of({"no.gpx": _ride(3)}),
+                "devices/damaged.zip": b"PK\x03\x04 damaged",
+            },
+            source="acme",
+        )
+        assert response.status_code == 202, response.text
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.files_total, row.files_done) == ("completed", 1, 1)
+
+    def test_a_format_that_names_none_opens_none(self, me, pool, committed_sessions):
+        response = _import(me, {"uploads/part_1.zip": archive_of({"a.gpx": _ride(1)}), "b.gpx": _ride(2)})
+        pool.drain()
+
+        assert response.status_code == 202, response.text
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.files_total, row.files_done) == (1, 1)
+
+    def test_two_failed_files_of_one_name_are_told_apart_by_their_zip(self, me, pool, committed_sessions, storage):
+        response = _import(
+            me,
+            {
+                "uploads/part_1.zip": archive_of({"bad.gpx": EMPTY_GPX}),
+                "uploads/part_2.zip": archive_of({"bad.gpx": EMPTY_GPX}),
+            },
+            source="acme",
+        )
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert row.failed_files == [_no_activity("part_1.zip/bad.gpx"), _no_activity("part_2.zip/bad.gpx")]
+        prefix = f"{ingestion_constants.bulk_import_error_prefix(me.user.id)}{row.id}"
+        assert storage.get(_ERRORS, f"{prefix}/part_1.zip/bad.gpx") == EMPTY_GPX
+        assert storage.get(_ERRORS, f"{prefix}/part_2.zip/bad.gpx") == EMPTY_GPX
+
+    def test_a_next_batch_goes_on_in_the_zip_the_last_one_stopped_in(
+        self, me, durable_jobs, committed_sessions, monkeypatch
+    ):
+        monkeypatch.setattr(bulk, "_BATCH_MAX_FILES", 2)
+        parts = {
+            "uploads/part_1.zip": archive_of({"a.gpx": _ride(1), "b.gpx": _ride(2), "c.gpx": _ride(3)}),
+            "uploads/part_2.zip": archive_of({"a.gpx": _ride(4), "day.fit": _monitoring()}),
+        }
+        accepted = _import(me, parts, source="acme").json()
+        assert accepted["files_total"] is None, "the files are counted once a worker opens the ZIPs"
+        job_id = uuid.UUID(accepted["id"])
+        event = queued_events(committed_sessions)[0]
+
+        with pytest.raises(ContinueJob):
+            _handler()(event)
+        row = read_job(committed_sessions, job_id)
+        assert (row.files_done, row.cursor) == (2, "uploads/part_1.zip/b.gpx")
+        _handler()(event)
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.files_total, row.files_done, row.files_failed) == ("completed", 4, 4, 0)
+        assert row.files_left_out == 1
+        assert len(activities_of(committed_sessions, me.user.id)) == 4
+
+    def test_a_folder_is_imported_with_its_zips_or_with_the_files_taken_out_of_them(self, me, pool, committed_sessions):
+        folder = _drop_folder(
+            me.user.id,
+            {
+                "uploads/part_1.zip": archive_of({"a.gpx": _ride(1), "b.gpx": _ride(2)}),
+                "uploads/part_2/c.gpx": _ride(3),
+                "devices/backup.zip": archive_of({"no.gpx": _ride(4)}),
+            },
+        )
+        ingestion_integration.register_bulk_import_format(
+            _parts_format(
+                is_export_member=lambda name: True,
+                drop_directory=lambda user_id: core_config.bulk_import_dir_for(user_id),
+            )
+        )
+
+        response = me.client.post(f"{_BULK}/folder", params={"source": "acme"})
+        assert response.status_code == 202, response.text
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.files_total, row.files_done) == ("completed", 3, 3)
+        assert not (folder / "uploads" / "part_1.zip").exists()
+        assert not (folder / "uploads" / "part_2" / "c.gpx").exists()
+        assert (folder / "devices" / "backup.zip").exists()
+
+
+class TestFilesWithoutAnActivity:
+    def _job(self, me, pool, committed_sessions, members):
+        response = _import(me, members)
+        assert response.status_code == 202, response.text
+        pool.drain()
+        job = me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
+        return job, read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+
+    def test_are_left_out_and_counted_but_neither_failed_nor_kept(self, me, pool, committed_sessions, storage):
+        job, row = self._job(
+            me,
+            pool,
+            committed_sessions,
+            {"run.fit": fit_file(start=_START), "day.fit": _monitoring(), "b.gpx": _ride(1)},
+        )
+
+        assert (job["files_total"], job["files_done"], job["files_failed"], job["files_left_out"]) == (2, 2, 0, 1)
+        assert row.failed_files == []
+        prefix = f"{ingestion_constants.bulk_import_error_prefix(me.user.id)}{row.id}"
+        assert not storage.exists(_ERRORS, f"{prefix}/day.fit")
+
+    def test_a_damaged_file_still_fails(self, me, pool, committed_sessions):
+        _job, row = self._job(
+            me, pool, committed_sessions, {"run.fit": fit_file(start=_START), "bad.fit": b"not a FIT file" * 9}
+        )
+
+        assert (row.files_total, row.files_done, row.failed_files) == (
+            2,
+            1,
+            [{"name": "bad.fit", "reason": "invalid_file"}],
+        )
+        assert row.files_left_out == 0
+
+    def test_an_archive_of_nothing_else_fails_as_holding_no_activities(self, me, pool, committed_sessions, storage):
+        job, row = self._job(me, pool, committed_sessions, {"a.fit": _monitoring(1), "b.fit": _monitoring(2)})
+
+        assert (job["status"], job["error_code"]) == ("failed", "no_activities_found")
+        assert row.staged_key is None
+        assert staged_keys(storage) == []
+
+
+class TestTheMemberReader:
+    @staticmethod
+    def _reader(archive_bytes: bytes):
+        archive = zipfile.ZipFile(io.BytesIO(archive_bytes))
+        members = [
+            core_file_uploads.ZipMember(info.filename, info.file_size, info.filename) for info in archive.infolist()
+        ]
+        return bulk._member_reader(core_file_uploads.ZipArchive(members, {None: archive}))
+
+    def test_a_member_is_read_up_to_the_cap_the_caller_names(self):
+        read = self._reader(archive_of({"a.bin": b"x" * 100}))
+
+        assert read("a.bin", 100) == b"x" * 100
+        assert read("nope", 100) is None
+        with pytest.raises(core_exceptions.PayloadTooLargeError):
+            read("a.bin", 99)
+
+    def test_a_caller_cannot_ask_for_more_than_the_reader_ceiling(self, monkeypatch):
+        monkeypatch.setattr(bulk.core_file_uploads, "MAX_READ_MEMBER_BYTES", 10)
+        read = self._reader(archive_of({"a.bin": b"x" * 100}))
+
+        with pytest.raises(core_exceptions.PayloadTooLargeError):
+            read("a.bin", 1000)
+
+    def test_a_member_whose_header_lies_about_its_size_is_refused_and_never_held_whole(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("a.bin", b"\0" * (60 * 1024 * 1024))
+        data = bytearray(buffer.getvalue())
+        struct.pack_into("<I", data, data.rfind(b"PK\x01\x02") + 24, 1000)
+        struct.pack_into("<I", data, data.find(b"PK\x03\x04") + 22, 1000)
+        read = self._reader(bytes(data))
+
+        tracemalloc.start()
+        try:
+            with pytest.raises((core_exceptions.PayloadTooLargeError, zipfile.BadZipFile)):
+                read("a.bin", 1024 * 1024)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+
+        assert peak < 8 * 1024 * 1024
+
+    def test_an_honest_member_over_the_cap_is_refused_before_it_is_inflated(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("a.bin", b"\0" * (40 * 1024 * 1024))
+        read = self._reader(buffer.getvalue())
+
+        tracemalloc.start()
+        try:
+            with pytest.raises(core_exceptions.PayloadTooLargeError):
+                read("a.bin", 1024 * 1024)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+
+        assert peak < 8 * 1024 * 1024
 
 
 class TestRunningAJobThatCannotRun:
@@ -1066,7 +1886,13 @@ class TestAFolderOfAProviderExport:
             )
         )
         folder = _drop_folder(
-            me.user.id, {"activities/a.gpx": _ride(1), "media/photo.jpg": b"jpg", "ignored/other.txt": b"keep"}
+            me.user.id,
+            {
+                "activities/a.gpx": _ride(1),
+                "media/photo.jpg": b"jpg",
+                "manifest.csv": b"m",
+                "ignored/other.txt": b"keep",
+            },
         )
 
         response = me.client.post(f"{_BULK}/folder", params={"source": "acme"})
@@ -1074,8 +1900,38 @@ class TestAFolderOfAProviderExport:
 
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
         assert (row.status, row.files_total, row.files_done) == ("completed", 1, 1)
-        assert not (folder / "media" / "photo.jpg").exists(), "the export's media travelled with the archive"
+        assert not (folder / "activities" / "a.gpx").exists(), "the activity file was consumed"
+        assert (folder / "media" / "photo.jpg").read_bytes() == b"jpg", "the export's media stays for the next import"
+        assert (folder / "manifest.csv").read_bytes() == b"m", "the manifest stays for the next import"
         assert (folder / "ignored" / "other.txt").exists()
+
+    def test_a_second_import_with_more_activity_files_still_finds_the_manifest_and_media(
+        self, me, providers, pool, committed_sessions
+    ):
+        seen: list[tuple[bytes | None, bytes | None]] = []
+
+        def build_source(user_id, read_member, _names):
+            seen.append((read_member("manifest.csv", 1024), read_member("media/photo.jpg", 1024)))
+            return _plain_source(user_id)
+
+        acme = _acme_format(build_source)
+        ingestion_integration.register_bulk_import_format(acme)
+        folder = Path(acme.drop_directory(me.user.id))
+        _put(folder, {"manifest.csv": b"m", "media/photo.jpg": b"jpg", "activities/a.gpx": _ride(1)})
+        first = me.client.post(f"{_BULK}/folder", params={"source": "acme"})
+        pool.drain()
+        _put(folder, {"activities/b.gpx": _ride(2)})
+
+        second = me.client.post(f"{_BULK}/folder", params={"source": "acme"})
+        pool.drain()
+
+        for response in (first, second):
+            assert response.status_code == 202, response.text
+            row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+            assert (row.status, row.files_done) == ("completed", 1)
+        assert set(seen) == {(b"m", b"jpg")}
+        assert len(activities_of(committed_sessions, me.user.id)) == 2
+        assert not (folder / "activities" / "b.gpx").exists()
 
 
 class TestAFolderImportThatCannotConsumeItsFiles:
@@ -1118,3 +1974,111 @@ class TestFolderImportsRacing:
         assert len(accepted) == 1
         assert sorted(response.status_code for response in responses) == [202, 409, 409, 409]
         assert len(all_jobs(committed_sessions)) == 1
+
+
+class TestTheAuditOfAnImport:
+    def test_a_refusal_for_a_running_import_is_denied_once_per_request_from_a_folder_too(
+        self, me, durable_jobs, committed_sessions
+    ):
+        _drop_folder(me.user.id, {"a.gpx": _ride(1)})
+        assert me.client.post(f"{_BULK}/folder").status_code == 202
+
+        again = me.client.post(f"{_BULK}/folder")
+
+        assert again.status_code == 409
+        denied = [entry for entry in _audit_rows(committed_sessions) if entry.outcome == "denied"]
+        assert [entry.details for entry in denied] == [
+            {"source": "server_directory", "file_count": None, "format": "generic", "reason": "already_running"}
+        ]
+
+    def test_a_refused_archive_is_audited_once_for_the_user_without_any_name(self, me, committed_sessions):
+        response = me.client.post(_BULK, files={"file": ("secret-name.txt", b"x")})
+
+        assert response.status_code in (400, 415)
+        (entry,) = _audit_rows(committed_sessions)
+        assert (entry.outcome, entry.actor_id, entry.target_owner_id) == ("failure", str(me.user.id), str(me.user.id))
+        assert entry.details == {
+            "source": "archive",
+            "file_count": None,
+            "format": "generic",
+            "reason": "invalid_archive",
+        }
+        assert "secret-name" not in str(entry.details)
+
+    def test_an_archive_over_a_cap_is_audited_as_too_large(self, me, committed_sessions, monkeypatch):
+        def too_big(_path, **_options):
+            raise core_exceptions.PayloadTooLargeError("Archive has too many entries")
+
+        monkeypatch.setattr(core_file_uploads, "list_zip_members", too_big)
+
+        response = _import(me, {"a.gpx": _ride(1)})
+
+        assert response.status_code == 413
+        _refusal(committed_sessions, "failure", "too_large", source="archive")
+
+    def test_an_export_in_a_folder_is_audited_with_its_reason(self, me, providers, committed_sessions):
+        ingestion_integration.register_bulk_import_format(_acme_format_checking(_refuse_in_folder))
+
+        response = _import(me, {"export/a.gpx": _ride(1)}, source="acme")
+
+        assert response.status_code == 400
+        _refusal(committed_sessions, "failure", "export_in_folder", source="archive", fmt=None)
+
+    def test_a_provider_format_is_named_on_the_request_row(self, me, providers, pool, committed_sessions):
+        ingestion_integration.register_bulk_import_format(replace(bulk.resolve_format("generic"), name="strava"))
+
+        _import(me, {"a.gpx": _ride(1)}, source="strava")
+        pool.drain()
+
+        (entry,) = _audit_rows(committed_sessions)
+        assert entry.details == {"source": "archive", "file_count": 1, "format": "strava", "reason": None}
+
+    def test_every_provider_format_is_one_an_audit_row_can_name(self):
+        assert {strava_constants.BULK_IMPORT_FORMAT_NAME, garmin_constants.BULK_IMPORT_FORMAT_NAME} <= {
+            name.value for name in ingestion_audit_actions.BulkImportFormatName
+        }
+
+    def test_a_completed_job_writes_one_completion_row_with_counts_only(self, me, pool, committed_sessions):
+        response = _import(me, {"a.gpx": _ride(1), "copy/a.gpx": _ride(1), "bad.gpx": EMPTY_GPX, "c.gpx": _ride(3)})
+        pool.drain()
+
+        (entry,) = _audit_rows(committed_sessions, ingestion_audit_actions.IMPORT_COMPLETE)
+        assert (entry.outcome, entry.actor_type, entry.target_id, entry.target_owner_id) == (
+            "success",
+            "system",
+            response.json()["id"],
+            str(me.user.id),
+        )
+        assert entry.details == {
+            "format": "generic",
+            "files_total": 4,
+            "files_done": 3,
+            "files_skipped": 1,
+            "files_failed": 1,
+        }
+
+    def test_a_job_that_fails_as_a_whole_writes_one_failure_row(self, me, pool, committed_sessions, break_storage):
+        break_storage(open_stream=StorageBackendUnavailableError("storage is down"))
+
+        response = _import(me, {"a.gpx": _ride(1)})
+        pool.drain()
+
+        (entry,) = _audit_rows(committed_sessions, ingestion_audit_actions.IMPORT_COMPLETE)
+        assert (entry.outcome, entry.target_id, entry.target_owner_id) == (
+            "failure",
+            response.json()["id"],
+            str(me.user.id),
+        )
+        assert entry.details == {
+            "format": "generic",
+            "files_total": 1,
+            "files_done": 0,
+            "files_skipped": 0,
+            "files_failed": 0,
+        }
+
+    def test_a_job_that_is_not_a_bulk_import_writes_no_completion_row(self, me, pool, committed_sessions):
+        me.client.post(f"{_API}/activities/upload", files={"file": ("a.gpx", _ride(1))})
+        pool.drain()
+
+        assert _audit_rows(committed_sessions, ingestion_audit_actions.IMPORT_COMPLETE) == []

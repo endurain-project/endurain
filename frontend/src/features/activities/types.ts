@@ -1,5 +1,7 @@
+import type { GeoPoint } from '@/composables/useMapProvider'
 import type { PublicUser } from '@/features/users/types'
 import type { Schemas } from '@/types'
+import type { PeriodRange } from '@/utils/datetime'
 
 /**
  * Wire shapes from the generated OpenAPI schema. Kept as the boundary types so a
@@ -12,9 +14,12 @@ export type ActivitySummaryDto = Schemas['ActivitySummaryRead']
 export type ActivitySamplesDto = Schemas['ActivitySamplesRead']
 export type ActivityLapDto = Schemas['ActivityLapsRead']
 export type ActivityEditDto = Schemas['ActivityEdit']
+export type ManualActivityDto = Schemas['ManualActivityCreate']
 export type ActivityMediaDto = Schemas['ActivityMediaRead']
 export type ActivityWorkoutStepDto = Schemas['ActivityWorkoutStepsRead']
 export type ActivitySetDto = Schemas['ActivitySetsRead']
+export type ActivityTrackDto = Schemas['TrackOverviewRead']
+export type ActivityTrackPageDto = Schemas['TrackOverviewPage']
 
 /** The sport an activity records, as the backend names it. */
 export type ActivityType = Schemas['ActivityType']
@@ -46,15 +51,17 @@ export type ActivitySportKey = keyof ActivityStats
 export type StreamMetric =
   'hr' | 'power' | 'cadence' | 'elevation' | 'velocity' | 'pace' | 'temperature'
 
-/** A single heart-rate zone bucket (zones 1–5). */
-export interface HrZoneBucket {
-  /** Zone number, 1–5. */
+/** Time spent in one zone of a heart-rate, power or pace breakdown. */
+export interface ZoneBucket {
+  /** Zone number, 1 for the easiest zone. */
   zone: number
   /** Share of time spent in the zone, 0–100. */
   percent: number
-  /** Human-readable bpm range for the zone (e.g. `120 - 139`). */
-  hrRange: string
-  /** Seconds spent in the zone (0 when unknown). */
+  /** Lower bound, inclusive (bpm, watts or metres per second); `null` for zone 1. */
+  low: number | null
+  /** Upper bound, exclusive (bpm, watts or metres per second); `null` for the last zone. */
+  high: number | null
+  /** Seconds spent in the zone. */
   timeSeconds: number
 }
 
@@ -89,7 +96,11 @@ export interface ActivityStreams {
   /** Distance from the activity start in metres. */
   distance: StreamChannel | null
   /** Heart-rate zone buckets, or `null` when none are available. */
-  hrZones: HrZoneBucket[] | null
+  hrZones: ZoneBucket[] | null
+  /** Power zone buckets, or `null` when none are available. */
+  powerZones: ZoneBucket[] | null
+  /** Pace zone buckets (bounds in metres per second), or `null` when none are available. */
+  paceZones: ZoneBucket[] | null
 }
 
 /** A single lap/split within an activity. */
@@ -222,7 +233,7 @@ export interface ActivitySummary {
   activityType: ActivityType
   visibility: ActivityVisibility
   isHidden: boolean
-  gearId: string | null
+  gearIds: string[]
   /**
    * The multisport activity this activity is a leg of, or `null` for every other activity (a
    * multisport activity included).
@@ -284,6 +295,11 @@ export interface ActivitySummary {
   stravaActivityId: number | null
   garminActivityId: number | null
 
+  /** The athlete's perceived exertion (10 to 100); `null` when unset and for anyone but the owner. */
+  workoutRpe: number | null
+  /** The athlete's feeling (0 to 100); `null` when unset and for anyone but the owner. */
+  workoutFeeling: number | null
+
   /**
    * Servable URL of the pre-rendered static map thumbnail, when one exists and
    * the viewer may see the map. The home
@@ -307,12 +323,17 @@ export interface ActivitySummary {
   privacy: ActivityPrivacy
 }
 
+/** What a source of an activity is: an imported file, a Garmin or Strava activity, an entry by hand or unknown. */
+export type ActivitySourceKind = Schemas['ActivitySourceRead']['kind']
+
 /**
- * The full activity a single read returns: the {@link ActivitySummary} plus the private notes, which
- * only the owner's single-activity read carries.
+ * The full activity a single read returns: the {@link ActivitySummary} plus the private notes and
+ * the kind of each source, which only the owner's single-activity read carries.
  */
 export interface Activity extends ActivitySummary {
   privateNotes: string | null
+  /** The kind of each source the activity's data came from, oldest first; empty for anyone but the owner. */
+  sourceKinds: ActivitySourceKind[]
 }
 
 /** One page of a user's activities plus the server-reported total count. */
@@ -363,6 +384,46 @@ export interface ActivityEditInput {
   hideWorkoutSetsSteps?: boolean
   hideGear?: boolean
   hideCalories?: boolean
+  /** Distance in metres; set only for an activity entered by hand, which the edit then changes. */
+  distance?: number
+  /** Start as an ISO 8601 string with an offset; set only for an activity entered by hand. */
+  startTime?: string
+  /** Duration in seconds; set only for an activity entered by hand. */
+  durationSeconds?: number
+  /** Elevation gain in metres; set only for an activity entered by hand. */
+  elevationGain?: number
+  /** Calories in kilocalories; set only for an activity entered by hand. */
+  calories?: number
+  /** Perceived exertion (10 to 100); `null` clears it, `undefined` leaves it as it is. */
+  workoutRpe?: number | null
+  /** Feeling (0 to 100); `null` clears it, `undefined` leaves it as it is. */
+  workoutFeeling?: number | null
+}
+
+/**
+ * What creating an activity by hand sends. Each optional member is `null` when the athlete left it empty,
+ * and is then left out of the request so the server applies its default.
+ */
+export interface ManualActivityInput {
+  name: string
+  activityType: ActivityType
+  /** Start as an ISO 8601 string with the offset of {@link ManualActivityInput.timezone} at that moment. */
+  startTime: string
+  /** IANA timezone the start is a wall clock in. */
+  timezone: string
+  durationSeconds: number
+  /** Distance in metres; `0` for none. */
+  distance: number
+  elevationGain: number | null
+  calories: number | null
+  workoutRpe: number | null
+  workoutFeeling: number | null
+  description: string
+  privateNotes: string
+  /** `null` for the athlete's privacy default. */
+  visibility: ActivityVisibility | null
+  /** The gear to use, `[]` for none, or `null` for the default gear of the sport. */
+  gearIds: string[] | null
 }
 
 /**
@@ -414,4 +475,80 @@ export interface ActivityFeedSlice {
   items: ActivitySummary[]
   nextCursor: string | null
   owners: Map<string, ActivityOwner | null>
+}
+
+/**
+ * One line of a track on the global map, drawn in the sport of the activity it was recorded on.
+ *
+ * @property activityType - The type of the activity the line was recorded on: the track's own, or a leg's.
+ * @property points - The simplified route.
+ */
+export interface TrackLine {
+  activityType: ActivityType
+  points: GeoPoint[]
+}
+
+/**
+ * One of the viewer's own activities as the global map draws and lists it, its track simplified.
+ *
+ * @property activityId - The activity.
+ * @property activityType - The activity's type.
+ * @property name - The activity's name.
+ * @property distance - The activity's distance in metres.
+ * @property totalTimerTime - The activity's moving time in seconds.
+ * @property startTime - When the activity started (ISO 8601 instant).
+ * @property endTime - When the activity ended (ISO 8601 instant).
+ * @property startDate - The local date it started on (`YYYY-MM-DD`).
+ * @property endDate - The local date it ended on (`YYYY-MM-DD`).
+ * @property lines - Its own line, or one per leg of a multisport activity that has a track, in start order.
+ * @property legTypes - The type of every leg of a multisport activity, with or without a track, in start order;
+ *   empty for any other activity.
+ */
+export interface ActivityTrack extends PeriodRange {
+  activityId: string
+  activityType: ActivityType
+  name: string
+  distance: number
+  totalTimerTime: number
+  startTime: string
+  endTime: string
+  lines: TrackLine[]
+  legTypes: ActivityType[]
+}
+
+/**
+ * One slice of the viewer's tracks for the global map.
+ *
+ * @property tracks - The slice's tracks, newest first; none when no activity it covers has a track.
+ * @property nextCursor - The cursor of the next slice, or `null` on the last one.
+ */
+export interface ActivityTrackSlice {
+  tracks: ActivityTrack[]
+  nextCursor: string | null
+}
+
+/**
+ * Consecutive activities where each starts near where the previous one ended, seen as one outing.
+ *
+ * @property id - Stable identifier (the first activity's id).
+ * @property activityIds - Its activities, in order.
+ * @property startDate - The local date its first activity started on.
+ * @property endDate - The local date its last activity ended on.
+ */
+export interface Journey extends PeriodRange {
+  id: string
+  activityIds: string[]
+}
+
+/**
+ * One outing on the global map: a journey with its activities, or a single activity.
+ *
+ * @property id - Stable key (the journey id, or the activity id).
+ * @property journey - The journey, or `null` for a single activity.
+ * @property activities - The activities to list, in order.
+ */
+export interface Outing {
+  id: string
+  journey: Journey | null
+  activities: ActivityTrack[]
 }

@@ -17,6 +17,7 @@ from pydantic import (
     Field,
     StrictBool,
     StrictStr,
+    StringConstraints,
     field_validator,
 )
 
@@ -44,13 +45,17 @@ StoredActivityVisibility = Annotated[
 StoredCaloriesMethod = Annotated[
     activity_constants.CaloriesMethod, BeforeValidator(activity_constants.CaloriesMethod.accept_stored)
 ]
+#: The heart-rate sensors of a stored row or a restored activity, which hand over the stored integer.
+StoredHeartRateSource = Annotated[
+    activity_constants.HeartRateSource, BeforeValidator(activity_constants.HeartRateSource.accept_stored)
+]
 
 
 def _fits_once_sanitized(text: str) -> str:
     """Refuse text whose sanitized form is longer than storage keeps.
 
-    Sanitizing escapes text (``&`` becomes ``&amp;``), so text within the length limit can outgrow it; storing it
-    would cut the end off without telling the client.
+    Sanitizing can lengthen text (each link gains a ``rel``), so text within the length limit can outgrow it; storing
+    it would cut the end off without telling the client.
 
     Args:
         text: The client-sent text.
@@ -63,8 +68,7 @@ def _fits_once_sanitized(text: str) -> str:
     """
     if len(core_sanitization.clean_markdown(text)) > core_sanitization.MAX_MARKDOWN_LENGTH:
         raise ValueError(
-            f"Text must be at most {core_sanitization.MAX_MARKDOWN_LENGTH} characters once HTML special characters "
-            "are escaped"
+            f"Text must be at most {core_sanitization.MAX_MARKDOWN_LENGTH} characters once its HTML is sanitized"
         )
     return text
 
@@ -123,12 +127,12 @@ class ActivityFields(BaseModel):
             calories it hands over are recorded; a restore hands over the method the archive holds.
         visibility: Visibility level of the activity
             (0 - public, 1 - followers, 2 - private).
-        gear_id: Associated gear identifier.
+        gear_ids: The gear the activity was done with, at most one of each gear type, in id order.
         strava_gear_id: Strava gear identifier.
         strava_activity_id: Strava activity identifier.
         garminconnect_activity_id: Garmin Connect activity
             identifier.
-        garminconnect_gear_id: Garmin Connect gear identifier.
+        garminconnect_gear_ids: The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order.
         is_hidden: Whether the activity is hidden.
         hide_start_time: Hide the start time from others.
         hide_location: Hide location data from others.
@@ -145,6 +149,8 @@ class ActivityFields(BaseModel):
         hide_gear: Hide gear information from others.
         tracker_manufacturer: Device manufacturer name.
         tracker_model: Device model name.
+        heart_rate_source: The heart-rate sensors the file says were in use; ``None`` without an average heart rate or
+            when the file does not say.
         total_cycles: Total number of cycles (e.g., pedal strokes) recorded.
     """
 
@@ -196,11 +202,18 @@ class ActivityFields(BaseModel):
         ),
     )
     visibility: StoredActivityVisibility | None = None
-    gear_id: uuid.UUID | None = None
+    gear_ids: list[uuid.UUID] = Field(
+        default_factory=list,
+        max_length=activity_constants.MAX_GEARS_PER_ACTIVITY,
+        description="The gear the activity was done with, at most one of each gear type, in id order",
+    )
     strava_gear_id: str | None = Field(default=None, max_length=45)
     strava_activity_id: int | None = None
     garminconnect_activity_id: int | None = None
-    garminconnect_gear_id: str | None = Field(default=None, max_length=45)
+    garminconnect_gear_ids: list[Annotated[str, StringConstraints(max_length=45)]] = Field(
+        default_factory=list,
+        description="The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order",
+    )
     is_hidden: bool = False
     hide_start_time: bool | None = None
     hide_location: bool | None = None
@@ -217,6 +230,14 @@ class ActivityFields(BaseModel):
     hide_gear: bool | None = None
     tracker_manufacturer: str | None = Field(default=None, max_length=250)
     tracker_model: str | None = Field(default=None, max_length=250)
+    heart_rate_source: StoredHeartRateSource | None = Field(
+        default=None,
+        description=(
+            "The heart-rate sensors the activity's file says were in use: external (a paired sensor), wrist (the "
+            "device's own optical sensor alone) or mixed (each for part of the file); null without heart rate or when "
+            "the file does not say"
+        ),
+    )
     total_cycles: int | None = Field(
         default=None, ge=0, description="Number of cycles recorded, such as pedal strokes or strides"
     )
@@ -347,6 +368,7 @@ class ActivitySocialSummary(BaseModel):
     )
     recent_likers: list[users_schema.UserPublicRead] = Field(
         default_factory=list,
+        max_length=activity_constants.MAX_RECENT_LIKERS,
         description="Up to three of the latest likers, newest like first; empty unless the viewer may list who liked",
     )
 
@@ -560,7 +582,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         activity_type: The sport type.
         visibility: Who may see the activity.
         is_hidden: Whether the activity is hidden.
-        gear_id: Associated gear identifier.
+        gear_ids: The gear the activity was done with, replacing its gear; an empty list removes it.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
         hide_map: Hide map from others.
@@ -574,6 +596,15 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         hide_laps: Hide laps from others.
         hide_workout_sets_steps: Hide workout sets and steps.
         hide_gear: Hide gear from others.
+        distance: Total distance in meters; ``0`` for an activity with none. Only an activity entered by hand takes it.
+        start_time: When the activity started, with an offset. Only an activity entered by hand takes it.
+        duration_seconds: How long the activity lasted, in seconds; at most one week. The server derives the end time
+            from it. Only an activity entered by hand takes it.
+        elevation_gain: Total elevation gain in meters. Only an activity entered by hand takes it.
+        calories: Energy burned in kilocalories; the activity then keeps them instead of an estimate. Only an
+            activity entered by hand takes it.
+        workout_rpe: The athlete's perceived exertion, from 10 to 100; ``null`` clears it. Any activity takes it.
+        workout_feeling: The athlete's feeling, from 0 to 100; ``null`` clears it. Any activity takes it.
     """
 
     not_clearable = (
@@ -581,6 +612,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         "activity_type",
         "visibility",
         "is_hidden",
+        "gear_ids",
         "hide_start_time",
         "hide_location",
         "hide_map",
@@ -594,6 +626,11 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         "hide_laps",
         "hide_workout_sets_steps",
         "hide_gear",
+        "distance",
+        "start_time",
+        "duration_seconds",
+        "elevation_gain",
+        "calories",
     )
 
     model_config = ConfigDict(extra="forbid")
@@ -604,7 +641,12 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     activity_type: activity_constants.ActivityType | None = None
     visibility: activity_constants.ActivityVisibility | None = None
     is_hidden: StrictBool | None = None
-    gear_id: uuid.UUID | None = None
+    gear_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        max_length=activity_constants.MAX_GEARS_PER_ACTIVITY,
+        description="The gear the activity was done with, at most one of each gear type its type may use; replaces "
+        "its gear, and an empty list removes it",
+    )
     hide_start_time: StrictBool | None = None
     hide_location: StrictBool | None = None
     hide_map: StrictBool | None = None
@@ -618,6 +660,34 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     hide_laps: StrictBool | None = None
     hide_workout_sets_steps: StrictBool | None = None
     hide_gear: StrictBool | None = None
+    distance: int | None = Field(
+        default=None,
+        ge=0,
+        le=activity_constants.MAX_WHOLE,
+        description="Total distance in meters; 0 for an activity with none",
+    )
+    start_time: core_types.RecordInstant | None = None
+    duration_seconds: int | None = Field(
+        default=None,
+        ge=1,
+        le=int(activity_constants.EFFORT_LOOKBACK.total_seconds()),
+        description="How long the activity lasted, in seconds; at most one week",
+    )
+    elevation_gain: int | None = Field(
+        default=None, ge=0, le=activity_constants.MAX_WHOLE, description="Total elevation gain in meters"
+    )
+    calories: int | None = Field(
+        default=None, ge=0, le=activity_constants.MAX_WHOLE, description="Energy burned in kilocalories"
+    )
+    workout_rpe: int | None = Field(
+        default=None,
+        ge=10,
+        le=100,
+        description="Rate of perceived exertion score from 10 to 100; null clears it",
+    )
+    workout_feeling: int | None = Field(
+        default=None, ge=0, le=100, description="Subjective feeling score from 0 to 100; null clears it"
+    )
 
     @field_validator("activity_type")
     @classmethod

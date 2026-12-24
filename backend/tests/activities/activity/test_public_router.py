@@ -23,7 +23,13 @@ class TestReadPublicActivity:
         self, client, links_shared, owner, make_committed_activity
     ):
         activity = make_committed_activity(
-            owner, visibility=_Visibility.PUBLIC, private_notes="mine", hide_hr=True, average_hr=150, city="Porto"
+            owner,
+            visibility=_Visibility.PUBLIC,
+            private_notes="mine",
+            hide_hr=True,
+            average_hr=150,
+            heart_rate_source=activity_constants.HeartRateSource.WRIST,
+            city="Porto",
         )
 
         response = client.get(f"{_URL}/{activity.id}")
@@ -36,6 +42,7 @@ class TestReadPublicActivity:
             None,
             None,
         )
+        assert body["heart_rate_source"] is None
 
     def test_a_public_activity_reveals_none_of_its_sources_or_provider_ids(
         self, client, links_shared, owner, make_committed_activity

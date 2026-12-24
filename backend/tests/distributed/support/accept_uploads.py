@@ -12,8 +12,10 @@ import json
 import os
 import sys
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 sys.path.insert(0, ".")
+sys.path.append(str(Path(__file__).resolve().parents[3]))
 
 import jasil.container as container
 import jasil.jobs.registry as jobs_registry
@@ -37,34 +39,21 @@ jasil_settings.configure(substrate_settings)
 platform = container.build_platform(substrate_settings)
 runtime.set_active_platform(platform)
 module_registry.configure_activity_contributors()
+module_registry.configure_user_contributors()
 # Without a registered durable subscriber the publisher falls back to the in-process bus.
 module_registry.register_durable_handlers(jobs_registry.registry)
 
 import modules.activities.activity_ingestion.service as ingestion_service
 import modules.users.users.models as users_models
-import modules.users.users_default_gear.integration_service as default_gear_integration
-import modules.users.users_integrations.integration_service as integrations_integration
-import modules.users.users_privacy_settings.integration_service as privacy_integration
 from core.database import SessionLocal
+from tests._factories.users import make_user
 
 count, tag = int(sys.argv[1]), sys.argv[2]
 
 with SessionLocal() as db:
     user = db.scalars(sa.select(users_models.Users).where(users_models.Users.username == "upload-user")).first()
     if user is None:
-        user = users_models.Users(
-            name="Upload User",
-            username="upload-user",
-            email="upload-user@example.com",
-            preferred_language="en",
-            access_type="regular",
-            timezone="UTC",
-        )
-        db.add(user)
-        db.commit()
-        privacy_integration.create_privacy_settings(user.id, db)
-        integrations_integration.create_integrations(user.id, db)
-        default_gear_integration.create_default_gear(user.id, db)
+        user = make_user(db, username="upload-user", with_password=False, timezone="UTC")
         db.commit()
     user_id = user.id
 

@@ -32,6 +32,7 @@ MODULES: tuple[str, ...] = (
     "server_settings",
     "strava",
     "sync",
+    "training",
     "users",
     "websocket",
 )

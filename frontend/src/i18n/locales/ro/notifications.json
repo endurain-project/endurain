@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect necesită atenție",
-      "body": "Sesiunea ta Garmin Connect a expirat. Reconectează-o pentru a continua sincronizarea."
+      "body": "Sesiunea ta Garmin Connect a expirat. Reconectează-o pentru a continua sincronizarea.",
+      "bodyApiKey": "Cheia ta API personală Garmin Connect a expirat sau a fost ștearsă. Creează o cheie nouă și conectează din nou."
     },
     "stravaTokenExpired": {
       "title": "Strava necesită atenție",
@@ -165,6 +166,33 @@
     "unknown": {
       "title": "Notificare",
       "body": "Ai o notificare nouă."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Activități preluate",
+        "body": "Activitățile {provider} din {start} până în {end} au fost preluate."
+      },
+      "activitiesFailed": {
+        "title": "Activitățile nu au putut fi preluate",
+        "body": "Activitățile {provider} din {start} până în {end} nu au putut fi preluate."
+      },
+      "healthSucceeded": {
+        "title": "Date de sănătate preluate",
+        "body": "Datele de sănătate {provider} din {start} până în {end} au fost preluate."
+      },
+      "healthFailed": {
+        "title": "Datele de sănătate nu au putut fi preluate",
+        "body": "Datele de sănătate {provider} din {start} până în {end} nu au putut fi preluate."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import finalizat",
+        "body": "Fișiere importate: {imported}. Deja prezente: {skipped}. Eșuate: {failed}."
+      },
+      "failed": {
+        "title": "Importul a eșuat"
+      }
     }
   }
 }
