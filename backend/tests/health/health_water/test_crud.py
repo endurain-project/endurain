@@ -237,6 +237,6 @@ class TestChanged:
         make_health_water(db, other.id, date=date(2025, 3, 1))
         db.flush()
 
-        changed = health_water_crud.list_changed(user.id, None, datetime.now(UTC) + timedelta(days=1), 10, db)
+        changed = health_water_crud.list_changed(user.id, None, datetime.now(UTC) + timedelta(days=1), 10, None, db)
 
         assert {r.id for r in changed} == {first.id, second.id}

@@ -65,6 +65,15 @@ An activity whose UTC day is more than `activity_detail_days` days before the cu
 
 Everything else is served: the activity with its totals, laps, workout sets and steps, media, likes and comments, the lists, summaries and heatmap, and the profile export. An original file can hold several activities: it is refused for all of them once one is locked, so an activity that is not locked can still answer `403` there. Nothing is deleted, so a longer or lifted limit serves the detail again.
 
+The weight, steps, sleep, water, poop and fasting records older than `health_detail_days` days are not served. A record counts on its date, a bowel movement on the day it falls on and a fast on the day it ended, and the days are counted back from the current day, both in the time zone of the account. While a record is older:
+
+- the lists, `/days` and the charts start at the first day that is served, and `total` counts from there. The fasting list starts there too, by the day a fast started;
+- `GET` and `PATCH /health/{metric}/{id}` answer `403` with `urn:endurain:error:health-data-locked`. `DELETE` still works;
+- `GET /health/stats/daily` has no `weight` when the latest one is older;
+- [`GET /sync`](sync.md#limits) leaves it out, and still reports its deletion.
+
+A `POST` with an older date is stored, and is not served afterwards. A fast in progress is always served. The fasting statistics, the thresholds, the calories and the profile export use the whole history. Nothing is deleted, so a longer or lifted limit serves the records again.
+
 While `bulk_import_allowed` is `false`, `POST /activities/bulk-import`, `POST /activities/bulk-import/folder` and `POST /profile/import` answer `403` with `urn:endurain:error:bulk-import-not-allowed`, and a [provider range sync](background-operations.md#provider-refresh-and-range-sync) may start at most `activity_detail_days` days ago, or `health_detail_days` for a sync of health data, and 30 when that field sets no limit. While it is `true`, neither limits a sync. A repeat of an accepted bulk import with its `Idempotency-Key` still answers the original job. `POST /activities/upload` takes an activity file of any age.
 
 Once the media of an account has reached `media_quota_bytes`, `POST /activities/{activity_id}/media` answers `409` with `urn:endurain:error:quota-exceeded` until media is deleted. The quota is checked before each upload, not against the size of the photo sent, so an account may pass it by its last photo. A photo already stored for the activity is answered as before.

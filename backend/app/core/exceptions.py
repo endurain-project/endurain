@@ -328,6 +328,17 @@ class ActivityDetailLockedError(PermissionDeniedError):
     default_detail = "The detail of this activity is not available"
 
 
+class HealthDataLockedError(PermissionDeniedError):
+    """The health record is older than the days the account sees.
+
+    Renders as ``403``. Clients branch on the ``health-data-locked`` problem type; the record is kept and can still be
+    deleted.
+    """
+
+    code = "health-data-locked"
+    default_detail = "This health record is not available"
+
+
 class PasswordRequiredError(InvalidInputError):
     """A request arrived without the password the server needs.
 

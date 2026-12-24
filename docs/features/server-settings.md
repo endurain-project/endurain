@@ -94,7 +94,7 @@ How long the audit trail is kept, and whether a legal hold stops its deletion, a
 
 ### Account limits
 
-How far back activity detail is served, how much activity photos may take and whether accounts may import in bulk are not on this page either. Nothing is limited by default, and the limits are changed through the API; see [Account limits](../getting-started/advanced-setup.md#account-limits).
+How far back activity detail and health data are served, how much activity photos may take and whether accounts may import in bulk are not on this page either. Nothing is limited by default, and the limits are changed through the API; see [Account limits](../getting-started/advanced-setup.md#account-limits).
 
 ### Bulk import
 

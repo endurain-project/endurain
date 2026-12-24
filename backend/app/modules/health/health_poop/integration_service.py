@@ -13,6 +13,8 @@ import modules.health.health_poop.crud as health_poop_crud
 import modules.health.health_poop.schema as health_poop_schema
 import modules.health.health_poop.service as health_poop_service
 import modules.health.record_crud as health_record_crud
+import modules.health.record_service as health_record_service
+import modules.users.users.integration_service as users_integration
 import modules.users.users_profile.contracts as users_profile_contracts
 
 
@@ -48,6 +50,8 @@ def list_changed_health_poop(
 ) -> list[health_poop_schema.HealthPoopRead]:
     """Return a user's poop records changed after a position, oldest change first.
 
+    Records older than the days the account sees are left out.
+
     Args:
         user_id: The records' owner.
         after: Return records strictly after this ``(updated_at, id)``; ``None`` from the first.
@@ -58,7 +62,9 @@ def list_changed_health_poop(
     Returns:
         The records, in ``(updated_at, id)`` order.
     """
-    return health_poop_crud.list_changed(user_id, after, until, limit, db)
+    since = health_record_service.first_open_day(user_id, db)
+    tz_name = users_integration.resolve_timezone(user_id, db)
+    return health_poop_crud.list_changed(user_id, after, until, limit, since, tz_name, db)
 
 
 def list_health_poop_deletions(

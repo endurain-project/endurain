@@ -260,6 +260,7 @@ def edit_health_water(
 
     Raises:
         NotFoundError: If the user has no such record.
+        HealthDataLockedError: If the record is older than the days the account sees.
         PermissionDeniedError: If another data source wrote the record.
         InvalidInputError: If the new date is after the user's local today.
         PreconditionFailedError: If the record changed since the client read it.
@@ -295,8 +296,9 @@ def get_health_water(
 
     Raises:
         NotFoundError: If the user has no such record.
+        HealthDataLockedError: If the record is older than the days the account sees.
     """
-    return health_record_service.get_record(health_water_crud.SPEC, health_water_id, user_id, db)
+    return health_record_service.get_open_record(health_water_crud.SPEC, health_water_id, user_id, db)
 
 
 def delete_health_water(user_id: uuid.UUID, health_water_id: uuid.UUID, db: Session, *, if_match: str) -> None:

@@ -40,6 +40,8 @@ def read_sync(
     `activities:read` for activities, `health:read` for health records, `health-targets:read` for the targets and
     `gears:read` for gear and components. A type asked for without its scope is `403`. A cursor older than
     90 days is `410` with `urn:endurain:error:sync-expired`: discard the local copy and sync from the start.
+    Health records older than the days the account sees are left out; a cursor from before that limit was made longer
+    or lifted is `410` too.
     Changes appear about two minutes after they happen, later while a long write on the server is still running.
     """
     return sync_service.sync(

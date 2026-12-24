@@ -17,6 +17,7 @@ import modules.health.health_steps.crud as health_steps_crud
 import modules.health.health_steps.schema as health_steps_schema
 import modules.health.health_steps.service as health_steps_service
 import modules.health.record_crud as health_record_crud
+import modules.health.record_service as health_record_service
 import modules.users.users_profile.contracts as users_profile_contracts
 
 
@@ -119,6 +120,8 @@ def list_changed_health_steps(
 ) -> list[health_steps_schema.HealthStepsRead]:
     """Return a user's steps records changed after a position, oldest change first.
 
+    Records older than the days the account sees are left out.
+
     Args:
         user_id: The records' owner.
         after: Return records strictly after this ``(updated_at, id)``; ``None`` from the first.
@@ -129,7 +132,8 @@ def list_changed_health_steps(
     Returns:
         The records, in ``(updated_at, id)`` order.
     """
-    return health_steps_crud.list_changed(user_id, after, until, limit, db)
+    since = health_record_service.first_open_day(user_id, db)
+    return health_steps_crud.list_changed(user_id, after, until, limit, since, db)
 
 
 def list_health_steps_deletions(

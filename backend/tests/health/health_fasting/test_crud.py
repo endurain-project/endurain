@@ -376,6 +376,8 @@ class TestChanged:
         mine = make_ended_health_fasting(db, user.id, _hours(0), _hours(1))
         make_health_fasting(db, other.id)
 
-        changed = health_fasting_crud.list_changed(user.id, None, datetime.now(UTC) + timedelta(days=1), 10, db)
+        changed = health_fasting_crud.list_changed(
+            user.id, None, datetime.now(UTC) + timedelta(days=1), 10, None, "UTC", db
+        )
 
         assert [r.id for r in changed] == [mine.id]

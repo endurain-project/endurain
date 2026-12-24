@@ -17,6 +17,7 @@ import modules.health.health_weight.crud as health_weight_crud
 import modules.health.health_weight.schema as health_weight_schema
 import modules.health.health_weight.service as health_weight_service
 import modules.health.record_crud as health_record_crud
+import modules.health.record_service as health_record_service
 import modules.users.users_profile.contracts as users_profile_contracts
 
 
@@ -147,6 +148,8 @@ def list_changed_health_weight(
 ) -> list[health_weight_schema.HealthWeightRead]:
     """Return a user's weight records changed after a position, oldest change first.
 
+    Records older than the days the account sees are left out.
+
     Args:
         user_id: The records' owner.
         after: Return records strictly after this ``(updated_at, id)``; ``None`` from the first.
@@ -157,7 +160,8 @@ def list_changed_health_weight(
     Returns:
         The records, in ``(updated_at, id)`` order.
     """
-    return health_weight_crud.list_changed(user_id, after, until, limit, db)
+    since = health_record_service.first_open_day(user_id, db)
+    return health_weight_crud.list_changed(user_id, after, until, limit, since, db)
 
 
 def list_health_weight_deletions(

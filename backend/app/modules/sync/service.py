@@ -38,6 +38,7 @@ import modules.health.health_targets.integration_service as health_targets_integ
 import modules.health.health_water.integration_service as health_water_integration
 import modules.health.health_weight.integration_service as health_weight_integration
 import modules.sync.schema as sync_schema
+import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -170,10 +171,23 @@ class _Cursor:
     Attributes:
         position: The ``(stamp, rank, id)`` of the last change reported, or None before the first.
         issued_at: When the cursor was issued; one older than the tombstone retention is refused.
+        health_days: How many days back health records were served when it was issued, or None for all of them.
     """
 
     position: _Order | None
     issued_at: datetime
+    health_days: int | None
+
+    def misses_health_records(self, health_days: int | None) -> bool:
+        """Tell whether a sync left out health records that are served now.
+
+        Args:
+            health_days: How many days back health records are served now, or None for all of them.
+
+        Returns:
+            True when they are served further back than when the cursor was issued.
+        """
+        return self.health_days is not None and (health_days is None or health_days > self.health_days)
 
     def encode(self) -> str:
         """Return the cursor as the opaque string a client sends back.
@@ -188,6 +202,7 @@ class _Cursor:
             "r": rank,
             "i": str(row_id) if row_id is not None else None,
             "t": self.issued_at.isoformat(),
+            "h": self.health_days,
         }
         return core_cryptography.encrypt_token_fernet(json.dumps(raw))
 
@@ -198,6 +213,7 @@ class _RawCursor(BaseModel):
     r: int | None = None
     i: str | None = None
     t: datetime
+    h: int | None = None
 
 
 def _check_rank(rank: int) -> None:
@@ -215,13 +231,13 @@ def _decode(cursor: str) -> _Cursor:
         logger.warning("Refused a sync cursor of an older format")
         raise core_exceptions.SyncExpiredError()
     if raw.s is None or raw.r is None or raw.i is None:
-        return _Cursor(None, raw.t)
+        return _Cursor(None, raw.t, raw.h)
     try:
         _check_rank(raw.r)
         row_id = uuid.UUID(raw.i)
     except ValueError as err:
         raise core_exceptions.InvalidInputError("Invalid sync cursor") from err
-    return _Cursor((raw.s, raw.r, row_id), raw.t)
+    return _Cursor((raw.s, raw.r, row_id), raw.t, raw.h)
 
 
 def _after(rank: int, position: _Order | None) -> core_sync.Position | None:
@@ -290,12 +306,20 @@ def sync(
     Raises:
         InvalidInputError: When the cursor is not one this server issued.
         PermissionDeniedError: When a requested type needs a scope the caller lacks.
-        SyncExpiredError: When the cursor is older than the deletions the server remembers.
+        SyncExpiredError: When the cursor is older than the deletions the server remembers, or left out health
+            records that are served now.
     """
-    previous = _decode(cursor) if cursor else _Cursor(None, now)
+    health_days = users_integration.get_account_limits(user_id, db).health_detail_days
+    previous = _decode(cursor) if cursor else _Cursor(None, now, health_days)
     if previous.issued_at < now - core_sync.TOMBSTONE_RETENTION:
         logger.warning(
             "Refused a sync cursor older than the tombstone retention", extra=core_logger.context(user_id=user_id)
+        )
+        raise core_exceptions.SyncExpiredError()
+    if previous.misses_health_records(health_days):
+        logger.info(
+            "Refused a sync cursor issued while fewer days of health records were served",
+            extra=core_logger.context(user_id=user_id),
         )
         raise core_exceptions.SyncExpiredError()
     if types is not None:
@@ -322,7 +346,7 @@ def sync(
     return sync_schema.SyncPage.model_validate(
         {
             "changes": [entry.change for entry in page],
-            "next_cursor": _Cursor(position, now).encode(),
+            "next_cursor": _Cursor(position, now, health_days).encode(),
             "has_more": len(entries) > num_records,
         }
     )

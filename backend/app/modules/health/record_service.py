@@ -1,13 +1,14 @@
 """Application steps the health packages run identically on their per-user records.
 
 The service-layer counterpart of :mod:`modules.health.record_crud`: committing a staged write under the
-version-race guard, and charting a metric over an interval. A package passes the :class:`RecordSpec` its
-``crud`` describes the record with, and the callables that stage or read what is specific to it.
+version-race guard, charting a metric over an interval, and how far back an account's records are served.
+A package passes the :class:`RecordSpec` its ``crud`` describes the record with, and the callables that stage
+or read what is specific to it.
 """
 
 import uuid
 from collections.abc import Callable, Mapping
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 from zoneinfo import ZoneInfo
 
@@ -51,6 +52,58 @@ class _DatedInput(Protocol):
         ...
 
 
+def _local_day(user_id: uuid.UUID, when: date | datetime, db: Session) -> date:
+    """Return the day a record counts on: an instant is the day it falls on in the user's own time zone.
+
+    Args:
+        user_id: The record's owner.
+        when: The record's date or instant.
+        db: Database session.
+
+    Returns:
+        The day.
+    """
+    if isinstance(when, datetime):
+        return when.astimezone(ZoneInfo(users_integration.resolve_timezone(user_id, db))).date()
+    return when
+
+
+def first_open_day(user_id: uuid.UUID, db: Session) -> date | None:
+    """Return the first day whose health records are served to an account.
+
+    Args:
+        user_id: The records' owner.
+        db: Database session.
+
+    Returns:
+        The day, counted back from the user's local today, or ``None`` when nothing limits the account.
+    """
+    days = users_integration.get_account_limits(user_id, db).health_detail_days
+    return None if days is None else users_integration.local_today(user_id, db) - timedelta(days=days)
+
+
+def require_open(user_id: uuid.UUID, record_id: uuid.UUID, when: date | datetime, db: Session) -> None:
+    """Refuse a record older than the days the account sees.
+
+    Args:
+        user_id: The record's owner.
+        record_id: The record, for the log.
+        when: The record's date or instant.
+        db: Database session.
+
+    Raises:
+        HealthDataLockedError: If the record is older.
+    """
+    first_day = first_open_day(user_id, db)
+    if first_day is None or _local_day(user_id, when, db) >= first_day:
+        return
+    logger.warning(
+        "Refused a health record outside the account's window",
+        extra=core_logger.context(user_id=user_id, record_id=record_id),
+    )
+    raise core_exceptions.HealthDataLockedError()
+
+
 def require_not_future(user_id: uuid.UUID, when: date | datetime | None, db: Session, *, what: str) -> None:
     """Refuse a manual record dated after the user's local today.
 
@@ -67,12 +120,7 @@ def require_not_future(user_id: uuid.UUID, when: date | datetime | None, db: Ses
     """
     if when is None:
         return
-    day = (
-        when.astimezone(ZoneInfo(users_integration.resolve_timezone(user_id, db))).date()
-        if isinstance(when, datetime)
-        else when
-    )
-    if day > users_integration.local_today(user_id, db):
+    if _local_day(user_id, when, db) > users_integration.local_today(user_id, db):
         raise core_exceptions.InvalidInputError(f"{what} cannot be dated in the future")
 
 
@@ -164,6 +212,55 @@ def get_record[ModelT: health_record_crud.Row, ReadT: BaseModel](
     return health_computation.to_read_schema(spec.read_schema, row)
 
 
+def get_open_record[ModelT: health_record_crud.SourcedRow, ReadT: BaseModel](
+    spec: health_record_crud.RecordSpec[ModelT, ReadT], record_id: uuid.UUID, user_id: uuid.UUID, db: Session
+) -> ReadT:
+    """Return one of a user's records of a day, unless it is older than the days the account sees.
+
+    Args:
+        spec: The record type.
+        record_id: The record to fetch.
+        user_id: The record's owner.
+        db: Database session.
+
+    Returns:
+        The record.
+
+    Raises:
+        NotFoundError: If the user has no such record.
+        HealthDataLockedError: If the record is older than the days the account sees.
+    """
+    row = health_record_crud.get_owned(spec, record_id, user_id, db)
+    require_open(user_id, record_id, row.date, db)
+    return health_computation.to_read_schema(spec.read_schema, row)
+
+
+def window(
+    user_id: uuid.UUID,
+    interval: health_constants.Interval | None,
+    date_range: core_date_range.DateRange,
+    db: Session,
+) -> tuple[date | None, date | None]:
+    """Resolve the first and last day a list or chart serves, never before the days the account sees.
+
+    Args:
+        user_id: The records' owner.
+        interval: The interval looking back from today, if any; ignored when ``date_range`` is set.
+        date_range: The inclusive dates the client gave, if any.
+        db: Database session.
+
+    Returns:
+        The first and the last day to include; ``None`` for a side with no bound.
+    """
+    since, until = health_computation.window_bounds(
+        interval, date_range, lambda: users_integration.local_today(user_id, db)
+    )
+    first_day = first_open_day(user_id, db)
+    if first_day is not None and (since is None or since < first_day):
+        since = first_day
+    return since, until
+
+
 def chart_window(
     user_id: uuid.UUID, interval: health_constants.Interval, date_range: core_date_range.DateRange, db: Session
 ) -> tuple[date, date | None]:
@@ -176,12 +273,10 @@ def chart_window(
         db: Database session.
 
     Returns:
-        The first day, which is the earliest possible date when only an end was given, and the last day or
+        The first day, which is the earliest possible date when nothing bounds the start, and the last day or
         ``None`` for no upper bound.
     """
-    since, until = health_computation.window_bounds(
-        interval, date_range, lambda: users_integration.local_today(user_id, db)
-    )
+    since, until = window(user_id, interval, date_range, db)
     return (date.min if since is None else since), until
 
 
@@ -235,11 +330,9 @@ def list_page[RecordT](
         db: Database session.
 
     Returns:
-        The page of records; ``total`` counts every record within the window.
+        The page of records; ``total`` counts every record within the window that is served to the account.
     """
-    since, until = health_computation.window_bounds(
-        interval, date_range, lambda: users_integration.local_today(user_id, db)
-    )
+    since, until = window(user_id, interval, date_range, db)
     return core_pagination.Page.build(fetch(since, until), count(since, until), page_number, num_records)
 
 

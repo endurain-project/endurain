@@ -462,6 +462,7 @@ def edit_health_sleep(
 
     Raises:
         NotFoundError: If the user has no such record.
+        HealthDataLockedError: If the record is older than the days the account sees.
         PermissionDeniedError: If another data source wrote the record.
         InvalidInputError: If the new date is after the user's local today, or the stages, the total or the
             readings contradict each other.
@@ -503,8 +504,9 @@ def get_health_sleep(
 
     Raises:
         NotFoundError: If the user has no such record.
+        HealthDataLockedError: If the record is older than the days the account sees.
     """
-    return health_record_service.get_record(health_sleep_crud.SPEC, health_sleep_id, user_id, db)
+    return health_record_service.get_open_record(health_sleep_crud.SPEC, health_sleep_id, user_id, db)
 
 
 def delete_health_sleep(user_id: uuid.UUID, health_sleep_id: uuid.UUID, db: Session, *, if_match: str) -> None:

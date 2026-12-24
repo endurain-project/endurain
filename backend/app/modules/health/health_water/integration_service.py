@@ -13,6 +13,7 @@ import modules.health.health_water.crud as health_water_crud
 import modules.health.health_water.schema as health_water_schema
 import modules.health.health_water.service as health_water_service
 import modules.health.record_crud as health_record_crud
+import modules.health.record_service as health_record_service
 import modules.users.users_profile.contracts as users_profile_contracts
 
 
@@ -48,6 +49,8 @@ def list_changed_health_water(
 ) -> list[health_water_schema.HealthWaterRead]:
     """Return a user's water records changed after a position, oldest change first.
 
+    Records older than the days the account sees are left out.
+
     Args:
         user_id: The records' owner.
         after: Return records strictly after this ``(updated_at, id)``; ``None`` from the first.
@@ -58,7 +61,8 @@ def list_changed_health_water(
     Returns:
         The records, in ``(updated_at, id)`` order.
     """
-    return health_water_crud.list_changed(user_id, after, until, limit, db)
+    since = health_record_service.first_open_day(user_id, db)
+    return health_water_crud.list_changed(user_id, after, until, limit, since, db)
 
 
 def list_health_water_deletions(
