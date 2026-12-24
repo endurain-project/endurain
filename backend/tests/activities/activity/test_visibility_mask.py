@@ -23,6 +23,7 @@ _WHOLE = {
     "normalized_power": 210,
     "average_cad": 80,
     "max_cad": 100,
+    "total_cycles": 4800,
     "average_speed": 3.0,
     "max_speed": 6.0,
     "pace": 300.0,
@@ -37,7 +38,7 @@ _COVERED = [
     ("hide_location", ("city", "town", "country", "timezone")),
     ("hide_hr", ("average_hr", "max_hr", "heart_rate_source")),
     ("hide_power", ("average_power", "max_power", "normalized_power")),
-    ("hide_cadence", ("average_cad", "max_cad")),
+    ("hide_cadence", ("average_cad", "max_cad", "total_cycles")),
     ("hide_speed", ("average_speed", "max_speed", "pace")),
     ("hide_pace", ("average_speed", "max_speed", "pace")),
     ("hide_elevation", ("elevation_gain", "elevation_loss")),
@@ -88,6 +89,61 @@ class TestAHideFlag:
         read = _read(db, activity, reader.id)
 
         assert all(getattr(read, field) is not None for field in fields)
+
+
+_Type = activity_constants.ActivityType
+_Method = activity_constants.CaloriesMethod
+
+
+class TestCaloriesEstimatedFromAHiddenMetric:
+    """The estimate's formula gives the metric back, so the calories follow the flag of what they came from."""
+
+    def _calories(self, db, owner, reader, activity_type, method, flag):
+        activity = make_activity(
+            db,
+            owner.id,
+            visibility=activity_constants.ActivityVisibility.PUBLIC,
+            activity_type=activity_type.stored,
+            calories=640,
+            calories_method=method,
+            **{flag: True},
+        )
+        own = _read(db, activity, owner.id)
+        assert (own.calories, own.calories_method) == (640, method)
+        read = _read(db, activity, reader.id)
+        return read.calories, read.calories_method
+
+    @pytest.mark.parametrize(
+        ("activity_type", "method", "flag"),
+        [
+            (_Type.RIDE, _Method.POWER, "hide_power"),
+            (_Type.RUN, _Method.HEART_RATE, "hide_hr"),
+            # A multisport activity adds up its legs and names the least direct of their methods.
+            (_Type.MULTISPORT, _Method.POWER, "hide_power"),
+            (_Type.MULTISPORT, _Method.HEART_RATE, "hide_power"),
+            (_Type.MULTISPORT, _Method.MET, "hide_power"),
+            (_Type.MULTISPORT, _Method.HEART_RATE, "hide_hr"),
+            (_Type.MULTISPORT, _Method.MET, "hide_hr"),
+        ],
+    )
+    def test_a_reader_does_not_get_them(self, db, owner, reader, activity_type, method, flag):
+        assert self._calories(db, owner, reader, activity_type, method, flag) == (None, None)
+
+    @pytest.mark.parametrize(
+        ("activity_type", "method", "flag"),
+        [
+            (_Type.RIDE, _Method.RECORDED, "hide_power"),
+            (_Type.RIDE, _Method.POWER, "hide_hr"),
+            (_Type.RUN, _Method.HEART_RATE, "hide_power"),
+            (_Type.RUN, _Method.MET, "hide_hr"),
+            (_Type.MULTISPORT, _Method.RECORDED, "hide_power"),
+            (_Type.MULTISPORT, _Method.POWER, "hide_hr"),
+        ],
+    )
+    def test_a_reader_gets_calories_the_hidden_metric_did_not_give(
+        self, db, owner, reader, activity_type, method, flag
+    ):
+        assert self._calories(db, owner, reader, activity_type, method, flag) == (640, method)
 
 
 class TestWhatIsNeverSharedWithAReader:

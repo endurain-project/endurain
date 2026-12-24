@@ -50,6 +50,29 @@ def to_read_schema(
     return read
 
 
+def hides_calories(schema: activity_schema.ActivityRead) -> bool:
+    """Return whether only the owner of an activity may learn its calories.
+
+    The rule of :func:`~modules.activities.activity.query.hides_calories`, for an activity already read.
+
+    Args:
+        schema: The activity.
+
+    Returns:
+        True when it hides its calories, or the metric they were estimated from.
+    """
+    if schema.hide_calories:
+        return True
+    if schema.calories_method is None:
+        return False
+    is_sum = schema.activity_type is activity_constants.ActivityType.MULTISPORT
+    return any(
+        getattr(schema, flag)
+        and (schema.calories_method is method or (is_sum and schema.calories_method.stored > method.stored))
+        for method, flag in activity_constants.CALORIES_METHOD_HIDE_FLAGS.items()
+    )
+
+
 def apply_visibility_mask(
     schema: activity_schema.ActivityRead,
     *,
@@ -110,7 +133,7 @@ def apply_visibility_mask(
         schema.average_hr = None
         schema.max_hr = None
         schema.heart_rate_source = None
-    if schema.hide_calories:
+    if hides_calories(schema):
         schema.calories = None
         schema.calories_method = None
     if schema.hide_power:
@@ -120,6 +143,8 @@ def apply_visibility_mask(
     if schema.hide_cadence:
         schema.average_cad = None
         schema.max_cad = None
+        # The cycles over the active time are the average cadence.
+        schema.total_cycles = None
     if schema.hide_speed or schema.hide_pace:
         # Pace is the inverse of speed, so the one left visible would give the hidden one away.
         schema.average_speed = None

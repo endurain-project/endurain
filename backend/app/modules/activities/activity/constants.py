@@ -128,6 +128,14 @@ class HeartRateSource(StoredStrEnum):
     MIXED = ("mixed", 3)
 
 
+#: The ``hide_*`` flag of the metric each estimate is worked out from. The estimate gives the metric back, so it is
+#: withheld with it.
+CALORIES_METHOD_HIDE_FLAGS: dict[CaloriesMethod, str] = {
+    CaloriesMethod.POWER: "hide_power",
+    CaloriesMethod.HEART_RATE: "hide_hr",
+}
+
+
 #: The name an activity is stored under when its file or provider gives it none.
 #: The sync type of an activity, as ``GET /sync`` names it.
 SYNC_TYPE = "activity"

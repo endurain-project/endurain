@@ -95,6 +95,21 @@ class TestSumPerType:
         assert (read.calories, read.distance) == (500.0, 20000.0)
         assert own.calories == 800.0
 
+    @pytest.mark.parametrize(
+        ("method", "flag"),
+        [
+            (activity_constants.CaloriesMethod.POWER, "hide_power"),
+            (activity_constants.CaloriesMethod.HEART_RATE, "hide_hr"),
+        ],
+    )
+    def test_a_reader_does_not_count_calories_estimated_from_a_hidden_metric(self, db, owner, method, flag):
+        flags = {"visibility": _Visibility.PUBLIC, flag: True}
+        make_activity_at(db, owner.id, _DAY, calories=500, **flags)
+        make_activity_at(db, owner.id, _DAY, calories=300, calories_method=method, **flags)
+
+        assert _by_type(db, owner.id, user_is_owner=False)[1].calories == 500.0
+        assert _by_type(db, owner.id, user_is_owner=True)[1].calories == 800.0
+
 
 class TestSumByTypesForGoals:
     _GOAL_WINDOW = (datetime(2026, 7, 1, tzinfo=UTC), datetime(2026, 7, 31, tzinfo=UTC))

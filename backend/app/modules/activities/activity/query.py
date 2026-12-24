@@ -88,6 +88,31 @@ def is_leaf() -> ColumnElement[bool]:
     return activity_models.Activity.activity_type != activity_constants.ActivityType.MULTISPORT.stored
 
 
+def hides_calories() -> ColumnElement[bool]:
+    """Match the activities whose calories only their owner may learn.
+
+    They hide them, or hide the metric they were estimated from. A multisport activity's method is the least direct of
+    its legs', so its sum may also hold a leg estimated by any more direct one. The rule of
+    :func:`~modules.activities.activity.serializers.hides_calories`, for the queries that order by calories or add
+    them up.
+
+    Returns:
+        The condition; it is not true, and may be NULL, for an activity whose calories are shown.
+    """
+    activity = activity_models.Activity
+    is_sum = activity.activity_type == activity_constants.ActivityType.MULTISPORT.stored
+    return or_(
+        activity.hide_calories.is_(True),
+        *(
+            and_(
+                getattr(activity, flag).is_(True),
+                or_(activity.calories_method == method.stored, and_(is_sum, activity.calories_method > method.stored)),
+            )
+            for method, flag in activity_constants.CALORIES_METHOD_HIDE_FLAGS.items()
+        ),
+    )
+
+
 def name_search_condition(name_search: str, *, mask_hidden_location: bool) -> ColumnElement[bool]:
     """A case-insensitive search across an activity's name and location.
 

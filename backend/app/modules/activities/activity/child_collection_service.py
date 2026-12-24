@@ -46,6 +46,34 @@ class FetchChildPage[ItemT](Protocol):
         ...
 
 
+def _hidden_fields(
+    fields_by_hide_flag: Mapping[str, tuple[str, ...]], activity: activity_schema.ActivityRead
+) -> list[str]:
+    """Return the row fields the parent's set ``hide_*`` flags cover.
+
+    Args:
+        fields_by_hide_flag: The row fields each flag covers.
+        activity: The parent activity, carrying its ``hide_*`` flags.
+
+    Returns:
+        The names of the fields to clear.
+    """
+    return [column for flag, columns in fields_by_hide_flag.items() if getattr(activity, flag) for column in columns]
+
+
+def _without[ItemT: BaseModel](item: ItemT, hidden: list[str]) -> ItemT:
+    """Return a row with some of its fields cleared.
+
+    Args:
+        item: The row.
+        hidden: The names of the fields to clear.
+
+    Returns:
+        A cleared copy, or the row itself when there is nothing to clear.
+    """
+    return item.model_copy(update=dict.fromkeys(hidden)) if hidden else item
+
+
 @dataclass(frozen=True)
 class ChildCollection[ItemT: BaseModel, PageT]:
     """A child collection's identity: what to read, and what guards it.
@@ -60,6 +88,8 @@ class ChildCollection[ItemT: BaseModel, PageT]:
         fields_by_hide_flag: The row fields each of the parent's other ``hide_*`` flags
             withholds from a non-owner, cleared when the flag is set; empty when the rows
             carry nothing those flags cover.
+        row_fields_by_hide_flag: The same map for one row, for fields whose meaning depends on the
+            row; ``None`` when every row's fields mean the same.
     """
 
     name: str
@@ -68,6 +98,7 @@ class ChildCollection[ItemT: BaseModel, PageT]:
     count: Callable[[uuid.UUID, Session], int]
     build: Callable[[list[ItemT], int, int, int], PageT]
     fields_by_hide_flag: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    row_fields_by_hide_flag: Callable[[ItemT], Mapping[str, tuple[str, ...]]] | None = None
 
     def _empty(self, page_number: int, num_records: int) -> PageT:
         """Return the empty page — the answer to both "none" and "not allowed".
@@ -91,15 +122,12 @@ class ChildCollection[ItemT: BaseModel, PageT]:
         Returns:
             The rows, with every field a set flag covers cleared.
         """
-        hidden = [
-            column
-            for flag, columns in self.fields_by_hide_flag.items()
-            if getattr(activity, flag)
-            for column in columns
+        hidden = _hidden_fields(self.fields_by_hide_flag, activity)
+        if self.row_fields_by_hide_flag is None:
+            return [_without(item, hidden) for item in items]
+        return [
+            _without(item, [*hidden, *_hidden_fields(self.row_fields_by_hide_flag(item), activity)]) for item in items
         ]
-        if not hidden:
-            return items
-        return [item.model_copy(update=dict.fromkeys(hidden)) for item in items]
 
     def _page(
         self,

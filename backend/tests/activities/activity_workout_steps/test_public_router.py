@@ -27,6 +27,23 @@ def _named_stage(db, activity):
     )
 
 
+def _heart_rate_stage(db, activity):
+    make_workout_steps(
+        db,
+        activity,
+        [
+            {
+                "message_index": 0,
+                "duration_type": "time",
+                "duration_value": 300.0,
+                "target_type": "heart_rate",
+                "target_value": 4,
+            },
+            {"message_index": 1, "duration_type": "hr_greater_than", "duration_value": 250.0},
+        ],
+    )
+
+
 @pytest.mark.usefixtures("public_links")
 class TestPublicList:
     def test_the_steps_of_a_public_activity_need_no_credentials(self, client, make_owned_activity):
@@ -61,6 +78,15 @@ class TestPublicList:
 
         for activity in (hidden, private):
             assert "Heavy day with Bob" not in client.get(_url(activity.id)).text
+
+    def test_the_heart_rate_of_a_step_is_withheld_when_the_activity_hides_it(self, client, make_owned_activity):
+        activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_heart_rate_stage, hide_hr=True)
+
+        steps = client.get(_url(activity.id)).json()["items"]
+        detail = client.get(f"{core_config.ROOT_PATH}/public/activities/{activity.id}/detail").json()
+
+        assert [(step["target_value"], step["duration_value"]) for step in steps] == [(None, 300.0), (None, None)]
+        assert detail["workout_steps"]["items"] == steps
 
     @pytest.mark.parametrize("visibility", [_VISIBILITY.FOLLOWERS, _VISIBILITY.PRIVATE])
     def test_an_activity_that_is_not_public_answers_as_a_missing_one_does(
