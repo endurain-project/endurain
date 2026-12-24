@@ -17,6 +17,10 @@ TOLERANCE_METRES = 10.0
 _METRES_PER_DEGREE = 6_371_000.0 * math.pi / 180
 _POLYLINE_PRECISION = 100_000
 
+#: How many times a span may be split at its farthest point before it is halved instead. A recorded track rarely gets
+#: this deep; one whose every split takes a single point off a span would otherwise cost the square of its length.
+_MAX_FARTHEST_SPLITS = 32
+
 type Point = tuple[float, float]
 
 
@@ -30,31 +34,51 @@ def _distance_to_segment(point: Point, start: Point, end: Point) -> float:
     return math.dist(point, (start[0] + along * dx, start[1] + along * dy))
 
 
+def _on_plane(points: list[Point]) -> list[Point]:
+    """Return points as metres on an equirectangular projection around the first one.
+
+    Longitudes are continued across the 180th meridian, so two points either side of it are as close as they are on
+    the ground.
+    """
+    cos_lat = math.cos(math.radians(points[0][0]))
+    plane = []
+    previous_lon, turn = points[0][1], 0.0
+    for lat, lon in points:
+        if lon - previous_lon > 180:
+            turn -= 360
+        elif lon - previous_lon < -180:
+            turn += 360
+        previous_lon = lon
+        plane.append(((lon + turn) * cos_lat * _METRES_PER_DEGREE, lat * _METRES_PER_DEGREE))
+    return plane
+
+
 def _simplify(points: list[Point]) -> list[Point]:
     """Return the points Ramer-Douglas-Peucker keeps at :data:`TOLERANCE_METRES`.
 
     Distances are measured on an equirectangular projection around the first point, which is
     accurate to well under the tolerance over the extent of one activity. Iterative, so a long
-    track cannot exhaust the recursion limit.
+    track cannot exhaust the recursion limit. A span split :data:`_MAX_FARTHEST_SPLITS` times is halved from then on,
+    which keeps a few points more and bounds the work to a fixed number of scans of the track.
     """
     if len(points) < 3:
         return points
-    cos_lat = math.cos(math.radians(points[0][0]))
-    plane = [(lon * cos_lat * _METRES_PER_DEGREE, lat * _METRES_PER_DEGREE) for lat, lon in points]
+    plane = _on_plane(points)
     keep = [False] * len(points)
     keep[0] = keep[-1] = True
-    spans = [(0, len(points) - 1)]
+    spans = [(0, len(points) - 1, 0)]
     while spans:
-        first, last = spans.pop()
+        first, last, splits = spans.pop()
         farthest, distance = first, 0.0
         for index in range(first + 1, last):
             candidate = _distance_to_segment(plane[index], plane[first], plane[last])
             if candidate > distance:
                 farthest, distance = index, candidate
         if distance > TOLERANCE_METRES:
-            keep[farthest] = True
-            spans.append((first, farthest))
-            spans.append((farthest, last))
+            split = farthest if splits < _MAX_FARTHEST_SPLITS else (first + last) // 2
+            keep[split] = True
+            spans.append((first, split, splits + 1))
+            spans.append((split, last, splits + 1))
     return [point for point, kept in zip(points, keep, strict=True) if kept]
 
 
