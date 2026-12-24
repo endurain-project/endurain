@@ -476,21 +476,23 @@ def delete_gear(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match
     db.flush()
 
 
-def get_strava_gear_ids_for_user(user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
-    """Return the IDs of every Strava-linked gear a user has.
+def lock_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
+    """Lock every Strava-linked gear a user has until the transaction ends, in id order.
 
     Args:
         user_id: Owner user ID.
         db: Database session.
 
     Returns:
-        The gear IDs.
+        The gear IDs, in order.
     """
-    stmt = select(gears_models.Gear.id).where(
-        gears_models.Gear.user_id == user_id,
-        gears_models.Gear.strava_gear_id.isnot(None),
+    stmt = (
+        select(gears_models.Gear.id)
+        .where(gears_models.Gear.user_id == user_id, gears_models.Gear.strava_gear_id.isnot(None))
+        .order_by(gears_models.Gear.id)
+        .with_for_update()
     )
-    return sorted(db.scalars(stmt).all())
+    return list(db.scalars(stmt))
 
 
 def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:
@@ -500,7 +502,7 @@ def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:
         user_id: Owner user ID.
         db: Database session.
     """
-    core_sync.record_deletions(db, gears_models.GearDeletion, user_id, get_strava_gear_ids_for_user(user_id, db))
+    core_sync.record_deletions(db, gears_models.GearDeletion, user_id, lock_strava_gear_for_user(user_id, db))
     db.execute(
         delete(gears_models.Gear).where(
             gears_models.Gear.user_id == user_id,

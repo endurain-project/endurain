@@ -795,6 +795,7 @@ def configure_gear_contributors() -> None:
             count_activities_refusing_type=activity_integration.count_activities_refusing_gear_type,
             count_default_gear_refusing_type=users_default_gear_integration.count_default_gear_refusing_gear_type,
             clear_activities_gear=activity_integration.clear_activities_gear,
+            is_gear_on_activities=activity_integration.is_gear_on_activities,
             clear_default_gear=users_default_gear_integration.clear_default_gears,
             record_component_deletions=gear_components_integration.record_gear_component_deletions,
         )
