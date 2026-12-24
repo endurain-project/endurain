@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Gazdagép",
       "hostHint": "Gazdagépnév opcionális porttal, séma nélkül. A privát hálózaton lévő gazdagépet fel kell venni az SSRF_ALLOWED_HOSTS listába.",
+      "path": "Útvonal",
+      "pathHint": "Ami a /reverse előtt áll, például /v1/photon. Hagyd üresen, ha nincs.",
+      "pathInvalid": "A perjelek között betűket, számjegyeket és - . _ ~ karaktereket használj.",
       "useHttps": "Csatlakozás HTTPS-en keresztül",
       "rateLimit": "Kérések másodpercenként",
       "rateLimitHint": "A 0 kikapcsolja a korlátozást. A nyilvános Nominatim és Photon szolgáltatásokhoz hagyd 1-en.",
@@ -498,7 +501,13 @@
       "apiKey": "API-kulcs",
       "apiKeyStored": "Egy kulcs el van tárolva. Hagyd üresen a megtartásához.",
       "apiKeyRemove": "A tárolt API-kulcs eltávolítása",
-      "apiKeyRequired": "A geocode.maps.co-hoz API-kulcs szükséges."
+      "apiKeyRequired": "A geocode.maps.co-hoz API-kulcs szükséges.",
+      "apiKeyReenter": "A tárolt kulcsot nem ezekhez a beállításokhoz adták meg. Add meg újra az API-kulcsot, vagy távolítsd el.",
+      "apiKeyNeedsHttps": "API-kulcs csak HTTPS-en keresztül küldhető.",
+      "apiKeyHeader": "Az API-kulcs fejléce",
+      "apiKeyHeaderHint": "A fejléc, amelyből a szolgáltatás a kulcsot olvassa, például X-Api-Key.",
+      "apiKeyHeaderInvalid": "Adj meg egy érvényes fejlécnevet.",
+      "apiKeyHeaderRequired": "Add meg a fejlécet, amelyben a kulcsot küldeni kell."
     },
     "photo": {
       "title": "Bejelentkezési fénykép",

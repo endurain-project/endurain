@@ -184,6 +184,27 @@ const {
           </template>
         </FormField>
 
+        <FormField
+          data-setting="geocoding-path"
+          :label="t('settings.server.geocoding.path')"
+          :hint="t('settings.server.geocoding.pathHint')"
+          :error="errors.geocodingPath"
+        >
+          <template #default="{ fieldId, describedBy, invalid }">
+            <Input
+              :id="fieldId"
+              v-model="values.geocodingPath"
+              :aria-describedby="describedBy"
+              :aria-invalid="invalid"
+              type="text"
+              maxlength="255"
+              autocomplete="off"
+              :disabled="isSubmitting"
+              @blur="handleBlur('geocodingPath')"
+            />
+          </template>
+        </FormField>
+
         <Switch
           v-model="values.geocodingUseHttps"
           data-setting="geocoding-use-https"
@@ -214,31 +235,57 @@ const {
         </template>
       </FormField>
 
-      <template v-if="isGeocodeService">
-        <FormField data-setting="geocoding-api-key" :label="t('settings.server.geocoding.apiKey')">
-          <template #default="{ fieldId, describedBy }">
-            <Input
-              :id="fieldId"
-              v-model="values.geocodingApiKey"
-              :aria-describedby="describedBy"
-              type="password"
-              maxlength="256"
-              autocomplete="off"
-              :placeholder="
-                settings.geocodingApiKeySet ? t('settings.server.geocoding.apiKeyStored') : ''
-              "
-              :disabled="isSubmitting || values.removeGeocodingApiKey"
-            />
-          </template>
-        </FormField>
-        <Switch
-          v-if="settings.geocodingApiKeySet"
-          v-model="values.removeGeocodingApiKey"
-          :disabled="isSubmitting"
-        >
-          {{ t('settings.server.geocoding.apiKeyRemove') }}
-        </Switch>
-      </template>
+      <FormField
+        data-setting="geocoding-api-key"
+        :label="t('settings.server.geocoding.apiKey')"
+        :error="errors.geocodingApiKey"
+      >
+        <template #default="{ fieldId, describedBy, invalid }">
+          <Input
+            :id="fieldId"
+            v-model="values.geocodingApiKey"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
+            type="password"
+            maxlength="256"
+            autocomplete="off"
+            :placeholder="
+              settings.geocodingApiKeySet ? t('settings.server.geocoding.apiKeyStored') : ''
+            "
+            :disabled="isSubmitting || values.removeGeocodingApiKey"
+            @blur="handleBlur('geocodingApiKey')"
+          />
+        </template>
+      </FormField>
+      <Switch
+        v-if="settings.geocodingApiKeySet"
+        v-model="values.removeGeocodingApiKey"
+        :disabled="isSubmitting"
+      >
+        {{ t('settings.server.geocoding.apiKeyRemove') }}
+      </Switch>
+
+      <FormField
+        v-if="!isGeocodeService"
+        data-setting="geocoding-api-key-header"
+        :label="t('settings.server.geocoding.apiKeyHeader')"
+        :hint="t('settings.server.geocoding.apiKeyHeaderHint')"
+        :error="errors.geocodingApiKeyHeader"
+      >
+        <template #default="{ fieldId, describedBy, invalid }">
+          <Input
+            :id="fieldId"
+            v-model="values.geocodingApiKeyHeader"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
+            type="text"
+            maxlength="100"
+            autocomplete="off"
+            :disabled="isSubmitting"
+            @blur="handleBlur('geocodingApiKeyHeader')"
+          />
+        </template>
+      </FormField>
     </Card>
   </form>
 </template>

@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Värd",
       "hostHint": "Värdnamn med valfri port, utan schema. En värd i ett privat nätverk måste finnas i SSRF_ALLOWED_HOSTS.",
+      "path": "Sökväg",
+      "pathHint": "Det som står före /reverse, till exempel /v1/photon. Lämna tomt om det inte finns någon.",
+      "pathInvalid": "Använd bokstäver, siffror och - . _ ~ mellan snedstreck.",
       "useHttps": "Anslut via HTTPS",
       "rateLimit": "Förfrågningar per sekund",
       "rateLimitHint": "0 stänger av begränsningen. Behåll 1 för de publika tjänsterna Nominatim och Photon.",
@@ -498,7 +501,13 @@
       "apiKey": "API-nyckel",
       "apiKeyStored": "En nyckel är sparad. Lämna tomt för att behålla den.",
       "apiKeyRemove": "Ta bort den sparade API-nyckeln",
-      "apiKeyRequired": "geocode.maps.co kräver en API-nyckel."
+      "apiKeyRequired": "geocode.maps.co kräver en API-nyckel.",
+      "apiKeyReenter": "Den sparade nyckeln angavs inte för de här inställningarna. Ange API-nyckeln igen eller ta bort den.",
+      "apiKeyNeedsHttps": "En API-nyckel kan bara skickas över HTTPS.",
+      "apiKeyHeader": "Header för API-nyckel",
+      "apiKeyHeaderHint": "Headern som tjänsten läser nyckeln från, till exempel X-Api-Key.",
+      "apiKeyHeaderInvalid": "Ange ett giltigt headernamn.",
+      "apiKeyHeaderRequired": "Ange headern som nyckeln skickas i."
     },
     "photo": {
       "title": "Inloggningsbild",

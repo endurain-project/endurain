@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Serveris",
       "hostHint": "Serverio vardas su pasirinktiniu prievadu, be schemos. Privačiame tinkle esantis serveris turi būti išvardytas SSRF_ALLOWED_HOSTS.",
+      "path": "Kelias",
+      "pathHint": "Tai, kas yra prieš /reverse, pavyzdžiui, /v1/photon. Palikite tuščią, jei jo nėra.",
+      "pathInvalid": "Tarp pasvirųjų brūkšnių naudokite raides, skaitmenis ir - . _ ~.",
       "useHttps": "Jungtis per HTTPS",
       "rateLimit": "Užklausų per sekundę",
       "rateLimitHint": "0 išjungia ribojimą. Viešoms Nominatim ir Photon paslaugoms palikite 1.",
@@ -498,7 +501,13 @@
       "apiKey": "API raktas",
       "apiKeyStored": "Raktas išsaugotas. Palikite tuščią, kad jį išsaugotumėte.",
       "apiKeyRemove": "Pašalinti išsaugotą API raktą",
-      "apiKeyRequired": "geocode.maps.co reikia API rakto."
+      "apiKeyRequired": "geocode.maps.co reikia API rakto.",
+      "apiKeyReenter": "Išsaugotas raktas buvo įvestas ne šiems nustatymams. Įveskite API raktą iš naujo arba jį pašalinkite.",
+      "apiKeyNeedsHttps": "API raktą galima siųsti tik per HTTPS.",
+      "apiKeyHeader": "API rakto antraštė",
+      "apiKeyHeaderHint": "Antraštė, iš kurios paslauga skaito raktą, pavyzdžiui, X-Api-Key.",
+      "apiKeyHeaderInvalid": "Įveskite tinkamą antraštės pavadinimą.",
+      "apiKeyHeaderRequired": "Įveskite antraštę, kurioje siunčiamas raktas."
     },
     "photo": {
       "title": "Prisijungimo nuotrauka",

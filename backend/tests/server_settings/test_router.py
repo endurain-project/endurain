@@ -11,6 +11,7 @@ import modules.server_settings.change_utils as server_settings_change_utils
 import modules.server_settings.constants as server_settings_constants
 import modules.server_settings.crud as server_settings_crud
 import modules.server_settings.events as server_settings_events
+import modules.server_settings.integration_service as server_settings_integration
 import modules.server_settings.models as server_settings_models
 from tests._factories.server_settings import edit_server_settings
 from tests.server_settings.conftest import INTERNAL_HOST, SETTINGS_URL, STEP_UP, editable_settings, put_settings
@@ -37,6 +38,8 @@ _SECURITY_CHANGES: dict[str, object] = {
     "public_shareable_links_user_info": True,
     "geocoding_service": "photon",
     "geocoding_host": "photon.example.org",
+    "geocoding_path": "/v1/photon",
+    "geocoding_api_key_header": "X-Api-Key",
     "geocoding_use_https": False,
     "tileserver_url": "https://tiles.example.org/{z}/{x}/{y}.png",
     "activity_file_retention": "days",
@@ -52,6 +55,22 @@ def _stored(committed_sessions):
         stored = server_settings_crud.get_server_settings(db)
     assert stored is not None
     return stored
+
+
+#: A hosted Photon that serves under a path and reads its key from a header.
+_HOSTED_PHOTON = {
+    "geocoding_service": "photon",
+    "geocoding_host": "photon.example.org",
+    "geocoding_path": "/v1/photon",
+    "geocoding_api_key_header": "X-Api-Key",
+}
+
+
+def _store_hosted_photon(committed_sessions) -> None:
+    """Commit the hosted Photon with a key, as version 2 of the settings."""
+    with committed_sessions() as db:
+        edit_server_settings(db, **_HOSTED_PHOTON, geocoding_api_key="geo-key")
+        db.commit()
 
 
 def _audit_rows(committed_sessions, action_id: str) -> list[AuditLog]:
@@ -344,7 +363,11 @@ class TestApiKeys:
         assert server_settings_change_utils.decrypt_secret(stored_token, "key") == "tile-key"
 
     def test_a_key_audit_row_names_the_field_and_never_the_key(self, admin_client, committed_sessions):
-        put_settings(admin_client, geocoding_api_key="geo-key")
+        with committed_sessions() as db:
+            edit_server_settings(db, geocoding_api_key_header="X-Api-Key")
+            db.commit()
+
+        put_settings(admin_client, at=2, geocoding_api_key="geo-key")
 
         (row,) = _audit_rows(committed_sessions, "server_settings.settings.update")
         assert row.details == {"changed_fields": ["geocoding_api_key"]}
@@ -534,13 +557,123 @@ class TestGeocoding:
 
     def test_geocode_maps_co_with_a_stored_key_and_none_sent_is_saved(self, admin_client, committed_sessions, dns):
         with committed_sessions() as db:
-            edit_server_settings(db, geocoding_api_key="geo-key")
+            edit_server_settings(db, geocoding_service="geocode", geocoding_api_key="geo-key")
             db.commit()
 
-        response = put_settings(admin_client, at=2, step_up=STEP_UP, geocoding_service="geocode", geocoding_host=None)
+        # The host is not used by geocode.maps.co, so the key still goes to the server it was entered for.
+        response = put_settings(admin_client, at=2, step_up=STEP_UP, geocoding_host="ignored.example.org")
 
         assert response.status_code == 200
-        assert _stored(committed_sessions).geocoding_service == "geocode"
+        assert _stored(committed_sessions).geocoding_host == "ignored.example.org"
+
+    def test_a_hosted_photon_behind_a_path_and_a_key_is_saved(self, admin_client, committed_sessions, dns):
+        response = put_settings(admin_client, step_up=STEP_UP, **_HOSTED_PHOTON, geocoding_api_key="geo-key")
+
+        assert response.status_code == 200
+        assert response.json()["geocoding_path"] == "/v1/photon"
+        assert response.json()["geocoding_api_key_header"] == "X-Api-Key"
+        assert "geo-key" not in response.text
+        with committed_sessions() as db:
+            config = server_settings_integration.get_geocoding_config(db)
+        assert config is not None
+        assert (config.path, config.api_key_header, config.api_key) == ("/v1/photon", "X-Api-Key", "geo-key")
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"geocoding_service": "nominatim"},
+            {"geocoding_service": "geocode"},
+            {"geocoding_host": "other.example.org"},
+            {"geocoding_host": None},
+            {"geocoding_path": "/v2/photon"},
+            {"geocoding_path": None},
+        ],
+        ids=["service", "geocode", "host", "default-host", "path", "no-path"],
+    )
+    def test_a_stored_key_does_not_follow_a_change_of_server(self, admin_client, committed_sessions, dns, change):
+        _store_hosted_photon(committed_sessions)
+
+        refused = put_settings(admin_client, at=2, step_up=STEP_UP, **change)
+
+        assert refused.status_code == 400
+        assert "API key" in refused.text
+        assert _stored(committed_sessions).version == 2
+
+    @pytest.mark.parametrize("key", ["geo-key", "new-key"], ids=["the-same-key", "a-new-key"])
+    def test_a_change_of_server_with_the_key_entered_again_is_saved(self, admin_client, committed_sessions, dns, key):
+        _store_hosted_photon(committed_sessions)
+
+        response = put_settings(
+            admin_client, at=2, step_up=STEP_UP, geocoding_host="other.example.org", geocoding_api_key=key
+        )
+
+        assert response.status_code == 200
+        stored = _stored(committed_sessions)
+        assert stored.geocoding_host == "other.example.org"
+        assert server_settings_change_utils.decrypt_secret(stored.geocoding_api_key, "key") == key
+
+    def test_a_change_of_server_with_the_key_removed_is_saved(self, admin_client, committed_sessions, dns):
+        _store_hosted_photon(committed_sessions)
+
+        response = put_settings(
+            admin_client, at=2, step_up=STEP_UP, geocoding_host="other.example.org", geocoding_api_key=None
+        )
+
+        assert response.status_code == 200
+        assert _stored(committed_sessions).geocoding_api_key is None
+
+    @pytest.mark.parametrize(
+        "change", [{"geocoding_rate_limit": 5}, {"geocoding_api_key_header": "X-Other"}], ids=["rate", "header"]
+    )
+    def test_a_stored_key_stays_while_the_server_does(self, admin_client, committed_sessions, dns, change):
+        _store_hosted_photon(committed_sessions)
+
+        response = put_settings(admin_client, at=2, step_up=STEP_UP, **change)
+
+        assert response.status_code == 200
+        assert response.json()["geocoding_api_key_set"] is True
+
+    def test_a_stored_key_that_was_never_sent_does_not_start_being_sent_with_a_header_name(
+        self, admin_client, committed_sessions, dns
+    ):
+        with committed_sessions() as db:
+            edit_server_settings(db, geocoding_service="photon", geocoding_api_key="geocode-maps-co-key")
+            db.commit()
+
+        refused = put_settings(admin_client, at=2, step_up=STEP_UP, geocoding_api_key_header="X-Api-Key")
+
+        assert refused.status_code == 400
+        assert "API key" in refused.text
+        assert _stored(committed_sessions).geocoding_api_key_header is None
+
+    def test_a_new_key_without_a_header_name_is_refused(self, admin_client, committed_sessions, dns):
+        response = put_settings(admin_client, step_up=STEP_UP, geocoding_service="photon", geocoding_api_key="geo-key")
+
+        assert response.status_code == 400
+        assert "header" in response.text
+        assert _stored(committed_sessions).version == 1
+
+    def test_a_key_over_plain_http_is_refused(self, admin_client, committed_sessions, dns):
+        _store_hosted_photon(committed_sessions)
+
+        response = put_settings(admin_client, at=2, step_up=STEP_UP, geocoding_use_https=False)
+
+        assert response.status_code == 400
+        assert "HTTPS" in response.text
+        assert _stored(committed_sessions).version == 2
+
+    def test_a_client_that_does_not_know_the_path_and_the_header_keeps_them(
+        self, admin_client, committed_sessions, dns
+    ):
+        _store_hosted_photon(committed_sessions)
+        body = editable_settings(admin_client, geocoding_rate_limit=5)
+        del body["geocoding_path"], body["geocoding_api_key_header"]
+
+        response = admin_client.put(SETTINGS_URL, json=body, headers={"If-Match": '"2"'})
+
+        assert response.status_code == 200
+        stored = _stored(committed_sessions)
+        assert (stored.geocoding_path, stored.geocoding_api_key_header) == ("/v1/photon", "X-Api-Key")
 
     def test_geocode_maps_co_with_the_key_cleared_is_refused(self, admin_client, committed_sessions, dns):
         with committed_sessions() as db:

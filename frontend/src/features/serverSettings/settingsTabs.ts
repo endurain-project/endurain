@@ -58,8 +58,10 @@ export const FIELD_TABS: Record<keyof ServerSettingsFormValues, SettingsTab> = {
   mapBackgroundColor: 'maps',
   geocodingService: 'maps',
   geocodingHost: 'maps',
+  geocodingPath: 'maps',
   geocodingUseHttps: 'maps',
   geocodingRateLimit: 'maps',
+  geocodingApiKeyHeader: 'maps',
   geocodingApiKey: 'maps',
   removeGeocodingApiKey: 'maps',
 }

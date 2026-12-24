@@ -4,7 +4,7 @@ Administrators configure the instance in **Settings → Server settings**. The p
 
 If someone else changed the settings while you were editing, your save is refused with a message to reload, so you never overwrite their change by accident.
 
-Saving a change to a setting that decides who can sign up or sign in, whether two-step verification is required, how long a session or token lives, whether public links show who shared them, or where the server sends its own requests (the reverse geocoding service, host and HTTPS switch, and the tile server URL) asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password), so a stolen session cannot weaken them. These are the sign-up and sign-in switches (including **Allow local username and password login**, single sign-on and its auto-redirect), the two-step verification requirement, the password rules and breach check, the session and token lifetimes, the API key lifetime, showing the owner's info on public links, the reverse geocoding service, host and HTTPS switch, and the tile server URL, because the server calls those addresses with the stored API keys. Changing how long the original activity files are kept needs it too, because a shorter retention deletes files for good. Changing any other setting, such as units, the geocoding rate limit, an API key or notification retention, needs no confirmation.
+Saving a change to a setting that decides who can sign up or sign in, whether two-step verification is required, how long a session or token lives, whether public links show who shared them, or where the server sends its own requests (the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL) asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password), so a stolen session cannot weaken them. These are the sign-up and sign-in switches (including **Allow local username and password login**, single sign-on and its auto-redirect), the two-step verification requirement, the password rules and breach check, the session and token lifetimes, the API key lifetime, showing the owner's info on public links, the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL, because the server calls those addresses with the stored API keys. Changing how long the original activity files are kept needs it too, because a shorter retention deletes files for good. Changing any other setting, such as units, the geocoding rate limit, an API key or notification retention, needs no confirmation.
 
 ## Sections
 
@@ -114,9 +114,15 @@ Reverse geocoding turns an activity's coordinates into a city and country.
 | ------- | ------- |
 | Service | Nominatim, Photon or Geocode Maps |
 | Host | Host and optional port of the service. Empty uses the service's own host. Enter `host[:port]` only, with no scheme or path |
+| Path | What comes before `/reverse` in the address of the service, such as `/v1/photon`. Empty for none |
 | Use HTTPS | Whether the host is addressed over HTTPS |
 | Rate limit | Requests per second for the whole server, every replica and worker together, from 0 (no throttling) to 100 |
-| API key | Needed for Geocode Maps. Stored encrypted and never shown again |
+| API key | Needed for Geocode Maps, and for a Nominatim or Photon service that asks for one. Stored encrypted and never shown again |
+| API key header | The request header a Nominatim or Photon service reads the key from, such as `X-Api-Key`. Without it no key is sent. If the service expects a word before the key, enter it as part of the key, for example `Bearer <key>` with the header `Authorization` |
+
+An API key is only sent over HTTPS, and it belongs to the server you entered it for: when you change the service, host or path, or name a header where there was none, enter the key again or remove it.
+
+For a hosted service that speaks the Photon or Nominatim API, enter its address in parts. [ChibiGeo](https://chibigeo.com/), for example, answers at `https://app.chibigeo.com/v1/photon/reverse`: choose **Photon**, with the host `app.chibigeo.com`, the path `/v1/photon`, your API key and the header `X-Api-Key`, and set the rate limit to what your plan allows.
 
 The public Nominatim and Photon servers expect about one request per second, so keep the rate limit at 1 if you use them, however many replicas and workers you run. When the service answers that it is busy, every process waits for the time it asks. Locations that could not be looked up, for example during a big import, are filled in later by a job that runs every hour.
 

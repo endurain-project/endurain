@@ -7,6 +7,7 @@ import threading
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import jasil.jobs as platform_jobs
 import jasil.providers as platform_providers
 import jasil.runtime as platform_runtime
 import pytest
@@ -422,7 +423,7 @@ class TestBackfill:
 
 
 class TestLeaseLost:
-    """A durable job whose lease is gone stops at its next unit of work; the next pass reconciles."""
+    """A durable job whose lease is gone stops at its next unit of work, and what is left still gets done."""
 
     @staticmethod
     def _lost() -> threading.Event:
@@ -438,20 +439,42 @@ class TestLeaseLost:
 
         assert (_key_of(db, activity), tiles.requests) == (None, [])
 
-    def test_a_regeneration_that_lost_its_lease_leaves_the_keys_and_the_blobs_for_the_next_pass(
+    def test_a_regeneration_that_lost_its_lease_while_deleting_fails_so_the_job_is_retried(
         self, db, owner, storage, clock, tiles
     ):
         activity = _routed(db, owner)
         activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
         storage.save(_AREA, f"{activity.id}.webp", b"kept")
 
-        with job_lease(self._lost()):
+        with job_lease(self._lost()), pytest.raises(platform_jobs.LeaseLostError):
             thumbnail_service.delete_and_regenerate_all_activity_thumbnails(
                 storage, platform_runtime.get_active_platform().lock, clock, db
             )
 
         assert (_key_of(db, activity), storage.get(_AREA, f"{activity.id}.webp")) == (f"{activity.id}.webp", b"kept")
         assert tiles.requests == []
+
+    def test_a_regeneration_that_lost_its_lease_while_rendering_ends_and_the_backfill_renders_the_rest(
+        self, db, owner, lock, clock, tiles, tmp_path
+    ):
+        lost = threading.Event()
+
+        class LeaseLosingStorage(LocalStorage):
+            """Local storage whose first save is the moment the job loses its lease."""
+
+            def save(self, *args, **kwargs):
+                lost.set()
+                return super().save(*args, **kwargs)
+
+        storage = LeaseLosingStorage(str(tmp_path / "losing"), clock=platform_clock())
+        activities = [_routed(db, owner, days) for days in range(2)]
+
+        with job_lease(lost):
+            thumbnail_service.delete_and_regenerate_all_activity_thumbnails(storage, lock, clock, db)
+        assert sum(_key_of(db, activity) is not None for activity in activities) == 1
+
+        thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db)
+        assert all(_key_of(db, activity) is not None for activity in activities)
 
 
 class TestRegenerateAll:

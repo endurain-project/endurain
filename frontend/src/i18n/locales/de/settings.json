@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Host",
       "hostHint": "Hostname mit optionalem Port, ohne Schema. Ein Host in einem privaten Netzwerk muss in SSRF_ALLOWED_HOSTS aufgeführt sein.",
+      "path": "Pfad",
+      "pathHint": "Was vor /reverse steht, zum Beispiel /v1/photon. Leer lassen, wenn es keinen gibt.",
+      "pathInvalid": "Verwende Buchstaben, Ziffern und - . _ ~ zwischen Schrägstrichen.",
       "useHttps": "Über HTTPS verbinden",
       "rateLimit": "Anfragen pro Sekunde",
       "rateLimitHint": "Bei 0 ist die Drosselung deaktiviert. Behalte 1 für die öffentlichen Dienste Nominatim und Photon bei.",
@@ -498,7 +501,13 @@
       "apiKey": "API-Schlüssel",
       "apiKeyStored": "Ein Schlüssel ist gespeichert. Leer lassen, um ihn beizubehalten.",
       "apiKeyRemove": "Gespeicherten API-Schlüssel entfernen",
-      "apiKeyRequired": "geocode.maps.co benötigt einen API-Schlüssel."
+      "apiKeyRequired": "geocode.maps.co benötigt einen API-Schlüssel.",
+      "apiKeyReenter": "Der gespeicherte Schlüssel wurde nicht für diese Einstellungen eingegeben. Gib den API-Schlüssel erneut ein oder entferne ihn.",
+      "apiKeyNeedsHttps": "Ein API-Schlüssel kann nur über HTTPS gesendet werden.",
+      "apiKeyHeader": "Header für den API-Schlüssel",
+      "apiKeyHeaderHint": "Header, aus dem der Dienst den Schlüssel liest, zum Beispiel X-Api-Key.",
+      "apiKeyHeaderInvalid": "Gib einen gültigen Header-Namen ein.",
+      "apiKeyHeaderRequired": "Gib den Header ein, in dem der Schlüssel gesendet wird."
     },
     "photo": {
       "title": "Anmeldefoto",

@@ -368,6 +368,7 @@ def delete_and_regenerate_all_activity_thumbnails(
 
     Raises:
         ConflictError: When another replica holds the backfill lock.
+        LeaseLostError: When the durable job loses its lease before every thumbnail is deleted.
     """
     with lock.try_acquire(BACKFILL_LOCK_NAME) as acquired:
         if not acquired:
@@ -375,21 +376,20 @@ def delete_and_regenerate_all_activity_thumbnails(
             # so the caller is told; a durable job retries with backoff.
             logger.debug("Thumbnail regeneration: another replica holds the backfill lock")
             raise core_exceptions.ConflictError("Thumbnail generation is already running")
-        if not _delete_all_thumbnails(storage, db):
-            return
+        _delete_all_thumbnails(storage, db)
         _run_missing_thumbnail_generation(storage, clock.now(), db)
 
 
-def _delete_all_thumbnails(storage: platform_providers.StorageProvider, db: Session) -> bool:
+def _delete_all_thumbnails(storage: platform_providers.StorageProvider, db: Session) -> None:
     """Delete every stored thumbnail blob, then clear the keys that named them.
 
     Args:
         storage: The blob-storage provider.
         db: Database session.
 
-    Returns:
-        ``False`` when the durable job lost its lease part-way, so the caller must
-        not carry on: the keys are left set and the next pass reconciles them.
+    Raises:
+        LeaseLostError: When the durable job lost its lease part-way. The keys are left set, so no backfill pass
+            would render the rest: only a retry of the job does.
     """
     logger.info("Thumbnail regeneration: deleting all existing thumbnails")
 
@@ -398,9 +398,7 @@ def _delete_all_thumbnails(storage: platform_providers.StorageProvider, db: Sess
         # The page is plain data, so the read ends here: no transaction stays open across the blob deletes.
         db.commit()
         for activity in page:
-            if platform_jobs.lease_lost():
-                logger.warning("Thumbnail regeneration: lease lost; stopping before the keys are cleared")
-                return False
+            platform_jobs.raise_if_lease_lost()
             key = activity.map_thumbnail_path
             if key is None:
                 continue
@@ -418,7 +416,6 @@ def _delete_all_thumbnails(storage: platform_providers.StorageProvider, db: Sess
     db.commit()
 
     logger.info("Thumbnail regeneration: deleted thumbnails", extra=core_logger.context(deleted=deleted))
-    return True
 
 
 def generate_missing_activity_thumbnails(
@@ -539,6 +536,8 @@ def _run_missing_thumbnail_generation(
         unrendered: list[uuid.UUID] = []
         for activity in page:
             if platform_jobs.lease_lost():
+                # Returns rather than raises: the activities left have no key, so the next backfill pass renders
+                # them, while a retried regeneration would first delete the thumbnails rendered so far.
                 logger.warning("Thumbnail scheduler: lease lost; stopping the pass")
                 return
             lines = routes_by_activity_id.get(activity.id)

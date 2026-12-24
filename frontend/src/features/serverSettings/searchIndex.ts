@@ -115,9 +115,11 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   SECTIONS.geocoding,
   field('geocoding', 'geocoding-service', 'settings.server.geocoding.service'),
   field('geocoding', 'geocoding-host', 'settings.server.geocoding.host'),
+  field('geocoding', 'geocoding-path', 'settings.server.geocoding.path'),
   field('geocoding', 'geocoding-use-https', 'settings.server.geocoding.useHttps'),
   field('geocoding', 'geocoding-rate-limit', 'settings.server.geocoding.rateLimit'),
   field('geocoding', 'geocoding-api-key', 'settings.server.geocoding.apiKey'),
+  field('geocoding', 'geocoding-api-key-header', 'settings.server.geocoding.apiKeyHeader'),
 
   SECTIONS.email,
   field('email', 'email-host', 'settings.server.email.host'),

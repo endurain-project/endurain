@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Resursdators",
       "hostHint": "Resursdatora nosaukums ar neobligātu portu, bez shēmas. Resursdatoram privātā tīklā jābūt norādītam SSRF_ALLOWED_HOSTS.",
+      "path": "Ceļš",
+      "pathHint": "Tas, kas ir pirms /reverse, piemēram, /v1/photon. Atstājiet tukšu, ja tā nav.",
+      "pathInvalid": "Starp slīpsvītrām izmantojiet burtus, ciparus un - . _ ~.",
       "useHttps": "Savienoties, izmantojot HTTPS",
       "rateLimit": "Pieprasījumi sekundē",
       "rateLimitHint": "0 izslēdz ierobežošanu. Publiskajiem Nominatim un Photon pakalpojumiem atstājiet 1.",
@@ -498,7 +501,13 @@
       "apiKey": "API atslēga",
       "apiKeyStored": "Atslēga ir saglabāta. Atstājiet tukšu, lai to paturētu.",
       "apiKeyRemove": "Noņemt saglabāto API atslēgu",
-      "apiKeyRequired": "geocode.maps.co ir nepieciešama API atslēga."
+      "apiKeyRequired": "geocode.maps.co ir nepieciešama API atslēga.",
+      "apiKeyReenter": "Saglabātā atslēga nav ievadīta šiem iestatījumiem. Ievadiet API atslēgu vēlreiz vai noņemiet to.",
+      "apiKeyNeedsHttps": "API atslēgu var nosūtīt tikai, izmantojot HTTPS.",
+      "apiKeyHeader": "API atslēgas galvene",
+      "apiKeyHeaderHint": "Galvene, no kuras pakalpojums nolasa atslēgu, piemēram, X-Api-Key.",
+      "apiKeyHeaderInvalid": "Ievadiet derīgu galvenes nosaukumu.",
+      "apiKeyHeaderRequired": "Ievadiet galveni, kurā tiek nosūtīta atslēga."
     },
     "photo": {
       "title": "Pieteikšanās fotoattēls",

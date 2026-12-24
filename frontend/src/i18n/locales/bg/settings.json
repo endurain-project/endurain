@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Хост",
       "hostHint": "Име на хост с по избор порт, без схема. Хост в частна мрежа трябва да е посочен в SSRF_ALLOWED_HOSTS.",
+      "path": "Път",
+      "pathHint": "Това, което стои преди /reverse, например /v1/photon. Оставете празно, ако няма.",
+      "pathInvalid": "Използвайте букви, цифри и - . _ ~ между наклонените черти.",
       "useHttps": "Свързване през HTTPS",
       "rateLimit": "Заявки в секунда",
       "rateLimitHint": "0 изключва ограничаването. За публичните услуги Nominatim и Photon оставете 1.",
@@ -498,7 +501,13 @@
       "apiKey": "API ключ",
       "apiKeyStored": "Ключът е запазен. Оставете празно, за да го запазите.",
       "apiKeyRemove": "Премахни запазения API ключ",
-      "apiKeyRequired": "geocode.maps.co изисква API ключ."
+      "apiKeyRequired": "geocode.maps.co изисква API ключ.",
+      "apiKeyReenter": "Запазеният ключ не е въведен за тези настройки. Въведете отново API ключа или го премахнете.",
+      "apiKeyNeedsHttps": "API ключ може да се изпраща само през HTTPS.",
+      "apiKeyHeader": "Заглавка за API ключа",
+      "apiKeyHeaderHint": "Заглавката, от която услугата чете ключа, например X-Api-Key.",
+      "apiKeyHeaderInvalid": "Въведете валидно име на заглавка.",
+      "apiKeyHeaderRequired": "Въведете заглавката, в която се изпраща ключът."
     },
     "photo": {
       "title": "Снимка за входа",

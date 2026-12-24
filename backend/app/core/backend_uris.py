@@ -58,6 +58,14 @@ def _file_problem(name: str, uri: str) -> str | None:
     return None
 
 
+def _lock_problem(name: str, uri: str) -> str | None:
+    """Return why a lock address names a server, which no lock connects to, or ``None``."""
+    scheme, _, rest = uri.partition("://")
+    if rest:
+        return f"{name} takes nothing after {scheme}://: the lock uses the main database"
+    return None
+
+
 def uri_problem(name: str, uri: str, schemes: tuple[str, ...]) -> str | None:
     """Say why no backend can serve an address.
 
@@ -81,4 +89,6 @@ def uri_problem(name: str, uri: str, schemes: tuple[str, ...]) -> str | None:
         return _s3_problem(name, uri)
     if scheme == "file":
         return _file_problem(name, uri)
+    if scheme in LOCK_SCHEMES:
+        return _lock_problem(name, uri)
     return None

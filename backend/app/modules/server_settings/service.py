@@ -182,28 +182,51 @@ def get_allowed_tile_domains(db: Session) -> list[str]:
     return server_settings_tile_service.allowed_tile_domains_for_url(server_settings.tileserver_url)
 
 
-def _require_geocoding_key(
+def _geocoding_server(settings: server_settings_schema.ServerSettingsRead) -> tuple[str, ...]:
+    """Return what identifies the server the geocoding requests, and with them the API key, go to."""
+    service = core_geocoding.GeocodingService(settings.geocoding_service)
+    if service == core_geocoding.GeocodingService.GEOCODE:
+        return (service.value,)
+    host = settings.geocoding_host or core_geocoding.DEFAULT_HOSTS[service]
+    return (service.value, host, settings.geocoding_path or "")
+
+
+def _check_geocoding_key(
     attributes: server_settings_schema.ServerSettingsEdit,
     current: server_settings_schema.ServerSettingsRead,
 ) -> None:
-    """Refuse geocode.maps.co without an API key.
+    """Refuse geocoding settings that lack an API key they need, or would send one where it must not go.
+
+    A stored key belongs to the server it was entered for, so a change of server needs it entered again or removed.
+    A Nominatim or Photon service that names no header is sent no key, so one stored beside it may be another
+    service's: naming a header needs the key entered again too.
 
     Args:
         attributes: The request body.
         current: The settings as stored.
 
     Raises:
-        InvalidInputError: If the geocode.maps.co service has no API key.
+        InvalidInputError: If geocode.maps.co has no API key, a stored key would go to a server it was not entered
+            for, a new key has no header to be sent in, or a key would be sent over plain HTTP.
     """
-    if core_geocoding.GeocodingService(attributes.geocoding_service) != core_geocoding.GeocodingService.GEOCODE:
+    wanted = current.model_copy(update=attributes.model_dump(exclude_unset=True))
+    is_geocode = core_geocoding.GeocodingService(wanted.geocoding_service) == core_geocoding.GeocodingService.GEOCODE
+    if not wanted.geocoding_api_key:
+        if is_geocode:
+            raise core_exceptions.InvalidInputError("geocode.maps.co needs an API key")
         return
-    has_key = (
-        attributes.geocoding_api_key
-        if server_settings_constants.GEOCODING_API_KEY_FIELD in attributes.model_fields_set
-        else current.geocoding_api_key
-    )
-    if not has_key:
-        raise core_exceptions.InvalidInputError("geocode.maps.co needs an API key")
+    key_sent = server_settings_constants.GEOCODING_API_KEY_FIELD in attributes.model_fields_set
+    starts_sending = not is_geocode and wanted.geocoding_api_key_header and not current.geocoding_api_key_header
+    if not key_sent and (starts_sending or _geocoding_server(wanted) != _geocoding_server(current)):
+        raise core_exceptions.InvalidInputError(
+            "The stored geocoding API key was not entered for these settings; enter the API key again or remove it"
+        )
+    if is_geocode:
+        return
+    if key_sent and not wanted.geocoding_api_key_header:
+        raise core_exceptions.InvalidInputError("The geocoding API key needs the name of the header it is sent in")
+    if wanted.geocoding_api_key_header and not wanted.geocoding_use_https:
+        raise core_exceptions.InvalidInputError("The geocoding API key can only be sent over HTTPS")
 
 
 def _reject_unsafe_geocoding_host(attributes: server_settings_schema.ServerSettingsEdit) -> None:
@@ -249,11 +272,13 @@ def get_geocoding_config(db: Session) -> core_geocoding.GeocodingConfig | None:
     return core_geocoding.GeocodingConfig(
         service=core_geocoding.GeocodingService(row.geocoding_service),
         host=row.geocoding_host,
+        path=row.geocoding_path,
         use_https=row.geocoding_use_https,
         rate_limit=row.geocoding_rate_limit,
         api_key=server_settings_change_utils.decrypt_secret(
             row.geocoding_api_key, server_settings_constants.GEOCODING_API_KEY_LABEL
         ),
+        api_key_header=row.geocoding_api_key_header,
     )
 
 
@@ -291,7 +316,8 @@ def edit_server_settings(
 
     Raises:
         StepUpFailedError: If a security-relevant setting changes and the step-up does not verify.
-        InvalidInputError: If the tile server URL cannot be dialled safely.
+        InvalidInputError: If the tile server URL or the geocoding host cannot be dialled safely, or the geocoding
+            API key is missing or would be sent where it must not go.
         PreconditionFailedError: If the settings changed since the client read them.
         ServiceUnavailableError: If the settings row does not exist.
     """
@@ -325,7 +351,7 @@ def edit_server_settings(
         return _to_admin_read(current)
 
     if changed_fields & server_settings_constants.GEOCODING_FIELDS:
-        _require_geocoding_key(attributes, current)
+        _check_geocoding_key(attributes, current)
     # An unchanged key keeps its stored token instead of being re-encrypted.
     stored_secrets = {
         field: server_settings_change_utils.encrypt_secret(getattr(attributes, field))

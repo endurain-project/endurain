@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Gostitelj",
       "hostHint": "Ime gostitelja z neobveznimi vrati, brez sheme. Gostitelj v zasebnem omrežju mora biti naveden v SSRF_ALLOWED_HOSTS.",
+      "path": "Pot",
+      "pathHint": "Kar je pred /reverse, na primer /v1/photon. Pusti prazno, če je ni.",
+      "pathInvalid": "Med poševnicami uporabi črke, števke in - . _ ~.",
       "useHttps": "Poveži prek HTTPS",
       "rateLimit": "Zahtev na sekundo",
       "rateLimitHint": "0 izklopi omejevanje. Za javni storitvi Nominatim in Photon pusti 1.",
@@ -498,7 +501,13 @@
       "apiKey": "Ključ API",
       "apiKeyStored": "Ključ je shranjen. Pusti prazno, da ga ohraniš.",
       "apiKeyRemove": "Odstrani shranjeni ključ API",
-      "apiKeyRequired": "geocode.maps.co zahteva ključ API."
+      "apiKeyRequired": "geocode.maps.co zahteva ključ API.",
+      "apiKeyReenter": "Shranjeni ključ ni bil vnesen za te nastavitve. Znova vnesi ključ API ali ga odstrani.",
+      "apiKeyNeedsHttps": "Ključ API je mogoče poslati samo prek HTTPS.",
+      "apiKeyHeader": "Glava ključa API",
+      "apiKeyHeaderHint": "Glava, iz katere storitev prebere ključ, na primer X-Api-Key.",
+      "apiKeyHeaderInvalid": "Vnesi veljavno ime glave.",
+      "apiKeyHeaderRequired": "Vnesi glavo, v kateri se pošlje ključ."
     },
     "photo": {
       "title": "Fotografija za prijavo",

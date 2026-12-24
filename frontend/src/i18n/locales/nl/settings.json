@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Host",
       "hostHint": "Hostnaam met optionele poort, zonder schema. Een host op een privénetwerk moet in SSRF_ALLOWED_HOSTS staan.",
+      "path": "Pad",
+      "pathHint": "Wat vóór /reverse staat, zoals /v1/photon. Laat leeg als er geen is.",
+      "pathInvalid": "Gebruik letters, cijfers en - . _ ~ tussen schuine strepen.",
       "useHttps": "Verbinden via HTTPS",
       "rateLimit": "Verzoeken per seconde",
       "rateLimitHint": "Bij 0 is begrenzing uitgeschakeld. Houd 1 aan voor de openbare Nominatim- en Photon-diensten.",
@@ -498,7 +501,13 @@
       "apiKey": "API-sleutel",
       "apiKeyStored": "Er is een sleutel opgeslagen. Laat leeg om deze te behouden.",
       "apiKeyRemove": "Opgeslagen API-sleutel verwijderen",
-      "apiKeyRequired": "geocode.maps.co heeft een API-sleutel nodig."
+      "apiKeyRequired": "geocode.maps.co heeft een API-sleutel nodig.",
+      "apiKeyReenter": "De opgeslagen sleutel is niet voor deze instellingen ingevoerd. Voer de API-sleutel opnieuw in of verwijder deze.",
+      "apiKeyNeedsHttps": "Een API-sleutel kan alleen via HTTPS worden verzonden.",
+      "apiKeyHeader": "Header voor de API-sleutel",
+      "apiKeyHeaderHint": "Header waaruit de dienst de sleutel leest, zoals X-Api-Key.",
+      "apiKeyHeaderInvalid": "Voer een geldige headernaam in.",
+      "apiKeyHeaderRequired": "Voer de header in waarin de sleutel wordt verzonden."
     },
     "photo": {
       "title": "Inlogfoto",

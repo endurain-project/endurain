@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Servidor",
       "hostHint": "Nome do servidor cun porto opcional, sen esquema. Un servidor dunha rede privada debe figurar en SSRF_ALLOWED_HOSTS.",
+      "path": "Ruta",
+      "pathHint": "O que vai antes de /reverse, como /v1/photon. Déixao baleiro se non hai ningunha.",
+      "pathInvalid": "Usa letras, díxitos e - . _ ~ entre barras.",
       "useHttps": "Conectar por HTTPS",
       "rateLimit": "Solicitudes por segundo",
       "rateLimitHint": "0 desactiva a limitación. Mantén 1 para os servizos públicos Nominatim e Photon.",
@@ -498,7 +501,13 @@
       "apiKey": "Clave de API",
       "apiKeyStored": "Hai unha clave gardada. Déixao baleiro para conservala.",
       "apiKeyRemove": "Eliminar a clave de API gardada",
-      "apiKeyRequired": "geocode.maps.co necesita unha clave de API."
+      "apiKeyRequired": "geocode.maps.co necesita unha clave de API.",
+      "apiKeyReenter": "A clave gardada non se introduciu para esta configuración. Introduce de novo a clave de API ou elimínaa.",
+      "apiKeyNeedsHttps": "Unha clave de API só se pode enviar por HTTPS.",
+      "apiKeyHeader": "Cabeceira da clave de API",
+      "apiKeyHeaderHint": "Cabeceira da que o servizo le a clave, como X-Api-Key.",
+      "apiKeyHeaderInvalid": "Introduce un nome de cabeceira válido.",
+      "apiKeyHeaderRequired": "Introduce a cabeceira na que se envía a clave."
     },
     "photo": {
       "title": "Foto de inicio de sesión",

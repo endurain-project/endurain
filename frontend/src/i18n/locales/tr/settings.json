@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Ana makine",
       "hostHint": "İsteğe bağlı bağlantı noktasıyla ana makine adı, şema olmadan. Özel ağdaki bir ana makine SSRF_ALLOWED_HOSTS içinde listelenmelidir.",
+      "path": "Yol",
+      "pathHint": "/reverse öncesinde gelen kısım, örneğin /v1/photon. Yoksa boş bırakın.",
+      "pathInvalid": "Eğik çizgiler arasında harf, rakam ve - . _ ~ kullanın.",
       "useHttps": "HTTPS üzerinden bağlan",
       "rateLimit": "Saniyedeki istek sayısı",
       "rateLimitHint": "0 hız sınırlamasını kapatır. Herkese açık Nominatim ve Photon hizmetleri için 1 olarak bırakın.",
@@ -498,7 +501,13 @@
       "apiKey": "API anahtarı",
       "apiKeyStored": "Bir anahtar saklanıyor. Korumak için boş bırakın.",
       "apiKeyRemove": "Saklanan API anahtarını kaldır",
-      "apiKeyRequired": "geocode.maps.co bir API anahtarı gerektirir."
+      "apiKeyRequired": "geocode.maps.co bir API anahtarı gerektirir.",
+      "apiKeyReenter": "Saklanan anahtar bu ayarlar için girilmedi. API anahtarını yeniden girin ya da kaldırın.",
+      "apiKeyNeedsHttps": "API anahtarı yalnızca HTTPS üzerinden gönderilebilir.",
+      "apiKeyHeader": "API anahtarı üst bilgisi",
+      "apiKeyHeaderHint": "Hizmetin anahtarı okuduğu üst bilgi, örneğin X-Api-Key.",
+      "apiKeyHeaderInvalid": "Geçerli bir üst bilgi adı girin.",
+      "apiKeyHeaderRequired": "Anahtarın gönderileceği üst bilgiyi girin."
     },
     "photo": {
       "title": "Giriş fotoğrafı",

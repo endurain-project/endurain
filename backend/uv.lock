@@ -689,8 +689,8 @@ requires-dist = [
     { name = "geopy", specifier = ">=2.5.0" },
     { name = "httpx2", specifier = ">=2.18.0" },
     { name = "itsdangerous", specifier = ">=2.2.0" },
-    { name = "jasil", extras = ["audit", "fastapi", "geocoding", "jobs", "migrations"], specifier = ">=0.32.0,<0.33.0" },
-    { name = "jasil", extras = ["redis", "s3"], marker = "extra == 'distributed'", specifier = ">=0.32.0,<0.33.0" },
+    { name = "jasil", extras = ["audit", "fastapi", "geocoding", "jobs", "migrations"], specifier = ">=0.33.0,<0.34.0" },
+    { name = "jasil", extras = ["redis", "s3"], marker = "extra == 'distributed'", specifier = ">=0.33.0,<0.34.0" },
     { name = "joserfc", specifier = ">=1.8.0" },
     { name = "nh3", specifier = ">=0.3.8" },
     { name = "numpy", specifier = ">=2.5.5" },
@@ -1158,15 +1158,15 @@ wheels = [
 
 [[package]]
 name = "jasil"
-version = "0.32.0"
+version = "0.33.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "sqlalchemy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2d/ae/aaccf6b2246a816ebdc33a716ddeaec8e78166fcdd76fa5d5ecc047076cc/jasil-0.32.0.tar.gz", hash = "sha256:7667036668c1b452bdec0ac9795b5ef93f97038590a14ce87fb7ee630c9e4437", size = 396693, upload-time = "2026-12-22T17:34:28.527Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/02/08/8b766f67eacf4a4fe9a68c9de0cbe8693b30394c03a46ddb13af3265f45c/jasil-0.33.0.tar.gz", hash = "sha256:f81762dbe7dfbafe222a9a74fa037ed0930b4d4ae798f45a0d9f06e24435d1a7", size = 404256, upload-time = "2026-12-23T15:05:04.709Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/47/55/9336bced32c3eb8a2f5c3f049eafd39f33eac1903992181ca04bae60fc37/jasil-0.32.0-py3-none-any.whl", hash = "sha256:59a8a166809a939ca33cb384880cc2e4b787dd6bfb5f14dfdfe631bb01e1599b", size = 418579, upload-time = "2026-12-22T17:34:27.389Z" },
+    { url = "https://files.pythonhosted.org/packages/36/85/32fd8c20c6df88c9d60a2bf6cc9604e96acbe535f3111b46612782217210/jasil-0.33.0-py3-none-any.whl", hash = "sha256:72e438c4f34a790c94262bf6b551399bf2057a228463582f40e7c0511c50e16a", size = 423483, upload-time = "2026-12-23T15:05:03.466Z" },
 ]
 
 [package.optional-dependencies]

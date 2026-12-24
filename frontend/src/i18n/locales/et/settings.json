@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Host",
       "hostHint": "Hostinimi koos valikulise pordiga, ilma skeemita. Privaatvõrgus olev host peab olema loetletud muutujas SSRF_ALLOWED_HOSTS.",
+      "path": "Tee",
+      "pathHint": "See, mis on enne /reverse osa, näiteks /v1/photon. Kui seda pole, jäta tühjaks.",
+      "pathInvalid": "Kasuta kaldkriipsude vahel tähti, numbreid ja märke - . _ ~.",
       "useHttps": "Ühenda HTTPS-i kaudu",
       "rateLimit": "Päringuid sekundis",
       "rateLimitHint": "0 lülitab piiramise välja. Avalike Nominatim- ja Photon-teenuste jaoks jäta 1.",
@@ -498,7 +501,13 @@
       "apiKey": "API-võti",
       "apiKeyStored": "Võti on salvestatud. Jäta tühjaks, et see alles jätta.",
       "apiKeyRemove": "Eemalda salvestatud API-võti",
-      "apiKeyRequired": "geocode.maps.co vajab API-võtit."
+      "apiKeyRequired": "geocode.maps.co vajab API-võtit.",
+      "apiKeyReenter": "Salvestatud võtit ei sisestatud nende seadete jaoks. Sisesta API-võti uuesti või eemalda see.",
+      "apiKeyNeedsHttps": "API-võtit saab saata ainult HTTPS-i kaudu.",
+      "apiKeyHeader": "API-võtme päis",
+      "apiKeyHeaderHint": "Päis, millest teenus võtme loeb, näiteks X-Api-Key.",
+      "apiKeyHeaderInvalid": "Sisesta kehtiv päise nimi.",
+      "apiKeyHeaderRequired": "Sisesta päis, milles võti saadetakse."
     },
     "photo": {
       "title": "Sisselogimise foto",

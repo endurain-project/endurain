@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Host",
       "hostHint": "Nazwa hosta z opcjonalnym portem, bez schematu. Host w sieci prywatnej musi być wpisany w SSRF_ALLOWED_HOSTS.",
+      "path": "Ścieżka",
+      "pathHint": "To, co występuje przed /reverse, na przykład /v1/photon. Zostaw puste, jeśli jej nie ma.",
+      "pathInvalid": "Między ukośnikami użyj liter, cyfr oraz - . _ ~.",
       "useHttps": "Połącz przez HTTPS",
       "rateLimit": "Żądania na sekundę",
       "rateLimitHint": "0 wyłącza ograniczanie. Dla publicznych usług Nominatim i Photon zostaw 1.",
@@ -498,7 +501,13 @@
       "apiKey": "Klucz API",
       "apiKeyStored": "Klucz jest zapisany. Zostaw puste, aby go zachować.",
       "apiKeyRemove": "Usuń zapisany klucz API",
-      "apiKeyRequired": "geocode.maps.co wymaga klucza API."
+      "apiKeyRequired": "geocode.maps.co wymaga klucza API.",
+      "apiKeyReenter": "Zapisany klucz nie został wpisany dla tych ustawień. Wpisz klucz API ponownie albo go usuń.",
+      "apiKeyNeedsHttps": "Klucz API można wysyłać tylko przez HTTPS.",
+      "apiKeyHeader": "Nagłówek klucza API",
+      "apiKeyHeaderHint": "Nagłówek, z którego usługa odczytuje klucz, na przykład X-Api-Key.",
+      "apiKeyHeaderInvalid": "Wpisz prawidłową nazwę nagłówka.",
+      "apiKeyHeaderRequired": "Wpisz nagłówek, w którym wysyłany jest klucz."
     },
     "photo": {
       "title": "Zdjęcie logowania",

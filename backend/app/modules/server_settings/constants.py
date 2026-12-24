@@ -58,7 +58,9 @@ SECURITY_FIELDS: frozenset[str] = frozenset(
         "public_shareable_links_user_info",
         "geocoding_service",
         "geocoding_host",
+        "geocoding_path",
         "geocoding_use_https",
+        "geocoding_api_key_header",
         "tileserver_url",
         "activity_file_retention",
         "activity_file_retention_days",
@@ -158,7 +160,15 @@ GEOCODING_API_KEY_LABEL = "geocoding API key"
 #: Write-only secret field name to what it is called in messages.
 SECRET_FIELDS = {API_KEY_FIELD: API_KEY_LABEL, GEOCODING_API_KEY_FIELD: GEOCODING_API_KEY_LABEL}
 GEOCODING_FIELDS = frozenset(
-    {"geocoding_service", "geocoding_host", "geocoding_use_https", "geocoding_rate_limit", "geocoding_api_key"}
+    {
+        "geocoding_service",
+        "geocoding_host",
+        "geocoding_path",
+        "geocoding_use_https",
+        "geocoding_rate_limit",
+        "geocoding_api_key",
+        "geocoding_api_key_header",
+    }
 )
 
 MAIL_CREDENTIAL_FIELD = "password"

@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Isäntä",
       "hostHint": "Isäntänimi ja valinnainen portti ilman protokollaa. Yksityisessä verkossa olevan isännän on oltava luettelossa SSRF_ALLOWED_HOSTS.",
+      "path": "Polku",
+      "pathHint": "Osa ennen kohtaa /reverse, esimerkiksi /v1/photon. Jätä tyhjäksi, jos sellaista ei ole.",
+      "pathInvalid": "Käytä kauttaviivojen välissä kirjaimia, numeroita ja merkkejä - . _ ~.",
       "useHttps": "Yhdistä HTTPS-yhteydellä",
       "rateLimit": "Pyyntöjä sekunnissa",
       "rateLimitHint": "0 poistaa rajoituksen käytöstä. Pidä arvo 1 julkisille Nominatim- ja Photon-palveluille.",
@@ -498,7 +501,13 @@
       "apiKey": "API-avain",
       "apiKeyStored": "Avain on tallennettu. Jätä tyhjäksi säilyttääksesi sen.",
       "apiKeyRemove": "Poista tallennettu API-avain",
-      "apiKeyRequired": "geocode.maps.co vaatii API-avaimen."
+      "apiKeyRequired": "geocode.maps.co vaatii API-avaimen.",
+      "apiKeyReenter": "Tallennettua avainta ei annettu näitä asetuksia varten. Anna API-avain uudelleen tai poista se.",
+      "apiKeyNeedsHttps": "API-avaimen voi lähettää vain HTTPS-yhteydellä.",
+      "apiKeyHeader": "API-avaimen otsake",
+      "apiKeyHeaderHint": "Otsake, josta palvelu lukee avaimen, esimerkiksi X-Api-Key.",
+      "apiKeyHeaderInvalid": "Anna kelvollinen otsakkeen nimi.",
+      "apiKeyHeaderRequired": "Anna otsake, jossa avain lähetetään."
     },
     "photo": {
       "title": "Kirjautumiskuva",

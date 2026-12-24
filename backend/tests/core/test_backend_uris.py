@@ -17,6 +17,12 @@ _REFUSED = [
     pytest.param({"REDIS_URL": "http://cache"}, "REDIS_URL has the unsupported scheme 'http'", id="redis-url"),
     pytest.param({"REDIS_URL": "REDIS://cache"}, "REDIS_URL has the unsupported scheme 'REDIS'", id="upper-case"),
     pytest.param({"LOCK_URI": "etcd://lock"}, "LOCK_URI has the unsupported scheme 'etcd'", id="lock"),
+    pytest.param(
+        {"LOCK_URI": f"postgres-advisory://user:{_LEAK}@db/endurain"},
+        "LOCK_URI takes nothing after postgres-advisory://",
+        id="lock-address",
+    ),
+    pytest.param({"LOCK_URI": "noop://x"}, "LOCK_URI takes nothing after noop://", id="lock-noop-address"),
     pytest.param({"STORAGE_URI": "gcs://bucket"}, "STORAGE_URI has the unsupported scheme 'gcs'", id="storage"),
     pytest.param({"STORAGE_URI": f"/{_LEAK}"}, "STORAGE_URI is not a scheme://... address", id="no-scheme"),
     pytest.param(

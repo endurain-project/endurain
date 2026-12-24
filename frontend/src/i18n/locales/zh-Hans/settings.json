@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "主机",
       "hostHint": "主机名，可带端口，不含协议。私有网络中的主机必须列入 SSRF_ALLOWED_HOSTS。",
+      "path": "路径",
+      "pathHint": "/reverse 之前的部分，例如 /v1/photon。没有则留空。",
+      "pathInvalid": "斜杠之间只能使用字母、数字和 - . _ ~。",
       "useHttps": "通过 HTTPS 连接",
       "rateLimit": "每秒请求数",
       "rateLimitHint": "0 表示关闭限速。公共 Nominatim 和 Photon 服务请保持为 1。",
@@ -498,7 +501,13 @@
       "apiKey": "API 密钥",
       "apiKeyStored": "已存储密钥。留空则保留。",
       "apiKeyRemove": "移除已存储的 API 密钥",
-      "apiKeyRequired": "geocode.maps.co 需要 API 密钥。"
+      "apiKeyRequired": "geocode.maps.co 需要 API 密钥。",
+      "apiKeyReenter": "已存储的密钥不是为这些设置输入的。请重新输入 API 密钥或将其移除。",
+      "apiKeyNeedsHttps": "API 密钥只能通过 HTTPS 发送。",
+      "apiKeyHeader": "API 密钥标头",
+      "apiKeyHeaderHint": "服务从中读取密钥的标头，例如 X-Api-Key。",
+      "apiKeyHeaderInvalid": "请输入有效的标头名称。",
+      "apiKeyHeaderRequired": "请输入用于发送密钥的标头。"
     },
     "photo": {
       "title": "登录页图片",

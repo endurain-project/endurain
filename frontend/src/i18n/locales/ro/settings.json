@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Gazdă",
       "hostHint": "Numele gazdei cu un port opțional, fără schemă. O gazdă dintr-o rețea privată trebuie inclusă în SSRF_ALLOWED_HOSTS.",
+      "path": "Cale",
+      "pathHint": "Ce se află înainte de /reverse, de exemplu /v1/photon. Lasă gol dacă nu există.",
+      "pathInvalid": "Folosește litere, cifre și - . _ ~ între bare oblice.",
       "useHttps": "Conectare prin HTTPS",
       "rateLimit": "Cereri pe secundă",
       "rateLimitHint": "0 dezactivează limitarea. Păstrează 1 pentru serviciile publice Nominatim și Photon.",
@@ -498,7 +501,13 @@
       "apiKey": "Cheie API",
       "apiKeyStored": "Este stocată o cheie. Lasă gol pentru a o păstra.",
       "apiKeyRemove": "Elimină cheia API stocată",
-      "apiKeyRequired": "geocode.maps.co necesită o cheie API."
+      "apiKeyRequired": "geocode.maps.co necesită o cheie API.",
+      "apiKeyReenter": "Cheia stocată nu a fost introdusă pentru aceste setări. Introdu din nou cheia API sau elimin-o.",
+      "apiKeyNeedsHttps": "O cheie API poate fi trimisă doar prin HTTPS.",
+      "apiKeyHeader": "Antetul cheii API",
+      "apiKeyHeaderHint": "Antetul din care serviciul citește cheia, de exemplu X-Api-Key.",
+      "apiKeyHeaderInvalid": "Introdu un nume de antet valid.",
+      "apiKeyHeaderRequired": "Introdu antetul în care este trimisă cheia."
     },
     "photo": {
       "title": "Fotografie de autentificare",

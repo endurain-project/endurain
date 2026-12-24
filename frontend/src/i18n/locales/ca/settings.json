@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Servidor",
       "hostHint": "Nom del servidor amb port opcional, sense esquema. Un servidor d'una xarxa privada ha de constar a SSRF_ALLOWED_HOSTS.",
+      "path": "Camí",
+      "pathHint": "El que va abans de /reverse, com ara /v1/photon. Deixa-ho buit si no n'hi ha.",
+      "pathInvalid": "Fes servir lletres, xifres i - . _ ~ entre barres.",
       "useHttps": "Connecta per HTTPS",
       "rateLimit": "Sol·licituds per segon",
       "rateLimitHint": "0 desactiva la limitació. Deixa 1 per als serveis públics Nominatim i Photon.",
@@ -498,7 +501,13 @@
       "apiKey": "Clau API",
       "apiKeyStored": "Hi ha una clau desada. Deixa-ho buit per conservar-la.",
       "apiKeyRemove": "Elimina la clau API desada",
-      "apiKeyRequired": "geocode.maps.co necessita una clau API."
+      "apiKeyRequired": "geocode.maps.co necessita una clau API.",
+      "apiKeyReenter": "La clau desada no es va introduir per a aquesta configuració. Torna a introduir la clau API o elimina-la.",
+      "apiKeyNeedsHttps": "Una clau API només es pot enviar per HTTPS.",
+      "apiKeyHeader": "Capçalera de la clau API",
+      "apiKeyHeaderHint": "Capçalera d'on el servei llegeix la clau, com ara X-Api-Key.",
+      "apiKeyHeaderInvalid": "Introdueix un nom de capçalera vàlid.",
+      "apiKeyHeaderRequired": "Introdueix la capçalera en què s'envia la clau."
     },
     "photo": {
       "title": "Foto d'inici de sessió",

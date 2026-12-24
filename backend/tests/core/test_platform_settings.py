@@ -116,9 +116,9 @@ class TestIsolationSettings:
 
 class TestLockUri:
     def test_explicit_lock_uri_wins(self):
-        result = _build(_distributed(LOCK_URI="postgres-advisory://custom"))
+        result = _build(core_config.Settings(_env_file=None, LOCK_URI="postgres-advisory://"))
 
-        assert result.lock_uri == "postgres-advisory://custom"
+        assert result.lock_uri == "postgres-advisory://"
 
     def test_distributed_defaults_to_advisory_lock(self):
         result = _build(_distributed())

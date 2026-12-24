@@ -42,9 +42,11 @@ class ServerSettings(Base):
         require_mfa: Which accounts must have MFA (off, administrators, everyone).
         geocoding_service: Reverse-geocoding service.
         geocoding_host: Geocoding service host (NULL - default host).
+        geocoding_path: Path of the geocoding service before /reverse (NULL - none).
         geocoding_use_https: Address the geocoding host over HTTPS.
         geocoding_rate_limit: Geocoding requests per second.
         geocoding_api_key: API key for the geocoding service (encrypted).
+        geocoding_api_key_header: Header a Nominatim or Photon service reads the key from (NULL - no key is sent).
         session_idle_timeout_enabled: Enforce the session idle timeout; the absolute timeout always applies.
         session_idle_timeout_hours: Hours of inactivity that end a session.
         session_absolute_timeout_hours: Hours after which a session ends.
@@ -203,6 +205,12 @@ class ServerSettings(Base):
         nullable=True,
         comment="Host of the geocoding service (NULL - the service's default host)",
     )
+    geocoding_path: Mapped[str | None] = mapped_column(
+        String(255),
+        default=None,
+        nullable=True,
+        comment="Path of the geocoding service before /reverse (NULL - none)",
+    )
     geocoding_use_https: Mapped[bool] = mapped_column(
         default=True,
         server_default=text("true"),
@@ -221,6 +229,12 @@ class ServerSettings(Base):
         default=None,
         nullable=True,
         comment="API key encrypted for the geocoding service",
+    )
+    geocoding_api_key_header: Mapped[str | None] = mapped_column(
+        String(100),
+        default=None,
+        nullable=True,
+        comment="Header a Nominatim or Photon service reads the API key from (NULL - no key is sent)",
     )
 
     session_idle_timeout_enabled: Mapped[bool] = mapped_column(

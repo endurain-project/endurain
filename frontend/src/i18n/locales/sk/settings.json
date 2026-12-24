@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Hostiteľ",
       "hostHint": "Názov hostiteľa s voliteľným portom, bez schémy. Hostiteľ v privátnej sieti musí byť uvedený v SSRF_ALLOWED_HOSTS.",
+      "path": "Cesta",
+      "pathHint": "Časť pred /reverse, napríklad /v1/photon. Ak žiadna nie je, ponechajte prázdne.",
+      "pathInvalid": "Medzi lomkami použite písmená, číslice a - . _ ~.",
       "useHttps": "Pripojiť cez HTTPS",
       "rateLimit": "Požiadaviek za sekundu",
       "rateLimitHint": "0 vypne obmedzovanie. Pre verejné služby Nominatim a Photon ponechajte 1.",
@@ -498,7 +501,13 @@
       "apiKey": "Kľúč API",
       "apiKeyStored": "Kľúč je uložený. Ak ho chcete zachovať, ponechajte prázdne.",
       "apiKeyRemove": "Odstrániť uložený kľúč API",
-      "apiKeyRequired": "geocode.maps.co vyžaduje kľúč API."
+      "apiKeyRequired": "geocode.maps.co vyžaduje kľúč API.",
+      "apiKeyReenter": "Uložený kľúč nebol zadaný pre tieto nastavenia. Zadajte kľúč API znova alebo ho odstráňte.",
+      "apiKeyNeedsHttps": "Kľúč API možno odosielať iba cez HTTPS.",
+      "apiKeyHeader": "Hlavička kľúča API",
+      "apiKeyHeaderHint": "Hlavička, z ktorej služba číta kľúč, napríklad X-Api-Key.",
+      "apiKeyHeaderInvalid": "Zadajte platný názov hlavičky.",
+      "apiKeyHeaderRequired": "Zadajte hlavičku, v ktorej sa kľúč odosiela."
     },
     "photo": {
       "title": "Prihlasovacia fotka",

@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Vært",
       "hostHint": "Værtsnavn med valgfri port, uden skema. En vært på et privat netværk skal være opført i SSRF_ALLOWED_HOSTS.",
+      "path": "Sti",
+      "pathHint": "Det, der står før /reverse, f.eks. /v1/photon. Lad feltet stå tomt, hvis der ikke er nogen.",
+      "pathInvalid": "Brug bogstaver, tal og - . _ ~ mellem skråstreger.",
       "useHttps": "Opret forbindelse via HTTPS",
       "rateLimit": "Forespørgsler pr. sekund",
       "rateLimitHint": "0 slår begrænsning fra. Behold 1 for de offentlige Nominatim- og Photon-tjenester.",
@@ -498,7 +501,13 @@
       "apiKey": "API-nøgle",
       "apiKeyStored": "En nøgle er gemt. Lad feltet stå tomt for at beholde den.",
       "apiKeyRemove": "Fjern den gemte API-nøgle",
-      "apiKeyRequired": "geocode.maps.co kræver en API-nøgle."
+      "apiKeyRequired": "geocode.maps.co kræver en API-nøgle.",
+      "apiKeyReenter": "Den gemte nøgle blev ikke indtastet til disse indstillinger. Indtast API-nøglen igen, eller fjern den.",
+      "apiKeyNeedsHttps": "En API-nøgle kan kun sendes via HTTPS.",
+      "apiKeyHeader": "Header til API-nøgle",
+      "apiKeyHeaderHint": "Den header, tjenesten læser nøglen fra, f.eks. X-Api-Key.",
+      "apiKeyHeaderInvalid": "Indtast et gyldigt headernavn.",
+      "apiKeyHeaderRequired": "Indtast den header, nøglen sendes i."
     },
     "photo": {
       "title": "Login-billede",

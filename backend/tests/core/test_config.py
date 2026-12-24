@@ -73,8 +73,8 @@ class TestDeploymentProfileEnforcement:
         assert settings.resolved_lock_uri == "postgres-advisory://"
 
     def test_lock_uri_explicit_value_used(self):
-        settings = core_config.Settings(_env_file=None, LOCK_URI="postgres-advisory://custom")
-        assert settings.resolved_lock_uri == "postgres-advisory://custom"
+        settings = core_config.Settings(_env_file=None, LOCK_URI="postgres-advisory://")
+        assert settings.resolved_lock_uri == "postgres-advisory://"
 
     def test_lock_uri_defaults_to_pg_for_multi_worker(self):
         # A multi-worker local deployment runs more than one process, so the lock

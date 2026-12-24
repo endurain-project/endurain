@@ -491,6 +491,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Hôte",
       "hostHint": "Nom d'hôte avec port facultatif, sans schéma. Un hôte sur un réseau privé doit figurer dans SSRF_ALLOWED_HOSTS.",
+      "path": "Chemin",
+      "pathHint": "Ce qui précède /reverse, par exemple /v1/photon. Laissez vide s'il n'y en a pas.",
+      "pathInvalid": "Utilisez des lettres, des chiffres et - . _ ~ entre les barres obliques.",
       "useHttps": "Se connecter en HTTPS",
       "rateLimit": "Requêtes par seconde",
       "rateLimitHint": "0 désactive la limitation. Conservez 1 pour les services publics Nominatim et Photon.",
@@ -498,7 +501,13 @@
       "apiKey": "Clé API",
       "apiKeyStored": "Une clé est enregistrée. Laissez vide pour la conserver.",
       "apiKeyRemove": "Supprimer la clé API enregistrée",
-      "apiKeyRequired": "geocode.maps.co nécessite une clé API."
+      "apiKeyRequired": "geocode.maps.co nécessite une clé API.",
+      "apiKeyReenter": "La clé enregistrée n'a pas été saisie pour ces paramètres. Saisissez à nouveau la clé API ou supprimez-la.",
+      "apiKeyNeedsHttps": "Une clé API ne peut être envoyée que par HTTPS.",
+      "apiKeyHeader": "En-tête de la clé API",
+      "apiKeyHeaderHint": "En-tête dans lequel le service lit la clé, par exemple X-Api-Key.",
+      "apiKeyHeaderInvalid": "Saisissez un nom d'en-tête valide.",
+      "apiKeyHeaderRequired": "Saisissez l'en-tête dans lequel la clé est envoyée."
     },
     "photo": {
       "title": "Photo de connexion",

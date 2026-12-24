@@ -9,6 +9,7 @@ from typing import ClassVar
 
 import jasil.settings as jasil_settings
 import pytest
+from jasil.backends.geocoding_http import credential_rejection_reason
 from pydantic import ValidationError
 
 import modules.server_settings.constants as server_settings_constants
@@ -428,6 +429,60 @@ class TestGeocodingFields:
 
         with pytest.raises(ValidationError):
             server_settings_schema.ServerSettingsEdit(**values)
+
+    @pytest.mark.parametrize(
+        ("path", "expected"),
+        [
+            (None, None),
+            ("", None),
+            (" / ", None),
+            ("/v1/photon", "/v1/photon"),
+            ("v1/photon/", "/v1/photon"),
+            ("/V1/a.b_c~d-e", "/V1/a.b_c~d-e"),
+        ],
+    )
+    def test_path_is_normalised(self, path, expected):
+        values = TestServerSettingsEdit._values(geocoding_path=path)
+
+        assert server_settings_schema.ServerSettingsEdit(**values).geocoding_path == expected
+
+    @pytest.mark.parametrize(
+        "path", ["/v1?key=x", "/v1#x", "/a b", "/a//b", "/../admin", "/a/.", "/%2e", "https://a.b"]
+    )
+    def test_path_the_platform_would_refuse_is_rejected(self, path):
+        values = TestServerSettingsEdit._values(geocoding_path=path)
+
+        with pytest.raises(ValidationError):
+            server_settings_schema.ServerSettingsEdit(**values)
+
+    @pytest.mark.parametrize(("header", "expected"), [(None, None), ("  ", None), (" X-Api-Key ", "X-Api-Key")])
+    def test_api_key_header_is_normalised(self, header, expected):
+        values = TestServerSettingsEdit._values(geocoding_api_key_header=header)
+
+        assert server_settings_schema.ServerSettingsEdit(**values).geocoding_api_key_header == expected
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("geocoding_api_key_header", "X Api Key"),
+            ("geocoding_api_key_header", "X-Api-Key:"),
+            ("geocoding_api_key_header", "host"),
+            ("geocoding_api_key_header", "User-Agent"),
+            ("geocoding_api_key_header", "Content-Length"),
+            ("geocoding_api_key_header", "Transfer-Encoding"),
+            ("geocoding_api_key_header", "Connection"),
+            ("geocoding_api_key", " key"),
+            ("geocoding_api_key", "key\r\nX-Other: 1"),
+            ("geocoding_api_key", "clé"),
+        ],
+    )
+    def test_a_credential_the_platform_would_refuse_is_rejected(self, field, value):
+        name, key = (value, "key") if field == "geocoding_api_key_header" else ("X-Api-Key", value)
+        credential = jasil_settings.GeocodingCredential(placement="header", name=name, value=key)
+        assert credential_rejection_reason(credential, use_https=True) is not None
+
+        with pytest.raises(ValidationError):
+            server_settings_schema.ServerSettingsEdit(**TestServerSettingsEdit._values(**{field: value}))
 
     @pytest.mark.parametrize(("field", "value"), [("geocoding_service", "bing"), ("geocoding_rate_limit", -1)])
     def test_invalid_values_are_rejected(self, field, value):

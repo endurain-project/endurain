@@ -178,9 +178,11 @@ class TestGeocodingConfig:
             db,
             geocoding_service="photon",
             geocoding_host="photon.example.org",
+            geocoding_path="/v1/photon",
             geocoding_use_https=False,
             geocoding_rate_limit=2.5,
             geocoding_api_key="geo-key",
+            geocoding_api_key_header="X-Api-Key",
         )
 
         config = server_settings_integration.get_geocoding_config(db)
@@ -190,7 +192,9 @@ class TestGeocodingConfig:
             host="photon.example.org",
             use_https=False,
             rate_limit=2.5,
+            path="/v1/photon",
             api_key="geo-key",
+            api_key_header="X-Api-Key",
         )
 
     def test_a_missing_row_means_geocoding_is_unavailable(self, db):

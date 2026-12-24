@@ -14708,6 +14708,11 @@ export interface components {
              */
             event_log_retention_days: number;
             /**
+             * Geocoding Api Key Header
+             * @description Header a Nominatim or Photon service reads the API key from, e.g. X-Api-Key (empty - no key is sent)
+             */
+            geocoding_api_key_header: string | null;
+            /**
              * Geocoding Api Key Set
              * @description Is a geocoding API key stored (true - yes, false - no)
              */
@@ -14717,6 +14722,11 @@ export interface components {
              * @description Host of the geocoding service, e.g. nominatim.example.org:8080 (empty - the service's default)
              */
             geocoding_host: string | null;
+            /**
+             * Geocoding Path
+             * @description Path of the geocoding service before /reverse, e.g. /v1/photon (empty - none)
+             */
+            geocoding_path: string | null;
             /**
              * Geocoding Rate Limit
              * @description Maximum geocoding requests per second (0 disables throttling)
@@ -14933,10 +14943,20 @@ export interface components {
              */
             geocoding_api_key?: string | null;
             /**
+             * Geocoding Api Key Header
+             * @description Header a Nominatim or Photon service reads the API key from, e.g. X-Api-Key (empty - no key is sent). Omit to keep the stored value
+             */
+            geocoding_api_key_header?: string | null;
+            /**
              * Geocoding Host
              * @description Host of the geocoding service, e.g. nominatim.example.org:8080 (empty - the service's default)
              */
             geocoding_host: string | null;
+            /**
+             * Geocoding Path
+             * @description Path of the geocoding service before /reverse, e.g. /v1/photon (empty - none). Omit to keep the stored value
+             */
+            geocoding_path?: string | null;
             /**
              * Geocoding Rate Limit
              * @description Maximum geocoding requests per second (0 disables throttling)

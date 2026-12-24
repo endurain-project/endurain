@@ -136,7 +136,8 @@ def _schedule_thumbnail_regeneration() -> None:
         return
     # The job runner renews the lease while this runs and the backfill lock keeps
     # a requeued copy from repeating the delete phase; a pass past
-    # ``jobs.max_runtime_seconds`` stops at its next ``lease_lost()`` check.
+    # ``jobs.max_runtime_seconds`` stops at its next lease check: retried while it
+    # is deleting, left to the hourly backfill once it is rendering.
     logger.debug("Thumbnail regeneration: no scheduler in this process; running it inline")
     activity_thumbnail_scheduled_jobs.regenerate_all_thumbnails()
 

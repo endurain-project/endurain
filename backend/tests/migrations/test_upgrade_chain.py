@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v0.23 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "e8a5c2f71d64"
+_HEAD_REVISION = "b6d2f9a4e318"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -96,8 +96,8 @@ _SERVER_SETTINGS_SEED = {
     "activity_file_retention": "forever",
     "activity_file_retention_days": 365,
 }
-#: v0.23 adds the audit retention, the legal hold, the retention of the event log and the job history, and the scan of
-#: the import folders.
+#: v0.23 adds the audit retention, the legal hold, the retention of the event log and the job history, the scan of
+#: the import folders, and the path and the API key header of the geocoding service.
 _HEAD_SERVER_SETTINGS_SEED = {
     **_SERVER_SETTINGS_SEED,
     "audit_retention_days": 90,
@@ -105,6 +105,8 @@ _HEAD_SERVER_SETTINGS_SEED = {
     "event_log_retention_days": 90,
     "jobs_retention_days": 90,
     "bulk_import_folder_scan_enabled": False,
+    "geocoding_path": None,
+    "geocoding_api_key_header": None,
 }
 _MAIL_SETTINGS_SEED = {
     "id": 1,
@@ -271,6 +273,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "server_settings", "event_log_retention_days"),
         ("add_column", "server_settings", "jobs_retention_days"),
         ("add_column", "server_settings", "bulk_import_folder_scan_enabled"),
+        ("add_column", "server_settings", "geocoding_path"),
+        ("add_column", "server_settings", "geocoding_api_key_header"),
         ("add_column", "health_steps", "data_source_id"),
         ("add_column", "health_weight", "data_source_id"),
         ("add_column", "health_water", "data_source_id"),
