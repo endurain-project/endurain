@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Enter a value greater than 0, or leave it empty to remove the target.",
   "chartError": "Couldn't load the chart for this time range.",
+  "detailDays": "Health data is available for the last {count} day. | Health data is available for the last {count} days.",
+  "emptyDetailDays": "No records in the last {count} day | No records in the last {count} days",
   "nav": {
     "label": "Health sections",
     "dashboard": "Dashboard",

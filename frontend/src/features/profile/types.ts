@@ -9,6 +9,15 @@ export type ProfileUpdateDto = Schemas['ProfileUpdate']
 /** Update body for the user's privacy settings. */
 export type PrivacyUpdateDto = Schemas['UserPrivacySettingsUpdate']
 
+/** Raw `/profile/limits` payload (snake_case wire shape). */
+export type AccountLimitsDto = Schemas['AccountLimitsRead']
+
+/** What an administrator limits on the user's account. */
+export interface AccountLimits {
+  /** How many days back health data is served, or `null` without a limit. */
+  healthDetailDays: number | null
+}
+
 /** Where the user's profile import is, as the backend reports it. */
 export type ProfileImportStatus = Schemas['ProfileImportStatus']
 

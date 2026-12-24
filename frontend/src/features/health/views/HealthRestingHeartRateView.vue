@@ -5,10 +5,11 @@ import { HeartPulse } from '@lucide/vue'
 
 import type { HealthInterval } from '@/features/health/types'
 
+import HealthDetailNote from '@/features/health/components/HealthDetailNote.vue'
+import HealthEmptyState from '@/features/health/components/HealthEmptyState.vue'
 import HealthRestingHeartRateChart from '@/features/health/components/HealthRestingHeartRateChart.vue'
 import HealthRestingHeartRateListItem from '@/features/health/components/HealthRestingHeartRateListItem.vue'
 import { Alert } from '@/components/ui/alert'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ListPanel } from '@/components/ui/list-panel'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,6 +18,7 @@ import { useListPagination } from '@/composables/useListPagination'
 import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPage'
 import { useDataSourceLabels } from '@/features/health/composables/useDataSourceLabels'
 import { useHealthChartQuery, useRhrDaysQuery } from '@/features/health/composables/useHealth'
+import { useHealthDetailWindow } from '@/features/health/composables/useHealthDetailWindow'
 
 const { t } = useI18n()
 const chart = useChartProvider()
@@ -64,6 +66,8 @@ const chartSeries = computed(() => {
   return chart.isAvailable && series && series.points.length > 0 ? series : null
 })
 
+const { detailDays, lockedShare } = useHealthDetailWindow(interval)
+
 // Changing the interval changes the result set, so restart at the first page.
 watch(interval, resetPage)
 </script>
@@ -86,7 +90,12 @@ watch(interval, resetPage)
       </div>
     </div>
 
-    <HealthRestingHeartRateChart v-if="chartSeries" :series="chartSeries" />
+    <HealthDetailNote v-if="chartSeries" :detail-days="detailDays" />
+    <HealthRestingHeartRateChart
+      v-if="chartSeries"
+      :series="chartSeries"
+      :locked-share="lockedShare"
+    />
     <Alert v-else-if="chartQuery.isError.value" kind="error">
       {{ t('health.chartError') }}
     </Alert>
@@ -114,15 +123,15 @@ watch(interval, resetPage)
       </template>
 
       <template #empty>
-        <EmptyState
+        <HealthEmptyState
           :title="t('health.rhr.empty.title')"
           :description="t('health.rhr.empty.description')"
-          variant="first-time"
+          :detail-days="detailDays"
         >
           <template #icon>
             <HeartPulse class="size-8" aria-hidden="true" />
           </template>
-        </EmptyState>
+        </HealthEmptyState>
       </template>
 
       <ul class="divide-y divide-border">
@@ -130,6 +139,7 @@ watch(interval, resetPage)
           <HealthRestingHeartRateListItem :entry="entry" :label-of="labelOf" />
         </li>
       </ul>
+      <HealthDetailNote v-if="page === totalPages" :detail-days="detailDays" class="px-4 py-3" />
     </ListPanel>
   </section>
 </template>

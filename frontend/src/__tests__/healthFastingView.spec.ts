@@ -30,6 +30,9 @@ vi.mock('@/features/health/composables/useHealth', () => ({
   useCompleteFastingEntryMutation: () => ({ mutate, isPending: ref(false) }),
   useDeleteFastingEntryMutation: () => ({ mutate: vi.fn<() => void>(), isPending: ref(false) }),
 }))
+vi.mock('@/features/health/composables/useHealthDetailWindow', () => ({
+  useHealthDetailWindow: () => ({ detailDays: ref(null) }),
+}))
 vi.mock('@/features/config/composables/useRecordsPerPage', () => ({
   useRecordsPerPage: () => ({ recordsPerPage: ref(10) }),
 }))

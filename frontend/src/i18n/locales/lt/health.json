@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Įveskite reikšmę, didesnę nei 0, arba palikite lauką tuščią, kad pašalintumėte tikslą.",
   "chartError": "Nepavyko įkelti šio laikotarpio diagramos.",
+  "detailDays": "Sveikatos duomenys prieinami už paskutinę {count} dieną. | Sveikatos duomenys prieinami už paskutines {count} dienas. | Sveikatos duomenys prieinami už paskutines {count} dienų.",
+  "emptyDetailDays": "Nėra įrašų už paskutinę {count} dieną | Nėra įrašų už paskutines {count} dienas | Nėra įrašų už paskutines {count} dienų",
   "nav": {
     "label": "Sveikatos skiltys",
     "dashboard": "Skydelis",

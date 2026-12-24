@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Introdueix un valor superior a 0 o deixa-ho buit per treure l'objectiu.",
   "chartError": "No s'ha pogut carregar el gràfic d'aquest interval de temps.",
+  "detailDays": "Les dades de salut estan disponibles per a l'últim {count} dia. | Les dades de salut estan disponibles per als últims {count} dies.",
+  "emptyDetailDays": "No hi ha registres de l'últim {count} dia | No hi ha registres dels últims {count} dies",
   "nav": {
     "label": "Seccions de salut",
     "dashboard": "Tauler",

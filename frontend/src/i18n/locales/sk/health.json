@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Zadajte hodnotu väčšiu ako 0 alebo políčko nechajte prázdne, aby sa cieľ odstránil.",
   "chartError": "Graf pre toto časové obdobie sa nepodarilo načítať.",
+  "detailDays": "Zdravotné údaje sú dostupné za posledný {count} deň. | Zdravotné údaje sú dostupné za posledné {count} dni. | Zdravotné údaje sú dostupné za posledných {count} dní.",
+  "emptyDetailDays": "Žiadne záznamy za posledný {count} deň | Žiadne záznamy za posledné {count} dni | Žiadne záznamy za posledných {count} dní",
   "nav": {
     "label": "Sekcie zdravia",
     "dashboard": "Prehľad",

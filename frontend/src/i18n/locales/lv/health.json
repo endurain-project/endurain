@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Ievadiet vērtību, kas lielāka par 0, vai atstājiet lauku tukšu, lai noņemtu mērķi.",
   "chartError": "Neizdevās ielādēt diagrammu šim laika periodam.",
+  "detailDays": "Veselības dati ir pieejami par pēdējām {count} dienām. | Veselības dati ir pieejami par pēdējo {count} dienu. | Veselības dati ir pieejami par pēdējām {count} dienām.",
+  "emptyDetailDays": "Nav ierakstu par pēdējām {count} dienām | Nav ierakstu par pēdējo {count} dienu | Nav ierakstu par pēdējām {count} dienām",
   "nav": {
     "label": "Veselības sadaļas",
     "dashboard": "Informācijas panelis",

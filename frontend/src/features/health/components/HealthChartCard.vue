@@ -4,15 +4,23 @@ import { useI18n } from 'vue-i18n'
 import type { HealthChartBucket } from '@/features/health/types'
 
 import { Card } from '@/components/ui/card'
+import { PartlyLockedChart } from '@/components/ui/locked-placeholder'
 
-defineProps<{
-  /** Heading shown beside the accent dot. */
-  title: string
-  /** Accent-dot colour (a resolved theme hex). */
-  accentColor: string
-  /** The span each bar aggregates; a caption explains any span longer than a day. */
-  bucket?: HealthChartBucket
-}>()
+withDefaults(
+  defineProps<{
+    /** Heading shown beside the accent dot. */
+    title: string
+    /** Accent-dot colour (a resolved theme hex). */
+    accentColor: string
+    /** The span each bar aggregates; a caption explains any span longer than a day. */
+    bucket?: HealthChartBucket
+    /** What the chart draws, for the placeholder of the days that are left out. */
+    shape?: 'curve' | 'bars'
+    /** The share of the interval that is not served, from 0 to 1. */
+    lockedShare?: number
+  }>(),
+  { shape: 'bars' },
+)
 
 const { t } = useI18n()
 </script>
@@ -33,6 +41,8 @@ const { t } = useI18n()
       </p>
     </div>
     <!-- The metric's canvas container is provided by the parent chart. -->
-    <slot />
+    <PartlyLockedChart :shape="shape" :locked-share="lockedShare">
+      <slot />
+    </PartlyLockedChart>
   </Card>
 </template>

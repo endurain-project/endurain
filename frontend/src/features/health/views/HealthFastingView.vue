@@ -5,6 +5,8 @@ import { Play, Target, Utensils } from '@lucide/vue'
 
 import type { FastingEntry, FastingStatus, HealthInterval } from '@/features/health/types'
 
+import HealthDetailNote from '@/features/health/components/HealthDetailNote.vue'
+import HealthEmptyState from '@/features/health/components/HealthEmptyState.vue'
 import HealthFastingActiveCard from '@/features/health/components/HealthFastingActiveCard.vue'
 import HealthFastingFormDialog from '@/features/health/components/HealthFastingFormDialog.vue'
 import HealthFastingListItem from '@/features/health/components/HealthFastingListItem.vue'
@@ -12,7 +14,6 @@ import HealthFastingStats from '@/features/health/components/HealthFastingStats.
 import HealthFastingTargetDialog from '@/features/health/components/HealthFastingTargetDialog.vue'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ListPanel } from '@/components/ui/list-panel'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,6 +29,7 @@ import {
   useFastingStatsQuery,
   useHealthTargetsQuery,
 } from '@/features/health/composables/useHealth'
+import { useHealthDetailWindow } from '@/features/health/composables/useHealthDetailWindow'
 
 const { t } = useI18n()
 const toasts = useToasts()
@@ -70,6 +72,8 @@ const { totalPages, reset: resetPage } = useListPagination(page, totalCount, rec
 const isPending = computed(() => listQuery.isPending.value)
 const isError = computed(() => listQuery.isError.value)
 const isEmpty = computed(() => !isPending.value && !isError.value && entries.value.length === 0)
+
+const { detailDays } = useHealthDetailWindow(interval)
 
 // Changing the interval changes the result set, so restart at the first page.
 watch(interval, resetPage)
@@ -237,10 +241,10 @@ function confirmDelete(): void {
       </template>
 
       <template #empty>
-        <EmptyState
+        <HealthEmptyState
           :title="t('health.fasting.empty.title')"
           :description="t('health.fasting.empty.description')"
-          variant="first-time"
+          :detail-days="detailDays"
         >
           <template #icon>
             <Utensils class="size-8" aria-hidden="true" />
@@ -251,7 +255,7 @@ function confirmDelete(): void {
               {{ t('health.fasting.startButton') }}
             </Button>
           </template>
-        </EmptyState>
+        </HealthEmptyState>
       </template>
 
       <ul class="divide-y divide-border">
@@ -259,6 +263,7 @@ function confirmDelete(): void {
           <HealthFastingListItem :entry="entry" @edit="openEdit" @delete="openDelete" />
         </li>
       </ul>
+      <HealthDetailNote v-if="page === totalPages" :detail-days="detailDays" class="px-4 py-3" />
     </ListPanel>
 
     <HealthFastingFormDialog

@@ -7,6 +7,8 @@
   },
   "targetInvalid": "0'dan büyük bir değer girin veya hedefi kaldırmak için boş bırakın.",
   "chartError": "Bu zaman aralığı için grafik yüklenemedi.",
+  "detailDays": "Sağlık verileri son {count} gün için kullanılabilir. | Sağlık verileri son {count} gün için kullanılabilir.",
+  "emptyDetailDays": "Son {count} gün içinde kayıt yok | Son {count} gün içinde kayıt yok",
   "nav": {
     "label": "Sağlık bölümleri",
     "dashboard": "Pano",

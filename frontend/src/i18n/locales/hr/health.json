@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Unesite vrijednost veću od 0 ili ostavite prazno da biste uklonili cilj.",
   "chartError": "Grafikon za ovo razdoblje nije bilo moguće učitati.",
+  "detailDays": "Zdravstveni podaci dostupni su za posljednji {count} dan. | Zdravstveni podaci dostupni su za posljednja {count} dana. | Zdravstveni podaci dostupni su za posljednjih {count} dana.",
+  "emptyDetailDays": "Nema unosa za posljednji {count} dan | Nema unosa za posljednja {count} dana | Nema unosa za posljednjih {count} dana",
   "nav": {
     "label": "Odjeljci zdravlja",
     "dashboard": "Nadzorna ploča",

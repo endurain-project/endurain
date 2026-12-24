@@ -7,6 +7,8 @@
   },
   "targetInvalid": "请输入大于 0 的值，或留空以移除目标。",
   "chartError": "无法加载此时间范围的图表。",
+  "detailDays": "仅提供最近 {count} 天的健康数据。",
+  "emptyDetailDays": "最近 {count} 天没有记录",
   "nav": {
     "label": "健康版块",
     "dashboard": "概览",

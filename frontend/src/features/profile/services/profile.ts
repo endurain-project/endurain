@@ -1,4 +1,6 @@
 import type {
+  AccountLimits,
+  AccountLimitsDto,
   PrivacySettings,
   PrivacyUpdateDto,
   ProfileDetails,
@@ -92,6 +94,18 @@ export function mapProfileDetails(dto: ProfileDto): ProfileDetails {
 export async function fetchProfile(signal?: AbortSignal): Promise<ProfileDetails> {
   const dto = await apiFetch<ProfileDto>('/profile', { signal })
   return mapProfileDetails(dto)
+}
+
+/**
+ * Fetches the limits that apply to the authenticated user's account.
+ *
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The limits the app shows something about.
+ * @throws {HttpError} When the request fails.
+ */
+export async function fetchAccountLimits(signal?: AbortSignal): Promise<AccountLimits> {
+  const dto = await apiFetch<AccountLimitsDto>('/profile/limits', { signal })
+  return { healthDetailDays: dto.health_detail_days }
 }
 
 /**

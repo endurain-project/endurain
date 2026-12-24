@@ -17,6 +17,7 @@ import { useAuthStore } from '@/features/auth/stores/auth'
 import { updateUserActivitiesVisibility } from '@/features/activities/services/activities'
 import {
   deleteProfilePhoto,
+  fetchAccountLimits,
   fetchProfile,
   updatePrivacySettings,
   updateProfile,
@@ -34,6 +35,21 @@ export function useProfileQuery() {
   return useQuery({
     queryKey: queryKeys.profile.detail(),
     queryFn: ({ signal }) => fetchProfile(signal),
+    enabled: isAuthenticated,
+  })
+}
+
+/**
+ * The limits that apply to the authenticated user's account. Gated on authentication.
+ *
+ * @returns The TanStack Query result for the limits.
+ */
+export function useAccountLimitsQuery() {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQuery({
+    queryKey: queryKeys.profile.limits(),
+    queryFn: ({ signal }) => fetchAccountLimits(signal),
     enabled: isAuthenticated,
   })
 }

@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Wpisz wartość większą niż 0 lub zostaw pole puste, aby usunąć cel.",
   "chartError": "Nie udało się wczytać wykresu dla tego zakresu czasu.",
+  "detailDays": "Dane o zdrowiu są dostępne za ostatni {count} dzień. | Dane o zdrowiu są dostępne za ostatnie {count} dni. | Dane o zdrowiu są dostępne za ostatnie {count} dni.",
+  "emptyDetailDays": "Brak wpisów z ostatniego {count} dnia | Brak wpisów z ostatnich {count} dni | Brak wpisów z ostatnich {count} dni",
   "nav": {
     "label": "Sekcje zdrowia",
     "dashboard": "Pulpit",

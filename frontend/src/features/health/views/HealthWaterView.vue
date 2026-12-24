@@ -5,6 +5,8 @@ import { Droplet, Plus, Target } from '@lucide/vue'
 
 import type { HealthInterval, WaterEntry } from '@/features/health/types'
 
+import HealthDetailNote from '@/features/health/components/HealthDetailNote.vue'
+import HealthEmptyState from '@/features/health/components/HealthEmptyState.vue'
 import HealthWaterChart from '@/features/health/components/HealthWaterChart.vue'
 import HealthWaterFormDialog from '@/features/health/components/HealthWaterFormDialog.vue'
 import HealthWaterListItem from '@/features/health/components/HealthWaterListItem.vue'
@@ -12,7 +14,6 @@ import HealthWaterTargetDialog from '@/features/health/components/HealthWaterTar
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ListPanel } from '@/components/ui/list-panel'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -29,6 +30,7 @@ import {
   useWaterDaysQuery,
   useHealthChartQuery,
 } from '@/features/health/composables/useHealth'
+import { useHealthDetailWindow } from '@/features/health/composables/useHealthDetailWindow'
 
 const { t } = useI18n()
 const toasts = useToasts()
@@ -81,6 +83,8 @@ const chartSeries = computed(() => {
   const series = chartQuery.data.value
   return chart.isAvailable && series && series.points.length > 0 ? series : null
 })
+
+const { detailDays, lockedShare } = useHealthDetailWindow(interval)
 
 // Changing the interval changes the result set, so restart at the first page.
 watch(interval, resetPage)
@@ -173,9 +177,11 @@ function confirmDelete(): void {
       </div>
     </div>
 
+    <HealthDetailNote v-if="chartSeries" :detail-days="detailDays" />
     <HealthWaterChart
       v-if="chartSeries"
       :series="chartSeries"
+      :locked-share="lockedShare"
       :target-ml="targetMl"
       :units="units"
     />
@@ -206,10 +212,10 @@ function confirmDelete(): void {
       </template>
 
       <template #empty>
-        <EmptyState
+        <HealthEmptyState
           :title="t('health.water.empty.title')"
           :description="t('health.water.empty.description')"
-          variant="first-time"
+          :detail-days="detailDays"
         >
           <template #icon>
             <Droplet class="size-8" aria-hidden="true" />
@@ -220,7 +226,7 @@ function confirmDelete(): void {
               {{ t('health.water.logButton') }}
             </Button>
           </template>
-        </EmptyState>
+        </HealthEmptyState>
       </template>
 
       <ul class="divide-y divide-border">
@@ -234,6 +240,7 @@ function confirmDelete(): void {
           />
         </li>
       </ul>
+      <HealthDetailNote v-if="page === totalPages" :detail-days="detailDays" class="px-4 py-3" />
     </ListPanel>
 
     <HealthWaterFormDialog

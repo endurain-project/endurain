@@ -5,6 +5,7 @@ import type { ProfileDto, ProfileEditInput, PrivacySettings } from '@/features/p
 import { apiFetch } from '@/services/http'
 import {
   deleteProfilePhoto,
+  fetchAccountLimits,
   fetchProfile,
   mapPrivacySettings,
   mapProfileDetails,
@@ -152,6 +153,22 @@ describe('profile service requests', () => {
     expect(apiFetch).toHaveBeenCalledWith('/profile', { signal: undefined })
     expect(profile.username).toBe('ada')
   })
+
+  it.each([30, null])(
+    'fetchAccountLimits reads how far back health data goes (%s)',
+    async (days) => {
+      vi.mocked(apiFetch).mockResolvedValue({
+        activity_detail_days: 7,
+        health_detail_days: days,
+        media_quota_bytes: null,
+        media_used_bytes: 0,
+        bulk_import_allowed: true,
+      })
+
+      await expect(fetchAccountLimits()).resolves.toEqual({ healthDetailDays: days })
+      expect(apiFetch).toHaveBeenCalledWith('/profile/limits', { signal: undefined })
+    },
+  )
 
   it('updateProfile PUTs the snake-cased editable fields', async () => {
     let body: unknown

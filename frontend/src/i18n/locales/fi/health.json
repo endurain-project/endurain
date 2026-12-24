@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Syötä arvo, joka on suurempi kuin 0, tai jätä kenttä tyhjäksi poistaaksesi tavoitteen.",
   "chartError": "Kaaviota ei voitu ladata tälle aikavälille.",
+  "detailDays": "Terveystiedot ovat saatavilla viimeisen {count} päivän ajalta. | Terveystiedot ovat saatavilla viimeisten {count} päivän ajalta.",
+  "emptyDetailDays": "Ei merkintöjä viimeisen {count} päivän ajalta | Ei merkintöjä viimeisten {count} päivän ajalta",
   "nav": {
     "label": "Terveysosiot",
     "dashboard": "Kojelauta",

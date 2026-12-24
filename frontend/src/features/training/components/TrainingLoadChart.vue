@@ -6,7 +6,7 @@ import type { ChartRenderOptions } from '@/composables/useChartProvider'
 import type { TrainingLoadDay } from '@/features/training/types'
 
 import { Card } from '@/components/ui/card'
-import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
+import { PartlyLockedChart } from '@/components/ui/locked-placeholder'
 import { themeColor } from '@/lib/themeColor'
 import { useMetricChart } from '@/composables/useMetricChart'
 import { formatMediumDate } from '@/utils/datetime'
@@ -33,9 +33,9 @@ const LOAD_COLOR = themeColor('--color-effort')
 
 const oneDecimal = { maximumFractionDigits: 1 }
 
-/** The width of the placeholder: the share of the window's days that are not served. */
-const lockedWidth = computed(
-  () => `${(100 * props.lockedDays) / (props.lockedDays + props.days.length)}%`,
+/** The share of the window's days that are not served. */
+const lockedShare = computed(() =>
+  props.lockedDays > 0 ? props.lockedDays / (props.lockedDays + props.days.length) : 0,
 )
 
 /** Render options for the chart provider: the curve lines, or the daily load bars. */
@@ -88,16 +88,9 @@ useMetricChart(chartRender)
     <h3 class="text-card-heading">
       {{ variant === 'daily' ? t('training.load.dailyTitle') : t('training.load.curveTitle') }}
     </h3>
-    <div class="flex">
-      <!-- Capped, so that over a long window the days it draws stay readable. -->
-      <LockedPlaceholder
-        v-if="lockedDays > 0"
-        :shape="variant === 'daily' ? 'bars' : 'curve'"
-        class="h-56 max-w-1/2 shrink-0 sm:max-w-2/3"
-        :style="{ width: lockedWidth }"
-      />
+    <PartlyLockedChart :shape="variant === 'daily' ? 'bars' : 'curve'" :locked-share="lockedShare">
       <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
       <div ref="chartContainer" class="relative h-56 min-w-0 flex-1" />
-    </div>
+    </PartlyLockedChart>
   </Card>
 </template>

@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Introdu o valoare mai mare decât 0 sau lasă gol pentru a elimina obiectivul.",
   "chartError": "Nu am putut încărca graficul pentru acest interval de timp.",
+  "detailDays": "Datele de sănătate sunt disponibile pentru ultima {count} zi. | Datele de sănătate sunt disponibile pentru ultimele {count} zile. | Datele de sănătate sunt disponibile pentru ultimele {count} de zile.",
+  "emptyDetailDays": "Nicio înregistrare din ultima {count} zi | Nicio înregistrare din ultimele {count} zile | Nicio înregistrare din ultimele {count} de zile",
   "nav": {
     "label": "Secțiuni de sănătate",
     "dashboard": "Tablou de bord",

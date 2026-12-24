@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Voer een waarde groter dan 0 in, of laat het veld leeg om het doel te verwijderen.",
   "chartError": "De grafiek voor dit tijdsbereik kon niet worden geladen.",
+  "detailDays": "Gezondheidsgegevens zijn beschikbaar voor de afgelopen {count} dag. | Gezondheidsgegevens zijn beschikbaar voor de afgelopen {count} dagen.",
+  "emptyDetailDays": "Geen vermeldingen in de afgelopen {count} dag | Geen vermeldingen in de afgelopen {count} dagen",
   "nav": {
     "label": "Gezondheidsonderdelen",
     "dashboard": "Dashboard",

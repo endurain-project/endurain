@@ -16,6 +16,8 @@ const props = defineProps<{
   series: HealthChartSeries
   /** The user's sleep target in seconds, drawn as a flat reference line. */
   targetSeconds: number | null
+  /** The share of the interval that is not served, from 0 to 1. */
+  lockedShare?: number
 }>()
 
 const { t, locale } = useI18n()
@@ -63,6 +65,7 @@ useMetricChart(chartRender)
     :title="t('health.sleep.chartTitle')"
     :accent-color="SLEEP_COLOR"
     :bucket="series.bucket"
+    :locked-share="lockedShare"
   >
     <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
     <div ref="chartContainer" class="relative h-56 w-full min-w-0" />

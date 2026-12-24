@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Introduz um valor superior a 0 ou deixa vazio para remover o objetivo.",
   "chartError": "Não foi possível carregar o gráfico para este intervalo de tempo.",
+  "detailDays": "Os dados de saúde estão disponíveis para o último {count} dia. | Os dados de saúde estão disponíveis para os últimos {count} dias.",
+  "emptyDetailDays": "Sem registos do último {count} dia | Sem registos dos últimos {count} dias",
   "nav": {
     "label": "Secções de saúde",
     "dashboard": "Painel",

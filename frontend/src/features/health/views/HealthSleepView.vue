@@ -5,6 +5,8 @@ import { Moon, Plus, Target } from '@lucide/vue'
 
 import type { HealthInterval, SleepListEntry } from '@/features/health/types'
 
+import HealthDetailNote from '@/features/health/components/HealthDetailNote.vue'
+import HealthEmptyState from '@/features/health/components/HealthEmptyState.vue'
 import HealthSleepChart from '@/features/health/components/HealthSleepChart.vue'
 import HealthSleepFormDialog from '@/features/health/components/HealthSleepFormDialog.vue'
 import HealthSleepListItem from '@/features/health/components/HealthSleepListItem.vue'
@@ -12,7 +14,6 @@ import HealthSleepTargetDialog from '@/features/health/components/HealthSleepTar
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ListPanel } from '@/components/ui/list-panel'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,6 +29,7 @@ import {
   useSleepDaysQuery,
   useHealthChartQuery,
 } from '@/features/health/composables/useHealth'
+import { useHealthDetailWindow } from '@/features/health/composables/useHealthDetailWindow'
 
 const { t } = useI18n()
 const toasts = useToasts()
@@ -77,6 +79,8 @@ const chartSeries = computed(() => {
   const series = chartQuery.data.value
   return chart.isAvailable && series && series.points.length > 0 ? series : null
 })
+
+const { detailDays, lockedShare } = useHealthDetailWindow(interval)
 
 // Changing the interval changes the result set, so restart at the first page.
 watch(interval, resetPage)
@@ -169,7 +173,13 @@ function confirmDelete(): void {
       </div>
     </div>
 
-    <HealthSleepChart v-if="chartSeries" :series="chartSeries" :target-seconds="targetSeconds" />
+    <HealthDetailNote v-if="chartSeries" :detail-days="detailDays" />
+    <HealthSleepChart
+      v-if="chartSeries"
+      :series="chartSeries"
+      :locked-share="lockedShare"
+      :target-seconds="targetSeconds"
+    />
     <Alert v-else-if="chartQuery.isError.value" kind="error">
       {{ t('health.chartError') }}
     </Alert>
@@ -197,10 +207,10 @@ function confirmDelete(): void {
       </template>
 
       <template #empty>
-        <EmptyState
+        <HealthEmptyState
           :title="t('health.sleep.empty.title')"
           :description="t('health.sleep.empty.description')"
-          variant="first-time"
+          :detail-days="detailDays"
         >
           <template #icon>
             <Moon class="size-8" aria-hidden="true" />
@@ -211,7 +221,7 @@ function confirmDelete(): void {
               {{ t('health.sleep.logButton') }}
             </Button>
           </template>
-        </EmptyState>
+        </HealthEmptyState>
       </template>
 
       <ul class="divide-y divide-border">
@@ -224,6 +234,7 @@ function confirmDelete(): void {
           />
         </li>
       </ul>
+      <HealthDetailNote v-if="page === totalPages" :detail-days="detailDays" class="px-4 py-3" />
     </ListPanel>
 
     <HealthSleepFormDialog

@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Gib einen Wert größer als 0 ein oder lasse das Feld leer, um das Ziel zu entfernen.",
   "chartError": "Das Diagramm für diesen Zeitraum konnte nicht geladen werden.",
+  "detailDays": "Gesundheitsdaten sind für den letzten {count} Tag verfügbar. | Gesundheitsdaten sind für die letzten {count} Tage verfügbar.",
+  "emptyDetailDays": "Keine Einträge für den letzten {count} Tag | Keine Einträge für die letzten {count} Tage",
   "nav": {
     "label": "Gesundheitsbereiche",
     "dashboard": "Dashboard",

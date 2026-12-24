@@ -22,6 +22,8 @@ const props = defineProps<{
   targetMl: number | null
   /** The viewer's measurement system, controlling the displayed unit. */
   units: Schemas['Units']
+  /** The share of the interval that is not served, from 0 to 1. */
+  lockedShare?: number
 }>()
 
 const { t, locale } = useI18n()
@@ -81,6 +83,7 @@ useMetricChart(chartRender)
     :title="t('health.water.chartTitle')"
     :accent-color="WATER_COLOR"
     :bucket="series.bucket"
+    :locked-share="lockedShare"
   >
     <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
     <div ref="chartContainer" class="relative h-56 w-full min-w-0" />

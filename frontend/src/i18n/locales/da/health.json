@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Angiv en værdi større end 0, eller lad feltet stå tomt for at fjerne målet.",
   "chartError": "Kunne ikke indlæse diagrammet for dette tidsrum.",
+  "detailDays": "Helbredsdata er tilgængelige for den seneste {count} dag. | Helbredsdata er tilgængelige for de seneste {count} dage.",
+  "emptyDetailDays": "Ingen registreringer for den seneste {count} dag | Ingen registreringer for de seneste {count} dage",
   "nav": {
     "label": "Helbredssektioner",
     "dashboard": "Oversigt",

@@ -22,6 +22,8 @@ const props = defineProps<{
   targetKg: number | null
   /** The measurement system used to present body mass (kg or lb). */
   weightUnits: Schemas['Units']
+  /** The share of the interval that is not served, from 0 to 1. */
+  lockedShare?: number
 }>()
 
 const { t, locale } = useI18n()
@@ -72,6 +74,8 @@ useMetricChart(chartRender)
     :title="t('health.weight.chartTitle')"
     :accent-color="WEIGHT_COLOR"
     :bucket="series.bucket"
+    shape="curve"
+    :locked-share="lockedShare"
   >
     <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
     <div ref="chartContainer" class="relative h-56 w-full min-w-0" />

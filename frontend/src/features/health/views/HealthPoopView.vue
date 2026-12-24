@@ -5,6 +5,8 @@ import { Plus, Target, Toilet } from '@lucide/vue'
 
 import type { HealthInterval, PoopEntry } from '@/features/health/types'
 
+import HealthDetailNote from '@/features/health/components/HealthDetailNote.vue'
+import HealthEmptyState from '@/features/health/components/HealthEmptyState.vue'
 import HealthPoopChart from '@/features/health/components/HealthPoopChart.vue'
 import HealthPoopFormDialog from '@/features/health/components/HealthPoopFormDialog.vue'
 import HealthPoopListItem from '@/features/health/components/HealthPoopListItem.vue'
@@ -12,7 +14,6 @@ import HealthPoopTargetDialog from '@/features/health/components/HealthPoopTarge
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ListPanel } from '@/components/ui/list-panel'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -27,6 +28,7 @@ import {
   usePoopEntriesQuery,
   useHealthChartQuery,
 } from '@/features/health/composables/useHealth'
+import { useHealthDetailWindow } from '@/features/health/composables/useHealthDetailWindow'
 
 const { t } = useI18n()
 const toasts = useToasts()
@@ -74,6 +76,8 @@ const chartSeries = computed(() => {
   const series = chartQuery.data.value
   return chart.isAvailable && series && series.points.length > 0 ? series : null
 })
+
+const { detailDays, lockedShare } = useHealthDetailWindow(interval)
 
 // Changing the interval changes the result set, so restart at the first page.
 watch(interval, resetPage)
@@ -166,9 +170,11 @@ function confirmDelete(): void {
       </div>
     </div>
 
+    <HealthDetailNote v-if="chartSeries" :detail-days="detailDays" />
     <HealthPoopChart
       v-if="chartSeries"
       :series="chartSeries"
+      :locked-share="lockedShare"
       :target-count="targets?.poopCount ?? null"
     />
     <Alert v-else-if="chartQuery.isError.value" kind="error">
@@ -198,10 +204,10 @@ function confirmDelete(): void {
       </template>
 
       <template #empty>
-        <EmptyState
+        <HealthEmptyState
           :title="t('health.poop.empty.title')"
           :description="t('health.poop.empty.description')"
-          variant="first-time"
+          :detail-days="detailDays"
         >
           <template #icon>
             <Toilet class="size-8" aria-hidden="true" />
@@ -212,7 +218,7 @@ function confirmDelete(): void {
               {{ t('health.poop.logButton') }}
             </Button>
           </template>
-        </EmptyState>
+        </HealthEmptyState>
       </template>
 
       <ul class="divide-y divide-border">
@@ -220,6 +226,7 @@ function confirmDelete(): void {
           <HealthPoopListItem :entry="entry" @edit="openEdit" @delete="openDelete" />
         </li>
       </ul>
+      <HealthDetailNote v-if="page === totalPages" :detail-days="detailDays" class="px-4 py-3" />
     </ListPanel>
 
     <HealthPoopFormDialog

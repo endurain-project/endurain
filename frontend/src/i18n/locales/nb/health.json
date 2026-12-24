@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Angi en verdi større enn 0, eller la feltet stå tomt for å fjerne målet.",
   "chartError": "Kunne ikke laste diagrammet for dette tidsrommet.",
+  "detailDays": "Helsedata er tilgjengelige for den siste {count} dagen. | Helsedata er tilgjengelige for de siste {count} dagene.",
+  "emptyDetailDays": "Ingen oppføringer for den siste {count} dagen | Ingen oppføringer for de siste {count} dagene",
   "nav": {
     "label": "Helseseksjoner",
     "dashboard": "Oversikt",

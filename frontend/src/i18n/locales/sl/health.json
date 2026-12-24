@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Vnesi vrednost, večjo od 0, ali pusti polje prazno, da odstraniš cilj.",
   "chartError": "Grafikona za to časovno obdobje ni bilo mogoče naložiti.",
+  "detailDays": "Zdravstveni podatki so na voljo za zadnji {count} dan. | Zdravstveni podatki so na voljo za zadnja {count} dneva. | Zdravstveni podatki so na voljo za zadnje {count} dni. | Zdravstveni podatki so na voljo za zadnjih {count} dni.",
+  "emptyDetailDays": "Ni vnosov za zadnji {count} dan | Ni vnosov za zadnja {count} dneva | Ni vnosov za zadnje {count} dni | Ni vnosov za zadnjih {count} dni",
   "nav": {
     "label": "Razdelki zdravja",
     "dashboard": "Nadzorna plošča",

@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Ange ett värde större än 0, eller lämna fältet tomt för att ta bort målet.",
   "chartError": "Kunde inte ladda diagrammet för det här tidsintervallet.",
+  "detailDays": "Hälsodata är tillgängliga för den senaste {count} dagen. | Hälsodata är tillgängliga för de senaste {count} dagarna.",
+  "emptyDetailDays": "Inga poster från den senaste {count} dagen | Inga poster från de senaste {count} dagarna",
   "nav": {
     "label": "Hälsosektioner",
     "dashboard": "Instrumentpanel",

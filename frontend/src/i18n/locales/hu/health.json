@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Adj meg 0-nál nagyobb értéket, vagy hagyd üresen a mezőt a cél eltávolításához.",
   "chartError": "Nem sikerült betölteni a diagramot ehhez az időtartományhoz.",
+  "detailDays": "Az egészségügyi adatok az utolsó {count} napra érhetők el. | Az egészségügyi adatok az utolsó {count} napra érhetők el.",
+  "emptyDetailDays": "Nincs bejegyzés az utolsó {count} napból | Nincs bejegyzés az utolsó {count} napból",
   "nav": {
     "label": "Egészségügyi szakaszok",
     "dashboard": "Irányítópult",

@@ -519,6 +519,8 @@ export const queryKeys = {
     detail: () => ['profile', 'detail'] as const,
     /** The user's per-activity default-gear assignments. */
     defaultGear: () => ['profile', 'default-gear'] as const,
+    /** The limits that apply to the user's account. */
+    limits: () => ['profile', 'limits'] as const,
   },
 
   /**

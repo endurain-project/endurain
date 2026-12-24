@@ -7,6 +7,8 @@
   },
   "targetInvalid": "Sisesta väärtus, mis on suurem kui 0, või jäta väli tühjaks, et eesmärk eemaldada.",
   "chartError": "Diagrammi ei õnnestunud selle ajavahemiku jaoks laadida.",
+  "detailDays": "Terviseandmed on saadaval viimase {count} päeva kohta. | Terviseandmed on saadaval viimase {count} päeva kohta.",
+  "emptyDetailDays": "Viimase {count} päeva kohta kirjeid pole | Viimase {count} päeva kohta kirjeid pole",
   "nav": {
     "label": "Tervise jaotised",
     "dashboard": "Töölaud",
