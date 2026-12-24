@@ -14,6 +14,7 @@ import ActivityGearLink from '@/features/activities/components/ActivityGearLink.
 import DefaultGearForm from '@/features/profile/components/DefaultGearForm.vue'
 import i18n from '@/i18n'
 import { FormDialog } from '@/components/ui/form-dialog'
+import { fetchGearById } from '@/features/gears/services/gears'
 import { setActivityGear as setActivityGearMock } from '@/features/activities/services/activities'
 import { updateDefaultGear as updateDefaultGearMock } from '@/features/profile/services/defaultGear'
 import { activityUuid, makeActivity, userUuid } from './fixtures/activity'
@@ -57,6 +58,16 @@ vi.mock('@/features/profile/services/defaultGear', async (importOriginal) => ({
   updateDefaultGear: vi.fn<typeof updateDefaultGear>(),
 }))
 
+vi.mock('@/features/gears/services/gears', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/gears/services/gears')>()),
+  fetchGearById: vi.fn<typeof fetchGearById>(),
+}))
+vi.mock('pinia', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('pinia')>()),
+  storeToRefs: () => ({ isAuthenticated: ref(true) }),
+}))
+vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({}) }))
+
 const { gearOptions } = await vi.hoisted(async () => {
   const { ref: vueRef } = await import('vue')
   return {
@@ -99,6 +110,14 @@ beforeEach(() => {
     isError: false,
     refetch: vi.fn<() => void>(),
   }
+  vi.mocked(fetchGearById).mockImplementation((id) => {
+    const gear = Object.values(OPTIONS)
+      .flat()
+      .find((option) => option.id === id)
+    return Promise.resolve(
+      gear ? { ...gear, totalDistance: 0, totalTime: 0, totalComponentsCost: 0 } : null,
+    )
+  })
 })
 
 describe('ActivityGearCard', () => {
@@ -106,7 +125,13 @@ describe('ActivityGearCard', () => {
     return mount(ActivityGearCard, {
       props: { activity },
       global: {
-        plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
+        plugins: [
+          i18n,
+          [
+            VueQueryPlugin,
+            { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+          ],
+        ],
         stubs,
       },
     })
@@ -191,6 +216,36 @@ describe('ActivityGearCard', () => {
       .findAll('select')
       .map((select) => (select.element as HTMLSelectElement).value)
     expect(values).toEqual([SHOES, TREADMILL])
+  })
+
+  it('offers and keeps the carried gear that the gear options, read before it was created, do not hold', async () => {
+    gearOptions.value = { ...gearOptions.value, gearsByType: { shoes: [], treadmill: [] } }
+    const wrapper = mountCard(
+      makeActivity({ id: activityUuid(5), activityType: 'treadmill_run', gearIds: [SHOES] }),
+    )
+    const picker = wrapper.findComponent(FormDialog)
+    picker.vm.$emit('update:open', true)
+    await flushPromises()
+
+    const shoes = wrapper.findAll('select')[0]
+    expect((shoes?.element as HTMLSelectElement | undefined)?.value).toBe(SHOES)
+    expect(shoes?.text()).toContain('Road shoes')
+    expect(picker.props('canSubmit')).toBe(false)
+    expect(wrapper.text()).not.toContain(i18n.global.t('activities.gear.unfitDropped'))
+  })
+
+  it('offers a retry when a carried gear the options do not hold cannot be read', async () => {
+    gearOptions.value = { ...gearOptions.value, gearsByType: { shoes: [], treadmill: [] } }
+    vi.mocked(fetchGearById).mockRejectedValue(new Error('offline'))
+    const wrapper = mountCard(
+      makeActivity({ id: activityUuid(5), activityType: 'treadmill_run', gearIds: [SHOES] }),
+    )
+    const picker = wrapper.findComponent(FormDialog)
+    picker.vm.$emit('update:open', true)
+    await flushPromises()
+
+    expect(picker.props('canSubmit')).toBe(false)
+    expect(wrapper.text()).toContain(i18n.global.t('activities.gear.optionsError'))
   })
 
   it('offers a retry instead of the pickers when the gear options fail to load', async () => {

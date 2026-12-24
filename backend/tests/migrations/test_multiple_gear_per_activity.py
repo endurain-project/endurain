@@ -184,6 +184,40 @@ def test_the_downgrade_puts_the_first_garmin_gear_id_back(upgrade_db):
     assert _rows(upgrade_db, "SELECT id, garminconnect_gear_id FROM activities") == {(activity_id, "g-1")}
 
 
+def _assign(engine, activity_id: uuid.UUID, default_gear_id: uuid.UUID, gear_id: uuid.UUID) -> None:
+    """Give an activity, and the run default of a user, one more gear."""
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text("INSERT INTO activity_gears (activity_id, gear_id) VALUES (:activity_id, :gear_id)").bindparams(
+                activity_id=activity_id, gear_id=gear_id
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO users_default_gear_assignments (id, default_gear_id, activity_type, gear_id) "
+                "VALUES (gen_random_uuid(), :default_gear_id, :activity_type, :gear_id)"
+            ).bindparams(default_gear_id=default_gear_id, activity_type=_RUN, gear_id=gear_id)
+        )
+
+
+def test_the_downgrade_deletes_the_gear_of_types_v0_22_cannot_read_and_keeps_the_rest(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
+    _insert_user(upgrade_db)
+    shoes = _insert_gear(upgrade_db, "Shoes", 2)
+    activity_id = _insert_activity(upgrade_db, _RUN, shoes)
+    default_gear_id = _insert_default_gear(upgrade_db, run=shoes)
+    alembic_chain.finish_v0_22_data_migrations(upgrade_db)
+    alembic_chain.upgrade(upgrade_db, _REVISION)
+    for nickname, gear_type in (("Treadmill", 9), ("Bike trainer", 10)):
+        _assign(upgrade_db, activity_id, default_gear_id, _insert_gear(upgrade_db, nickname, gear_type))
+
+    alembic_chain.downgrade(upgrade_db, _PREVIOUS_HEAD)
+
+    assert _rows(upgrade_db, "SELECT id, gear_type FROM gear") == {(shoes, 2)}
+    assert _rows(upgrade_db, "SELECT gear_id FROM activities") == {(shoes,)}
+    assert _rows(upgrade_db, "SELECT run_gear_id FROM users_default_gear") == {(shoes,)}
+
+
 def test_the_downgrade_puts_the_gear_with_the_lowest_id_back(upgrade_db):
     alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
     _insert_user(upgrade_db)
@@ -192,26 +226,13 @@ def test_the_downgrade_puts_the_gear_with_the_lowest_id_back(upgrade_db):
     default_gear_id = _insert_default_gear(upgrade_db, run=shoes)
     alembic_chain.finish_v0_22_data_migrations(upgrade_db)
     alembic_chain.upgrade(upgrade_db, _REVISION)
-    treadmill = _insert_gear(upgrade_db, "Treadmill", 9)
-    with upgrade_db.begin() as connection:
-        connection.execute(
-            sa.text("INSERT INTO activity_gears (activity_id, gear_id) VALUES (:activity_id, :gear_id)").bindparams(
-                activity_id=activity_id, gear_id=treadmill
-            )
-        )
-        connection.execute(
-            sa.text(
-                "INSERT INTO users_default_gear_assignments (id, default_gear_id, activity_type, gear_id) "
-                "VALUES (gen_random_uuid(), :default_gear_id, :activity_type, :gear_id)"
-            ).bindparams(default_gear_id=default_gear_id, activity_type=_RUN, gear_id=treadmill)
-        )
+    other = _insert_gear(upgrade_db, "Other shoes", 2)
+    _assign(upgrade_db, activity_id, default_gear_id, other)
 
     alembic_chain.downgrade(upgrade_db, _PREVIOUS_HEAD)
 
-    assert _rows(upgrade_db, "SELECT gear_id FROM activities") == {(min(shoes, treadmill),)}
-    assert _rows(upgrade_db, "SELECT run_gear_id, walk_gear_id FROM users_default_gear") == {
-        (min(shoes, treadmill), None)
-    }
+    assert _rows(upgrade_db, "SELECT gear_id FROM activities") == {(min(shoes, other),)}
+    assert _rows(upgrade_db, "SELECT run_gear_id, walk_gear_id FROM users_default_gear") == {(min(shoes, other), None)}
     assert not {"activity_gears", "users_default_gear_assignments"} & set(sa.inspect(upgrade_db).get_table_names())
 
 

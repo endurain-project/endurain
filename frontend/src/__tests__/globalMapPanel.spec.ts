@@ -64,6 +64,16 @@ describe('GlobalMapPanel', () => {
     ])
   })
 
+  it('keeps a sport turned off in the list without an activity in the period, so it can be turned on again', async () => {
+    const wrapper = mountPanel({ hiking: 3 }, 0, false, [], true, new Set(['cycling']))
+    const chips = wrapper.get(`[aria-label="${LEGEND_LABEL}"]`).findAll('button')
+
+    expect(chips.map((chip) => chip.attributes('aria-pressed'))).toEqual(['true', 'false'])
+    await chips[1]?.trigger('click')
+
+    expect(wrapper.emitted('update:hiddenCategories')).toEqual([[new Set()]])
+  })
+
   it('shows no legend for a period without activities', () => {
     const wrapper = mountPanel({})
 

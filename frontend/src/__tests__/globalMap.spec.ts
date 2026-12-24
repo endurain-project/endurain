@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
-import { CircleMarker, LayerGroup, point } from 'leaflet'
+import { CircleMarker, LayerGroup, point, Polyline } from 'leaflet'
 
 import type { GeoPoint, MapOverviewTrack } from '@/composables/useMapProvider'
 import type { ActivityTrack, ActivityTrackDto, Outing } from '@/features/activities/types'
@@ -671,6 +671,37 @@ describe('findJourneys', () => {
     expect(findJourneys(commutes)).toEqual([])
   })
 
+  it('never links at a frequent place whose visits lie across the 180th meridian', () => {
+    const west: GeoPoint = { lat: 0, lng: 179.999 }
+    const east: GeoPoint = { lat: 0, lng: -179.999 }
+    const away = (km: number): GeoPoint => ({ lat: km * KM, lng: 179.999 })
+    const tracks = [
+      track(east, east, '2026-07-01T07:00:00Z', '2026-07-01T08:00:00Z'),
+      track(east, east, '2026-07-08T07:00:00Z', '2026-07-08T08:00:00Z'),
+      track(away(20), west, '2026-07-18T07:00:00Z', '2026-07-18T16:00:00Z'),
+      track(east, away(-20), '2026-07-19T07:00:00Z', '2026-07-19T16:00:00Z'),
+    ]
+
+    expect(findJourneys(tracks)).toEqual([])
+    expect(findJourneys(tracks.slice(2))).toHaveLength(1)
+  })
+
+  it('measures few of the visits to a place that is soon known to be frequent', () => {
+    // A year and a half of daily commutes, every one of them starting and ending in the same two places.
+    const day = (index: number): string =>
+      new Date(Date.UTC(2025, 0, 1 + index)).toISOString().slice(0, 10)
+    const commutes = Array.from({ length: 500 }, (_, index) => [
+      track(HOME, WORK, `${day(index)}T07:00:00Z`, `${day(index)}T07:40:00Z`),
+      track(WORK, HOME, `${day(index)}T17:00:00Z`, `${day(index)}T17:40:00Z`),
+    ]).flat()
+    // Each distance measured is one arcsine.
+    const measured = vi.spyOn(Math, 'asin')
+
+    expect(findJourneys(commutes)).toEqual([])
+    expect(measured.mock.calls.length).toBeLessThan(100 * commutes.length)
+    measured.mockRestore()
+  })
+
   it('keeps an out-and-back trek whole, though it passes the same hut twice', () => {
     const hut = north(20)
     const days = [
@@ -900,6 +931,67 @@ describe('mountLeafletOverview', () => {
     const [bubble] = target.querySelectorAll('.leaflet-marker-icon')
     expect(bubble?.classList).toContain('border-card')
     document.documentElement.style.removeProperty('--card')
+  })
+
+  it('lists the tracks of the bubble at its centre when Enter is pressed on it', () => {
+    const tiny = (id: string): MapOverviewTrack => single(id, [HOME, { lat: 45.0001, lng: 6.0001 }])
+    const { target, onSelect } = mountOverview([tiny('a'), tiny('b')])
+
+    press(target, 'Enter')
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['a', 'b'])
+  })
+
+  it('lists the dot that is clicked and the track drawn under it', () => {
+    const added = vi.spyOn(LayerGroup.prototype, 'addLayer')
+    const { onSelect } = mountOverview([
+      single('across', [HOME, { lat: 45.2, lng: 6 }, { lat: 45.4, lng: 6 }]),
+      single('dot', [
+        { lat: 45.2, lng: 6 },
+        { lat: 45.2001, lng: 6 },
+      ]),
+    ])
+    const [dot] = added.mock.calls.flatMap(([layer]) =>
+      layer instanceof CircleMarker ? [layer] : [],
+    )
+
+    dot?.fire('click')
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['across', 'dot'])
+  })
+
+  it('draws, centres on and picks a track across the 180th meridian as the short crossing it is', () => {
+    const drawn = vi.spyOn(Polyline.prototype, 'addTo')
+    const { target, onSelect } = mountOverview([
+      {
+        id: 'crossing',
+        color: 'red',
+        lines: [
+          {
+            color: 'red',
+            points: [
+              { lat: 0, lng: 179.9 },
+              { lat: 0, lng: -179.95 },
+            ],
+          },
+          {
+            color: 'blue',
+            points: [
+              { lat: 0, lng: -179.95 },
+              { lat: 0, lng: -179.9 },
+            ],
+          },
+        ],
+      },
+    ])
+
+    const lines = drawn.mock.contexts as Polyline[]
+    expect(lines).toHaveLength(2)
+    for (const line of lines) {
+      const bounds = line.getBounds()
+      expect(bounds.getEast() - bounds.getWest()).toBeLessThan(0.2)
+    }
+    expect(lines[0]?.getBounds().getEast()).toBeCloseTo(lines[1]?.getBounds().getWest() ?? NaN)
+    press(target, 'Enter')
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['crossing'])
   })
 
   it('draws every track as its line, with no dot or bubble, when dots are off', () => {

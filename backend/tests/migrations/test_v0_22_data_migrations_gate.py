@@ -1,4 +1,4 @@
-"""The v0.23 upgrade gate refuses while a v0.22 data migration is pending, on the real Alembic history."""
+"""The v2027.1 upgrade gate refuses while a v0.22 data migration is pending, on the real Alembic history."""
 
 import uuid
 

@@ -14,7 +14,9 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { FormDialog } from '@/components/ui/form-dialog'
 import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
+import { useGearsByIdsQuery } from '@/features/gears/composables/useGears'
 import {
+  type ActivityGearOptions,
   useActivityGearOptionsQuery,
   useSetActivityGearMutation,
 } from '@/features/activities/composables/useActivityDetail'
@@ -32,9 +34,38 @@ const toasts = useToasts()
 const gearTypes = computed(() => activityTypeGearTypes(props.activity.activityType))
 const gearIds = computed(() => props.activity.gearIds)
 
-const options = useActivityGearOptionsQuery(gearTypes)
+const lists = useActivityGearOptionsQuery(gearTypes)
+/** The carried gear the loaded lists do not hold: of a type the activity does not take, or newer than the lists. */
+const unlistedGearIds = computed(() => {
+  if (lists.value.isPending || lists.value.isError) {
+    return []
+  }
+  const listed = new Set(
+    Object.values(lists.value.gearsByType).flatMap((gears) => gears.map(({ id }) => id)),
+  )
+  return gearIds.value.filter((id) => !listed.has(id))
+})
+const unlistedGears = useGearsByIdsQuery(unlistedGearIds)
+/** The gears to pick from: the lists, with the carried gear they do not hold under its own type. */
+const options = computed<ActivityGearOptions>(() => ({
+  gearsByType: Object.fromEntries(
+    gearTypes.value.map((type) => [
+      type,
+      [
+        ...(lists.value.gearsByType[type] ?? []),
+        ...unlistedGears.value.gears.filter((gear) => gear.gearType === type),
+      ],
+    ]),
+  ),
+  isPending: lists.value.isPending || unlistedGears.value.isPending,
+  isError: lists.value.isError || unlistedGears.value.isError,
+  refetch: () => {
+    lists.value.refetch()
+    unlistedGears.value.refetch()
+  },
+}))
 const gearsByType = computed(() => options.value.gearsByType)
-/** Whether every gear list the picker needs has loaded; until then nothing can be seeded or saved. */
+/** Whether every gear the picker needs has loaded; until then nothing can be seeded or saved. */
 const optionsReady = computed(() => !options.value.isPending && !options.value.isError)
 
 /** The gear type of each carried gear the options know; gear of a type the activity does not take is missing. */

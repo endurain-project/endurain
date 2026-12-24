@@ -64,6 +64,15 @@ function mountMutation(queryClient: QueryClient): ReturnType<typeof useUpdatePro
   return mutation
 }
 
+/** A promise with its resolver, so a test ends the work when it wants to. */
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
 describe('useUpdateProfileMutation', () => {
   it('invalidates week-dependent data when the first weekday changes', async () => {
     const queryClient = new QueryClient()
@@ -146,6 +155,36 @@ describe('useUpdateProfileMutation', () => {
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.training.all() })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.activities.all() })
+  })
+
+  it('invalidates what derives from the profile when a read stores the saved values before the save ends', async () => {
+    const queryClient = new QueryClient()
+    const before = { birthdate: '1990-01-01', height: 170, preferredLanguage: 'en' }
+    const saved = { birthdate: '1991-01-01', height: 180, preferredLanguage: 'pt-PT' } as const
+    queryClient.setQueryData(queryKeys.profile.detail(), before)
+    queryClient.setQueryData(queryKeys.currentUser(), { firstDayOfWeek: 'monday' })
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries')
+    const response = deferred<void>()
+    vi.mocked(updateProfile).mockReturnValue(response.promise)
+    const mutation = mountMutation(queryClient)
+
+    const saving = mutation.mutateAsync({ input: { ...profileInput, ...saved }, version: 1 })
+    await flushPromises()
+    queryClient.setQueryData(queryKeys.profile.detail(), saved)
+    queryClient.setQueryData(queryKeys.currentUser(), { firstDayOfWeek: 'sunday' })
+    response.resolve()
+    await saving
+    await flushPromises()
+
+    for (const queryKey of [
+      queryKeys.training.all(),
+      queryKeys.activities.all(),
+      queryKeys.goals.all(),
+      queryKeys.health.all(),
+    ]) {
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey })
+    }
+    expect(setI18nLocale).toHaveBeenCalledWith('pt-PT')
   })
 
   it('leaves training thresholds alone when the birthdate is unchanged', async () => {

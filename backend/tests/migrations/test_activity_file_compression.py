@@ -78,7 +78,7 @@ def user_id(db: Session) -> uuid.UUID:
 
 
 def _file(db: Session, storage, user_id: uuid.UUID, *, prefix: str = "files", blob: bool = True) -> uuid.UUID:
-    """Retain a file stored uncompressed, as before v0.23, and return its row's id; each file has bytes of its own."""
+    """Retain a file stored uncompressed, as before v2027.1, and return its row's id; each file has bytes of its own."""
     data = _DATA + uuid.uuid4().bytes
     key = f"{prefix}/{uuid.uuid4()}.gpx"
     ref, _state, _created = file_crud.take_live_file(user_id, hashlib.sha256(data).hexdigest(), ".gpx", len(data), db)

@@ -362,6 +362,9 @@ class TestEffective:
         assert body["pace"]["method"] == "percent_threshold_pace"
         assert body["pace"]["edges"] == sorted(body["pace"]["edges"])
 
+    def test_a_date_before_1900_is_refused(self, me):
+        assert me.client.get(f"{_URL}/effective", params={"date": "0001-01-01"}).status_code == 422
+
     def test_cycling_gets_the_power_default_and_no_pace_and_all_sports_get_no_power_default(
         self, me, user, committed_sessions
     ):

@@ -72,7 +72,10 @@ interface Invalidation {
   excludeKeys?: ReadonlyArray<readonly unknown[]>
   /** Run at most once per this many milliseconds, for events that arrive in bursts. */
   coalesceMs?: number
-  /** `none` marks the queries stale without refetching the ones on screen; they are read when next shown. */
+  /**
+   * `none` marks the queries stale without refetching the ones on screen; they are read when next shown. It waits for
+   * a read in flight, whose end would mark them fresh again.
+   */
   refetchType?: 'none'
 }
 
@@ -109,6 +112,9 @@ const GEARS: Invalidation = {
 }
 
 const HEALTH: Invalidation = { queryKey: queryKeys.health.all() }
+
+/** The resting heart rate and the zones and load that follow from it are measured from the health data. */
+const TRAINING: Invalidation = { queryKey: queryKeys.training.all() }
 
 /**
  * A like or comment on one of the viewer's activities changes its counts on the lists, feeds and
@@ -148,6 +154,7 @@ const EVENT_QUERY_INVALIDATIONS: Record<string, ReadonlyArray<Invalidation>> = {
     GOAL_RESULTS,
     GEARS,
     HEALTH,
+    TRAINING,
   ],
   GARMIN_TOKEN_EXPIRED_NOTIFICATION: [NOTIFICATIONS],
   STRAVA_TOKEN_EXPIRED_NOTIFICATION: [NOTIFICATIONS],
@@ -156,7 +163,7 @@ const EVENT_QUERY_INVALIDATIONS: Record<string, ReadonlyArray<Invalidation>> = {
   ACCOUNT_SECURITY_CHANGED_NOTIFICATION: [NOTIFICATIONS],
   NEW_DEVICE_SIGN_IN_NOTIFICATION: [NOTIFICATIONS],
   GEARS_CHANGED: [GEARS],
-  HEALTH_CHANGED: [HEALTH],
+  HEALTH_CHANGED: [HEALTH, TRAINING],
 }
 
 /** What a re-connect refetches: the data the hints missed while the socket was down may have changed. */
@@ -166,6 +173,7 @@ const RECONNECT_INVALIDATIONS: ReadonlyArray<Invalidation> = [
   GOAL_RESULTS,
   GEARS,
   HEALTH,
+  TRAINING,
 ]
 
 // Module-level state guarantees a single connection per browser tab regardless
@@ -214,7 +222,14 @@ function invalidate(invalidation: Invalidation): void {
       invalidation,
       setTimeout(() => {
         pendingInvalidations.delete(invalidation)
-        run()
+        if (
+          invalidation.refetchType === 'none' &&
+          queryClient.isFetching({ queryKey: invalidation.queryKey }) > 0
+        ) {
+          invalidate(invalidation)
+        } else {
+          run()
+        }
       }, invalidation.coalesceMs),
     )
   }

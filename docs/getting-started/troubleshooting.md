@@ -46,7 +46,7 @@ A forgotten password is normally reset by email or by another administrator. On 
 
     The command prints a generated password once and never writes it to a log, so copy it now. It also ends the account's sessions, revokes its API keys and unused reset links, and asks for a new password at the next sign-in. The audit trail records the change with the source `cli`.
 
-3. If sign-in is still refused with `429`, the account is locked after too many wrong attempts. With the default in-memory state store, restart Endurain (`docker compose restart endurain`) to clear the lock. With Redis, `set-password` lifts it.
+3. If sign-in is still refused with `429`, too many wrong attempts locked it. With the default in-memory state store, restart Endurain (`docker compose restart endurain`) to clear the lock. With Redis, `set-password` lifts the lock of the whole account, but not the one on your own network: wait for the time in the answer's `Retry-After` header, then sign in.
 
 4. If two-step verification is on and you have lost both the authenticator and the backup codes, turn it off, then sign in with the password and set it up again:
 

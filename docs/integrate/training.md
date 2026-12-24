@@ -441,7 +441,7 @@ A multisport activity answers the sum of the loads of its legs as `load`, with e
 
 - **Another athlete's activity is `404`**, even if it is public or the caller follows its owner, and so is an activity that does not exist.
 
-The load of an activity stored before v0.23 is computed from its summary until a background step stores the detail of its samples: its heart-rate load then uses the average heart rate and its pace load uses distance over timer time, without the slope adjustment or the normalization. See [Training](../features/training.md#activities-stored-before-v023).
+The load of an activity stored before v2027.1 is computed from its summary until a background step stores the detail of its samples: its heart-rate load then uses the average heart rate and its pace load uses distance over timer time, without the slope adjustment or the normalization. See [Training](../features/training.md#activities-stored-before-v20271).
 
 ### Load settings
 

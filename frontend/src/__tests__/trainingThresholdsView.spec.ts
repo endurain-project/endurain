@@ -98,6 +98,24 @@ describe('TrainingThresholdsView', () => {
     expect(text).toContain('51.5')
   })
 
+  it('shows the dates of the values as entered in a time zone west of UTC', async () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles')
+    serve(
+      [
+        { ...base, id: 'a', metric: 'max_hr', value: 180, effective_from: '2026-03-01' },
+        { ...base, id: 'b', metric: 'max_hr', value: 178, effective_from: '2026-02-01' },
+      ],
+      { resting_hr: { value: 51.5, source: 'measured', as_of: '2026-03-09' } },
+    )
+
+    const html = (await mountView()).html()
+
+    expect(html).toContain('Mar 1, 2026')
+    expect(html).toContain('Mar 9, 2026')
+    expect(html).not.toMatch(/Feb 28, 2026|Jan 31, 2026|Mar 8, 2026/)
+    vi.unstubAllEnvs()
+  })
+
   it('shows the row that has started, and a later row only when it is the only one', async () => {
     serve(
       [

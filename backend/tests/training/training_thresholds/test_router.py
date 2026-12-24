@@ -264,6 +264,21 @@ class TestEdit:
         assert stored is not None
         assert (stored.value, stored.version) == (190, 1)
 
+    def test_a_replayed_edit_is_refused_and_the_new_version_permits_the_next(
+        self, me, user, make_owned, committed_sessions
+    ):
+        threshold = make_owned()
+        url = f"{_URL}/{threshold.id}"
+
+        first = me.client.patch(url, json={"value": 195}, headers={"If-Match": '"1"'})
+        replayed = me.client.patch(url, json={"value": 185}, headers={"If-Match": '"1"'})
+
+        assert (first.status_code, replayed.status_code) == (200, 412)
+        stored = _stored(committed_sessions, user.id, threshold.id)
+        assert stored is not None
+        assert (stored.value, stored.version) == (195, 2)
+        assert me.client.patch(url, json={"value": 185}, headers={"If-Match": '"2"'}).status_code == 200
+
     def test_a_stale_version_wins_over_a_value_outside_the_bounds(self, me, make_owned):
         threshold = make_owned(metric="resting_hr", value=50)
 
@@ -383,3 +398,14 @@ class TestEffective:
         tomorrow = (datetime.now(UTC).date() + timedelta(days=2)).isoformat()
 
         assert me.client.get(f"{_URL}/effective", params={"date": tomorrow}).status_code == 400
+
+
+class TestEffectiveDate:
+    @pytest.mark.parametrize("sent", ["0001-01-01", "1899-12-31"])
+    def test_a_date_before_1900_is_refused(self, me, sent):
+        assert me.client.get(f"{_URL}/effective", params={"date": sent}).status_code == 422
+
+    def test_the_first_accepted_date_is_answered(self, me):
+        response = me.client.get(f"{_URL}/effective", params={"date": "1900-01-01"})
+
+        assert (response.status_code, response.json()["date"]) == (200, "1900-01-01")

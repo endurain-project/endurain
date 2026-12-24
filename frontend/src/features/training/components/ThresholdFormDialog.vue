@@ -151,7 +151,7 @@ function inBounds(stored: number): boolean {
 
 /** Explains why a typed value is refused, or why the server refused it; blank shows nothing. */
 const valueError = computed(() => {
-  if (String(values.value).trim() === '') {
+  if (values.value.trim() === '') {
     return errors.value.value
   }
   const stored = storedValue(values)
@@ -263,7 +263,7 @@ watch(
   },
 )
 
-/** Seeds the form from the value being edited, or pristine defaults with the preset metric. */
+/** Seeds the form from the value being edited, or today's defaults with the preset metric. */
 function populate(): void {
   reset()
   const row = props.threshold
@@ -272,9 +272,12 @@ function populate(): void {
     values.sport = row.sport ?? ''
     values.value = isPaceMetric(row.metric) ? seededPace() : String(row.value)
     values.effectiveFrom = row.effectiveFrom
-  } else if (props.metric) {
-    values.metric = props.metric
-    values.sport = defaultSport(props.metric)
+  } else {
+    values.effectiveFrom = todayIsoDate()
+    if (props.metric) {
+      values.metric = props.metric
+      values.sport = defaultSport(props.metric)
+    }
   }
   markPristine()
 }
@@ -340,7 +343,7 @@ watch(open, (isOpen) => {
           <input
             v-else
             :id="fieldId"
-            v-model="values.value"
+            :value="values.value"
             :class="inputFieldClass"
             type="number"
             :min="VALUE_BOUNDS[values.metric][0]"
@@ -350,6 +353,7 @@ watch(open, (isOpen) => {
             :aria-describedby="describedBy"
             :aria-invalid="invalid"
             :disabled="isSubmitting"
+            @input="values.value = ($event.target as HTMLInputElement).value"
           />
         </template>
       </FormField>

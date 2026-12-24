@@ -59,8 +59,8 @@ The user has an order of data sources for each metric. The first source in the o
 - **A key writes with one source.** Setting a key that another source has moves it.
 - **A source left out of a `PUT` is still used**, after the ones you named, in the default order. The answer lists them all.
 
-!!! warning "A bridge that wrote health records before v0.23"
-    Weight, steps, sleep and water an API key wrote before v0.23 are stored as `manual`, because the key was not recorded. The key can no longer `PATCH` them (`403`), only delete them. What the key writes from now on forms its own source, and `manual` comes first by default, so an old record hides the new one on the same day. Delete the old records of those days, or move the bridge's source above `manual` under **Health → Sources**.
+!!! warning "A bridge that wrote health records before v2027.1"
+    Weight, steps, sleep and water an API key wrote before v2027.1 are stored as `manual`, because the key was not recorded. The key can no longer `PATCH` them (`403`), only delete them. What the key writes from now on forms its own source, and `manual` comes first by default, so an old record hides the new one on the same day. Delete the old records of those days, or move the bridge's source above `manual` under **Health → Sources**.
 
 ## Health lists and charts
 

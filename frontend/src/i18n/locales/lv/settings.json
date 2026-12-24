@@ -1284,7 +1284,7 @@
         "weight": "Svars",
         "sleep": "Miegs"
       },
-      "none": "No šī importa nekas nav palicis. Endurain nav saraksta arī par importiem, kas veikti pirms versijas 0.23.",
+      "none": "No šī importa nekas nav palicis. Endurain nav saraksta arī par importiem, kas veikti pirms versijas 2027.1.",
       "changed": "Mainīta pēc importa",
       "reason": {
         "not_created": "Tiek paturēta: tā pastāvēja pirms šī importa",

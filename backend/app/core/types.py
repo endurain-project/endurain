@@ -69,6 +69,10 @@ def _not_out_of_range_datetime(value: datetime) -> datetime:
 #: A calendar date of a record (birthdate, a day's measurement).
 RecordDate = Annotated[date, AfterValidator(_not_out_of_range_date)]
 
+#: A calendar date asked about: not before the earliest a record may carry. Whether it may be in the future is the
+#: service's rule, since it depends on the user's local today.
+QueryDate = Annotated[date, Field(ge=_EARLIEST.date())]
+
 
 def _known_iana_timezone(value: str) -> str:
     """Reject a name that is not a known IANA timezone.

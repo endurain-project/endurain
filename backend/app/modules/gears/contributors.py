@@ -36,6 +36,9 @@ GearTypeRefusalCounter = Callable[[uuid.UUID, uuid.UUID, gears_schema.GearType, 
 #: and returns how many it touched; fewer than ``limit`` means none are left.
 ActivitiesGearClearer = Callable[[uuid.UUID, uuid.UUID, int, Session], int]
 
+#: ``(gear_id, user_id, db)`` -> whether an activity of the user carries the gear.
+GearOnActivitiesReader = Callable[[uuid.UUID, uuid.UUID, Session], bool]
+
 #: ``(gear_ids, user_id, db)`` -> stages unassigning the gears from the user's default gear settings.
 DefaultGearClearer = Callable[[Collection[uuid.UUID], uuid.UUID, Session], None]
 
@@ -57,6 +60,7 @@ class GearReaders:
         count_default_gear_refusing_type: Counts the default gear assignments of a gear that would not take it as a
             gear type.
         clear_activities_gear: Stages unassigning a gear from a batch of the activities that carry it.
+        is_gear_on_activities: Tells whether an activity carries a gear.
         clear_default_gear: Stages unassigning gears from the user's default gear settings.
         record_component_deletions: Stages a deletion record for every component of gears about to be deleted.
     """
@@ -68,5 +72,6 @@ class GearReaders:
     count_activities_refusing_type: GearTypeRefusalCounter
     count_default_gear_refusing_type: GearTypeRefusalCounter
     clear_activities_gear: ActivitiesGearClearer
+    is_gear_on_activities: GearOnActivitiesReader
     clear_default_gear: DefaultGearClearer
     record_component_deletions: ComponentDeletionsRecorder

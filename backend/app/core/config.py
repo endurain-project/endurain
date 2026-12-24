@@ -42,8 +42,8 @@ import core.redirect_schemes as core_redirect_schemes
 logger = core_logger.get_logger(__name__)
 
 # Pure constants — neither env-driven nor derived from settings.
-API_VERSION = "v0.23.0-beta1"
-#: The release's major and minor version, ``0.23`` for ``v0.23.0-beta1``: what a profile archive's format follows.
+API_VERSION = "v2027.1.0-beta1"
+#: The release's year and month, ``2027.1`` for ``v2027.1.0-beta1``: what a profile archive's format follows.
 API_RELEASE = ".".join(API_VERSION.removeprefix("v").split(".")[:2])
 LICENSE_NAME = "GNU Affero General Public License v3.0 or later"
 LICENSE_IDENTIFIER = "AGPL-3.0-or-later"
@@ -1314,7 +1314,7 @@ def warn_unsafe_settings() -> None:
         )
 
 
-#: Variables the v0.23 upgrade stores in the server settings, and that nothing reads afterwards, by the setting that
+#: Variables the v2027.1 upgrade stores in the server settings, and that nothing reads afterwards, by the setting that
 #: replaces each.
 IMPORTED_ENV_VARS: dict[str, str] = {
     "EVENT_LOG_RETENTION_DAYS": "event_log_retention_days",
@@ -1331,9 +1331,9 @@ def warn_imported_env_vars() -> None:
     for name, setting in IMPORTED_ENV_VARS.items():
         if name in os.environ:
             logger.warning(
-                f"{name} is deprecated. The upgrade to v0.23 saves its value to the server setting {setting}, and "
-                "changing the variable afterwards does nothing. Remove it once the upgrade has finished: from v0.24 "
-                "Endurain refuses to start while it is set.",
+                f"{name} is deprecated. The upgrade to v2027.1 saves its value to the server setting {setting}, and "
+                "changing the variable afterwards does nothing. Remove it once the upgrade has finished: the "
+                "release after v2027.1 refuses to start while it is set.",
                 extra=core_logger.context(console=True),
             )
 

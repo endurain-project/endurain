@@ -130,6 +130,24 @@ class TestRestoreProfileDefaultGear:
         assert restored is True
         assert _stored(db, user) == {"hike": [shoes.id]}
 
+    def test_the_fitting_gear_of_an_assignment_is_kept_when_another_does_not_fit(self, db, user):
+        # The archived treadmill was restored as a bike the account already had under its nickname.
+        archived_shoes, archived_treadmill = uuid.uuid4(), uuid.uuid4()
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        bike = make_gear(db, user.id, nickname="Basement")
+        record = {
+            "assignments": [
+                {"activity_type": "treadmill_run", "gear_ids": [str(archived_shoes), str(archived_treadmill)]}
+            ]
+        }
+
+        restored = service.restore_profile_default_gear(
+            record, {"gears": {archived_shoes: shoes.id, archived_treadmill: bike.id}}, user.id, db
+        )
+
+        assert restored is True
+        assert _stored(db, user) == {"treadmill_run": [shoes.id]}
+
     def test_the_archives_default_gear_replaces_the_users_own(self, db, user):
         shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
         service.edit_default_gear(_update(run=[shoes.id]), user.id, db, if_match="*")

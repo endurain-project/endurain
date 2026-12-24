@@ -285,7 +285,7 @@ class TestRunImport:
             (
                 lambda owner, stranger: archive_of(
                     {
-                        profile_constants.ARCHIVE_RELEASE_PATH: [{"release": "99.0"}],
+                        profile_constants.ARCHIVE_RELEASE_PATH: [{"release": "9999.1"}],
                         "data/user.json": [{"username": owner.username}],
                     }
                 ),

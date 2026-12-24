@@ -45,7 +45,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO migrations (id, name, description, executed) SELECT "
-            ":id, 'v0.23.0', 'Read the heart-rate source of the activities stored before it from their files', "
+            ":id, 'v2027.1.0', 'Read the heart-rate source of the activities stored before it from their files', "
             "NOT EXISTS (SELECT 1 FROM activities WHERE file_id IS NOT NULL)"
         ).bindparams(id=_HEART_RATE_SOURCES_MIGRATION_ID)
     )

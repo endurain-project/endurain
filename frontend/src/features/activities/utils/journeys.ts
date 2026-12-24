@@ -77,17 +77,24 @@ function frequentPlaceTest(tracks: readonly ActivityTrack[]): (point: GeoPoint) 
   return (point) => {
     const weeks = new Set<string>()
     const row = Math.floor(point.lat / CELL_DEGREES)
+    // The same longitude a full turn away reaches the cells on the other side of the 180th meridian.
+    const turned = point.lng > 0 ? point.lng - 360 : point.lng + 360
     for (let r = row - 1; r <= row + 1; r++) {
-      const column = columnOf(point.lng, r)
-      for (let c = column - 1; c <= column + 1; c++) {
-        for (const endpoint of grid.get(`${r}:${c}`) ?? []) {
-          if (distanceMetres(point, endpoint.point) <= LINK_DISTANCE_METRES) {
-            weeks.add(endpoint.week)
+      for (const column of [columnOf(point.lng, r), columnOf(turned, r)]) {
+        for (let c = column - 1; c <= column + 1; c++) {
+          for (const endpoint of grid.get(`${r}:${c}`) ?? []) {
+            if (distanceMetres(point, endpoint.point) <= LINK_DISTANCE_METRES) {
+              weeks.add(endpoint.week)
+              // Enough is known: a place visited daily has far more endpoints than need measuring.
+              if (weeks.size >= FREQUENT_PLACE_WEEKS) {
+                return true
+              }
+            }
           }
         }
       }
     }
-    return weeks.size >= FREQUENT_PLACE_WEEKS
+    return false
   }
 }
 

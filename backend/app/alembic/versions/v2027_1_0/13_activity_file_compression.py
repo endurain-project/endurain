@@ -1,7 +1,7 @@
-"""Queue the compression of the activity files stored before v0.23.0
+"""Queue the compression of the activity files stored before v2027.1.0
 
 Adds ``activity_file_replaced_blobs``, the keys of the old blobs a compressed copy replaced and the walk has not deleted
-yet. From v0.23.0 a retained activity file is stored gzip-compressed, under a key ending in ``.gz``; the upgrade
+yet. From v2027.1.0 a retained activity file is stored gzip-compressed, under a key ending in ``.gz``; the upgrade
 registers the data migration that compresses the files stored before (id 24): pending when an activity exists,
 executed otherwise, such as on a new install. With an activity the walk runs even when no file is retained: blobs stored
 before v0.22 that no row names may be left under ``processed/``, and the walk deletes them when it ends.
@@ -58,7 +58,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO migrations (id, name, description, executed) SELECT "
-            ":id, 'v0.23.0', 'Compress the activity files stored before v0.23.0', "
+            ":id, 'v2027.1.0', 'Compress the activity files stored before v2027.1.0', "
             "NOT EXISTS (SELECT 1 FROM activities)"
         ).bindparams(id=_COMPRESSION_MIGRATION_ID)
     )

@@ -58,19 +58,20 @@ const tab = computed({
 })
 
 /**
- * The sports with an activity in the period, most activities first, sports tied on count in the categories' order,
- * each turned on or off.
+ * The sports with an activity in the period, and those turned off, which can be turned on again in any period. Most
+ * activities first, sports tied on count in the categories' order.
  */
 const legend = computed(() =>
   ACTIVITY_BADGE_TYPES.flatMap((category) => {
     const count = props.categoryCounts[category]
-    return count > 0
+    const on = !hiddenCategories.value.has(category)
+    return count > 0 || !on
       ? [
           {
             category,
             swatch: activitySwatchClasses[category],
             count,
-            on: !hiddenCategories.value.has(category),
+            on,
           },
         ]
       : []

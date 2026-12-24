@@ -142,4 +142,35 @@ describe('useActivityTracksQuery', () => {
       '/activities/tracks?num_records=200&cursor=first',
     ])
   })
+
+  it('reads the tracks again on retry when what failed was reading them again', async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(slice([dto(1)], 'first'))
+      .mockImplementationOnce(untilAborted)
+      .mockRejectedValueOnce(new HttpError(500, 'Internal Server Error'))
+      .mockResolvedValueOnce(slice([dto(3), dto(1)], null))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const first = mountMap(client)
+    await flushPromises()
+    first.unmount()
+    await flushPromises()
+    // An activity stored while the map is closed marks the slice read stale.
+    await client.invalidateQueries({ refetchType: 'none' })
+
+    const tracks = mountMap(client).vm
+    await flushPromises()
+    expect(tracks.isError).toBe(true)
+
+    await tracks.retry()
+    await flushPromises()
+
+    expect(tracks.data?.map((track) => track.activityId)).toEqual([
+      activityUuid(3),
+      activityUuid(1),
+    ])
+    expect(paths().slice(2)).toEqual([
+      '/activities/tracks?num_records=200',
+      '/activities/tracks?num_records=200',
+    ])
+  })
 })

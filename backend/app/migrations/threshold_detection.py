@@ -2,7 +2,7 @@
 
 The data migration the ``migrations`` table tracks as row 23, walked in bounded passes (:mod:`migrations.walk`). The
 thresholds detected from the activities (``training_threshold_detection``) are settled as each activity is stored from
-v0.23 on; this walk settles each user once, from the activities stored before too. The API stays open while it runs: a
+v2027.1 on; this walk settles each user once, from the activities stored before too. The API stays open while it runs: a
 user the walk has not settled yet has no detected value, or the values an event or the daily sweep settled from the
 peaks, efforts and heart-rate sources stored by then.
 
@@ -243,7 +243,7 @@ def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
         migrations_walk.recurring_job(
             WALK,
             request_threshold_detection,
-            "request the detection of the training thresholds of the activities stored before v0.23 while not executed",
+            "request the detection of the thresholds of the activities stored before v2027.1 while not executed",
         ),
     )
 

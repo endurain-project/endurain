@@ -1284,7 +1284,7 @@
         "weight": "Kilo",
         "sleep": "Uyku"
       },
-      "none": "Bu içe aktarmadan geriye bir şey kalmadı. Endurain, 0.23 sürümünden önceki içe aktarmalar için de liste tutmaz.",
+      "none": "Bu içe aktarmadan geriye bir şey kalmadı. Endurain, 2027.1 sürümünden önceki içe aktarmalar için de liste tutmaz.",
       "changed": "İçe aktarmadan sonra değiştirildi",
       "reason": {
         "not_created": "Korunur: bu içe aktarmadan önce vardı",

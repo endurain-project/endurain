@@ -15,6 +15,7 @@ import core.exceptions as core_exceptions
 import core.file_uploads as file_uploads
 import core.hashing as core_hashing
 import core.logger as core_logger
+import core.timezone as core_timezone
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
@@ -150,6 +151,10 @@ def _restore_activities(
             source_records = sources.get(original_activity_id, []) if original_activity_id is not None else []
 
             activity = activity_contracts.ActivityCore(**fields, user_id=ctx.user_id)
+            if activity.timezone is not None and activity.timezone not in core_timezone.known_names():
+                # Every local date of the activity is computed in its zone, which fails for a name nothing knows.
+                logger.warning("Restored an activity without its unknown timezone")
+                activity.timezone = None
             # The gear the activity type does not take is not restored, as an ingested activity drops it.
             activity.gear_ids = activity_integration.fitting_gear_ids(
                 activity.activity_type, activity.gear_ids, restored_gear_types

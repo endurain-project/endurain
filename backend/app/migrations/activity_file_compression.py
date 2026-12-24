@@ -1,7 +1,7 @@
-"""Compress the retained activity files stored before v0.23, as a resumable job.
+"""Compress the retained activity files stored before v2027.1, as a resumable job.
 
 The data migration the ``migrations`` table tracks as row 24, walked in bounded passes (:mod:`migrations.walk`). From
-v0.23 on a retained activity file is stored gzip-compressed under ``files/{file_id}{ext}.gz``; a file stored before is
+v2027.1 on a retained activity file is stored gzip-compressed under ``files/{file_id}{ext}.gz``; a file stored before is
 stored as it was uploaded, under ``files/{file_id}{ext}`` or, for a file stored before v0.22, under ``processed/``.
 This walk stores each such file compressed and points its row at the new key. It runs with the API open, so it is not
 in :data:`migrations.upgrade_service.WALKS_CLOSING_THE_API`: a reader tells a compressed blob from an uncompressed one
@@ -275,7 +275,7 @@ def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
         migrations_walk.recurring_job(
             WALK,
             request_activity_file_compression,
-            "request the compression of the activity files stored before v0.23 while the migration is not executed",
+            "request the compression of the activity files stored before v2027.1 while the migration is not executed",
         ),
     )
 

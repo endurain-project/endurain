@@ -54,6 +54,8 @@ vi.mock('@/features/activities/composables/useActivityDetail', async (importOrig
 vi.mock('@/features/gears/composables/useGears', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/gears/composables/useGears')>()),
   useGearQuery: () => ({ data: ref(undefined) }),
+  useGearsByIdsQuery: () =>
+    ref({ gears: [], isPending: false, isError: false, refetch: () => undefined }),
 }))
 
 const { profileData, defaultGearData } = await vi.hoisted(async () => {

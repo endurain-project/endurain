@@ -228,6 +228,20 @@ def clear_activities_gear(gear_id: uuid.UUID, user_id: uuid.UUID, limit: int, db
     return activity_service.clear_activities_gear(gear_id, user_id, limit, db, source=gears_constants.DELETION_SOURCE)
 
 
+def is_gear_on_activities(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> bool:
+    """Tell whether any of a user's activities carries a gear.
+
+    Args:
+        gear_id: The gear.
+        user_id: The owning user id.
+        db: Database session.
+
+    Returns:
+        Whether one does.
+    """
+    return bool(activity_crud.list_gear_used_outside([gear_id], [], user_id, db))
+
+
 def get_gear_usage_totals(
     gear_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session
 ) -> dict[uuid.UUID, gears_contracts.UsageTotals]:

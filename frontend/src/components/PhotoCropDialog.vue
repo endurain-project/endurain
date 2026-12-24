@@ -72,6 +72,10 @@ const zoom = ref(1)
 const center = ref<Point>({ x: 0, y: 0 })
 const error = ref<string | null>(null)
 const dragFrom = ref<{ x: number; y: number } | null>(null)
+/** Whether the chosen square is being drawn. */
+const isDrawing = ref(false)
+/** Counts the images shown, so a load or a drawing that ends after its image was released is dropped. */
+let session = 0
 
 const imageSize = computed<ImageSize | null>(() =>
   loaded.value
@@ -91,8 +95,10 @@ const tooSmall = computed(
     Math.min(imageSize.value.width, imageSize.value.height) < props.minSize,
 )
 
-/** Revokes the object URL of the loaded image, if any. */
+/** Revokes the object URL of the loaded image, if any, and drops a load or a drawing still running. */
 function release(): void {
+  session += 1
+  isDrawing.value = false
   if (loaded.value) {
     URL.revokeObjectURL(loaded.value.url)
     loaded.value = null
@@ -105,12 +111,12 @@ function release(): void {
  * @param file - The picked image.
  */
 async function load(file: File): Promise<void> {
-  release()
+  const current = session
   error.value = null
   try {
     const result = await loadImage(file)
     // A newer pick or a close replaced this load while it decoded.
-    if (props.file !== file || !open.value) {
+    if (session !== current) {
       URL.revokeObjectURL(result.url)
       return
     }
@@ -121,7 +127,7 @@ async function load(file: File): Promise<void> {
       height: result.image.naturalHeight,
     })
   } catch {
-    if (props.file === file) {
+    if (session === current) {
       error.value = t('app.photoCrop.loadError')
     }
   }
@@ -130,6 +136,7 @@ async function load(file: File): Promise<void> {
 watch(
   () => [open.value, props.file] as const,
   ([isOpen, file]) => {
+    release()
     if (isOpen && file) {
       void load(file)
     }
@@ -227,19 +234,29 @@ function onKeydown(event: KeyboardEvent): void {
 
 /** Draws the chosen square and emits it as the photo to upload. */
 async function save(): Promise<void> {
-  if (!loaded.value || !imageSize.value || tooSmall.value) {
+  if (!loaded.value || !imageSize.value || tooSmall.value || isDrawing.value) {
     return
   }
+  const current = session
   error.value = null
+  isDrawing.value = true
   try {
     const file = await renderCroppedPhoto(
       loaded.value.image,
       cropRect(imageSize.value, zoom.value, center.value),
       props.size,
     )
-    emit('confirm', file)
+    if (session === current) {
+      emit('confirm', file)
+    }
   } catch {
-    error.value = t('app.photoCrop.exportError')
+    if (session === current) {
+      error.value = t('app.photoCrop.exportError')
+    }
+  } finally {
+    if (session === current) {
+      isDrawing.value = false
+    }
   }
 }
 </script>
@@ -316,7 +333,7 @@ async function save(): Promise<void> {
         <Button type="button" variant="ghost" :disabled="pending" @click="open = false">
           {{ t('app.photoCrop.cancel') }}
         </Button>
-        <Button type="button" :disabled="!loaded || tooSmall || pending" @click="save">
+        <Button type="button" :disabled="!loaded || tooSmall || pending || isDrawing" @click="save">
           <LoaderCircle v-if="pending" class="size-4 animate-spin" aria-hidden="true" />
           <span>{{ t('app.photoCrop.save') }}</span>
         </Button>

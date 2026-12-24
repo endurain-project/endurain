@@ -90,18 +90,18 @@ _PUT_OPTIONAL_FIELDS: dict[str, str] = {
     "PUT /profile/goals/{goal_id}: goal_duration": "cleared when omitted; a goal type uses one target",
     "PUT /profile/goals/{goal_id}: goal_elevation": "cleared when omitted; a goal type uses one target",
     "PUT /server-settings: activity_photos_webp_enabled": (
-        "added in v0.23, kept when omitted so a v0.22 client can save"
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
     ),
-    "PUT /server-settings: audit_legal_hold": "added in v0.23, kept when omitted so a v0.22 client can save",
-    "PUT /server-settings: audit_retention_days": "added in v0.23, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: audit_legal_hold": "added in v2027.1, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: audit_retention_days": "added in v2027.1, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: bulk_import_folder_scan_enabled": (
-        "added in v0.23, kept when omitted so a v0.22 client can save"
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
     ),
-    "PUT /server-settings: event_log_retention_days": "added in v0.23, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: event_log_retention_days": "added in v2027.1, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: geocoding_api_key": "write-only secret, kept when omitted",
-    "PUT /server-settings: geocoding_api_key_header": "added in v0.23, kept when omitted so a v0.22 client can save",
-    "PUT /server-settings: geocoding_path": "added in v0.23, kept when omitted so a v0.22 client can save",
-    "PUT /server-settings: jobs_retention_days": "added in v0.23, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: geocoding_api_key_header": "added in v2027.1, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: geocoding_path": "added in v2027.1, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: jobs_retention_days": "added in v2027.1, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: tileserver_api_key": "write-only secret, kept when omitted",
     "PUT /server-settings/email/settings: password": "write-only secret, kept when omitted",
 }
@@ -149,8 +149,8 @@ _DOCUMENTED_REMOVED_PATHS: dict[str, str] = {
         "/users/{user_id}/image",
     )
 } | {
-    f"integrate/{page}: /strava/client": "the changes page names a route v0.23 removed"
-    for page in ("changes-v0.20-to-v0.21.md", "changes-v0.22-to-v0.23.md")
+    f"integrate/{page}: /strava/client": "the changes page names a route v2027.1 removed"
+    for page in ("changes-v0.20-to-v0.21.md", "changes-v0.22-to-v2027.1.md")
 }
 
 

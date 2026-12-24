@@ -73,3 +73,39 @@ class TestOverviewOf:
 
     def test_an_activity_without_gps_has_an_empty_overview(self):
         assert track_overview.overview_of(None, None) == ""
+
+    def test_keeps_an_excursion_next_to_a_crossing_of_the_180th_meridian(self):
+        # The second point is ~390 m off the short segment that crosses the meridian.
+        points = [(0.0, 179.999), (0.00005, 179.9955), (0.0001, -179.995), (0.0002, -179.99)]
+
+        assert (0.00005, 179.9955) in _decode(_overview(points))
+
+    def test_a_straight_crossing_of_the_180th_meridian_keeps_only_its_ends_as_recorded(self):
+        points = [(0.0, 179.98), (0.0, 179.99), (0.0, -179.99), (0.0, -179.98)]
+
+        assert _decode(_overview(points)) == [(0.0, 179.98), (0.0, -179.98)]
+
+    def test_a_zigzag_costs_no_more_than_a_bounded_number_of_scans(self, monkeypatch):
+        # Every split of this track takes one point off an end of its span, the worst case of the algorithm.
+        count = 4_000
+        points = [(i * 0.00001, 0.00015 if i % 2 else -0.00015) for i in range(count)]
+        points[0], points[-1] = (0.0, 0.0), ((count - 1) * 0.00001, 0.0)
+        measured = 0
+        real = track_overview._distance_to_segment
+
+        def counted(*args):
+            nonlocal measured
+            measured += 1
+            return real(*args)
+
+        monkeypatch.setattr(track_overview, "_distance_to_segment", counted)
+
+        kept = _decode(_overview(points))
+
+        assert measured < 60 * count
+        recorded = [(round(lat, 5), round(lon, 5)) for lat, lon in points]
+        ends = [recorded.index(point) for point in kept]
+        plane = track_overview._on_plane(points)
+        for first, last in itertools.pairwise(ends):
+            for dropped in plane[first + 1 : last]:
+                assert real(dropped, plane[first], plane[last]) <= track_overview.TOLERANCE_METRES

@@ -60,7 +60,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO migrations (id, name, description, executed) SELECT "
-            ":id, 'v0.23.0', 'Store the peak efforts of the activity samples stored before v0.23.0', "
+            ":id, 'v2027.1.0', 'Store the peak efforts of the activity samples stored before v2027.1.0', "
             "NOT EXISTS (SELECT 1 FROM activity_samples)"
         ).bindparams(id=_BACKFILL_MIGRATION_ID)
     )

@@ -1,6 +1,6 @@
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { storeToRefs } from 'pinia'
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/vue-query'
 
 import type { Gear, GearDetail, GearInput } from '@/features/gears/types'
 
@@ -93,6 +93,49 @@ export function useGearQuery(id: MaybeRefOrGetter<string | null>) {
     queryFn: ({ signal }) => fetchGearById(gearId.value as string, signal),
     staleTime: GEAR_QUERY_STALE_TIME_MS,
     enabled: computed(() => isAuthenticated.value && gearId.value !== null),
+  })
+}
+
+/** The gears of {@link useGearsByIdsQuery}, read together. */
+export interface GearsByIds {
+  /** Those that exist, in the order of the ids. */
+  gears: GearDetail[]
+  /** Whether one has not loaded yet. */
+  isPending: boolean
+  /** Whether one failed to load. */
+  isError: boolean
+  /** Refetches every one. */
+  refetch: () => void
+}
+
+/**
+ * Several gears by id, each read through the same query (and key) as {@link useGearQuery}. Gated on authentication.
+ *
+ * @param ids - The reactive gear ids; empty to read none.
+ * @returns A reactive {@link GearsByIds}.
+ */
+export function useGearsByIdsQuery(ids: MaybeRefOrGetter<readonly string[]>) {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQueries({
+    queries: computed(() =>
+      toValue(ids).map((id) => ({
+        queryKey: queryKeys.gears.detail(id),
+        queryFn: ({ signal }: { signal: AbortSignal }) => fetchGearById(id, signal),
+        staleTime: GEAR_QUERY_STALE_TIME_MS,
+        enabled: isAuthenticated.value,
+      })),
+    ),
+    combine: (results): GearsByIds => ({
+      gears: results.flatMap((result) => result.data ?? []),
+      isPending: results.some((result) => result.isPending),
+      isError: results.some((result) => result.isError),
+      refetch: () => {
+        for (const result of results) {
+          void result.refetch()
+        }
+      },
+    }),
   })
 }
 

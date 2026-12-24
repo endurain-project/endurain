@@ -33,6 +33,14 @@ describe('isNewerVersion', () => {
     expect(isNewerVersion('0.21.0', '0.20.5')).toBe(false)
   })
 
+  it('returns true for the first calendar version after the 0.x releases', () => {
+    expect(isNewerVersion('0.22.4', '2027.1.0')).toBe(true)
+  })
+
+  it('returns true for a later month, compared as a number', () => {
+    expect(isNewerVersion('2027.9.0', '2027.10.0')).toBe(true)
+  })
+
   it('handles missing patch segment', () => {
     expect(isNewerVersion('0.20', '0.21')).toBe(true)
   })

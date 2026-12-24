@@ -9,6 +9,7 @@ from jasil.audit.models import AuditLog
 from PIL import Image
 from sqlalchemy import select
 
+import core.config as core_config
 import core.file_uploads as core_file_uploads
 import modules.auth.identity_provider_links.models as identity_link_models
 import modules.garmin.crud as garmin_crud
@@ -418,7 +419,7 @@ class TestRefusals:
 
     @pytest.mark.parametrize(
         "marker",
-        [None, [], [{}], [{"release": "0.22"}], [{"release": "0.3"}], [{"release": "v0.23"}], [{"release": 0.23}]],
+        [None, [], [{}], [{"release": "0.22"}], [{"release": "0.3"}], [{"release": "v2027.1"}], [{"release": 2027.1}]],
         ids=["no-entry", "empty", "no-release", "earlier", "earlier-minor-of-one-digit", "not-major-minor", "number"],
     )
     def test_an_archive_naming_no_release_or_an_earlier_one_is_refused_as_older(
@@ -434,7 +435,7 @@ class TestRefusals:
         with committed_sessions() as db:
             assert users_integration.require_user(owner.id, db).city != "Faro"
 
-    @pytest.mark.parametrize("release", ["0.24", "0.100", "1.0"])
+    @pytest.mark.parametrize("release", ["2027.2", "2027.10", "2028.1"])
     def test_an_archive_of_a_later_release_is_refused_as_newer(self, committed_sessions, storage, owner, release):
         archive = archive_of(
             {
@@ -448,6 +449,15 @@ class TestRefusals:
 
         with committed_sessions() as db:
             assert users_integration.require_user(owner.id, db).city != "Faro"
+
+    def test_an_archive_of_october_is_later_than_a_server_of_september(
+        self, committed_sessions, storage, owner, monkeypatch
+    ):
+        monkeypatch.setattr(core_config, "API_RELEASE", "2027.9")
+        archive = archive_of({profile_constants.ARCHIVE_RELEASE_PATH: [{"release": "2027.10"}]})
+
+        with pytest.raises(profile_exceptions.ImportArchiveFromNewerVersionError):
+            _import(committed_sessions, storage, owner.id, archive)
 
     def test_the_release_is_checked_before_the_account(self, committed_sessions, storage, owner):
         archive = archive_of({"data/user.json": [{"username": "someone-else", "email": "someone@else.example"}]})

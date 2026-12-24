@@ -150,7 +150,7 @@ export interface paths {
          * Read Bulk Import
          * @description Retrieve what is left of a bulk import and what undoing it would delete and keep.
          *
-         *     `job_id` is the import's job. An import made before v0.23 recorded nothing, so all its counts are 0. The import's
+         *     `job_id` is the import's job. An import made before v2027.1 recorded nothing, so all its counts are 0. The import's
          *     progress is read with `GET /jobs/{job_id}`.
          *
          *     Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
@@ -4662,7 +4662,8 @@ export interface paths {
          *     The job revokes the authorization with Strava and deletes the activities and gear
          *     imported from it. It needs a signed-in session: an API key cannot step up. Poll
          *     ``GET /jobs/{job_id}`` for the outcome. When Strava rate limits the application the job waits: it reads
-         *     ``queued`` with ``retry_after`` and runs again then. The account stays linked until it runs.
+         *     ``queued`` with ``retry_after`` and runs again then. The account stays linked until it runs. A request while a link
+         *     or an unlink is pending is answered 409.
          */
         post: operations["strava_unlink"];
         delete?: never;

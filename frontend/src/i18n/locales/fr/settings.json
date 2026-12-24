@@ -1284,7 +1284,7 @@
         "weight": "Poids",
         "sleep": "Sommeil"
       },
-      "none": "Il ne reste rien de cette importation. Endurain n'a pas non plus de liste pour les importations effectuées avant la version 0.23.",
+      "none": "Il ne reste rien de cette importation. Endurain n'a pas non plus de liste pour les importations effectuées avant la version 2027.1.",
       "changed": "Modifiée depuis l'importation",
       "reason": {
         "not_created": "Conservée : elle existait avant cette importation",

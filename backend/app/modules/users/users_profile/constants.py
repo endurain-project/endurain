@@ -128,7 +128,7 @@ class ExportFailure(StrEnum):
     PROCESSING_FAILED = "processing_failed"
 
 
-#: The archive entry naming the release that wrote the archive, as ``[{"release": "<major>.<minor>"}]``. An import
+#: The archive entry naming the release that wrote the archive, as ``[{"release": "<year>.<month>"}]``. An import
 #: reads only an archive of its own release.
 ARCHIVE_RELEASE_PATH = "data/archive.json"
 

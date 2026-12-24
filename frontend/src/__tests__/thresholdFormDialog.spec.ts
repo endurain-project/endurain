@@ -126,6 +126,31 @@ describe('ThresholdFormDialog', () => {
     expect(wrapper.text()).toContain('Enter a value between 30 and 250.')
   })
 
+  it('keeps working when a pace metric is chosen after a number was typed', async () => {
+    const wrapper = await mountDialog()
+
+    await wrapper.get('input[type="number"]').setValue('180')
+    await chooseMetric(wrapper, 'threshold_pace')
+
+    expect((wrapper.get('input[type="text"]').element as HTMLInputElement).value).toBe('180')
+  })
+
+  it("starts a new value on today's date, also when the page has been open since yesterday", async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 2, 1, 23, 0) })
+    try {
+      const wrapper = await mountDialog()
+      await wrapper.setProps({ open: false })
+      vi.setSystemTime(new Date(2026, 2, 2, 8, 0))
+      await wrapper.setProps({ open: true })
+
+      expect((wrapper.get('input[type="date"]').element as HTMLInputElement).value).toBe(
+        '2026-03-02',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('sends a pace typed as m:ss in seconds per km', async () => {
     vi.mocked(apiFetch).mockResolvedValue({
       id: '00000000-0000-4000-8000-000000000003',

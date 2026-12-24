@@ -26,17 +26,18 @@ The archive does **not** include your password, MFA configuration, or other secu
 
 ## Import
 
-Choose **Import data** and select a `.zip` archive created by an export. An archive exported from a different account is refused (`wrong_account`): the archive's username or email must match your account's, and nothing is imported. An archive imports only in the Endurain release that exported it, such as v0.23: one exported by an older release is refused (`older_version`), and so is one exported by a newer release (`newer_version`) until you update this server, before anything is imported. After an upgrade, export again. The import:
+Choose **Import data** and select a `.zip` archive created by an export. An archive exported from a different account is refused (`wrong_account`): the archive's username or email must match your account's, and nothing is imported. An archive imports only in the Endurain release that exported it, such as v2027.1: one exported by an older release is refused (`older_version`), and so is one exported by a newer release (`newer_version`) until you update this server, before anything is imported. After an upgrade, export again. The import:
 
 - **adds** the data to your current account. It does not replace or delete what you already have.
 - creates new gear and activities, and relinks activities to the imported gear.
 - adds the sources of your health data. An app's source arrives without an API key, so choose one under **Health → Sources** if the app goes on writing. The order of the sources is not in the archive: a new account starts with the default one.
 - adds health records. Weight, steps, sleep and water replace the record of the same source and date; fasting sessions and bowel movements you already have at the same time are skipped.
 - updates your profile fields, goals and privacy settings from the archive.
+- replaces your default gear with that of the archive. An activity type the archive has no default gear for is left without one.
 - adds your training thresholds. One you already have for the same threshold, sport and start date is skipped. Detected thresholds in the archive are not imported: they are detected again from the activities. A threshold you enter replaces the detected ones it overrides.
 - replaces the sports you measure by heart rate first with those of the archive, when it has them.
 - adds your training zones. A set you already have for the same kind and sport is skipped, and so is one this version would refuse.
-- sets the Strava and Garmin Connect gear sync settings from the archive only for an integration that is connected when the import runs, since disconnecting clears that setting. Connect the integration before importing, or use **Retrieve gear** after connecting it.
+- sets the Strava and Garmin Connect gear sync settings from the archive only for an integration that is connected when the import runs, since disconnecting clears that setting. Connect the integration before importing to restore the setting. **Retrieve gear** does not restore it: it turns gear sync on, whatever the archive says.
 - skips your comments and likes: they point at other people's activities and users, so they stay in the archive as a record only and an import never recreates them.
 - finishes with a count of what was imported. An archive with nothing importable is rejected with an error.
 

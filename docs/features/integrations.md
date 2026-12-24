@@ -80,9 +80,9 @@ A range has no length limit, but it cannot start before 2000-01-01 or end in the
 
 Duplicates are skipped by Garmin's activity id, so retrieving the same range twice is safe. See [Importing data](importing.md#duplicate-detection).
 
-Body composition, steps and sleep from Garmin Connect are stored next to what you or an app entered for the same day, and [the order of your sources](health.md#data-sources) decides which record is used. Before v0.23 a sync skipped a day that already had a record from another source. To get those days back, run **Retrieve health data** for that range.
+Body composition, steps and sleep from Garmin Connect are stored next to what you or an app entered for the same day, and [the order of your sources](health.md#data-sources) decides which record is used. Before v2027.1 a sync skipped a day that already had a record from another source. To get those days back, run **Retrieve health data** for that range.
 
-Nights synced before v0.23 have no average overnight HRV and no restless moments, and their respiration is a whole number. Endurain does not fetch them again by itself. There are two ways to complete them:
+Nights synced before v2027.1 have no average overnight HRV and no restless moments, and their respiration is a whole number. Endurain does not fetch them again by itself. There are two ways to complete them:
 
 - **Retrieve health data** for those dates. It also replaces the respiration with its decimal value. An account linked with a key gets no restless moments.
 - **[Import your Garmin export](importing.md#health-history)**, which suits a long history because it makes no calls to Garmin. It adds the HRV and restless moments the export has, and leaves the respiration as it is.

@@ -18,6 +18,7 @@ import core.logger as core_logger
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activities_integration
 import modules.gears.gear.constants as gears_constants
+import modules.gears.gear.integration_service as gears_integration
 import modules.users.users_default_gear.crud as users_default_gear_crud
 import modules.users.users_default_gear.schema as users_default_gear_schema
 
@@ -89,6 +90,8 @@ def stage_default_gear_fill(
     pairs = list(proposed)
     if not pairs:
         return 0
+    # The gear is locked before the settings, the order a gear deletion and an edit of the default gear take them in.
+    gears_integration.get_gear_types(user_id, [gear_id for _, gear_id in pairs], db)
     current = users_default_gear_crud.get_user_default_gear_for_update(
         user_id, db
     ) or users_default_gear_crud.create_user_default_gear(user_id, db)
@@ -190,15 +193,16 @@ def restore_profile_default_gear(
         return False
     fitting = []
     for assignment in update.assignments:
-        try:
-            activities_integration.require_gear_fits(user_id, assignment.activity_type, assignment.gear_ids, db)
-        except core_exceptions.InvalidInputError:
+        gear_ids = activities_integration.resolve_fitting_gear_ids(
+            user_id, assignment.activity_type, assignment.gear_ids, db
+        )
+        if len(gear_ids) < len(assignment.gear_ids):
             logger.warning(
                 "Skipped archived default gear that does not fit its activity type",
                 extra=core_logger.context(activity_type=assignment.activity_type),
             )
-            continue
-        fitting.append(assignment)
+        if gear_ids:
+            fitting.append(assignment.model_copy(update={"gear_ids": gear_ids}))
     restored_types = {assignment.activity_type for assignment in fitting}
     cleared = [
         users_default_gear_schema.DefaultGearAssignment(activity_type=assignment.activity_type, gear_ids=[])

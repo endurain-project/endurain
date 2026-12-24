@@ -94,6 +94,14 @@ def start_link(
             user_id, strava_constants.SyncKind.LINK, strava_constants.SyncStatus.FAILED, job_id=job.id
         ),
     )
+    # What the user asked for is recorded here, with the request that asked; the link thread records only the outcome.
+    jasil_audit.record_detached(
+        strava_audit_actions.ACCOUNT_LINK_REQUEST,
+        outcome=jasil_audit.Outcome.SUCCESS,
+        target_type="user",
+        target_id=str(user_id),
+        target_owner_id=str(user_id),
+    )
     logger.info("Strava link queued", extra=core_logger.context(user_id=user_id))
     return strava_schema.StravaSyncStatus.model_validate(
         {**job.envelope(), "status": strava_constants.SyncStatus.QUEUED}

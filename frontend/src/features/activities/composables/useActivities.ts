@@ -98,8 +98,8 @@ const TRACKS_STALE_TIME_MS = 5 * 60_000
  * them stale, and they are read again the next time the map opens.
  *
  * @returns Every track once the last slice is read, else `undefined`; whether the walk is still going, with no
- *   failure; whether the last read failed; and a retry, which reads the slice that failed, or the tracks again once
- *   all are read.
+ *   failure; whether the last read failed; and a retry, which reads the next slice when that failed, else the tracks
+ *   again.
  */
 export function useActivityTracksQuery() {
   const { isAuthenticated } = storeToRefs(useAuthStore())
@@ -112,7 +112,8 @@ export function useActivityTracksQuery() {
     enabled: isAuthenticated,
     staleTime: TRACKS_STALE_TIME_MS,
   })
-  const { data, hasNextPage, isFetching, isError, fetchNextPage, refetch } = query
+  const { data, hasNextPage, isFetching, isError, isFetchNextPageError, fetchNextPage, refetch } =
+    query
 
   watchEffect(() => {
     if (hasNextPage.value && !isFetching.value && !isError.value) {
@@ -130,6 +131,6 @@ export function useActivityTracksQuery() {
     data: tracks,
     isPending: computed(() => tracks.value === undefined && !isError.value),
     isError,
-    retry: () => (hasNextPage.value ? fetchNextPage() : refetch()),
+    retry: () => (isFetchNextPageError.value ? fetchNextPage() : refetch()),
   }
 }

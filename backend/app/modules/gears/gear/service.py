@@ -359,18 +359,37 @@ def delete_gear(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match
         lambda: gears_crud.get_gear_user_by_id(user_id, gear_id, db) is not None,
         "Gear not found",
     ):
-        # Locked first, so an activity cannot be assigned the gear between the clear and the delete.
-        gears_crud.lock_gear(gear_id, user_id, db)
-        while (
-            gears_contributor_registry.readers().clear_activities_gear(
-                gear_id, user_id, gears_constants.DELETION_BATCH_SIZE, db
-            )
-            == gears_constants.DELETION_BATCH_SIZE
-        ):
-            pass
+        while not _unassign_and_lock(gear_id, user_id, db):
+            db.rollback()
         stage_gear_deletion(gear_id, user_id, db, if_match=if_match)
         db.commit()
     logger.info("Deleted a gear", extra=core_logger.context(user_id=user_id, gear_id=gear_id))
+
+
+def _unassign_and_lock(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> bool:
+    """Stage unassigning a gear from every activity that carries it, then lock the gear so none can take it again.
+
+    The activities are locked before the gear, the order an edit of an activity and an assignment of gear take them
+    in, so neither deadlocks with a deletion.
+
+    Args:
+        gear_id: The gear being deleted.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        False when an activity was given the gear after the unassigning and before the lock. Unassigning it would lock
+        that activity after the gear, so the caller rolls back and starts again.
+
+    Raises:
+        NotFoundError: If the user has no such gear.
+    """
+    readers = gears_contributor_registry.readers()
+    batch_size = gears_constants.DELETION_BATCH_SIZE
+    while readers.clear_activities_gear(gear_id, user_id, batch_size, db) == batch_size:
+        pass
+    gears_crud.lock_gear(gear_id, user_id, db)
+    return not readers.is_gear_on_activities(gear_id, user_id, db)
 
 
 def stage_gear_deletion(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match: str) -> None:
@@ -402,7 +421,8 @@ def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:
         user_id: Owner user ID.
         db: Database session.
     """
-    gear_ids = gears_crud.get_strava_gear_ids_for_user(user_id, db)
+    # Locked before the default gear settings, the order an edit of them takes the two in.
+    gear_ids = gears_crud.lock_strava_gear_for_user(user_id, db)
     gears_contributor_registry.readers().clear_default_gear(gear_ids, user_id, db)
     gears_contributor_registry.readers().record_component_deletions(gear_ids, user_id, db)
     gears_crud.delete_all_strava_gear_for_user(user_id, db)

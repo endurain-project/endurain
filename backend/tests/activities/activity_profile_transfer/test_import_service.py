@@ -332,6 +332,20 @@ class TestRestoreActivities:
         [activity] = _restored(db, user.id)
         assert activity.gear_ids == [shoes.id]
 
+    @pytest.mark.parametrize(
+        ("archived", "restored"),
+        [("Mars/Olympus_Mons", None), ("Europe/Lisbon", "Europe/Lisbon"), ("US/Pacific", "America/Los_Angeles")],
+    )
+    def test_a_timezone_nobody_knows_is_left_out_and_the_activity_kept(
+        self, db: Session, storage, archived, restored
+    ) -> None:
+        user = make_user(db)
+
+        support.import_activities(db, user.id, storage, {"data/activities.json": [_activity_row(timezone=archived)]})
+
+        [activity] = _restored(db, user.id)
+        assert activity.timezone == restored
+
     def test_a_gear_that_was_not_restored_leaves_the_activity_without_gear(self, db: Session, storage) -> None:
         user = make_user(db)
 

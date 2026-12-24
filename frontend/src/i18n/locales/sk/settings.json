@@ -1284,7 +1284,7 @@
         "weight": "Hmotnosť",
         "sleep": "Spánok"
       },
-      "none": "Z tohto importu nič nezostalo. Endurain nemá zoznam ani pre importy vykonané pred verziou 0.23.",
+      "none": "Z tohto importu nič nezostalo. Endurain nemá zoznam ani pre importy vykonané pred verziou 2027.1.",
       "changed": "Zmenené po importe",
       "reason": {
         "not_created": "Zostane: existovala pred týmto importom",

@@ -44,7 +44,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO migrations (id, name, description, executed) SELECT "
-            ":id, 'v0.23.0', 'Compute the track overview of the samples stored before it', "
+            ":id, 'v2027.1.0', 'Compute the track overview of the samples stored before it', "
             "NOT EXISTS (SELECT 1 FROM activity_samples)"
         ).bindparams(id=_TRACK_OVERVIEWS_MIGRATION_ID)
     )
