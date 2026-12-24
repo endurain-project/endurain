@@ -220,6 +220,7 @@ def request_unlink(
 ) -> strava_schema.StravaSyncStatus:
     """Queue the unlinking of the user's Strava account and the deletion of what was imported from it.
 
+    Refused while a link is pending: it would store its tokens after the unlink ended, and connect the account again.
     The step-up is verified, and committed so a spent backup code stays spent, before anything is queued. The request
     is audited here, not the unlink job that follows.
 
@@ -236,9 +237,15 @@ def request_unlink(
 
     Raises:
         StepUpFailedError: When the step-up does not verify.
-        JobAlreadyRunningError: When an unlink is already pending for the user.
+        JobAlreadyRunningError: When a link or an unlink is already pending for the user; it names that job.
         PoolFullError: When the in-process pool is full.
     """
+    linking = states.pending_job_id(user_id, strava_constants.SyncKind.LINK)
+    if linking is not None:
+        logger.info("Strava unlink refused: a link is still pending", extra=core_logger.context(user_id=user_id))
+        raise core_exceptions.JobAlreadyRunningError(
+            "Strava is still being connected; disconnect once that has finished", job_id=linking
+        )
     verify_step_up(step_up, identity_providers_constants.StepUpAction.STRAVA_UNLINK)
     db.commit()
     logger.info("Strava unlink step-up verified", extra=core_logger.context(user_id=user_id))

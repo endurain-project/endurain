@@ -152,6 +152,18 @@ class TestRequestedOnTheDurableProfile:
         assert len(_queued_events(committed_sessions)) == 1
         assert len(_audit(committed_sessions, _UNLINK_AUDIT)) == 1
 
+    def test_an_unlink_while_a_link_is_pending_is_refused_and_queues_nothing(self, sign_in, user, states):
+        client = sign_in(user).client
+        link = states.begin(user.id, strava_constants.SyncKind.LINK, conflict="busy")
+
+        refused = client.post(f"{_API}/strava/unlink", json=_STEP_UP)
+
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["job_id"] == str(link.id)
+        assert states.get(user.id, UNLINK) is None
+        states.set_status(user.id, strava_constants.SyncKind.LINK, Status.SUCCEEDED, job_id=link.id)
+        assert client.post(f"{_API}/strava/unlink", json=_STEP_UP).status_code == 202
+
     def test_gear_and_unlink_do_not_block_each_other(self, sign_in, user):
         client = sign_in(user).client
 
