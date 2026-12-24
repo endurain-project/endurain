@@ -1,6 +1,7 @@
 """Tests for the SSRF-safe static route-map renderer."""
 
 import socket
+from collections.abc import Iterator
 from io import BytesIO
 from types import SimpleNamespace
 
@@ -9,9 +10,15 @@ from PIL import Image
 from staticmap import StaticMap
 from urllib3.exceptions import NewConnectionError, ReadTimeoutError
 
-import core.exceptions as core_exceptions
 import core.route_map as core_route_map
-from core.route_map import RouteMapLine, RouteMapRenderRequest, UnsafeTileServerError, _GuardedStaticMap, render
+from core.route_map import (
+    RouteMapLine,
+    RouteMapRenderRequest,
+    TileFetchError,
+    UnsafeTileServerError,
+    _GuardedStaticMap,
+    render,
+)
 
 _TILE_HOST = "tiles.example.com"
 _PUBLIC_ADDRESS = "93.184.216.34"
@@ -48,6 +55,7 @@ class _TileServer:
     def __init__(self, body: bytes = b"tile", status: int = 200) -> None:
         self.body = body
         self.status = status
+        self.first_statuses: Iterator[int] = iter(())
         self.pools: list[dict] = []
         self.requests: list[dict] = []
         self.closed = 0
@@ -65,7 +73,7 @@ class _TileServer:
                     raise NewConnectionError(None, "Failed to establish a new connection: [Errno 111] refused")
                 if server.error is not None:
                     raise server.error
-                return SimpleNamespace(status=server.status, data=server.body)
+                return SimpleNamespace(status=next(server.first_statuses, server.status), data=server.body)
 
             def close(self):
                 server.closed += 1
@@ -141,26 +149,54 @@ class TestRenderRouteMap:
 
         assert caplog.records[-1].host == _TILE_HOST
 
-    def test_a_tile_server_that_does_not_serve_every_tile_is_unavailable_and_the_error_names_no_tile_url(
-        self, dns, tile_server
+    def test_a_tile_server_that_does_not_serve_every_tile_fails_with_the_status_and_no_tile_url(
+        self, dns, tile_server, capsys
     ):
         dns(_PUBLIC_ADDRESS)
         tile_server.status = 503
         request = _request()
         keyed = RouteMapRenderRequest(**{**request.__dict__, "tile_url": f"{request.tile_url}?api_key=secret-key"})
 
-        with pytest.raises(core_exceptions.ServiceUnavailableError) as raised:
+        with pytest.raises(TileFetchError) as raised:
             render(keyed)
 
+        assert str(raised.value) == f"HTTP 503 ({len(tile_server.requests)} attempts)"
         assert raised.value.__cause__ is None and raised.value.__suppress_context__ is True
-        assert "secret-key" not in repr(raised.value) and _TILE_HOST not in raised.value.detail
+        printed = capsys.readouterr().out
+        assert "request failed [503]" in printed
+        assert "secret-key" not in printed and _TILE_HOST not in printed
 
-    def test_a_tile_server_that_drops_the_connection_is_unavailable(self, dns, tile_server):
+    def test_a_connection_error_is_reported_by_its_class_name_without_its_text(self, dns, tile_server):
         dns(_PUBLIC_ADDRESS)
-        tile_server.error = ReadTimeoutError(None, "/1/2/3.png", "Read timed out.")
+        tile_server.error = ReadTimeoutError(None, "/1/2/3.png?api_key=secret-key", "Read timed out.")
 
-        with pytest.raises(core_exceptions.ServiceUnavailableError):
+        with pytest.raises(TileFetchError) as raised:
             render(_request())
+
+        assert str(raised.value) == f"ReadTimeoutError ({len(tile_server.requests)} attempts)"
+
+    def test_every_reason_is_reported_with_its_count(self, dns, tile_server):
+        dns(_PUBLIC_ADDRESS)
+        tile_server.status = 403
+        tile_server.first_statuses = iter([429, 429])
+
+        with pytest.raises(TileFetchError) as raised:
+            render(_request())
+
+        assert str(raised.value) == f"HTTP 403 ({len(tile_server.requests) - 2} attempts), HTTP 429 (2 attempts)"
+
+    def test_a_runtime_error_without_a_failed_tile_is_not_reported_as_one(self, dns, tile_server, monkeypatch):
+        dns(_PUBLIC_ADDRESS)
+
+        def fail(*_args):
+            raise RuntimeError("can't start new thread")
+
+        monkeypatch.setattr(StaticMap, "_draw_base_layer", fail)
+
+        with pytest.raises(RuntimeError, match="can't start new thread") as raised:
+            render(_request())
+
+        assert not isinstance(raised.value, TileFetchError)
 
     def test_a_render_dials_the_next_validated_address_when_one_refuses_the_connection(self, dns, tile_server):
         dns(_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS)
@@ -217,16 +253,20 @@ class TestRenderRouteMap:
 
 class TestGuardedStaticMap:
     @staticmethod
-    def _map() -> _GuardedStaticMap:
+    def _map(tile_url: str = f"https://{_TILE_HOST}/{{z}}/{{x}}/{{y}}.png") -> _GuardedStaticMap:
         return _GuardedStaticMap(
-            100, 100, pinned_host=_TILE_HOST, pinned_addresses=(_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS)
+            100,
+            100,
+            tile_url=tile_url,
+            pinned_host=_TILE_HOST,
+            pinned_addresses=(_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS),
         )
 
     def test_pins_each_request_to_the_validated_address(self, dns, tile_server):
         lookups = dns(_PUBLIC_ADDRESS)
         tile_server.body = b"tile"
 
-        result = self._map().get(f"https://{_TILE_HOST}/1/2/3.png", timeout=10, headers={})
+        result = self._map().get("1/2/3", timeout=10, headers={})
 
         assert result == (200, b"tile")
         assert lookups == []
@@ -246,13 +286,13 @@ class TestGuardedStaticMap:
         assert tile_server.closed == 1
 
     def test_uses_the_shared_default_timeout_when_staticmap_omits_one(self, tile_server):
-        self._map().get(f"https://{_TILE_HOST}/1/2/3.png", headers={})
+        self._map().get("1/2/3", headers={})
 
         assert tile_server.requests[0]["timeout"] == _request().request_timeout_seconds
 
     def test_refuses_a_tile_url_on_another_host(self, tile_server):
         with pytest.raises(UnsafeTileServerError):
-            self._map().get("https://other.example.com/1/2/3.png", headers={})
+            self._map("https://other.example.com/{z}/{x}/{y}.png").get("1/2/3", headers={})
 
         assert tile_server.pools == []
 
@@ -260,7 +300,7 @@ class TestGuardedStaticMap:
         tile_server.refusing = {_PUBLIC_ADDRESS}
         tile_server.body = b"tile"
 
-        result = self._map().get(f"https://{_TILE_HOST}/1/2/3.png", headers={})
+        result = self._map().get("1/2/3", headers={})
 
         assert result == (200, b"tile")
         assert [pool["address"] for pool in tile_server.pools] == [_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS]
@@ -270,7 +310,7 @@ class TestGuardedStaticMap:
         tile_server.refusing = {_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS}
 
         with pytest.raises(NewConnectionError):
-            self._map().get(f"https://{_TILE_HOST}/1/2/3.png", headers={})
+            self._map().get("1/2/3", headers={})
 
         assert [pool["address"] for pool in tile_server.pools] == [_PUBLIC_ADDRESS, _OTHER_PUBLIC_ADDRESS]
 
@@ -278,7 +318,7 @@ class TestGuardedStaticMap:
         tile_server.error = ReadTimeoutError(None, "/1/2/3.png", "Read timed out.")
 
         with pytest.raises(ReadTimeoutError):
-            self._map().get(f"https://{_TILE_HOST}/1/2/3.png", headers={})
+            self._map().get("1/2/3", headers={})
 
         assert [pool["address"] for pool in tile_server.pools] == [_PUBLIC_ADDRESS]
 
@@ -286,7 +326,7 @@ class TestGuardedStaticMap:
         tile_server.error = ReadTimeoutError(None, "/1/2/3.png?api_key=secret-key", "Read timed out.")
 
         with pytest.raises(ReadTimeoutError):
-            self._map().get(f"https://{_TILE_HOST}/1/2/3.png?api_key=secret-key", headers={})
+            self._map(f"https://{_TILE_HOST}/{{z}}/{{x}}/{{y}}.png?api_key=secret-key").get("1/2/3", headers={})
 
         [record] = [r for r in caplog.records if r.getMessage() == "Could not fetch a map tile"]
         assert (record.levelname, record.host, record.error_type) == ("WARNING", _TILE_HOST, "ReadTimeoutError")

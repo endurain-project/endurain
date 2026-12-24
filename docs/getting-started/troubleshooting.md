@@ -62,6 +62,7 @@ Derived work (map thumbnails, reverse geocoding, notifications, provider syncs) 
 
 - **Without durable jobs (`JOBS_ENABLED=false`, the default):** a failure is logged and swallowed. A scheduled backfill repairs missing results later, so wait for it and check the log for the error.
 - **With durable jobs:** inspect the job tables below. If jobs sit in `pending`, check that a worker is running, especially when `JOBS_RUN_IN_PROCESS_WORKER=false`.
+- **Only thumbnails are missing:** look in the log for `Thumbnail generation failed`, whose `reason` gives the HTTP status or connection error of the tile server, and for `Rejected an unsafe activity thumbnail tile URL`, which means the tile server is on a private address that is not allowed or its name does not resolve. See [Map tile server](advanced-setup.md#map-tile-server).
 
 A worker that was killed mid-job is requeued after its lease expires, so the job finishes a few minutes late instead of being lost.
 

@@ -89,8 +89,23 @@ class TestRender:
         assert raised.value.__cause__ is None and raised.value.__suppress_context__ is True
         assert "secret-key" not in repr(raised.value)
 
+    def test_a_failing_tile_server_is_logged_with_its_status_and_neither_the_key_nor_the_host(
+        self, tls_tile_server, caplog, capsys
+    ):
+        tls_tile_server.status = 403
+
+        with pytest.raises(core_exceptions.ServiceUnavailableError):
+            _render(tls_tile_server.url("tiles.example.test"), api_key="secret-key")
+
+        assert {path.partition("?")[2] for path, _ in tls_tile_server.requests} == {"api_key=secret-key"}
+        [record] = [r for r in caplog.records if r.getMessage() == "Thumbnail generation failed"]
+        assert (record.levelname, record.error_type) == ("WARNING", "TileFetchError")
+        assert record.reason == f"HTTP 403 ({len(tls_tile_server.requests)} attempts)"
+        output = capsys.readouterr().out + "".join(str(r.__dict__) for r in caplog.records)
+        assert "secret-key" not in output and "tiles.example.test" not in output
+
     def test_a_tile_host_the_network_policy_refuses_is_a_processing_error_and_is_never_dialled(
-        self, tile_server, monkeypatch
+        self, tile_server, monkeypatch, caplog
     ):
         monkeypatch.setattr(core_config.settings, "SSRF_ALLOWED_HOSTS", [])
 
@@ -98,6 +113,8 @@ class TestRender:
             _render(tile_server.url())
 
         assert tile_server.requests == []
+        [record] = [r for r in caplog.records if r.getMessage() == "Thumbnail generation failed"]
+        assert record.error_type == "UnsafeTileServerError" and not hasattr(record, "reason")
 
     def test_a_url_template_with_other_placeholders_still_renders(self, tile_server):
         url = tile_server.url().replace("{z}/", "{s}/{z}/").replace(".png", "{r}.png")

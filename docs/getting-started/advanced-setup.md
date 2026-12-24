@@ -320,6 +320,12 @@ Two parts of Endurain request tiles, and they treat the URL and the API key diff
 - **Maps in the browser** use the tile URL as it is saved. The URL is part of the public server settings, which can be read without signing in, and the browser sends it to the tile provider. Anything written in the URL, including a key, is therefore visible to anyone who can reach the server.
 - **Map thumbnails** are rendered by the backend. It uses the tile URL and, if set, the **Tile server API key** field. The key is stored encrypted and is never sent to the browser, not even to the settings page: the field stays empty after saving, and leaving it empty keeps the stored key.
 
+The backend must be able to reach the tile server itself. Maps that work in the browser do not prove that it can: the browser and the Endurain container can resolve the tile server's name differently and take different network paths.
+
+A tile server whose name resolves to a private address is refused by default. Add its exact hostname to `SSRF_ALLOWED_HOSTS`, for example `SSRF_ALLOWED_HOSTS=tiles.example.com`, and recreate the container. Prefer the hostname over an IP address or range, which also allows everything else at that address.
+
+A common case is a tile server on the same network as Endurain, published under a public name, behind a router without hairpin NAT. The name resolves to the router's public address, which the container cannot connect to from inside the network. Make the name resolve to the tile server's private address with internal DNS, and add the name to `SSRF_ALLOWED_HOSTS`.
+
 How the backend sends the key for thumbnails:
 
 | Tile URL | Key sent as |
@@ -329,4 +335,4 @@ How the backend sends the key for thumbnails:
 
 Only Stadia Maps is sent the key in a header. For any other provider the parameter name is always `api_key`. Many providers document a different name for their key, for example `key`, `apikey`, `apiKey`, `access_token` or `access-token`, so a key entered in the field may not be accepted. For those providers, leave the **Tile server API key** field empty and write the key into the tile URL with the parameter name the provider documents, for example `https://tiles.example.com/{z}/{x}/{y}.png?key=YOUR_KEY`. Check your provider's documentation for the exact name.
 
-Putting a key in the URL has a cost: the key is stored unencrypted in the server settings and is exposed as described above. Keys in a URL query string can also appear in the provider's access logs and in the logs of proxies between Endurain and the provider. Use a key that can only read tiles, if your provider offers one. Endurain does not write the tile URL to its own log when a thumbnail fails, only the error type.
+Putting a key in the URL has a cost: the key is stored unencrypted in the server settings and is exposed as described above. Keys in a URL query string can also appear in the provider's access logs and in the logs of proxies between Endurain and the provider. Use a key that can only read tiles, if your provider offers one. When a thumbnail fails, Endurain logs the error type and, if tiles could not be fetched, the HTTP status or connection error, but never the tile URL.
