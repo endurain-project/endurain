@@ -33,6 +33,26 @@ class UserProfileOverviewRead(BaseModel):
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 
 
+class AccountLimitsRead(BaseModel):
+    """The limits that apply to the authenticated user.
+
+    Attributes:
+        activity_detail_days: Days back the detail of the user's activities is served, or None for no limit.
+        media_quota_bytes: Bytes the user's activity media may take, or None for no limit.
+        bulk_import_allowed: Whether the user may import history in bulk.
+    """
+
+    activity_detail_days: int | None = Field(
+        ..., description="Days back the detail of the user's activities is served; null for no limit"
+    )
+    media_quota_bytes: int | None = Field(
+        ..., description="Bytes the user's activity media may take; null for no limit"
+    )
+    bulk_import_allowed: bool = Field(..., description="Whether the user may import history in bulk")
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+
 class ProfileImportStatus(core_job_status.JobStatus):
     """Where the authenticated user's profile import is.
 

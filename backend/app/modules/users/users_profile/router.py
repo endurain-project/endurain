@@ -100,6 +100,21 @@ def put_profile_image(
     return photo
 
 
+@router.get(
+    "/limits",
+    response_model=profile_schema.AccountLimitsRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["account"])],
+)
+def read_limits(
+    token_user_id: auth_dependencies.CurrentUserId, db: core_dependencies.DbSession
+) -> profile_schema.AccountLimitsRead:
+    """Return the limits that apply to the authenticated user.
+
+    A value an administrator set for the user wins over the server's default. `null` means no limit.
+    """
+    return profile_service.get_limits(token_user_id, db)
+
+
 @router.patch(
     "",
     response_model=users_schema.UserMe,

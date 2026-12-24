@@ -3320,6 +3320,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Limits
+         * @description Return the limits that apply to the authenticated user.
+         *
+         *     A value an administrator set for the user wins over the server's default. `null` means no limit.
+         */
+        get: operations["read_limits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/mfa/backup-codes": {
         parameters: {
             query?: never;
@@ -5598,6 +5620,32 @@ export interface components {
             name: string;
             /** Version */
             readonly version: string;
+        };
+        /**
+         * AccountLimitsRead
+         * @description The limits that apply to the authenticated user.
+         *
+         *     Attributes:
+         *         activity_detail_days: Days back the detail of the user's activities is served, or None for no limit.
+         *         media_quota_bytes: Bytes the user's activity media may take, or None for no limit.
+         *         bulk_import_allowed: Whether the user may import history in bulk.
+         */
+        AccountLimitsRead: {
+            /**
+             * Activity Detail Days
+             * @description Days back the detail of the user's activities is served; null for no limit
+             */
+            activity_detail_days: number | null;
+            /**
+             * Bulk Import Allowed
+             * @description Whether the user may import history in bulk
+             */
+            bulk_import_allowed: boolean;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the user's activity media may take; null for no limit
+             */
+            media_quota_bytes: number | null;
         };
         /**
          * AccountNoticeNotificationRead
@@ -14660,6 +14708,9 @@ export interface components {
          *         require_mfa: Which accounts must have MFA (off, administrators, everyone).
          *         bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour.
          *         activity_photos_webp_enabled: Store activity photos as WebP; never switched off again.
+         *         activity_detail_days: Days back the activity detail of an account without its own value is served.
+         *         media_quota_bytes: Bytes the activity media of an account without its own value may take.
+         *         bulk_import_allowed: Whether an account without its own value may import in bulk.
          *         step_up_fields: The settings whose change needs the administrator's step-up; read-only.
          *         logs_viewer_enabled: Whether the server log can be read through the API on this deployment; read-only.
          *         admin_console_url: Admin console to link to (ADMIN_CONSOLE_URL), empty outside the distributed profile;
@@ -14671,6 +14722,11 @@ export interface components {
              * @description Access token lifetime in minutes
              */
             access_token_expire_minutes: number;
+            /**
+             * Activity Detail Days
+             * @description Days back the detail of an account's activities (map, charts, original file and export) is served, counted from the day an activity was recorded: 0 sets no limit. An account may have its own value
+             */
+            activity_detail_days: number;
             /** @description How long original activity files are kept: forever, days or none. A shorter retention also removes the files already stored, at the next daily run, and an activity whose file is gone is not recomputed by a later analysis version or exported with its original file */
             activity_file_retention: components["schemas"]["ActivityFileRetention"];
             /**
@@ -14703,6 +14759,11 @@ export interface components {
              * @description Days after which the audit trail is pruned: 0 keeps everything, otherwise 30 to 3650. A shorter retention also deletes the days already recorded, for good
              */
             audit_retention_days: number;
+            /**
+             * Bulk Import Allowed
+             * @description Allow accounts to import history in bulk (true - yes, false - no). An account may have its own value
+             */
+            bulk_import_allowed: boolean;
             /**
              * Bulk Import Folder Scan Enabled
              * @description Import the activity files in each active user's bulk-import folder every hour, and remove them from the folder once they are staged (true - yes, false - no)
@@ -14777,6 +14838,11 @@ export interface components {
              * @description Background color for the map (hex format)
              */
             map_background_color: string;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the activity media of an account may take: 0 sets no limit. An account may have its own value
+             */
+            media_quota_bytes: number;
             /**
              * Num Records Per Page
              * @description Number of records per page in lists
@@ -14911,6 +14977,11 @@ export interface components {
              * @description Access token lifetime in minutes
              */
             access_token_expire_minutes: number;
+            /**
+             * Activity Detail Days
+             * @description Days back the detail of an account's activities (map, charts, original file and export) is served, counted from the day an activity was recorded: 0 sets no limit. An account may have its own value. Omit to keep the stored value
+             */
+            activity_detail_days?: number;
             /** @description How long original activity files are kept: forever, days or none. A shorter retention also removes the files already stored, at the next daily run, and an activity whose file is gone is not recomputed by a later analysis version or exported with its original file */
             activity_file_retention: components["schemas"]["ActivityFileRetention"];
             /**
@@ -14938,6 +15009,11 @@ export interface components {
              * @description Days after which the audit trail is pruned: 0 keeps everything, otherwise 30 to 3650. A shorter retention also deletes the days already recorded, for good. Omit to keep the stored value
              */
             audit_retention_days?: number;
+            /**
+             * Bulk Import Allowed
+             * @description Allow accounts to import history in bulk (true - yes, false - no). An account may have its own value. Omit to keep the stored value
+             */
+            bulk_import_allowed?: boolean;
             /**
              * Bulk Import Folder Scan Enabled
              * @description Import the activity files in each active user's bulk-import folder every hour, and remove them from the folder once they are staged (true - yes, false - no). Omit to keep the stored value
@@ -14997,6 +15073,11 @@ export interface components {
              * @description Background color for the map (hex format)
              */
             map_background_color: string;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the activity media of an account may take: 0 sets no limit. An account may have its own value. Omit to keep the stored value
+             */
+            media_quota_bytes?: number;
             /**
              * Num Records Per Page
              * @description Number of records per page in lists
@@ -16561,8 +16642,18 @@ export interface components {
              * @description Whether the user is active
              */
             active?: boolean | null;
+            /**
+             * Activity Detail Days
+             * @description Days back the detail of the user's activities is served: 0 sets no limit, null follows the server default
+             */
+            activity_detail_days?: number | null;
             /** Birthdate */
             birthdate?: string | null;
+            /**
+             * Bulk Import Allowed
+             * @description Whether the user may import history in bulk; null follows the server default
+             */
+            bulk_import_allowed?: boolean | null;
             /** City */
             city?: string | null;
             currency?: components["schemas"]["Currency"] | null;
@@ -16580,6 +16671,11 @@ export interface components {
             gender?: components["schemas"]["Gender"] | null;
             /** Height */
             height?: number | null;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the user's activity media may take: 0 sets no limit, null follows the server default
+             */
+            media_quota_bytes?: number | null;
             /** Name */
             name?: string | null;
             preferred_language?: components["schemas"]["Language"] | null;
@@ -17184,10 +17280,20 @@ export interface components {
              */
             active: boolean;
             /**
+             * Activity Detail Days
+             * @description Days back the detail of the user's activities is served: 0 sets no limit, null follows the server default
+             */
+            activity_detail_days?: number | null;
+            /**
              * Birthdate
              * @description User's birthdate
              */
             birthdate?: string | null;
+            /**
+             * Bulk Import Allowed
+             * @description Whether the user may import history in bulk; null follows the server default
+             */
+            bulk_import_allowed?: boolean | null;
             /**
              * City
              * @description User's city
@@ -17334,6 +17440,11 @@ export interface components {
              * @description Whether Strava is linked
              */
             is_strava_linked?: boolean | null;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the user's activity media may take: 0 sets no limit, null follows the server default
+             */
+            media_quota_bytes?: number | null;
             /**
              * Mfa Enabled
              * @description Whether MFA is enabled
@@ -17717,6 +17828,10 @@ export interface components {
          *         pending_email: Address awaiting confirmation, which replaces ``email`` once confirmed.
          *         pending_email_expires_at: When the confirmation link for ``pending_email`` expires.
          *         deletion_requested_at: When the account was queued for deletion, ``None`` when no deletion is queued.
+         *         activity_detail_days: Days back the user's activity detail is served: 0 for no limit, ``None`` for the server
+         *             default.
+         *         media_quota_bytes: Bytes the user's activity media may take: 0 for no limit, ``None`` for the server default.
+         *         bulk_import_allowed: Whether the user may import in bulk, ``None`` for the server default.
          */
         UserRead: {
             /** @description User access level */
@@ -17727,10 +17842,20 @@ export interface components {
              */
             active: boolean;
             /**
+             * Activity Detail Days
+             * @description Days back the detail of the user's activities is served: 0 sets no limit, null follows the server default
+             */
+            activity_detail_days?: number | null;
+            /**
              * Birthdate
              * @description User's birthdate
              */
             birthdate?: string | null;
+            /**
+             * Bulk Import Allowed
+             * @description Whether the user may import history in bulk; null follows the server default
+             */
+            bulk_import_allowed?: boolean | null;
             /**
              * City
              * @description User's city
@@ -17785,6 +17910,11 @@ export interface components {
              * @description User ID
              */
             readonly id: string;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the user's activity media may take: 0 sets no limit, null follows the server default
+             */
+            media_quota_bytes?: number | null;
             /**
              * Mfa Enabled
              * @description Whether MFA is enabled
@@ -36715,6 +36845,81 @@ export interface operations {
             };
             /** @description Validation Error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_limits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLimitsRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

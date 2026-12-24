@@ -31,10 +31,11 @@ DEFAULT_ALLOWED_TILE_DOMAINS: list[str] = [
 #: The settings that govern who can sign up or sign in, whether MFA is required, how long a session or token lives,
 #: whether public links reveal their owner, where the server sends its own requests (the geocoding service and the
 #: tile server, which the server dials with the stored API keys), how long the original activity files, the audit
-#: trail and the job history, which the failed bulk-import files follow, are kept, and whether the activity photos are
-#: converted to WebP, which deletes the ones it replaces. Changing the stored value of any of
-#: them needs the administrator's step-up, so a stolen access token cannot weaken authentication, expose users, redirect
-#: outgoing requests, or have users' files or the evidence in the audit trail deleted for good. The write-only API keys,
+#: trail and the job history, which the failed bulk-import files follow, are kept, whether the activity photos are
+#: converted to WebP, which deletes the ones it replaces, and the limits of every account without its own. Changing the
+#: stored value of any of them needs the administrator's step-up, so a stolen access token cannot weaken
+#: authentication, expose users, redirect outgoing requests, limit every account, or have users' files or the evidence
+#: in the audit trail deleted for good. The write-only API keys,
 #: the geocoding rate limit, appearance, paging, the public-links switch and the retention of notifications and of the
 #: event log are not here.
 SECURITY_FIELDS: frozenset[str] = frozenset(
@@ -69,6 +70,9 @@ SECURITY_FIELDS: frozenset[str] = frozenset(
         "audit_legal_hold",
         "jobs_retention_days",
         "activity_photos_webp_enabled",
+        "activity_detail_days",
+        "media_quota_bytes",
+        "bulk_import_allowed",
     }
 )
 
@@ -78,6 +82,9 @@ DEFAULT_AUDIT_RETENTION_DAYS = 90
 MIN_AUDIT_RETENTION_DAYS = 30
 #: Days the event log and the job history are kept until an administrator changes them.
 DEFAULT_RECORD_RETENTION_DAYS = 90
+
+#: Largest media quota, in bytes: the largest whole number every JSON client reads exactly.
+MAX_MEDIA_QUOTA_BYTES = 2**53 - 1
 
 
 class TileMapsTemplateFields(TypedDict):

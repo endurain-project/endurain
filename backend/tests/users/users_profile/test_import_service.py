@@ -111,6 +111,9 @@ class TestWhatTheArchiveWrites:
             "active": False,
             "email_verified": False,
             "pending_admin_approval": True,
+            "activity_detail_days": 0,
+            "media_quota_bytes": 0,
+            "bulk_import_allowed": True,
             "id": "00000000-0000-4000-8000-000000000001",
         }
 
@@ -121,6 +124,7 @@ class TestWhatTheArchiveWrites:
         assert stored.city == "Faro"
         assert (stored.access_type, stored.active, stored.email_verified) == ("regular", True, True)
         assert stored.pending_admin_approval is False
+        assert (stored.activity_detail_days, stored.media_quota_bytes, stored.bulk_import_allowed) == (None, None, None)
 
     def test_the_settings_import_even_without_a_profile_row(self, committed_sessions, storage, linked_owner):
         archive = archive_of(

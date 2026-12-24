@@ -10,6 +10,8 @@ Users have one item URL, `GET /users/{user_id}`, and one list, `GET /users`. A t
 
 `PATCH /users/{user_id}` is a partial edit: it changes only the fields the body carries and keeps the rest, so a client sends only what it changes (and `step_up` when the change needs one). `name`, `username`, `email`, `email_verified`, `access_type`, `active`, `preferred_language`, `gender`, `units`, `first_day_of_week` and `currency` can be left out but not sent as `null` (`422`). A changed `email` is applied at once only when the same body also sends `email_verified: true`; otherwise it is requested and confirmed through a link sent to the new address. An edit that sets `active` to `true` on a user who awaits approval is `409` with `urn:endurain:error:approval-pending`: approve them with `POST /users/{user_id}/approve`. A changed `email` that is applied without `email_verified: true` (because outgoing email is not configured) is stored with `email_verified` set to `false`.
 
+An administrator can limit an account; see [Account limits](#account-limits).
+
 Following a user is `POST /users/{user_id}/followers`; it always creates a `pending` request. The follow requests addressed to you are under `/profile/follow-requests`: `GET /profile/follow-requests` lists them, `POST /profile/follow-requests/{follower_id}/accept` accepts one (answers the accepted relationship) and `DELETE /profile/follow-requests/{follower_id}` declines it. Reading needs `followers:read` and the writes `followers:write`.
 
 After you decline a request, the same user cannot ask you again for 7 days: their `POST /users/{user_id}/followers` answers `429` with `Retry-After`. Your block list is `GET /profile/blocked-users` (a page of public profiles, newest block first), `PUT /profile/blocked-users/{user_id}` to block and `DELETE /profile/blocked-users/{user_id}` to unblock (`404` when that user is not blocked). Blocking answers `204` for any other user id, whether or not the account exists, and `422` for your own id. It removes every follow between you and that user, pending requests included, without notifying them. Following a user you blocked answers `409`. A blocked user's follow request answers the same `404` as a request to a user who cannot be followed. `GET /users/{user_id}/relationship` carries `is_blocked`, whether you blocked that user. A block list is not part of the profile export.
@@ -39,6 +41,20 @@ A notification's `options` depend on its `type`, and the schema names each shape
 | `idp_linked` | `idp_id`, `idp_name` (null when the provider was deleted since) |
 | `account_security_changed` | `change`, and `idp_id` and `idp_name` for an unlink, `backup_codes_remaining` for a used backup code, `access_type` for a role change |
 | `new_device_sign_in` | `browser`, `operating_system`, `ip_address` |
+
+## Account limits
+
+An administrator can limit an account with three fields, set on the user (`PATCH /users/{user_id}`) or for every account in the server settings (`PUT /server-settings`):
+
+| Field | Limits | No limit |
+| ----- | ------ | -------- |
+| `activity_detail_days` | How many days back the detail of the account's activities is served, counted from the day an activity was recorded (0 to 36500) | `0` |
+| `media_quota_bytes` | How many bytes the account's activity media may take | `0` |
+| `bulk_import_allowed` | Whether the account may import history in bulk | `true` |
+
+On a user, `null` follows the server setting and any other value wins over it. `GET /profile/limits` answers the limits that apply to the caller, where `null` means no limit.
+
+## Schema
 
 For authentication, scopes, errors and rate limits see the other pages in this section. Requests cannot be sent from this page. An Endurain instance serves the schema (`/openapi.json`) and its interactive pages (`/api/v1/docs`, `/api/v1/redoc`) only when `ENVIRONMENT` is `development` or `demo`; in `production` the schema is not served and this reference holds it.
 

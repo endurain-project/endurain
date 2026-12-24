@@ -432,6 +432,23 @@ _JOBS_RETENTION_DAYS_DESCRIPTION = (
     "finished import job records and the files that failed in a bulk import are deleted, for good"
 )
 
+#: How many days back activity detail is served: 0 sets no limit.
+ActivityDetailDays = Annotated[StrictInt, Field(ge=0, le=36500)]
+
+#: How many bytes the activity media of an account may take: 0 sets no limit.
+MediaQuotaBytes = Annotated[StrictInt, Field(ge=0, le=server_settings_constants.MAX_MEDIA_QUOTA_BYTES)]
+
+_ACTIVITY_DETAIL_DAYS_DESCRIPTION = (
+    "Days back the detail of an account's activities (map, charts, original file and export) is served, counted from "
+    "the day an activity was recorded: 0 sets no limit. An account may have its own value"
+)
+_MEDIA_QUOTA_BYTES_DESCRIPTION = (
+    "Bytes the activity media of an account may take: 0 sets no limit. An account may have its own value"
+)
+_BULK_IMPORT_ALLOWED_DESCRIPTION = (
+    "Allow accounts to import history in bulk (true - yes, false - no). An account may have its own value"
+)
+
 
 class ServerSettingsRetention(BaseModel):
     """The data retention fields, kept off the public settings model.
@@ -479,10 +496,10 @@ class ServerSettingsEdit(
 
     A full replacement: every setting is required except the API keys, which are never returned, and the audit
     retention, legal hold, event log retention, job retention, bulk-import folder scan, activity photos as WebP,
-    geocoding path and geocoding API key header, which a client written for v0.22 does not know. Omitting one of those
-    keeps its stored value, because a write applies only the fields that were set. The row id and the login-photo flag
-    are not here: the id is fixed (singleton) and the flag is set only by the login-photo upload and delete routes, so
-    a stale form can never reset it.
+    account limits, geocoding path and geocoding API key header, which a client written for v0.22 does not know.
+    Omitting one of those keeps its stored value, because a write applies only the fields that were set. The row id and
+    the login-photo flag are not here: the id is fixed (singleton) and the flag is set only by the login-photo upload
+    and delete routes, so a stale form can never reset it.
 
     Attributes:
         tileserver_api_key: Plain-text API key for the tile server; stored encrypted
@@ -511,6 +528,12 @@ class ServerSettingsEdit(
             keep the stored value.
         activity_photos_webp_enabled: Store activity photos as WebP, which cannot be switched off again; omit it to
             keep the stored value.
+        activity_detail_days: Days back the activity detail of an account without its own value is served; omit it to
+            keep the stored value.
+        media_quota_bytes: Bytes the activity media of an account without its own value may take; omit it to keep the
+            stored value.
+        bulk_import_allowed: Whether an account without its own value may import in bulk; omit it to keep the stored
+            value.
     """
 
     # Capped so the Fernet token (about 1.37x the plain length) fits the 512-char column.
@@ -585,6 +608,15 @@ class ServerSettingsEdit(
     )
     activity_photos_webp_enabled: StrictBool = Field(
         default_factory=bool, description=f"{_ACTIVITY_PHOTOS_WEBP_DESCRIPTION}. Omit to keep the stored value"
+    )
+    activity_detail_days: ActivityDetailDays = Field(
+        default_factory=int, description=f"{_ACTIVITY_DETAIL_DAYS_DESCRIPTION}. Omit to keep the stored value"
+    )
+    media_quota_bytes: MediaQuotaBytes = Field(
+        default_factory=int, description=f"{_MEDIA_QUOTA_BYTES_DESCRIPTION}. Omit to keep the stored value"
+    )
+    bulk_import_allowed: StrictBool = Field(
+        default_factory=lambda: True, description=f"{_BULK_IMPORT_ALLOWED_DESCRIPTION}. Omit to keep the stored value"
     )
 
     @field_validator("geocoding_api_key", mode="after")
@@ -695,6 +727,9 @@ class ServerSettingsAdminRead(
         require_mfa: Which accounts must have MFA (off, administrators, everyone).
         bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour.
         activity_photos_webp_enabled: Store activity photos as WebP; never switched off again.
+        activity_detail_days: Days back the activity detail of an account without its own value is served.
+        media_quota_bytes: Bytes the activity media of an account without its own value may take.
+        bulk_import_allowed: Whether an account without its own value may import in bulk.
         step_up_fields: The settings whose change needs the administrator's step-up; read-only.
         logs_viewer_enabled: Whether the server log can be read through the API on this deployment; read-only.
         admin_console_url: Admin console to link to (ADMIN_CONSOLE_URL), empty outside the distributed profile;
@@ -739,6 +774,9 @@ class ServerSettingsAdminRead(
     )
     bulk_import_folder_scan_enabled: StrictBool = Field(..., description=_BULK_IMPORT_FOLDER_SCAN_DESCRIPTION)
     activity_photos_webp_enabled: StrictBool = Field(..., description=_ACTIVITY_PHOTOS_WEBP_DESCRIPTION)
+    activity_detail_days: ActivityDetailDays = Field(..., description=_ACTIVITY_DETAIL_DAYS_DESCRIPTION)
+    media_quota_bytes: MediaQuotaBytes = Field(..., description=_MEDIA_QUOTA_BYTES_DESCRIPTION)
+    bulk_import_allowed: StrictBool = Field(..., description=_BULK_IMPORT_ALLOWED_DESCRIPTION)
     step_up_fields: list[StrictStr] = Field(
         ..., description="The settings whose change needs the administrator's step-up"
     )

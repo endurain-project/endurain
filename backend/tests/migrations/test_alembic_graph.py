@@ -34,13 +34,14 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v2027_1_activity_photos_webp_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["a4f2c8d17e36"]
+def test_the_head_is_the_v2027_1_account_limits_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["c7e1b95d2f48"]
 
 
-def test_the_history_is_the_v0_22_baseline_and_the_forty_two_v2027_1_revisions() -> None:
+def test_the_history_is_the_v0_22_baseline_and_the_forty_three_v2027_1_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "c7e1b95d2f48",
         "a4f2c8d17e36",
         "b6d2f9a4e318",
         "e8a5c2f71d64",
@@ -285,12 +286,18 @@ def test_the_activity_photos_webp_revision_follows_the_geocoding_path_and_key_he
     assert script.get_revision("a4f2c8d17e36").down_revision == "b6d2f9a4e318"
 
 
+def test_the_account_limits_revision_follows_the_activity_photos_webp_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("c7e1b95d2f48").down_revision == "a4f2c8d17e36"
+
+
 def test_every_revision_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {revision.revision: Path(revision.path).parent.name for revision in script.walk_revisions()}
     assert directories.pop(alembic_chain.V0_22_HEAD) == "v0_22_0"
     assert set(directories.values()) == {"v2027_1_0"}
     assert [revision for revision, directory in directories.items() if directory == "v2027_1_0"] == [
+        "c7e1b95d2f48",
         "a4f2c8d17e36",
         "b6d2f9a4e318",
         "e8a5c2f71d64",

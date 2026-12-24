@@ -1,6 +1,6 @@
 """ORM model for the singleton server settings row."""
 
-from sqlalchemy import CheckConstraint, Float, String, false, text
+from sqlalchemy import BigInteger, CheckConstraint, Float, String, false, text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 import modules.server_settings.constants as server_settings_constants
@@ -63,6 +63,10 @@ class ServerSettings(Base):
             bulk-import files are deleted (0 - never).
         bulk_import_folder_scan_enabled: Import the files users put in their bulk-import folders without being asked.
         activity_photos_webp_enabled: Store activity photos as WebP; never switched off again.
+        activity_detail_days: Days back an account's activity detail is served, unless the account has its own
+            (0 - no limit).
+        media_quota_bytes: Bytes an account's activity media may take, unless the account has its own (0 - no limit).
+        bulk_import_allowed: Whether an account may import history in bulk, unless the account has its own.
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
     """
 
@@ -324,6 +328,25 @@ class ServerSettings(Base):
         nullable=False,
         comment="Store activity photos as WebP; never switched off again (true - yes, false - no)",
     )
+    activity_detail_days: Mapped[int] = mapped_column(
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+        comment="Days back an account's activity detail is served, unless the account has its own (0 - no limit)",
+    )
+    media_quota_bytes: Mapped[int] = mapped_column(
+        BigInteger,
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+        comment="Bytes an account's activity media may take, unless the account has its own (0 - no limit)",
+    )
+    bulk_import_allowed: Mapped[bool] = mapped_column(
+        default=True,
+        server_default=true(),
+        nullable=False,
+        comment="Whether an account may import in bulk, unless the account has its own (true - yes, false - no)",
+    )
     jobs_retention_days: Mapped[int] = mapped_column(
         default=server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
         server_default=text(str(server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS)),
@@ -365,6 +388,8 @@ class ServerSettings(Base):
             "audit_retention_days = 0 OR audit_retention_days BETWEEN 30 AND 3650", name="audit_retention_days_check"
         ),
         CheckConstraint("event_log_retention_days BETWEEN 0 AND 36500", name="event_log_retention_days_check"),
+        CheckConstraint("activity_detail_days BETWEEN 0 AND 36500", name="activity_detail_days_check"),
+        CheckConstraint("media_quota_bytes >= 0", name="media_quota_bytes_check"),
         CheckConstraint("jobs_retention_days BETWEEN 0 AND 36500", name="jobs_retention_days_check"),
         CheckConstraint("require_mfa IN ('off', 'administrators', 'everyone')", name="require_mfa_check"),
     )

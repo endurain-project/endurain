@@ -4,7 +4,7 @@ import uuid
 from datetime import date as date_type
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, String
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -46,6 +46,13 @@ class Users(Base):
             deletion, or None.
         deletion_attempts: How many times the sweep queued the
             deletion again.
+        activity_detail_days: How many days back the detail of the
+            user's activities is served: 0 for no limit, None for the
+            server default.
+        media_quota_bytes: How many bytes the user's activity media
+            may take: 0 for no limit, None for the server default.
+        bulk_import_allowed: Whether the user may import history in
+            bulk, or None for the server default.
         health_sleep: List of health sleep records.
         health_weight: List of health weight records.
         health_steps: List of health steps records.
@@ -183,6 +190,19 @@ class Users(Base):
         server_default="0",
         default=0,
         comment="How many times the sweep queued this account's deletion again",
+    )
+    activity_detail_days: Mapped[int | None] = mapped_column(
+        nullable=True,
+        comment="Days back the user's activity detail is served (0 - no limit, NULL - the server default)",
+    )
+    media_quota_bytes: Mapped[int | None] = mapped_column(
+        BigInteger,
+        nullable=True,
+        comment="Bytes the user's activity media may take (0 - no limit, NULL - the server default)",
+    )
+    bulk_import_allowed: Mapped[bool | None] = mapped_column(
+        nullable=True,
+        comment="Whether the user may import in bulk (true - yes, false - no, NULL - the server default)",
     )
 
     version: Mapped[int] = mapped_column(

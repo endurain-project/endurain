@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "a4f2c8d17e36"
+_HEAD_REVISION = "c7e1b95d2f48"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -97,7 +97,8 @@ _SERVER_SETTINGS_SEED = {
     "activity_file_retention_days": 365,
 }
 #: v2027.1 adds the audit retention, the legal hold, the retention of the event log and the job history, the scan of
-#: the import folders, the path and the API key header of the geocoding service, and the storage of photos as WebP.
+#: the import folders, the path and the API key header of the geocoding service, the storage of photos as WebP and
+#: the default limits of an account.
 _HEAD_SERVER_SETTINGS_SEED = {
     **_SERVER_SETTINGS_SEED,
     "audit_retention_days": 90,
@@ -108,6 +109,9 @@ _HEAD_SERVER_SETTINGS_SEED = {
     "geocoding_path": None,
     "geocoding_api_key_header": None,
     "activity_photos_webp_enabled": False,
+    "activity_detail_days": 0,
+    "media_quota_bytes": 0,
+    "bulk_import_allowed": True,
 }
 _MAIL_SETTINGS_SEED = {
     "id": 1,
@@ -280,6 +284,12 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "server_settings", "geocoding_api_key_header"),
         ("add_column", "server_settings", "activity_photos_webp_enabled"),
         ("add_column", "activity_media", "webp_unsupported"),
+        ("add_column", "server_settings", "activity_detail_days"),
+        ("add_column", "server_settings", "media_quota_bytes"),
+        ("add_column", "server_settings", "bulk_import_allowed"),
+        ("add_column", "users", "activity_detail_days"),
+        ("add_column", "users", "media_quota_bytes"),
+        ("add_column", "users", "bulk_import_allowed"),
         ("add_column", "health_steps", "data_source_id"),
         ("add_column", "health_weight", "data_source_id"),
         ("add_column", "health_water", "data_source_id"),

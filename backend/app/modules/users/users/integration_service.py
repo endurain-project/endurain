@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 import core.job_status as core_job_status
 import modules.server_settings.schema as server_settings_schema
+import modules.users.users.contracts as users_contracts
 import modules.users.users.crud as users_crud
 import modules.users.users.deletion_job_service as users_deletion_job_service
 import modules.users.users.deletion_state_store as users_deletion_state_store
@@ -543,6 +544,22 @@ def stage_unverified_sign_up_purge(
 def shutdown_deletion_pool() -> None:
     """Stop the in-process pool account deletions run on, without waiting for them."""
     users_deletion_job_service.shutdown_deletion_pool()
+
+
+def get_account_limits(user_id: uuid.UUID, db: Session) -> users_contracts.AccountLimits:
+    """Return the limits that apply to an account: its own values, else the server defaults.
+
+    Args:
+        user_id: The account.
+        db: Database session.
+
+    Returns:
+        The effective limits.
+
+    Raises:
+        NotFoundError: If the user does not exist.
+    """
+    return users_service.get_account_limits(user_id, db)
 
 
 def local_today(user_id: uuid.UUID, db: Session) -> date:

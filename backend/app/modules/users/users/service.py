@@ -36,6 +36,7 @@ import modules.server_settings.schema as server_settings_schema
 import modules.users.contributor_registry as users_contributor_registry
 import modules.users.users.audit_actions as users_audit_actions
 import modules.users.users.constants as users_constants
+import modules.users.users.contracts as users_contracts
 import modules.users.users.crud as users_crud
 import modules.users.users.event_publishers as users_event_publishers
 import modules.users.users.schema as users_schema
@@ -1355,6 +1356,32 @@ def resolve_user_timezone(user_id: uuid.UUID, db: Session) -> str:
     """
     user = users_crud.get_user_by_id(user_id, db)
     return timezone_or_default(user.timezone if user is not None else None)
+
+
+def get_account_limits(user_id: uuid.UUID, db: Session) -> users_contracts.AccountLimits:
+    """Return the limits that apply to an account: its own values, else the server defaults.
+
+    Args:
+        user_id: The account.
+        db: Database session.
+
+    Returns:
+        The effective limits.
+
+    Raises:
+        NotFoundError: If the user does not exist.
+    """
+    user = require_user(user_id, db)
+    defaults = server_settings_integration.get_server_settings(db)
+    detail_days = defaults.activity_detail_days if user.activity_detail_days is None else user.activity_detail_days
+    media_quota = defaults.media_quota_bytes if user.media_quota_bytes is None else user.media_quota_bytes
+    bulk_import = defaults.bulk_import_allowed if user.bulk_import_allowed is None else user.bulk_import_allowed
+    # 0 is stored for "no limit", which a caller must not have to know.
+    return users_contracts.AccountLimits(
+        activity_detail_days=detail_days or None,
+        media_quota_bytes=media_quota or None,
+        bulk_import_allowed=bulk_import,
+    )
 
 
 def user_local_today(user_id: uuid.UUID, db: Session) -> datetime_date:

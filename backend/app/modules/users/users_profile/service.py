@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 
 logger = core_logger.get_logger(__name__)
 
-#: Server-managed secrets and privileged attributes that never leave in an export.
+#: Server-managed secrets, privileged attributes and account limits that never leave in an export.
 _NON_EXPORTED_USER_FIELDS = (
     "password",
     "mfa_secret",
@@ -53,6 +53,9 @@ _NON_EXPORTED_USER_FIELDS = (
     "pending_admin_approval",
     "deletion_requested_at",
     "deletion_attempts",
+    "activity_detail_days",
+    "media_quota_bytes",
+    "bulk_import_allowed",
 )
 
 
@@ -116,6 +119,22 @@ def get_profile(
             "mfa_enabled": account_security_integration.get_mfa_status(user_id, db).mfa_enabled,
         }
     )
+
+
+def get_limits(user_id: uuid.UUID, db: Session) -> users_profile_schema.AccountLimitsRead:
+    """Return the limits that apply to the authenticated user.
+
+    Args:
+        user_id: The authenticated user.
+        db: Database session.
+
+    Returns:
+        The effective limits.
+
+    Raises:
+        NotFoundError: If the user does not exist.
+    """
+    return users_profile_schema.AccountLimitsRead.model_validate(users_integration.get_account_limits(user_id, db))
 
 
 def get_user_profile_overview(

@@ -212,6 +212,15 @@ UserRequestHeight = Annotated[
 ]
 
 
+_ACTIVITY_DETAIL_DAYS_DESCRIPTION = (
+    "Days back the detail of the user's activities is served: 0 sets no limit, null follows the server default"
+)
+_MEDIA_QUOTA_BYTES_DESCRIPTION = (
+    "Bytes the user's activity media may take: 0 sets no limit, null follows the server default"
+)
+_BULK_IMPORT_ALLOWED_DESCRIPTION = "Whether the user may import history in bulk; null follows the server default"
+
+
 class UserBase(BaseModel):
     """Base users schema with common fields.
 
@@ -340,6 +349,10 @@ class UserRead(User):
         pending_email: Address awaiting confirmation, which replaces ``email`` once confirmed.
         pending_email_expires_at: When the confirmation link for ``pending_email`` expires.
         deletion_requested_at: When the account was queued for deletion, ``None`` when no deletion is queued.
+        activity_detail_days: Days back the user's activity detail is served: 0 for no limit, ``None`` for the server
+            default.
+        media_quota_bytes: Bytes the user's activity media may take: 0 for no limit, ``None`` for the server default.
+        bulk_import_allowed: Whether the user may import in bulk, ``None`` for the server default.
     """
 
     mfa_enabled: StrictBool = Field(
@@ -374,6 +387,13 @@ class UserRead(User):
     deletion_requested_at: datetime | None = Field(
         default=None, description="When the account was queued for deletion; null when no deletion is queued"
     )
+    activity_detail_days: server_settings_schema.ActivityDetailDays | None = Field(
+        default=None, description=_ACTIVITY_DETAIL_DAYS_DESCRIPTION
+    )
+    media_quota_bytes: server_settings_schema.MediaQuotaBytes | None = Field(
+        default=None, description=_MEDIA_QUOTA_BYTES_DESCRIPTION
+    )
+    bulk_import_allowed: StrictBool | None = Field(default=None, description=_BULK_IMPORT_ALLOWED_DESCRIPTION)
 
 
 class UserPublicRead(BaseModel):
@@ -821,7 +841,7 @@ class UserEdit(ProfileUpdate):
     nothing a read adds: ``id`` is the path, and ``external_auth_count``, the photo URL and the pending email
     change are derived. ``mfa_enabled`` and ``pending_admin_approval`` are read-only projections and are not
     fields. A name already stored is re-applied as it is, even if it would not pass as new input. A writer that
-    re-applies a whole user sends every field, as :meth:`from_read` does.
+    re-applies a whole user sends every field but the account limits, as :meth:`from_read` does.
 
     Attributes:
         username: Unique username.
@@ -829,6 +849,10 @@ class UserEdit(ProfileUpdate):
         access_type: User access level.
         active: Whether the user is active.
         email_verified: Whether email is verified.
+        activity_detail_days: Days back the user's activity detail is served: 0 for no limit, ``None`` for the server
+            default.
+        media_quota_bytes: Bytes the user's activity media may take: 0 for no limit, ``None`` for the server default.
+        bulk_import_allowed: Whether the user may import in bulk, ``None`` for the server default.
     """
 
     not_clearable: ClassVar[tuple[str, ...]] = (
@@ -847,10 +871,19 @@ class UserEdit(ProfileUpdate):
     access_type: UserAccessType | None = Field(default=None, description="User access level")
     active: StrictBool | None = Field(default=None, description="Whether the user is active")
     email_verified: StrictBool | None = Field(default=None, description="Whether email is verified")
+    activity_detail_days: server_settings_schema.ActivityDetailDays | None = Field(
+        default=None, description=_ACTIVITY_DETAIL_DAYS_DESCRIPTION
+    )
+    media_quota_bytes: server_settings_schema.MediaQuotaBytes | None = Field(
+        default=None, description=_MEDIA_QUOTA_BYTES_DESCRIPTION
+    )
+    bulk_import_allowed: StrictBool | None = Field(default=None, description=_BULK_IMPORT_ALLOWED_DESCRIPTION)
 
     @classmethod
     def from_read(cls, user: UserRead) -> UserEdit:
         """Build the edit that re-applies a user as stored, for a caller that changes a few fields.
+
+        The account limits are left out, so such a caller never undoes a change an administrator makes meanwhile.
 
         Args:
             user: The user as read, usually with the changes already applied.
@@ -870,6 +903,9 @@ class UserEdit(ProfileUpdate):
                     "pending_email",
                     "pending_email_expires_at",
                     "deletion_requested_at",
+                    "activity_detail_days",
+                    "media_quota_bytes",
+                    "bulk_import_allowed",
                 }
             ),
             context={core_types.STORED_CONTEXT: True},

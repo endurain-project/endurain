@@ -69,6 +69,9 @@ function makeSettingsDto(overrides: Partial<ServerSettingsDto> = {}): ServerSett
     read_notification_retention_days: 90,
     bulk_import_folder_scan_enabled: true,
     activity_photos_webp_enabled: true,
+    activity_detail_days: 0,
+    media_quota_bytes: 0,
+    bulk_import_allowed: true,
     activity_file_retention: 'forever',
     activity_file_retention_days: 365,
     audit_retention_days: 90,
@@ -226,6 +229,9 @@ describe('toServerSettingsWire', () => {
       audit_legal_hold: _auditLegalHold,
       event_log_retention_days: _eventLogRetentionDays,
       jobs_retention_days: _jobsRetentionDays,
+      activity_detail_days: _activityDetailDays,
+      media_quota_bytes: _mediaQuotaBytes,
+      bulk_import_allowed: _bulkImportAllowed,
       ...editable
     } = makeSettingsDto()
     expect(toServerSettingsWire(settings, null)).toEqual({ ...editable, step_up: null })

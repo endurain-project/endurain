@@ -48,6 +48,9 @@ _SECURITY_CHANGES: dict[str, object] = {
     "audit_legal_hold": True,
     "jobs_retention_days": 30,
     "activity_photos_webp_enabled": True,
+    "activity_detail_days": 30,
+    "media_quota_bytes": 5_000_000_000,
+    "bulk_import_allowed": False,
 }
 
 
@@ -412,6 +415,51 @@ class TestActivityPhotosWebp:
     @pytest.mark.parametrize("value", [None, 1, "true"])
     def test_a_refused_value_is_a_422_and_writes_nothing(self, admin_client, committed_sessions, value):
         response = put_settings(admin_client, step_up=STEP_UP, activity_photos_webp_enabled=value)
+
+        assert response.status_code == 422
+        assert _stored(committed_sessions).version == 1
+
+
+_LIMIT_DEFAULTS = {"activity_detail_days": 30, "media_quota_bytes": 5_000_000_000, "bulk_import_allowed": False}
+
+
+class TestAccountLimitDefaults:
+    def test_nothing_is_limited_until_an_administrator_asks_for_it(self, admin_client):
+        body = admin_client.get(SETTINGS_URL).json()
+
+        assert {field: body[field] for field in _LIMIT_DEFAULTS} == {
+            "activity_detail_days": 0,
+            "media_quota_bytes": 0,
+            "bulk_import_allowed": True,
+        }
+
+    def test_a_body_without_the_fields_keeps_the_stored_values(self, admin_client, committed_sessions):
+        put_settings(admin_client, step_up=STEP_UP, **_LIMIT_DEFAULTS)
+        body = editable_settings(admin_client, num_records_per_page=50)
+        for field in _LIMIT_DEFAULTS:
+            del body[field]
+
+        response = admin_client.put(SETTINGS_URL, json=body, headers={"If-Match": '"2"'})
+
+        assert response.status_code == 200
+        stored = _stored(committed_sessions)
+        assert {field: getattr(stored, field) for field in _LIMIT_DEFAULTS} == _LIMIT_DEFAULTS
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("activity_detail_days", None),
+            ("activity_detail_days", -1),
+            ("activity_detail_days", 36501),
+            ("media_quota_bytes", None),
+            ("media_quota_bytes", -1),
+            ("media_quota_bytes", 2**53),
+            ("bulk_import_allowed", None),
+            ("bulk_import_allowed", 1),
+        ],
+    )
+    def test_a_refused_value_is_a_422_and_writes_nothing(self, admin_client, committed_sessions, field, value):
+        response = put_settings(admin_client, step_up=STEP_UP, **{field: value})
 
         assert response.status_code == 422
         assert _stored(committed_sessions).version == 1

@@ -294,6 +294,28 @@ Like the audit retention, both are changed through the API only: use the command
 
 They replace the `EVENT_LOG_RETENTION_DAYS` and `JOBS_RETENTION_DAYS` environment variables, whose values the upgrade to v2027.1 saves. See [Changes from v0.22 to v2027.1](../integrate/changes-v0.22-to-v2027.1.md#before-you-upgrade).
 
+## Account limits
+
+An administrator can limit what an account stores, imports or sees in detail. Nothing is limited by default. Three server settings hold the defaults for every account:
+
+| Setting | Default | What it limits |
+| ------- | ------- | -------------- |
+| `activity_detail_days` | `0` | How many days back the detail of an account's activities is served, counted from the day an activity was recorded. `0` to 36500; `0` sets no limit |
+| `media_quota_bytes` | `0` | How many bytes the activity photos of an account may take. `0` sets no limit |
+| `bulk_import_allowed` | `true` | Whether an account may import history in bulk |
+
+They are changed through the API only: use the commands under [Audit trail](#audit-trail) with these names. Changing one needs the administrator's password (and MFA code).
+
+A user has the same three fields. `null`, the value of every account until an administrator changes it, follows the server setting; any other value wins over it, so `0` or `true` lifts a limit for one account. Set them with `PATCH /api/v1/users/{user_id}`, sending the `ETag` of `GET /api/v1/users/{user_id}` as `If-Match`:
+
+```json
+{"activity_detail_days": 90, "media_quota_bytes": 1000000000, "bulk_import_allowed": null}
+```
+
+Users cannot change their own limits, and a profile export or import does not carry them. `GET /api/v1/profile/limits` tells a user which limits apply to them. The audit trail records who changed which limit, for whom and when, but not the values.
+
+A change applies to new requests. Work already accepted, such as a running import, finishes.
+
 ## Volumes
 
 Docker image runs as a non-root user (`appuser`, UID and GID 1000 by default). For named Docker volumes, permissions are handled automatically. For host bind mounts, ensure target directories on the host are writable by the container's UID (default 1000). Use `user:` in docker-compose to run as a custom UID/GID, and ensure host bind mounts are writable by that user. It is recommended to configure the following volumes for data persistence:
