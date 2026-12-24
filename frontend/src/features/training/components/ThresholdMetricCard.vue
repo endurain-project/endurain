@@ -113,7 +113,7 @@ const effectiveHint = computed(() => {
   if (!props.effective) {
     return null
   }
-  const date = formatMediumDate(props.effective.asOf, locale.value)
+  const date = formatMediumDate(props.effective.asOf, locale.value, 'UTC')
   if (props.effective.source === 'entered') {
     return t('training.card.enteredSince', { date })
   }
@@ -217,7 +217,7 @@ const actionButtonClass =
                 {{ valueText(scope.current) }} ·
                 {{
                   t('training.card.since', {
-                    date: formatMediumDate(scope.current.effectiveFrom, locale),
+                    date: formatMediumDate(scope.current.effectiveFrom, locale, 'UTC'),
                   })
                 }}
               </p>
@@ -258,7 +258,7 @@ const actionButtonClass =
               class="flex items-center justify-between gap-3 py-1"
             >
               <p class="min-w-0 truncate text-body">
-                {{ formatMediumDate(row.effectiveFrom, locale) }} ·
+                {{ formatMediumDate(row.effectiveFrom, locale, 'UTC') }} ·
                 <span class="text-foreground">{{ valueText(row) }}</span>
               </p>
               <div v-if="row.source === 'detected'" class="flex shrink-0 items-center gap-2">
@@ -275,7 +275,7 @@ const actionButtonClass =
                   "
                   :aria-label="
                     t('training.card.openActivity', {
-                      date: formatMediumDate(row.effectiveFrom, locale),
+                      date: formatMediumDate(row.effectiveFrom, locale, 'UTC'),
                     })
                   "
                 >
@@ -292,7 +292,9 @@ const actionButtonClass =
                     )
                   "
                   :aria-label="
-                    t('training.card.edit', { date: formatMediumDate(row.effectiveFrom, locale) })
+                    t('training.card.edit', {
+                      date: formatMediumDate(row.effectiveFrom, locale, 'UTC'),
+                    })
                   "
                   @click="emit('edit', row)"
                 >
@@ -307,7 +309,9 @@ const actionButtonClass =
                     )
                   "
                   :aria-label="
-                    t('training.card.delete', { date: formatMediumDate(row.effectiveFrom, locale) })
+                    t('training.card.delete', {
+                      date: formatMediumDate(row.effectiveFrom, locale, 'UTC'),
+                    })
                   "
                   @click="emit('delete', row)"
                 >
