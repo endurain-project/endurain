@@ -193,15 +193,16 @@ def restore_profile_default_gear(
         return False
     fitting = []
     for assignment in update.assignments:
-        try:
-            activities_integration.require_gear_fits(user_id, assignment.activity_type, assignment.gear_ids, db)
-        except core_exceptions.InvalidInputError:
+        gear_ids = activities_integration.resolve_fitting_gear_ids(
+            user_id, assignment.activity_type, assignment.gear_ids, db
+        )
+        if len(gear_ids) < len(assignment.gear_ids):
             logger.warning(
                 "Skipped archived default gear that does not fit its activity type",
                 extra=core_logger.context(activity_type=assignment.activity_type),
             )
-            continue
-        fitting.append(assignment)
+        if gear_ids:
+            fitting.append(assignment.model_copy(update={"gear_ids": gear_ids}))
     restored_types = {assignment.activity_type for assignment in fitting}
     cleared = [
         users_default_gear_schema.DefaultGearAssignment(activity_type=assignment.activity_type, gear_ids=[])
