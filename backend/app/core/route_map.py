@@ -40,7 +40,8 @@ class RouteMapRenderRequest:
     """Renderer-neutral request to render a route, made of one or more lines, over map tiles."""
 
     lines: tuple[RouteMapLine, ...]
-    tile_url: str
+    #: None draws the route on the background colour alone.
+    tile_url: str | None
     background_color: str
     headers: dict[str, str]
     width: int
@@ -58,6 +59,21 @@ class RouteMapRenderRequest:
 
 class UnsafeTileServerError(ValueError):
     """Raised when a tile URL violates the shared outbound-network policy."""
+
+
+def is_map_style_url(url: str) -> bool:
+    """Return whether a map URL names a MapLibre style, which only the browser can draw.
+
+    Args:
+        url: The configured map URL.
+
+    Returns:
+        True for an ``http(s)`` URL without placeholders whose path ends in ``.json``.
+    """
+    if "{" in url:
+        return False
+    parsed = urlparse(url)
+    return parsed.scheme.lower() in {"http", "https"} and parsed.path.lower().endswith(".json")
 
 
 def normalise_tile_url(url: str) -> str:
@@ -252,6 +268,17 @@ class _GuardedStaticMap(StaticMap):
             raise core_exceptions.ServiceUnavailableError("The map tile server did not serve every tile") from None
 
 
+class _PlainStaticMap(StaticMap):
+    """StaticMap variant that draws the route on the background colour alone."""
+
+    def _draw_base_layer(self, image: Any) -> None:
+        """Fetch no tiles.
+
+        Args:
+            image: The Pillow map image, left as it is.
+        """
+
+
 def render(request: RouteMapRenderRequest) -> bytes:
     """Render one route as WebP bytes, each line in its colour, marked at the route's start and end.
 
@@ -274,18 +301,22 @@ def render(request: RouteMapRenderRequest) -> bytes:
     if any(not line.coordinates for line in request.lines):
         raise ValueError("A route line has no coordinates")
 
-    sample_url = request.tile_url.format(z=0, x=0, y=0)
-    addresses = _ensure_safe_url(sample_url)
-    static_map = _GuardedStaticMap(
-        request.width,
-        request.height,
-        url_template=request.tile_url,
-        tile_request_timeout=request.request_timeout_seconds,
-        background_color=request.background_color,
-        headers=request.headers,
-        pinned_host=urlparse(sample_url).hostname or "",
-        pinned_addresses=addresses,
-    )
+    static_map: StaticMap
+    if request.tile_url is None:
+        static_map = _PlainStaticMap(request.width, request.height, background_color=request.background_color)
+    else:
+        sample_url = request.tile_url.format(z=0, x=0, y=0)
+        addresses = _ensure_safe_url(sample_url)
+        static_map = _GuardedStaticMap(
+            request.width,
+            request.height,
+            url_template=request.tile_url,
+            tile_request_timeout=request.request_timeout_seconds,
+            background_color=request.background_color,
+            headers=request.headers,
+            pinned_host=urlparse(sample_url).hostname or "",
+            pinned_addresses=addresses,
+        )
     for line in request.lines:
         if len(line.coordinates) >= 2:
             static_map.add_line(Line(list(line.coordinates), line.color, request.line_width))

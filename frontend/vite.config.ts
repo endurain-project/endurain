@@ -36,13 +36,15 @@ const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
   "frame-src 'none'",
   "manifest-src 'self'",
-  // Same-origin API + realtime sockets are covered by 'self'. api.github.com is the
-  // release-update check (features/core/services/updateCheck.ts), a direct browser
-  // fetch. Split-origin deployments additionally get their exact backend origin
+  // Same-origin API + realtime sockets are covered by 'self'. https: covers the
+  // release-update check (features/core/services/updateCheck.ts) and the map host an
+  // administrator configures, unknown at build time. A browser enforces this policy
+  // and the backend's header together, so the header's exact list still applies.
+  // Split-origin deployments additionally get their exact backend origin
   // pinned here at container start by docker/start.sh (from ENDURAIN_HOST), which
   // rewrites this directive by matching to the end of the meta `content` attribute
   // — so connect-src MUST stay the LAST directive in this list.
-  "connect-src 'self' https://api.github.com",
+  "connect-src 'self' https:",
 ].join('; ')
 
 /**
@@ -105,7 +107,12 @@ export default defineConfig({
         //
         // The password strength meter's zxcvbn dictionaries (~1.6 MB) are only
         // needed on screens that set a password, so they load on demand too.
-        globIgnores: ['**/env.js', '**/assets/passwordScorer-*.js'],
+        // So does MapLibre, which only a vector map style needs.
+        globIgnores: [
+          '**/env.js',
+          '**/assets/passwordScorer-*.js',
+          '**/assets/mapStyleLayer-*.{js,css}',
+        ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,

@@ -37,7 +37,10 @@ import type {
   MapTrack,
 } from '@/composables/useMapProvider'
 
+import type { MapConfig } from '@/features/config/types'
+
 import { DEFAULT_MAP_CONFIG } from '@/features/config/defaults'
+import { isMapStyleUrl } from '@/lib/mapStyle'
 import { themeColor } from '@/lib/themeColor'
 import { mountLeafletOverview } from './leafletOverviewMap'
 
@@ -46,7 +49,7 @@ export type LatLngTuple = [number, number]
 
 /** Tile-server configuration for the Leaflet provider. */
 export interface LeafletMapProviderConfig {
-  /** Tile URL template (supports Leaflet's `{s}`, `{z}`, `{x}`, `{y}`). */
+  /** Tile URL template (supports Leaflet's `{s}`, `{z}`, `{x}`, `{y}`), or the URL of a MapLibre style. */
   tileUrl?: string
   /** Attribution HTML shown in the map corner. */
   attribution?: string
@@ -171,14 +174,42 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}):
   const attribution = config.attribution ?? DEFAULT_MAP_CONFIG.attribution
   const maxZoom = config.maxZoom ?? DEFAULT_MAX_ZOOM
 
-  /** Adds the configured tile layer to a map. */
-  const addTiles = (map: LeafletMap): void => {
+  /** Adds a layer of raster tiles to a map. */
+  const addRasterTiles = (map: LeafletMap, source: Readonly<MapConfig>): void => {
     // The page sends no Referer; tile servers such as OpenStreetMap require one, so the tile images set their own.
-    tileLayer(tileUrl, {
-      attribution,
+    tileLayer(source.tileUrl, {
+      attribution: source.attribution,
       maxZoom,
       referrerPolicy: 'strict-origin-when-cross-origin',
     }).addTo(map)
+  }
+
+  let styleModule: Promise<typeof import('./mapStyleLayer')> | undefined
+  /** Loads MapLibre when the first map needs it, so the pages without a map and the charts do not wait for it. */
+  const loadStyleModule = (): Promise<typeof import('./mapStyleLayer')> =>
+    (styleModule ??= document.createElement('canvas').getContext('webgl2')
+      ? import('./mapStyleLayer')
+      : Promise.reject(new Error('MapLibre needs WebGL 2')))
+
+  /** Adds the configured background to a map; a style that cannot be drawn gives way to the default tiles. */
+  const addTiles = (map: LeafletMap): void => {
+    if (!isMapStyleUrl(tileUrl)) {
+      addRasterTiles(map, { tileUrl, attribution })
+      return
+    }
+    map.setMaxZoom(maxZoom)
+    let removed = false
+    map.on('unload', () => (removed = true))
+    const addDefaultTiles = (): void => {
+      if (!removed) {
+        addRasterTiles(map, DEFAULT_MAP_CONFIG)
+      }
+    }
+    loadStyleModule().then(({ addStyleLayer }) => {
+      if (!removed) {
+        addStyleLayer(map, tileUrl, attribution, addDefaultTiles)
+      }
+    }, addDefaultTiles)
   }
 
   /**

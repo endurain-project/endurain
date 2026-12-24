@@ -177,9 +177,9 @@ if [ -n "$ENDURAIN_HOST" ]; then
         esac
 
         if [ -n "$WS_ORIGIN" ]; then
-            # Preserve the external origins from the build-time default
-            # (vite.config.ts) — currently the GitHub release-update check.
-            EXTERNAL_CONNECT="https://api.github.com"
+            # Preserve the external sources from the build-time default
+            # (vite.config.ts): the update check and the configured map host.
+            EXTERNAL_CONNECT="https:"
             # connect-src is the LAST CSP directive (see vite.config.ts), so match
             # through to the closing '"' of the meta content attribute. Matching to
             # the next ';' would corrupt the policy: the built HTML encodes quotes

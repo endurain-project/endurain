@@ -34,6 +34,9 @@ def reject_unsafe_tileserver(tile_url: str) -> None:
         InvalidInputError: When the template cannot be resolved to a URL, or the
             URL is not one the server may dial.
     """
+    if core_route_map.is_map_style_url(tile_url):
+        # Only browsers fetch a style; the server never dials it.
+        return
     try:
         # Probe the template the way the renderer will: it drops ``{r}``, pins
         # ``{s}`` and escapes other placeholders before filling ``{z}/{x}/{y}``,
