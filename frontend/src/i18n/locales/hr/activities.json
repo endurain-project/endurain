@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Ova je aktivnost skrivena. Samo je vi možete vidjeti.",
-    "privacy": "Neki su detalji skriveni od drugih osoba."
+    "privacy": "Neki su detalji skriveni od drugih osoba.",
+    "detailDays": "Detalji su dostupni za posljednji {count} dan. | Detalji su dostupni za posljednja {count} dana. | Detalji su dostupni za posljednjih {count} dana.",
+    "detailUnavailable": "Detalji nisu dostupni za ovu aktivnost."
   },
   "multisport": {
     "switcher": "Prebacivanje između dionica",

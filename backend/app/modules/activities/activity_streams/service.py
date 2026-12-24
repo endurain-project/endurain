@@ -8,6 +8,9 @@ own parent flag (``hide_hr``, ``hide_power``, ``hide_cadence``, ...), so an acti
 still publishing its route; a hidden channel is ``null`` for a non-owner. ``hide_start_time`` strips nothing: the
 offsets count from the start and show only the duration, which the activity shows anyway.
 
+An activity outside its owner's detail window is served as one without samples, marked ``detail_locked``, to every
+viewer alike.
+
 The samples are read whole and masked, then optionally averaged into ``max_points`` buckets, so a client can ask for a
 chart-sized series of a long activity. The heart-rate, power and pace zones always count every sample. A viewer other
 than the owner gets the time in each zone without its bounds, as the bounds give the owner's thresholds away.
@@ -210,12 +213,13 @@ def _serve(
         db: Database session.
 
     Returns:
-        The streams: an empty timeline with every channel ``null`` when the activity has no samples.
+        The streams: an empty timeline with every channel ``null`` when the activity has no samples or its detail is
+        locked.
     """
+    detail_locked = activity_integration.get_locked_detail_days(activity.id, db) is not None
     hidden = set() if is_owner else {channel for channel in _SERVED_CHANNELS if _is_channel_hidden(activity, channel)}
-    samples = activity_streams_crud.get_activity_samples(activity.id, db) or activity_streams_contracts.ParsedSamples(
-        offsets_ms=[]
-    )
+    stored = None if detail_locked else activity_streams_crud.get_activity_samples(activity.id, db)
+    samples = stored or activity_streams_contracts.ParsedSamples(offsets_ms=[])
     zones = _zones_of(samples, activity, hidden, db, is_owner=is_owner)
     served = activity_streams_samples.downsample(samples, max_points) if max_points else samples
 
@@ -224,6 +228,7 @@ def _serve(
     }
     channels["pace"] = None if served.speed is None else activity_streams_samples.pace_from_speed(served.speed)
     return activity_streams_schema.ActivitySamplesRead(
+        detail_locked=detail_locked,
         offsets_ms=served.offsets_ms,
         heart_rate_zones=zones["heart_rate_zones"],
         power_zones=zones["power_zones"],

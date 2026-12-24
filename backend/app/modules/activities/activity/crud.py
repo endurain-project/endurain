@@ -3216,6 +3216,45 @@ def add_up_multisport_calories(
     db.flush()
 
 
+def get_owner_and_start(activity_id: uuid.UUID, db: Session) -> tuple[uuid.UUID, datetime] | None:
+    """Return who owns an activity and when it started, a leg by the start of its multisport activity.
+
+    Args:
+        activity_id: The activity.
+        db: Database session.
+
+    Returns:
+        The owner's id and the stored start, or ``None`` when the activity does not exist.
+    """
+    parent = aliased(activity_models.Activity)
+    row = db.execute(
+        select(activity_models.Activity.user_id, func.coalesce(parent.start_time, activity_models.Activity.start_time))
+        .outerjoin(parent, activity_models.Activity.parent_activity_id == parent.id)
+        .where(activity_models.Activity.id == activity_id)
+    ).one_or_none()
+    return None if row is None else (row[0], row[1])
+
+
+def get_owner_and_earliest_start_in_file(activity_id: uuid.UUID, db: Session) -> tuple[uuid.UUID, datetime] | None:
+    """Return who owns an activity's original file and when the first activity it holds started.
+
+    Args:
+        activity_id: An activity that refers to the file.
+        db: Database session.
+
+    Returns:
+        The owner's id and the earliest stored start, or ``None`` when the activity refers to no file.
+    """
+    of_activity = select(activity_models.Activity.file_id).where(activity_models.Activity.id == activity_id)
+    # Every activity of a file belongs to the file's one owner.
+    row = db.execute(
+        select(activity_models.Activity.user_id, func.min(activity_models.Activity.start_time))
+        .where(activity_models.Activity.file_id == of_activity.scalar_subquery())
+        .group_by(activity_models.Activity.user_id)
+    ).one_or_none()
+    return None if row is None else (row[0], row[1])
+
+
 def select_activity_ids_of_user(user_id: uuid.UUID) -> Select[uuid.UUID]:
     """Return a query for the ids of a user's activities.
 

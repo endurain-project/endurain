@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "This activity is hidden. Only you can see it.",
-    "privacy": "Some details are hidden from other people."
+    "privacy": "Some details are hidden from other people.",
+    "detailDays": "Detail is available for the last {count} day. | Detail is available for the last {count} days.",
+    "detailUnavailable": "Detail is not available for this activity."
   },
   "multisport": {
     "switcher": "Switch between legs",

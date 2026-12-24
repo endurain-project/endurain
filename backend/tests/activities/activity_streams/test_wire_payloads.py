@@ -53,8 +53,9 @@ def _compact(value: object) -> bytes:
 
 
 def _expected(offsets_ms, **channels) -> dict:
-    """The body in the key order it is served in: the timeline, the channels, then the zones."""
+    """The body in the key order it is served in: the lock, the timeline, the channels, then the zones."""
     return {
+        "detail_locked": False,
         "offsets_ms": offsets_ms,
         **{name: channels.get(name) for name in _CHANNELS},
         "heart_rate_zones": None,
@@ -139,7 +140,14 @@ class TestOpenApi:
     def test_every_channel_is_a_required_nullable_list_that_states_its_unit(self, app):
         schema = app.openapi()["components"]["schemas"]["ActivitySamplesRead"]
 
-        assert set(schema["required"]) == {"offsets_ms", "heart_rate_zones", "power_zones", "pace_zones", *_CHANNELS}
+        assert set(schema["required"]) == {
+            "detail_locked",
+            "offsets_ms",
+            "heart_rate_zones",
+            "power_zones",
+            "pace_zones",
+            *_CHANNELS,
+        }
         for name in _CHANNELS:
             assert {"type": "null"} in schema["properties"][name]["anyOf"]
             assert "per sample" in schema["properties"][name]["description"]

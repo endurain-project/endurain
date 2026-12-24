@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Den här aktiviteten är dold. Bara du kan se den.",
-    "privacy": "Vissa detaljer är dolda för andra."
+    "privacy": "Vissa detaljer är dolda för andra.",
+    "detailDays": "Detaljer är tillgängliga för den senaste {count} dagen. | Detaljer är tillgängliga för de senaste {count} dagarna.",
+    "detailUnavailable": "Detaljer är inte tillgängliga för den här aktiviteten."
   },
   "multisport": {
     "switcher": "Växla mellan etapper",

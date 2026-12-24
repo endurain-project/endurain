@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Această activitate este ascunsă. Doar tu o poți vedea.",
-    "privacy": "Unele detalii sunt ascunse de celelalte persoane."
+    "privacy": "Unele detalii sunt ascunse de celelalte persoane.",
+    "detailDays": "Detaliile sunt disponibile pentru ultima {count} zi. | Detaliile sunt disponibile pentru ultimele {count} zile. | Detaliile sunt disponibile pentru ultimele {count} de zile.",
+    "detailUnavailable": "Detaliile nu sunt disponibile pentru această activitate."
   },
   "multisport": {
     "switcher": "Comută între etape",

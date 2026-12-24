@@ -14,6 +14,7 @@ import type {
 import type { StreamChart } from '@/features/activities/utils/streams'
 
 import { activityTrackColors } from '@/components/ui/activity-type-badge'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
@@ -37,6 +38,7 @@ import ActivityZones from '@/features/activities/components/ActivityZones.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import { useStreamChartBasis } from '@/features/activities/composables/useStreamChartBasis'
 import {
+  useActivityDetailLockQuery,
   useActivityLapsQuery,
   useActivityLegsQuery,
   useActivityLegsRoutes,
@@ -175,14 +177,30 @@ const mapTrack = computed<MapTrack | null>(() => {
 const exportPoints = computed(() => (isMultisport.value ? legRoutes.value.flat() : ownPoints.value))
 
 const { data: originalFileFormat } = useActivityOriginalFileQuery(activityId)
-const downloads = computed<ActivityDownloads>(() => ({
-  originalFormat: originalFileFormat.value ?? null,
-  canExportGpx: exportPoints.value.length > 0,
-  canRefetchFromGarmin:
-    !!activity.value?.garminActivityId &&
-    activity.value.parentActivityId === null &&
-    !!currentUser.value?.isGarminConnectLinked,
-}))
+const { data: detailLock } = useActivityDetailLockQuery(activityId)
+/** The files the menu offers; none while the detail is locked, as the server refuses them all. */
+const downloads = computed<ActivityDownloads | undefined>(() =>
+  detailLock.value?.locked
+    ? undefined
+    : {
+        originalFormat: originalFileFormat.value ?? null,
+        canExportGpx: exportPoints.value.length > 0,
+        canRefetchFromGarmin:
+          !!activity.value?.garminActivityId &&
+          activity.value.parentActivityId === null &&
+          !!currentUser.value?.isGarminConnectLinked,
+      },
+)
+/** Why the map and the charts are missing on a locked activity. Only its owner is given the days. */
+const detailLockMessage = computed(() => {
+  if (!detailLock.value?.locked) {
+    return null
+  }
+  const { days } = detailLock.value
+  return days === null
+    ? t('activities.alerts.detailUnavailable')
+    : t('activities.alerts.detailDays', { count: days }, days)
+})
 
 const chartBasisOptions = computed(() => (streams.value ? chartBases(streams.value) : []))
 const chartBasis = useStreamChartBasis(chartBasisOptions)
@@ -466,6 +484,10 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
       />
 
       <ActivityPrivacyAlerts :activity="activity" :current-user-id="currentUserId" />
+
+      <Alert v-if="detailLockMessage" kind="info" data-testid="detail-locked">
+        {{ detailLockMessage }}
+      </Alert>
 
       <ActivityGallery :track="mapTrack" :activity-id="activity.id" :is-owner="isOwner" />
 

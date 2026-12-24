@@ -162,6 +162,7 @@ describe('mapActivitySummary', () => {
 })
 
 const SAMPLES_DTO: ActivitySamplesDto = {
+  detail_locked: false,
   offsets_ms: [0, 1000, 3000],
   latitude: [38.7, null, 38.8],
   longitude: [-9.1, null, -9.2],
@@ -323,6 +324,7 @@ describe('fetchActivityDetail', () => {
     workout_steps: page([stepDto]),
     legs: page([]),
     owner: null,
+    detail_locked: false,
   }
 
   it('maps the owner the public detail carries, and keeps a hidden one null', async () => {
@@ -346,6 +348,21 @@ describe('fetchActivityDetail', () => {
 
     expect(withFile?.originalFileFormat).toBe('gpx')
     expect(withoutFile?.originalFileFormat).toBeNull()
+  })
+
+  it('maps whether the detail is locked, with the days only where the response carries them', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      ...detailDto,
+      detail_locked: true,
+      detail_days: 45,
+    })
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...detailDto, detail_locked: true })
+
+    const own = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+    const shared = await fetchActivityDetail(ACTIVITY_ID, { authenticated: false })
+
+    expect(own?.detailLock).toEqual({ locked: true, days: 45 })
+    expect(shared?.detailLock).toEqual({ locked: true, days: null })
   })
 
   it('reads the activity and its collections in one request', async () => {

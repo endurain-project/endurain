@@ -25,7 +25,9 @@ class _ActivityDetailBase(BaseModel):
         legs: The legs of a multisport activity as list rows, earliest start first; an empty page for
             any other activity.
         original_file_format: The format of the activity's retained original file (``fit``, ``gpx`` or
-            ``tcx``), for its owner only.
+            ``tcx``), for its owner only and not while the detail is locked.
+        detail_locked: Whether the activity is older than the days its owner's account sees in detail, so its streams
+            and files are not served.
     """
 
     activity: activity_schema.ActivityRead = Field(
@@ -49,7 +51,14 @@ class _ActivityDetailBase(BaseModel):
         default=None,
         description=(
             "The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when "
-            "it has none, and for anyone else"
+            "it has none or `detail_locked` is true, and for anyone else"
+        ),
+    )
+    detail_locked: bool = Field(
+        ...,
+        description=(
+            "Whether the activity is older than the days its owner's account sees in detail, so its streams are "
+            "served empty and its files are refused"
         ),
     )
 
@@ -63,9 +72,18 @@ class ActivityDetailRead(_ActivityDetailBase):
     Attributes:
         owner: The activity owner's public profile, the projection ``GET /users/{user_id}`` returns.
             ``null`` for an owner who is inactive or awaiting approval.
+        detail_days: How many days back the owner's account sees detail, for the owner of a locked activity only, as
+            it bounds a start time the owner may hide.
     """
 
     owner: users_schema.UserPublicRead | None
+    detail_days: int | None = Field(
+        ...,
+        description=(
+            "How many days back your account sees activity detail, on your own activity with `detail_locked` true; "
+            "`null` otherwise"
+        ),
+    )
 
 
 class PublicActivityDetailRead(_ActivityDetailBase):

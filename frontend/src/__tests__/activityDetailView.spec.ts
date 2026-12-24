@@ -17,6 +17,7 @@ import {
 import { fetchComments } from '@/features/activitySocial/services/activitySocial'
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
+import ActivityActionsMenu from '@/features/activities/components/ActivityActionsMenu.vue'
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
 import ActivityDetailView from '@/features/activities/views/ActivityDetailView.vue'
 
@@ -97,6 +98,7 @@ describe('ActivityDetailView', () => {
         legs: id === parentId ? legs : null,
         owner: null,
         originalFileFormat: null,
+        detailLock: { locked: false, days: null },
       }
       return detail
     })
@@ -126,6 +128,7 @@ describe('ActivityDetailView', () => {
         legs: null,
         owner: null,
         originalFileFormat: null,
+        detailLock: { locked: false, days: null },
       })
       // The owner also asks for the training load, which this card has nothing to do with: it has none.
       vi.mocked(apiFetch).mockImplementation((async (path: string) =>
@@ -208,6 +211,62 @@ describe('ActivityDetailView', () => {
     })
   })
 
+  describe('locked detail', () => {
+    async function mountLocked(
+      detailLock: ActivityDetail['detailLock'],
+      viewer: { id: string } | null,
+    ) {
+      const id = activityUuid(1)
+      currentUser.value = viewer
+      vi.mocked(fetchActivityDetail).mockResolvedValue({
+        activity: makeActivity({ id }),
+        laps: [],
+        sets: [],
+        workoutSteps: [],
+        legs: null,
+        owner: null,
+        originalFileFormat: null,
+        detailLock,
+      })
+      vi.mocked(apiFetch).mockImplementation((async (path: string) =>
+        path.includes('training') ? null : []) as never)
+      route.params = { id }
+      return mountView()
+    }
+
+    afterEach(() => {
+      currentUser.value = null
+    })
+
+    it.each([
+      [45, 'Detail is available for the last 45 days.'],
+      [1, 'Detail is available for the last 1 day.'],
+    ])('tells the owner that detail goes back %i days, and offers no file', async (days, text) => {
+      const wrapper = await mountLocked({ locked: true, days }, { id: userUuid(7) })
+
+      expect(wrapper.find('[data-testid="detail-locked"]').text()).toBe(text)
+      expect(wrapper.findComponent(ActivityActionsMenu).props('downloads')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('tells anyone else only that detail is not available', async () => {
+      const wrapper = await mountLocked({ locked: true, days: null }, null)
+
+      expect(wrapper.find('[data-testid="detail-locked"]').text()).toBe(
+        'Detail is not available for this activity.',
+      )
+      wrapper.unmount()
+    })
+
+    it('says nothing and offers the files while the detail is served', async () => {
+      const wrapper = await mountLocked({ locked: false, days: null }, { id: userUuid(7) })
+
+      expect(wrapper.find('[data-testid="detail-locked"]').exists()).toBe(false)
+      expect(wrapper.findComponent(ActivityActionsMenu).props('downloads')).toBeDefined()
+      wrapper.unmount()
+    })
+  })
+
   describe('chart axis', () => {
     /** The streams answer: a heart rate over three samples, with the distance channel given. */
     function streams(distance: (number | null)[] | null) {
@@ -239,6 +298,7 @@ describe('ActivityDetailView', () => {
         legs: null,
         owner: null,
         originalFileFormat: null,
+        detailLock: { locked: false, days: null },
       })
       vi.mocked(apiFetch).mockImplementation((async (path: string) =>
         path.split('?')[0]?.endsWith('/streams') ? streams(distance) : []) as never)
@@ -314,6 +374,7 @@ describe('ActivityDetailView', () => {
         legs: null,
         owner: null,
         originalFileFormat: null,
+        detailLock: { locked: false, days: null },
       })
       vi.mocked(apiFetch).mockImplementation((async (path: string) =>
         path.split('?')[0]?.endsWith('/streams') ? streams : []) as never)
@@ -449,6 +510,7 @@ describe('ActivityDetailView', () => {
         legs: null,
         owner: null,
         originalFileFormat: null,
+        detailLock: { locked: false, days: null },
       })
       vi.mocked(fetchComments).mockResolvedValue({ items: [], nextCursor: null, users: new Map() })
       route.params = { id }

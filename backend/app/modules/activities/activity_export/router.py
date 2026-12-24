@@ -60,7 +60,8 @@ def download_activity_file(
     activity's. The activity detail's `original_file_format` says whether there is one. A file the server records
     but whose bytes are gone from its storage answers 404 with the `original-file-missing` problem type; uploading the
     same file again restores it, and an activity from Garmin Connect can fetch it again with
-    `POST /garmin/activities/{activity_id}/refetch-file`.
+    `POST /garmin/activities/{activity_id}/refetch-file`. Answers 403 with the `activity-detail-locked` problem type
+    when the file holds an activity older than the days your account sees in detail.
     """
     file_format, data = activity_export_service.read_original_file(activity_id, token_user_id, storage, db)
     return Response(
@@ -96,7 +97,8 @@ def export_activity_file(
     The file carries the activity's name, samples and, in TCX, its laps; a multisport activity is written with one
     track or activity per leg. It reflects your edits and the server's processing, so it differs from the original
     file. The server keeps no pauses, so a pause is a gap between two samples. GPX holds positioned samples only:
-    an activity without a position answers 400. Answers 404 for an activity of another user.
+    an activity without a position answers 400. Answers 404 for an activity of another user, and 403 with the
+    `activity-detail-locked` problem type for one older than the days your account sees in detail.
     """
     chunks, size = activity_export_service.export_activity(activity_id, token_user_id, export_format, db)
     file_format = activity_export_constants.FileFormat(export_format)

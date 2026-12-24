@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Ez a tevékenység rejtett. Csak te láthatod.",
-    "privacy": "Néhány részlet rejtve van mások elől."
+    "privacy": "Néhány részlet rejtve van mások elől.",
+    "detailDays": "A részletek az utolsó {count} napra érhetők el. | A részletek az utolsó {count} napra érhetők el.",
+    "detailUnavailable": "Ehhez a tevékenységhez nem érhetők el részletek."
   },
   "multisport": {
     "switcher": "Váltás a szakaszok között",

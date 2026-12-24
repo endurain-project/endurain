@@ -60,7 +60,7 @@ def _shared(db, owner, visibility=_VISIBILITY.FOLLOWERS, **flags):
 
 def _channels(streams) -> dict[str, list[float | None] | None]:
     """The channels of a response, by name."""
-    return streams.model_dump(exclude={"offsets_ms", "heart_rate_zones", "power_zones", "pace_zones"})
+    return streams.model_dump(exclude={"detail_locked", "offsets_ms", "heart_rate_zones", "power_zones", "pace_zones"})
 
 
 def _withheld(streams) -> set[str]:
@@ -172,8 +172,8 @@ class TestAuthenticated:
 
         streams = streams_service.get_activity_streams(activity.id, owner.id, db)
 
-        assert streams.offsets_ms == []
-        assert set(streams.model_dump(exclude={"offsets_ms"}).values()) == {None}
+        assert (streams.detail_locked, streams.offsets_ms) == (False, [])
+        assert set(streams.model_dump(exclude={"detail_locked", "offsets_ms"}).values()) == {None}
 
 
 class TestDownsampling:

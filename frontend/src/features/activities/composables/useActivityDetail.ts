@@ -12,6 +12,7 @@ import {
 import type { GeoPoint } from '@/composables/useMapProvider'
 import type {
   Activity,
+  ActivityDetailLock,
   ActivityEditInput,
   ActivityExportFormat,
   ActivityMedia,
@@ -70,9 +71,9 @@ function resolveId(id: MaybeRefOrGetter<string | null>): string {
  * the public shareable-link endpoint otherwise, so the same route serves owners
  * and public viewers. Gated on a valid id.
  *
- * The response also carries the activity's laps, sets, workout steps and legs, its media, its owner
- * and the format of its original file, which are seeded into the caches of their own queries, so
- * those make no request. A collection
+ * The response also carries the activity's laps, sets, workout steps and legs, its media, its owner,
+ * the format of its original file and whether its detail is locked, which are seeded into the caches
+ * of their own queries, so those make no request. A collection
  * that did not arrive in full is left to its own query, which reads every page. The media is
  * seeded for a signed-in viewer only (the media query is disabled for anonymous ones); it is empty
  * unless the viewer owns the activity, which is also what the media route answers.
@@ -98,6 +99,7 @@ export function useActivityQuery(id: MaybeRefOrGetter<string | null>) {
       if (detail.activity.userId !== null) {
         client.setQueryData(queryKeys.activities.owner(detail.activity.userId), detail.owner)
       }
+      client.setQueryData(queryKeys.activities.detailLock(activityId), detail.detailLock)
       if (auth.isAuthenticated) {
         client.setQueryData(queryKeys.activities.media(activityId), detail.activity.media)
         client.setQueryData(
@@ -134,6 +136,20 @@ export function useActivityQuery(id: MaybeRefOrGetter<string | null>) {
 export function useActivityOriginalFileQuery(id: MaybeRefOrGetter<string | null>) {
   return useQuery<string | null>({
     queryKey: computed(() => queryKeys.activities.originalFile(resolveId(id))),
+    queryFn: skipToken,
+  })
+}
+
+/**
+ * Reads whether the activity's detail is locked from the cache the activity detail seeds; it makes
+ * no request of its own.
+ *
+ * @param id - Reactive activity id.
+ * @returns The TanStack query result; data is `undefined` until the detail is read.
+ */
+export function useActivityDetailLockQuery(id: MaybeRefOrGetter<string | null>) {
+  return useQuery<ActivityDetailLock>({
+    queryKey: computed(() => queryKeys.activities.detailLock(resolveId(id))),
     queryFn: skipToken,
   })
 }

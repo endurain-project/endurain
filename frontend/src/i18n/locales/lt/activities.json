@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Ši veikla paslėpta. Tik jūs galite ją matyti.",
-    "privacy": "Kai kurios detalės paslėptos nuo kitų žmonių."
+    "privacy": "Kai kurios detalės paslėptos nuo kitų žmonių.",
+    "detailDays": "Išsami informacija prieinama už paskutinę {count} dieną. | Išsami informacija prieinama už paskutines {count} dienas. | Išsami informacija prieinama už paskutines {count} dienų.",
+    "detailUnavailable": "Šios veiklos išsami informacija neprieinama."
   },
   "multisport": {
     "switcher": "Perjungti tarp etapų",

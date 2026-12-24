@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "此活动已隐藏，只有您可以看到。",
-    "privacy": "部分详情对他人已隐藏。"
+    "privacy": "部分详情对他人已隐藏。",
+    "detailDays": "仅提供最近 {count} 天的详情。",
+    "detailUnavailable": "此活动的详情不可用。"
   },
   "multisport": {
     "switcher": "在分段之间切换",

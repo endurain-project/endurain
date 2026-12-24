@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Bu etkinlik gizli. Yalnızca siz görebilirsiniz.",
-    "privacy": "Bazı ayrıntılar diğer kişilerden gizlenmiş."
+    "privacy": "Bazı ayrıntılar diğer kişilerden gizlenmiş.",
+    "detailDays": "Ayrıntılar son {count} gün için kullanılabilir. | Ayrıntılar son {count} gün için kullanılabilir.",
+    "detailUnavailable": "Bu etkinlik için ayrıntılar kullanılamıyor."
   },
   "multisport": {
     "switcher": "Etaplar arasında geçiş yap",

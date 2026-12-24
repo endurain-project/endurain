@@ -54,6 +54,14 @@ An administrator can limit an account with three fields, set on the user (`PATCH
 
 On a user, `null` follows the server setting and any other value wins over it. `GET /profile/limits` answers the limits that apply to the caller, where `null` means no limit, and `media_used_bytes`, the bytes their activity media takes now.
 
+An activity whose UTC day is more than `activity_detail_days` days before the current one has `detail_locked` `true` in its detail (`GET /activities/{activity_id}/detail`) and its streams, for its owner and every other viewer. A multisport activity and its legs lock together, by the start of the multisport activity. While an activity is locked:
+
+- its [streams](health-and-streams.md#activity-streams) answer `200` as for an activity without samples;
+- `GET /activities/{activity_id}/file` and `GET /activities/{activity_id}/export` answer `403` with `urn:endurain:error:activity-detail-locked`, and `original_file_format` in the detail is `null`;
+- `detail_days` in the owner's detail is the number of days that applies. For another viewer it is `null`, and the public detail does not have it.
+
+Everything else is served: the activity with its totals, laps, workout sets and steps, media, likes and comments, the lists, summaries, heatmap and tracks, and the profile export. An original file can hold several activities: it is refused for all of them once one is locked, so an activity that is not locked can still answer `403` there. Nothing is deleted, so a longer or lifted limit serves the detail again.
+
 While `bulk_import_allowed` is `false`, `POST /activities/bulk-import`, `POST /activities/bulk-import/folder` and `POST /profile/import` answer `403` with `urn:endurain:error:bulk-import-not-allowed`, and a [provider range sync](background-operations.md#provider-refresh-and-range-sync) may start at most 30 days ago. A repeat of an accepted bulk import with its `Idempotency-Key` still answers the original job. `POST /activities/upload` takes an activity file of any age.
 
 Once the media of an account has reached `media_quota_bytes`, `POST /activities/{activity_id}/media` answers `409` with `urn:endurain:error:quota-exceeded` until media is deleted. The quota is checked before each upload, not against the size of the photo sent, so an account may pass it by its last photo. A photo already stored for the activity is answered as before.

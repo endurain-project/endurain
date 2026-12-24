@@ -86,6 +86,8 @@ class ActivitySamplesRead(BaseModel):
     sample has no value.
 
     Attributes:
+        detail_locked: Whether the activity is older than the days its owner's account sees in detail; every other
+            field is then as for an activity without samples.
         offsets_ms: Each sample's time in milliseconds from the activity start; empty when the activity has no
             samples.
         latitude: Latitude per sample, in degrees.
@@ -110,6 +112,10 @@ class ActivitySamplesRead(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    detail_locked: bool = Field(
+        description="Whether the activity is older than the days its owner's account sees in detail; it is then "
+        "served as one without samples"
+    )
     offsets_ms: list[int] = Field(
         description="Each sample's time in milliseconds from the activity start; empty when there are no samples"
     )

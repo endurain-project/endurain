@@ -317,6 +317,17 @@ class BulkImportNotAllowedError(PermissionDeniedError):
     default_detail = "This account may not import in bulk"
 
 
+class ActivityDetailLockedError(PermissionDeniedError):
+    """The activity is older than the days the account sees in detail.
+
+    Renders as ``403``. Clients branch on the ``activity-detail-locked`` problem type; the activity itself, with its
+    totals and laps, is still served.
+    """
+
+    code = "activity-detail-locked"
+    default_detail = "The detail of this activity is not available"
+
+
 class PasswordRequiredError(InvalidInputError):
     """A request arrived without the password the server needs.
 

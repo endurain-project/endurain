@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Ta aktywność jest ukryta. Tylko Ty możesz ją zobaczyć.",
-    "privacy": "Niektóre szczegóły są ukryte przed innymi osobami."
+    "privacy": "Niektóre szczegóły są ukryte przed innymi osobami.",
+    "detailDays": "Szczegóły są dostępne za ostatni {count} dzień. | Szczegóły są dostępne za ostatnie {count} dni. | Szczegóły są dostępne za ostatnie {count} dni.",
+    "detailUnavailable": "Szczegóły tej aktywności nie są dostępne."
   },
   "multisport": {
     "switcher": "Przełączaj między etapami",

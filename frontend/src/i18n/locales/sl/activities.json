@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Ta aktivnost je skrita. Vidite jo samo ti.",
-    "privacy": "Nekateri podatki so skriti pred drugimi."
+    "privacy": "Nekateri podatki so skriti pred drugimi.",
+    "detailDays": "Podrobnosti so na voljo za zadnji {count} dan. | Podrobnosti so na voljo za zadnja {count} dneva. | Podrobnosti so na voljo za zadnje {count} dni. | Podrobnosti so na voljo za zadnjih {count} dni.",
+    "detailUnavailable": "Podrobnosti za to aktivnost niso na voljo."
   },
   "multisport": {
     "switcher": "Preklop med etapami",

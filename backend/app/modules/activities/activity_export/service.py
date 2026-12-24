@@ -1,16 +1,16 @@
 """Application logic for the activity file downloads.
 
 Owner only: anyone else gets 404, as for an activity that does not exist, even for an activity they may see, since a
-file carries every stored value whatever the activity hides from others. Each download is audited as data leaving
-the system. The database reads end before storage is read or the file is written, so no pooled connection waits on
-either.
+file carries every stored value whatever the activity hides from others. An activity older than the days the account
+sees in detail is refused. Each download and each such refusal is audited as data leaving the system. The database
+reads end before storage is read or the file is written, so no pooled connection waits on either.
 """
 
 import contextlib
 import tempfile
 import uuid
 from collections.abc import Iterator
-from typing import IO
+from typing import IO, NoReturn
 
 import jasil.audit as jasil_audit
 import jasil.providers as platform_providers
@@ -55,24 +55,62 @@ def _owned_activity(activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Se
     return activity
 
 
+def _format_of(extension: str) -> activity_export_constants.FileFormat:
+    """Return the file format an extension names.
+
+    Args:
+        extension: The extension with its dot, such as ``.fit``.
+
+    Returns:
+        The format.
+    """
+    return activity_export_constants.FileFormat(extension.removeprefix("."))
+
+
 def _record_download(
-    activity: activity_schema.ActivityRead, file_format: activity_export_constants.FileFormat, *, generated: bool
+    activity: activity_schema.ActivityRead,
+    file_format: activity_export_constants.FileFormat,
+    *,
+    generated: bool,
+    outcome: jasil_audit.Outcome = jasil_audit.Outcome.SUCCESS,
 ) -> None:
     """Record an activity file download in the audit trail; no transaction spans the download.
 
     Args:
-        activity: The downloaded activity.
+        activity: The activity.
         file_format: The file's format.
-        generated: Whether the file was written from the stored activity.
+        generated: Whether the file is written from the stored activity.
+        outcome: How the download ended.
     """
     jasil_audit.record_detached(
         activity_export_audit_actions.FILE_DOWNLOAD,
-        outcome=jasil_audit.Outcome.SUCCESS,
+        outcome=outcome,
         target_type="activity",
         target_id=str(activity.id),
         target_owner_id=str(activity.user_id),
         details=activity_export_audit_actions.FileDownloadDetails(file_format=file_format, generated=generated),
     )
+
+
+def _refuse_locked(
+    activity: activity_schema.ActivityRead, file_format: activity_export_constants.FileFormat, *, generated: bool
+) -> NoReturn:
+    """Refuse a download of an activity outside the account's detail window, and audit the refusal.
+
+    Args:
+        activity: The activity.
+        file_format: The format asked for.
+        generated: Whether the file would be written from the stored activity.
+
+    Raises:
+        ActivityDetailLockedError: Always.
+    """
+    _record_download(activity, file_format, generated=generated, outcome=jasil_audit.Outcome.DENIED)
+    logger.warning(
+        "Refused an activity file download outside the account's detail window",
+        extra=core_logger.context(activity_id=activity.id, file_format=file_format),
+    )
+    raise core_exceptions.ActivityDetailLockedError()
 
 
 def read_original_file(
@@ -94,20 +132,24 @@ def read_original_file(
 
     Raises:
         NotFoundError: When the activity does not exist, another user owns it, or it has no retained file.
+        ActivityDetailLockedError: When the file holds an activity older than the days the account sees in detail.
         OriginalFileMissingError: When its file is recorded but the bytes are gone from storage.
     """
     activity = _owned_activity(activity_id, requester_user_id, db)
     ref = activity_file_storage_integration.get_activity_file_ref(activity.id, db)
+    locked = ref is not None and activity_integration.is_original_file_locked(activity.id, db)
     # The lookup reads hold a pooled connection until the transaction ends; reading the blob can be slow on object
     # storage.
     db.commit()
     if ref is None:
         raise core_exceptions.NotFoundError("The activity has no original file")
+    if locked:
+        _refuse_locked(activity, _format_of(ref.extension), generated=False)
     stored = activity_file_storage_integration.read_file(ref, storage)
     if stored is None:
         raise core_exceptions.OriginalFileMissingError()
     extension, data = stored
-    file_format = activity_export_constants.FileFormat(extension.removeprefix("."))
+    file_format = _format_of(extension)
     _record_download(activity, file_format, generated=False)
     logger.info(
         "Activity original file downloaded", extra=core_logger.context(activity_id=activity.id, file_format=file_format)
@@ -175,9 +217,14 @@ def export_activity(
 
     Raises:
         NotFoundError: When the activity does not exist or another user owns it.
+        ActivityDetailLockedError: When the activity is older than the days the account sees in detail.
         InvalidInputError: When the format is GPX and the activity has no position to write.
     """
     activity = _owned_activity(activity_id, requester_user_id, db)
+    file_format = activity_export_constants.FileFormat(export_format)
+    if activity_integration.get_locked_detail_days(activity.id, db) is not None:
+        db.commit()
+        _refuse_locked(activity, file_format, generated=True)
     sessions = _stored_sessions(activity, db)
     # Writing a long activity takes a while; the reads are done, so their pooled connection goes back first.
     db.commit()
@@ -188,7 +235,7 @@ def export_activity(
         target.seek(0)
         # Written: the stream closes the file once it is sent.
         on_failure.pop_all()
-    _record_download(activity, activity_export_constants.FileFormat(export_format), generated=True)
+    _record_download(activity, file_format, generated=True)
     logger.info(
         "Activity written as a file for download",
         extra=core_logger.context(activity_id=activity.id, file_format=export_format.value, size_bytes=size),

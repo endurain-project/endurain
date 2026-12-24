@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "See tegevus on peidetud. Ainult sina näed seda.",
-    "privacy": "Mõned üksikasjad on teiste eest peidetud."
+    "privacy": "Mõned üksikasjad on teiste eest peidetud.",
+    "detailDays": "Üksikasjad on saadaval viimase {count} päeva kohta. | Üksikasjad on saadaval viimase {count} päeva kohta.",
+    "detailUnavailable": "Selle tegevuse üksikasjad pole saadaval."
   },
   "multisport": {
     "switcher": "Lülitu etappide vahel",

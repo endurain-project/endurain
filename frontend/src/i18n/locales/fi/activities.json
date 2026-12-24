@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Tämä aktiviteetti on piilotettu. Vain sinä näet sen.",
-    "privacy": "Jotkin tiedot on piilotettu muilta."
+    "privacy": "Jotkin tiedot on piilotettu muilta.",
+    "detailDays": "Tarkat tiedot ovat saatavilla viimeisen {count} päivän ajalta. | Tarkat tiedot ovat saatavilla viimeisten {count} päivän ajalta.",
+    "detailUnavailable": "Tarkkoja tietoja ei ole saatavilla tälle aktiviteetille."
   },
   "multisport": {
     "switcher": "Vaihda osuuksien välillä",

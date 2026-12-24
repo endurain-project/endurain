@@ -39,7 +39,8 @@ def get_activity_detail(
         db: Database session.
 
     Returns:
-        The activity, the first page of each child collection, and for its owner the format of its original file.
+        The activity, the first page of each child collection, whether its detail is locked, and for its owner the
+        format of its original file and the days of detail their account sees.
 
     Raises:
         NotFoundError: When the activity does not exist or is not visible to the caller.
@@ -56,12 +57,18 @@ def get_activity_detail(
         if activity.user_id
         else None
     )
+    is_owner = activity.user_id == requester_user_id
+    locked_days = activity_integration.get_locked_detail_days(activity.id, db)
     original_file_format = None
-    if activity.user_id == requester_user_id:
+    if is_owner and locked_days is None:
         original = activity_file_storage_integration.get_activity_file_ref(activity.id, db)
         original_file_format = None if original is None else original.extension.removeprefix(".")
     return activity_detail_schema.ActivityDetailRead(
-        **_children(activity, requester_user_id, db), owner=owner, original_file_format=original_file_format
+        **_children(activity, requester_user_id, db),
+        owner=owner,
+        original_file_format=original_file_format,
+        detail_locked=locked_days is not None,
+        detail_days=locked_days if is_owner else None,
     )
 
 
@@ -73,7 +80,7 @@ def get_public_activity_detail(activity_id: uuid.UUID, db: Session) -> activity_
         db: Database session.
 
     Returns:
-        The activity and the first page of each child collection.
+        The activity, the first page of each child collection and whether its detail is locked.
 
     Raises:
         NotFoundError: When the activity does not exist or is not publicly shareable.
@@ -82,7 +89,8 @@ def get_public_activity_detail(activity_id: uuid.UUID, db: Session) -> activity_
     owner = _public_owner(activity, db)
     children = _children(activity, None, db)
     children["activity"] = activity_integration.for_anonymous_viewer(activity)
-    return activity_detail_schema.PublicActivityDetailRead(**children, owner=owner)
+    detail_locked = activity_integration.get_locked_detail_days(activity.id, db) is not None
+    return activity_detail_schema.PublicActivityDetailRead(**children, owner=owner, detail_locked=detail_locked)
 
 
 def _public_owner(activity: activity_schema.ActivityRead, db: Session) -> users_schema.UserSharedLinkRead | None:

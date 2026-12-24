@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Táto aktivita je skrytá. Vidíte ju iba vy.",
-    "privacy": "Niektoré detaily sú skryté pred ostatnými ľuďmi."
+    "privacy": "Niektoré detaily sú skryté pred ostatnými ľuďmi.",
+    "detailDays": "Podrobnosti sú dostupné za posledný {count} deň. | Podrobnosti sú dostupné za posledné {count} dni. | Podrobnosti sú dostupné za posledných {count} dní.",
+    "detailUnavailable": "Podrobnosti nie sú pre túto aktivitu dostupné."
   },
   "multisport": {
     "switcher": "Prepínanie medzi úsekmi",

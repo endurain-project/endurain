@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Esta actividade está oculta. Só ti podes vela.",
-    "privacy": "Algúns detalles están ocultos a outras persoas."
+    "privacy": "Algúns detalles están ocultos a outras persoas.",
+    "detailDays": "Os detalles están dispoñibles para o último {count} día. | Os detalles están dispoñibles para os últimos {count} días.",
+    "detailUnavailable": "Os detalles non están dispoñibles para esta actividade."
   },
   "multisport": {
     "switcher": "Cambiar entre tramos",

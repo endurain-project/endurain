@@ -533,9 +533,10 @@ export interface paths {
          * Read Activity Detail
          * @description Return an activity with its laps, sets, workout steps and legs in one read.
          *
-         *     Equivalent to reading the activity and each collection separately, with the access decision made
-         *     once. The activity carries its ``media`` when the caller owns it, and ``owner`` is the owner's
-         *     public profile. Streams stay on their own route. The ``ETag`` is the activity's, to echo in
+         *     Equivalent to reading the activity and each collection separately, with the access decision made once. The
+         *     activity carries its ``media`` when the caller owns it, and ``owner`` is the owner's public profile. Streams
+         *     stay on their own route; ``detail_locked`` says that they, and the activity's files, are not served because the
+         *     activity is older than the days its owner's account sees in detail. The ``ETag`` is the activity's, to echo in
          *     ``If-Match`` when saving it.
          */
         get: operations["read_activity_detail"];
@@ -561,7 +562,8 @@ export interface paths {
          *     The file carries the activity's name, samples and, in TCX, its laps; a multisport activity is written with one
          *     track or activity per leg. It reflects your edits and the server's processing, so it differs from the original
          *     file. The server keeps no pauses, so a pause is a gap between two samples. GPX holds positioned samples only:
-         *     an activity without a position answers 400. Answers 404 for an activity of another user.
+         *     an activity without a position answers 400. Answers 404 for an activity of another user, and 403 with the
+         *     `activity-detail-locked` problem type for one older than the days your account sees in detail.
          */
         get: operations["export_activity_file"];
         put?: never;
@@ -588,7 +590,8 @@ export interface paths {
          *     activity's. The activity detail's `original_file_format` says whether there is one. A file the server records
          *     but whose bytes are gone from its storage answers 404 with the `original-file-missing` problem type; uploading the
          *     same file again restores it, and an activity from Garmin Connect can fetch it again with
-         *     `POST /garmin/activities/{activity_id}/refetch-file`.
+         *     `POST /garmin/activities/{activity_id}/refetch-file`. Answers 403 with the `activity-detail-locked` problem type
+         *     when the file holds an activity older than the days your account sees in detail.
          */
         get: operations["download_activity_file"];
         put?: never;
@@ -829,7 +832,8 @@ export interface paths {
          *     breakdown is `null` when its channel is absent or hidden, or when a threshold its zones need is unknown on the
          *     activity's day. A caller other than the owner gets the zones without their bounds: `low` and `high` are `null` in
          *     every zone, as the bounds would give the owner's thresholds away. The activity is `404` when it does not exist or
-         *     the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel `null`.
+         *     the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel `null`. So
+         *     has one with `detail_locked` true: it is older than the days its owner's account sees in detail.
          */
         get: operations["read_activity_streams"];
         put?: never;
@@ -3828,7 +3832,8 @@ export interface paths {
          *     The shape and `max_points` are those of the authenticated route, except that an omitted `max_points` is 2000, not
          *     10000, and the zones count every sample. A channel the owner hides, and its zones, are `null`, and the zones that
          *     remain have no bounds: `low` and `high` are `null` in every zone. The activity is `404` when it is not public,
-         *     public links are disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated.
+         *     public links are disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated. With
+         *     `detail_locked` true it is served as one without samples, as on the authenticated route.
          */
         get: operations["read_public_activity_streams"];
         put?: never;
@@ -5969,17 +5974,29 @@ export interface components {
          *     Attributes:
          *         owner: The activity owner's public profile, the projection ``GET /users/{user_id}`` returns.
          *             ``null`` for an owner who is inactive or awaiting approval.
+         *         detail_days: How many days back the owner's account sees detail, for the owner of a locked activity only, as
+         *             it bounds a start time the owner may hide.
          */
         ActivityDetailRead: {
             /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
             activity: components["schemas"]["ActivityRead"];
+            /**
+             * Detail Days
+             * @description How many days back your account sees activity detail, on your own activity with `detail_locked` true; `null` otherwise
+             */
+            detail_days: number | null;
+            /**
+             * Detail Locked
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams are served empty and its files are refused
+             */
+            detail_locked: boolean;
             /** @description The first page of the activity's laps */
             laps: components["schemas"]["Page_ActivityLapsRead_"];
             /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
             legs: components["schemas"]["Page_ActivitySummaryRead_"];
             /**
              * Original File Format
-             * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none, and for anyone else
+             * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none or `detail_locked` is true, and for anyone else
              */
             original_file_format?: string | null;
             owner: components["schemas"]["UserPublicRead"] | null;
@@ -6936,6 +6953,8 @@ export interface components {
          *     sample has no value.
          *
          *     Attributes:
+         *         detail_locked: Whether the activity is older than the days its owner's account sees in detail; every other
+         *             field is then as for an activity without samples.
          *         offsets_ms: Each sample's time in milliseconds from the activity start; empty when the activity has no
          *             samples.
          *         latitude: Latitude per sample, in degrees.
@@ -6963,6 +6982,11 @@ export interface components {
              * @description Cadence per sample in revolutions per minute (steps per minute on foot)
              */
             cadence: (number | null)[] | null;
+            /**
+             * Detail Locked
+             * @description Whether the activity is older than the days its owner's account sees in detail; it is then served as one without samples
+             */
+            detail_locked: boolean;
             /**
              * Distance
              * @description Distance from the activity start per sample in meters
@@ -14651,13 +14675,18 @@ export interface components {
         PublicActivityDetailRead: {
             /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
             activity: components["schemas"]["ActivityRead"];
+            /**
+             * Detail Locked
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams are served empty and its files are refused
+             */
+            detail_locked: boolean;
             /** @description The first page of the activity's laps */
             laps: components["schemas"]["Page_ActivityLapsRead_"];
             /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
             legs: components["schemas"]["Page_ActivitySummaryRead_"];
             /**
              * Original File Format
-             * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none, and for anyone else
+             * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none or `detail_locked` is true, and for anyone else
              */
             original_file_format?: string | null;
             owner: components["schemas"]["UserSharedLinkRead"] | null;

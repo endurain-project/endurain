@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Denne aktiviteten er skjult. Bare du kan se den.",
-    "privacy": "Noen detaljer er skjult for andre personer."
+    "privacy": "Noen detaljer er skjult for andre personer.",
+    "detailDays": "Detaljer er tilgjengelige for den siste {count} dagen. | Detaljer er tilgjengelige for de siste {count} dagene.",
+    "detailUnavailable": "Detaljer er ikke tilgjengelige for denne aktiviteten."
   },
   "multisport": {
     "switcher": "Bytt mellom etapper",

@@ -39,6 +39,7 @@ def read_activity_streams(
     breakdown is `null` when its channel is absent or hidden, or when a threshold its zones need is unknown on the
     activity's day. A caller other than the owner gets the zones without their bounds: `low` and `high` are `null` in
     every zone, as the bounds would give the owner's thresholds away. The activity is `404` when it does not exist or
-    the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel `null`.
+    the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel `null`. So
+    has one with `detail_locked` true: it is older than the days its owner's account sees in detail.
     """
     return activity_streams_service.get_activity_streams(activity_id, token_user_id, db, max_points=max_points)

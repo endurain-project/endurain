@@ -427,6 +427,19 @@ export interface ManualActivityInput {
 }
 
 /**
+ * Whether an activity is older than the days its owner's account sees in detail, so its streams and
+ * files are not served.
+ *
+ * @property locked - Whether the detail is not served.
+ * @property days - How many days back detail is served, for the owner of a locked activity; `null`
+ *   otherwise.
+ */
+export interface ActivityDetailLock {
+  locked: boolean
+  days: number | null
+}
+
+/**
  * An activity with the child collections the detail view shows, as one response carries them.
  *
  * @property activity - The activity.
@@ -437,7 +450,8 @@ export interface ManualActivityInput {
  * @property legs - Every leg of a multisport activity, or `null` when the response held only the
  *   first page.
  * @property originalFileFormat - The format of the activity's original file (`fit`, `gpx` or `tcx`),
- *   for its owner; `null` when it has none, and for anyone else.
+ *   for its owner; `null` when it has none or the detail is locked, and for anyone else.
+ * @property detailLock - Whether the activity's streams and files are served.
  */
 export interface ActivityDetail {
   activity: Activity
@@ -447,6 +461,7 @@ export interface ActivityDetail {
   legs: ActivitySummary[] | null
   owner: ActivityOwner | null
   originalFileFormat: string | null
+  detailLock: ActivityDetailLock
 }
 
 /**

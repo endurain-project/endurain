@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Aquesta activitat està oculta. Només tu la pots veure.",
-    "privacy": "Alguns detalls estan ocults a les altres persones."
+    "privacy": "Alguns detalls estan ocults a les altres persones.",
+    "detailDays": "Els detalls estan disponibles per a l'últim {count} dia. | Els detalls estan disponibles per als últims {count} dies.",
+    "detailUnavailable": "Els detalls no estan disponibles per a aquesta activitat."
   },
   "multisport": {
     "switcher": "Canvia entre trams",

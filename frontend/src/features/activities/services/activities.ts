@@ -320,6 +320,10 @@ export async function fetchActivityDetail(
       legs: completeRows(dto.legs, mapActivitySummary),
       owner: dto.owner ? mapActivityOwner(dto.owner) : null,
       originalFileFormat: dto.original_file_format ?? null,
+      detailLock: {
+        locked: dto.detail_locked,
+        days: 'detail_days' in dto ? dto.detail_days : null,
+      },
     }
   } catch (error) {
     if (isProblem(error, 'not-found', 'validation-failed')) {

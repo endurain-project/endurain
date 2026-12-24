@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Deze activiteit is verborgen. Alleen jij kunt hem zien.",
-    "privacy": "Sommige details zijn verborgen voor anderen."
+    "privacy": "Sommige details zijn verborgen voor anderen.",
+    "detailDays": "Details zijn beschikbaar voor de afgelopen {count} dag. | Details zijn beschikbaar voor de afgelopen {count} dagen.",
+    "detailUnavailable": "Details zijn niet beschikbaar voor deze activiteit."
   },
   "multisport": {
     "switcher": "Wissel tussen onderdelen",

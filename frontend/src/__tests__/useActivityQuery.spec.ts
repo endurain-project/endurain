@@ -15,6 +15,7 @@ import {
 } from '@/features/activities/services/activities'
 import { fetchActivityMedia } from '@/features/activities/services/activityMedia'
 import {
+  useActivityDetailLockQuery,
   useActivityLapsQuery,
   useActivityLegsQuery,
   useActivityMediaQuery,
@@ -60,6 +61,7 @@ const detail: ActivityDetail = {
   legs: [],
   owner: null,
   originalFileFormat: null,
+  detailLock: { locked: false, days: null },
 }
 
 let wrapper: ReturnType<typeof mount> | undefined
@@ -180,6 +182,20 @@ describe('useActivityQuery', () => {
 
     expect(original?.data.value).toBe('fit')
     expect(original?.fetchStatus.value).toBe('idle')
+  })
+
+  it('seeds whether the detail is locked, so the page makes no request for it', async () => {
+    const detailLock = { locked: true, days: 45 }
+    vi.mocked(fetchActivityDetail).mockResolvedValue({ ...detail, detailLock })
+    let lock: ReturnType<typeof useActivityDetailLockQuery> | undefined
+    mountWith(new QueryClient(), () => {
+      useActivityQuery(ACTIVITY_ID)
+      lock = useActivityDetailLockQuery(ACTIVITY_ID)
+    })
+    await flushPromises()
+
+    expect(lock?.data.value).toEqual(detailLock)
+    expect(lock?.fetchStatus.value).toBe('idle')
   })
 
   it('keeps a hidden owner as null rather than looking it up', async () => {

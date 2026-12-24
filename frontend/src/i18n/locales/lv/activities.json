@@ -426,7 +426,9 @@
   },
   "alerts": {
     "hidden": "Šī aktivitāte ir slēpta. Tikai jūs to varat redzēt.",
-    "privacy": "Daži dati ir slēpti no citiem cilvēkiem."
+    "privacy": "Daži dati ir slēpti no citiem cilvēkiem.",
+    "detailDays": "Detalizēti dati ir pieejami par pēdējām {count} dienām. | Detalizēti dati ir pieejami par pēdējo {count} dienu. | Detalizēti dati ir pieejami par pēdējām {count} dienām.",
+    "detailUnavailable": "Šai aktivitātei detalizēti dati nav pieejami."
   },
   "multisport": {
     "switcher": "Pārslēgties starp posmiem",
