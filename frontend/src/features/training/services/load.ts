@@ -11,6 +11,7 @@ import type {
 
 import { apiFetch } from '@/services/http'
 import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
+import { daysBetween } from '@/utils/datetime'
 
 /**
  * Maps a raw series payload to the clean {@link TrainingLoadSeries} model, the single boundary where the wire
@@ -31,6 +32,8 @@ export function mapTrainingLoadSeries(dto: TrainingLoadSeriesDto): TrainingLoadS
       form: day.form,
     })),
     updating: dto.updating,
+    lockedDays: dto.locked_through ? daysBetween(dto.start_date, dto.locked_through) + 1 : 0,
+    detailDays: dto.detail_days,
   }
 }
 

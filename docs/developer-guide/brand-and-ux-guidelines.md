@@ -35,6 +35,9 @@ hardcode hex values, font sizes, or radii in components, reference the tokens
   effects. Hierarchy comes from spacing, weight, and color, not elevation.
   The one gradient is the dark scrim over the login photo (and its preview in
   the server settings), which keeps the taglines legible over any picture.
+  The one blur is `LockedPlaceholder`, in place of a chart or a map the server
+  does not send. Its shape is made up and the same for everyone: never blur
+  real values, because whatever reaches the browser can be read there.
 - **Dark mode first.** Users check stats after a workout, often outdoors or in
   low light. Every color decision must work on dark backgrounds.
 - **Athlete-grade precision.** Numbers are the hero. Units are secondary.

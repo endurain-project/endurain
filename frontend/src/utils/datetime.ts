@@ -92,6 +92,17 @@ export function formatRelativeTime(
 }
 
 /**
+ * Counts the whole days from one date to another.
+ *
+ * @param from - The `YYYY-MM-DD` day to count from.
+ * @param to - The `YYYY-MM-DD` day to count to.
+ * @returns The number of days, negative when `to` is the earlier one.
+ */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseIsoDate(to).getTime() - parseIsoDate(from).getTime()) / MS_PER_DAY)
+}
+
+/**
  * Formats a calendar day relative to another as a localized phrase such as "today", "yesterday" or
  * "3 days ago", counting whole days so the time of day never matters.
  *
@@ -101,10 +112,10 @@ export function formatRelativeTime(
  * @returns The localized relative-day phrase.
  */
 export function formatRelativeDay(iso: string, today: string, locale = 'en'): string {
-  const days = Math.round(
-    (parseIsoDate(iso).getTime() - parseIsoDate(today).getTime()) / MS_PER_DAY,
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(
+    daysBetween(today, iso),
+    'day',
   )
-  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
 }
 
 /**

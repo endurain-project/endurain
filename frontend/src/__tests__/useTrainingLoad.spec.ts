@@ -36,6 +36,8 @@ beforeEach(() => {
     endDate: '2026-03-10',
     days: [],
     updating: false,
+    lockedDays: 0,
+    detailDays: null,
   })
   vi.mocked(fetchActivityTrainingLoad).mockReset().mockResolvedValue({
     activityId: 'a',

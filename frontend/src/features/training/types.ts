@@ -103,14 +103,19 @@ export interface TrainingLoadDay {
  *
  * @property startDate - ISO local date of the first day.
  * @property endDate - ISO local date of the last day.
- * @property days - One entry per day.
+ * @property days - One entry per day after the ones left out.
  * @property updating - Whether the days are being recomputed after a change, so they are the ones from before it.
+ * @property lockedDays - How many days at the start of the window are left out as older than the detail the account
+ *   sees; 0 when the whole window is served.
+ * @property detailDays - How many days back the account sees detail; `null` when the whole window is served.
  */
 export interface TrainingLoadSeries {
   startDate: string
   endDate: string
   days: TrainingLoadDay[]
   updating: boolean
+  lockedDays: number
+  detailDays: number | null
 }
 
 /**

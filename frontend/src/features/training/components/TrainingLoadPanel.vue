@@ -27,7 +27,12 @@ const today = todayIsoDate()
 const loadQuery = useTrainingLoadQuery(() => loadRangeFor(props.range, today))
 const loadDays = computed(() => loadQuery.data.value?.days ?? [])
 const lastDay = computed(() => loadDays.value[loadDays.value.length - 1] ?? null)
-const hasLoad = computed(() => loadDays.value.some((day) => day.load > 0 || day.fitness > 0))
+const lockedDays = computed(() => loadQuery.data.value?.lockedDays ?? 0)
+const detailDays = computed(() => loadQuery.data.value?.detailDays ?? null)
+// Days that are left out may have a load, so their window is never called empty.
+const hasLoad = computed(
+  () => lockedDays.value > 0 || loadDays.value.some((day) => day.load > 0 || day.fitness > 0),
+)
 const updating = computed(() => loadQuery.data.value?.updating ?? false)
 </script>
 
@@ -66,8 +71,15 @@ const updating = computed(() => loadQuery.data.value?.updating ?? false)
     </Card>
     <template v-else>
       <TrainingLoadSummary v-if="lastDay" :day="lastDay" />
-      <TrainingLoadChart :days="loadDays" variant="curve" />
-      <TrainingLoadChart v-if="daily" :days="loadDays" variant="daily" />
+      <p
+        v-if="detailDays !== null"
+        class="text-meta text-muted-foreground"
+        data-testid="training-load-locked"
+      >
+        {{ t('activities.alerts.detailDays', { count: detailDays }, detailDays) }}
+      </p>
+      <TrainingLoadChart :days="loadDays" :locked-days="lockedDays" variant="curve" />
+      <TrainingLoadChart v-if="daily" :days="loadDays" :locked-days="lockedDays" variant="daily" />
     </template>
   </template>
 </template>

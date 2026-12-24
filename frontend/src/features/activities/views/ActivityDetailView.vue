@@ -18,6 +18,7 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUnitFormat } from '@/composables/useUnitFormat'
@@ -52,6 +53,7 @@ import {
 } from '@/features/activities/composables/useActivityDetail'
 import { legsRouteTrack, singleRouteTrack } from '@/features/activities/utils/activityMap'
 import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
+import { isManualEntry } from '@/features/activities/utils/manualEntry'
 import {
   buildMetricVisibility,
   canViewField,
@@ -194,13 +196,30 @@ const downloads = computed<ActivityDownloads | undefined>(() =>
 /** Why the map and the charts are missing on a locked activity. Only its owner is given the days. */
 const detailLockMessage = computed(() => {
   if (!detailLock.value?.locked) {
-    return null
+    return undefined
   }
   const { days } = detailLock.value
   return days === null
     ? t('activities.alerts.detailUnavailable')
     : t('activities.alerts.detailDays', { count: days }, days)
 })
+/** Whether a locked activity would have a map. Its thumbnail is drawn from the route, and is withheld with it. */
+const hasLockedMap = computed(
+  () =>
+    !!detailLockMessage.value &&
+    !!(activity.value?.mapThumbnailUrl ?? parentActivity.value?.mapThumbnailUrl),
+)
+/**
+ * Whether a locked activity would have charts: one that was recorded. Its owner can tell by its sources; to anyone
+ * else, who is not given them, only a route shows it.
+ */
+const hasLockedCharts = computed(
+  () =>
+    !!detailLockMessage.value &&
+    !!activity.value &&
+    !isMultisport.value &&
+    (isOwner.value ? !isManualEntry(activity.value) : !!activity.value.mapThumbnailUrl),
+)
 
 const chartBasisOptions = computed(() => (streams.value ? chartBases(streams.value) : []))
 const chartBasis = useStreamChartBasis(chartBasisOptions)
@@ -485,11 +504,21 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
 
       <ActivityPrivacyAlerts :activity="activity" :current-user-id="currentUserId" />
 
-      <Alert v-if="detailLockMessage" kind="info" data-testid="detail-locked">
+      <!-- No area of the page to say it in: the activity may never have had a map or charts. -->
+      <Alert
+        v-if="detailLockMessage && !hasLockedMap && !hasLockedCharts"
+        kind="info"
+        data-testid="detail-locked"
+      >
         {{ detailLockMessage }}
       </Alert>
 
-      <ActivityGallery :track="mapTrack" :activity-id="activity.id" :is-owner="isOwner" />
+      <ActivityGallery
+        :track="mapTrack"
+        :locked-message="hasLockedMap ? detailLockMessage : undefined"
+        :activity-id="activity.id"
+        :is-owner="isOwner"
+      />
 
       <Card v-if="showLegsCard" class="flex flex-col gap-3">
         <h2 class="text-card-heading">{{ t('activities.multisport.legs') }}</h2>
@@ -521,7 +550,12 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         v-if="isOwner && trainingLoad"
         :load="trainingLoad"
         :units="units"
+        :locked-message="detailLockMessage"
       />
+
+      <Card v-if="hasLockedCharts" data-testid="locked-charts">
+        <LockedPlaceholder shape="curve" :message="detailLockMessage" class="h-56" />
+      </Card>
 
       <div v-if="chartPanels.length > 0" class="flex flex-col gap-3">
         <!-- Both bases available → switch every chart between distance and time. -->

@@ -31,6 +31,8 @@ describe('mapTrainingLoadSeries', () => {
     expect(series.startDate).toBe('2026-03-01')
     expect(series.endDate).toBe('2026-03-02')
     expect(series.updating).toBe(false)
+    expect(series.lockedDays).toBe(0)
+    expect(series.detailDays).toBeNull()
     expect(series.days[1]).toEqual({
       date: '2026-03-02',
       load: 0,
@@ -38,6 +40,20 @@ describe('mapTrainingLoadSeries', () => {
       fatigue: 9.8,
       form: -9.4,
     })
+  })
+
+  it('counts the days of the window that are left out as older than the detail', () => {
+    const series = mapTrainingLoadSeries({
+      start_date: '2026-03-01',
+      end_date: '2026-04-10',
+      days: [],
+      updating: false,
+      locked_through: '2026-03-10',
+      detail_days: 30,
+    })
+
+    expect(series.lockedDays).toBe(10)
+    expect(series.detailDays).toBe(30)
   })
 
   it('says whether the days are being recomputed after a change', () => {

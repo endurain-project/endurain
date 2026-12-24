@@ -57,6 +57,16 @@ describe('ActivityTrainingLoadCard', () => {
     expect(text).toContain('From FTP 250 W, entered')
   })
 
+  it('shows a placeholder with the message when the load is not served', () => {
+    const wrapper = mount(ActivityTrainingLoadCard, {
+      props: { load: base, units: 'metric', lockedMessage: 'No detail here.' },
+      global: { plugins: [i18n, router] },
+    })
+
+    expect(wrapper.get('h2').text()).toBe(i18n.global.t('training.load.activityTitle'))
+    expect(wrapper.get('[data-testid="detail-locked"]').text()).toBe('No detail here.')
+  })
+
   it.each(measured)('does not call a %s load an estimate', (method) => {
     const wrapper = mountCard({ load: 60, method })
 

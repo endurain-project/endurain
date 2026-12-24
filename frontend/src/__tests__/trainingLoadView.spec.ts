@@ -26,11 +26,14 @@ function loadDay(date: string, load: number, fitness: number, fatigue: number, f
   return { date, load, fitness, fatigue, form }
 }
 
+/** The members that say how much of the window is left out; none of it unless a test says so. */
+const open = { locked_through: null, detail_days: null }
+
 /**
  * Serves the load series and the load settings the page reads. The series says it is updating for the first
  * `updatingReads` reads.
  */
-function serve(days: unknown[] = [], updatingReads = 0) {
+function serve(days: unknown[] = [], updatingReads = 0, locked: object = open) {
   let reads = 0
   vi.mocked(apiFetch).mockImplementation((path: string) => {
     if (path === '/training/load/settings') {
@@ -39,7 +42,13 @@ function serve(days: unknown[] = [], updatingReads = 0) {
     if (path.startsWith('/training/load?')) {
       reads += 1
       const updating = reads <= updatingReads
-      return Promise.resolve({ start_date: '2026-03-01', end_date: '2026-03-10', days, updating })
+      return Promise.resolve({
+        start_date: '2026-03-01',
+        end_date: '2026-03-10',
+        days,
+        updating,
+        ...locked,
+      })
     }
     return Promise.reject(new Error(`unexpected read of ${path}`))
   })
@@ -134,6 +143,35 @@ describe('TrainingLoadView', () => {
       i18n.global.t('training.load.empty.title'),
     )
     expect(wrapper.find('[data-testid="training-load-summary"]').exists()).toBe(false)
+  })
+
+  it('says how far back the days go, once, over the placeholder of both charts', async () => {
+    serve(
+      [loadDay('2026-03-09', 80, 20.5, 40.2, -3), loadDay('2026-03-10', 0, 19.9, 35.1, 5.5)],
+      0,
+      {
+        locked_through: '2026-03-08',
+        detail_days: 1,
+      },
+    )
+
+    const wrapper = await mountView()
+
+    const messages = wrapper.findAll('[data-testid="training-load-locked"]')
+    expect(messages.map((message) => message.text())).toEqual([
+      'Detail is available for the last 1 day.',
+    ])
+    expect(wrapper.findAll('[data-slot="locked-placeholder"]')).toHaveLength(2)
+    expect(wrapper.find('[data-testid="training-load-summary"]').text()).toContain('19.9')
+  })
+
+  it('does not say there is no training load when only the days it is given are zero', async () => {
+    serve([loadDay('2026-03-10', 0, 0, 0, 0)], 0, { locked_through: '2026-03-09', detail_days: 30 })
+
+    const wrapper = await mountView()
+
+    expect(wrapper.find('[data-testid="training-load-empty"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-slot="locked-placeholder"]')).toHaveLength(2)
   })
 
   it('says the series is updating while its days are recomputed', async () => {

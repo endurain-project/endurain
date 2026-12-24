@@ -212,14 +212,22 @@ describe('ActivityDetailView', () => {
   })
 
   describe('locked detail', () => {
+    const owner = { id: userUuid(7) }
+    const follower = { id: userUuid(8) }
+    const thumbnail = '/media/thumbnail.webp'
+    const forOwner = { locked: true, days: 45 }
+    const forOthers = { locked: true, days: null }
+    const loadPath = '/training/load/activities/'
+
     async function mountLocked(
       detailLock: ActivityDetail['detailLock'],
       viewer: { id: string } | null,
+      activity: Parameters<typeof makeActivity>[0] = {},
     ) {
       const id = activityUuid(1)
       currentUser.value = viewer
       vi.mocked(fetchActivityDetail).mockResolvedValue({
-        activity: makeActivity({ id }),
+        activity: makeActivity({ id, sourceKinds: viewer === owner ? ['file'] : [], ...activity }),
         laps: [],
         sets: [],
         workoutSteps: [],
@@ -228,10 +236,28 @@ describe('ActivityDetailView', () => {
         originalFileFormat: null,
         detailLock,
       })
-      vi.mocked(apiFetch).mockImplementation((async (path: string) =>
-        path.includes('training') ? null : []) as never)
+      vi.mocked(apiFetch).mockImplementation((async (path: string) => {
+        if (path.startsWith(loadPath)) {
+          return { activity_id: id, detail_locked: detailLock.locked, missing_thresholds: [] }
+        }
+        return path.includes('training') ? null : []
+      }) as never)
       route.params = { id }
       return mountView()
+    }
+
+    /** Which areas show a placeholder, and the messages on the page. */
+    function shown(wrapper: Awaited<ReturnType<typeof mountView>>) {
+      const has = (selector: string) =>
+        wrapper.find(`${selector} [data-slot="locked-placeholder"]`).exists()
+      return {
+        map: has('[data-testid="activity-gallery"]'),
+        load: has('[data-testid="activity-training-load"]'),
+        charts: has('[data-testid="locked-charts"]'),
+        messages: [
+          ...new Set(wrapper.findAll('[data-testid="detail-locked"]').map((text) => text.text())),
+        ],
+      }
     }
 
     afterEach(() => {
@@ -242,26 +268,68 @@ describe('ActivityDetailView', () => {
       [45, 'Detail is available for the last 45 days.'],
       [1, 'Detail is available for the last 1 day.'],
     ])('tells the owner that detail goes back %i days, and offers no file', async (days, text) => {
-      const wrapper = await mountLocked({ locked: true, days }, { id: userUuid(7) })
+      const wrapper = await mountLocked({ locked: true, days }, owner, {
+        mapThumbnailUrl: thumbnail,
+      })
 
-      expect(wrapper.find('[data-testid="detail-locked"]').text()).toBe(text)
+      expect(shown(wrapper)).toEqual({ map: true, load: true, charts: true, messages: [text] })
       expect(wrapper.findComponent(ActivityActionsMenu).props('downloads')).toBeUndefined()
       wrapper.unmount()
     })
 
-    it('tells anyone else only that detail is not available', async () => {
-      const wrapper = await mountLocked({ locked: true, days: null }, null)
+    it('shows the owner no map placeholder for an activity without a route', async () => {
+      const wrapper = await mountLocked(forOwner, owner)
 
-      expect(wrapper.find('[data-testid="detail-locked"]').text()).toBe(
-        'Detail is not available for this activity.',
-      )
+      expect(shown(wrapper)).toMatchObject({ map: false, load: true, charts: true })
       wrapper.unmount()
     })
 
-    it('says nothing and offers the files while the detail is served', async () => {
-      const wrapper = await mountLocked({ locked: false, days: null }, { id: userUuid(7) })
+    it('gives the owner the message alone in place of a map and charts an entry by hand never had', async () => {
+      const wrapper = await mountLocked(forOwner, owner, { sourceKinds: ['manual'] })
 
-      expect(wrapper.find('[data-testid="detail-locked"]').exists()).toBe(false)
+      expect(shown(wrapper)).toEqual({
+        map: false,
+        load: true,
+        charts: false,
+        messages: ['Detail is available for the last 45 days.'],
+      })
+      wrapper.unmount()
+    })
+
+    it('shows anyone else both placeholders for a route, and never the number of days', async () => {
+      const wrapper = await mountLocked(forOthers, follower, { mapThumbnailUrl: thumbnail })
+
+      expect(shown(wrapper)).toEqual({
+        map: true,
+        load: false,
+        charts: true,
+        messages: ['Detail is not available for this activity.'],
+      })
+      wrapper.unmount()
+    })
+
+    // A hidden map, an activity without GPS and an entry by hand read the same to anyone but the owner.
+    it.each([[follower], [null]])(
+      'gives anyone else the message alone without a route to tell a recording by',
+      async (viewer) => {
+        const wrapper = await mountLocked(forOthers, viewer)
+
+        expect(shown(wrapper)).toEqual({
+          map: false,
+          load: false,
+          charts: false,
+          messages: ['Detail is not available for this activity.'],
+        })
+        wrapper.unmount()
+      },
+    )
+
+    it('says nothing and offers the files while the detail is served', async () => {
+      const wrapper = await mountLocked({ locked: false, days: null }, owner, {
+        mapThumbnailUrl: thumbnail,
+      })
+
+      expect(shown(wrapper)).toEqual({ map: false, load: false, charts: false, messages: [] })
       expect(wrapper.findComponent(ActivityActionsMenu).props('downloads')).toBeDefined()
       wrapper.unmount()
     })

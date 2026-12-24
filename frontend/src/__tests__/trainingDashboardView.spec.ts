@@ -71,7 +71,14 @@ function serve(
 ) {
   vi.mocked(apiFetch).mockImplementation((path: string) => {
     if (path.startsWith('/training/load?')) {
-      return Promise.resolve({ start_date: '2026-03-01', end_date: '2026-03-10', days })
+      return Promise.resolve({
+        start_date: '2026-03-01',
+        end_date: '2026-03-10',
+        days,
+        updating: false,
+        locked_through: null,
+        detail_days: null,
+      })
     }
     if (path.startsWith('/training/thresholds/effective?')) {
       const sport = new URLSearchParams(path.split('?')[1]).get('sport') ?? ''
