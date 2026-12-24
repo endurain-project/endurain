@@ -96,6 +96,8 @@ _PUT_OPTIONAL_FIELDS: dict[str, str] = {
     ),
     "PUT /server-settings: event_log_retention_days": "added in v0.23, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: geocoding_api_key": "write-only secret, kept when omitted",
+    "PUT /server-settings: geocoding_api_key_header": "added in v0.23, kept when omitted so a v0.22 client can save",
+    "PUT /server-settings: geocoding_path": "added in v0.23, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: jobs_retention_days": "added in v0.23, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: tileserver_api_key": "write-only secret, kept when omitted",
     "PUT /server-settings/email/settings: password": "write-only secret, kept when omitted",
