@@ -237,6 +237,11 @@ def _parse_sleep_stages(
     return sleep_stages
 
 
+def _overnight_hrv(value: float | None) -> float | None:
+    """Return a night's average HRV in milliseconds, or ``None`` for the 0 of a night without one."""
+    return value if value is not None and 1 <= value <= 300 else None
+
+
 def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> health_sleep_contracts.HealthSleepImport:
     """Build the sleep record a day's Garmin Connect sleep payload describes.
 
@@ -297,6 +302,8 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
             if hrv_status and hrv_status in health_sleep_schema.HRVStatus._value2member_map_
             else None
         ),
+        overnight_hrv_ms=_overnight_hrv(garmin_sleep.get("avgOvernightHrv")),
+        restless_moments_count=garmin_sleep.get("restlessMomentsCount"),
         resting_heart_rate=garmin_sleep.get("restingHeartRate"),
         avg_skin_temp_deviation=garmin_sleep.get("avgSkinTempDeviationC"),
         awake_count_score=_sleep_score(sleep_scores.get("awakeCount", {})),

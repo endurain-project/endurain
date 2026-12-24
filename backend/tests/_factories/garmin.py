@@ -190,6 +190,11 @@ class FakeGarmin:
         """Answer the sleep payload of a day, with a null-filled one for a day without sleep."""
         return self._answer("get_sleep_data", day, self._account.sleep.get(day, {"dailySleepDTO": {"id": None}}))
 
+    def get_hrv_data_range(self, start: str, end: str) -> dict[str, Any] | None:
+        """Answer the HRV of the window's nights, or ``None`` for an account without any."""
+        answer = {"hrvSummaries": self._account.hrv} if self._account.hrv else None
+        return self._answer("get_hrv_data_range", (start, end), answer)
+
 
 class GarminAccount:
     """One Garmin Connect account: what it holds, how it answers and what it refuses.
@@ -203,6 +208,7 @@ class GarminAccount:
         body_composition: The ``dateWeightList`` of the body composition.
         daily_steps: The daily steps entries.
         sleep: The sleep payload by ISO day.
+        hrv: The ``hrvSummaries`` of the nights' HRV.
         expiring_tokens: Access tokens the client reports as about to expire.
         restore_error: When set, restoring a stored session raises it.
         refresh_error: When set, refreshing a token raises it.
@@ -224,6 +230,7 @@ class GarminAccount:
         self.body_composition: list[dict[str, Any]] = []
         self.daily_steps: list[dict[str, Any]] = []
         self.sleep: dict[str, dict[str, Any]] = {}
+        self.hrv: list[dict[str, Any]] = []
         self.expiring_tokens: set[str] = set()
         self.restore_error: Exception | None = None
         self.refresh_error: Exception | None = None

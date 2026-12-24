@@ -35,6 +35,7 @@ _CALLS = {
     "get_body_composition": lambda client: client.get_body_composition(_START, _END),
     "get_daily_steps": lambda client: client.get_daily_steps(_START, _END),
     "get_sleep_data": lambda client: client.get_sleep(_START, _END),
+    "get_hrv_data_range": lambda client: client.get_sleep(_START, _END),
     "get_activity": lambda client: client.get_activity(7),
     "get_activity_gear": lambda client: client.get_activity_gear(7),
     "get_device_last_used": lambda client: client.get_device_last_used(),
@@ -60,6 +61,42 @@ class TestCalls:
         assert account.called("get_sleep_data") == [("2026-09-29",), ("2026-09-30",), ("2026-10-01",)]
         assert [bool(answer["dailySleepDTO"]["id"]) for answer in answers] == [False, True, False]
 
+    def test_a_night_without_hrv_takes_it_from_the_history_and_keeps_what_it_has(self, account, connect):
+        account.sleep["2026-09-29"] = {
+            **garmin_factories.sleep_payload("2026-09-29"),
+            "avgOvernightHrv": 43.0,
+            "hrvStatus": "BALANCED",
+        }
+        account.sleep["2026-09-30"] = garmin_factories.sleep_payload("2026-09-30")
+        account.hrv = [
+            {"calendarDate": "2026-09-29", "lastNightAvg": 99, "status": "LOW"},
+            {"calendarDate": "2026-09-30", "lastNightAvg": 51, "status": "UNBALANCED"},
+            {"calendarDate": "2026-10-01", "lastNightAvg": 52, "status": "BALANCED"},
+        ]
+
+        answers = connect.get_sleep(_START, _END)
+
+        assert [(answer.get("avgOvernightHrv"), answer.get("hrvStatus")) for answer in answers] == [
+            (43.0, "BALANCED"),
+            (51, "UNBALANCED"),
+            (None, None),
+        ]
+        assert account.called("get_hrv_data_range") == [(("2026-09-29", "2026-10-01"),)]
+
+    def test_a_night_without_hrv_in_the_history_either_stays_without(self, account, connect):
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29")
+
+        [night, *_] = connect.get_sleep(_START, _END)
+
+        assert (night.get("avgOvernightHrv"), night.get("hrvStatus")) == (None, None)
+
+    def test_the_hrv_history_is_not_read_when_no_night_needs_it(self, account, connect):
+        account.sleep["2026-09-29"] = {**garmin_factories.sleep_payload("2026-09-29"), "avgOvernightHrv": 43.0}
+
+        connect.get_sleep(_START, _END)
+
+        assert account.called("get_hrv_data_range") == []
+
     def test_no_activities_listed_is_an_empty_list(self, account, connect):
         account.activities = None
 
@@ -73,6 +110,11 @@ class TestCalls:
 
 
 class TestErrors:
+    @pytest.fixture(autouse=True)
+    def _night_without_hrv(self, account):
+        """A night that makes the sleep call read the HRV history too."""
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29")
+
     @pytest.mark.parametrize("method", _CALLS)
     def test_a_rejected_token_is_translated(self, account, connect, method):
         account.fail(method, _AUTH)

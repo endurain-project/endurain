@@ -202,6 +202,38 @@ class TestSleep:
             Decimal("18.2"),
         )
 
+    def test_the_overnight_hrv_and_restless_moments_are_stored(self, account, linked, rate_limits, committed_sessions):
+        account.sleep["2026-09-29"] = {
+            **garmin_factories.sleep_payload("2026-09-29"),
+            "avgOvernightHrv": 57.5,
+            "restlessMomentsCount": 31,
+        }
+
+        _sync(linked, rate_limits)
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.overnight_hrv_ms, night.restless_moments_count) == (Decimal("57.5"), 31)
+
+    @pytest.mark.parametrize("hrv", [0, 301, None])
+    def test_an_overnight_hrv_that_is_no_reading_is_left_out(
+        self, account, linked, rate_limits, committed_sessions, hrv
+    ):
+        account.sleep["2026-09-29"] = {**garmin_factories.sleep_payload("2026-09-29"), "avgOvernightHrv": hrv}
+
+        assert _sync(linked, rate_limits) is Outcome.SYNCED
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert night.overnight_hrv_ms is None
+
+    def test_an_old_night_takes_its_hrv_from_the_hrv_history(self, account, linked, rate_limits, committed_sessions):
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29")
+        account.hrv = [{"calendarDate": "2026-09-29", "lastNightAvg": 60, "status": "BALANCED"}]
+
+        _sync(linked, rate_limits)
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.overnight_hrv_ms, night.hrv_status) == (60, "BALANCED")
+
     def test_a_reading_garmin_leaves_out_is_kept(self, account, linked, rate_limits, committed_sessions):
         with committed_sessions() as db:
             make_health_sleep(
@@ -419,8 +451,9 @@ class TestKeyLinked:
         # The Personal API sends no stages or skin temperature with a night
         assert (first.sleep_stages, first.avg_skin_temp_deviation) == (None, None)
         assert (second.date, second.total_sleep_seconds) == (_DAY + timedelta(days=1), 25200)
-        # An HRV status Endurain does not know is dropped
+        # An HRV status Endurain does not know is dropped, and so is the HRV of a night without one
         assert (second.resting_heart_rate, second.hrv_status) == (50, None)
+        assert (first.overnight_hrv_ms, second.overnight_hrv_ms) == (60, None)
         assert _rows(committed_sessions, weight_models.HealthWeight, key_linked) == []
 
     def test_a_night_synced_with_a_password_keeps_what_a_key_does_not_reach(
@@ -564,7 +597,12 @@ class TestTheSync:
 
         _sync(linked, rate_limits)
 
-        assert {method for method, _ in checked_out} == {"get_body_composition", "get_daily_steps", "get_sleep_data"}
+        assert {method for method, _ in checked_out} == {
+            "get_body_composition",
+            "get_daily_steps",
+            "get_sleep_data",
+            "get_hrv_data_range",
+        }
         assert {count for _, count in checked_out} == {0}
 
 
