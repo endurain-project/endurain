@@ -10,10 +10,11 @@ the gear each record holds is the same. An activity with gear or a Garmin Connec
 stamped, so ``/sync`` sends it again with the lists.
 ``gear.gear_type`` gains treadmill (9) and bike trainer (10), which its comment states.
 
-The downgrade puts one gear back on each activity and each default gear column, the one with the lowest id when there
-are several, and drops both tables; the other gear is lost. The walking column takes the walk default first and the
-indoor walk default only when walks have none. An activity keeps its first Garmin Connect gear id. A treadmill or
-bike trainer stays as stored.
+The downgrade deletes every treadmill and bike trainer, whose types v0.22 cannot read. It then puts one gear back on
+each activity and each default gear column, the one with the lowest id when there are several, and drops both tables;
+the other gear is lost, and so are the defaults of the activity types that had no column. The walking column takes the
+walk default first and the indoor walk default only when walks have none. An activity keeps its first Garmin Connect
+gear id.
 
 Revision ID: 5e8b2c7d1f40
 Revises: a7d3e91c5b20
@@ -190,7 +191,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Put one gear back on each activity and default gear column and drop the gear tables."""
+    """Delete the gear of the new types, put one gear back on each activity and default gear and drop the tables."""
+    # Before the gear is put back, so an activity keeps the gear v0.22 can read. Its links and defaults cascade.
+    op.execute(sa.text("DELETE FROM gear WHERE gear_type IN (9, 10)"))
     for column, activity_types in _DEFAULT_GEAR_COLUMNS.items():
         op.add_column(
             "users_default_gear",
