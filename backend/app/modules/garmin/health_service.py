@@ -240,7 +240,8 @@ def _parse_sleep_stages(
 def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> health_sleep_contracts.HealthSleepImport:
     """Build the sleep record a day's Garmin Connect sleep payload describes.
 
-    A field Garmin Connect is not asked for is left unset, so storing the record keeps the one a night already has.
+    A field Garmin Connect sends no value for is left unset, so storing the record keeps the value a night already has:
+    the two ways to link an account do not reach the same fields, and Garmin Connect drops some of old nights.
 
     Args:
         garmin_sleep: The whole sleep payload.
@@ -263,7 +264,7 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
     sleep_scores = sleep_dto.get("sleepScores", {})
     hrv_status = garmin_sleep.get("hrvStatus")
 
-    return health_sleep_contracts.HealthSleepImport(
+    sleep = health_sleep_contracts.HealthSleepImport(
         date=sleep_dto["calendarDate"],
         sleep_start_time_gmt=_epoch_ms_to_utc(sleep_dto.get("sleepStartTimestampGMT")),
         sleep_end_time_gmt=_epoch_ms_to_utc(sleep_dto.get("sleepEndTimestampGMT")),
@@ -305,6 +306,7 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
         avg_sleep_stress=_to_int(sleep_dto.get("avgSleepStress")),
         sleep_stress_score=_sleep_score(sleep_scores.get("stress", {})),
     )
+    return health_sleep_contracts.HealthSleepImport.model_validate(sleep.model_dump(exclude_none=True))
 
 
 def fetch_and_process_sleep_by_dates(

@@ -202,7 +202,7 @@ class TestSleep:
             Decimal("18.2"),
         )
 
-    def test_a_reading_the_sync_does_not_fetch_is_kept(self, account, linked, rate_limits, committed_sessions):
+    def test_a_reading_garmin_leaves_out_is_kept(self, account, linked, rate_limits, committed_sessions):
         with committed_sessions() as db:
             make_health_sleep(
                 db,
@@ -220,8 +220,7 @@ class TestSleep:
 
         [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
         assert (night.overnight_hrv_ms, night.restless_moments_count) == (61, 12)
-        # What Garmin Connect does answer replaces the night's, an empty answer included.
-        assert (night.awake_count, night.total_sleep_seconds) == (None, 28800)
+        assert (night.awake_count, night.total_sleep_seconds) == (3, 28800)
 
 
 class TestBodyComposition:
@@ -423,6 +422,30 @@ class TestKeyLinked:
         # An HRV status Endurain does not know is dropped
         assert (second.resting_heart_rate, second.hrv_status) == (50, None)
         assert _rows(committed_sessions, weight_models.HealthWeight, key_linked) == []
+
+    def test_a_night_synced_with_a_password_keeps_what_a_key_does_not_reach(
+        self, personal_api, key_linked, rate_limits, committed_sessions
+    ):
+        stages = [{"stage_type": "deep", "duration_seconds": 1800}]
+        with committed_sessions() as db:
+            make_health_sleep(
+                db,
+                key_linked.id,
+                date=_DAY,
+                source="garmin",
+                avg_skin_temp_deviation=0.3,
+                restless_moments_count=12,
+                sleep_stages=stages,
+            )
+            db.commit()
+        self._answer(personal_api, _PERSONAL_API_SLEEP)
+
+        _sync(key_linked, rate_limits, end=_START + timedelta(days=1))
+
+        first, _second = _rows(committed_sessions, sleep_models.HealthSleep, key_linked)
+        assert (first.avg_skin_temp_deviation, first.restless_moments_count) == (Decimal("0.3"), 12)
+        assert [stage["duration_seconds"] for stage in first.sleep_stages] == [1800]
+        assert first.total_sleep_seconds == 27000
 
     def test_a_night_the_answer_leaves_out_does_not_stop_the_others(
         self, personal_api, key_linked, rate_limits, committed_sessions

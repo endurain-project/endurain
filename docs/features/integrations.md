@@ -63,7 +63,7 @@ The link runs in the background like the other method, with the same limit of on
 
 - **Expiry.** A key stops working when it expires or when you delete it in Garmin Connect. Endurain notices at the next sync, unlinks the account, sends you a [notification](notifications.md) and you connect again with a new key. Garmin emails you about a week before a key expires. Your imported data is kept.
 - **No gear.** Garmin's Personal API has no gear, so an account linked with a key has no **Retrieve gear** and its gear sync setting stays off. To retrieve gear, connect with a username and password instead.
-- **Less sleep detail.** Garmin's Personal API sends a night's times, durations, heart rate, SpO2, respiration, stress, scores, resting heart rate and HRV status, but not its sleep stages or skin temperature, so those stay empty for nights synced with a key.
+- **Less sleep detail.** Garmin's Personal API sends a night's times, durations, heart rate, SpO2, respiration, stress, scores, resting heart rate and HRV status, but not its sleep stages or skin temperature, so those stay empty for nights synced with a key. A night you synced before with a username and password keeps them.
 - **Passwords still work.** Linking with a key is an alternative, not a replacement. You can disconnect and connect again with the other method at any time.
 
 ### What syncs and when
@@ -82,7 +82,7 @@ Duplicates are skipped by Garmin's activity id, so retrieving the same range twi
 
 Body composition, steps and sleep from Garmin Connect are stored next to what you or an app entered for the same day, and [the order of your sources](health.md#data-sources) decides which record is used. Before v0.23 a sync skipped a day that already had a record from another source. To get those days back, run **Retrieve health data** for that range. Do the same for nights synced before v0.23 if you want their respiration with its decimal: it was stored as a whole number.
 
-On a day with several weigh-ins, the last one is stored.
+A sync updates a night with what Garmin sends and keeps the values Garmin leaves out. On a day with several weigh-ins, the last one is stored.
 
 ### Disconnecting
 
