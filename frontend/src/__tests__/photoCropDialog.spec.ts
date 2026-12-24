@@ -60,6 +60,15 @@ async function save() {
   return vi.mocked(renderCroppedPhoto).mock.lastCall?.[1]
 }
 
+/** A promise with its resolver, so a test ends the work when it wants to. */
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
 describe('PhotoCropDialog', () => {
   beforeEach(() => {
     // jsdom has no layout; the slider measures itself with a ResizeObserver.
@@ -248,5 +257,64 @@ describe('PhotoCropDialog', () => {
     mounted.splice(0)
 
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test')
+  })
+
+  it('releases the loaded image when it is closed without being removed', async () => {
+    const wrapper = await mountDialog()
+
+    await wrapper.setProps({ open: false })
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:test')
+  })
+
+  it.each(['closed', 'removed'])(
+    'releases an image that finishes loading after the dialog is %s',
+    async (ended) => {
+      const load = deferred<Awaited<ReturnType<typeof loadImage>>>()
+      vi.mocked(loadImage).mockReturnValue(load.promise)
+      const wrapper = await mountDialog()
+
+      if (ended === 'closed') {
+        await wrapper.setProps({ open: false })
+      } else {
+        wrapper.unmount()
+        mounted.splice(0)
+      }
+      load.resolve({ image: {} as HTMLImageElement, url: 'blob:late' })
+      await flushPromises()
+
+      expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:late')
+    },
+  )
+
+  it('drops a photo still being drawn when the dialog closes, also when it opens on another one', async () => {
+    const drawing = deferred<File>()
+    vi.mocked(renderCroppedPhoto).mockReturnValueOnce(drawing.promise)
+    const wrapper = await mountDialog()
+
+    await save()
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ open: true, file: new File(['other'], 'other.jpg') })
+    await flushPromises()
+    drawing.resolve(cropped)
+    await flushPromises()
+
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+    expect(button('Save photo').disabled).toBe(false)
+  })
+
+  it('draws the photo once while it is being drawn, however often it is saved', async () => {
+    const drawing = deferred<File>()
+    vi.mocked(renderCroppedPhoto).mockReturnValueOnce(drawing.promise)
+    const wrapper = await mountDialog()
+
+    await save()
+    expect(button('Save photo').disabled).toBe(true)
+    await save()
+    drawing.resolve(cropped)
+    await flushPromises()
+
+    expect(wrapper.emitted('confirm')).toEqual([[cropped]])
+    expect(button('Save photo').disabled).toBe(false)
   })
 })

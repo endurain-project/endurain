@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 
 import type { ManagedUser } from '@/features/users/types'
@@ -20,9 +20,14 @@ const state = vi.hoisted(() => ({
     >(),
 }))
 
+const { route } = await vi.hoisted(async () => {
+  const { reactive } = await import('vue')
+  return { route: reactive({ params: { id: '00000000-0000-4000-8000-000000000002' }, path: '' }) }
+})
+
 vi.mock('vue-router', () => ({
   RouterLink: { props: ['to'], template: '<a :data-to="to.name"><slot /></a>' },
-  useRoute: () => ({ params: { id: '00000000-0000-4000-8000-000000000002' }, path: '' }),
+  useRoute: () => route,
   useRouter: () => ({ push: vi.fn<(to: unknown) => Promise<void>>() }),
 }))
 vi.mock('@/features/config/composables/usePublicServerSettings', () => ({
@@ -169,6 +174,7 @@ describe('UserDetailView password reset', () => {
 
 describe('UserDetailView photo upload', () => {
   beforeEach(() => {
+    route.params.id = userUuid(2)
     state.uploadPhoto.mockReset()
   })
 
@@ -209,5 +215,33 @@ describe('UserDetailView photo upload', () => {
 
     expect(wrapper.getComponent(PhotoCropDialog).props('open')).toBe(false)
     expect(state.uploadPhoto).not.toHaveBeenCalled()
+  })
+
+  it('drops the picked image when the page moves on to another user', async () => {
+    state.user = pendingUser(true)
+    const wrapper = mountView()
+    await pickFile(wrapper, new File(['picked'], 'me.jpg', { type: 'image/jpeg' }))
+
+    route.params.id = userUuid(3)
+    await nextTick()
+
+    expect(wrapper.getComponent(PhotoCropDialog).props()).toMatchObject({ open: false, file: null })
+  })
+
+  it('leaves the crop dialog of the next user open when the upload for the previous one ends', async () => {
+    state.user = pendingUser(true)
+    const wrapper = mountView()
+    await pickFile(wrapper, new File(['picked'], 'me.jpg', { type: 'image/jpeg' }))
+    wrapper
+      .getComponent(PhotoCropDialog)
+      .vm.$emit('confirm', new File(['cropped'], 'photo.png', { type: 'image/png' }))
+
+    route.params.id = userUuid(3)
+    await nextTick()
+    await pickFile(wrapper, new File(['next'], 'next.jpg', { type: 'image/jpeg' }))
+    state.uploadPhoto.mock.calls[0]?.[1].onSuccess()
+    await nextTick()
+
+    expect(wrapper.getComponent(PhotoCropDialog).props('open')).toBe(true)
   })
 })

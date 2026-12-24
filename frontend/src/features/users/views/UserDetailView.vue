@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
@@ -118,8 +118,15 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const uploadPhotoMutation = useUploadUserPhotoMutation()
 const deletePhotoMutation = useDeleteUserPhotoMutation()
 const isRemovePhotoOpen = ref(false)
-const cropFile = ref<File | null>(null)
+/** The picked image and the user it is for, whoever the page shows when it is saved. */
+const crop = shallowRef<{ userId: string; file: File } | null>(null)
 const isCropOpen = ref(false)
+
+// The page stays mounted when it moves on to another user, whose photo the picked image is not.
+watch(userId, () => {
+  isCropOpen.value = false
+  crop.value = null
+})
 
 /** Largest image the client will attempt to upload (the backend re-checks). */
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024
@@ -138,25 +145,27 @@ function onPhotoSelected(event: Event): void {
     toasts.error(t('settings.users.photo.invalid'))
     return
   }
-  cropFile.value = file
+  crop.value = { userId: target.id, file }
   isCropOpen.value = true
 }
 
 /**
- * Uploads the cropped photo for the user and closes the crop dialog once it is saved.
+ * Uploads the cropped photo for the user it was picked for and closes the crop dialog once it is saved.
  *
  * @param file - The square photo the crop dialog produced.
  */
 function uploadCroppedPhoto(file: File): void {
-  const target = user.value
+  const target = crop.value
   if (!target) {
     return
   }
   uploadPhotoMutation.mutate(
-    { userId: target.id, file },
+    { userId: target.userId, file },
     {
       onSuccess: () => {
-        isCropOpen.value = false
+        if (crop.value === target) {
+          isCropOpen.value = false
+        }
         toasts.success(t('settings.users.photo.uploadSuccess'))
       },
       onError: () => toasts.error(t('settings.users.photo.uploadError')),
@@ -437,7 +446,7 @@ function approve(): void {
 
       <PhotoCropDialog
         v-model:open="isCropOpen"
-        :file="cropFile"
+        :file="crop?.file ?? null"
         :pending="uploadPhotoMutation.isPending.value"
         @confirm="uploadCroppedPhoto"
       />
