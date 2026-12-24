@@ -148,6 +148,7 @@ class TestActivity:
         assert response.status_code == 200
         assert response.json() == {
             "activity_id": str(ride.id),
+            "detail_locked": False,
             "load": 89.9,
             "intensity_factor": 0.95,
             "method": "power",

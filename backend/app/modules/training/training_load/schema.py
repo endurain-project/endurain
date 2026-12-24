@@ -51,17 +51,30 @@ class TrainingLoadSeriesRead(BaseModel):
     Attributes:
         start_date: First day of the window.
         end_date: Last day of the window.
-        days: One entry per day, oldest first.
+        days: One entry per day that is served, oldest first.
         updating: Whether the days are recomputed after a change, so they are the ones from before it.
+        locked_through: Last day of the window left out as older than the days the account sees in detail.
+        detail_days: How many days back the account sees detail, when days are left out.
     """
 
     start_date: datetime.date = Field(..., description="First day of the window (local date)")
     end_date: datetime.date = Field(..., description="Last day of the window (local date)")
-    days: list[TrainingLoadDayRead] = Field(..., description="One entry per day of the window, oldest first")
+    days: list[TrainingLoadDayRead] = Field(
+        ..., description="One entry per day of the window after `locked_through`, oldest first"
+    )
     updating: bool = Field(
         ...,
         description="True while the days are recomputed after a change of an activity, a threshold, a night's "
         "resting heart rate, the body profile or the settings; they are the days from before it until then",
+    )
+    locked_through: datetime.date | None = Field(
+        ...,
+        description="Last day of the window that is older than the days your account sees in activity detail, so it "
+        "and the days before it are left out; null when the whole window is served",
+    )
+    detail_days: int | None = Field(
+        ...,
+        description="How many days back your account sees activity detail; null when the whole window is served",
     )
 
 
@@ -70,6 +83,8 @@ class ActivityTrainingLoadRead(BaseModel):
 
     Attributes:
         activity_id: The activity.
+        detail_locked: Whether the activity is older than the days the account sees in detail; every other field is
+            then ``None`` or empty.
         load: Training load, or ``None`` when no method applies and the activity has no active time.
         intensity_factor: Intensity factor of the method, or ``None`` for heart rate, an estimated load or no load.
         method: The method that gave the load.
@@ -81,6 +96,11 @@ class ActivityTrainingLoadRead(BaseModel):
     """
 
     activity_id: uuid.UUID = Field(..., description="Unique identifier of the activity")
+    detail_locked: bool = Field(
+        ...,
+        description="Whether the activity is older than the days your account sees in activity detail, so its load is "
+        "not served",
+    )
     load: float | None = Field(
         default=None, description="Training load of the activity, 100 = one hour at threshold; null when it has none"
     )

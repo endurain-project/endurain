@@ -389,7 +389,9 @@ Training load measures how hard an activity was against the athlete's thresholds
     { "date": "2026-03-02", "load": 84.3, "fitness": 42.1, "fatigue": 41.9, "form": 6.2 },
     { "date": "2026-03-03", "load": 55.0, "fitness": 42.4, "fatigue": 43.6, "form": 0.2 }
   ],
-  "updating": false
+  "updating": false,
+  "locked_through": null,
+  "detail_days": null
 }
 ```
 
@@ -404,6 +406,8 @@ All four are numbers rounded to one decimal. Fitness and fatigue start at 0 the 
 
 `updating` is `true` while the server recomputes the athlete's daily loads after a change of what they read: an activity created, edited in a field a load reads or deleted, a threshold entered or detected, a night's resting heart rate, the birthdate or gender, or the [load settings](#load-settings). The days are then the ones from before the change. The recompute runs in the background, usually within seconds; read the series again until `updating` is `false`. A change that publishes no event, such as a profile import, reaches the series within a day.
 
+`locked_through` is set when the window reaches further back than the days an administrator lets the account see in detail (see [Account limits](api-reference.md#account-limits)). It is the last day left out: `days` starts the day after it, or is empty when the whole window is older. `start_date` and `end_date` stay the window asked for, `detail_days` is how many days back the account sees detail, and the days that are served have the values the whole history gives them. Both are `null` when the whole window is served.
+
 ### One activity
 
 `GET /training/load/activities/{activity_id}` answers how the load of one activity was computed.
@@ -411,6 +415,7 @@ All four are numbers rounded to one decimal. Fitness and fatigue start at 0 the 
 ```json
 {
   "activity_id": "2f6c1c0e-5a0b-4f56-a3c4-6d3c0a1f7d10",
+  "detail_locked": false,
   "load": 84.3,
   "intensity_factor": 0.92,
   "method": "power",
@@ -423,6 +428,7 @@ All four are numbers rounded to one decimal. Fitness and fatigue start at 0 the 
 
 | Field | Meaning |
 | ----- | ------- |
+| `detail_locked` | `true` when the activity is older than the days the account sees in [detail](api-reference.md#account-limits). Every other member is then `null` or empty. |
 | `load` | The load, rounded to one decimal; `null` when no method measures it and the activity has no timer time to estimate it from. |
 | `intensity_factor` | Intensity as a fraction of the threshold, rounded to two decimals; `null` for the heart-rate method, for an estimated load and when there is no load. |
 | `method` | `power`, `swim`, `pace` or `heart_rate` for a measured load, `rpe`, `usual` or `assumed` for an estimated one; `null` when there is no load, and for a multisport activity. |

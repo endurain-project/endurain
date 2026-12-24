@@ -19,6 +19,7 @@ class ActivityLoad:
         threshold_value: Value of that threshold, in its unit.
         threshold_source: Where that threshold came from.
         missing: Thresholds that would let a method with data measure the load, in method order; empty when one did.
+        detail_locked: Whether the activity is older than the days the account sees in detail, so nothing else is set.
     """
 
     load: float | None
@@ -28,6 +29,7 @@ class ActivityLoad:
     threshold_value: float | None
     threshold_source: ThresholdSource | None
     missing: tuple[ThresholdMetric, ...]
+    detail_locked: bool = False
 
 
 @dataclass(frozen=True)
@@ -75,10 +77,19 @@ class LoadSeries:
     """The training load numbers of a window, and whether they are about to change.
 
     Attributes:
-        days: One entry per day of the window, oldest first.
+        start_date: First day of the window.
+        end_date: Last day of the window.
+        days: One entry per day of the window the account sees in detail, oldest first.
         updating: Whether the stored daily loads are being recomputed after a change, so the days are those from before
             it.
+        locked_through: Last day of the window older than the days the account sees in detail; None when the whole
+            window is served.
+        detail_days: How many days back the account sees detail; None when the whole window is served.
     """
 
+    start_date: date
+    end_date: date
     days: list[DayValues]
     updating: bool
+    locked_through: date | None
+    detail_days: int | None

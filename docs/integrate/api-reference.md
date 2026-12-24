@@ -58,6 +58,7 @@ An activity whose UTC day is more than `activity_detail_days` days before the cu
 
 - its [streams](health-and-streams.md#activity-streams) answer `200` as for an activity without samples;
 - `GET /activities/{activity_id}/file` and `GET /activities/{activity_id}/export` answer `403` with `urn:endurain:error:activity-detail-locked`, and `original_file_format` in the detail is `null`;
+- its [training load](training.md#one-activity) is `null`, with `detail_locked` `true`, and the [daily series](training.md#daily-series) leaves out the days before the limit;
 - `detail_days` in the owner's detail is the number of days that applies. For another viewer it is `null`, and the public detail does not have it.
 
 Everything else is served: the activity with its totals, laps, workout sets and steps, media, likes and comments, the lists, summaries, heatmap and tracks, and the profile export. An original file can hold several activities: it is refused for all of them once one is locked, so an activity that is not locked can still answer `403` there. Nothing is deleted, so a longer or lifted limit serves the detail again.

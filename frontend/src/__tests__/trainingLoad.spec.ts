@@ -24,6 +24,8 @@ describe('mapTrainingLoadSeries', () => {
         { date: '2026-03-02', load: 0, fitness: 1.9, fatigue: 9.8, form: -9.4 },
       ],
       updating: false,
+      locked_through: null,
+      detail_days: null,
     })
 
     expect(series.startDate).toBe('2026-03-01')
@@ -44,6 +46,8 @@ describe('mapTrainingLoadSeries', () => {
       end_date: '2026-03-01',
       days: [],
       updating: true,
+      locked_through: null,
+      detail_days: null,
     })
 
     expect(series.updating).toBe(true)
@@ -54,6 +58,7 @@ describe('mapActivityTrainingLoad', () => {
   it('groups the threshold the load was measured against', () => {
     const load = mapActivityTrainingLoad({
       activity_id: activityId,
+      detail_locked: false,
       load: 72.5,
       intensity_factor: 0.85,
       method: 'power',
@@ -76,6 +81,7 @@ describe('mapActivityTrainingLoad', () => {
   it('collapses absent fields to null and keeps the missing thresholds', () => {
     const load = mapActivityTrainingLoad({
       activity_id: activityId,
+      detail_locked: false,
       missing_thresholds: ['threshold_pace', 'threshold_hr'],
     })
 
@@ -98,6 +104,8 @@ describe('load services', () => {
       end_date: '2026-03-31',
       days: [],
       updating: false,
+      locked_through: null,
+      detail_days: null,
     })
     const signal = new AbortController().signal
 
@@ -108,7 +116,11 @@ describe('load services', () => {
   })
 
   it('reads the load of one activity', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({ activity_id: activityId, missing_thresholds: [] })
+    vi.mocked(apiFetch).mockResolvedValue({
+      activity_id: activityId,
+      detail_locked: false,
+      missing_thresholds: [],
+    })
 
     const load = await fetchActivityTrainingLoad(activityId)
 

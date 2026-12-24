@@ -4751,7 +4751,8 @@ export interface paths {
          * Get Training Load Series
          * @description Retrieve the authenticated user's daily training load, fitness, fatigue and form.
          *
-         *     The window is a range of local dates; the last 90 days when no window is given.
+         *     The window is a range of local dates; the last 90 days when no window is given. The days older than the ones your
+         *     account sees in activity detail are left out, up to `locked_through`; the others keep their values.
          */
         get: operations["get_training_load_series"];
         put?: never;
@@ -4774,7 +4775,8 @@ export interface paths {
          * @description Retrieve the training load of one of the authenticated user's activities and how it was computed.
          *
          *     When no method measures the activity, the thresholds that would measure it are listed, whether its load is then
-         *     estimated or there is none.
+         *     estimated or there is none. With `detail_locked` true the activity is older than the days your account sees in
+         *     detail, and every other value is `null`.
          */
         get: operations["get_activity_training_load"];
         put?: never;
@@ -7463,6 +7465,8 @@ export interface components {
          *
          *     Attributes:
          *         activity_id: The activity.
+         *         detail_locked: Whether the activity is older than the days the account sees in detail; every other field is
+         *             then ``None`` or empty.
          *         load: Training load, or ``None`` when no method applies and the activity has no active time.
          *         intensity_factor: Intensity factor of the method, or ``None`` for heart rate, an estimated load or no load.
          *         method: The method that gave the load.
@@ -7479,6 +7483,11 @@ export interface components {
              * @description Unique identifier of the activity
              */
             activity_id: string;
+            /**
+             * Detail Locked
+             * @description Whether the activity is older than the days your account sees in activity detail, so its load is not served
+             */
+            detail_locked: boolean;
             /**
              * Intensity Factor
              * @description Intensity as a fraction of the threshold, 1.0 = at threshold; null for heart rate, an estimated load or no load
@@ -16118,21 +16127,33 @@ export interface components {
          *     Attributes:
          *         start_date: First day of the window.
          *         end_date: Last day of the window.
-         *         days: One entry per day, oldest first.
+         *         days: One entry per day that is served, oldest first.
          *         updating: Whether the days are recomputed after a change, so they are the ones from before it.
+         *         locked_through: Last day of the window left out as older than the days the account sees in detail.
+         *         detail_days: How many days back the account sees detail, when days are left out.
          */
         TrainingLoadSeriesRead: {
             /**
              * Days
-             * @description One entry per day of the window, oldest first
+             * @description One entry per day of the window after `locked_through`, oldest first
              */
             days: components["schemas"]["TrainingLoadDayRead"][];
+            /**
+             * Detail Days
+             * @description How many days back your account sees activity detail; null when the whole window is served
+             */
+            detail_days: number | null;
             /**
              * End Date
              * Format: date
              * @description Last day of the window (local date)
              */
             end_date: string;
+            /**
+             * Locked Through
+             * @description Last day of the window that is older than the days your account sees in activity detail, so it and the days before it are left out; null when the whole window is served
+             */
+            locked_through: string | null;
             /**
              * Start Date
              * Format: date
