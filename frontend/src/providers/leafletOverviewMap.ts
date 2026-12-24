@@ -27,6 +27,7 @@ import {
 } from 'leaflet'
 
 import type {
+  GeoPoint,
   MapOverviewInstance,
   MapOverviewOptions,
   MapOverviewTrack,
@@ -143,16 +144,61 @@ export function clusterPoints(
 }
 
 /**
+ * The points of a track's lines with their longitudes continued across the 180th meridian, so a track that crosses it
+ * is the short crossing it is and not a line around the world. The track's middle stays between -180 and 180.
+ *
+ * @param track - The track.
+ * @returns The points of each of its lines.
+ */
+function continuousPoints(track: MapOverviewTrack): GeoPoint[][] {
+  let turn = 0
+  let previous: number | null = null
+  let west = Infinity
+  let east = -Infinity
+  const lines = track.lines.map((line) =>
+    line.points.map(({ lat, lng }) => {
+      if (previous !== null && Math.abs(lng - previous) > 180) {
+        turn += lng > previous ? -360 : 360
+      }
+      previous = lng
+      west = Math.min(west, lng + turn)
+      east = Math.max(east, lng + turn)
+      return { lat, lng: lng + turn }
+    }),
+  )
+  const middle = (west + east) / 2
+  const shift = middle < -180 ? 360 : middle > 180 ? -360 : 0
+  return shift === 0
+    ? lines
+    : lines.map((points) => points.map(({ lat, lng }) => ({ lat, lng: lng + shift })))
+}
+
+/**
  * One track the map knows, with what is derived from it once.
  *
  * @property track - The track as last given.
+ * @property points - The points of each of its lines, continuous across the 180th meridian.
  * @property bounds - The bounding box of all its lines.
  * @property lines - A polyline per line, built the first time the track is drawn.
  */
 interface Entry {
   track: MapOverviewTrack
+  points: GeoPoint[][]
   bounds: LatLngBounds
   lines: Polyline[] | null
+}
+
+/**
+ * A bubble drawn on the map.
+ *
+ * @property at - Its centre.
+ * @property radius - Its radius, in pixels.
+ * @property members - The tracks it counts.
+ */
+interface Bubble {
+  at: LatLng
+  radius: number
+  members: Entry[]
 }
 
 /**
@@ -202,6 +248,8 @@ export function mountLeafletOverview(
   let drawn = new Set<Entry>()
   /** The tracks drawn as dots at the current zoom. */
   let dots = new Map<Entry, CircleMarker>()
+  /** The bubbles drawn at the current zoom. */
+  let bubbles: Bubble[] = []
 
   const isHighlighted = (entry: Entry): boolean => current.highlighted.has(entry.track.id)
   const isDimmed = (entry: Entry): boolean => current.highlighted.size > 0 && !isHighlighted(entry)
@@ -234,12 +282,13 @@ export function mountLeafletOverview(
       }
       drawn.delete(known)
     }
-    const points = track.lines.flatMap((line) => line.points)
-    if (points.length === 0) {
+    const points = continuousPoints(track)
+    const all = points.flat()
+    if (all.length === 0) {
       entries.delete(track.id)
       return null
     }
-    const entry: Entry = { track, bounds: latLngBounds(points), lines: null }
+    const entry: Entry = { track, points, bounds: latLngBounds(all), lines: null }
     entries.set(track.id, entry)
     return entry
   }
@@ -247,8 +296,8 @@ export function mountLeafletOverview(
   /** The polylines of a track, one per line, built on first use; hovering any of them emphasises them all. */
   const linesOf = (entry: Entry): Polyline[] => {
     if (!entry.lines) {
-      const lines = entry.track.lines.map((line) =>
-        polyline(line.points, { renderer, color: line.color, ...lineStyleOf(entry) }),
+      const lines = entry.track.lines.map((line, index) =>
+        polyline(entry.points[index] ?? [], { renderer, color: line.color, ...lineStyleOf(entry) }),
       )
       for (const line of lines) {
         line.on('mouseover', () => {
@@ -352,6 +401,7 @@ export function mountLeafletOverview(
 
     markers.clearLayers()
     dots = new Map()
+    bubbles = []
     // Read at each layout, so a dot's outline follows the theme the viewer switched to; it sets the dot off any tile.
     const outline = themeColor('--card')
     const centres = small.map((entry) => map.project(entry.bounds.getCenter(), zoom))
@@ -371,7 +421,8 @@ export function mountLeafletOverview(
           ...dotStyleOf(first),
         })
         dot.on('click', () => {
-          current.onSelect([first.track.id])
+          // Every track under the dot, as a click anywhere else on the map lists.
+          current.onSelect(idsAt(first.bounds.getCenter()))
           map.fitBounds(first.bounds, { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM })
         })
         dots.set(first, dot)
@@ -389,7 +440,9 @@ export function mountLeafletOverview(
       const label = document.createElement('span')
       label.className = 'flex size-full items-center justify-center'
       label.textContent = formatNumber(count)
-      const bubble = marker(map.unproject(point(x / count, y / count), zoom), {
+      const at = map.unproject(point(x / count, y / count), zoom)
+      bubbles.push({ at, radius: size / 2, members })
+      const bubble = marker(at, {
         icon: divIcon({ html: label, className: BUBBLE_CLASS, iconSize: [size, size] }),
         keyboard: true,
         riseOnHover: true,
@@ -406,7 +459,7 @@ export function mountLeafletOverview(
     shown = tracks.flatMap((track) => entryFor(track) ?? [])
   }
 
-  /** The ids of the tracks within reach of a point: the lines drawn through it and the dots drawn on it. */
+  /** The ids of the tracks within reach of a point: the lines through it, the dots on it and those of a bubble on it. */
   const idsAt = (latlng: LatLng): string[] => {
     const zoom = map.getZoom()
     const at = map.project(latlng, zoom)
@@ -420,14 +473,17 @@ export function mountLeafletOverview(
       .filter((entry) => entry.bounds.intersects(reach))
       .flatMap((entry) =>
         drawn.has(entry)
-          ? entry.track.lines.map((line) => ({
+          ? entry.points.map((points) => ({
               id: entry.track.id,
-              points: line.points.map((position) => map.project(position, zoom)),
+              points: points.map((position) => map.project(position, zoom)),
             }))
           : [{ id: entry.track.id, points: [map.project(entry.bounds.getCenter(), zoom)] }],
       )
+    const counted = bubbles
+      .filter((bubble) => map.project(bubble.at, zoom).distanceTo(at) <= bubble.radius)
+      .flatMap(({ members }) => members.map((member) => member.track.id))
     // A track whose lines pass the point more than once is listed once.
-    return [...new Set(idsNear(at, near, SELECT_TOLERANCE_PX))]
+    return [...new Set([...idsNear(at, near, SELECT_TOLERANCE_PX), ...counted])]
   }
 
   map.on('click', (event) => current.onSelect(idsAt(event.latlng)))
