@@ -56,6 +56,14 @@ def to_read_schema(
         gear_skipped=orm_job.gear_skipped,
         components_created=orm_job.components_created,
         components_skipped=orm_job.components_skipped,
+        health_records=(
+            None
+            if orm_job.health_records is None
+            else [
+                activity_ingestion_schema.ImportedHealthRead.model_validate(imported)
+                for imported in orm_job.health_records
+            ]
+        ),
         failed_files=(
             None
             if orm_job.failed_files is None

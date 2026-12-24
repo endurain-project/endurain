@@ -4,6 +4,7 @@ Each way of reaching Garmin Connect implements :class:`GarminClient` and raises 
 sync handles a rejected credential and a rate limit the same way for every client.
 """
 
+from collections.abc import Mapping
 from datetime import date
 from typing import Any, Protocol
 
@@ -14,6 +15,18 @@ class GarminAuthRejectedError(Exception):
 
 class GarminRateLimitedError(Exception):
     """Garmin Connect answered 429."""
+
+
+def hrv_by_day(answer: Mapping[str, Any] | None) -> dict[str, dict[str, Any]]:
+    """Index the nights of Garmin Connect's HRV history by their day.
+
+    Args:
+        answer: What ``hrv-service/hrv/daily`` answered for a window; ``None`` for a window without HRV.
+
+    Returns:
+        The summary of each night, whose ``lastNightAvg`` is its average in milliseconds, by calendar date.
+    """
+    return {night["calendarDate"]: night for night in (answer or {}).get("hrvSummaries") or []}
 
 
 class GarminClient(Protocol):
@@ -91,7 +104,9 @@ class GarminClient(Protocol):
 
         Returns:
             The answers of the window's days, in the shape of garminconnect's ``get_sleep_data``:
-            ``{"dailySleepDTO": {...}, ...}``. A day without sleep may have no answer, or one whose DTO fields are null.
+            ``{"dailySleepDTO": {...}, ...}``. Its ``avgOvernightHrv`` and ``hrvStatus`` are missing or ``None`` for a
+            night Garmin Connect has no HRV of. A day without sleep may have no answer, or one whose DTO fields are
+            null.
 
         Raises:
             GarminAuthRejectedError: When Garmin Connect refuses the credentials.

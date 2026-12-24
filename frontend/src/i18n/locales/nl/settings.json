@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Garmin-import",
-      "subtitle": "Importeer de activiteiten en uitrusting van een Garmin-gegevensexport uit de ZIP of je map op de server",
-      "upload": "Activiteiten en uitrusting importeren (ZIP uploaden)",
-      "folder": "Activiteiten en uitrusting importeren (servermap)",
+      "subtitle": "Importeer de activiteiten, uitrusting en gezondheidsgeschiedenis van een Garmin-gegevensexport uit de ZIP of je map op de server",
+      "upload": "Activiteiten, uitrusting en gezondheidsgeschiedenis importeren (ZIP uploaden)",
+      "folder": "Activiteiten, uitrusting en gezondheidsgeschiedenis importeren (servermap)",
       "startError": {
-        "missingManifest": "Dit is geen volledige Garmin-gegevensexport: summarizedActivities.json ontbreekt."
+        "missingManifest": "Dit is geen Garmin-gegevensexport: er zit geen summarizedActivities.json in en er zijn geen gezondheidsbestanden."
       },
       "failure": {
-        "missing_manifest": "De import is mislukt: de export bevat geen summarizedActivities.json.",
+        "missing_manifest": "De import is mislukt: de export bevat geen summarizedActivities.json en geen gezondheidsbestanden.",
         "invalid_gear_file": "De import is mislukt: gear.json uit de export kon niet worden gelezen, dus er is niets geïmporteerd."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "Import voorbereiden…",
       "progress": "{done} van {total} bestand geïmporteerd ({failed} mislukt)… | {done} van {total} bestanden geïmporteerd ({failed} mislukt)…",
       "finished": "Import voltooid: {done} van {total} bestand geïmporteerd, {failed} mislukt. | Import voltooid: {done} van {total} bestanden geïmporteerd, {failed} mislukt.",
+      "finishedWithoutActivities": "Import voltooid. Er zaten geen activiteiten in.",
       "alreadyPresent": "Al aanwezig: {skipped}.",
-      "leftOut": "Overgeslagen bestanden zonder activiteit, zoals slaap- en monitoringgegevens: {count}.",
+      "leftOut": "Overgeslagen bestanden zonder activiteit, zoals monitoringgegevens: {count}.",
       "rowsUnmatched": "Rijen die niet aan een onderdeel van een multisportactiviteit konden worden gekoppeld: {count}.",
       "gear": "Uitrusting: {created} aangemaakt, {skipped} overgeslagen.",
       "components": "Onderdelen: {created} aangemaakt, {skipped} overgeslagen.",
+      "health": "{kind} – dagen toegevoegd: {created}, aangevuld: {updated}, al aanwezig: {unchanged}, overgeslagen: {skipped}.",
+      "healthFilesFailed": "Gezondheidsbestanden die niet gelezen konden worden: {count}.",
       "failedFiles": "Mislukte bestanden:",
       "failedReason": {
         "unsupported_format": "Dit bestandstype wordt niet ondersteund",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Activiteit",
         "gear": "Uitrusting",
-        "component": "Onderdeel"
+        "component": "Onderdeel",
+        "steps": "Stappen",
+        "weight": "Gewicht",
+        "sleep": "Slaap"
       },
       "none": "Van deze import is niets meer over. Endurain heeft ook geen lijst voor imports van vóór versie 0.23.",
       "changed": "Gewijzigd sinds de import",
@@ -1277,15 +1283,15 @@
       "until": "Kan ongedaan worden gemaakt tot {date}.",
       "nothing": "Niets ongedaan te maken: alles wat over is, blijft.",
       "title": "Deze import ongedaan maken?",
-      "deletes": "Wordt verwijderd – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}.",
+      "deletes": "Wordt verwijderd – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}, gezondheidsgegevens: {health_records}.",
       "changed": "Activiteiten hiervan die sinds de import zijn gewijzigd: {changed}.",
-      "keeps": "Blijft behouden – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}.",
+      "keeps": "Blijft behouden – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}, gezondheidsgegevens: {health_records}.",
       "final": "Dit kan niet worden teruggedraaid.",
       "confirm": "Verwijderen",
       "cancel": "Annuleren",
       "close": "Sluiten",
       "progress": "Import wordt ongedaan gemaakt… Verwijderde activiteiten: {activities}.",
-      "done": "Import ongedaan gemaakt. Verwijderd – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}.",
+      "done": "Import ongedaan gemaakt. Verwijderd – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}, gezondheidsgegevens: {health_records}.",
       "failed": "Het ongedaan maken is voortijdig gestopt. Je kunt het opnieuw proberen.",
       "error": "Import kon niet ongedaan worden gemaakt. Probeer het opnieuw."
     }

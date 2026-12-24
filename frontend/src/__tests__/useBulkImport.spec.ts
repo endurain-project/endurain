@@ -154,6 +154,7 @@ describe('useBulkImportJob scoping', () => {
     const { job } = mountComposables(queryClient)
     await flushPromises()
     expect(job.value?.status).toBe('running')
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
 
     queryClient.setQueryData(
       queryKeys.jobs.detail('00000000-0000-4000-8000-0000000000b1'),
@@ -161,6 +162,7 @@ describe('useBulkImportJob scoping', () => {
     )
     await flushPromises()
     expect(job.value?.status).toBe('succeeded')
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.health.all() })
   })
 })
 
@@ -203,6 +205,23 @@ describe('BulkImportProgress', () => {
 
     expect(text).toContain('5 of 10 files imported, 1 failed')
     expect(text).toContain('Already present: 4.')
+  })
+
+  it('says that an import of health history alone had no activities, next to what it added', () => {
+    const text = textFor({
+      status: 'succeeded',
+      files_total: 0,
+      files_done: 0,
+      files_skipped: 0,
+      files_failed: 0,
+      health_records: [
+        { kind: 'steps', created: 12, updated: 0, unchanged: 0, skipped: 0, files_failed: 0 },
+      ],
+    })
+
+    expect(text).toContain('Import finished. It had no activities.')
+    expect(text).toContain('Steps – days added: 12')
+    expect(text).not.toContain('0 of 0')
   })
 
   it('does not mention already present files when none were', () => {
@@ -373,6 +392,29 @@ describe('BulkImportProgress', () => {
     expect(text).not.toContain('Components:')
   })
 
+  it('says what the import did with each kind of health record', () => {
+    const text = textFor({
+      status: 'succeeded',
+      health_records: [
+        { kind: 'steps', created: 12, updated: 2, unchanged: 3, skipped: 1, files_failed: 0 },
+        { kind: 'weight', created: 0, updated: 0, unchanged: 0, skipped: 0, files_failed: 2 },
+        { kind: 'sleep', created: 0, updated: 0, unchanged: 5, skipped: 0, files_failed: 1 },
+      ],
+    })
+
+    expect(text).toContain('Steps – days added: 12, completed: 2, already present: 3, skipped: 1.')
+    expect(text).toContain('Sleep – days added: 0, completed: 0, already present: 5, skipped: 0.')
+    expect(text).not.toContain('Weight')
+    expect(text).toContain('Health files that could not be read: 3.')
+  })
+
+  it.each([null, []])('says nothing about health records when they are %j', (health_records) => {
+    const text = textFor({ status: 'succeeded', health_records })
+
+    expect(text).not.toContain('days added')
+    expect(text).not.toContain('Health files')
+  })
+
   it('names no failed files while the import runs', () => {
     const text = textFor({
       files_failed: 1,
@@ -421,7 +463,9 @@ describe('BulkImportCard', () => {
     expect(card.text()).toContain('Garmin import')
     const folderItem = card
       .findAll('button')
-      .find((button) => button.text() === 'Import activities and gear (server folder)')
+      .find(
+        (button) => button.text() === 'Import activities, gear and health history (server folder)',
+      )
     await folderItem!.trigger('click')
     await flushPromises()
 
@@ -429,7 +473,7 @@ describe('BulkImportCard', () => {
   })
 
   it.each([
-    ['garmin', 'Import activities and gear'],
+    ['garmin', 'Import activities, gear and health history'],
     ['generic', 'Import activities'],
   ] as const)('says what a %s import brings in', async (source, what) => {
     vi.mocked(listJobs).mockResolvedValue({ items: [], num_records: 0 })

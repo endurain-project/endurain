@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Garmin-tuonti",
-      "subtitle": "Tuo Garminin tietoviennin suoritukset ja varusteet sen ZIP-tiedostosta tai kansiostasi palvelimella",
-      "upload": "Tuo aktiviteetit ja varusteet (lähetä ZIP)",
-      "folder": "Tuo aktiviteetit ja varusteet (palvelimen kansio)",
+      "subtitle": "Tuo Garminin tietoviennin suoritukset, varusteet ja terveyshistoria sen ZIP-tiedostosta tai kansiostasi palvelimella",
+      "upload": "Tuo aktiviteetit, varusteet ja terveyshistoria (lähetä ZIP)",
+      "folder": "Tuo aktiviteetit, varusteet ja terveyshistoria (palvelimen kansio)",
       "startError": {
-        "missingManifest": "Tämä ei ole täydellinen Garminin tietovienti: summarizedActivities.json puuttuu."
+        "missingManifest": "Tämä ei ole Garminin tietovienti: siinä ei ole summarizedActivities.json-tiedostoa eikä terveystiedostoja."
       },
       "failure": {
-        "missing_manifest": "Tuonti epäonnistui: viennissä ei ole summarizedActivities.json-tiedostoa.",
+        "missing_manifest": "Tuonti epäonnistui: viennissä ei ole summarizedActivities.json-tiedostoa eikä terveystiedostoja.",
         "invalid_gear_file": "Tuonti epäonnistui: viennin tiedostoa gear.json ei voitu lukea, joten mitään ei tuotu."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "Valmistellaan tuontia…",
       "progress": "Tuotu {done} / {total} tiedosto ({failed} epäonnistui)… | Tuotu {done} / {total} tiedostoa ({failed} epäonnistui)…",
       "finished": "Tuonti valmis: {done} / {total} tiedosto tuotu, {failed} epäonnistui. | Tuonti valmis: {done} / {total} tiedostoa tuotu, {failed} epäonnistui.",
+      "finishedWithoutActivities": "Tuonti valmis. Siinä ei ollut aktiviteetteja.",
       "alreadyPresent": "Jo olemassa: {skipped}.",
-      "leftOut": "Pois jätetyt tiedostot, joissa ei ole suoritusta, kuten uni- ja seurantatiedot: {count}.",
+      "leftOut": "Pois jätetyt tiedostot, joissa ei ole suoritusta, kuten seurantatiedot: {count}.",
       "rowsUnmatched": "Rivit, joita ei voitu yhdistää moniurheilusuorituksen osuuteen: {count}.",
       "gear": "Varusteet: luotu {created}, ohitettu {skipped}.",
       "components": "Komponentit: luotu {created}, ohitettu {skipped}.",
+      "health": "{kind} – lisättyjä päiviä: {created}, täydennettyjä: {updated}, jo olemassa: {unchanged}, ohitettuja: {skipped}.",
+      "healthFilesFailed": "Terveystiedostot, joita ei voitu lukea: {count}.",
       "failedFiles": "Epäonnistuneet tiedostot:",
       "failedReason": {
         "unsupported_format": "Tätä tiedostotyyppiä ei tueta",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Suoritus",
         "gear": "Varuste",
-        "component": "Komponentti"
+        "component": "Komponentti",
+        "steps": "Askeleet",
+        "weight": "Paino",
+        "sleep": "Uni"
       },
       "none": "Tästä tuonnista ei ole mitään jäljellä. Endurainilla ei ole luetteloa myöskään ennen versiota 0.23 tehdyistä tuonneista.",
       "changed": "Muutettu tuonnin jälkeen",
@@ -1277,15 +1283,15 @@
       "until": "Voidaan kumota {date} asti.",
       "nothing": "Ei kumottavaa: kaikki jäljellä oleva säilyy.",
       "title": "Kumotaanko tämä tuonti?",
-      "deletes": "Poistetaan – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}.",
+      "deletes": "Poistetaan – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}, terveysmerkintöjä: {health_records}.",
       "changed": "Näistä tuonnin jälkeen muutettuja suorituksia: {changed}.",
-      "keeps": "Säilytetään – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}.",
+      "keeps": "Säilytetään – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}, terveysmerkintöjä: {health_records}.",
       "final": "Tätä ei voi perua.",
       "confirm": "Poista",
       "cancel": "Peruuta",
       "close": "Sulje",
       "progress": "Kumotaan tuontia… Poistettuja suorituksia: {activities}.",
-      "done": "Tuonti kumottu. Poistettu – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}.",
+      "done": "Tuonti kumottu. Poistettu – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}, terveysmerkintöjä: {health_records}.",
       "failed": "Kumoaminen pysähtyi ennen valmistumista. Voit yrittää uudelleen.",
       "error": "Tuontia ei voitu kumota. Yritä uudelleen."
     }

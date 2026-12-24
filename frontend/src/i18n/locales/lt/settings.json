@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Garmin importavimas",
-      "subtitle": "Importuokite Garmin duomenų eksporto veiklas ir įrangą iš jo ZIP arba savo aplanko serveryje",
-      "upload": "Importuoti veiklas ir įrangą (įkelti ZIP)",
-      "folder": "Importuoti veiklas ir įrangą (serverio aplankas)",
+      "subtitle": "Importuokite Garmin duomenų eksporto veiklas, įrangą ir sveikatos istoriją iš jo ZIP arba savo aplanko serveryje",
+      "upload": "Importuoti veiklas, įrangą ir sveikatos istoriją (įkelti ZIP)",
+      "folder": "Importuoti veiklas, įrangą ir sveikatos istoriją (serverio aplankas)",
       "startError": {
-        "missingManifest": "Tai nėra pilnas Garmin duomenų eksportas: trūksta summarizedActivities.json."
+        "missingManifest": "Tai nėra Garmin duomenų eksportas: jame nėra nei summarizedActivities.json, nei sveikatos failų."
       },
       "failure": {
-        "missing_manifest": "Importas nepavyko: eksporte nėra summarizedActivities.json.",
+        "missing_manifest": "Importas nepavyko: eksporte nėra nei summarizedActivities.json, nei sveikatos failų.",
         "invalid_gear_file": "Importas nepavyko: nepavyko perskaityti eksporto failo gear.json, todėl niekas nebuvo importuota."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "Ruošiamas importavimas…",
       "progress": "Importuota {done} iš {total} failo (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})…",
       "finished": "Importavimas baigtas: importuota {done} iš {total} failo, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}.",
+      "finishedWithoutActivities": "Importavimas baigtas. Jame nebuvo veiklų.",
       "alreadyPresent": "Jau yra: {skipped}.",
-      "leftOut": "Praleisti failai be veiklos, pavyzdžiui, miego ir stebėjimo duomenys: {count}.",
+      "leftOut": "Praleisti failai be veiklos, pavyzdžiui, stebėjimo duomenys: {count}.",
       "rowsUnmatched": "Eilutės, kurių nepavyko priskirti kelių sporto šakų veiklos daliai: {count}.",
       "gear": "Įranga: sukurta {created}, praleista {skipped}.",
       "components": "Komponentai: sukurta {created}, praleista {skipped}.",
+      "health": "{kind} – pridėta dienų: {created}, papildyta: {updated}, jau yra: {unchanged}, praleista: {skipped}.",
+      "healthFilesFailed": "Sveikatos failai, kurių nepavyko perskaityti: {count}.",
       "failedFiles": "Nepavykę failai:",
       "failedReason": {
         "unsupported_format": "Šio tipo failas nepalaikomas",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Veikla",
         "gear": "Įranga",
-        "component": "Komponentas"
+        "component": "Komponentas",
+        "steps": "Žingsniai",
+        "weight": "Svoris",
+        "sleep": "Miegas"
       },
       "none": "Iš šio importavimo nieko neliko. Endurain taip pat neturi importavimų, atliktų iki 0.23 versijos, sąrašo.",
       "changed": "Pakeista po importavimo",
@@ -1277,15 +1283,15 @@
       "until": "Galima anuliuoti iki {date}.",
       "nothing": "Nėra ko anuliuoti: viskas, kas liko, paliekama.",
       "title": "Anuliuoti šį importavimą?",
-      "deletes": "Bus ištrinta – veiklos: {activities}, įranga: {gear}, komponentai: {components}.",
+      "deletes": "Bus ištrinta – veiklos: {activities}, įranga: {gear}, komponentai: {components}, sveikatos įrašai: {health_records}.",
       "changed": "Iš jų po importavimo pakeistos veiklos: {changed}.",
-      "keeps": "Bus palikta – veiklos: {activities}, įranga: {gear}, komponentai: {components}.",
+      "keeps": "Bus palikta – veiklos: {activities}, įranga: {gear}, komponentai: {components}, sveikatos įrašai: {health_records}.",
       "final": "Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
       "cancel": "Atšaukti",
       "close": "Uždaryti",
       "progress": "Importavimas anuliuojamas… Ištrinta veiklų: {activities}.",
-      "done": "Importavimas anuliuotas. Ištrinta – veiklos: {activities}, įranga: {gear}, komponentai: {components}.",
+      "done": "Importavimas anuliuotas. Ištrinta – veiklos: {activities}, įranga: {gear}, komponentai: {components}, sveikatos įrašai: {health_records}.",
       "failed": "Anuliavimas sustojo nebaigtas. Galite bandyti dar kartą.",
       "error": "Nepavyko anuliuoti importavimo. Bandykite dar kartą."
     }

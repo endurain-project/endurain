@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Garmin imports",
-      "subtitle": "Importējiet Garmin datu eksporta aktivitātes un aprīkojumu no tā ZIP vai savas mapes serverī",
-      "upload": "Importēt aktivitātes un inventāru (augšupielādēt ZIP)",
-      "folder": "Importēt aktivitātes un inventāru (servera mape)",
+      "subtitle": "Importējiet Garmin datu eksporta aktivitātes, aprīkojumu un veselības vēsturi no tā ZIP vai savas mapes serverī",
+      "upload": "Importēt aktivitātes, inventāru un veselības vēsturi (augšupielādēt ZIP)",
+      "folder": "Importēt aktivitātes, inventāru un veselības vēsturi (servera mape)",
       "startError": {
-        "missingManifest": "Tas nav pilns Garmin datu eksports: trūkst summarizedActivities.json."
+        "missingManifest": "Tas nav Garmin datu eksports: tajā nav ne summarizedActivities.json, ne veselības failu."
       },
       "failure": {
-        "missing_manifest": "Imports neizdevās: eksportā nav summarizedActivities.json.",
+        "missing_manifest": "Imports neizdevās: eksportā nav ne summarizedActivities.json, ne veselības failu.",
         "invalid_gear_file": "Imports neizdevās: eksporta failu gear.json neizdevās nolasīt, tāpēc nekas netika importēts."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "Tiek sagatavots imports…",
       "progress": "Importēti {done} no {total} failiem (neizdevās {failed})… | Importēts {done} no {total} faila (neizdevās {failed})… | Importēti {done} no {total} failiem (neizdevās {failed})…",
       "finished": "Imports pabeigts: importēti {done} no {total} failiem, neizdevās {failed}. | Imports pabeigts: importēts {done} no {total} faila, neizdevās {failed}. | Imports pabeigts: importēti {done} no {total} failiem, neizdevās {failed}.",
+      "finishedWithoutActivities": "Imports pabeigts. Tajā nebija aktivitāšu.",
       "alreadyPresent": "Jau esošie: {skipped}.",
-      "leftOut": "Izlaistie faili bez aktivitātes, piemēram, miega un novērošanas dati: {count}.",
+      "leftOut": "Izlaistie faili bez aktivitātes, piemēram, novērošanas dati: {count}.",
       "rowsUnmatched": "Rindas, kuras neizdevās piesaistīt multisporta aktivitātes posmam: {count}.",
       "gear": "Inventārs: izveidots {created}, izlaists {skipped}.",
       "components": "Komponenti: izveidots {created}, izlaists {skipped}.",
+      "health": "{kind} – pievienotas dienas: {created}, papildinātas: {updated}, jau ir: {unchanged}, izlaistas: {skipped}.",
+      "healthFilesFailed": "Veselības faili, kurus neizdevās nolasīt: {count}.",
       "failedFiles": "Faili, kas neizdevās:",
       "failedReason": {
         "unsupported_format": "Šis faila veids netiek atbalstīts",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Aktivitāte",
         "gear": "Inventārs",
-        "component": "Komponents"
+        "component": "Komponents",
+        "steps": "Soļi",
+        "weight": "Svars",
+        "sleep": "Miegs"
       },
       "none": "No šī importa nekas nav palicis. Endurain nav saraksta arī par importiem, kas veikti pirms versijas 0.23.",
       "changed": "Mainīta pēc importa",
@@ -1277,15 +1283,15 @@
       "until": "Var atsaukt līdz {date}.",
       "nothing": "Nav ko atsaukt: viss atlikušais tiek paturēts.",
       "title": "Atsaukt šo importu?",
-      "deletes": "Tiks dzēsts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}.",
+      "deletes": "Tiks dzēsts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}, veselības ieraksti: {health_records}.",
       "changed": "No tām pēc importa mainītās aktivitātes: {changed}.",
-      "keeps": "Tiks paturēts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}.",
+      "keeps": "Tiks paturēts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}, veselības ieraksti: {health_records}.",
       "final": "Šo darbību nevar atcelt.",
       "confirm": "Dzēst",
       "cancel": "Atcelt",
       "close": "Aizvērt",
       "progress": "Importa atsaukšana… Dzēstās aktivitātes: {activities}.",
-      "done": "Imports atsaukts. Dzēsts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}.",
+      "done": "Imports atsaukts. Dzēsts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}, veselības ieraksti: {health_records}.",
       "failed": "Atsaukšana apstājās pirms pabeigšanas. Varat mēģināt vēlreiz.",
       "error": "Neizdevās atsaukt importu. Lūdzu, mēģiniet vēlreiz."
     }

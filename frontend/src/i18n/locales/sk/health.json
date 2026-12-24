@@ -276,6 +276,7 @@
       "quality": "Kvalita",
       "duration": "Trvanie",
       "restingHeartRate": "Pokojová TF",
+      "overnightHrv": "Nočná HRV",
       "avgHeartRate": "Priem. TF",
       "minHeartRate": "Min. TF",
       "maxHeartRate": "Max. TF",

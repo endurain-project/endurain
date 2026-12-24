@@ -395,6 +395,27 @@ class ImportedGear:
 
 
 @dataclass(frozen=True)
+class ImportedHealth:
+    """What importing one kind of an export's health records did.
+
+    Attributes:
+        kind: The kind of record.
+        created: The records created, one per day.
+        updated: The records the user had from the same source that gained a value they lacked.
+        unchanged: How many days the user had already, with nothing to add.
+        skipped: Entries of the export whose values cannot be stored.
+        files_failed: Files of the export that could not be read.
+    """
+
+    kind: activity_ingestion_constants.ImportItemKind
+    created: Sequence[uuid.UUID]
+    updated: Sequence[uuid.UUID]
+    unchanged: int
+    skipped: int
+    files_failed: int
+
+
+@dataclass(frozen=True)
 class BulkImportFormat:
     """How one kind of bulk-import archive is laid out and interpreted.
 
@@ -432,6 +453,12 @@ class BulkImportFormat:
             of that import in the session it is given and never commits. Raises an ``InvalidInputError`` (or a
             subclass) or ``PayloadTooLargeError`` when a gear file cannot be read. ``None`` for a format whose
             export holds no gear.
+        import_health: Imports the health records the export holds, from ``(user_id, read_member, member_names, db)``,
+            once every activity is imported, and returns one result per kind the export has files of. It stages the
+            records in the session it is given and never commits, and reports a file it cannot read instead of
+            raising. ``None`` for a format whose export holds none.
+        is_health_member: Whether an archive member is one of the files ``import_health`` reads. An archive or folder
+            that holds one is accepted with no activity in it. Set together with ``import_health``.
     """
 
     name: str
@@ -443,6 +470,10 @@ class BulkImportFormat:
     entries_without_files: bool = False
     nested_archives: tuple[str, ...] = ()
     import_gear: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str], Session], ImportedGear] | None = None
+    import_health: (
+        Callable[[uuid.UUID, ArchiveMemberReader, Collection[str], Session], Sequence[ImportedHealth]] | None
+    ) = None
+    is_health_member: Callable[[str], bool] | None = None
 
 
 @dataclass(frozen=True)
@@ -500,6 +531,7 @@ class BulkImportState:
         gear_skipped: Rows of the export's gear files that created no gear.
         components_created: Gear components the step created.
         components_skipped: Rows of the export's components file that created no component.
+        health_imported: Whether the job's health step has run.
         failed_files: The failed files and file-less entries, in the order they failed, at most the first
             ``bulk_import_service`` keeps.
         created_at: When the import was requested.
@@ -520,6 +552,7 @@ class BulkImportState:
     gear_skipped: int | None
     components_created: int | None
     components_skipped: int | None
+    health_imported: bool
     failed_files: list[FailedFile]
     created_at: datetime
     finished: bool
@@ -579,20 +612,26 @@ class OpenResumableJob:
 
 
 class ImportItem(NamedTuple):
-    """A stored item of a bulk import; one of the three ids is set.
+    """A stored item of a bulk import; one of the six ids is set.
 
     Attributes:
         outcome: What the import did to it.
         activity_id: The activity.
         gear_id: The gear.
         component_id: The gear component.
-        in_other_import: Whether another bulk import touched the same activity.
+        health_steps_id: The steps record.
+        health_weight_id: The weight record.
+        health_sleep_id: The sleep record.
+        in_other_import: Whether another bulk import touched the same activity or health record.
     """
 
     outcome: activity_ingestion_constants.ImportItemOutcome
     activity_id: uuid.UUID | None
     gear_id: uuid.UUID | None
     component_id: uuid.UUID | None
+    health_steps_id: uuid.UUID | None
+    health_weight_id: uuid.UUID | None
+    health_sleep_id: uuid.UUID | None
     in_other_import: bool
 
 
@@ -603,8 +642,10 @@ class ImportItemCounts(NamedTuple):
         activities: Activities, a multisport activity counting once.
         gear: Gear.
         components: Gear components.
+        health_records: Steps, weight and sleep records.
     """
 
-    activities: int
-    gear: int
-    components: int
+    activities: int = 0
+    gear: int = 0
+    components: int = 0
+    health_records: int = 0

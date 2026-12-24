@@ -27,6 +27,23 @@ def _translated_errors() -> Generator[None]:
         raise garmin_client_service.GarminRateLimitedError(str(err)) from err
 
 
+def _lacks_hrv(answer: dict[str, Any] | None) -> bool:
+    """Whether a day's ``get_sleep_data`` answer has a night without its average HRV."""
+    if not answer or answer.get("avgOvernightHrv") is not None:
+        return False
+    return bool((answer.get("dailySleepDTO") or {}).get("id"))
+
+
+def _with_hrv(answer: dict[str, Any], nights: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Return a day's sleep answer with the HRV the history has of its night."""
+    night = nights.get(answer["dailySleepDTO"].get("calendarDate"), {})
+    return {
+        **answer,
+        "avgOvernightHrv": night.get("lastNightAvg"),
+        "hrvStatus": answer.get("hrvStatus") or night.get("status"),
+    }
+
+
 class ConnectClient:
     """A restored ``garminconnect.Garmin`` session, answering as a :class:`GarminClient` does.
 
@@ -114,6 +131,9 @@ class ConnectClient:
     def get_sleep(self, start: date, end: date) -> list[dict[str, Any]]:
         """Fetch the sleep of each day of a window, one call per day as garminconnect has no range call.
 
+        Garmin Connect leaves the HRV out of the answer of an old night while its HRV history still has it, so when a
+        night has none, the history of the window is read and fills in what is missing.
+
         Args:
             start: First day of the window.
             end: Last day of the window, inclusive.
@@ -131,7 +151,10 @@ class ConnectClient:
             while day <= end:
                 answers.append(self.garmin.get_sleep_data(day.isoformat()))
                 day += timedelta(days=1)
-        return answers
+            if not any(map(_lacks_hrv, answers)):
+                return answers
+            nights = garmin_client_service.hrv_by_day(self.garmin.get_hrv_data_range(str(start), str(end)))
+        return [_with_hrv(answer, nights) if _lacks_hrv(answer) else answer for answer in answers]
 
     def get_activity(self, activity_id: int) -> dict[str, Any]:
         """Fetch an activity's detail.

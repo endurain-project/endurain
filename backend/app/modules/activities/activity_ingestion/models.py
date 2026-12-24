@@ -74,6 +74,9 @@ class ActivityIngestionJob(Base):
         gear_skipped: The rows of the export's gear files that created no gear.
         components_created: The gear components the step created.
         components_skipped: The rows of the export's components file that created no component.
+        health_records: For a bulk import of an export that holds health records, what its health step did with each
+            kind: ``kind``, ``created``, ``updated``, ``unchanged``, ``skipped`` and ``files_failed``; NULL until the
+            step has run.
         failed_files: For a bulk import, the ``name`` and ``reason`` of the files that failed, in the order they failed,
             capped; ``reason`` is null for a failure recorded before reasons were.
         cursor: Where the job resumes: for a bulk import, the last archive member handled, so the
@@ -219,6 +222,11 @@ class ActivityIngestionJob(Base):
         nullable=True,
         comment="Rows of the export's components file that created no component",
     )
+    health_records: Mapped[list[dict[str, str | int]] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+        comment="What a bulk import did with each kind of health record; NULL until its health step has run",
+    )
     failed_files: Mapped[list[dict[str, str | None]] | None] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"),
         nullable=True,
@@ -300,7 +308,7 @@ class ActivityIngestionJob(Base):
 
 
 class ActivityIngestionJobItem(Base):
-    """One activity, gear or gear component a bulk import touched, and what it did to it.
+    """One activity, gear, gear component or health record a bulk import touched, and what it did to it.
 
     Written in the transaction that stores what it names, so an import that crashed and ran again still knows what it
     created. An import names a thing once, by the first thing it did to it. The row goes with the thing it names, so
@@ -311,9 +319,12 @@ class ActivityIngestionJobItem(Base):
         id: Primary key, a time-ordered UUID (version 7), so items are listed in the order they were imported.
         job_id: The bulk import.
         outcome: What the import did: ``created``, ``attached``, ``replaced`` or ``regrouped``.
-        activity_id: The activity, a multisport activity rather than its legs; one of the three ids is set.
+        activity_id: The activity, a multisport activity rather than its legs; one of the six ids is set.
         gear_id: The gear.
         component_id: The gear component.
+        health_steps_id: The steps record.
+        health_weight_id: The weight record.
+        health_sleep_id: The sleep record.
     """
 
     __tablename__ = "activity_ingestion_job_items"
@@ -322,9 +333,13 @@ class ActivityIngestionJobItem(Base):
         UniqueConstraint("activity_id", "job_id", name="uq_activity_ingestion_job_items_activity_job"),
         UniqueConstraint("gear_id", "job_id", name="uq_activity_ingestion_job_items_gear_job"),
         UniqueConstraint("component_id", "job_id", name="uq_activity_ingestion_job_items_component_job"),
+        UniqueConstraint("health_steps_id", "job_id", name="uq_activity_ingestion_job_items_health_steps_job"),
+        UniqueConstraint("health_weight_id", "job_id", name="uq_activity_ingestion_job_items_health_weight_job"),
+        UniqueConstraint("health_sleep_id", "job_id", name="uq_activity_ingestion_job_items_health_sleep_job"),
         Index("ix_activity_ingestion_job_items_job_id_id", "job_id", "id"),
         CheckConstraint(
-            "num_nonnulls(activity_id, gear_id, component_id) = 1", name="ck_activity_ingestion_job_items_one_target"
+            "num_nonnulls(activity_id, gear_id, component_id, health_steps_id, health_weight_id, health_sleep_id) = 1",
+            name="ck_activity_ingestion_job_items_one_target",
         ),
         CheckConstraint(
             f"outcome IN {tuple(outcome.value for outcome in activity_ingestion_constants.ImportItemOutcome)}",
@@ -344,7 +359,7 @@ class ActivityIngestionJobItem(Base):
     activity_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("activities.id", ondelete="CASCADE"),
         nullable=True,
-        comment="Activity the item names; one of the three ids is set",
+        comment="Activity the item names; one of the six ids is set",
     )
     gear_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("gear.id", ondelete="CASCADE"),
@@ -355,4 +370,19 @@ class ActivityIngestionJobItem(Base):
         ForeignKey("gear_components.id", ondelete="CASCADE"),
         nullable=True,
         comment="Gear component the item names",
+    )
+    health_steps_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("health_steps.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Steps record the item names",
+    )
+    health_weight_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("health_weight.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Weight record the item names",
+    )
+    health_sleep_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("health_sleep.id", ondelete="CASCADE"),
+        nullable=True,
+        comment="Sleep record the item names",
     )

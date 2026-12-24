@@ -6,6 +6,7 @@ consume lives in :mod:`modules.health.health_weight.integration_service`.
 """
 
 import uuid
+from collections.abc import Collection, Iterable
 from datetime import date
 from typing import Any
 
@@ -15,6 +16,7 @@ import core.date_range as core_date_range
 import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.health.constants as health_constants
+import modules.health.contracts as health_contracts
 import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_data_sources.integration_service as health_data_sources_integration
@@ -23,6 +25,7 @@ import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.crud as health_weight_crud
 import modules.health.health_weight.event_publishers as health_weight_event_publishers
 import modules.health.health_weight.schema as health_weight_schema
+import modules.health.record_crud as health_record_crud
 import modules.health.record_service as health_record_service
 import modules.health.schema as health_schema
 import modules.users.users.integration_service as users_integration
@@ -367,6 +370,69 @@ def stage_upsert_health_weight(
         user_id, health_data_sources_constants.DataSourceKind(health_weight.source), db
     )
     return _stage_upsert(user_id, data_source, health_weight, db)
+
+
+def stage_fill_health_weight(
+    user_id: uuid.UUID,
+    kind: health_data_sources_constants.DataSourceKind,
+    records: Iterable[health_weight_contracts.HealthWeightImport],
+    db: Session,
+) -> health_contracts.FilledRecords:
+    """Stage weight records of many days, writing only what a day the source has already lacks.
+
+    The change is announced once for all of them. A record without a BMI gets it from the user's height.
+
+    Args:
+        user_id: The records' owner.
+        kind: The kind of the data source that writes them, ``manual`` or ``garmin``.
+        records: The records, one per day, each with its ``date``.
+        db: Database session.
+
+    Returns:
+        What was created and updated.
+    """
+    height_cm = _user_height_cm(user_id, db)
+    days = {
+        record.date: record
+        if record.bmi is not None
+        else record.model_copy(update={"bmi": health_weight_bmi.calculate_bmi(record.weight_kg, height_cm)})
+        for record in records
+        if record.date is not None
+    }
+    filled = health_record_service.fill_days(health_weight_crud.SPEC, user_id, kind, days, db)
+    if filled.changed_days:
+        health_weight_event_publishers.publish_weight_changed(user_id, filled.changed_days, db)
+    return filled
+
+
+def list_stored_health_weight(
+    record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session, *, lock: bool
+) -> list[health_contracts.StoredRecord]:
+    """List the day of some of a user's weight records and whether each was changed, oldest day first.
+
+    Args:
+        record_ids: The records to look for.
+        user_id: The records' owner.
+        db: Database session.
+        lock: Whether to keep other writers from the records until the transaction ends.
+
+    Returns:
+        The records that exist.
+    """
+    return health_record_crud.list_stored(health_weight_crud.SPEC, record_ids, user_id, db, lock=lock)
+
+
+def stage_delete_stored_health_weight(record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session) -> None:
+    """Stage the deletion of some of a user's weight records; one the user does not have is ignored.
+
+    Args:
+        record_ids: The records to delete.
+        user_id: The records' owner.
+        db: Database session.
+    """
+    days = health_record_crud.delete_stored(health_weight_crud.SPEC, record_ids, user_id, db)
+    if days:
+        health_weight_event_publishers.publish_weight_changed(user_id, days, db)
 
 
 def create_health_weight(

@@ -20,6 +20,14 @@ BULK_IMPORT_SUMMARY_SUFFIX = "_summarizedActivities.json"
 #: How the member of a Garmin export that lists the gear and what each piece was used for ends.
 BULK_IMPORT_GEAR_SUFFIX = "_gear.json"
 
+#: The members of a Garmin export that hold its health history, as patterns of their file name: the summary of each day
+#: (steps, resting heart rate), the nights, the health status of each night (overnight HRV) and the weigh-ins among
+#: other measurements. The export splits all but the last over the time they cover.
+BULK_IMPORT_DAYS_PATTERN = "UDSFile_*.json"
+BULK_IMPORT_NIGHTS_PATTERN = "*_sleepData.json"
+BULK_IMPORT_HEALTH_STATUS_PATTERN = "*_healthStatusData.json"
+BULK_IMPORT_BODY_PATTERN = "*_userBioMetrics.json"
+
 #: The ZIPs of a Garmin export that hold its activity files, among the watch's other files. The export's other ZIPs,
 #: such as device backups, are never opened, so their content is not inspected either.
 BULK_IMPORT_NESTED_ARCHIVES = ("DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_*.zip",)

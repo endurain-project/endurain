@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Garmin import",
-      "subtitle": "Import a Garmin data export's activities and gear from its ZIP or your server folder",
-      "upload": "Import activities and gear (upload ZIP)",
-      "folder": "Import activities and gear (server folder)",
+      "subtitle": "Import a Garmin data export's activities, gear and health history from its ZIP or your server folder",
+      "upload": "Import activities, gear and health history (upload ZIP)",
+      "folder": "Import activities, gear and health history (server folder)",
       "startError": {
-        "missingManifest": "This is not a complete Garmin data export: summarizedActivities.json is missing."
+        "missingManifest": "This is not a Garmin data export: it has no summarizedActivities.json and no health files."
       },
       "failure": {
-        "missing_manifest": "The import failed: the export has no summarizedActivities.json.",
+        "missing_manifest": "The import failed: the export has no summarizedActivities.json and no health files.",
         "invalid_gear_file": "The import failed: the export's gear.json could not be read, so nothing was imported."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "Preparing the import…",
       "progress": "Imported {done} of {total} file ({failed} failed)… | Imported {done} of {total} files ({failed} failed)…",
       "finished": "Import finished: {done} of {total} file imported, {failed} failed. | Import finished: {done} of {total} files imported, {failed} failed.",
+      "finishedWithoutActivities": "Import finished. It had no activities.",
       "alreadyPresent": "Already present: {skipped}.",
-      "leftOut": "Files without an activity, such as sleep and monitoring data, left out: {count}.",
+      "leftOut": "Files without an activity, such as monitoring data, left out: {count}.",
       "rowsUnmatched": "Rows not matched to a leg of a multisport activity: {count}.",
       "gear": "Gear: {created} created, {skipped} skipped.",
       "components": "Components: {created} created, {skipped} skipped.",
+      "health": "{kind} – days added: {created}, completed: {updated}, already present: {unchanged}, skipped: {skipped}.",
+      "healthFilesFailed": "Health files that could not be read: {count}.",
       "failedFiles": "Files that failed:",
       "failedReason": {
         "unsupported_format": "This file type isn't supported",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Activity",
         "gear": "Gear",
-        "component": "Gear component"
+        "component": "Gear component",
+        "steps": "Steps",
+        "weight": "Weight",
+        "sleep": "Sleep"
       },
       "none": "Nothing from this import is left. Endurain also has no list for imports made before version 0.23.",
       "changed": "Changed since the import",
@@ -1277,15 +1283,15 @@
       "until": "Can be undone until {date}.",
       "nothing": "Nothing to undo: everything left is kept.",
       "title": "Undo this import?",
-      "deletes": "Will be deleted – activities: {activities}, gear: {gear}, components: {components}.",
+      "deletes": "Will be deleted – activities: {activities}, gear: {gear}, components: {components}, health records: {health_records}.",
       "changed": "Activities among them changed since the import: {changed}.",
-      "keeps": "Will be kept – activities: {activities}, gear: {gear}, components: {components}.",
+      "keeps": "Will be kept – activities: {activities}, gear: {gear}, components: {components}, health records: {health_records}.",
       "final": "This can't be reversed.",
       "confirm": "Delete",
       "cancel": "Cancel",
       "close": "Close",
       "progress": "Undoing the import… Activities deleted: {activities}.",
-      "done": "Import undone. Deleted – activities: {activities}, gear: {gear}, components: {components}.",
+      "done": "Import undone. Deleted – activities: {activities}, gear: {gear}, components: {components}, health records: {health_records}.",
       "failed": "The undo stopped before it finished. You can try again.",
       "error": "Couldn't undo the import. Please try again."
     }

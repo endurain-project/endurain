@@ -63,7 +63,7 @@ The link runs in the background like the other method, with the same limit of on
 
 - **Expiry.** A key stops working when it expires or when you delete it in Garmin Connect. Endurain notices at the next sync, unlinks the account, sends you a [notification](notifications.md) and you connect again with a new key. Garmin emails you about a week before a key expires. Your imported data is kept.
 - **No gear.** Garmin's Personal API has no gear, so an account linked with a key has no **Retrieve gear** and its gear sync setting stays off. To retrieve gear, connect with a username and password instead.
-- **Less sleep detail.** Garmin's Personal API sends a night's times, durations, heart rate, SpO2, respiration, stress, scores, resting heart rate and HRV status, but not its sleep stages or skin temperature, so those stay empty for nights synced with a key.
+- **Less sleep detail.** Garmin's Personal API sends a night's times, durations, heart rate, SpO2, respiration, stress, scores, resting heart rate, HRV status and average overnight HRV, but not its sleep stages, skin temperature or restless moments, so those stay empty for nights synced with a key. A night you synced before with a username and password keeps them.
 - **Passwords still work.** Linking with a key is an alternative, not a replacement. You can disconnect and connect again with the other method at any time.
 
 ### What syncs and when
@@ -81,6 +81,13 @@ A range has no length limit, but it cannot start before 2000-01-01 or end in the
 Duplicates are skipped by Garmin's activity id, so retrieving the same range twice is safe. See [Importing data](importing.md#duplicate-detection).
 
 Body composition, steps and sleep from Garmin Connect are stored next to what you or an app entered for the same day, and [the order of your sources](health.md#data-sources) decides which record is used. Before v0.23 a sync skipped a day that already had a record from another source. To get those days back, run **Retrieve health data** for that range.
+
+Nights synced before v0.23 have no average overnight HRV and no restless moments, and their respiration is a whole number. Endurain does not fetch them again by itself. There are two ways to complete them:
+
+- **Retrieve health data** for those dates. It also replaces the respiration with its decimal value. An account linked with a key gets no restless moments.
+- **[Import your Garmin export](importing.md#health-history)**, which suits a long history because it makes no calls to Garmin. It adds the HRV and restless moments the export has, and leaves the respiration as it is.
+
+A sync updates a night with what Garmin sends and keeps the values Garmin leaves out. On a day with several weigh-ins, the last one is stored.
 
 ### Disconnecting
 

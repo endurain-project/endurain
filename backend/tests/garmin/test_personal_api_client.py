@@ -309,7 +309,7 @@ class TestHealth:
 
         assert network.calls("GET")[0]["url"].endswith("/usersummary-service/stats/steps/daily/2026-09-29/2026-10-01")
 
-    def test_each_sleep_summary_is_wrapped_with_the_resting_heart_rate_and_hrv_status_of_its_day(self, network, client):
+    def test_each_sleep_summary_is_wrapped_with_the_resting_heart_rate_and_hrv_of_its_day(self, network, client):
         network.exchanges = [_token()]
         network.gets = [
             _json([{"calendarDate": "2026-09-29"}, {"calendarDate": "2026-09-30"}]),
@@ -334,8 +334,18 @@ class TestHealth:
         answers = client.get_sleep(_START, _END)
 
         assert answers == [
-            {"dailySleepDTO": {"calendarDate": "2026-09-29"}, "restingHeartRate": 48, "hrvStatus": "BALANCED"},
-            {"dailySleepDTO": {"calendarDate": "2026-09-30"}, "restingHeartRate": 50, "hrvStatus": "LOW"},
+            {
+                "dailySleepDTO": {"calendarDate": "2026-09-29"},
+                "restingHeartRate": 48,
+                "hrvStatus": "BALANCED",
+                "avgOvernightHrv": 60,
+            },
+            {
+                "dailySleepDTO": {"calendarDate": "2026-09-30"},
+                "restingHeartRate": 50,
+                "hrvStatus": "LOW",
+                "avgOvernightHrv": 41,
+            },
         ]
         sleep, summaries, hrv = network.calls("GET")
         assert sleep["url"].endswith("/sleep-service/sleep/dailySleepSummariesByDate")
@@ -354,12 +364,17 @@ class TestHealth:
         ],
         ids=["no heart rate and no HRV", "another day and no HRV summaries", "no summaries and another night"],
     )
-    def test_a_night_whose_day_has_no_resting_heart_rate_or_hrv_status_has_none(self, network, client, summaries, hrv):
+    def test_a_night_whose_day_has_no_resting_heart_rate_or_hrv_has_none(self, network, client, summaries, hrv):
         network.exchanges = [_token()]
         network.gets = [_json([{"calendarDate": "2026-09-29"}]), summaries, hrv]
 
         assert client.get_sleep(_START, _END) == [
-            {"dailySleepDTO": {"calendarDate": "2026-09-29"}, "restingHeartRate": None, "hrvStatus": None}
+            {
+                "dailySleepDTO": {"calendarDate": "2026-09-29"},
+                "restingHeartRate": None,
+                "hrvStatus": None,
+                "avgOvernightHrv": None,
+            }
         ]
 
     def test_no_sleep_is_an_empty_list(self, network, client):

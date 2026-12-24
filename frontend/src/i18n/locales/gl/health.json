@@ -276,6 +276,7 @@
       "quality": "Calidade",
       "duration": "Duración",
       "restingHeartRate": "FC en repouso",
+      "overnightHrv": "HRV nocturna",
       "avgHeartRate": "FC media",
       "minHeartRate": "FC mínima",
       "maxHeartRate": "FC máxima",

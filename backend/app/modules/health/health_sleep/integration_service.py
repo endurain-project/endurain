@@ -5,11 +5,14 @@ already scored by their provider, so nothing here scores them.
 """
 
 import uuid
+from collections.abc import Collection, Iterable
 from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
+import modules.health.contracts as health_contracts
+import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.crud as health_sleep_crud
 import modules.health.health_sleep.schema as health_sleep_schema
@@ -67,6 +70,54 @@ def list_resting_heart_rates(
         in the user's order, has a resting heart rate.
     """
     return health_sleep_service.list_resting_heart_rates(user_id, start_date, end_date, db)
+
+
+def fill_health_sleep(
+    user_id: uuid.UUID,
+    kind: health_data_sources_constants.DataSourceKind,
+    records: Iterable[health_sleep_contracts.HealthSleepImport],
+    db: Session,
+) -> health_contracts.FilledRecords:
+    """Stage sleep records of many days, writing only what a day the source has already lacks.
+
+    Args:
+        user_id: The records' owner.
+        kind: The kind of the data source that writes them, ``manual`` or ``garmin``.
+        records: The records, one per day, each with its ``date``.
+        db: Database session.
+
+    Returns:
+        What was created and updated.
+    """
+    return health_sleep_service.stage_fill_health_sleep(user_id, kind, records, db)
+
+
+def list_stored_health_sleep(
+    record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session, *, lock: bool
+) -> list[health_contracts.StoredRecord]:
+    """List the day of some of a user's sleep records and whether each was changed, oldest day first.
+
+    Args:
+        record_ids: The records to look for.
+        user_id: The records' owner.
+        db: Database session.
+        lock: Whether to keep other writers from the records until the transaction ends.
+
+    Returns:
+        The records that exist.
+    """
+    return health_sleep_service.list_stored_health_sleep(record_ids, user_id, db, lock=lock)
+
+
+def delete_stored_health_sleep(record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session) -> None:
+    """Stage the deletion of some of a user's sleep records; one the user does not have is ignored.
+
+    Args:
+        record_ids: The records to delete.
+        user_id: The records' owner.
+        db: Database session.
+    """
+    health_sleep_service.stage_delete_stored_health_sleep(record_ids, user_id, db)
 
 
 def profile_section() -> users_profile_contracts.ProfileRecordsSection:

@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Garmin uvoz",
-      "subtitle": "Uvezite aktivnosti i opremu iz Garmin izvoza podataka iz njegova ZIP-a ili svoje mape na poslužitelju",
-      "upload": "Uvezi aktivnosti i opremu (učitaj ZIP)",
-      "folder": "Uvezi aktivnosti i opremu (mapa na poslužitelju)",
+      "subtitle": "Uvezite aktivnosti, opremu i zdravstvenu povijest iz Garmin izvoza podataka iz njegova ZIP-a ili svoje mape na poslužitelju",
+      "upload": "Uvezi aktivnosti, opremu i zdravstvenu povijest (učitaj ZIP)",
+      "folder": "Uvezi aktivnosti, opremu i zdravstvenu povijest (mapa na poslužitelju)",
       "startError": {
-        "missingManifest": "Ovo nije potpun Garmin izvoz podataka: nedostaje summarizedActivities.json."
+        "missingManifest": "Ovo nije Garmin izvoz podataka: nema ni summarizedActivities.json ni zdravstvenih datoteka."
       },
       "failure": {
-        "missing_manifest": "Uvoz nije uspio: izvoz nema summarizedActivities.json.",
+        "missing_manifest": "Uvoz nije uspio: izvoz nema ni summarizedActivities.json ni zdravstvenih datoteka.",
         "invalid_gear_file": "Uvoz nije uspio: datoteku gear.json iz izvoza nije bilo moguće pročitati, stoga ništa nije uvezeno."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "Priprema uvoza…",
       "progress": "Uvezeno {done} od {total} datoteke ({failed} neuspješno)… | Uvezeno {done} od {total} datoteke ({failed} neuspješno)… | Uvezeno {done} od {total} datoteka ({failed} neuspješno)…",
       "finished": "Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspješno. | Uvoz je završen: uvezeno {done} od {total} datoteke, {failed} neuspješno. | Uvoz je završen: uvezeno {done} od {total} datoteka, {failed} neuspješno.",
+      "finishedWithoutActivities": "Uvoz je završen. Nije sadržavao aktivnosti.",
       "alreadyPresent": "Već postoji: {skipped}.",
-      "leftOut": "Izostavljene datoteke bez aktivnosti, poput podataka o spavanju i praćenju: {count}.",
+      "leftOut": "Izostavljene datoteke bez aktivnosti, poput podataka o praćenju: {count}.",
       "rowsUnmatched": "Retci koji nisu povezani s dionicom multisport aktivnosti: {count}.",
       "gear": "Oprema: stvoreno {created}, preskočeno {skipped}.",
       "components": "Komponente: stvoreno {created}, preskočeno {skipped}.",
+      "health": "{kind} – dodani dani: {created}, dopunjeni: {updated}, već postoje: {unchanged}, preskočeni: {skipped}.",
+      "healthFilesFailed": "Zdravstvene datoteke koje se nisu mogle pročitati: {count}.",
       "failedFiles": "Datoteke koje nisu uspjele:",
       "failedReason": {
         "unsupported_format": "Ova vrsta datoteke nije podržana",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Aktivnost",
         "gear": "Oprema",
-        "component": "Komponenta"
+        "component": "Komponenta",
+        "steps": "Koraci",
+        "weight": "Težina",
+        "sleep": "San"
       },
       "none": "Od ovog uvoza nije ostalo ništa. Endurain nema popis ni za uvoze napravljene prije verzije 0.23.",
       "changed": "Promijenjeno nakon uvoza",
@@ -1277,15 +1283,15 @@
       "until": "Može se poništiti do {date}.",
       "nothing": "Nema se što poništiti: sve preostalo se zadržava.",
       "title": "Poništiti ovaj uvoz?",
-      "deletes": "Bit će izbrisano – aktivnosti: {activities}, oprema: {gear}, komponente: {components}.",
+      "deletes": "Bit će izbrisano – aktivnosti: {activities}, oprema: {gear}, komponente: {components}, zdravstveni zapisi: {health_records}.",
       "changed": "Aktivnosti među njima promijenjene nakon uvoza: {changed}.",
-      "keeps": "Zadržat će se – aktivnosti: {activities}, oprema: {gear}, komponente: {components}.",
+      "keeps": "Zadržat će se – aktivnosti: {activities}, oprema: {gear}, komponente: {components}, zdravstveni zapisi: {health_records}.",
       "final": "Ova se radnja ne može vratiti.",
       "confirm": "Izbriši",
       "cancel": "Odustani",
       "close": "Zatvori",
       "progress": "Poništavanje uvoza… Izbrisane aktivnosti: {activities}.",
-      "done": "Uvoz je poništen. Izbrisano – aktivnosti: {activities}, oprema: {gear}, komponente: {components}.",
+      "done": "Uvoz je poništen. Izbrisano – aktivnosti: {activities}, oprema: {gear}, komponente: {components}, zdravstveni zapisi: {health_records}.",
       "failed": "Poništavanje je stalo prije završetka. Možete pokušati ponovno.",
       "error": "Nije moguće poništiti uvoz. Pokušajte ponovno."
     }

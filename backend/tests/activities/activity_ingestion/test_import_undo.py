@@ -1,7 +1,7 @@
 """Undoing a bulk import: what the preview says, what the job deletes and keeps, and how a run ends."""
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import jasil.jobs.registry as jobs_registry
 import pytest
@@ -24,10 +24,15 @@ import modules.activities.activity_ingestion.import_undo_state_store as undo_sta
 import modules.activities.activity_ingestion.subscribers as ingestion_subscribers
 import modules.gears.gear.models as gears_models
 import modules.gears.gear_components.models as components_models
+import modules.health.health_sleep.models as sleep_models
+import modules.health.health_steps.models as steps_models
+import modules.health.health_weight.models as weight_models
+import modules.health.models as health_models
 import modules.server_settings.models as server_settings_models
 from tests._factories.activities import make_activity, make_multisport, make_source
 from tests._factories.garmin import activity_gpx
 from tests._factories.gears import make_gear, make_gear_component
+from tests._factories.health import make_health_sleep, make_health_steps, make_health_weight
 from tests._factories.ingestion import activities_of, archive_of, queued_events, stage_job
 from tests._factories.users import make_user
 
@@ -35,8 +40,15 @@ _BULK = f"{core_config.ROOT_PATH}/activities/bulk-import"
 _JOBS = f"{core_config.ROOT_PATH}/jobs"
 _START = datetime(2026, 3, 1, 8, tzinfo=UTC)
 _CREATED = ingestion_constants.ImportItemOutcome.CREATED
+_Kind = ingestion_constants.ImportItemKind
+_DAY = date(2026, 3, 1)
+_HEALTH = {
+    _Kind.STEPS: (make_health_steps, steps_models.HealthSteps),
+    _Kind.WEIGHT: (make_health_weight, weight_models.HealthWeight),
+    _Kind.SLEEP: (make_health_sleep, sleep_models.HealthSleep),
+}
 _Status = core_job_status.JobState
-_NOTHING = {"activities": 0, "gear": 0, "components": 0}
+_NOTHING = {"activities": 0, "gear": 0, "components": 0, "health_records": 0}
 
 
 def _imported_source() -> activity_contracts.NewSource:
@@ -89,6 +101,19 @@ class _Import:
             import_item_crud.record_gear(self.id, [], [part.id], db)
             db.commit()
         return part.id
+
+    def health(self, kind=_Kind.STEPS, *, day=_DAY, outcome=_CREATED) -> uuid.UUID:
+        """Store a Garmin Connect record of the day, unless the user has it, and record what the import did to it."""
+        make, model = _HEALTH[kind]
+        with self.sessions() as db:
+            record_id = db.scalar(select(model.id).where(model.user_id == self.user_id, model.date == day))
+            if record_id is None:
+                record_id = make(db, self.user_id, date=day, source="garmin").id
+            created, updated = ([record_id], []) if outcome is _CREATED else ([], [record_id])
+            imported = ingestion_contracts.ImportedHealth(kind, created, updated, 0, 0, 0)
+            import_item_crud.record_health(self.id, [imported], db)
+            db.commit()
+        return record_id
 
 
 @pytest.fixture
@@ -221,8 +246,53 @@ class TestWhatAnUndoKeeps:
 
         assert _ids(committed_sessions, components_models.GearComponents) == {part, added}
 
+    def _assert_record_kept(self, me, imported, pool, sessions, record_id, reason):
+        assert _reasons(me, imported.id) == {record_id: reason}
+        assert _read(me, imported.id)["undo_keeps"]["health_records"] == 1
+
+        assert _undo(me, imported.id, pool)["deleted"] == _NOTHING
+
+        assert _ids(sessions, steps_models.HealthSteps) == {record_id}
+
+    def test_a_health_record_the_import_only_added_to(self, me, imported, pool, committed_sessions):
+        record_id = imported.health(outcome=ingestion_constants.ImportItemOutcome.ATTACHED)
+
+        self._assert_record_kept(me, imported, pool, committed_sessions, record_id, "not_created")
+
+    def test_a_health_record_a_later_import_added_to(self, me, imported, pool, committed_sessions):
+        record_id = imported.health()
+        later = _Import(committed_sessions, me.user.id)
+        assert later.health(outcome=ingestion_constants.ImportItemOutcome.ATTACHED) == record_id
+
+        self._assert_record_kept(me, imported, pool, committed_sessions, record_id, "later_import")
+
+    def test_a_health_record_a_sync_changed_since(self, me, imported, pool, committed_sessions):
+        record_id = imported.health()
+        with committed_sessions() as db:
+            db.get(steps_models.HealthSteps, record_id).steps = 12345
+            db.commit()
+
+        self._assert_record_kept(me, imported, pool, committed_sessions, record_id, "other_source")
+
 
 class TestWhatAnUndoDeletes:
+    def test_the_health_records_go_and_the_users_own_stay(self, me, imported, pool, committed_sessions):
+        created = {kind: imported.health(kind) for kind in _HEALTH}
+        own = _add(committed_sessions, lambda db: make_health_steps(db, me.user.id, date=_DAY))
+
+        listed = me.client.get(f"{_BULK}/{imported.id}/items").json()["items"]
+        ended = _undo(me, imported.id, pool)
+
+        assert [(item["kind"], item["id"], item["date"], item["name"]) for item in listed] == [
+            (kind.value, str(record_id), _DAY.isoformat(), None) for kind, record_id in created.items()
+        ]
+        assert ended["deleted"] == {**_NOTHING, "health_records": 3}
+        assert _ids(committed_sessions, steps_models.HealthSteps) == {own}
+        assert _ids(committed_sessions, weight_models.HealthWeight) == set()
+        assert _ids(committed_sessions, sleep_models.HealthSleep) == set()
+        with committed_sessions() as db:
+            assert set(db.scalars(select(health_models.HealthRecordDeletion.record_id))) == set(created.values())
+
     def test_activities_gear_and_components_go_and_the_rest_stays(self, me, imported, pool, committed_sessions):
         gear_id, _ = imported.gear(components=2)
         imported.activity(gear_ids=[gear_id])
@@ -230,7 +300,7 @@ class TestWhatAnUndoDeletes:
         own_gear = _add(committed_sessions, lambda db: make_gear(db, me.user.id, nickname="Mine"))
         imported.component(own_gear)
         own = _add(committed_sessions, lambda db: make_activity(db, me.user.id, gear_ids=[own_gear]))
-        everything = {"activities": 2, "gear": 1, "components": 3}
+        everything = {"activities": 2, "gear": 1, "components": 3, "health_records": 0}
 
         summary = _read(me, imported.id)
         ended = _undo(me, imported.id, pool)
@@ -258,7 +328,7 @@ class TestWhatAnUndoDeletes:
             db.commit()
         imported.record(parent.id)
 
-        assert _read(me, imported.id)["undo_deletes"] == {"activities": 1, "gear": 1, "components": 0}
+        assert _read(me, imported.id)["undo_deletes"] == {**_NOTHING, "activities": 1, "gear": 1}
         _undo(me, imported.id, pool)
 
         assert _activities(committed_sessions) == set()
@@ -370,7 +440,7 @@ class TestTheRoutes:
         assert (response.status_code, response.json()["job_id"]) == (409, str(running.id))
 
     def test_an_import_being_undone_names_the_undo(self, me, imported, states):
-        undo = states.begin(imported.id, me.user.id, ingestion_contracts.ImportItemCounts(0, 0, 0))
+        undo = states.begin(imported.id, me.user.id, ingestion_contracts.ImportItemCounts())
 
         response = me.client.post(f"{_BULK}/{imported.id}/undo")
 
@@ -429,7 +499,7 @@ class TestTheJob:
 
         _undo(me, imported.id, pool)
 
-        counts = {"activities": 1, "gear": 0, "components": 0}
+        counts = {**_NOTHING, "activities": 1}
         assert _audit(committed_sessions, "activities.import.undo") == [("success", counts, str(imported.id))]
         assert _audit(committed_sessions, "activities.import.undo_complete") == [("success", counts, str(imported.id))]
 

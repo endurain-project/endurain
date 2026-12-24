@@ -276,6 +276,7 @@
       "quality": "Kvaliteta",
       "duration": "Trajanje",
       "restingHeartRate": "Otkucaji u mirovanju",
+      "overnightHrv": "Noćni HRV",
       "avgHeartRate": "Prosj. otkucaji",
       "minHeartRate": "Min. otkucaji",
       "maxHeartRate": "Maks. otkucaji",

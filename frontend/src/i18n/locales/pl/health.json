@@ -276,6 +276,7 @@
       "quality": "Jakość",
       "duration": "Czas trwania",
       "restingHeartRate": "Tętno spocz.",
+      "overnightHrv": "Nocne HRV",
       "avgHeartRate": "Śr. tętno",
       "minHeartRate": "Min. tętno",
       "maxHeartRate": "Maks. tętno",

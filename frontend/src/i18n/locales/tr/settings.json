@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Garmin içe aktarma",
-      "subtitle": "Bir Garmin veri dışa aktarımının etkinliklerini ve ekipmanını ZIP dosyasından veya sunucudaki klasörünüzden içe aktarın",
-      "upload": "Etkinlikleri ve ekipmanı içe aktar (ZIP yükle)",
-      "folder": "Etkinlikleri ve ekipmanı içe aktar (sunucu klasörü)",
+      "subtitle": "Bir Garmin veri dışa aktarımının etkinliklerini, ekipmanını ve sağlık geçmişini ZIP dosyasından veya sunucudaki klasörünüzden içe aktarın",
+      "upload": "Etkinlikleri, ekipmanı ve sağlık geçmişini içe aktar (ZIP yükle)",
+      "folder": "Etkinlikleri, ekipmanı ve sağlık geçmişini içe aktar (sunucu klasörü)",
       "startError": {
-        "missingManifest": "Bu eksiksiz bir Garmin veri dışa aktarımı değil: summarizedActivities.json eksik."
+        "missingManifest": "Bu bir Garmin veri dışa aktarımı değil: summarizedActivities.json ve sağlık dosyaları yok."
       },
       "failure": {
-        "missing_manifest": "İçe aktarma başarısız oldu: dışa aktarımda summarizedActivities.json yok.",
+        "missing_manifest": "İçe aktarma başarısız oldu: dışa aktarımda summarizedActivities.json ve sağlık dosyaları yok.",
         "invalid_gear_file": "İçe aktarma başarısız oldu: dışa aktarımdaki gear.json okunamadı, bu nedenle hiçbir şey içe aktarılmadı."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "İçe aktarma hazırlanıyor…",
       "progress": "{total} dosyadan {done} tanesi içe aktarıldı ({failed} başarısız)… | {total} dosyadan {done} tanesi içe aktarıldı ({failed} başarısız)…",
       "finished": "İçe aktarma tamamlandı: {total} dosyadan {done} tanesi içe aktarıldı, {failed} başarısız. | İçe aktarma tamamlandı: {total} dosyadan {done} tanesi içe aktarıldı, {failed} başarısız.",
+      "finishedWithoutActivities": "İçe aktarma tamamlandı. İçinde etkinlik yoktu.",
       "alreadyPresent": "Zaten mevcut: {skipped}.",
-      "leftOut": "Uyku ve izleme verileri gibi etkinlik içermeyen ve dışarıda bırakılan dosyalar: {count}.",
+      "leftOut": "İzleme verileri gibi etkinlik içermeyen ve dışarıda bırakılan dosyalar: {count}.",
       "rowsUnmatched": "Çok sporlu bir etkinliğin hiçbir bölümüyle eşleştirilemeyen satırlar: {count}.",
       "gear": "Ekipman: {created} oluşturuldu, {skipped} atlandı.",
       "components": "Bileşenler: {created} oluşturuldu, {skipped} atlandı.",
+      "health": "{kind} – eklenen gün: {created}, tamamlanan: {updated}, zaten mevcut: {unchanged}, atlanan: {skipped}.",
+      "healthFilesFailed": "Okunamayan sağlık dosyaları: {count}.",
       "failedFiles": "Başarısız olan dosyalar:",
       "failedReason": {
         "unsupported_format": "Bu dosya türü desteklenmiyor",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Etkinlik",
         "gear": "Ekipman",
-        "component": "Bileşen"
+        "component": "Bileşen",
+        "steps": "Adımlar",
+        "weight": "Kilo",
+        "sleep": "Uyku"
       },
       "none": "Bu içe aktarmadan geriye bir şey kalmadı. Endurain, 0.23 sürümünden önceki içe aktarmalar için de liste tutmaz.",
       "changed": "İçe aktarmadan sonra değiştirildi",
@@ -1277,15 +1283,15 @@
       "until": "{date} tarihine kadar geri alınabilir.",
       "nothing": "Geri alınacak bir şey yok: kalan her şey korunuyor.",
       "title": "Bu içe aktarma geri alınsın mı?",
-      "deletes": "Silinecek – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}.",
+      "deletes": "Silinecek – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}, sağlık kayıtları: {health_records}.",
       "changed": "Bunlardan içe aktarmadan sonra değiştirilen etkinlikler: {changed}.",
-      "keeps": "Korunacak – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}.",
+      "keeps": "Korunacak – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}, sağlık kayıtları: {health_records}.",
       "final": "Bu işlem geri döndürülemez.",
       "confirm": "Sil",
       "cancel": "İptal",
       "close": "Kapat",
       "progress": "İçe aktarma geri alınıyor… Silinen etkinlikler: {activities}.",
-      "done": "İçe aktarma geri alındı. Silinen – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}.",
+      "done": "İçe aktarma geri alındı. Silinen – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}, sağlık kayıtları: {health_records}.",
       "failed": "Geri alma tamamlanmadan durdu. Yeniden deneyebilirsiniz.",
       "error": "İçe aktarma geri alınamadı. Lütfen tekrar deneyin."
     }

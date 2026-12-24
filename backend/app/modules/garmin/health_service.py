@@ -76,6 +76,25 @@ def _store[RecordT: BaseModel](
     )
 
 
+def _last_weigh_ins(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return the last weigh-in of each day, as a day has one record and the entries come in no promised order.
+
+    Args:
+        entries: The ``dateWeightList`` entries; one without a weight is left out.
+
+    Returns:
+        One entry per day.
+    """
+    last: dict[str, dict[str, Any]] = {}
+    for entry in entries:
+        if entry["weight"] is None:
+            continue
+        listed = last.get(entry["calendarDate"])
+        if listed is None or (entry.get("timestampGMT") or 0) > (listed.get("timestampGMT") or 0):
+            last[entry["calendarDate"]] = entry
+    return list(last.values())
+
+
 def fetch_and_process_bc_by_dates(
     garminconnect_client: garmin_client_service.GarminClient,
     start_date: datetime,
@@ -103,10 +122,7 @@ def fetch_and_process_bc_by_dates(
         return 0
 
     count_processed = 0
-    for bc in garmin_bc["dateWeightList"]:
-        if bc["weight"] is None:
-            continue
-
+    for bc in _last_weigh_ins(garmin_bc["dateWeightList"]):
         # A metabolic age outside 1-150 years is a bad reading
         metabolic_age = bc.get("metabolicAge")
         if metabolic_age is not None and (metabolic_age < 1 or metabolic_age > 150):
@@ -221,8 +237,16 @@ def _parse_sleep_stages(
     return sleep_stages
 
 
+def _overnight_hrv(value: float | None) -> float | None:
+    """Return a night's average HRV in milliseconds, or ``None`` for the 0 of a night without one."""
+    return value if value is not None and 1 <= value <= 300 else None
+
+
 def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> health_sleep_contracts.HealthSleepImport:
     """Build the sleep record a day's Garmin Connect sleep payload describes.
+
+    A field Garmin Connect sends no value for is left unset, so storing the record keeps the value a night already has:
+    the two ways to link an account do not reach the same fields, and Garmin Connect drops some of old nights.
 
     Args:
         garmin_sleep: The whole sleep payload.
@@ -245,7 +269,7 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
     sleep_scores = sleep_dto.get("sleepScores", {})
     hrv_status = garmin_sleep.get("hrvStatus")
 
-    return health_sleep_contracts.HealthSleepImport(
+    sleep = health_sleep_contracts.HealthSleepImport(
         date=sleep_dto["calendarDate"],
         sleep_start_time_gmt=_epoch_ms_to_utc(sleep_dto.get("sleepStartTimestampGMT")),
         sleep_end_time_gmt=_epoch_ms_to_utc(sleep_dto.get("sleepEndTimestampGMT")),
@@ -259,17 +283,14 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
         rem_sleep_seconds=sleep_dto.get("remSleepSeconds"),
         awake_sleep_seconds=sleep_dto.get("awakeSleepSeconds"),
         avg_heart_rate=_to_int(sleep_dto.get("avgHeartRate")),
-        min_heart_rate=None,
-        max_heart_rate=None,
         avg_spo2_percent=_to_int(sleep_dto.get("averageSpO2Value")),
         lowest_spo2_percent=sleep_dto.get("lowestSpO2Value"),
         highest_spo2_percent=sleep_dto.get("highestSpO2Value"),
-        avg_respiration=_to_int(sleep_dto.get("averageRespirationValue")),
-        lowest_respiration=_to_int(sleep_dto.get("lowestRespirationValue")),
-        highest_respiration=_to_int(sleep_dto.get("highestRespirationValue")),
+        avg_respiration=sleep_dto.get("averageRespirationValue"),
+        lowest_respiration=sleep_dto.get("lowestRespirationValue"),
+        highest_respiration=sleep_dto.get("highestRespirationValue"),
         avg_stress_level=_to_int(sleep_dto.get("avgSleepStress")),
         awake_count=sleep_dto.get("awakeCount"),
-        restless_moments_count=None,
         sleep_score_overall=sleep_scores.get("overall", {}).get("value"),
         sleep_score_duration=sleep_scores.get("totalDuration", {}).get("qualifierKey"),
         sleep_score_quality=sleep_scores.get("overall", {}).get("qualifierKey"),
@@ -281,6 +302,8 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
             if hrv_status and hrv_status in health_sleep_schema.HRVStatus._value2member_map_
             else None
         ),
+        overnight_hrv_ms=_overnight_hrv(garmin_sleep.get("avgOvernightHrv")),
+        restless_moments_count=garmin_sleep.get("restlessMomentsCount"),
         resting_heart_rate=garmin_sleep.get("restingHeartRate"),
         avg_skin_temp_deviation=garmin_sleep.get("avgSkinTempDeviationC"),
         awake_count_score=_sleep_score(sleep_scores.get("awakeCount", {})),
@@ -290,6 +313,7 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
         avg_sleep_stress=_to_int(sleep_dto.get("avgSleepStress")),
         sleep_stress_score=_sleep_score(sleep_scores.get("stress", {})),
     )
+    return health_sleep_contracts.HealthSleepImport.model_validate(sleep.model_dump(exclude_none=True))
 
 
 def fetch_and_process_sleep_by_dates(

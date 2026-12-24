@@ -188,6 +188,72 @@ class TestSleep:
         [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
         assert night.total_sleep_seconds == 21000
 
+    def test_the_breaths_per_minute_keep_their_decimal(self, account, linked, rate_limits, committed_sessions):
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload(
+            "2026-09-29", averageRespirationValue=14.6, lowestRespirationValue=11.0, highestRespirationValue=18.2
+        )
+
+        _sync(linked, rate_limits)
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.avg_respiration, night.lowest_respiration, night.highest_respiration) == (
+            Decimal("14.6"),
+            Decimal("11.0"),
+            Decimal("18.2"),
+        )
+
+    def test_the_overnight_hrv_and_restless_moments_are_stored(self, account, linked, rate_limits, committed_sessions):
+        account.sleep["2026-09-29"] = {
+            **garmin_factories.sleep_payload("2026-09-29"),
+            "avgOvernightHrv": 57.5,
+            "restlessMomentsCount": 31,
+        }
+
+        _sync(linked, rate_limits)
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.overnight_hrv_ms, night.restless_moments_count) == (Decimal("57.5"), 31)
+
+    @pytest.mark.parametrize("hrv", [0, 301, None])
+    def test_an_overnight_hrv_that_is_no_reading_is_left_out(
+        self, account, linked, rate_limits, committed_sessions, hrv
+    ):
+        account.sleep["2026-09-29"] = {**garmin_factories.sleep_payload("2026-09-29"), "avgOvernightHrv": hrv}
+
+        assert _sync(linked, rate_limits) is Outcome.SYNCED
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert night.overnight_hrv_ms is None
+
+    def test_an_old_night_takes_its_hrv_from_the_hrv_history(self, account, linked, rate_limits, committed_sessions):
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29")
+        account.hrv = [{"calendarDate": "2026-09-29", "lastNightAvg": 60, "status": "BALANCED"}]
+
+        _sync(linked, rate_limits)
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.overnight_hrv_ms, night.hrv_status) == (60, "BALANCED")
+
+    def test_a_reading_garmin_leaves_out_is_kept(self, account, linked, rate_limits, committed_sessions):
+        with committed_sessions() as db:
+            make_health_sleep(
+                db,
+                linked.id,
+                date=_DAY,
+                source="garmin",
+                overnight_hrv_ms=61.0,
+                restless_moments_count=12,
+                awake_count=3,
+            )
+            db.commit()
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29", awakeCount=None)
+
+        _sync(linked, rate_limits)
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.overnight_hrv_ms, night.restless_moments_count) == (61, 12)
+        assert (night.awake_count, night.total_sleep_seconds) == (3, 28800)
+
 
 class TestBodyComposition:
     def test_a_weigh_in_is_stored_in_kilograms_as_garmin(self, account, linked, rate_limits, committed_sessions):
@@ -230,6 +296,21 @@ class TestBodyComposition:
 
         [weight] = _rows(committed_sessions, weight_models.HealthWeight, linked)
         assert (weight.bone_mass_kg, weight.muscle_mass_kg) == (None, None)
+
+    @pytest.mark.parametrize("newest_first", [True, False])
+    def test_a_day_with_several_weigh_ins_stores_the_whole_of_its_last(
+        self, account, linked, rate_limits, committed_sessions, newest_first
+    ):
+        morning = garmin_factories.body_composition_entry("2026-09-29", 75000.0, timestampGMT=1790663400000)
+        evening = garmin_factories.body_composition_entry(
+            "2026-09-29", 74000.0, bodyFat=None, timestampGMT=1790703000000
+        )
+        account.body_composition = [evening, morning] if newest_first else [morning, evening]
+
+        _sync(linked, rate_limits)
+
+        [weight] = _rows(committed_sessions, weight_models.HealthWeight, linked)
+        assert (weight.weight_kg, weight.body_fat_percent) == (Decimal("74.00"), None)
 
     def test_a_window_with_no_weigh_in_stores_nothing(self, account, linked, rate_limits, committed_sessions):
         assert _sync(linked, rate_limits) is Outcome.SYNCED
@@ -370,9 +451,34 @@ class TestKeyLinked:
         # The Personal API sends no stages or skin temperature with a night
         assert (first.sleep_stages, first.avg_skin_temp_deviation) == (None, None)
         assert (second.date, second.total_sleep_seconds) == (_DAY + timedelta(days=1), 25200)
-        # An HRV status Endurain does not know is dropped
+        # An HRV status Endurain does not know is dropped, and so is the HRV of a night without one
         assert (second.resting_heart_rate, second.hrv_status) == (50, None)
+        assert (first.overnight_hrv_ms, second.overnight_hrv_ms) == (60, None)
         assert _rows(committed_sessions, weight_models.HealthWeight, key_linked) == []
+
+    def test_a_night_synced_with_a_password_keeps_what_a_key_does_not_reach(
+        self, personal_api, key_linked, rate_limits, committed_sessions
+    ):
+        stages = [{"stage_type": "deep", "duration_seconds": 1800}]
+        with committed_sessions() as db:
+            make_health_sleep(
+                db,
+                key_linked.id,
+                date=_DAY,
+                source="garmin",
+                avg_skin_temp_deviation=0.3,
+                restless_moments_count=12,
+                sleep_stages=stages,
+            )
+            db.commit()
+        self._answer(personal_api, _PERSONAL_API_SLEEP)
+
+        _sync(key_linked, rate_limits, end=_START + timedelta(days=1))
+
+        first, _second = _rows(committed_sessions, sleep_models.HealthSleep, key_linked)
+        assert (first.avg_skin_temp_deviation, first.restless_moments_count) == (Decimal("0.3"), 12)
+        assert [stage["duration_seconds"] for stage in first.sleep_stages] == [1800]
+        assert first.total_sleep_seconds == 27000
 
     def test_a_night_the_answer_leaves_out_does_not_stop_the_others(
         self, personal_api, key_linked, rate_limits, committed_sessions
@@ -491,7 +597,12 @@ class TestTheSync:
 
         _sync(linked, rate_limits)
 
-        assert {method for method, _ in checked_out} == {"get_body_composition", "get_daily_steps", "get_sleep_data"}
+        assert {method for method, _ in checked_out} == {
+            "get_body_composition",
+            "get_daily_steps",
+            "get_sleep_data",
+            "get_hrv_data_range",
+        }
         assert {count for _, count in checked_out} == {0}
 
 

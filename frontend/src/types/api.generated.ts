@@ -83,7 +83,7 @@ export interface paths {
         put?: never;
         /**
          * Create Bulk Import From Archive
-         * @description Import every activity file in an uploaded ZIP archive.
+         * @description Import an uploaded ZIP archive: its activity files, and the gear and health records of a provider export.
          *
          *     Returns ``202`` once the archive is stored and queued: nothing inside it is
          *     read in the request beyond its directory listing. Poll
@@ -96,6 +96,9 @@ export interface paths {
          *
          *     Send an ``Idempotency-Key`` to make a retry safe: a repeat of the same archive and ``source`` returns the
          *     original job instead of starting another, and the same key with a different archive is ``422``.
+         *
+         *     Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
+         *     `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
          */
         post: operations["create_bulk_import_from_archive"];
         delete?: never;
@@ -125,6 +128,9 @@ export interface paths {
          *
          *     One bulk import runs per user at a time; a second request while one is running
          *     is answered ``409`` with the running job's ``job_id`` and a ``Content-Location`` naming it.
+         *
+         *     Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
+         *     `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
          */
         post: operations["create_bulk_import_from_folder"];
         delete?: never;
@@ -146,6 +152,9 @@ export interface paths {
          *
          *     `job_id` is the import's job. An import made before v0.23 recorded nothing, so all its counts are 0. The import's
          *     progress is read with `GET /jobs/{job_id}`.
+         *
+         *     Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+         *     import, and `health:write` for a `garmin` import.
          */
         get: operations["read_bulk_import"];
         put?: never;
@@ -165,10 +174,13 @@ export interface paths {
         };
         /**
          * List Bulk Import Items
-         * @description Retrieve one page of the activities, gear and components a bulk import created or added to.
+         * @description Retrieve one page of the activities, gear, components and health records a bulk import created or added to.
          *
          *     The activities come first. An item deleted since the import is not listed, and `kept_reason` says why an undo
          *     would leave an item.
+         *
+         *     Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+         *     import, and `health:write` for a `garmin` import.
          */
         get: operations["list_bulk_import_items"];
         put?: never;
@@ -197,6 +209,9 @@ export interface paths {
          *     poll `GET /jobs/{job_id}` for progress.
          *
          *     While the import or an undo of it is running the answer is `409`, with a `Content-Location` naming the running job.
+         *
+         *     Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+         *     import, and `health:write` for a `garmin` import.
          */
         post: operations["undo_bulk_import"];
         delete?: never;
@@ -6091,6 +6106,8 @@ export interface components {
          *         gear_skipped: The rows of the export's gear files that created no gear.
          *         components_created: The gear components imported.
          *         components_skipped: The rows of the export's components file that created no component.
+         *         health_records: For a bulk import of an export that holds health records, what it did with each kind, once the
+         *             activities are imported.
          *         failed_files: For a bulk import, the files that failed and why, in the order they failed; only the first 100
          *             are listed, so ``files_failed`` can be larger.
          *         provider: The one provider a refresh syncs; ``None`` when it syncs every
@@ -6165,6 +6182,11 @@ export interface components {
              * @description Count of rows of the export's gear files that created no gear; null like gear_created
              */
             gear_skipped?: number | null;
+            /**
+             * Health Records
+             * @description What the import did with each kind of health record its export has files of; null until the activities are imported and for other jobs
+             */
+            health_records?: components["schemas"]["ImportedHealthRead"][] | null;
             /**
              * Id
              * Format: uuid
@@ -7729,12 +7751,13 @@ export interface components {
         };
         /**
          * BulkImportItemCounts
-         * @description How many activities, gear and gear components.
+         * @description How many activities, gear, gear components and health records.
          *
          *     Attributes:
          *         activities: Activities; a multisport activity counts once.
          *         gear: Gear.
          *         components: Gear components.
+         *         health_records: Steps, weight and sleep records.
          */
         BulkImportItemCounts: {
             /**
@@ -7752,23 +7775,29 @@ export interface components {
              * @description Count of gear
              */
             gear: number;
+            /**
+             * Health Records
+             * @description Count of steps, weight and sleep records
+             */
+            health_records: number;
         };
         /**
          * BulkImportItemRead
-         * @description One activity, gear or gear component a bulk import created or added to.
+         * @description One activity, gear, gear component or health record a bulk import created or added to.
          *
          *     Attributes:
          *         kind: What the item is.
-         *         id: The id of the activity, gear or component.
-         *         name: Its name.
+         *         id: The id of the activity, gear, component or health record.
+         *         name: Its name; a health record has none.
          *         activity_type: The sport of an activity.
          *         start_time: When an activity started.
+         *         date: The day of a health record.
          *         outcome: What the import did.
          *         changed: Whether an activity was changed since it was imported.
          *         kept_reason: Why an undo would leave the item.
          */
         BulkImportItemRead: {
-            /** @description Sport of an activity; null for gear and components */
+            /** @description Sport of an activity; null for any other item */
             activity_type?: components["schemas"]["ActivityType"] | null;
             /**
              * Changed
@@ -7777,9 +7806,14 @@ export interface components {
              */
             changed: boolean;
             /**
+             * Date
+             * @description Day of a health record; null for any other item
+             */
+            date?: string | null;
+            /**
              * Id
              * Format: uuid
-             * @description Identifier of the activity, gear or component
+             * @description Identifier of the activity, gear, component or health record
              */
             readonly id: string;
             /** @description Why an undo would leave the item; null when it would delete it */
@@ -7788,14 +7822,14 @@ export interface components {
             kind: components["schemas"]["ImportItemKind"];
             /**
              * Name
-             * @description Name of the activity or gear, or brand and model of the component
+             * @description Name of the activity or gear, or brand and model of the component; null for a health record
              */
             name: string | null;
-            /** @description What the import did: `created` the item, `attached` its file to a stored activity, `replaced` a stored activity's data with a better recording, or `regrouped` stored activities under a multisport one */
+            /** @description What the import did: `created` the item, `attached` its file to a stored activity or its values to a stored health record that lacked them, `replaced` a stored activity's data with a better recording, or `regrouped` stored activities under a multisport one */
             outcome: components["schemas"]["ImportItemOutcome"];
             /**
              * Start Time
-             * @description When an activity started; null for gear and components
+             * @description When an activity started; null for any other item
              */
             start_time?: string | null;
         };
@@ -10217,6 +10251,11 @@ export interface components {
              * @description Duration of naps in seconds
              */
             nap_time_seconds?: number | null;
+            /**
+             * Overnight Hrv Ms
+             * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
+             */
+            overnight_hrv_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**
@@ -10444,6 +10483,11 @@ export interface components {
              * @description Duration of naps in seconds
              */
             nap_time_seconds?: number | null;
+            /**
+             * Overnight Hrv Ms
+             * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
+             */
+            overnight_hrv_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**
@@ -10646,6 +10690,11 @@ export interface components {
              * @description Duration of naps in seconds
              */
             nap_time_seconds?: number | null;
+            /**
+             * Overnight Hrv Ms
+             * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
+             */
+            overnight_hrv_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**
@@ -10898,6 +10947,11 @@ export interface components {
              * @description Duration of naps in seconds
              */
             nap_time_seconds?: number | null;
+            /**
+             * Overnight Hrv Ms
+             * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
+             */
+            overnight_hrv_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**
@@ -12431,10 +12485,11 @@ export interface components {
          * @description Why undoing a bulk import leaves one of its items alone.
          *
          *     Attributes:
-         *         NOT_CREATED: The activity was there before the import, which only added to it.
+         *         NOT_CREATED: The activity or health record was there before the import, which only added to it.
          *         MULTISPORT_LEG: The activity became a leg of a multisport activity.
-         *         LATER_IMPORT: A later bulk import added to the activity.
-         *         OTHER_SOURCE: The activity also came from somewhere else, such as a provider's sync or an upload.
+         *         LATER_IMPORT: A later bulk import added to the activity or health record.
+         *         OTHER_SOURCE: The activity also came from somewhere else, such as a provider's sync or an upload, or a sync
+         *             changed the health record since.
          *         GEAR_IN_USE: An activity that stays carries the gear.
          *         GEAR_HAS_OTHER_COMPONENTS: The gear holds a component the import did not create.
          *         GEAR_KEPT: The component is on a gear of the import that stays.
@@ -12443,22 +12498,68 @@ export interface components {
         ImportItemKeptReason: "not_created" | "multisport_leg" | "later_import" | "other_source" | "gear_in_use" | "gear_has_other_components" | "gear_kept";
         /**
          * ImportItemKind
-         * @description What a bulk import's item is.
+         * @description What a bulk import's item is; the last three are the kinds of a health record.
          * @enum {string}
          */
-        ImportItemKind: "activity" | "gear" | "component";
+        ImportItemKind: "activity" | "gear" | "component" | "steps" | "weight" | "sleep";
         /**
          * ImportItemOutcome
-         * @description What a bulk import did to an activity, a gear or a gear component it recorded as an item.
+         * @description What a bulk import did to an activity, a gear, a gear component or a health record it recorded as an item.
          *
          *     Attributes:
          *         CREATED: The import created it, and undoing the import deletes it.
-         *         ATTACHED: The owner had the activity; the import only added a source to it.
+         *         ATTACHED: The owner had the activity or health record; the import only added a source to the activity, or the
+         *             values the record lacked.
          *         REPLACED: The owner had the activity; the import recomputed it from a better recording.
          *         REGROUPED: The import stored a multisport activity around activities the owner had, which became its legs.
          * @enum {string}
          */
         ImportItemOutcome: "created" | "attached" | "replaced" | "regrouped";
+        /**
+         * ImportedHealthRead
+         * @description What a bulk import did with one kind of an export's health records, of which a day has one.
+         *
+         *     Attributes:
+         *         kind: The kind of record.
+         *         created: Days that got a record.
+         *         updated: Days that had one from the same source, which gained a value it lacked.
+         *         unchanged: Days that had one with nothing to add.
+         *         skipped: Entries of the export whose values cannot be stored.
+         *         files_failed: Files of the export that could not be read.
+         */
+        ImportedHealthRead: {
+            /**
+             * Created
+             * @description Count of days that got a record
+             */
+            created: number;
+            /**
+             * Files Failed
+             * @description Count of files of the export that could not be read
+             */
+            files_failed: number;
+            /**
+             * Kind
+             * @description Kind of health record
+             * @enum {string}
+             */
+            kind: "steps" | "weight" | "sleep";
+            /**
+             * Skipped
+             * @description Count of entries of the export whose values cannot be stored
+             */
+            skipped: number;
+            /**
+             * Unchanged
+             * @description Count of days whose record had nothing to add
+             */
+            unchanged: number;
+            /**
+             * Updated
+             * @description Count of days whose record from the same data source gained a value it did not have
+             */
+            updated: number;
+        };
         /**
          * IngestionJobErrorCode
          * @description Stable, sanitized reasons an ingestion job can fail.

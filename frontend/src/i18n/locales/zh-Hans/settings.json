@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Garmin 导入",
-      "subtitle": "从 Garmin 数据导出的 ZIP 或你在服务器上的文件夹导入其中的活动和装备",
-      "upload": "导入活动和装备（上传 ZIP）",
-      "folder": "导入活动和装备（服务器文件夹）",
+      "subtitle": "从 Garmin 数据导出的 ZIP 或你在服务器上的文件夹导入其中的活动、装备和健康历史",
+      "upload": "导入活动、装备和健康历史（上传 ZIP）",
+      "folder": "导入活动、装备和健康历史（服务器文件夹）",
       "startError": {
-        "missingManifest": "这不是完整的 Garmin 数据导出：缺少 summarizedActivities.json。"
+        "missingManifest": "这不是 Garmin 数据导出：其中没有 summarizedActivities.json，也没有健康文件。"
       },
       "failure": {
-        "missing_manifest": "导入失败：导出中没有 summarizedActivities.json。",
+        "missing_manifest": "导入失败：导出中没有 summarizedActivities.json，也没有健康文件。",
         "invalid_gear_file": "导入失败：无法读取导出中的 gear.json，因此未导入任何内容。"
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "正在准备导入…",
       "progress": "已导入 {done}/{total} 个文件（{failed} 个失败）…",
       "finished": "导入完成：共 {total} 个文件，已导入 {done} 个，{failed} 个失败。",
+      "finishedWithoutActivities": "导入完成。其中没有活动。",
       "alreadyPresent": "已存在：{skipped} 个。",
-      "leftOut": "已略过不含活动的文件（例如睡眠和监测数据）：{count}。",
+      "leftOut": "已略过不含活动的文件（例如监测数据）：{count}。",
       "rowsUnmatched": "无法匹配到多项运动活动某一段的行数：{count}。",
       "gear": "装备：已创建 {created} 个，已跳过 {skipped} 个。",
       "components": "零件：已创建 {created} 个，已跳过 {skipped} 个。",
+      "health": "{kind}：新增 {created} 天，补全 {updated} 天，已存在 {unchanged} 天，跳过 {skipped} 条。",
+      "healthFilesFailed": "无法读取的健康文件：{count}。",
       "failedFiles": "失败的文件：",
       "failedReason": {
         "unsupported_format": "不支持该文件类型",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "活动",
         "gear": "装备",
-        "component": "零件"
+        "component": "零件",
+        "steps": "步数",
+        "weight": "体重",
+        "sleep": "睡眠"
       },
       "none": "此次导入的内容已全部不在。Endurain 也没有 0.23 版本之前导入的明细。",
       "changed": "导入后有改动",
@@ -1277,15 +1283,15 @@
       "until": "可在 {date} 之前撤销。",
       "nothing": "没有可撤销的内容：剩余内容都会保留。",
       "title": "撤销此次导入？",
-      "deletes": "将删除：活动 {activities}，装备 {gear}，零件 {components}。",
+      "deletes": "将删除：活动 {activities}，装备 {gear}，零件 {components}，健康记录 {health_records}。",
       "changed": "其中导入后有改动的活动：{changed}。",
-      "keeps": "将保留：活动 {activities}，装备 {gear}，零件 {components}。",
+      "keeps": "将保留：活动 {activities}，装备 {gear}，零件 {components}，健康记录 {health_records}。",
       "final": "此操作无法恢复。",
       "confirm": "删除",
       "cancel": "取消",
       "close": "关闭",
       "progress": "正在撤销导入… 已删除活动：{activities}。",
-      "done": "导入已撤销。已删除：活动 {activities}，装备 {gear}，零件 {components}。",
+      "done": "导入已撤销。已删除：活动 {activities}，装备 {gear}，零件 {components}，健康记录 {health_records}。",
       "failed": "撤销在完成前停止了，你可以重试。",
       "error": "无法撤销导入，请重试。"
     }

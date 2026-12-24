@@ -13,7 +13,7 @@ import json
 import uuid
 import zipfile
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 import garminconnect
@@ -190,6 +190,11 @@ class FakeGarmin:
         """Answer the sleep payload of a day, with a null-filled one for a day without sleep."""
         return self._answer("get_sleep_data", day, self._account.sleep.get(day, {"dailySleepDTO": {"id": None}}))
 
+    def get_hrv_data_range(self, start: str, end: str) -> dict[str, Any] | None:
+        """Answer the HRV of the window's nights, or ``None`` for an account without any."""
+        answer = {"hrvSummaries": self._account.hrv} if self._account.hrv else None
+        return self._answer("get_hrv_data_range", (start, end), answer)
+
 
 class GarminAccount:
     """One Garmin Connect account: what it holds, how it answers and what it refuses.
@@ -203,6 +208,7 @@ class GarminAccount:
         body_composition: The ``dateWeightList`` of the body composition.
         daily_steps: The daily steps entries.
         sleep: The sleep payload by ISO day.
+        hrv: The ``hrvSummaries`` of the nights' HRV.
         expiring_tokens: Access tokens the client reports as about to expire.
         restore_error: When set, restoring a stored session raises it.
         refresh_error: When set, refreshing a token raises it.
@@ -224,6 +230,7 @@ class GarminAccount:
         self.body_composition: list[dict[str, Any]] = []
         self.daily_steps: list[dict[str, Any]] = []
         self.sleep: dict[str, dict[str, Any]] = {}
+        self.hrv: list[dict[str, Any]] = []
         self.expiring_tokens: set[str] = set()
         self.restore_error: Exception | None = None
         self.refresh_error: Exception | None = None
@@ -595,3 +602,93 @@ class PersonalApiNetwork:
 def rate_limits() -> garmin_rate_limit_store.GarminRateLimitStore:
     """Return the rate-limit store over the test platform's state, as the routes and workers build it."""
     return garmin_rate_limit_store.GarminRateLimitStore(jasil_runtime.get_state())
+
+
+def export_summary_day(day: date, *, offset_hours: int = 0, **fields: Any) -> dict[str, Any]:
+    """One day as an ``UDSFile`` of a Garmin data export lists it.
+
+    Args:
+        day: The day.
+        offset_hours: The local time's offset from UTC.
+        **fields: Fields to add or replace.
+
+    Returns:
+        The entry; the day starts at local midnight.
+    """
+    midnight = datetime.combine(day, time())
+    return {
+        "calendarDate": day.isoformat(),
+        "wellnessStartTimeLocal": _export_time(midnight),
+        "wellnessStartTimeGmt": _export_time(midnight - timedelta(hours=offset_hours)),
+        **fields,
+    }
+
+
+def export_night(day: date, **fields: Any) -> dict[str, Any]:
+    """One night as a ``sleepData`` file of a Garmin data export lists it: 22:00 to 06:00 GMT, asleep for 7.5 hours.
+
+    Args:
+        day: The day the night ends.
+        **fields: Fields to add or replace.
+
+    Returns:
+        The entry.
+    """
+    midnight = datetime.combine(day, time())
+    return {
+        "retro": False,
+        "calendarDate": day.isoformat(),
+        "sleepStartTimestampGMT": _export_time(midnight - timedelta(hours=2)),
+        "sleepEndTimestampGMT": _export_time(midnight + timedelta(hours=6)),
+        "deepSleepSeconds": 5400,
+        "lightSleepSeconds": 14400,
+        "remSleepSeconds": 7200,
+        "awakeSleepSeconds": 1800,
+        "unmeasurableSeconds": 0,
+        "averageRespiration": 14.6,
+        "lowestRespiration": 11.0,
+        "highestRespiration": 18.2,
+        "awakeCount": 2,
+        "avgSleepStress": 17.4,
+        "restlessMomentCount": 30,
+        "sleepScores": {"overallScore": 81, "qualityScore": 77},
+        **fields,
+    }
+
+
+def export_health_status(day: date, **values: float) -> dict[str, Any]:
+    """One day as a ``healthStatusData`` file of a Garmin data export lists it.
+
+    Args:
+        day: The day.
+        **values: The value of each metric, by its type.
+
+    Returns:
+        The entry; it also lists a metric without a value, as the export does.
+    """
+    metrics: list[dict[str, Any]] = [{"type": kind, "value": value} for kind, value in values.items()]
+    return {"calendarDate": day.isoformat(), "metrics": [*metrics, {"type": "SKIN_TEMP_C", "status": "UNKNOWN"}]}
+
+
+def export_weigh_in(day: date, grams: object, *, hour: int = 7, **body: Any) -> dict[str, Any]:
+    """One weigh-in as the ``userBioMetrics`` file of a Garmin data export lists it.
+
+    Args:
+        day: The day.
+        grams: The weight.
+        hour: The hour of the weigh-in.
+        **body: The body composition, by the export's names.
+
+    Returns:
+        The entry.
+    """
+    moment = _export_time(datetime.combine(day, time(hour)))
+    return {
+        "metaData": {"calendarDate": moment, "sequence": 1},
+        "weight": {"weight": grams, "sourceType": "INDEX_SCALE", "timestampGMT": moment, **body},
+    }
+
+
+def _export_time(moment: datetime) -> str:
+    """Write a time as an export does: without an offset and with one decimal."""
+    return moment.strftime("%Y-%m-%dT%H:%M:%S.0")

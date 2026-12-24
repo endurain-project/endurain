@@ -276,6 +276,7 @@
       "quality": "Якість",
       "duration": "Тривалість",
       "restingHeartRate": "Пульс у спокої",
+      "overnightHrv": "Нічний HRV",
       "avgHeartRate": "Сер. пульс",
       "minHeartRate": "Мін. пульс",
       "maxHeartRate": "Макс. пульс",

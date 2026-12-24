@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Import z Garmin",
-      "subtitle": "Importuj aktywności i sprzęt z eksportu danych Garmin z jego pliku ZIP lub ze swojego folderu na serwerze",
-      "upload": "Importuj aktywności i sprzęt (prześlij ZIP)",
-      "folder": "Importuj aktywności i sprzęt (folder na serwerze)",
+      "subtitle": "Importuj aktywności, sprzęt i historię zdrowia z eksportu danych Garmin z jego pliku ZIP lub ze swojego folderu na serwerze",
+      "upload": "Importuj aktywności, sprzęt i historię zdrowia (prześlij ZIP)",
+      "folder": "Importuj aktywności, sprzęt i historię zdrowia (folder na serwerze)",
       "startError": {
-        "missingManifest": "To nie jest pełny eksport danych Garmin: brakuje pliku summarizedActivities.json."
+        "missingManifest": "To nie jest eksport danych Garmin: nie zawiera pliku summarizedActivities.json ani plików zdrowotnych."
       },
       "failure": {
-        "missing_manifest": "Import nie powiódł się: eksport nie zawiera pliku summarizedActivities.json.",
+        "missing_manifest": "Import nie powiódł się: eksport nie zawiera pliku summarizedActivities.json ani plików zdrowotnych.",
         "invalid_gear_file": "Import nie powiódł się: nie można odczytać pliku gear.json z eksportu, więc nic nie zaimportowano."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "Przygotowywanie importu…",
       "progress": "Zaimportowano {done} z {total} pliku ({failed} nie powiodło się)… | Zaimportowano {done} z {total} plików ({failed} nie powiodło się)… | Zaimportowano {done} z {total} plików ({failed} nie powiodło się)…",
       "finished": "Import zakończony: zaimportowano {done} z {total} pliku, {failed} nie powiodło się. | Import zakończony: zaimportowano {done} z {total} plików, {failed} nie powiodło się. | Import zakończony: zaimportowano {done} z {total} plików, {failed} nie powiodło się.",
+      "finishedWithoutActivities": "Import zakończony. Nie zawierał aktywności.",
       "alreadyPresent": "Już istnieje: {skipped}.",
-      "leftOut": "Pominięte pliki bez aktywności, na przykład dane o śnie i monitorowaniu: {count}.",
+      "leftOut": "Pominięte pliki bez aktywności, na przykład dane z monitorowania: {count}.",
       "rowsUnmatched": "Wiersze, których nie przypisano do odcinka aktywności wielosportowej: {count}.",
       "gear": "Sprzęt: utworzono {created}, pominięto {skipped}.",
       "components": "Komponenty: utworzono {created}, pominięto {skipped}.",
+      "health": "{kind} – dodane dni: {created}, uzupełnione: {updated}, już obecne: {unchanged}, pominięte: {skipped}.",
+      "healthFilesFailed": "Pliki zdrowotne, których nie udało się odczytać: {count}.",
       "failedFiles": "Pliki, które się nie powiodły:",
       "failedReason": {
         "unsupported_format": "Ten typ pliku nie jest obsługiwany",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Aktywność",
         "gear": "Sprzęt",
-        "component": "Komponent"
+        "component": "Komponent",
+        "steps": "Kroki",
+        "weight": "Waga",
+        "sleep": "Sen"
       },
       "none": "Z tego importu nic nie zostało. Endurain nie ma też listy dla importów wykonanych przed wersją 0.23.",
       "changed": "Zmieniona po imporcie",
@@ -1277,15 +1283,15 @@
       "until": "Można cofnąć do {date}.",
       "nothing": "Nie ma czego cofać: wszystko, co zostało, jest zachowywane.",
       "title": "Cofnąć ten import?",
-      "deletes": "Zostanie usunięte – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}.",
+      "deletes": "Zostanie usunięte – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}, wpisy zdrowotne: {health_records}.",
       "changed": "Aktywności z tej listy zmienione po imporcie: {changed}.",
-      "keeps": "Zostanie zachowane – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}.",
+      "keeps": "Zostanie zachowane – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}, wpisy zdrowotne: {health_records}.",
       "final": "Tej operacji nie można odwrócić.",
       "confirm": "Usuń",
       "cancel": "Anuluj",
       "close": "Zamknij",
       "progress": "Cofanie importu… Usunięte aktywności: {activities}.",
-      "done": "Import cofnięty. Usunięto – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}.",
+      "done": "Import cofnięty. Usunięto – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}, wpisy zdrowotne: {health_records}.",
       "failed": "Cofanie zatrzymało się przed końcem. Możesz spróbować ponownie.",
       "error": "Nie udało się cofnąć importu. Spróbuj ponownie."
     }

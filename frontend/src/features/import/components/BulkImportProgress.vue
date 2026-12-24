@@ -34,6 +34,16 @@ const gearCounts = computed(() =>
     },
   ].filter(({ created, skipped }) => created > 0 || skipped > 0),
 )
+/** What the import did with each kind of health record; a kind the export has no entry of is left out. */
+const healthCounts = computed(() =>
+  (props.job.health_records ?? []).filter(
+    ({ created, updated, unchanged, skipped }) => created + updated + unchanged + skipped > 0,
+  ),
+)
+/** The export's health files that could not be read. */
+const healthFilesFailed = computed(() =>
+  (props.job.health_records ?? []).reduce((sum, { files_failed }) => sum + files_failed, 0),
+)
 /** The failed files the job names, with why each failed when the import recorded a reason this client knows. */
 const failedFiles = computed(() =>
   (props.job.failed_files ?? []).map(({ name, reason }) => {
@@ -58,6 +68,9 @@ const failureText = computed(() =>
   <div role="status" aria-live="polite">
     <p class="text-hint">
       <template v-if="stagingFailed">{{ failureText }}</template>
+      <template v-else-if="finished && total === 0">{{
+        t('settings.import.job.finishedWithoutActivities')
+      }}</template>
       <template v-else-if="finished">
         {{ t('settings.import.job.finished', { done: imported, failed, total, count: total }) }}
         <template v-if="skipped > 0">{{
@@ -77,6 +90,20 @@ const failureText = computed(() =>
     </p>
     <p v-for="line in gearCounts" :key="line.key" class="text-hint mt-2">
       {{ t(line.key, { created: line.created, skipped: line.skipped }) }}
+    </p>
+    <p v-for="line in healthCounts" :key="line.kind" class="text-hint mt-2">
+      {{
+        t('settings.import.job.health', {
+          kind: t(`settings.import.history.kind.${line.kind}`),
+          created: line.created,
+          updated: line.updated,
+          unchanged: line.unchanged,
+          skipped: line.skipped,
+        })
+      }}
+    </p>
+    <p v-if="healthFilesFailed > 0" class="text-hint mt-2">
+      {{ t('settings.import.job.healthFilesFailed', { count: healthFilesFailed }) }}
     </p>
     <p v-if="finished && !stagingFailed && unmatchedRows > 0" class="text-hint mt-2">
       {{ t('settings.import.job.rowsUnmatched', { count: unmatchedRows }) }}

@@ -1,9 +1,9 @@
-"""Persistence for the items of a bulk import: the activities, gear and components it touched."""
+"""Persistence for the items of a bulk import: the activities, gear, components and health records it touched."""
 
 import uuid
 from collections.abc import Collection, Sequence
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, aliased
 
@@ -11,12 +11,21 @@ import modules.activities.activity_ingestion.constants as activity_ingestion_con
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.models as activity_ingestion_models
 
+_Item = activity_ingestion_models.ActivityIngestionJobItem
+
+#: The column that names a health record of each kind.
+_HEALTH_COLUMNS = {
+    activity_ingestion_constants.ImportItemKind.STEPS: _Item.health_steps_id,
+    activity_ingestion_constants.ImportItemKind.WEIGHT: _Item.health_weight_id,
+    activity_ingestion_constants.ImportItemKind.SLEEP: _Item.health_sleep_id,
+}
+
 
 def _record(job_id: uuid.UUID, rows: Sequence[dict[str, object]], db: Session) -> None:
     """Stage items of an import, leaving out the ones that name something the import already recorded."""
     if rows:
         db.execute(
-            pg_insert(activity_ingestion_models.ActivityIngestionJobItem)
+            pg_insert(_Item)
             .values([{"id": uuid.uuid7(), "job_id": job_id, **row} for row in rows])
             .on_conflict_do_nothing()
         )
@@ -55,6 +64,23 @@ def record_gear(
     _record(job_id, [{"component_id": component_id, "outcome": created} for component_id in component_ids], db)
 
 
+def record_health(
+    job_id: uuid.UUID, imported: Sequence[activity_ingestion_contracts.ImportedHealth], db: Session
+) -> None:
+    """Stage the health records an import created, and the ones it added values to.
+
+    Args:
+        job_id: The bulk import.
+        imported: What the import did with each kind of record, the records staged in the same session.
+        db: Database session; the caller commits.
+    """
+    outcomes = activity_ingestion_constants.ImportItemOutcome
+    for health in imported:
+        column = _HEALTH_COLUMNS[health.kind].key
+        for record_ids, outcome in ((health.created, outcomes.CREATED), (health.updated, outcomes.ATTACHED)):
+            _record(job_id, [{column: record_id, "outcome": outcome.value} for record_id in record_ids], db)
+
+
 def list_items(
     job_id: uuid.UUID, db: Session, *, activity_ids: Collection[uuid.UUID] | None = None
 ) -> list[activity_ingestion_contracts.ImportItem]:
@@ -66,28 +92,56 @@ def list_items(
         activity_ids: When given, only the items of these activities.
 
     Returns:
-        The items whose activity, gear or component still exists.
+        The items whose activity, gear, component or health record still exists.
     """
-    items = activity_ingestion_models.ActivityIngestionJobItem
-    other = aliased(items)
-    # An activity the import created can only be named by an import that ran after it.
-    in_other_import = exists(select(other.id).where(other.activity_id == items.activity_id, other.job_id != job_id))
+    other = aliased(_Item)
+    # What the import created can only be named by an import that ran after it.
+    in_other_import = exists(
+        select(other.id).where(
+            other.job_id != job_id,
+            or_(
+                other.activity_id == _Item.activity_id,
+                *(getattr(other, column.key) == column for column in _HEALTH_COLUMNS.values()),
+            ),
+        )
+    )
     stmt = (
-        select(items.outcome, items.activity_id, items.gear_id, items.component_id, in_other_import)
-        .where(items.job_id == job_id)
-        .order_by(items.id)
+        select(
+            _Item.outcome,
+            _Item.activity_id,
+            _Item.gear_id,
+            _Item.component_id,
+            _Item.health_steps_id,
+            _Item.health_weight_id,
+            _Item.health_sleep_id,
+            in_other_import,
+        )
+        .where(_Item.job_id == job_id)
+        .order_by(_Item.id)
     )
     if activity_ids is not None:
-        stmt = stmt.where(items.activity_id.in_(activity_ids))
+        stmt = stmt.where(_Item.activity_id.in_(activity_ids))
     return [
         activity_ingestion_contracts.ImportItem(
             outcome=activity_ingestion_constants.ImportItemOutcome(outcome),
             activity_id=activity_id,
             gear_id=gear_id,
             component_id=component_id,
+            health_steps_id=steps_id,
+            health_weight_id=weight_id,
+            health_sleep_id=sleep_id,
             in_other_import=named_again,
         )
-        for outcome, activity_id, gear_id, component_id, named_again in db.execute(stmt)
+        for (
+            outcome,
+            activity_id,
+            gear_id,
+            component_id,
+            steps_id,
+            weight_id,
+            sleep_id,
+            named_again,
+        ) in db.execute(stmt)
     ]
 
 
@@ -101,10 +155,15 @@ def count_created(job_id: uuid.UUID, db: Session) -> activity_ingestion_contract
     Returns:
         How many of each kind.
     """
-    items = activity_ingestion_models.ActivityIngestionJobItem
-    activities, gear, components = db.execute(
-        select(func.count(items.activity_id), func.count(items.gear_id), func.count(items.component_id)).where(
-            items.job_id == job_id, items.outcome == activity_ingestion_constants.ImportItemOutcome.CREATED.value
-        )
+    created = activity_ingestion_constants.ImportItemOutcome.CREATED.value
+    activities, gear, components, *health = db.execute(
+        select(
+            func.count(_Item.activity_id),
+            func.count(_Item.gear_id),
+            func.count(_Item.component_id),
+            *(func.count(column) for column in _HEALTH_COLUMNS.values()),
+        ).where(_Item.job_id == job_id, _Item.outcome == created)
     ).one()
-    return activity_ingestion_contracts.ImportItemCounts(activities, gear, components)
+    return activity_ingestion_contracts.ImportItemCounts(
+        activities=activities, gear=gear, components=components, health_records=sum(health)
+    )

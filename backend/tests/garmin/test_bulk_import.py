@@ -4,6 +4,8 @@ import contextlib
 import dataclasses
 import io
 import json
+import pathlib
+import time
 import uuid
 import zipfile
 from datetime import UTC, date, datetime, timedelta
@@ -30,6 +32,7 @@ import modules.garmin.gear_service as garmin_gear_service
 import modules.garmin.integration_service as garmin_integration
 import modules.gears.gear.integration_service as gears_integration
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
+from tests._factories import garmin as garmin_factories
 from tests._factories.activities import make_parsed_activity
 from tests._factories.garmin import activity_gpx
 from tests._factories.gears import gear_payload, make_gear
@@ -42,6 +45,10 @@ _START = datetime(2026, 1, 16, 3, 28, 23, tzinfo=UTC)
 _SUMMARY = "DI_CONNECT/DI-Connect-Fitness/athlete@example.com_0_summarizedActivities.json"
 _UPLOADED = "DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_0-_Part1"
 _GEAR = "DI_CONNECT/DI-Connect-Fitness/athlete@example.com_gear.json"
+_DAY = date(2026, 1, 16)
+_DAYS = "DI_CONNECT/DI-Connect-Aggregator/UDSFile_2026-01-01_2026-04-10.json"
+_NIGHTS = "DI_CONNECT/DI-Connect-Wellness/2026-01-01_2026-04-10_1_sleepData.json"
+_BODY = "DI_CONNECT/DI-Connect-Wellness/1_userBioMetrics.json"
 _RIDE = activity_constants.ActivityType.RIDE
 _RUN = activity_constants.ActivityType.RUN
 
@@ -111,6 +118,13 @@ def _source(members: dict[str, bytes]) -> garmin_bulk.GarminBulkImportSource:
 def _metadata(members: dict[str, bytes], start: datetime, **file: Any) -> ingestion_integration.BulkImportMetadata:
     activity = make_parsed_activity(uuid.uuid4(), start=start, **file).activity
     return _source(members).metadata_for("a.fit", activity)
+
+
+_MONITORING = fit_files.fit_file(fit_files.message("file_id", type=32, manufacturer=1, time_created=_START))
+
+
+def _die(*_args: Any, **_kwargs: Any) -> None:
+    raise RuntimeError("the worker died")
 
 
 _GEAR_COUNTS = ("gear_created", "gear_skipped", "components_created", "components_skipped")
@@ -337,6 +351,71 @@ class TestAGarminExportImport:
         assert [len(stored[name].gear_ids) for name in ("Race", "Leg 2", "Leg 3")] == [0, 0, 1]
         assert [stored[name].garminconnect_activity_id for name in ("Race", "Leg 2", "Leg 3")] == [1, None, None]
 
+    def test_the_health_history_comes_with_the_activities_and_a_second_import_adds_none(
+        self, sign_in, committed_sessions, owner
+    ):
+        members = {
+            _SUMMARY: _summary(_entry()),
+            _DAYS: json.dumps([garmin_factories.export_summary_day(_DAY, totalSteps=9000)]).encode(),
+            _NIGHTS: json.dumps([garmin_factories.export_night(_DAY)]).encode(),
+            _BODY: b"{",
+            f"{_UPLOADED}.zip": _zip({"1.gpx": activity_gpx(start=_START)}),
+        }
+
+        _user, job, _activities, _sources = self._import(sign_in, committed_sessions, members, user=owner)
+
+        nothing = {"created": 0, "updated": 0, "unchanged": 0, "skipped": 0, "files_failed": 0}
+        assert (job["status"], job["files_done"]) == ("succeeded", 1)
+        assert job["health_records"] == [
+            {"kind": "steps", **nothing, "created": 1},
+            {"kind": "weight", **nothing, "files_failed": 1},
+            {"kind": "sleep", **nothing, "created": 1},
+        ]
+        client = sign_in(owner).client
+        items = client.get(f"{_API}/activities/bulk-import/{job['id']}/items").json()["items"]
+        assert [item["kind"] for item in items] == ["activity", "steps", "sleep"]
+        [night] = client.get(f"{_API}/health/sleep").json()["items"]
+        assert (night["date"], night["source"], night["total_sleep_seconds"]) == (_DAY.isoformat(), "garmin", 27000)
+
+        _user, again, _activities, _sources = self._import(sign_in, committed_sessions, members, user=owner)
+        assert [(health["created"], health["unchanged"]) for health in again["health_records"]] == [
+            (0, 1),
+            (0, 0),
+            (0, 1),
+        ]
+
+    def test_an_export_without_health_files_reports_none(self, sign_in, committed_sessions):
+        _user, job, _activities, _sources = self._import(
+            sign_in, committed_sessions, {_SUMMARY: _summary(_entry()), "ride.gpx": activity_gpx(start=_START)}
+        )
+
+        assert job["health_records"] == []
+
+    def test_a_run_that_dies_after_the_activities_imports_the_health_history_when_it_runs_again(
+        self, sign_in, committed_sessions, owner, monkeypatch
+    ):
+        client = sign_in(owner).client
+        members = {
+            _SUMMARY: _summary(_entry()),
+            _DAYS: json.dumps([garmin_factories.export_summary_day(_DAY, totalSteps=9000)]).encode(),
+            "ride.gpx": activity_gpx(start=_START),
+        }
+        job_id = self._send(client, members).json()["id"]
+
+        def run():
+            platform = platform_runtime.get_active_platform()
+            ingestion_bulk_import.run_bulk_import_job(uuid.UUID(job_id), platform.storage, platform.isolation)
+
+        with monkeypatch.context() as crash:
+            crash.setattr(ingestion_bulk_import, "_import_health", _die)
+            with pytest.raises(RuntimeError):
+                run()
+        run()
+
+        job = client.get(f"{_API}/jobs/{job_id}").json()
+        assert (job["status"], job["files_done"], job["files_skipped"]) == ("succeeded", 1, 0)
+        assert [health["created"] for health in job["health_records"]] == [1]
+
     @pytest.mark.parametrize(
         "content",
         [
@@ -391,6 +470,68 @@ class TestAGarminExportImport:
         assert job["status"] == "succeeded"
         assert [activity.name for activity in activities] == ["Ride Workout"]
         assert sources == [("file", None, "bulk_import", 1)]
+
+    @pytest.mark.parametrize(
+        "others",
+        [
+            pytest.param({}, id="health files alone"),
+            pytest.param({_SUMMARY: _summary()}, id="a summary that lists nothing"),
+            pytest.param({f"{_UPLOADED}.zip": _zip({"1.fit": _MONITORING})}, id="the watch's monitoring files"),
+            pytest.param({f"{_UPLOADED}/1.fit": _MONITORING}, id="the same, extracted"),
+        ],
+    )
+    @pytest.mark.parametrize("from_folder", [False, True])
+    def test_an_export_without_activities_brings_in_its_health_history(
+        self, sign_in, committed_sessions, owner, others, from_folder
+    ):
+        days = [garmin_factories.export_summary_day(_DAY, totalSteps=9000)]
+        members = {_DAYS: json.dumps(days).encode(), **others}
+        client = sign_in(owner).client
+        if from_folder:
+            for name, content in members.items():
+                path = pathlib.Path(garmin_bulk.drop_directory_for(owner.id), name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            accepted = client.post(f"{_API}/activities/bulk-import/folder", params={"source": "garmin"})
+        else:
+            accepted = self._send(client, members)
+        assert accepted.status_code == 202, accepted.text
+
+        job_id = accepted.json()["id"]
+        for _ in range(200):
+            platform = platform_runtime.get_active_platform()
+            ingestion_bulk_import.run_bulk_import_job(uuid.UUID(job_id), platform.storage, platform.isolation)
+            job = client.get(f"{_API}/jobs/{job_id}").json()
+            if job["status"] in ("succeeded", "failed"):
+                break
+            time.sleep(0.05)
+
+        assert (job["status"], job["error_code"]) == ("succeeded", None)
+        assert (job["files_total"], job["files_done"], job["files_failed"]) == (0, 0, 0)
+        assert [(health["kind"], health["created"]) for health in job["health_records"]] == [("steps", 1)]
+
+    def test_activities_next_to_health_files_without_a_summary_keep_what_their_files_say(
+        self, sign_in, committed_sessions
+    ):
+        days = [garmin_factories.export_summary_day(_DAY, totalSteps=9000)]
+        _user, job, activities, _sources = self._import(
+            sign_in,
+            committed_sessions,
+            {
+                _DAYS: json.dumps(days).encode(),
+                f"{_UPLOADED}/ride.gpx": activity_gpx(start=_START, name="Ride Workout"),
+            },
+        )
+
+        assert job["status"] == "succeeded"
+        assert [activity.name for activity in activities] == ["Ride Workout"]
+
+    def test_an_export_without_activities_or_health_files_fails(self, sign_in, committed_sessions):
+        _user, job, _activities, _sources = self._import(
+            sign_in, committed_sessions, {_SUMMARY: _summary(), f"{_UPLOADED}.zip": _zip({"1.fit": _MONITORING})}
+        )
+
+        assert (job["status"], job["error_code"]) == ("failed", "no_activities_found")
 
     def test_an_export_without_a_summary_is_refused_and_stages_nothing(self, sign_in, committed_sessions, owner):
         response = self._send(sign_in(owner).client, {f"{_UPLOADED}/ride.gpx": activity_gpx(start=_START)})
@@ -640,7 +781,7 @@ class TestExportLayout:
         assert not is_activity("__MACOSX/ride.fit")
         assert not is_activity("DI_CONNECT/DI-Connect-User/user_profile.json")
 
-    def test_the_export_is_its_activity_files_the_zips_of_them_its_summary_and_its_gear_only(self):
+    def test_the_export_is_its_activity_files_the_zips_of_them_its_summary_its_gear_and_its_health_only(self):
         is_export = garmin_bulk._is_export_member
 
         assert is_export(_SUMMARY)
@@ -648,6 +789,8 @@ class TestExportLayout:
         assert is_export(f"{_UPLOADED}/ride.fit")
         assert is_export(f"{_UPLOADED}.zip")
         assert is_export(_GEAR)
+        assert is_export(_DAYS)
+        assert is_export(_NIGHTS)
         assert not is_export("DI_CONNECT/DI-Connect-Device/backup.zip")
         assert not is_export(f"__MACOSX/{_GEAR}")
         assert not is_export("DI_CONNECT/DI-Connect-User/user_profile.json")

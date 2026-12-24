@@ -251,7 +251,7 @@ class PersonalApiClient:
     def get_sleep(self, start: date, end: date) -> list[dict[str, Any]]:
         """Fetch the sleep of each day of a window, which Garmin Connect limits to 31 days.
 
-        A sleep summary carries no resting heart rate or HRV status, so when the window has a night they are read
+        A sleep summary carries no resting heart rate or HRV, so when the window has a night they are read
         from the window's daily summaries and HRV summaries and set on the night of the same calendar date.
 
         Args:
@@ -260,8 +260,8 @@ class PersonalApiClient:
 
         Returns:
             One answer per sleep summary Garmin Connect sent, as
-            ``{"dailySleepDTO": {...}, "restingHeartRate": ..., "hrvStatus": ...}``; either value is ``None`` when
-            Garmin Connect sent none for the night's date.
+            ``{"dailySleepDTO": {...}, "restingHeartRate": ..., "hrvStatus": ..., "avgOvernightHrv": ...}``; a value
+            is ``None`` when Garmin Connect sent none for the night's date.
 
         Raises:
             GarminAuthRejectedError: When Garmin Connect refuses the credentials.
@@ -275,13 +275,15 @@ class PersonalApiClient:
         resting_heart_rates = {
             day.get("calendarDate"): (day.get("heartRate") or {}).get("restingValue") for day in days
         }
-        hrv = self._get_json(f"/hrv-service/hrv/daily/{start.isoformat()}/{end.isoformat()}") or {}
-        hrv_statuses = {night.get("calendarDate"): night.get("status") for night in hrv.get("hrvSummaries") or []}
+        nights = garmin_client_service.hrv_by_day(
+            self._get_json(f"/hrv-service/hrv/daily/{start.isoformat()}/{end.isoformat()}")
+        )
         return [
             {
                 "dailySleepDTO": summary,
                 "restingHeartRate": resting_heart_rates.get(summary.get("calendarDate")),
-                "hrvStatus": hrv_statuses.get(summary.get("calendarDate")),
+                "hrvStatus": nights.get(summary.get("calendarDate"), {}).get("status"),
+                "avgOvernightHrv": nights.get(summary.get("calendarDate"), {}).get("lastNightAvg"),
             }
             for summary in summaries
         ]

@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Garmin 匯入",
-      "subtitle": "從 Garmin 資料匯出的 ZIP 或你在伺服器上的資料夾匯入其中的活動和裝備",
-      "upload": "匯入活動和裝備（上傳 ZIP）",
-      "folder": "匯入活動和裝備（伺服器資料夾）",
+      "subtitle": "從 Garmin 資料匯出的 ZIP 或你在伺服器上的資料夾匯入其中的活動、裝備和健康歷史",
+      "upload": "匯入活動、裝備和健康歷史（上傳 ZIP）",
+      "folder": "匯入活動、裝備和健康歷史（伺服器資料夾）",
       "startError": {
-        "missingManifest": "這不是完整的 Garmin 資料匯出：缺少 summarizedActivities.json。"
+        "missingManifest": "這不是 Garmin 資料匯出：其中沒有 summarizedActivities.json，也沒有健康檔案。"
       },
       "failure": {
-        "missing_manifest": "匯入失敗：匯出中沒有 summarizedActivities.json。",
+        "missing_manifest": "匯入失敗：匯出中沒有 summarizedActivities.json，也沒有健康檔案。",
         "invalid_gear_file": "匯入失敗：無法讀取匯出中的 gear.json，因此未匯入任何內容。"
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "正在準備匯入…",
       "progress": "已匯入 {done}/{total} 個檔案（{failed} 個失敗）…",
       "finished": "匯入完成：共 {total} 個檔案，已匯入 {done} 個，{failed} 個失敗。",
+      "finishedWithoutActivities": "匯入完成。其中沒有活動。",
       "alreadyPresent": "已存在：{skipped} 個。",
-      "leftOut": "已略過不含活動的檔案（例如睡眠和監測資料）：{count}。",
+      "leftOut": "已略過不含活動的檔案（例如監測資料）：{count}。",
       "rowsUnmatched": "無法對應到多項運動活動某一段的列數：{count}。",
       "gear": "裝備：已建立 {created} 個，已略過 {skipped} 個。",
       "components": "零件：已建立 {created} 個，已略過 {skipped} 個。",
+      "health": "{kind}：新增 {created} 天，補全 {updated} 天，已存在 {unchanged} 天，略過 {skipped} 筆。",
+      "healthFilesFailed": "無法讀取的健康檔案：{count}。",
       "failedFiles": "失敗的檔案：",
       "failedReason": {
         "unsupported_format": "不支援此檔案類型",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "活動",
         "gear": "裝備",
-        "component": "零件"
+        "component": "零件",
+        "steps": "步數",
+        "weight": "體重",
+        "sleep": "睡眠"
       },
       "none": "此次匯入的內容已全部不在。Endurain 也沒有 0.23 版本之前匯入的明細。",
       "changed": "匯入後有變更",
@@ -1277,15 +1283,15 @@
       "until": "可在 {date} 之前復原。",
       "nothing": "沒有可復原的內容：剩餘內容都會保留。",
       "title": "要復原此次匯入嗎？",
-      "deletes": "將刪除：活動 {activities}，裝備 {gear}，零件 {components}。",
+      "deletes": "將刪除：活動 {activities}，裝備 {gear}，零件 {components}，健康紀錄 {health_records}。",
       "changed": "其中匯入後有變更的活動：{changed}。",
-      "keeps": "將保留：活動 {activities}，裝備 {gear}，零件 {components}。",
+      "keeps": "將保留：活動 {activities}，裝備 {gear}，零件 {components}，健康紀錄 {health_records}。",
       "final": "此操作無法還原。",
       "confirm": "刪除",
       "cancel": "取消",
       "close": "關閉",
       "progress": "正在復原匯入… 已刪除活動：{activities}。",
-      "done": "匯入已復原。已刪除：活動 {activities}，裝備 {gear}，零件 {components}。",
+      "done": "匯入已復原。已刪除：活動 {activities}，裝備 {gear}，零件 {components}，健康紀錄 {health_records}。",
       "failed": "復原在完成前停止了，你可以重試。",
       "error": "無法復原匯入，請再試一次。"
     }

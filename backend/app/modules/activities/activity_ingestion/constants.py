@@ -162,21 +162,25 @@ IMPORT_UNDO_SOURCE = "job:bulk_import_undo"
 
 
 class ImportItemKind(StrEnum):
-    """What a bulk import's item is."""
+    """What a bulk import's item is; the last three are the kinds of a health record."""
 
     ACTIVITY = "activity"
     GEAR = "gear"
     COMPONENT = "component"
+    STEPS = "steps"
+    WEIGHT = "weight"
+    SLEEP = "sleep"
 
 
 class ImportItemKeptReason(StrEnum):
     """Why undoing a bulk import leaves one of its items alone.
 
     Attributes:
-        NOT_CREATED: The activity was there before the import, which only added to it.
+        NOT_CREATED: The activity or health record was there before the import, which only added to it.
         MULTISPORT_LEG: The activity became a leg of a multisport activity.
-        LATER_IMPORT: A later bulk import added to the activity.
-        OTHER_SOURCE: The activity also came from somewhere else, such as a provider's sync or an upload.
+        LATER_IMPORT: A later bulk import added to the activity or health record.
+        OTHER_SOURCE: The activity also came from somewhere else, such as a provider's sync or an upload, or a sync
+            changed the health record since.
         GEAR_IN_USE: An activity that stays carries the gear.
         GEAR_HAS_OTHER_COMPONENTS: The gear holds a component the import did not create.
         GEAR_KEPT: The component is on a gear of the import that stays.
@@ -192,11 +196,12 @@ class ImportItemKeptReason(StrEnum):
 
 
 class ImportItemOutcome(StrEnum):
-    """What a bulk import did to an activity, a gear or a gear component it recorded as an item.
+    """What a bulk import did to an activity, a gear, a gear component or a health record it recorded as an item.
 
     Attributes:
         CREATED: The import created it, and undoing the import deletes it.
-        ATTACHED: The owner had the activity; the import only added a source to it.
+        ATTACHED: The owner had the activity or health record; the import only added a source to the activity, or the
+            values the record lacked.
         REPLACED: The owner had the activity; the import recomputed it from a better recording.
         REGROUPED: The import stored a multisport activity around activities the owner had, which became its legs.
     """

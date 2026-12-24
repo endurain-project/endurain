@@ -276,6 +276,7 @@
       "quality": "Calitate",
       "duration": "Durată",
       "restingHeartRate": "Puls în repaus",
+      "overnightHrv": "HRV nocturn",
       "avgHeartRate": "Puls mediu",
       "minHeartRate": "Puls minim",
       "maxHeartRate": "Puls maxim",

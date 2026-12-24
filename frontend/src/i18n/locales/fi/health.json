@@ -276,6 +276,7 @@
       "quality": "Laatu",
       "duration": "Kesto",
       "restingHeartRate": "Leposyke",
+      "overnightHrv": "Yön HRV",
       "avgHeartRate": "Keskisyke",
       "minHeartRate": "Minimisyke",
       "maxHeartRate": "Maksimisyke",

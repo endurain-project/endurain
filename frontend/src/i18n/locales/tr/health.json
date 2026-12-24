@@ -276,6 +276,7 @@
       "quality": "Kalite",
       "duration": "Süre",
       "restingHeartRate": "Dinlenme KAH",
+      "overnightHrv": "Gece HRV",
       "avgHeartRate": "Ort. KAH",
       "minHeartRate": "Min. KAH",
       "maxHeartRate": "Maks. KAH",

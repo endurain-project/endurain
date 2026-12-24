@@ -276,6 +276,7 @@
       "quality": "Quality",
       "duration": "Duration",
       "restingHeartRate": "Resting HR",
+      "overnightHrv": "Overnight HRV",
       "avgHeartRate": "Avg HR",
       "minHeartRate": "Min HR",
       "maxHeartRate": "Max HR",

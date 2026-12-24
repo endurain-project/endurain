@@ -18,6 +18,7 @@ import {
   hrvStatusKey,
   sleepScoreKey,
 } from '@/features/health/utils/healthFormat'
+import { formatNumber } from '@/utils/formatNumber'
 
 import HealthSleepHypnogram from './HealthSleepHypnogram.vue'
 
@@ -27,7 +28,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { duration, unitLabel, percent } = useUnitFormat()
+const { duration, unitLabel, withUnit, percent } = useUnitFormat()
 const { data: user } = useCurrentUser()
 const units = computed(() => user.value?.units ?? 'metric')
 
@@ -37,6 +38,11 @@ const stagesQuery = useSleepEntryQuery(
   () => props.entry.hasSleepStages,
 )
 const sleepStages = computed(() => stagesQuery.data.value?.sleepStages ?? [])
+
+/** A reading with the decimal its source gives, if any. */
+function upToOneDecimal(value: number): string {
+  return formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 1 })
+}
 
 /** Resolves a sleep score string to a localized label, or `null` when absent. */
 function scoreText(score: string | null): string | null {
@@ -73,6 +79,7 @@ const hasScoreContent = computed(
 const hasDetailContent = computed(
   () =>
     props.entry.restingHeartRate !== null ||
+    props.entry.overnightHrv !== null ||
     props.entry.avgSkinTempDeviation !== null ||
     props.entry.avgSleepStress !== null ||
     props.entry.awakeCount !== null ||
@@ -100,6 +107,7 @@ const hasSummaryContent = computed(
 const hasOverviewContent = computed(
   () =>
     props.entry.restingHeartRate !== null ||
+    props.entry.overnightHrv !== null ||
     props.entry.avgSkinTempDeviation !== null ||
     props.entry.avgSleepStress !== null ||
     props.entry.awakeCount !== null,
@@ -232,6 +240,10 @@ const hrvLabel = computed(() => {
                   {{ formatRestingHeartRate(entry.restingHeartRate, unitLabel) }}
                 </dd>
               </div>
+              <div v-if="entry.overnightHrv !== null">
+                <dt class="text-caption">{{ t('health.sleep.detail.overnightHrv') }}</dt>
+                <dd class="text-hint">{{ withUnit(upToOneDecimal(entry.overnightHrv), 'ms') }}</dd>
+              </div>
               <div v-if="entry.avgSkinTempDeviation !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.skinTempDeviation') }}</dt>
                 <dd class="text-hint">
@@ -293,15 +305,15 @@ const hrvLabel = computed(() => {
             <dl class="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
               <div v-if="entry.avgRespiration !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.avg') }}</dt>
-                <dd class="text-hint">{{ entry.avgRespiration }}</dd>
+                <dd class="text-hint">{{ upToOneDecimal(entry.avgRespiration) }}</dd>
               </div>
               <div v-if="entry.lowestRespiration !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.min') }}</dt>
-                <dd class="text-hint">{{ entry.lowestRespiration }}</dd>
+                <dd class="text-hint">{{ upToOneDecimal(entry.lowestRespiration) }}</dd>
               </div>
               <div v-if="entry.highestRespiration !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.max') }}</dt>
-                <dd class="text-hint">{{ entry.highestRespiration }}</dd>
+                <dd class="text-hint">{{ upToOneDecimal(entry.highestRespiration) }}</dd>
               </div>
             </dl>
           </div>

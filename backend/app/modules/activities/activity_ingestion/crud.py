@@ -518,6 +518,7 @@ def get_bulk_import_state(job_id: uuid.UUID, db: Session) -> activity_ingestion_
         gear_skipped=orm_job.gear_skipped,
         components_created=orm_job.components_created,
         components_skipped=orm_job.components_skipped,
+        health_imported=orm_job.health_records is not None,
         failed_files=activity_ingestion_serializers.to_failed_files(orm_job.failed_files or []),
         created_at=orm_job.created_at,
         finished=orm_job.completed_at is not None,
@@ -684,6 +685,40 @@ def record_bulk_gear(
     orm_job.gear_skipped = imported.gear_skipped
     orm_job.components_created = len(imported.component_ids)
     orm_job.components_skipped = imported.components_skipped
+    orm_job.updated_at = func.now()
+    db.flush()
+
+
+def record_bulk_health(
+    job_id: uuid.UUID,
+    imported: Sequence[activity_ingestion_contracts.ImportedHealth],
+    db: Session,
+    *,
+    claim_token: uuid.UUID,
+) -> None:
+    """Stage what a bulk import's health step did (not committed).
+
+    Args:
+        job_id: The job identifier.
+        imported: What it did with each kind of health record.
+        db: Database session, holding the records the step staged.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
+    orm_job.health_records = [
+        {
+            "kind": health.kind.value,
+            "created": len(health.created),
+            "updated": len(health.updated),
+            "unchanged": health.unchanged,
+            "skipped": health.skipped,
+            "files_failed": health.files_failed,
+        }
+        for health in imported
+    ]
     orm_job.updated_at = func.now()
     db.flush()
 

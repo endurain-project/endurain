@@ -155,6 +155,7 @@ def create_activity_with_uploaded_file(
 def create_bulk_import_from_archive(
     request: Request,
     token_user_id: auth_dependencies.CurrentUserId,
+    scopes: auth_dependencies.CurrentScopes,
     file: UploadFile,
     response: Response,
     db: core_dependencies.DbSession,
@@ -171,7 +172,7 @@ def create_bulk_import_from_archive(
     ] = activity_ingestion_bulk_import_service.GENERIC_FORMAT_NAME,
     idempotency_key: core_idempotency.IdempotencyKey = None,
 ) -> activity_ingestion_schema.ActivityIngestionJobRead:
-    """Import every activity file in an uploaded ZIP archive.
+    """Import an uploaded ZIP archive: its activity files, and the gear and health records of a provider export.
 
     Returns ``202`` once the archive is stored and queued: nothing inside it is
     read in the request beyond its directory listing. Poll
@@ -184,7 +185,11 @@ def create_bulk_import_from_archive(
 
     Send an ``Idempotency-Key`` to make a retry safe: a repeat of the same archive and ``source`` returns the
     original job instead of starting another, and the same key with a different archive is ``422``.
+
+    Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
+    `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
     """
+    auth_dependencies.require_scopes(scopes, *activity_ingestion_bulk_import_service.scopes_beyond_activities(source))
     job = activity_ingestion_bulk_import_service.accept_archive(
         token_user_id,
         file.filename,
@@ -210,6 +215,7 @@ def create_bulk_import_from_archive(
 def create_bulk_import_from_folder(
     request: Request,
     token_user_id: auth_dependencies.CurrentUserId,
+    scopes: auth_dependencies.CurrentScopes,
     response: Response,
     db: core_dependencies.DbSession,
     storage: core_dependencies.Storage,
@@ -234,7 +240,11 @@ def create_bulk_import_from_folder(
 
     One bulk import runs per user at a time; a second request while one is running
     is answered ``409`` with the running job's ``job_id`` and a ``Content-Location`` naming it.
+
+    Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
+    `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
     """
+    auth_dependencies.require_scopes(scopes, *activity_ingestion_bulk_import_service.scopes_beyond_activities(source))
     job = activity_ingestion_bulk_import_service.start_from_directory(token_user_id, source, storage, isolation, db)
     core_location.set_job_location(response, request, job.id, activity_ingestion_constants.job_poll_seconds(job.kind))
     return job
@@ -246,13 +256,20 @@ def create_bulk_import_from_folder(
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"])],
 )
 def read_bulk_import(
-    job_id: core_dependencies.UuidId, token_user_id: auth_dependencies.CurrentUserId, db: core_dependencies.DbSession
+    job_id: core_dependencies.UuidId,
+    token_user_id: auth_dependencies.CurrentUserId,
+    scopes: auth_dependencies.CurrentScopes,
+    db: core_dependencies.DbSession,
 ) -> activity_ingestion_schema.BulkImportRead:
     """Retrieve what is left of a bulk import and what undoing it would delete and keep.
 
     `job_id` is the import's job. An import made before v0.23 recorded nothing, so all its counts are 0. The import's
     progress is read with `GET /jobs/{job_id}`.
+
+    Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+    import, and `health:write` for a `garmin` import.
     """
+    auth_dependencies.require_scopes(scopes, *import_undo_service.scopes_beyond_activities(job_id, token_user_id, db))
     return import_undo_service.read_import(job_id, token_user_id, db)
 
 
@@ -264,14 +281,19 @@ def read_bulk_import(
 def list_bulk_import_items(
     job_id: core_dependencies.UuidId,
     token_user_id: auth_dependencies.CurrentUserId,
+    scopes: auth_dependencies.CurrentScopes,
     db: core_dependencies.DbSession,
     page: core_pagination.ListPage,
 ) -> core_pagination.Page[activity_ingestion_schema.BulkImportItemRead]:
-    """Retrieve one page of the activities, gear and components a bulk import created or added to.
+    """Retrieve one page of the activities, gear, components and health records a bulk import created or added to.
 
     The activities come first. An item deleted since the import is not listed, and `kept_reason` says why an undo
     would leave an item.
+
+    Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+    import, and `health:write` for a `garmin` import.
     """
+    auth_dependencies.require_scopes(scopes, *import_undo_service.scopes_beyond_activities(job_id, token_user_id, db))
     return import_undo_service.list_import_items(
         job_id, token_user_id, db, page_number=page.page_number, num_records=page.num_records
     )
@@ -289,6 +311,7 @@ def undo_bulk_import(
     request: Request,
     job_id: core_dependencies.UuidId,
     token_user_id: auth_dependencies.CurrentUserId,
+    scopes: auth_dependencies.CurrentScopes,
     response: Response,
     db: core_dependencies.DbSession,
     states: activity_ingestion_dependencies.ImportUndoStateStoreDep,
@@ -300,7 +323,11 @@ def undo_bulk_import(
     poll `GET /jobs/{job_id}` for progress.
 
     While the import or an undo of it is running the answer is `409`, with a `Content-Location` naming the running job.
+
+    Requires the scopes that starting the import needs: `activities:write`, `gears:write` for a `strava` or `garmin`
+    import, and `health:write` for a `garmin` import.
     """
+    auth_dependencies.require_scopes(scopes, *import_undo_service.scopes_beyond_activities(job_id, token_user_id, db))
     undo = import_undo_service.request_undo(job_id, token_user_id, states, db)
     core_location.set_job_location(response, request, undo.id, activity_ingestion_constants.IMPORT_UNDO_POLL_SECONDS)
     return undo

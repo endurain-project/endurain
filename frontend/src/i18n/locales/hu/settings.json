@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Garmin importálás",
-      "subtitle": "Garmin adatexport tevékenységeinek és felszerelésének importálása a ZIP-jéből vagy a kiszolgálón lévő mappádból",
-      "upload": "Tevékenységek és felszerelés importálása (ZIP feltöltése)",
-      "folder": "Tevékenységek és felszerelés importálása (szervermappa)",
+      "subtitle": "Garmin adatexport tevékenységeinek, felszerelésének és egészségügyi előzményeinek importálása a ZIP-jéből vagy a kiszolgálón lévő mappádból",
+      "upload": "Tevékenységek, felszerelés és egészségügyi előzmények importálása (ZIP feltöltése)",
+      "folder": "Tevékenységek, felszerelés és egészségügyi előzmények importálása (szervermappa)",
       "startError": {
-        "missingManifest": "Ez nem teljes Garmin adatexport: hiányzik a summarizedActivities.json."
+        "missingManifest": "Ez nem Garmin adatexport: nincs benne sem summarizedActivities.json, sem egészségügyi fájl."
       },
       "failure": {
-        "missing_manifest": "Az importálás sikertelen: az exportban nincs summarizedActivities.json.",
+        "missing_manifest": "Az importálás sikertelen: az exportban nincs sem summarizedActivities.json, sem egészségügyi fájl.",
         "invalid_gear_file": "Az importálás sikertelen: az export gear.json fájlja nem olvasható, ezért semmi sem lett importálva."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "Az importálás előkészítése…",
       "progress": "{total} fájlból {done} importálva ({failed} sikertelen)… | {total} fájlból {done} importálva ({failed} sikertelen)…",
       "finished": "Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen. | Az importálás befejeződött: {total} fájlból {done} importálva, {failed} sikertelen.",
+      "finishedWithoutActivities": "Az importálás befejeződött. Nem tartalmazott tevékenységet.",
       "alreadyPresent": "Már megvolt: {skipped}.",
-      "leftOut": "Kihagyott fájlok, amelyekben nincs tevékenység, például alvási és megfigyelési adatok: {count}.",
+      "leftOut": "Kihagyott fájlok, amelyekben nincs tevékenység, például megfigyelési adatok: {count}.",
       "rowsUnmatched": "Többsportos tevékenység egyik szakaszához sem rendelhető sorok: {count}.",
       "gear": "Felszerelés: {created} létrehozva, {skipped} kihagyva.",
       "components": "Alkatrészek: {created} létrehozva, {skipped} kihagyva.",
+      "health": "{kind} – hozzáadott napok: {created}, kiegészítve: {updated}, már megvolt: {unchanged}, kihagyva: {skipped}.",
+      "healthFilesFailed": "Nem olvasható egészségügyi fájlok: {count}.",
       "failedFiles": "Sikertelen fájlok:",
       "failedReason": {
         "unsupported_format": "Ez a fájltípus nem támogatott",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Tevékenység",
         "gear": "Felszerelés",
-        "component": "Alkatrész"
+        "component": "Alkatrész",
+        "steps": "Lépések",
+        "weight": "Testsúly",
+        "sleep": "Alvás"
       },
       "none": "Ebből az importálásból nem maradt semmi. Az Endurain a 0.23-as verzió előtti importálásokról sem tárol listát.",
       "changed": "Módosítva az importálás óta",
@@ -1277,15 +1283,15 @@
       "until": "Visszavonható eddig: {date}.",
       "nothing": "Nincs mit visszavonni: minden megmaradt elem megőrződik.",
       "title": "Visszavonod ezt az importálást?",
-      "deletes": "Törlésre kerül – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}.",
+      "deletes": "Törlésre kerül – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}, egészségügyi bejegyzések: {health_records}.",
       "changed": "Ezek közül az importálás óta módosított tevékenységek: {changed}.",
-      "keeps": "Megmarad – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}.",
+      "keeps": "Megmarad – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}, egészségügyi bejegyzések: {health_records}.",
       "final": "Ez a művelet nem fordítható vissza.",
       "confirm": "Törlés",
       "cancel": "Mégse",
       "close": "Bezárás",
       "progress": "Importálás visszavonása… Törölt tevékenységek: {activities}.",
-      "done": "Importálás visszavonva. Törölve – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}.",
+      "done": "Importálás visszavonva. Törölve – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}, egészségügyi bejegyzések: {health_records}.",
       "failed": "A visszavonás a befejezés előtt leállt. Újra megpróbálhatod.",
       "error": "Nem sikerült visszavonni az importálást. Kérjük, próbáld újra."
     }

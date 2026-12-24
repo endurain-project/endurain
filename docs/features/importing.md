@@ -4,14 +4,14 @@ Endurain lets you upload single files from the web interface. To import many fil
 
 - *Generic bulk import* - activity files such as .fit, .tcx, .gpx and .gz.
 - *Importing from a Strava bulk export* - activities, activity metadata (name, description, gear) and photos from a Strava export, plus bikes and shoes.
-- *Importing from a Garmin data export* - activities from a Garmin account export, with the name, type, description and ratings they have in Garmin Connect, plus gear.
+- *Importing from a Garmin data export* - activities from a Garmin account export, with the name, type, description and ratings they have in Garmin Connect, plus gear and the history of your steps, sleep and weight.
 
 Nike Run Club data can be imported with the generic bulk import after converting it, see [Importing data from a Nike Run Club export](#importing-data-from-a-nike-run-club-export).
 
 Each can be started two ways:
 
 - **Upload a ZIP.** Works everywhere, including a hosted instance where you have no access to the server. The ZIP may be at most 500 MiB, hold at most 100,000 files, each at most 200 MiB, and unpack to at most 2 GiB. A ZIP over those limits is refused; use your folder for it.
-- **Import from your folder on the server.** For self-hosted installs, and for exports too large to upload: the folder may hold up to 100,000 files, each at most 200 MiB, 8 GiB in all. Put the files in your own folder on the server and start the import from the page. The files you put there are packed and staged first, and the activity files are removed from the folder only once they are safely staged, so a failure leaves them where you left them. A provider export's `activities.csv` and photos (`media/`), and a Garmin export's activity summary and gear list, stay in the folder, so you can import the rest of the activity files later; delete them yourself after the last import. A folder that is not the export you chose, such as a Strava export without its `activities.csv` or a Garmin export without its activity summary, fails the import before anything is staged and stays as it was.
+- **Import from your folder on the server.** For self-hosted installs, and for exports too large to upload: the folder may hold up to 100,000 files, each at most 200 MiB, 8 GiB in all. Put the files in your own folder on the server and start the import from the page. The files you put there are packed and staged first, and the activity files are removed from the folder only once they are safely staged, so a failure leaves them where you left them. A provider export's `activities.csv` and photos (`media/`), and a Garmin export's activity summary, gear list and health files, stay in the folder, so you can import the rest of the activity files later; delete them yourself after the last import. A folder that is not the export you chose, such as a Strava export without its `activities.csv` or a Garmin export without its activity summary, fails the import before anything is staged and stays as it was.
 
 While a ZIP uploads, the page shows how much of it is sent. Keep the tab open until the upload is done, as closing it cancels the upload; you can go to another page in Endurain meanwhile.
 
@@ -19,13 +19,14 @@ Both start a background import and show its progress on the page. When it finish
 
 ## Undoing an import
 
-*Settings > Import* lists your past bulk imports under **Past imports**. Open one to see the activities, gear and gear components it added, the activities you already had that it added to, and the files that failed. An import with failed files shows their number in the list. Each activity and gear links to its page, where you can delete that one alone.
+*Settings > Import* lists your past bulk imports under **Past imports**. Open one to see the activities, gear, gear components and health records it added, the activities and health records you already had that it added to, and the files that failed. An import with failed files shows their number in the list. Each activity and gear links to its page, where you can delete that one alone.
 
 **Undo import** deletes everything the import created, after showing you how much will be deleted and kept. It runs in the background, so you can leave the page.
 
 - **Activities you changed since the import are deleted too.** The confirmation says how many there are.
 - **What you had before the import is kept.** An activity the import only added a recording to, recomputed from a better file or made a leg of a multisport activity stays as the import left it: undoing does not bring its earlier values back.
 - **What something else depends on is kept**, and the list says why: an activity that also came from an upload, a sync or a later import, one that is now a leg of a multisport activity, gear another activity uses, and gear with a component the import did not create, with all its components.
+- **A health record is deleted only if nothing changed it since.** One a Garmin Connect sync or a later import added to is kept, and so is one you already had. A sync that brought exactly what the import had stored leaves no trace, so that record is deleted; run **Retrieve health data** for those days to get it back.
 - **A deleted activity cannot be restored.** You can import the same files again.
 - **An import can be undone for as long as its record is kept**, 90 days by default. The page shows the date. An administrator can change it: see [job retention](../getting-started/advanced-setup.md#event-log-and-job-history-retention).
 - **Imports made before v0.23 cannot be undone**, because Endurain did not record what they added.
@@ -239,15 +240,33 @@ The import:
 - finds each activity in the summary by its start time: the entry that starts in the same second, or else the only entry that starts within a minute of it,
 - applies that entry's name and description, links the gear you used, and keeps its Garmin Connect id, so a later Garmin Connect sync recognises the activity and does not download it again,
 - applies the perceived exertion and feeling you gave the activity in Garmin Connect, where the file has none,
+- adds the health history once the activities are in: see [Health history](#health-history),
 - applies the type the activity has in Garmin Connect, such as trail running for a run you corrected there. A general type (running, cycling, swimming, walking) does not replace a more exact one of the same sport in the file, and a type Endurain does not have leaves the file's.
 
-An activity no entry matches, or that two entries could both be, keeps what its file says and has no Garmin Connect id. A multisport activity takes its own entry, and each of its legs the entry of the leg that starts in the same second, with that leg's name and gear. An archive without a `*_summarizedActivities.json` is refused before anything is imported.
+An activity no entry matches, or that two entries could both be, keeps what its file says and has no Garmin Connect id. A multisport activity takes its own entry, and each of its legs the entry of the leg that starts in the same second, with that leg's name and gear. An export with neither a `*_summarizedActivities.json` nor a file of [health history](#health-history) is refused before anything is imported. With health files but no `*_summarizedActivities.json`, any activity files are imported too and keep what they say.
+
+### Health history
+
+The import reads your health history from the export too, whether or not your account is linked to Garmin Connect. An export with health history and no activities, from a watch you use for health only, is imported the same way:
+
+| Data | From | What is stored |
+| ---- | ---- | -------------- |
+| Steps | `UDSFile_*.json` | The total of each day |
+| Sleep | `*_sleepData.json` | Each night's start and end, the time in each stage, awakenings, restless moments, stress, SpO2, respiration and overall sleep score |
+| Sleep | `UDSFile_*.json`, `*_healthStatusData.json` | The resting heart rate and the average heart rate variability of the night. A day without a night has no record to keep them in, so they are left out |
+| Weight | `*_userBioMetrics.json` | The last weigh-in of each day, with body fat, body water, bone and muscle mass where the scale measured them |
+
+The records belong to the [data source](health.md#data-sources) Garmin Connect, as if a sync had fetched them, so what you or an app entered for the same day stays. A day that already has a Garmin Connect record keeps it: the import only fills in the values it lacks. So the order in which you sync and import does not matter, and importing the same export again changes nothing.
+
+When it ends, the page shows for each kind how many days were added, completed or already present, and how many entries were skipped because their values are not valid. A health file that cannot be read is counted and the rest is imported.
 
 ### Limitations
 
 An import can be [undone](#undoing-an-import), but values it changed on an activity you already had stay changed.
 
-Health data (sleep, steps, weight and the like), courses, workouts and personal records in the export are not imported. Activities you already imported, from the files or from an earlier import, keep what they have.
+The export has less about a night than Garmin Connect does: no timeline of the sleep stages, no skin temperature and no heart rate other than the resting one. If you link your account, **Retrieve health data** adds them for the days it covers. The export's other health data (body battery, stress through the day, hydration and the like), courses, workouts and personal records are not imported.
+
+Activities you already imported, from the files or from an earlier import, keep what they have.
 
 Photos are not imported either, because the export does not say which activity a photo belongs to. It holds no photo files, only a list of download links in `DI_MEDIA_GDPR_SERVICE/Media-MEDIA-1.json`, each with an id but no activity, date or caption, and the photos themselves rarely keep the time they were taken. To keep them:
 

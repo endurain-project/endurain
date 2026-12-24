@@ -6,6 +6,7 @@ modules may consume lives in :mod:`modules.health.health_sleep.integration_servi
 """
 
 import uuid
+from collections.abc import Collection, Iterable
 from datetime import date
 from typing import Any
 
@@ -17,6 +18,7 @@ import core.logger as core_logger
 import core.pagination as core_pagination
 import core.timezone as core_timezone
 import modules.health.constants as health_constants
+import modules.health.contracts as health_contracts
 import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_data_sources.integration_service as health_data_sources_integration
@@ -25,6 +27,7 @@ import modules.health.health_sleep.crud as health_sleep_crud
 import modules.health.health_sleep.event_publishers as health_sleep_event_publishers
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_sleep.sleep_scoring as health_sleep_sleep_scoring
+import modules.health.record_crud as health_record_crud
 import modules.health.record_service as health_record_service
 import modules.health.schema as health_schema
 import modules.users.users.integration_service as users_integration
@@ -319,6 +322,61 @@ def stage_upsert_health_sleep(
         user_id, health_data_sources_constants.DataSourceKind(health_sleep.source), db
     )
     return _stage_upsert(user_id, data_source, health_sleep, db)
+
+
+def stage_fill_health_sleep(
+    user_id: uuid.UUID,
+    kind: health_data_sources_constants.DataSourceKind,
+    records: Iterable[health_sleep_contracts.HealthSleepImport],
+    db: Session,
+) -> health_contracts.FilledRecords:
+    """Stage sleep records of many days, writing only what a day the source has already lacks.
+
+    The change is announced once for all of them. The records are stored as given: scoring is the caller's business.
+
+    Args:
+        user_id: The records' owner.
+        kind: The kind of the data source that writes them, ``manual`` or ``garmin``.
+        records: The records, one per day, each with its ``date``.
+        db: Database session.
+
+    Returns:
+        What was created and updated.
+    """
+    days = {record.date: record for record in records if record.date is not None}
+    filled = health_record_service.fill_days(health_sleep_crud.SPEC, user_id, kind, days, db)
+    if filled.changed_days:
+        health_sleep_event_publishers.publish_sleep_changed(user_id, db)
+    return filled
+
+
+def list_stored_health_sleep(
+    record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session, *, lock: bool
+) -> list[health_contracts.StoredRecord]:
+    """List the day of some of a user's sleep records and whether each was changed, oldest day first.
+
+    Args:
+        record_ids: The records to look for.
+        user_id: The records' owner.
+        db: Database session.
+        lock: Whether to keep other writers from the records until the transaction ends.
+
+    Returns:
+        The records that exist.
+    """
+    return health_record_crud.list_stored(health_sleep_crud.SPEC, record_ids, user_id, db, lock=lock)
+
+
+def stage_delete_stored_health_sleep(record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session) -> None:
+    """Stage the deletion of some of a user's sleep records; one the user does not have is ignored.
+
+    Args:
+        record_ids: The records to delete.
+        user_id: The records' owner.
+        db: Database session.
+    """
+    if health_record_crud.delete_stored(health_sleep_crud.SPEC, record_ids, user_id, db):
+        health_sleep_event_publishers.publish_sleep_changed(user_id, db)
 
 
 def create_health_sleep(

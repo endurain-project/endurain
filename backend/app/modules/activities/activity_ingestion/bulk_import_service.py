@@ -31,7 +31,7 @@ import time
 import uuid
 import zipfile
 import zlib
-from collections.abc import Callable, Collection, Generator
+from collections.abc import Callable, Collection, Generator, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -212,6 +212,23 @@ def _is_importable(member_name: str, bulk_format: activity_ingestion_contracts.B
     )
 
 
+def _is_accepted_without_activities(
+    member_names: Collection[str], bulk_format: activity_ingestion_contracts.BulkImportFormat
+) -> bool:
+    """Whether an archive or folder that passed the layout check has something to import besides activity files.
+
+    Args:
+        member_names: Every file of the archive or folder, ``/``-separated.
+        bulk_format: The format it is read as.
+
+    Returns:
+        True when the format's manifest can list activities without a file, or a file holds health records.
+    """
+    if bulk_format.entries_without_files and member_names:
+        return True
+    return bulk_format.is_health_member is not None and any(map(bulk_format.is_health_member, member_names))
+
+
 def _generic_format() -> activity_ingestion_contracts.BulkImportFormat:
     """Build the built-in format: every supported file, no manifest.
 
@@ -247,6 +264,25 @@ def resolve_format(name: str) -> activity_ingestion_contracts.BulkImportFormat:
     if found is None:
         raise core_exceptions.InvalidInputError("Unknown bulk import source")
     return found
+
+
+def scopes_beyond_activities(source: str) -> tuple[str, ...]:
+    """Return the scopes a bulk import of a source needs besides ``activities:write``.
+
+    They follow what the format writes, not what one archive holds, so a client knows them before it sends anything.
+
+    Args:
+        source: The format identifier a client selected.
+
+    Returns:
+        ``gears:write`` for a format that imports gear and ``health:write`` for one that imports health records.
+
+    Raises:
+        InvalidInputError: When no such format is registered in this process.
+    """
+    bulk_format = resolve_format(source)
+    writes = (("gears:write", bulk_format.import_gear), ("health:write", bulk_format.import_health))
+    return tuple(scope for scope, hook in writes if hook is not None)
 
 
 def _archive_key(job_id: uuid.UUID) -> str:
@@ -496,12 +532,13 @@ def accept_archive(
             members = core_file_uploads.list_zip_members(
                 incoming_path, nested_archive_patterns=bulk_format.nested_archives
             )
+            names = [member.name for member in members]
             if bulk_format.check_layout is not None:
-                bulk_format.check_layout([member.name for member in members])
-            importable = [member.name for member in members if _is_importable(member.name, bulk_format)]
+                bulk_format.check_layout(names)
+            importable = [name for name in names if _is_importable(name, bulk_format)]
             # How many files the ZIPs inside the archive hold is known once a worker opens them.
             files_total = len(importable) if all(map(bulk_format.is_activity_member, importable)) else None
-            if not importable and not bulk_format.entries_without_files:
+            if not importable and not _is_accepted_without_activities(names, bulk_format):
                 raise core_exceptions.NoImportableFilesError("The archive contains no importable files")
             with open(incoming_path, "rb") as handle:
                 storage.save_stream(
@@ -600,9 +637,8 @@ def start_from_directory(
         names = _folder_file_names(directory)
         if bulk_format.check_layout is not None and names:
             bulk_format.check_layout(names)
-        # A folder of a format that takes entries from its manifest has passed the layout check once it holds a file.
-        if not any(_is_importable(name, bulk_format) for name in names) and not (
-            bulk_format.entries_without_files and names
+        if not any(_is_importable(name, bulk_format) for name in names) and not _is_accepted_without_activities(
+            names, bulk_format
         ):
             raise core_exceptions.NoImportableFilesError("There is nothing to import in your import folder")
 
@@ -1373,7 +1409,11 @@ def _run_batch(
             # at the files it can still import.
             first_look = state.files_left_out is None
             left_out = _without_activity(archive, members if first_look else _pending(members, [], state.cursor))
-            if first_look and len(left_out) == len(members) and not bulk_format.entries_without_files:
+            if (
+                first_look
+                and len(left_out) == len(members)
+                and not _is_accepted_without_activities(archive.members, bulk_format)
+            ):
                 fail(activity_ingestion_constants.IngestionJobErrorCode.NO_ACTIVITIES_FOUND)
                 return False
             members = [name for name in members if name not in left_out]
@@ -1445,6 +1485,18 @@ def _run_batch(
                 handled += 1
                 if handled % _PROGRESS_EVERY_FILES == 0:
                     _save_progress(job_id, claim_token, cursor, done, failed, skipped, unmatched, failed_files)
+
+            if handled == len(pending) and bulk_format.import_health is not None and not state.health_imported:
+                # Saved first, so a run that dies in the health step does not import the last files again.
+                _save_progress(job_id, claim_token, cursor, done, failed, skipped, unmatched, failed_files)
+                _import_health(
+                    job_id,
+                    state.user_id,
+                    bulk_format.import_health,
+                    _member_reader(archive),
+                    archive.members,
+                    claim_token,
+                )
 
     if handled < len(pending):
         _checkpoint(job_id, claim_token, cursor, done, failed, skipped, unmatched, failed_files)
@@ -1545,6 +1597,46 @@ def _import_gear(
         ),
     )
     return True
+
+
+def _import_health(
+    job_id: uuid.UUID,
+    user_id: uuid.UUID,
+    import_health: Callable[
+        [uuid.UUID, activity_ingestion_contracts.ArchiveMemberReader, Collection[str], Session],
+        Sequence[activity_ingestion_contracts.ImportedHealth],
+    ],
+    read_member: activity_ingestion_contracts.ArchiveMemberReader,
+    member_names: Collection[str],
+    claim_token: uuid.UUID,
+) -> None:
+    """Import the export's health records and record on the job what that did, in one transaction.
+
+    Args:
+        job_id: The job identifier.
+        user_id: The importing user.
+        import_health: The format's import of health records.
+        read_member: Reads a member of the archive by name.
+        member_names: The archive's member names.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    with core_database.SessionLocal() as db:
+        imported = import_health(user_id, read_member, member_names, db)
+        activity_ingestion_crud.record_bulk_health(job_id, imported, db, claim_token=claim_token)
+        activity_ingestion_import_item_crud.record_health(job_id, imported, db)
+        db.commit()
+    logger.info(
+        "Bulk import health records imported",
+        extra=core_logger.context(
+            {f"{health.kind.value}_created": len(health.created) for health in imported},
+            console=True,
+            user_id=user_id,
+            job_id=job_id,
+        ),
+    )
 
 
 def _pending(members: list[str], entries: list[str], cursor: str | None) -> list[str]:

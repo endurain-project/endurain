@@ -1,6 +1,7 @@
 """Pydantic schemas for the activity ingestion job surface."""
 
 import uuid
+from datetime import date as datetime_date
 from datetime import datetime
 from typing import Literal
 
@@ -25,6 +26,32 @@ class FailedFileRead(BaseModel):
     reason: activity_ingestion_constants.FailedFileReason | None = Field(
         description="Why the file failed; null for an import that recorded no reasons"
     )
+
+
+class ImportedHealthRead(BaseModel):
+    """What a bulk import did with one kind of an export's health records, of which a day has one.
+
+    Attributes:
+        kind: The kind of record.
+        created: Days that got a record.
+        updated: Days that had one from the same source, which gained a value it lacked.
+        unchanged: Days that had one with nothing to add.
+        skipped: Entries of the export whose values cannot be stored.
+        files_failed: Files of the export that could not be read.
+    """
+
+    kind: Literal[
+        activity_ingestion_constants.ImportItemKind.STEPS,
+        activity_ingestion_constants.ImportItemKind.WEIGHT,
+        activity_ingestion_constants.ImportItemKind.SLEEP,
+    ] = Field(..., description="Kind of health record")
+    created: int = Field(..., description="Count of days that got a record")
+    updated: int = Field(
+        ..., description="Count of days whose record from the same data source gained a value it did not have"
+    )
+    unchanged: int = Field(..., description="Count of days whose record had nothing to add")
+    skipped: int = Field(..., description="Count of entries of the export whose values cannot be stored")
+    files_failed: int = Field(..., description="Count of files of the export that could not be read")
 
 
 class ActivityIngestionJobRead(core_job_status.JobStatus):
@@ -59,6 +86,8 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
         gear_skipped: The rows of the export's gear files that created no gear.
         components_created: The gear components imported.
         components_skipped: The rows of the export's components file that created no component.
+        health_records: For a bulk import of an export that holds health records, what it did with each kind, once the
+            activities are imported.
         failed_files: For a bulk import, the files that failed and why, in the order they failed; only the first 100
             are listed, so ``files_failed`` can be larger.
         provider: The one provider a refresh syncs; ``None`` when it syncs every
@@ -110,6 +139,13 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
     components_skipped: int | None = Field(
         default=None,
         description="Count of rows of the export's components file that created no component; null like gear_created",
+    )
+    health_records: list[ImportedHealthRead] | None = Field(
+        default=None,
+        description=(
+            "What the import did with each kind of health record its export has files of; null until the activities "
+            "are imported and for other jobs"
+        ),
     )
     failed_files: list[FailedFileRead] | None = None
     provider: str | None = None
@@ -230,17 +266,19 @@ class ManualActivityRead(activity_schema.ActivityRead):
 
 
 class BulkImportItemCounts(BaseModel):
-    """How many activities, gear and gear components.
+    """How many activities, gear, gear components and health records.
 
     Attributes:
         activities: Activities; a multisport activity counts once.
         gear: Gear.
         components: Gear components.
+        health_records: Steps, weight and sleep records.
     """
 
     activities: int = Field(..., description="Count of activities; a multisport activity counts once")
     gear: int = Field(..., description="Count of gear")
     components: int = Field(..., description="Count of gear components")
+    health_records: int = Field(..., description="Count of steps, weight and sleep records")
 
 
 class BulkImportRead(BaseModel):
@@ -269,32 +307,36 @@ class BulkImportRead(BaseModel):
 
 
 class BulkImportItemRead(BaseModel):
-    """One activity, gear or gear component a bulk import created or added to.
+    """One activity, gear, gear component or health record a bulk import created or added to.
 
     Attributes:
         kind: What the item is.
-        id: The id of the activity, gear or component.
-        name: Its name.
+        id: The id of the activity, gear, component or health record.
+        name: Its name; a health record has none.
         activity_type: The sport of an activity.
         start_time: When an activity started.
+        date: The day of a health record.
         outcome: What the import did.
         changed: Whether an activity was changed since it was imported.
         kept_reason: Why an undo would leave the item.
     """
 
     kind: activity_ingestion_constants.ImportItemKind = Field(..., description="What the item is")
-    id: uuid.UUID = Field(..., description="Identifier of the activity, gear or component")
-    name: str | None = Field(..., description="Name of the activity or gear, or brand and model of the component")
+    id: uuid.UUID = Field(..., description="Identifier of the activity, gear, component or health record")
+    name: str | None = Field(
+        ...,
+        description="Name of the activity or gear, or brand and model of the component; null for a health record",
+    )
     activity_type: activity_constants.ActivityType | None = Field(
-        default=None, description="Sport of an activity; null for gear and components"
+        default=None, description="Sport of an activity; null for any other item"
     )
-    start_time: datetime | None = Field(
-        default=None, description="When an activity started; null for gear and components"
-    )
+    start_time: datetime | None = Field(default=None, description="When an activity started; null for any other item")
+    date: datetime_date | None = Field(default=None, description="Day of a health record; null for any other item")
     outcome: activity_ingestion_constants.ImportItemOutcome = Field(
         ...,
         description=(
-            "What the import did: `created` the item, `attached` its file to a stored activity, `replaced` a stored "
+            "What the import did: `created` the item, `attached` its file to a stored activity or its values to a "
+            "stored health record that lacked them, `replaced` a stored "
             "activity's data with a better recording, or `regrouped` stored activities under a multisport one"
         ),
     )

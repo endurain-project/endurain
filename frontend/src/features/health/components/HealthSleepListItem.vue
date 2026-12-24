@@ -26,6 +26,7 @@ function detailsLabelOf(record: SleepListEntry): string | null {
     record.sleepScoreQuality,
     record.sleepScoreDuration,
     record.hrvStatus,
+    record.overnightHrv,
     record.deepSleepSeconds,
     record.deepPercentageScore,
     record.lightSleepSeconds,

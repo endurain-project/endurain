@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Importación de Garmin",
-      "subtitle": "Importa as actividades e o equipamento dunha exportación de datos de Garmin desde o seu ZIP ou a túa carpeta no servidor",
-      "upload": "Importar actividades e equipamento (subir ZIP)",
-      "folder": "Importar actividades e equipamento (cartafol do servidor)",
+      "subtitle": "Importa as actividades, o equipamento e o historial de saúde dunha exportación de datos de Garmin desde o seu ZIP ou a túa carpeta no servidor",
+      "upload": "Importar actividades, equipamento e historial de saúde (subir ZIP)",
+      "folder": "Importar actividades, equipamento e historial de saúde (cartafol do servidor)",
       "startError": {
-        "missingManifest": "Esta non é unha exportación completa de datos de Garmin: falta summarizedActivities.json."
+        "missingManifest": "Esta non é unha exportación de datos de Garmin: non ten summarizedActivities.json nin ficheiros de saúde."
       },
       "failure": {
-        "missing_manifest": "A importación fallou: a exportación non ten summarizedActivities.json.",
+        "missing_manifest": "A importación fallou: a exportación non ten summarizedActivities.json nin ficheiros de saúde.",
         "invalid_gear_file": "A importación fallou: non se puido ler gear.json da exportación, polo que non se importou nada."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "Preparando a importación…",
       "progress": "Importados {done} de {total} ficheiro ({failed} con erro)… | Importados {done} de {total} ficheiros ({failed} con erro)…",
       "finished": "Importación rematada: {done} de {total} ficheiro importado, {failed} con erro. | Importación rematada: {done} de {total} ficheiros importados, {failed} con erro.",
+      "finishedWithoutActivities": "Importación rematada. Non contiña actividades.",
       "alreadyPresent": "Xa existentes: {skipped}.",
-      "leftOut": "Ficheiros sen actividade, como datos de sono e monitorización, omitidos: {count}.",
+      "leftOut": "Ficheiros sen actividade, como datos de monitorización, omitidos: {count}.",
       "rowsUnmatched": "Filas sen asociar a ningún treito dunha actividade multideporte: {count}.",
       "gear": "Equipamento: creados: {created}, omitidos: {skipped}.",
       "components": "Compoñentes: creados: {created}, omitidos: {skipped}.",
+      "health": "{kind} – días engadidos: {created}, completados: {updated}, xa existentes: {unchanged}, omitidos: {skipped}.",
+      "healthFilesFailed": "Ficheiros de saúde que non se puideron ler: {count}.",
       "failedFiles": "Ficheiros con erro:",
       "failedReason": {
         "unsupported_format": "Este tipo de ficheiro non é compatible",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Actividade",
         "gear": "Equipamento",
-        "component": "Compoñente"
+        "component": "Compoñente",
+        "steps": "Pasos",
+        "weight": "Peso",
+        "sleep": "Sono"
       },
       "none": "Non queda nada desta importación. Endurain tampouco ten unha lista das importacións feitas antes da versión 0.23.",
       "changed": "Modificada desde a importación",
@@ -1277,15 +1283,15 @@
       "until": "Pódese desfacer ata o {date}.",
       "nothing": "Non hai nada que desfacer: todo o que queda consérvase.",
       "title": "Desfacer esta importación?",
-      "deletes": "Eliminarase – actividades: {activities}, equipamento: {gear}, compoñentes: {components}.",
+      "deletes": "Eliminarase – actividades: {activities}, equipamento: {gear}, compoñentes: {components}, rexistros de saúde: {health_records}.",
       "changed": "Actividades destas modificadas desde a importación: {changed}.",
-      "keeps": "Conservarase – actividades: {activities}, equipamento: {gear}, compoñentes: {components}.",
+      "keeps": "Conservarase – actividades: {activities}, equipamento: {gear}, compoñentes: {components}, rexistros de saúde: {health_records}.",
       "final": "Esta acción non se pode reverter.",
       "confirm": "Eliminar",
       "cancel": "Cancelar",
       "close": "Pechar",
       "progress": "Desfacendo a importación… Actividades eliminadas: {activities}.",
-      "done": "Importación desfeita. Eliminado – actividades: {activities}, equipamento: {gear}, compoñentes: {components}.",
+      "done": "Importación desfeita. Eliminado – actividades: {activities}, equipamento: {gear}, compoñentes: {components}, rexistros de saúde: {health_records}.",
       "failed": "O proceso detívose antes de rematar. Podes tentalo de novo.",
       "error": "Non se puido desfacer a importación. Por favor, téntao de novo."
     }

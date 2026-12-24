@@ -190,9 +190,9 @@ class HealthSleepCore(BaseModel):
         avg_spo2_percent (StrictInt | None): Average SpO2 oxygen saturation percentage (70-100%).
         lowest_spo2_percent (StrictInt | None): Lowest SpO2 reading during sleep (70-100%).
         highest_spo2_percent (StrictInt | None): Highest SpO2 reading during sleep (70-100%).
-        avg_respiration (StrictInt | None): Average respiration rate (>= 0).
-        lowest_respiration (StrictInt | None): Lowest respiration rate (>= 0).
-        highest_respiration (StrictInt | None): Highest respiration rate (>= 0).
+        avg_respiration (StrictFloat | None): Average respiration rate (0-100 breaths per minute).
+        lowest_respiration (StrictFloat | None): Lowest respiration rate (0-100 breaths per minute).
+        highest_respiration (StrictFloat | None): Highest respiration rate (0-100 breaths per minute).
         avg_stress_level (StrictInt | None): Average stress level (0-100).
         awake_count (StrictInt | None): Number of times awake during sleep (>= 0).
         restless_moments_count (StrictInt | None): Number of restless moments during sleep (>= 0).
@@ -201,6 +201,7 @@ class HealthSleepCore(BaseModel):
         sleep_score_quality (SleepScore | None): Sleep quality score.
         sleep_stages (list[SleepStage] | None): List of sleep stages.
         hrv_status (HRVStatus | None): Heart rate variability status.
+        overnight_hrv_ms (StrictFloat | None): Average overnight heart rate variability, as rMSSD (1-300 ms).
         resting_heart_rate (StrictInt | None): Resting heart rate (20-220 bpm).
         avg_skin_temp_deviation (StrictFloat | None): Average skin temperature deviation.
         awake_count_score (SleepScore | None): Awake count score.
@@ -268,14 +269,14 @@ class HealthSleepCore(BaseModel):
     highest_spo2_percent: StrictInt | None = Field(
         default=None, ge=70, le=100, description="Highest SpO2 reading during sleep as a percentage (70-100)"
     )
-    avg_respiration: StrictInt | None = Field(
-        default=None, ge=0, le=core_types.INT32_MAX, description="Average respiration rate in breaths per minute"
+    avg_respiration: StrictFloat | None = Field(
+        default=None, ge=0, le=100, description="Average respiration rate in breaths per minute"
     )
-    lowest_respiration: StrictInt | None = Field(
-        default=None, ge=0, le=core_types.INT32_MAX, description="Lowest respiration rate in breaths per minute"
+    lowest_respiration: StrictFloat | None = Field(
+        default=None, ge=0, le=100, description="Lowest respiration rate in breaths per minute"
     )
-    highest_respiration: StrictInt | None = Field(
-        default=None, ge=0, le=core_types.INT32_MAX, description="Highest respiration rate in breaths per minute"
+    highest_respiration: StrictFloat | None = Field(
+        default=None, ge=0, le=100, description="Highest respiration rate in breaths per minute"
     )
     avg_stress_level: StrictInt | None = Field(
         default=None, ge=0, le=100, description="Average stress level, a score from 0 to 100"
@@ -290,6 +291,12 @@ class HealthSleepCore(BaseModel):
     sleep_score_duration: SleepScore | None = Field(default=None, description="Sleep duration score")
     sleep_score_quality: SleepScore | None = Field(default=None, description="Sleep quality score")
     hrv_status: HRVStatus | None = Field(default=None, description="Heart rate variability status")
+    overnight_hrv_ms: StrictFloat | None = Field(
+        default=None,
+        ge=1,
+        le=300,
+        description="Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds",
+    )
     resting_heart_rate: StrictInt | None = Field(
         default=None, ge=20, le=220, description="Resting heart rate in beats per minute"
     )

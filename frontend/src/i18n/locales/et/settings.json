@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Garminist importimine",
-      "subtitle": "Impordi Garmini andmeekspordi tegevused ja varustus selle ZIP-failist või oma kaustast serveris",
-      "upload": "Impordi tegevused ja varustus (laadi ZIP üles)",
-      "folder": "Impordi tegevused ja varustus (serveri kaust)",
+      "subtitle": "Impordi Garmini andmeekspordi tegevused, varustus ja terviseajalugu selle ZIP-failist või oma kaustast serveris",
+      "upload": "Impordi tegevused, varustus ja terviseajalugu (laadi ZIP üles)",
+      "folder": "Impordi tegevused, varustus ja terviseajalugu (serveri kaust)",
       "startError": {
-        "missingManifest": "See ei ole täielik Garmini andmeeksport: summarizedActivities.json puudub."
+        "missingManifest": "See ei ole Garmini andmeeksport: selles pole faili summarizedActivities.json ega terviseandmete faile."
       },
       "failure": {
-        "missing_manifest": "Import ebaõnnestus: eksportimisel puudub summarizedActivities.json.",
+        "missing_manifest": "Import ebaõnnestus: ekspordis pole faili summarizedActivities.json ega terviseandmete faile.",
         "invalid_gear_file": "Import ebaõnnestus: ekspordi faili gear.json ei saanud lugeda, seega ei imporditud midagi."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "Impordi ettevalmistamine…",
       "progress": "Imporditud {done} faili {total}-st ({failed} ebaõnnestus)… | Imporditud {done} faili {total}-st ({failed} ebaõnnestus)…",
       "finished": "Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus. | Import lõppes: imporditi {done} faili {total}-st, {failed} ebaõnnestus.",
+      "finishedWithoutActivities": "Import lõppes. Selles polnud tegevusi.",
       "alreadyPresent": "Juba olemas: {skipped}.",
-      "leftOut": "Välja jäetud failid, milles pole tegevust, näiteks une- ja jälgimisandmed: {count}.",
+      "leftOut": "Välja jäetud failid, milles pole tegevust, näiteks jälgimisandmed: {count}.",
       "rowsUnmatched": "Read, mida ei saanud mitmealase tegevuse lõiguga seostada: {count}.",
       "gear": "Varustus: loodud {created}, vahele jäetud {skipped}.",
       "components": "Komponendid: loodud {created}, vahele jäetud {skipped}.",
+      "health": "{kind} – lisatud päevi: {created}, täiendatud: {updated}, juba olemas: {unchanged}, vahele jäetud: {skipped}.",
+      "healthFilesFailed": "Terviseandmete failid, mida ei saanud lugeda: {count}.",
       "failedFiles": "Ebaõnnestunud failid:",
       "failedReason": {
         "unsupported_format": "Seda failitüüpi ei toetata",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Tegevus",
         "gear": "Varustus",
-        "component": "Komponent"
+        "component": "Komponent",
+        "steps": "Sammud",
+        "weight": "Kaal",
+        "sleep": "Uni"
       },
       "none": "Sellest impordist pole midagi alles. Endurainil pole loendit ka enne versiooni 0.23 tehtud importide kohta.",
       "changed": "Muudetud pärast importi",
@@ -1277,15 +1283,15 @@
       "until": "Saab tagasi võtta kuni {date}.",
       "nothing": "Pole midagi tagasi võtta: kõik allesolev säilib.",
       "title": "Kas võtta see import tagasi?",
-      "deletes": "Kustutatakse – tegevused: {activities}, varustus: {gear}, komponendid: {components}.",
+      "deletes": "Kustutatakse – tegevused: {activities}, varustus: {gear}, komponendid: {components}, tervisekirjed: {health_records}.",
       "changed": "Neist pärast importi muudetud tegevused: {changed}.",
-      "keeps": "Jääb alles – tegevused: {activities}, varustus: {gear}, komponendid: {components}.",
+      "keeps": "Jääb alles – tegevused: {activities}, varustus: {gear}, komponendid: {components}, tervisekirjed: {health_records}.",
       "final": "Seda ei saa tagasi pöörata.",
       "confirm": "Kustuta",
       "cancel": "Tühista",
       "close": "Sulge",
       "progress": "Importi võetakse tagasi… Kustutatud tegevusi: {activities}.",
-      "done": "Import on tagasi võetud. Kustutatud – tegevused: {activities}, varustus: {gear}, komponendid: {components}.",
+      "done": "Import on tagasi võetud. Kustutatud – tegevused: {activities}, varustus: {gear}, komponendid: {components}, tervisekirjed: {health_records}.",
       "failed": "Tagasivõtmine peatus enne lõppu. Võid uuesti proovida.",
       "error": "Importi ei õnnestunud tagasi võtta. Palun proovi uuesti."
     }

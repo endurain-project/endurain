@@ -1,4 +1,4 @@
-"""Garmin-export bulk import: the export's activity files, completed from its summary and its list of gear.
+"""Garmin-export bulk import: the export's activity files, completed from its summary, with its gear and health history.
 
 A Garmin account export holds the activity files the user uploaded or recorded, which carry generic names, in ZIPs
 inside the export, among the watch's monitoring and sleep files. ``*_summarizedActivities.json`` parts list every
@@ -27,6 +27,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
 import modules.garmin.constants as garmin_constants
+import modules.garmin.export_health_service as garmin_export_health_service
 import modules.garmin.gear_service as garmin_gear_service
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
 
@@ -265,7 +266,7 @@ def _is_summary_member(member_name: str) -> bool:
 
 
 def _is_export_member(member_name: str) -> bool:
-    """Whether a member belongs to the import: an activity file, a ZIP of them, a summary part or the gear list.
+    """Whether a member belongs to the import: an activity file, a ZIP of them, the summary, the gear or health data.
 
     Args:
         member_name: The member's path inside the export.
@@ -278,21 +279,26 @@ def _is_export_member(member_name: str) -> bool:
         or core_file_uploads.is_opened_archive(member_name, garmin_constants.BULK_IMPORT_NESTED_ARCHIVES)
         or _is_summary_member(member_name)
         or garmin_gear_service.is_export_gear_file(member_name)
+        or garmin_export_health_service.is_export_health_file(member_name)
     )
 
 
 def _check_layout(member_names: Collection[str]) -> None:
-    """Refuse an archive or folder without the summary that lists its activities.
+    """Refuse an archive or folder with neither the summary that lists its activities nor a file of health history.
+
+    An export of somebody who records no activities has the health files alone.
 
     Args:
         member_names: Every member name of the archive, ``/``-separated.
 
     Raises:
-        MissingManifestError: When no member is a part of the summary.
+        MissingManifestError: When no member is either.
     """
-    if not any(map(_is_summary_member, member_names)):
+    if not any(
+        _is_summary_member(name) or garmin_export_health_service.is_export_health_file(name) for name in member_names
+    ):
         raise core_exceptions.MissingManifestError(
-            "The export has no summarizedActivities.json: it is not a complete Garmin data export"
+            "The export has no summarizedActivities.json and no health files: it is not a Garmin data export"
         )
 
 
@@ -455,11 +461,11 @@ def _build_source(
         The source applied to every file of the batch.
 
     Raises:
-        MissingManifestError: When the archive has no summary.
+        MissingManifestError: When the archive has neither a summary nor health files.
         InvalidInputError: When a part of the summary or the list of gear is not readable.
     """
+    _check_layout(member_names)
     summary_names = sorted(name for name in member_names if _is_summary_member(name))
-    _check_layout(summary_names)
     entries: list[Any] = []
     for name in summary_names:
         content = read_member(name, core_file_uploads.MAX_READ_MEMBER_BYTES)
@@ -501,5 +507,7 @@ def register_bulk_import_format() -> None:
             check_layout=_check_layout,
             nested_archives=garmin_constants.BULK_IMPORT_NESTED_ARCHIVES,
             import_gear=garmin_gear_service.import_export_gear,
+            import_health=garmin_export_health_service.import_export_health,
+            is_health_member=garmin_export_health_service.is_export_health_file,
         )
     )

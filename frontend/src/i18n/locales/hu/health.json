@@ -276,6 +276,7 @@
       "quality": "Minőség",
       "duration": "Időtartam",
       "restingHeartRate": "Nyugalmi pulzus",
+      "overnightHrv": "Éjszakai HRV",
       "avgHeartRate": "Átl. pulzus",
       "minHeartRate": "Min. pulzus",
       "maxHeartRate": "Max. pulzus",

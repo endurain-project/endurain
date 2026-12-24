@@ -1200,14 +1200,14 @@
     },
     "garmin": {
       "title": "Import z Garminu",
-      "subtitle": "Importujte aktivity a vybavenie z exportu údajov z Garminu z jeho ZIPu alebo zo svojho priečinka na serveri",
-      "upload": "Importovať aktivity a vybavenie (nahrať ZIP)",
-      "folder": "Importovať aktivity a vybavenie (priečinok na serveri)",
+      "subtitle": "Importujte aktivity, vybavenie a zdravotnú históriu z exportu údajov z Garminu z jeho ZIPu alebo zo svojho priečinka na serveri",
+      "upload": "Importovať aktivity, vybavenie a zdravotnú históriu (nahrať ZIP)",
+      "folder": "Importovať aktivity, vybavenie a zdravotnú históriu (priečinok na serveri)",
       "startError": {
-        "missingManifest": "Toto nie je úplný export údajov z Garminu: chýba summarizedActivities.json."
+        "missingManifest": "Toto nie je export údajov z Garminu: neobsahuje summarizedActivities.json ani zdravotné súbory."
       },
       "failure": {
-        "missing_manifest": "Import zlyhal: export neobsahuje summarizedActivities.json.",
+        "missing_manifest": "Import zlyhal: export neobsahuje summarizedActivities.json ani zdravotné súbory.",
         "invalid_gear_file": "Import zlyhal: súbor gear.json z exportu sa nepodarilo prečítať, takže sa nič neimportovalo."
       }
     },
@@ -1215,11 +1215,14 @@
       "preparing": "Pripravuje sa import…",
       "progress": "Importovaných {done} z {total} súboru ({failed} zlyhalo)… | Importovaných {done} z {total} súborov ({failed} zlyhalo)… | Importovaných {done} z {total} súborov ({failed} zlyhalo)…",
       "finished": "Import dokončený: importovaných {done} z {total} súboru, {failed} zlyhalo. | Import dokončený: importovaných {done} z {total} súborov, {failed} zlyhalo. | Import dokončený: importovaných {done} z {total} súborov, {failed} zlyhalo.",
+      "finishedWithoutActivities": "Import dokončený. Neobsahoval žiadne aktivity.",
       "alreadyPresent": "Už existuje: {skipped}.",
-      "leftOut": "Vynechané súbory bez aktivity, napríklad údaje o spánku a monitorovaní: {count}.",
+      "leftOut": "Vynechané súbory bez aktivity, napríklad údaje z monitorovania: {count}.",
       "rowsUnmatched": "Riadky, ktoré sa nepodarilo priradiť k úseku multišportovej aktivity: {count}.",
       "gear": "Vybavenie: vytvorených {created}, preskočených {skipped}.",
       "components": "Komponenty: vytvorených {created}, preskočených {skipped}.",
+      "health": "{kind} – pridané dni: {created}, doplnené: {updated}, už prítomné: {unchanged}, preskočené: {skipped}.",
+      "healthFilesFailed": "Zdravotné súbory, ktoré sa nepodarilo prečítať: {count}.",
       "failedFiles": "Súbory, ktoré zlyhali:",
       "failedReason": {
         "unsupported_format": "Tento typ súboru nie je podporovaný",
@@ -1258,7 +1261,10 @@
       "kind": {
         "activity": "Aktivita",
         "gear": "Vybavenie",
-        "component": "Komponent"
+        "component": "Komponent",
+        "steps": "Kroky",
+        "weight": "Hmotnosť",
+        "sleep": "Spánok"
       },
       "none": "Z tohto importu nič nezostalo. Endurain nemá zoznam ani pre importy vykonané pred verziou 0.23.",
       "changed": "Zmenené po importe",
@@ -1277,15 +1283,15 @@
       "until": "Možno vrátiť späť do {date}.",
       "nothing": "Nie je čo vracať: všetko, čo zostalo, sa zachová.",
       "title": "Vrátiť tento import späť?",
-      "deletes": "Vymaže sa – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}.",
+      "deletes": "Vymaže sa – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}, zdravotné záznamy: {health_records}.",
       "changed": "Aktivity z nich zmenené po importe: {changed}.",
-      "keeps": "Zachová sa – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}.",
+      "keeps": "Zachová sa – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}, zdravotné záznamy: {health_records}.",
       "final": "Túto akciu nemožno zvrátiť.",
       "confirm": "Odstrániť",
       "cancel": "Zrušiť",
       "close": "Zavrieť",
       "progress": "Import sa vracia späť… Vymazané aktivity: {activities}.",
-      "done": "Import bol vrátený späť. Vymazané – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}.",
+      "done": "Import bol vrátený späť. Vymazané – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}, zdravotné záznamy: {health_records}.",
       "failed": "Vracanie sa zastavilo pred dokončením. Môžete to skúsiť znova.",
       "error": "Import sa nepodarilo vrátiť späť. Skúste to znova."
     }
