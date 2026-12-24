@@ -27,6 +27,7 @@ _API = core_config.ROOT_PATH
 _STEP_UP = {"step_up": {"current_password": PASSWORD}}
 _SCOPES = ",".join(strava_constants.REQUIRED_OAUTH_SCOPES)
 _LINK_AUDIT = strava_audit_actions.ACCOUNT_LINK.id
+_REQUEST_AUDIT = strava_audit_actions.ACCOUNT_LINK_REQUEST.id
 _CLIENT_AUDIT = strava_audit_actions.CLIENT_UPDATE.id
 
 
@@ -221,7 +222,9 @@ class TestLinkRefusals:
 
         assert (first.status_code, second.status_code) == (202, 409)
 
-    def test_a_full_pool_refuses_the_link_and_leaves_the_state_unused(self, sign_in, user, strava, link_pool):
+    def test_a_full_pool_refuses_the_link_and_leaves_the_state_unused(
+        self, sign_in, user, committed_sessions, strava, link_pool
+    ):
         release = threading.Event()
         for _ in range(strava_link_service.core_sync_runner.MAX_CONCURRENT_LINKS):
             link_pool.submit(release.wait)
@@ -232,6 +235,7 @@ class TestLinkRefusals:
         finally:
             release.set()
             link_pool.drain()
+        assert _audit(committed_sessions, _REQUEST_AUDIT) == []
         strava.on("POST", "/oauth/token", strava_factories.ok(strava_factories.token_payload("a", "r")))
 
         retried = client.post(f"{_API}/strava/link", json=_link_body(state))
@@ -290,6 +294,13 @@ class TestLinkExchange:
         assert _decrypted(stored) == ("5151", "other-application-secret", "linked", "linked-refresh")
         (row,) = _audit(committed_sessions, _LINK_AUDIT)
         assert (row.outcome, row.actor_id, (row.details or {}).get("reason")) == ("success", None, None)
+        (request_row,) = _audit(committed_sessions, _REQUEST_AUDIT)
+        assert (request_row.outcome, request_row.actor_id, request_row.target_owner_id, request_row.details) == (
+            "success",
+            str(user.id),
+            str(user.id),
+            None,
+        )
         (client_row,) = _audit(committed_sessions, _CLIENT_AUDIT)
         assert (client_row.target_owner_id, client_row.details) == (str(user.id), None)
         job = client.get(response.headers["Content-Location"])

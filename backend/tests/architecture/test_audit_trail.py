@@ -201,7 +201,7 @@ _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
     ("server_settings/router.py", "put_login_photo"): ("server_settings.login_photo.update",),
     ("strava/router.py", "import_gear_from_strava_export"): ("strava.gear.import",),
     ("strava/router.py", "import_components_from_strava_export"): ("strava.components.import",),
-    ("strava/router.py", "strava_link"): ("strava.account.link",),
+    ("strava/router.py", "strava_link"): ("strava.account.link", "strava.account.link_request"),
     ("strava/router.py", "strava_unlink"): ("strava.account.unlink",),
     ("users/users/router.py", "approve_user"): ("users.user.approve",),
     ("users/users/router.py", "create_user"): ("users.user.create",),

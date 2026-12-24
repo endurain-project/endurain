@@ -107,6 +107,14 @@ CLIENT_UPDATE = jasil_audit.AuditAction(
     description_default="A Strava API client was stored",
 )
 
+ACCOUNT_LINK_REQUEST = jasil_audit.AuditAction(
+    id="strava.account.link_request",
+    category=jasil_audit.Category.INTEGRATION,
+    severity=jasil_audit.Severity.HIGH,
+    description_key="audit.strava.account.link_request",
+    description_default="Linking a Strava account through a new API client was requested",
+)
+
 ACCOUNT_LINK = jasil_audit.AuditAction(
     id="strava.account.link",
     category=jasil_audit.Category.INTEGRATION,
@@ -162,6 +170,7 @@ COMPONENTS_IMPORT = jasil_audit.AuditAction(
 #: Every action this package writes, registered by the composition root.
 ACTIONS: tuple[jasil_audit.AuditAction, ...] = (
     CLIENT_UPDATE,
+    ACCOUNT_LINK_REQUEST,
     ACCOUNT_LINK,
     ACCOUNT_UNLINK,
     ACCOUNT_REVOKE,
