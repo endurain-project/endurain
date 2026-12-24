@@ -266,6 +266,21 @@ class TestBodyComposition:
         [weight] = _rows(committed_sessions, weight_models.HealthWeight, linked)
         assert (weight.bone_mass_kg, weight.muscle_mass_kg) == (None, None)
 
+    @pytest.mark.parametrize("newest_first", [True, False])
+    def test_a_day_with_several_weigh_ins_stores_the_whole_of_its_last(
+        self, account, linked, rate_limits, committed_sessions, newest_first
+    ):
+        morning = garmin_factories.body_composition_entry("2026-09-29", 75000.0, timestampGMT=1790663400000)
+        evening = garmin_factories.body_composition_entry(
+            "2026-09-29", 74000.0, bodyFat=None, timestampGMT=1790703000000
+        )
+        account.body_composition = [evening, morning] if newest_first else [morning, evening]
+
+        _sync(linked, rate_limits)
+
+        [weight] = _rows(committed_sessions, weight_models.HealthWeight, linked)
+        assert (weight.weight_kg, weight.body_fat_percent) == (Decimal("74.00"), None)
+
     def test_a_window_with_no_weigh_in_stores_nothing(self, account, linked, rate_limits, committed_sessions):
         assert _sync(linked, rate_limits) is Outcome.SYNCED
 

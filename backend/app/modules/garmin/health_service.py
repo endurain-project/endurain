@@ -76,6 +76,25 @@ def _store[RecordT: BaseModel](
     )
 
 
+def _last_weigh_ins(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return the last weigh-in of each day, as a day has one record and the entries come in no promised order.
+
+    Args:
+        entries: The ``dateWeightList`` entries; one without a weight is left out.
+
+    Returns:
+        One entry per day.
+    """
+    last: dict[str, dict[str, Any]] = {}
+    for entry in entries:
+        if entry["weight"] is None:
+            continue
+        listed = last.get(entry["calendarDate"])
+        if listed is None or (entry.get("timestampGMT") or 0) > (listed.get("timestampGMT") or 0):
+            last[entry["calendarDate"]] = entry
+    return list(last.values())
+
+
 def fetch_and_process_bc_by_dates(
     garminconnect_client: garmin_client_service.GarminClient,
     start_date: datetime,
@@ -103,10 +122,7 @@ def fetch_and_process_bc_by_dates(
         return 0
 
     count_processed = 0
-    for bc in garmin_bc["dateWeightList"]:
-        if bc["weight"] is None:
-            continue
-
+    for bc in _last_weigh_ins(garmin_bc["dateWeightList"]):
         # A metabolic age outside 1-150 years is a bad reading
         metabolic_age = bc.get("metabolicAge")
         if metabolic_age is not None and (metabolic_age < 1 or metabolic_age > 150):
