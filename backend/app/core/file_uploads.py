@@ -43,7 +43,7 @@ from types import MappingProxyType
 from typing import BinaryIO, ClassVar
 
 from fastapi import UploadFile
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
 from safeuploads import (
     ErrorCode,
     FileSecurityConfig,
@@ -823,12 +823,49 @@ def strip_image_metadata(data: bytes, *, max_dimension: int | None = None) -> by
 _SQUARE_WEBP_QUALITY = 85
 
 
+def _to_rgb(image: Image.Image, icc_profile: bytes | None) -> tuple[Image.Image, bytes | None]:
+    """Convert an image to RGB, or RGBA when it has transparency, with the profile that describes the result.
+
+    An RGB profile still describes the converted pixels and is kept. CMYK pixels go through their profile to sRGB,
+    which is what a viewer reads an untagged image as. Any other profile, or one that cannot be read, describes no
+    RGB pixels, so it is left out.
+
+    Args:
+        image: The decoded image.
+        icc_profile: Its colour profile, if any.
+
+    Returns:
+        The converted image, and the profile to save with it, if any.
+    """
+    mode = "RGBA" if image.has_transparency_data else "RGB"
+    if icc_profile:
+        try:
+            profile = ImageCms.ImageCmsProfile(io.BytesIO(icc_profile))
+            color_space = profile.profile.xcolor_space.strip()
+            if color_space == "CMYK" and image.mode == "CMYK":
+                converted = ImageCms.profileToProfile(
+                    image,
+                    profile,
+                    ImageCms.createProfile("sRGB"),
+                    renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
+                    outputMode="RGB",
+                )
+                if converted is not None:
+                    return converted, None
+        except (OSError, ImageCms.PyCMSError) as err:
+            logger.debug("Left out a colour profile that cannot be read", exc_info=err)
+            color_space = None
+        if color_space != "RGB":
+            icc_profile = None
+    return image if image.mode == mode else image.convert(mode), icc_profile
+
+
 def encode_square_webp(data: bytes, *, max_side: int, min_side: int = 1) -> bytes:
     """Crop an image to its centred square and re-encode it as WebP without its metadata.
 
     The EXIF orientation is applied first, so the square is taken from the upright picture. The square is reduced
-    to at most ``max_side`` pixels a side and never enlarged. The ICC colour profile and transparency are kept;
-    EXIF, XMP, PNG text and comments are dropped.
+    to at most ``max_side`` pixels a side and never enlarged. An RGB colour profile and transparency are kept, and
+    CMYK pixels are converted through their profile; EXIF, XMP, PNG text and comments are dropped.
 
     Args:
         data: The image bytes, already accepted by the byte-level validator.
@@ -846,8 +883,7 @@ def encode_square_webp(data: bytes, *, max_side: int, min_side: int = 1) -> byte
     with _open_upright_image(data) as (image, _, icc_profile):
         if min(image.width, image.height) < min_side:
             raise core_exceptions.InvalidInputError(f"The image must be at least {min_side} pixels on each side")
-        mode = "RGBA" if image.has_transparency_data else "RGB"
-        upright = image if image.mode == mode else image.convert(mode)
+        upright, icc_profile = _to_rgb(image, icc_profile)
         side = min(upright.width, upright.height, max_side)
         square = ImageOps.fit(upright, (side, side), method=Image.Resampling.LANCZOS)
         # Only what is named here is written: the decoded metadata in ``info`` never reaches the encoder.

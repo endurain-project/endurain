@@ -1609,6 +1609,31 @@ class TestEncodeSquareWebp:
         with Image.open(io.BytesIO(square)) as image:
             assert image.info["icc_profile"] == profile
 
+    def test_cmyk_pixels_are_converted_through_their_profile_and_saved_without_it(self):
+        # The profile says this ink mix is a mid red, which its plain conversion (a light blue) is far from.
+        buffer = io.BytesIO()
+        Image.new("CMYK", (16, 16), (100, 50, 20, 0)).save(
+            buffer, "JPEG", icc_profile=images.cmyk_profile((128, 200, 170))
+        )
+
+        square = core_file_uploads.encode_square_webp(buffer.getvalue(), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            red, green, blue = image.convert("RGB").getpixel((8, 8))
+            assert "icc_profile" not in image.info
+        assert red > 180
+        assert max(green, blue) < 90
+
+    @pytest.mark.parametrize("mode", ["CMYK", "L"])
+    def test_a_profile_that_cannot_describe_the_saved_pixels_is_left_out(self, mode):
+        buffer = io.BytesIO()
+        Image.new(mode, (16, 16)).save(buffer, "JPEG", icc_profile=b"not a profile")
+
+        square = core_file_uploads.encode_square_webp(buffer.getvalue(), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert "icc_profile" not in image.info
+
     def test_transparency_is_kept(self):
         square = core_file_uploads.encode_square_webp(images.png_with_text((8, 8)), max_side=512)
 

@@ -1,6 +1,7 @@
 """In-memory images carrying metadata, for tests of the metadata strip."""
 
 import io
+import struct
 
 from PIL import Image, PngImagePlugin
 
@@ -117,3 +118,39 @@ def heic_like() -> bytes:
         A minimal HEIC-signature payload.
     """
     return b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic" + b"\x00" * 64
+
+
+def cmyk_profile(lab: tuple[int, int, int]) -> bytes:
+    """Return a minimal CMYK ICC profile that maps every ink mix to one colour.
+
+    Args:
+        lab: The colour, as the 8-bit Lab encoding of the profile's lookup table (L 0-255, a and b offset by 128).
+
+    Returns:
+        The profile bytes.
+    """
+    identity = bytes(range(256))
+    matrix = b"".join(struct.pack(">i", 65536 if index in (0, 4, 8) else 0) for index in range(9))
+    table = b"mft1" + bytes(4) + bytes((4, 3, 2, 0)) + matrix + identity * 4 + bytes(lab) * 2**4 + identity * 3
+    offset = 128 + 4 + 12
+    header = struct.pack(
+        ">I4sI4s4s4s12s4s4sIIIQIiii",
+        offset + len(table),
+        b"lcms",
+        0x02400000,
+        b"prtr",
+        b"CMYK",
+        b"Lab ",
+        struct.pack(">6H", 2026, 1, 1, 0, 0, 0),
+        b"acsp",
+        bytes(4),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0xF6D6,
+        0x10000,
+        0xD32D,
+    ).ljust(128, b"\0")
+    return header + struct.pack(">I4sII", 1, b"A2B0", offset, len(table)) + table
