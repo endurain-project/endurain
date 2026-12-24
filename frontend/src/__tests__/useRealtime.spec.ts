@@ -11,8 +11,13 @@ const invalidateQueries = vi.fn<(...args: unknown[]) => Promise<void>>((..._args
   Promise.resolve(),
 )
 
+const isFetching = vi.fn<(filter: { queryKey: unknown[] }) => number>(() => 0)
+
 vi.mock('@/plugins/vueQuery', () => ({
-  queryClient: { invalidateQueries: (...args: unknown[]) => invalidateQueries(...args) },
+  queryClient: {
+    invalidateQueries: (...args: unknown[]) => invalidateQueries(...args),
+    isFetching: (filter: { queryKey: unknown[] }) => isFetching(filter),
+  },
 }))
 
 vi.mock('@/services/runtime', () => ({
@@ -89,6 +94,7 @@ beforeEach(() => {
   vi.stubGlobal('WebSocket', MockWebSocket)
   MockWebSocket.instances = []
   invalidateQueries.mockClear()
+  isFetching.mockReturnValue(0)
   getAccessToken.mockReturnValue('token-abc')
   apiFetch.mockClear()
   apiFetch.mockResolvedValue({ ticket: 'ticket-xyz' })
@@ -256,6 +262,7 @@ describe('useRealtime', () => {
         ['notifications'],
         ['gears'],
         ['health'],
+        ['training'],
         ['activities'],
         ['activities', 'tracks'],
         ['goals', 'results'],
@@ -265,17 +272,19 @@ describe('useRealtime', () => {
       ])
     })
 
-    it('refetches health data when a health sync finishes', async () => {
+    it('refetches health data, and the thresholds and zones measured from it, when a health sync finishes', async () => {
       send(await openSocket(), 'HEALTH_CHANGED')
 
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['health'] })
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['training'] })
     })
 
-    it('refetches the health data and gears an import brought in when it finishes', async () => {
+    it('refetches the health data, gears and training an import brought in when it finishes', async () => {
       send(await openSocket(), 'BULK_IMPORT_FINISHED_NOTIFICATION')
 
       expect(invalidationsOf('health')).toHaveLength(1)
       expect(invalidationsOf('gears')).toHaveLength(1)
+      expect(invalidationsOf('training')).toHaveLength(1)
     })
 
     it('refetches gears, but not the static component-type catalogue, when a gear sync finishes', async () => {
@@ -326,6 +335,21 @@ describe('useRealtime', () => {
       expect(invalidationsOfKey('activities', 'tracks')).toEqual([
         { queryKey: ['activities', 'tracks'], refetchType: 'none' },
       ])
+    })
+
+    it('marks the global map tracks stale once they are read, since the end of a read marks them fresh', async () => {
+      vi.useFakeTimers()
+      const socket = await openSocket()
+      isFetching.mockImplementation(({ queryKey }) => (queryKey[1] === 'tracks' ? 1 : 0))
+
+      send(socket, 'NEW_ACTIVITY_NOTIFICATION')
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(invalidationsOfKey('activities', 'tracks')).toEqual([])
+      expect(invalidationsOfKey('activities')).toHaveLength(1)
+
+      isFetching.mockReturnValue(0)
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(invalidationsOfKey('activities', 'tracks')).toHaveLength(1)
     })
 
     it.each(['NEW_ACTIVITY_LIKE_NOTIFICATION', 'NEW_ACTIVITY_COMMENT_NOTIFICATION'])(
