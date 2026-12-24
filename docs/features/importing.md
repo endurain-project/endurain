@@ -252,7 +252,7 @@ The import reads your health history from the export too, whether or not your ac
 | Data | From | What is stored |
 | ---- | ---- | -------------- |
 | Steps | `UDSFile_*.json` | The total of each day |
-| Sleep | `*_sleepData.json` | Each night's start and end, the time in each stage, awakenings, stress, SpO2, respiration and overall sleep score |
+| Sleep | `*_sleepData.json` | Each night's start and end, the time in each stage, awakenings, restless moments, stress, SpO2, respiration and overall sleep score |
 | Sleep | `UDSFile_*.json`, `*_healthStatusData.json` | The resting heart rate and the average heart rate variability of the night. A day without a night has no record to keep them in, so they are left out |
 | Weight | `*_userBioMetrics.json` | The last weigh-in of each day, with body fat, body water, bone and muscle mass where the scale measured them |
 
