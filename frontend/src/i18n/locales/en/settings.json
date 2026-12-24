@@ -1275,7 +1275,7 @@
         "weight": "Weight",
         "sleep": "Sleep"
       },
-      "none": "Nothing from this import is left. Endurain also has no list for imports made before version 0.23.",
+      "none": "Nothing from this import is left. Endurain also has no list for imports made before version 2027.1.",
       "changed": "Changed since the import",
       "reason": {
         "not_created": "Kept: it was there before this import",

@@ -33,7 +33,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO migrations (id, name, description, executed) SELECT "
-            ":id, 'v0.23.0', 'Keep the description and private notes of the activities as written', "
+            ":id, 'v2027.1.0', 'Keep the description and private notes of the activities as written', "
             "NOT EXISTS (SELECT 1 FROM activities "
             "WHERE description ~ '&(amp|gt|lt|nbsp);' OR private_notes ~ '&(amp|gt|lt|nbsp);')"
         ).bindparams(id=_ACTIVITY_TEXT_MIGRATION_ID)

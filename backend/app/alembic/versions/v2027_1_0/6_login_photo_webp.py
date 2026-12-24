@@ -32,7 +32,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO migrations (id, name, description, executed) SELECT "
-            ":id, 'v0.23.0', 'Store the login photo as a square WebP', "
+            ":id, 'v2027.1.0', 'Store the login photo as a square WebP', "
             "NOT EXISTS (SELECT 1 FROM server_settings WHERE login_photo_set)"
         ).bindparams(id=_LOGIN_PHOTO_WEBP_MIGRATION_ID)
     )

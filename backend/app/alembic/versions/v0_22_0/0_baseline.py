@@ -1,6 +1,6 @@
 """The v0.22 schema, squashed into one baseline
 
-Every revision up to the v0.22 head ran only on an install that upgraded through v0.22.x. Endurain v0.23 upgrades only
+Every revision up to the v0.22 head ran only on an install that upgraded through v0.22.x. Endurain v2027.1 upgrades only
 from a v0.22.x install, so this revision replaces that whole history: it creates the application schema as the v0.22
 head leaves it, and inserts the rows a fresh install holds there (``server_settings``, ``mail_settings`` and the
 v0.22 data migration rows 15 to 18, as the v0.22 revisions register them on a database without activities). The

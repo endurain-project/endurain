@@ -7,8 +7,8 @@ A new installation has no default account. Complete the onboarding page with the
 Endurain provides a Docker image for simplified deployment. To get started, check out the `docker-compose.yml.example` file in the project repository and adjust it according to your setup. Supported tags are:
 
 - **latest:** contains the latest released version;
-- **major.minor version, example "v0.18":** latest patch release within the v0.18.x train;
-- **version, example "v0.3.0":** contains the app state available at the time of the version specified;
+- **year.month version, example "v2027.1":** latest fix release of the v2027.1.x line. Releases before v2027.1 use major.minor, for example "v0.22";
+- **version, example "v2027.1.0":** contains the app state available at the time of the version specified;
 - **development version, example "dev-<commit sha>":** contains a development build of the commit specified. This is not a stable release and may contain issues and bugs. Please do not open issues if using a version like this unless asked by me.
 
 ## Supported Environment Variables
@@ -292,7 +292,7 @@ The deletion runs daily and reads the settings each time, so a change applies wi
 
 Like the audit retention, both are changed through the API only: use the commands under [Audit trail](#audit-trail) with these names. Changing `jobs_retention_days` needs the administrator's password (and MFA code), because it deletes users' files; `event_log_retention_days` does not.
 
-They replace the `EVENT_LOG_RETENTION_DAYS` and `JOBS_RETENTION_DAYS` environment variables, whose values the upgrade to v0.23 saves. See [Changes from v0.22 to v0.23](../integrate/changes-v0.22-to-v0.23.md#before-you-upgrade).
+They replace the `EVENT_LOG_RETENTION_DAYS` and `JOBS_RETENTION_DAYS` environment variables, whose values the upgrade to v2027.1 saves. See [Changes from v0.22 to v2027.1](../integrate/changes-v0.22-to-v2027.1.md#before-you-upgrade).
 
 ## Volumes
 

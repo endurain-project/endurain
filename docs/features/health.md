@@ -35,7 +35,7 @@ The page of each of these metrics lists one row per day with the record used. Wh
 - **Rename** gives an app's source a name. Without one it shows the start of its API key.
 - **Change key** picks the API key that writes with a source. When you replace an app's key, choose the new one here before the app uses it, so its records stay together. Deleting a key keeps the source and its records.
 
-If an app sent health records with an API key before v0.23, those records count as entered by you. They come before the app's new records on the same day, so move the app above **Entered in Endurain**, or delete the old records.
+If an app sent health records with an API key before v2027.1, those records count as entered by you. They come before the app's new records on the same day, so move the app above **Entered in Endurain**, or delete the old records.
 
 ## The dashboard
 

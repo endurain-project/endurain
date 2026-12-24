@@ -64,7 +64,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO migrations (id, name, description, executed) SELECT "
-            ":id, 'v0.23.0', 'Detect training thresholds from the activities stored before v0.23.0', "
+            ":id, 'v2027.1.0', 'Detect training thresholds from the activities stored before v2027.1.0', "
             "NOT EXISTS (SELECT 1 FROM activity_samples)"
         ).bindparams(id=_DETECTION_MIGRATION_ID)
     )

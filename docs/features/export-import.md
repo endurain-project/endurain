@@ -26,7 +26,7 @@ The archive does **not** include your password, MFA configuration, or other secu
 
 ## Import
 
-Choose **Import data** and select a `.zip` archive created by an export. An archive exported from a different account is refused (`wrong_account`): the archive's username or email must match your account's, and nothing is imported. An archive imports only in the Endurain release that exported it, such as v0.23: one exported by an older release is refused (`older_version`), and so is one exported by a newer release (`newer_version`) until you update this server, before anything is imported. After an upgrade, export again. The import:
+Choose **Import data** and select a `.zip` archive created by an export. An archive exported from a different account is refused (`wrong_account`): the archive's username or email must match your account's, and nothing is imported. An archive imports only in the Endurain release that exported it, such as v2027.1: one exported by an older release is refused (`older_version`), and so is one exported by a newer release (`newer_version`) until you update this server, before anything is imported. After an upgrade, export again. The import:
 
 - **adds** the data to your current account. It does not replace or delete what you already have.
 - creates new gear and activities, and relinks activities to the imported gear.

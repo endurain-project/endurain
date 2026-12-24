@@ -651,7 +651,7 @@ MODULES: tuple[RuntimeModule, ...] = (
         startup_tasks=(
             StartupTask(
                 "request_activity_file_compression",
-                "Requesting the compression of the activity files stored before v0.23",
+                "Requesting the compression of the activity files stored before v2027.1",
                 migrations_activity_file_compression.request_activity_file_compression,
             ),
         ),
@@ -679,7 +679,7 @@ MODULES: tuple[RuntimeModule, ...] = (
         startup_tasks=(
             StartupTask(
                 "request_threshold_detection",
-                "Requesting the detection of the training thresholds of the activities stored before v0.23",
+                "Requesting the detection of the training thresholds of the activities stored before v2027.1",
                 migrations_threshold_detection.request_threshold_detection,
             ),
         ),

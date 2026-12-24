@@ -141,13 +141,13 @@ class ImportPerformanceConfig(profile_utils.BasePerformanceConfig):
 
 
 def _release_key(release: object) -> tuple[int, int] | None:
-    """Read a ``<major>.<minor>`` release as numbers, so releases compare in order.
+    """Read a ``<year>.<month>`` release as numbers, so releases compare in order.
 
     Args:
         release: The release an archive names.
 
     Returns:
-        The major and minor version, or ``None`` when ``release`` is not a ``<major>.<minor>`` string.
+        The year and month, or ``None`` when ``release`` is not a ``<year>.<month>`` string.
     """
     parts = release.split(".") if isinstance(release, str) else []
     if len(parts) != 2 or not all(part.isascii() and part.isdigit() for part in parts):
@@ -159,7 +159,7 @@ def _require_this_release(marker: list[dict[str, Any]]) -> None:
     """Refuse an archive another release wrote, before anything is read from it.
 
     An import reads only the entries its own release writes, so an archive of any other release, or one that names
-    none, as every archive written before v0.23 does, is refused whole.
+    none, as every archive written before v2027.1 does, is refused whole.
 
     Args:
         marker: The archive's release entry.

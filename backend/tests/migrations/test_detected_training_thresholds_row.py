@@ -99,7 +99,7 @@ def test_the_upgrade_registers_the_migration_as_pending_on_a_database_with_sampl
 
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
-    assert _detection_row(upgrade_db) == {"name": "v0.23.0", "executed": False}
+    assert _detection_row(upgrade_db) == {"name": "v2027.1.0", "executed": False}
 
 
 def test_the_upgrade_registers_the_migration_executed_on_a_database_without_samples(upgrade_db):
@@ -107,7 +107,7 @@ def test_the_upgrade_registers_the_migration_executed_on_a_database_without_samp
 
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
-    assert _detection_row(upgrade_db) == {"name": "v0.23.0", "executed": True}
+    assert _detection_row(upgrade_db) == {"name": "v2027.1.0", "executed": True}
 
 
 def test_the_upgrade_adds_the_columns_and_the_index_and_marks_existing_values_as_entered(upgrade_db):

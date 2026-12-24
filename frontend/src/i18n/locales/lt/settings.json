@@ -1275,7 +1275,7 @@
         "weight": "Svoris",
         "sleep": "Miegas"
       },
-      "none": "Iš šio importavimo nieko neliko. Endurain taip pat neturi importavimų, atliktų iki 0.23 versijos, sąrašo.",
+      "none": "Iš šio importavimo nieko neliko. Endurain taip pat neturi importavimų, atliktų iki 2027.1 versijos, sąrašo.",
       "changed": "Pakeista po importavimo",
       "reason": {
         "not_created": "Paliekama: buvo prieš šį importavimą",

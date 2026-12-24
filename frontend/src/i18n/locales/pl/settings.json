@@ -1275,7 +1275,7 @@
         "weight": "Waga",
         "sleep": "Sen"
       },
-      "none": "Z tego importu nic nie zostało. Endurain nie ma też listy dla importów wykonanych przed wersją 0.23.",
+      "none": "Z tego importu nic nie zostało. Endurain nie ma też listy dla importów wykonanych przed wersją 2027.1.",
       "changed": "Zmieniona po imporcie",
       "reason": {
         "not_created": "Zostaje: istniała przed tym importem",

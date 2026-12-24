@@ -1275,7 +1275,7 @@
         "weight": "Vægt",
         "sleep": "Søvn"
       },
-      "none": "Der er intet tilbage fra denne import. Endurain har heller ingen liste for importer lavet før version 0.23.",
+      "none": "Der er intet tilbage fra denne import. Endurain har heller ingen liste for importer lavet før version 2027.1.",
       "changed": "Ændret siden importen",
       "reason": {
         "not_created": "Beholdes: den fandtes før denne import",

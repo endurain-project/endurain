@@ -91,7 +91,7 @@ from tests._factories.ingestion import retain_file
 from tests._factories.users import make_user
 
 #: The checked-in archive of an export written by v0.21, before an archive named its release, which the import refuses.
-_PRE_V0_23_FIXTURE = Path(__file__).parent / "fixtures" / "profile_export_archive_v0_21.json"
+_PRE_V2027_1_FIXTURE = Path(__file__).parent / "fixtures" / "profile_export_archive_v0_21.json"
 
 _USERNAME = "roundtrip"
 _EMAIL = "round.trip@example.com"
@@ -609,8 +609,8 @@ def test_an_export_imported_into_a_fresh_account_exports_the_same_archive(commit
             assert second_data[name] == rows, name
 
 
-def test_an_archive_exported_before_v0_23_is_refused_and_imports_nothing(committed_sessions, storage):
-    document = json.loads(_PRE_V0_23_FIXTURE.read_text(encoding="utf-8"))
+def test_an_archive_exported_before_v2027_1_is_refused_and_imports_nothing(committed_sessions, storage):
+    document = json.loads(_PRE_V2027_1_FIXTURE.read_text(encoding="utf-8"))
     user_id = _create_account(committed_sessions)
 
     with pytest.raises(profile_exceptions.ImportArchiveFromOlderVersionError):

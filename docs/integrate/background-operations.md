@@ -159,7 +159,7 @@ An import records each activity, gear, gear component and health record it creat
 
 Deleted activities, gear and components reach [sync clients](sync.md) like any other deletion. A job that `failed` may have deleted a part; send the request again to delete the rest. Once an undo `succeeded`, the import's `Idempotency-Key` is free, so the same archive can be imported again with it.
 
-An import made before v0.23 recorded nothing: its counts are `0` and an undo of it deletes nothing. `409` while the import itself, or an undo of it, is queued or running; `job_id` names whichever it is.
+An import made before v2027.1 recorded nothing: its counts are `0` and an undo of it deletes nothing. `409` while the import itself, or an undo of it, is queued or running; `job_id` names whichever it is.
 
 ### Provider refresh and range sync
 
@@ -237,7 +237,7 @@ Do not retry a `409` straight away. Poll the running job until it reaches a fina
 
 An attachment a record has one of (a profile photo, a user's photo, an identity provider's icon, the login page photo) is replaced with `PUT` on its path (`/profile/photo`, `/users/{user_id}/photo`, `/identity-providers/{idp_id}/icon`, `/server-settings/login-photo`), a multipart form with the image in `file`. The route answers `201` when there was nothing there before and `200` when it replaced an image; `DELETE` on the same path removes it.
 
-A profile photo (`/profile/photo`) or a user's photo (`/users/{user_id}/photo`) is cropped to its centred square, reduced to at most 512 by 512 pixels and stored as WebP, so its URL serves `image/webp`. A photo stored before v0.23 keeps its format until it is replaced.
+A profile photo (`/profile/photo`) or a user's photo (`/users/{user_id}/photo`) is cropped to its centred square, reduced to at most 512 by 512 pixels and stored as WebP, so its URL serves `image/webp`. A photo stored before v2027.1 keeps its format until it is replaced.
 
 The login page photo (`/server-settings/login-photo`) must be at least 1000 pixels on each side; a smaller image is `400` with `urn:endurain:error:invalid-input`. It is cropped to its centred square, reduced to 1000 by 1000 pixels and stored as WebP, so `GET /public/server-settings/login-photo` serves `image/webp`.
 

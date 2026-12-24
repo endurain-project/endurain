@@ -71,7 +71,7 @@ Endurain reads your activities and records the values they show for these thresh
 - Your threshold pace is only as good as the heart rates behind it. The slope is taken into account, but heat and tiredness are not: they raise your heart rate, so the pace can come out slower than you are. A threshold heart rate that is wrong gives a wrong pace too.
 - The 3 bpm, the 90 % and the 0.7 bpm a year, and for threshold pace the 90 days, the 2 seconds and how much data is enough, are values chosen for Endurain, not measured on you.
 - Detection runs in the background. It starts shortly after an activity is imported or changes type, or you change your birthdate, and a daily pass catches what that missed, so a new value can take a little while to appear. A new run may count towards your threshold pace only from that daily pass.
-- After you upgrade to v0.23, Endurain analyses your existing activities in the background, so detected values for your past activities appear gradually.
+- After you upgrade to v2027.1, Endurain analyses your existing activities in the background, so detected values for your past activities appear gradually.
 
 Your thresholds and zones are part of your [data export](export-import.md). For the API, see [Training thresholds and zones](../integrate/training.md).
 
@@ -216,11 +216,11 @@ The load of one activity, on its page, is calculated each time you open it. The 
 
 A change made in a way that sends no notice of it, such as a profile import, reaches the curve within a day, when Endurain checks every curve again. So does an activity dated after the day you stored it.
 
-## Activities stored before v0.23
+## Activities stored before v2027.1
 
-What an activity's samples say about its effort (the time held at each heart rate, the normalized speed adjusted for the slope with the moving time it covers and, on foot, the distance covered at each heart rate, adjusted in the same way) is stored once for each activity, in the background, when it is created or reprocessed. After the upgrade to v0.23, a background step does this for the activities you already have; see [Background work](../getting-started/background-work-by-module.md#training-load). Until it has reached an activity, the activity has a load from its summary alone: the heart-rate method uses its average heart rate over its timer time, and the pace method uses its distance over its timer time, so a hilly run has no slope adjustment and an uneven one no normalization yet. Power and swimming loads use the summary in every case. Once the step has run, the load uses the detail.
+What an activity's samples say about its effort (the time held at each heart rate, the normalized speed adjusted for the slope with the moving time it covers and, on foot, the distance covered at each heart rate, adjusted in the same way) is stored once for each activity, in the background, when it is created or reprocessed. After the upgrade to v2027.1, a background step does this for the activities you already have; see [Background work](../getting-started/background-work-by-module.md#training-load). Until it has reached an activity, the activity has a load from its summary alone: the heart-rate method uses its average heart rate over its timer time, and the pace method uses its distance over its timer time, so a hilly run has no slope adjustment and an uneven one no normalization yet. Power and swimming loads use the summary in every case. Once the step has run, the load uses the detail.
 
-The daily loads are stored from v0.23 on. Until they are stored for you the first time, which the hourly check does in the first hours after the upgrade, the curve is calculated from your activities when you open it, so it shows the same values, only more slowly.
+The daily loads are stored from v2027.1 on. Until they are stored for you the first time, which the hourly check does in the first hours after the upgrade, the curve is calculated from your activities when you open it, so it shows the same values, only more slowly.
 
 ## Who can see it
 

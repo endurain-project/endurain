@@ -33,7 +33,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO migrations (id, name, description, executed) SELECT "
-            ":id, 'v0.23.0', 'Draw the stored map thumbnails in the colours of their sports', "
+            ":id, 'v2027.1.0', 'Draw the stored map thumbnails in the colours of their sports', "
             "NOT EXISTS (SELECT 1 FROM activities WHERE map_thumbnail_path IS NOT NULL)"
         ).bindparams(id=_THUMBNAIL_COLORS_MIGRATION_ID)
     )

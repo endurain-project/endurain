@@ -85,7 +85,7 @@ def require_known_revision(connection: Connection, script: ScriptDirectory) -> N
     known = {revision.revision for revision in script.walk_revisions()}
     if not set(MigrationContext.configure(connection).get_current_heads()) <= known:
         raise RuntimeError(
-            "This database is at a revision this release does not know. Endurain v0.23 upgrades only from v0.22.x: "
+            "This database is at a revision this release does not know. Endurain v2027.1 upgrades only from v0.22.x: "
             "if this database is older, start the latest v0.22.x release, let it finish its upgrade and data "
             "migrations, then upgrade again. If it was used by a newer release, run that release or restore a "
             "backup taken before it."
@@ -110,7 +110,7 @@ def require_server_features(connection: Connection) -> None:
     version_num = connection.execute(text("SELECT current_setting('server_version_num')::int")).scalar_one()
     if version_num < _MINIMUM_SERVER_VERSION_NUM:
         raise RuntimeError(
-            f"This is PostgreSQL {version_num // 10000}, and Endurain v0.23 needs PostgreSQL "
+            f"This is PostgreSQL {version_num // 10000}, and Endurain v2027.1 needs PostgreSQL "
             f"{_MINIMUM_SERVER_VERSION_NUM // 10000} or later. Upgrade the server (a major-version change needs a dump "
             "and restore), then start again."
         )
@@ -118,7 +118,7 @@ def require_server_features(connection: Connection) -> None:
     encoding = connection.execute(text("SELECT getdatabaseencoding()")).scalar_one()
     if encoding != "UTF8":
         raise RuntimeError(
-            f"This database is encoded in {encoding}, and Endurain v0.23 needs a UTF8 database. Its encoding is "
+            f"This database is encoded in {encoding}, and Endurain v2027.1 needs a UTF8 database. Its encoding is "
             "fixed when it is created: dump it, create a new database with ENCODING 'UTF8', restore the dump into "
             "it, then start again."
         )
@@ -133,7 +133,7 @@ def require_server_features(connection: Connection) -> None:
     missing = [name for name, present in (("ICU (its und-x-icu collation)", has_icu), ("lz4", has_lz4)) if not present]
     if missing:
         raise RuntimeError(
-            f"This PostgreSQL server was built without {' and '.join(missing)}, which Endurain v0.23 needs: the "
+            f"This PostgreSQL server was built without {' and '.join(missing)}, which Endurain v2027.1 needs: the "
             "case-insensitive text matching uses ICU and the activity samples use lz4 compression. Run PostgreSQL 17 "
             "or later built with both, such as the official packages or the postgres image, then start again."
         )

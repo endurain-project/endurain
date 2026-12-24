@@ -1275,7 +1275,7 @@
         "weight": "Gewicht",
         "sleep": "Schlaf"
       },
-      "none": "Von diesem Import ist nichts mehr übrig. Für Importe vor Version 0.23 hat Endurain ebenfalls keine Liste.",
+      "none": "Von diesem Import ist nichts mehr übrig. Für Importe vor Version 2027.1 hat Endurain ebenfalls keine Liste.",
       "changed": "Seit dem Import geändert",
       "reason": {
         "not_created": "Bleibt: war schon vor diesem Import vorhanden",

@@ -867,7 +867,7 @@ class TestModuleLevelConstants:
     def test_api_version(self):
         from core.config import API_VERSION
 
-        assert API_VERSION == "v0.23.0-beta1"
+        assert API_VERSION == "v2027.1.0-beta1"
 
     def test_license_constants(self):
         from core.config import LICENSE_IDENTIFIER, LICENSE_NAME, LICENSE_URL
@@ -1071,7 +1071,7 @@ class TestCheckDeprecatedEnvVars:
 
 
 class TestWarnImportedEnvVars:
-    """warn_imported_env_vars: a variable the v0.23 upgrade moved to the server settings warns while it is set."""
+    """warn_imported_env_vars: a variable the v2027.1 upgrade moved to the server settings warns while it is set."""
 
     @patch.dict(os.environ, {"SOME_CURRENT_VAR": "value"}, clear=True)
     def test_is_silent_when_none_is_set(self):

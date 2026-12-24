@@ -3,13 +3,13 @@
 Require the v0.22 data migrations to have finished
 --------------------------------------------------
 
-Endurain v0.23 upgrades only from a v0.22.x install whose data migrations have all run. The v0.22 data migrations
+Endurain v2027.1 upgrades only from a v0.22.x install whose data migrations have all run. The v0.22 data migrations
 (15-18) move each activity stored before v0.22 onto the current storage layout, merge the activities of one effort
-stored apart, make private the copies that lost a shared Strava id and build the heatmap tracks; v0.23 drops the code
+stored apart, make private the copies that lost a shared Strava id and build the heatmap tracks; v2027.1 drops the code
 and the columns they read. The upgrade therefore refuses to start while an install that holds users has one of them
 pending. A fresh install holds no users and passes. The schema does not change.
 
-The gate is the first v0.23 revision: every revision commits on its own, so a refusal after one of them would leave
+The gate is the first v2027.1 revision: every revision commits on its own, so a refusal after one of them would leave
 the database between releases.
 
 Revision ID: 89816b85d583
@@ -50,7 +50,7 @@ def upgrade_require_v0_22_data_migrations() -> None:
     if missing:
         raise RuntimeError(
             f"Data migrations {', '.join(str(migration_id) for migration_id in missing)} have not finished. "
-            "Endurain v0.23 upgrades only from a v0.22.x install whose data migrations have all finished. Start "
+            "Endurain v2027.1 upgrades only from a v0.22.x install whose data migrations have all finished. Start "
             "the latest v0.22.x release, let it run until its upgrade screen is gone and every data migration is "
             "done, then upgrade again."
         )

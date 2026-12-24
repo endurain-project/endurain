@@ -1275,7 +1275,7 @@
         "weight": "Vikt",
         "sleep": "Sömn"
       },
-      "none": "Inget finns kvar från den här importen. Endurain har inte heller någon lista för importer gjorda före version 0.23.",
+      "none": "Inget finns kvar från den här importen. Endurain har inte heller någon lista för importer gjorda före version 2027.1.",
       "changed": "Ändrad sedan importen",
       "reason": {
         "not_created": "Behålls: den fanns före den här importen",

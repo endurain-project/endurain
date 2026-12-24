@@ -8,14 +8,14 @@ import sqlalchemy as sa
 import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
-#: The head of a v0.21.x install, which v0.23 no longer upgrades from.
+#: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
 _HEAD_REVISION = "b6d2f9a4e318"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
-#: The per-activity-type gear columns of ``users_default_gear`` that v0.23 replaces with a table.
+#: The per-activity-type gear columns of ``users_default_gear`` that v2027.1 replaces with a table.
 _LEGACY_DEFAULT_GEAR_COLUMNS = (
     "run_gear_id",
     "trail_run_gear_id",
@@ -96,7 +96,7 @@ _SERVER_SETTINGS_SEED = {
     "activity_file_retention": "forever",
     "activity_file_retention_days": 365,
 }
-#: v0.23 adds the audit retention, the legal hold, the retention of the event log and the job history, the scan of
+#: v2027.1 adds the audit retention, the legal hold, the retention of the event log and the job history, the scan of
 #: the import folders, and the path and the API key header of the geocoding service.
 _HEAD_SERVER_SETTINGS_SEED = {
     **_SERVER_SETTINGS_SEED,
@@ -177,31 +177,31 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         for change in entry
     ]
     assert tables == {
-        # v0.23 moves ``users_integrations`` into the provider tables.
+        # v2027.1 moves ``users_integrations`` into the provider tables.
         ("remove_table", "users_integrations"),
         ("add_table", "strava_clients"),
         ("add_table", "strava_links"),
         ("add_table", "garmin_links"),
-        # v0.23 moves the gear of activities and of default gear settings to their own tables.
+        # v2027.1 moves the gear of activities and of default gear settings to their own tables.
         ("add_table", "activity_gears"),
         ("add_table", "users_default_gear_assignments"),
-        # v0.23 adds the training thresholds, the training zone sets and the activity peaks.
+        # v2027.1 adds the training thresholds, the training zone sets and the activity peaks.
         ("add_table", "training_thresholds"),
         ("add_table", "training_zone_sets"),
         ("add_table", "activity_peaks"),
-        # v0.23 adds the blobs a file compression replaced.
+        # v2027.1 adds the blobs a file compression replaced.
         ("add_table", "activity_file_replaced_blobs"),
-        # v0.23 retires the lost Strava copies and drops the waypoint streams.
+        # v2027.1 retires the lost Strava copies and drops the waypoint streams.
         ("remove_table", "migration_lost_strava_copies"),
         ("remove_table", "activities_streams"),
-        # v0.23 adds the training efforts of activities, and the training load settings and daily loads of users.
+        # v2027.1 adds the training efforts of activities, and the training load settings and daily loads of users.
         ("add_table", "training_activity_efforts"),
         ("add_table", "training_load_settings"),
         ("add_table", "training_load_days"),
         ("add_table", "training_load_computations"),
-        # v0.23 records what each bulk import touched.
+        # v2027.1 records what each bulk import touched.
         ("add_table", "activity_ingestion_job_items"),
-        # v0.23 adds the sources of a user's health data and their order per metric.
+        # v2027.1 adds the sources of a user's health data and their order per metric.
         ("add_table", "health_data_sources"),
         ("add_table", "health_source_priorities"),
     }
@@ -221,20 +221,20 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_training_zone_sets_user_id"),
         ("add_index", "uq_training_zone_sets_sport"),
         ("add_index", "uq_training_zone_sets_all_sports"),
-        # v0.23 allows one open date-range refresh per user and provider.
+        # v2027.1 allows one open date-range refresh per user and provider.
         ("add_index", "uq_activity_ingestion_jobs_user_provider_open_range_refresh"),
         ("add_index", "ix_activity_ingestion_job_items_job_id_id"),
         ("add_index", "ix_activity_file_replaced_blobs_replaced_at"),
-        # v0.23 adds the manual activity sources.
+        # v2027.1 adds the manual activity sources.
         ("add_index", "uq_activity_sources_manual"),
-        # v0.23 drops the waypoint streams, the legacy idempotency key and the legacy provider id columns.
+        # v2027.1 drops the waypoint streams, the legacy idempotency key and the legacy provider id columns.
         ("remove_index", "ix_activities_streams_activity_id"),
         ("remove_index", "uq_activities_user_dedup_key"),
         ("remove_index", "ix_activities_user_id_strava_activity_id"),
-        # v0.23 adds the training efforts of activities and the training load settings.
+        # v2027.1 adds the training efforts of activities and the training load settings.
         ("add_index", "ix_training_activity_efforts_user_id"),
         ("add_index", "ix_training_load_settings_user_id"),
-        # v0.23 adds the sources of a user's health data and gives each steps, weight, water and sleep row one.
+        # v2027.1 adds the sources of a user's health data and gives each steps, weight, water and sleep row one.
         ("add_index", "ix_health_data_sources_user_id"),
         ("add_index", "ix_health_data_sources_user_updated_at_id"),
         ("add_index", "uq_health_data_sources_user_kind"),
@@ -244,13 +244,13 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_health_water_data_source_id"),
         ("add_index", "ix_health_sleep_data_source_id"),
     }
-    # The gear columns that v0.23 replaces with tables reference ``gear``; a health row references its data source.
+    # The gear columns that v2027.1 replaces with tables reference ``gear``; a health row references its data source.
     assert foreign_keys == {
         ("add_fk", None),
         ("remove_fk", "activities_gear_id_fkey"),
         *(("remove_fk", f"users_default_gear_{column}_fkey") for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
     }
-    # v0.23 adds the list of Garmin gear ids, the deferral count of an ingestion job, the track overview, when the
+    # v2027.1 adds the list of Garmin gear ids, the deferral count of an ingestion job, the track overview, when the
     # samples were stored, the heart-rate source, the audit retention with its legal hold, the retention of the event
     # log and the job history, the data source of a steps, weight, water or sleep row, and the overnight HRV.
     assert added == {
@@ -281,7 +281,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "health_sleep", "data_source_id"),
         ("add_column", "health_sleep", "overnight_hrv_ms"),
     }
-    # v0.23 drops the gear columns, the max heart rate, the legacy idempotency key and the legacy provider id columns.
+    # v2027.1 drops the gear columns, the max heart rate, the legacy idempotency key and the legacy provider id columns.
     assert removed == {
         ("remove_column", "users", "max_heart_rate"),
         ("remove_column", "activities", "gear_id"),
@@ -357,7 +357,7 @@ def test_a_fresh_install_holds_exactly_the_seed_rows(upgrade_db):
     assert _migrations_state(upgrade_db) == _HEAD_DATA_MIGRATIONS
 
 
-def test_the_baseline_seeds_the_rows_a_v0_22_install_has_before_the_v0_23_revisions_run(upgrade_db):
+def test_the_baseline_seeds_the_rows_a_v0_22_install_has_before_the_v2027_1_revisions_run(upgrade_db):
     alembic_chain.upgrade(upgrade_db, alembic_chain.V0_22_HEAD)
 
     assert _migrations_state(upgrade_db) == _BASELINE_DATA_MIGRATIONS

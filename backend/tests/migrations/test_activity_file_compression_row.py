@@ -60,7 +60,7 @@ def test_the_upgrade_registers_the_migration_as_pending_on_a_database_with_an_ac
 
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
-    assert _compression_row(upgrade_db) == {"name": "v0.23.0", "executed": False}
+    assert _compression_row(upgrade_db) == {"name": "v2027.1.0", "executed": False}
 
 
 def test_the_upgrade_registers_the_migration_executed_on_a_database_without_activities(upgrade_db):
@@ -68,7 +68,7 @@ def test_the_upgrade_registers_the_migration_executed_on_a_database_without_acti
 
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
-    assert _compression_row(upgrade_db) == {"name": "v0.23.0", "executed": True}
+    assert _compression_row(upgrade_db) == {"name": "v2027.1.0", "executed": True}
 
 
 def test_the_downgrade_deletes_the_migration_row(upgrade_db):

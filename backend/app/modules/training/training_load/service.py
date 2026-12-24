@@ -8,7 +8,7 @@ The load of each day is stored too, so the daily series reads no activity. A cha
 activity, an effort, a threshold, a night's resting heart rate, the body profile or the settings) is requested in the
 user's computation row, and :func:`recompute` replays the user's whole history into the stored days. Until then the
 series reads the days from before the change and says it is updating. A user whose days were never computed, as one
-with activities stored before v0.23 whose turn in the data migration has not come, has the series computed when read.
+with activities stored before v2027.1 whose turn in the data migration has not come, has the series computed when read.
 The load of one activity is always computed when read.
 
 The perceived exertion is calibrated against heart rate loads computed from the samples only, which the stored effort

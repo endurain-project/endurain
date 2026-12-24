@@ -15,9 +15,9 @@ from alembic import command
 from core.database import Base
 from migrations import schema_scope
 
-#: The baseline revision, which is the head of the v0.22.x install, the only supported source of an upgrade to v0.23.
+#: The baseline revision, which is the head of the v0.22.x install, the only supported source of an upgrade to v2027.1.
 V0_22_HEAD = "a7d3e91c5b20"
-#: The data migrations a v0.22.x install must have executed before the v0.23 upgrade gate lets it through.
+#: The data migrations a v0.22.x install must have executed before the v2027.1 upgrade gate lets it through.
 V0_22_DATA_MIGRATIONS = (15, 16, 17, 18)
 
 _APP_DIR = Path(__file__).resolve().parents[2] / "app"

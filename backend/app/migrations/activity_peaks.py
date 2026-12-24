@@ -1,7 +1,7 @@
 """Compute the peaks of the activity samples stored without them, as a resumable job.
 
 The data migration the ``migrations`` table tracks as row 22, walked in bounded passes (:mod:`migrations.walk`). A
-samples row is stored with its peaks from v0.23 on; samples stored before have none until this walk computes them. The
+samples row is stored with its peaks from v2027.1 on; samples stored before have none until this walk computes them. The
 API stays open while it runs: missing peaks only delay the detection of the training thresholds
 (:mod:`migrations.threshold_detection`), which reads them and which this walk requests when it ends.
 

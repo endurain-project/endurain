@@ -29,7 +29,7 @@ Both start a background import and show its progress on the page. When it finish
 - **A health record is deleted only if nothing changed it since.** One a Garmin Connect sync or a later import added to is kept, and so is one you already had. A sync that brought exactly what the import had stored leaves no trace, so that record is deleted; run **Retrieve health data** for those days to get it back.
 - **A deleted activity cannot be restored.** You can import the same files again.
 - **An import can be undone for as long as its record is kept**, 90 days by default. The page shows the date. An administrator can change it: see [job retention](../getting-started/advanced-setup.md#event-log-and-job-history-retention).
-- **Imports made before v0.23 cannot be undone**, because Endurain did not record what they added.
+- **Imports made before v2027.1 cannot be undone**, because Endurain did not record what they added.
 
 An upload of a single file, a Garmin Connect or Strava sync and a [profile import](export-import.md) are not listed here.
 

@@ -1275,7 +1275,7 @@
         "weight": "Testsúly",
         "sleep": "Alvás"
       },
-      "none": "Ebből az importálásból nem maradt semmi. Az Endurain a 0.23-as verzió előtti importálásokról sem tárol listát.",
+      "none": "Ebből az importálásból nem maradt semmi. Az Endurain a 2027.1-es verzió előtti importálásokról sem tárol listát.",
       "changed": "Módosítva az importálás óta",
       "reason": {
         "not_created": "Megmarad: már az importálás előtt is létezett",

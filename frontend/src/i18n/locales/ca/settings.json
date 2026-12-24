@@ -1275,7 +1275,7 @@
         "weight": "Pes",
         "sleep": "Son"
       },
-      "none": "No queda res d'aquesta importació. Endurain tampoc té cap llista de les importacions fetes abans de la versió 0.23.",
+      "none": "No queda res d'aquesta importació. Endurain tampoc té cap llista de les importacions fetes abans de la versió 2027.1.",
       "changed": "Modificada després de la importació",
       "reason": {
         "not_created": "Es conserva: ja existia abans d'aquesta importació",
