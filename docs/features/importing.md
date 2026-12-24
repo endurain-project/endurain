@@ -15,6 +15,8 @@ Each can be started two ways:
 
 While a ZIP uploads, the page shows how much of it is sent. Keep the tab open until the upload is done, as closing it cancels the upload; you can go to another page in Endurain meanwhile.
 
+An administrator can [stop an account from importing in bulk](../getting-started/advanced-setup.md#account-limits). Such an account can still upload activity files one at a time.
+
 Both start a background import and show its progress on the page. When it finishes, the page shows how many files were imported, how many were already present and how many failed, out of the total, and names the failed files (up to 100) with why each failed: its type is not supported, it is damaged or has values that are not valid, it has no recorded activity (a planned route, for example), or something else went wrong, which the server's log describes. It also says how many files were left out because they hold no activity: a watch writes `.fit` files of its sleep, daily monitoring, courses and settings too, and those are neither imported nor counted as failed. You can leave the page; the import continues. A bulk import sends no notification for each activity it imports, and one when it ends: how many files were imported, already present and failed, or why the import failed as a whole. Only one bulk import runs per user at a time.
 
 ## Undoing an import

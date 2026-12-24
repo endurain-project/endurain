@@ -5,11 +5,12 @@ from datetime import UTC, datetime
 from functools import cache
 
 from jasil.audit.models import AuditLog
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session, sessionmaker
 
 import modules.auth.credentials.integration_service as credentials_integration
 import modules.users.users.crud as users_crud
+import modules.users.users.models as users_models
 import modules.users.users.schema as users_schema
 import modules.users.users.service as users_service
 
@@ -75,6 +76,13 @@ def make_user(
 def make_admin(db: Session, **fields: object) -> users_schema.UserRead:
     """Stage an active administrator (flushed, not committed); see :func:`make_user`."""
     return make_user(db, access_type=users_schema.UserAccessType.ADMIN, **fields)
+
+
+def limit_account(sessions: sessionmaker[Session], user_id: uuid.UUID, **limits: object) -> None:
+    """Commit limits of an account's own, as an administrator sets them."""
+    with sessions() as db:
+        db.execute(update(users_models.Users).where(users_models.Users.id == user_id).values(**limits))
+        db.commit()
 
 
 def make_sign_up(

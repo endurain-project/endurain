@@ -23,7 +23,7 @@ import modules.users.users_profile.import_service as import_service
 import modules.users.users_profile.import_state_store as import_state_store
 import modules.users.users_profile.transfer_pool as transfer_pool
 from tests._factories.profile import RELEASE_ENTRY, FaultyStorage, archive_of, png, profile_archive
-from tests._factories.users import make_user
+from tests._factories.users import limit_account, make_user
 
 _Status = profile_constants.ImportStatus
 _Failure = profile_constants.ImportFailure
@@ -186,6 +186,22 @@ class TestRequestImport:
 
         assert read == []
         assert storage.list_keys(_AREA, "") == []
+
+    def test_an_account_that_may_not_import_in_bulk_is_refused_before_anything_is_received(
+        self, committed_sessions, owner, states, storage, requested
+    ):
+        limit_account(committed_sessions, owner.id, bulk_import_allowed=False)
+        read = []
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.BulkImportNotAllowedError):
+            job_service.request_import(owner.id, lambda **kwargs: read.append(kwargs), states, storage, db)
+
+        assert read == []
+        assert states.get(owner.id) is None
+        assert storage.list_keys(_AREA, "") == []
+        assert requested == []
+        (row,) = _audit(committed_sessions, profile_audit_actions.PROFILE_IMPORT_REQUEST.id)
+        assert (row.outcome, row.target_owner_id) == ("denied", str(owner.id))
 
     def test_a_rejected_archive_frees_the_claim_and_records_no_import(
         self, committed_sessions, owner, states, storage, requested

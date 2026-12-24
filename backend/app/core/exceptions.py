@@ -306,6 +306,17 @@ class EmailVerificationDisabledError(PermissionDeniedError):
     default_detail = "Email verification is not enabled on this server"
 
 
+class BulkImportNotAllowedError(PermissionDeniedError):
+    """The account may not import history in bulk.
+
+    Renders as ``403``. Clients branch on the ``bulk-import-not-allowed`` problem type; an upload of one activity file
+    is still accepted.
+    """
+
+    code = "bulk-import-not-allowed"
+    default_detail = "This account may not import in bulk"
+
+
 class PasswordRequiredError(InvalidInputError):
     """A request arrived without the password the server needs.
 

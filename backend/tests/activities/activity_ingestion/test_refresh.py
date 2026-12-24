@@ -35,7 +35,7 @@ from tests._factories.ingestion import (
     set_deferrals_without_progress,
     stage_job,
 )
-from tests._factories.users import make_user
+from tests._factories.users import limit_account, make_user
 from tests._helpers import database as test_database
 from tests._helpers.pools import DrainedPool
 
@@ -336,6 +336,23 @@ class TestARangeSyncOfOneProvider:
             self._request(db, me.user.id, end - timedelta(days=5 * 366), end)
 
         assert len(all_jobs(committed_sessions)) == 1
+
+    @pytest.mark.parametrize("days_before_the_first", [0, 1])
+    def test_an_account_that_may_not_import_in_bulk_can_reach_only_the_last_days(
+        self, me, stub_provider, pool, committed_sessions, days_before_the_first
+    ):
+        limit_account(committed_sessions, me.user.id, bulk_import_allowed=False)
+        today = datetime.now(UTC).date()
+        first = today - timedelta(days=core_sync_runner.LIMITED_SYNC_DAYS)
+
+        with committed_sessions() as db:
+            if days_before_the_first:
+                with pytest.raises(core_exceptions.InvalidInputError, match=first.isoformat()):
+                    self._request(db, me.user.id, first - timedelta(days=1), today)
+            else:
+                self._request(db, me.user.id, first, today)
+
+        assert len(all_jobs(committed_sessions)) == 1 - days_before_the_first
 
 
 class TestOneOpenRangeSyncPerProvider:

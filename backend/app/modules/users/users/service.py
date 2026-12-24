@@ -1384,6 +1384,22 @@ def get_account_limits(user_id: uuid.UUID, db: Session) -> users_contracts.Accou
     )
 
 
+def require_bulk_import_allowed(user_id: uuid.UUID, db: Session) -> None:
+    """Refuse an account that may not import history in bulk.
+
+    Args:
+        user_id: The importing account.
+        db: Database session.
+
+    Raises:
+        BulkImportNotAllowedError: When the account's limits do not allow it.
+        NotFoundError: If the user does not exist.
+    """
+    if not get_account_limits(user_id, db).bulk_import_allowed:
+        logger.warning("Refused a bulk import the account may not make", extra=core_logger.context(user_id=user_id))
+        raise core_exceptions.BulkImportNotAllowedError
+
+
 def user_local_today(user_id: uuid.UUID, db: Session) -> datetime_date:
     """Return today's calendar date in the athlete's own timezone.
 

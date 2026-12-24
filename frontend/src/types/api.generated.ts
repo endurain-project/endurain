@@ -99,6 +99,9 @@ export interface paths {
          *
          *     Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
          *     `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
+         *
+         *     An account an administrator does not allow to import in bulk is answered `403` with
+         *     `urn:endurain:error:bulk-import-not-allowed`; `GET /profile/limits` says so beforehand.
          */
         post: operations["create_bulk_import_from_archive"];
         delete?: never;
@@ -131,6 +134,9 @@ export interface paths {
          *
          *     Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
          *     `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
+         *
+         *     An account an administrator does not allow to import in bulk is answered `403` with
+         *     `urn:endurain:error:bulk-import-not-allowed`; `GET /profile/limits` says so beforehand.
          */
         post: operations["create_bulk_import_from_folder"];
         delete?: never;
@@ -1152,9 +1158,9 @@ export interface paths {
          * Garminconnect Retrieve Health Days
          * @description Queue a sync of the user's Garmin Connect health data for a date range.
          *
-         *     A background job runs it; the range may start no earlier than 2000-01-01 and may not end in
-         *     the future. Poll ``GET /jobs/{job_id}`` for the outcome. A second request while one is pending
-         *     is answered 409.
+         *     A background job runs it; the range may start no earlier than 2000-01-01, or 30 days ago for an
+         *     account that may not import in bulk, and may not end in the future. Poll ``GET /jobs/{job_id}``
+         *     for the outcome. A second request while one is pending is answered 409.
          */
         post: operations["garminconnect_retrieve_health_days"];
         delete?: never;
@@ -3312,6 +3318,9 @@ export interface paths {
          *
          *     The archive is validated and staged, and a worker imports it; poll ``GET /jobs/{job_id}`` for
          *     the outcome. The database part is all-or-nothing, so a failed import leaves nothing behind.
+         *
+         *     An account an administrator does not allow to import in bulk is answered `403` with
+         *     `urn:endurain:error:bulk-import-not-allowed`; `GET /profile/limits` says so beforehand.
          */
         post: operations["import_profile_data"];
         delete?: never;

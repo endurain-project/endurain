@@ -27,6 +27,7 @@ import modules.users.users.models as users_models
 from tests._factories.garmin import activity_gpx
 from tests._factories.ingestion import activities_of, all_jobs, stage_job
 from tests._factories.server_settings import edit_server_settings
+from tests._factories.users import limit_account
 
 _START = datetime(2026, 3, 1, 8, tzinfo=UTC)
 _SETTLED = 180
@@ -232,6 +233,16 @@ class TestAFolderWithNothingToDo:
         scan(after=_SETTLED)
 
         assert all_jobs(committed_sessions) == []
+        assert (folder / "a.gpx").exists()
+
+    def test_the_folder_of_an_account_that_may_not_import_in_bulk_is_left_alone(self, me, scan, committed_sessions):
+        folder = _drop(me.user.id, {"a.gpx": _ride(1)})
+        limit_account(committed_sessions, me.user.id, bulk_import_allowed=False)
+
+        scan(after=_SETTLED)
+
+        assert all_jobs(committed_sessions) == []
+        assert _audit_rows(committed_sessions) == []
         assert (folder / "a.gpx").exists()
 
     def test_a_folder_that_went_away_is_not_ready(self, tmp_path):

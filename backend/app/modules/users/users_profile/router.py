@@ -477,6 +477,9 @@ def import_profile_data(
 
     The archive is validated and staged, and a worker imports it; poll ``GET /jobs/{job_id}`` for
     the outcome. The database part is all-or-nothing, so a failed import leaves nothing behind.
+
+    An account an administrator does not allow to import in bulk is answered `403` with
+    `urn:endurain:error:bulk-import-not-allowed`; `GET /profile/limits` says so beforehand.
     """
     queued = profile_import_job_service.request_import(
         token_user_id,

@@ -562,6 +562,20 @@ def get_account_limits(user_id: uuid.UUID, db: Session) -> users_contracts.Accou
     return users_service.get_account_limits(user_id, db)
 
 
+def require_bulk_import_allowed(user_id: uuid.UUID, db: Session) -> None:
+    """Refuse an account that may not import history in bulk.
+
+    Args:
+        user_id: The importing account.
+        db: Database session.
+
+    Raises:
+        BulkImportNotAllowedError: When the account's limits do not allow it.
+        NotFoundError: If the user does not exist.
+    """
+    users_service.require_bulk_import_allowed(user_id, db)
+
+
 def local_today(user_id: uuid.UUID, db: Session) -> date:
     """Return today's calendar date in the user's own timezone.
 

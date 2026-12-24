@@ -33,6 +33,7 @@ import modules.health.health_steps.models as steps_models
 import modules.notifications.constants as notifications_constants
 import modules.notifications.integration_service as notifications_integration
 from tests._factories import garmin as garmin_factories
+from tests._factories.users import limit_account
 from tests._helpers.clock import platform_clock
 from tests._helpers.pools import DrainedPool
 from tests.garmin.conftest import notifications_of, stored_token
@@ -235,6 +236,19 @@ class TestRequestRanges:
 
         _request_health(committed_sessions, linked, today - timedelta(days=5 * 366), today, sync_states, rate_limits)
 
+        assert len(durable) == 1
+
+    def test_a_health_range_of_an_account_that_may_not_import_in_bulk_reaches_only_the_last_days(
+        self, linked, sync_states, rate_limits, committed_sessions, durable
+    ):
+        limit_account(committed_sessions, linked.id, bulk_import_allowed=False)
+        first = _today() - timedelta(days=core_sync_runner.LIMITED_SYNC_DAYS)
+
+        with pytest.raises(core_exceptions.InvalidInputError, match=first.isoformat()):
+            _request_health(committed_sessions, linked, first - timedelta(days=1), _today(), sync_states, rate_limits)
+        assert durable == []
+
+        _request_health(committed_sessions, linked, first, _today(), sync_states, rate_limits)
         assert len(durable) == 1
 
     def test_a_range_ending_after_the_users_today_is_refused(

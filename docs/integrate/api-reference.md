@@ -54,6 +54,8 @@ An administrator can limit an account with three fields, set on the user (`PATCH
 
 On a user, `null` follows the server setting and any other value wins over it. `GET /profile/limits` answers the limits that apply to the caller, where `null` means no limit.
 
+While `bulk_import_allowed` is `false`, `POST /activities/bulk-import`, `POST /activities/bulk-import/folder` and `POST /profile/import` answer `403` with `urn:endurain:error:bulk-import-not-allowed`, and a [provider range sync](background-operations.md#provider-refresh-and-range-sync) may start at most 30 days ago. A repeat of an accepted bulk import with its `Idempotency-Key` still answers the original job. `POST /activities/upload` takes an activity file of any age.
+
 ## Schema
 
 For authentication, scopes, errors and rate limits see the other pages in this section. Requests cannot be sent from this page. An Endurain instance serves the schema (`/openapi.json`) and its interactive pages (`/api/v1/docs`, `/api/v1/redoc`) only when `ENVIRONMENT` is `development` or `demo`; in `production` the schema is not served and this reference holds it.

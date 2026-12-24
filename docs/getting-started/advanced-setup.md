@@ -304,6 +304,8 @@ An administrator can limit what an account stores, imports or sees in detail. No
 | `media_quota_bytes` | `0` | How many bytes the activity photos of an account may take. `0` sets no limit |
 | `bulk_import_allowed` | `true` | Whether an account may import history in bulk |
 
+An account that may not import in bulk cannot start a bulk import from a ZIP or from its import folder, the hourly import of the folders passes it over, and it cannot import a profile export. A **Retrieve activities** or **Retrieve health data** may start at most 30 days ago. It can still upload activity files one at a time, however old they are, undo an earlier import, import gear and components from CSV files, and export its profile.
+
 They are changed through the API only: use the commands under [Audit trail](#audit-trail) with these names. Changing one needs the administrator's password (and MFA code).
 
 A user has the same three fields. `null`, the value of every account until an administrator changes it, follows the server setting; any other value wins over it, so `0` or `true` lifts a limit for one account. Set them with `PATCH /api/v1/users/{user_id}`, sending the `ETag` of `GET /api/v1/users/{user_id}` as `If-Match`:

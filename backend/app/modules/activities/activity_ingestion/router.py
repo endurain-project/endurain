@@ -188,6 +188,9 @@ def create_bulk_import_from_archive(
 
     Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
     `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
+
+    An account an administrator does not allow to import in bulk is answered `403` with
+    `urn:endurain:error:bulk-import-not-allowed`; `GET /profile/limits` says so beforehand.
     """
     auth_dependencies.require_scopes(scopes, *activity_ingestion_bulk_import_service.scopes_beyond_activities(source))
     job = activity_ingestion_bulk_import_service.accept_archive(
@@ -243,6 +246,9 @@ def create_bulk_import_from_folder(
 
     Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
     `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
+
+    An account an administrator does not allow to import in bulk is answered `403` with
+    `urn:endurain:error:bulk-import-not-allowed`; `GET /profile/limits` says so beforehand.
     """
     auth_dependencies.require_scopes(scopes, *activity_ingestion_bulk_import_service.scopes_beyond_activities(source))
     job = activity_ingestion_bulk_import_service.start_from_directory(token_user_id, source, storage, isolation, db)
