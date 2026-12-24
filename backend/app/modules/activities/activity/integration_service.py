@@ -1824,6 +1824,32 @@ def add_up_multisport_calories(
     activity_crud.add_up_multisport_calories(user_id, db, parent_ids=parent_ids)
 
 
+def get_detail_days(user_id: uuid.UUID, db: Session) -> int | None:
+    """Return the detail window of an account, for what sends the detail of many of its activities at once.
+
+    Args:
+        user_id: The account.
+        db: Database session.
+
+    Returns:
+        How many days back the account sees detail, or ``None`` when nothing limits it.
+    """
+    return activity_detail_window_service.get_detail_days(user_id, db)
+
+
+def is_outside_detail_window(start: datetime, detail_days: int | None) -> bool:
+    """Return whether an activity's start is outside the window :func:`get_detail_days` gave.
+
+    Args:
+        start: The stored start of the activity, or of the multisport activity a leg belongs to.
+        detail_days: How many days back detail is seen, or ``None`` without a limit.
+
+    Returns:
+        True when the activity is older than the window.
+    """
+    return activity_detail_window_service.is_outside(start, detail_days)
+
+
 def get_locked_detail_days(activity_id: uuid.UUID, db: Session) -> int | None:
     """Return the detail window an activity is outside of, for what sends detail to a user.
 

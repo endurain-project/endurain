@@ -182,7 +182,7 @@ The answer:
 
 ## Activity tracks
 
-`GET /activities/tracks` lists the caller's own activity tracks, newest first, simplified for drawing many on one map, as `{"items": [...], "num_records": <int>, "next_cursor": <string or null>}`. Send the `next_cursor` of a slice as `cursor` to get the following one, and read on until it is `null` to draw them all. The cursor is opaque and names the last activity a slice covered, so a track computed or an activity recorded between two requests does not shift or repeat any track, and the response has no total. Each item has:
+`GET /activities/tracks` lists the caller's own activity tracks, newest first, simplified for drawing many on one map, as `{"items": [...], "num_records": <int>, "next_cursor": <string or null>, "detail_days": <int or null>}`. Send the `next_cursor` of a slice as `cursor` to get the following one, and read on until it is `null` to draw them all. The cursor is opaque and names the last activity a slice covered, so a track computed or an activity recorded between two requests does not shift or repeat any track, and the response has no total. Each item has:
 
 | Field | Meaning |
 | ----- | ------- |
@@ -193,12 +193,14 @@ The answer:
 | `total_timer_time` | The activity's moving time in seconds. |
 | `started_at`, `ended_at` | When the activity started and ended, UTC instants. |
 | `start_date`, `end_date` | The local dates it started and ended on, in the activity's own timezone. |
-| `track` | The activity's own GPS route as an [encoded polyline](https://developers.google.com/maps/documentation/utilities/polylinealgorithm) with five decimals; `null` for a multisport activity, which its legs draw. |
+| `track` | The activity's own GPS route as an [encoded polyline](https://developers.google.com/maps/documentation/utilities/polylinealgorithm) with five decimals; `null` for a multisport activity, which its legs draw, and while `detail_locked` is `true`. |
+| `detail_locked` | `true` when the activity is older than the days the account sees in [detail](api-reference.md#account-limits). Its `track` and that of each leg are then `null`. |
 | `legs` | Every leg of a multisport activity, in start order, each with its `activity_type` and its `track`, encoded the same way, or `null` for a leg without GPS; empty for any other activity. |
 
 - **Only your own activities.** The route needs `activities:read`, and no other user's track is ever listed.
 - **Simplified to within 10 metres.** The track keeps only the points it needs to stay within 10 metres of the recorded route, so it suits an overview, not a measurement. Read the activity's streams for every recorded position.
 - **Some activities have no track.** An activity without GPS and a virtual activity (its positions describe a platform's synthetic route) are left out. An activity you hide from others is listed, since the tracks are yours alone.
 - **A multisport activity is one item, drawn by its legs.** It holds no samples of its own: its `activity_type` is `multisport`, its `track` is `null`, and its `legs` list every leg with the leg's own type, so a client can count each leg in its sport, a pool swim or a transition without GPS included. It is listed when at least one leg has a track. A leg is never an item of its own.
+- **An account whose detail is limited** has `detail_days`, the number of days back that its tracks are served; it is `null` without a limit. An older activity stays in the list with its name, distance, moving time and dates, as long as it has a track to withhold.
 - **A slice counts activities, not tracks.** `num_records` (1 to 200, default 25) is how many of your activities a slice covers, a multisport activity with its legs counting as one, and one without a track has no item, so a slice can hold fewer items than that, even none, and still carry a `next_cursor`. Keep following it.
 - **Existing activities fill in after an upgrade.** The tracks of activities stored before this route existed are computed in the background, so they can appear over the first minutes after an upgrade.

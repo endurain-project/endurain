@@ -15,6 +15,7 @@ import { activityUuid } from './fixtures/activity'
 const { tracksQuery } = vi.hoisted(() => ({
   tracksQuery: {
     data: undefined as unknown as import('vue').Ref<ActivityTrack[] | undefined>,
+    detailDays: undefined as unknown as import('vue').Ref<number | null>,
     isPending: undefined as unknown as import('vue').Ref<boolean>,
     isError: undefined as unknown as import('vue').Ref<boolean>,
     retry: undefined as unknown as () => Promise<unknown>,
@@ -48,16 +49,23 @@ const TRACK: ActivityTrack = {
     },
   ],
   legTypes: [],
+  detailLocked: false,
 }
 
 /**
  * Mounts the view over the tracks query in the given state; the map itself is stubbed, by `canvas` when given.
  */
 function mountView(
-  state: { data?: ActivityTrack[]; isPending?: boolean; isError?: boolean },
+  state: {
+    data?: ActivityTrack[]
+    detailDays?: number
+    isPending?: boolean
+    isError?: boolean
+  },
   canvas: Component | true = true,
 ) {
   tracksQuery.data = ref(state.data)
+  tracksQuery.detailDays = ref(state.detailDays ?? null)
   tracksQuery.isPending = ref(state.isPending ?? false)
   tracksQuery.isError = ref(state.isError ?? false)
   return mount(GlobalMapView, {
@@ -156,6 +164,25 @@ describe('GlobalMapView', () => {
         ],
       },
     ])
+  })
+
+  it('says how far back routes are drawn, and gives the map only those', () => {
+    const locked = { ...TRACK, activityId: activityUuid(2), lines: [], detailLocked: true }
+
+    const wrapper = mountView({ data: [TRACK, locked], detailDays: 30 })
+
+    expect(wrapper.get('[data-testid="detail-locked"]').text()).toBe(
+      'Detail is available for the last 30 days.',
+    )
+    const drawn = wrapper.findComponent({ name: 'GlobalMapCanvas' }).props('tracks')
+    expect(drawn.map((track: { id: string }) => track.id)).toEqual([TRACK.activityId])
+    expect(wrapper.getComponent(GlobalMapPanel).props('activityCount')).toBe(2)
+  })
+
+  it('says nothing of the detail while every route is drawn', () => {
+    const wrapper = mountView({ data: [TRACK], detailDays: 30 })
+
+    expect(wrapper.find('[data-testid="detail-locked"]').exists()).toBe(false)
   })
 
   it('labels a week by its first and last day in a time zone west of UTC', async () => {

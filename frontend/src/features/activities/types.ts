@@ -518,6 +518,7 @@ export interface TrackLine {
  * @property lines - Its own line, or one per leg of a multisport activity that has a track, in start order.
  * @property legTypes - The type of every leg of a multisport activity, with or without a track, in start order;
  *   empty for any other activity.
+ * @property detailLocked - Whether it is older than the days the viewer sees in detail, so it has no line.
  */
 export interface ActivityTrack extends PeriodRange {
   activityId: string
@@ -529,6 +530,7 @@ export interface ActivityTrack extends PeriodRange {
   endTime: string
   lines: TrackLine[]
   legTypes: ActivityType[]
+  detailLocked: boolean
 }
 
 /**
@@ -536,10 +538,12 @@ export interface ActivityTrack extends PeriodRange {
  *
  * @property tracks - The slice's tracks, newest first; none when no activity it covers has a track.
  * @property nextCursor - The cursor of the next slice, or `null` on the last one.
+ * @property detailDays - How many days back the viewer sees detail; `null` without a limit.
  */
 export interface ActivityTrackSlice {
   tracks: ActivityTrack[]
   nextCursor: string | null
+  detailDays: number | null
 }
 
 /**

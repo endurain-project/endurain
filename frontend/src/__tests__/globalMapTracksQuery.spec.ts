@@ -32,13 +32,14 @@ function dto(n: number): ActivityTrackDto {
     start_date: '2026-07-01',
     end_date: '2026-07-01',
     track: '_p~iF~ps|U_ulLnnqC',
+    detail_locked: false,
     legs: [],
   }
 }
 
 /** A slice of the tracks route. */
 function slice(items: ActivityTrackDto[], nextCursor: string | null) {
-  return { items, num_records: 200, next_cursor: nextCursor }
+  return { items, num_records: 200, next_cursor: nextCursor, detail_days: 30 }
 }
 
 /** A request that answers only by failing once its signal aborts, as a slice still being read when the map closes. */
@@ -82,6 +83,7 @@ describe('useActivityTracksQuery', () => {
       activityUuid(2),
     ])
     expect(tracks.isPending).toBe(false)
+    expect(tracks.detailDays).toBe(30)
     expect(paths()).toEqual([
       '/activities/tracks?num_records=200',
       '/activities/tracks?num_records=200&cursor=first',

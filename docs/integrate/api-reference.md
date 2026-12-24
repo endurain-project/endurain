@@ -59,9 +59,10 @@ An activity whose UTC day is more than `activity_detail_days` days before the cu
 - its [streams](health-and-streams.md#activity-streams) answer `200` as for an activity without samples;
 - `GET /activities/{activity_id}/file` and `GET /activities/{activity_id}/export` answer `403` with `urn:endurain:error:activity-detail-locked`, and `original_file_format` in the detail is `null`;
 - its [training load](training.md#one-activity) is `null`, with `detail_locked` `true`, and the [daily series](training.md#daily-series) leaves out the days before the limit;
+- it is listed in the [tracks](health-and-streams.md#activity-tracks) with `detail_locked` `true` and without a track;
 - `detail_days` in the owner's detail is the number of days that applies. For another viewer it is `null`, and the public detail does not have it.
 
-Everything else is served: the activity with its totals, laps, workout sets and steps, media, likes and comments, the lists, summaries, heatmap and tracks, and the profile export. An original file can hold several activities: it is refused for all of them once one is locked, so an activity that is not locked can still answer `403` there. Nothing is deleted, so a longer or lifted limit serves the detail again.
+Everything else is served: the activity with its totals, laps, workout sets and steps, media, likes and comments, the lists, summaries and heatmap, and the profile export. An original file can hold several activities: it is refused for all of them once one is locked, so an activity that is not locked can still answer `403` there. Nothing is deleted, so a longer or lifted limit serves the detail again.
 
 While `bulk_import_allowed` is `false`, `POST /activities/bulk-import`, `POST /activities/bulk-import/folder` and `POST /profile/import` answer `403` with `urn:endurain:error:bulk-import-not-allowed`, and a [provider range sync](background-operations.md#provider-refresh-and-range-sync) may start at most `activity_detail_days` days ago, or 30 when nothing limits the detail. While it is `true`, `activity_detail_days` does not limit a sync. A repeat of an accepted bulk import with its `Idempotency-Key` still answers the original job. `POST /activities/upload` takes an activity file of any age.
 

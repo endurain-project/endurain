@@ -346,7 +346,8 @@ export interface paths {
          *     and end dates. Virtual activities and activities without GPS have no track; the ones the caller hides from others
          *     have theirs. A multisport activity has no track of its own and lists every leg in start order, each with its type
          *     and its track, which is `null` for a leg without GPS, so each leg can be counted in its sport. A track that is
-         *     still being computed after an upgrade appears once it is ready.
+         *     still being computed after an upgrade appears once it is ready. An activity older than the `detail_days` your
+         *     account sees in detail has `detail_locked` true and `null` for its track and every leg's.
          *
          *     Pass the `next_cursor` of a slice as `cursor` to get the following one; it is `null` on the last slice. A slice
          *     covers `num_records` activities and an activity without a track has no item in it, so a slice can hold fewer
@@ -15982,7 +15983,7 @@ export interface components {
          *     Attributes:
          *         activity_type: The leg's type.
          *         track: The leg's track simplified to within 10 metres, as an encoded polyline (Google format, five decimals);
-         *             ``None`` for a leg without GPS.
+         *             ``None`` for a leg without GPS, and for every leg when the detail is locked.
          */
         TrackOverviewLeg: {
             activity_type: components["schemas"]["ActivityType"];
@@ -15992,8 +15993,16 @@ export interface components {
         /**
          * TrackOverviewPage
          * @description A keyset slice of the caller's activity tracks, newest first.
+         *
+         *     Attributes:
+         *         detail_days: How many days back the account sees detail; ``None`` without a limit.
          */
         TrackOverviewPage: {
+            /**
+             * Detail Days
+             * @description How many days back your account sees activity detail; null without a limit
+             */
+            detail_days: number | null;
             /** Items */
             items: components["schemas"]["TrackOverviewRead"][];
             /** Next Cursor */
@@ -16016,7 +16025,8 @@ export interface components {
          *         start_date: The local date the activity started on, in its own timezone.
          *         end_date: The local date the activity ended on, in its own timezone.
          *         track: The activity's own track simplified to within 10 metres, as an encoded polyline (Google format, five
-         *             decimals); ``None`` for an activity drawn by its legs alone.
+         *             decimals); ``None`` for an activity drawn by its legs alone, and when the detail is locked.
+         *         detail_locked: Whether the activity is older than the days the account sees in detail, so no track is sent.
          *         legs: Every leg of a multisport activity in start order, each with its type and its track when it has one;
          *             empty for any other activity.
          */
@@ -16027,6 +16037,11 @@ export interface components {
              */
             activity_id: string;
             activity_type: components["schemas"]["ActivityType"];
+            /**
+             * Detail Locked
+             * @description Whether the activity is older than the days your account sees in activity detail, so its track and those of its legs are not served
+             */
+            detail_locked: boolean;
             /**
              * Distance
              * @description Distance in meters

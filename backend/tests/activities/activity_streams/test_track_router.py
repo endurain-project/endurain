@@ -1,13 +1,14 @@
 """The global map's tracks route, through the production application."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
 
 import core.config as core_config
+import modules.users.users.integration_service as users_integration
 from tests._factories.activities import make_activity_at, make_multisport, make_samples
-from tests._factories.users import make_user
+from tests._factories.users import limit_account, make_user
 
 _URL = f"{core_config.ROOT_PATH}/activities/tracks"
 
@@ -55,7 +56,7 @@ class TestListActivityTracks:
 
         assert response.status_code == 200
         body = response.json()
-        assert (body["num_records"], body["next_cursor"]) == (25, None)
+        assert (body["num_records"], body["next_cursor"], body["detail_days"]) == (25, None, None)
         assert body["items"] == [
             {
                 "activity_id": activity_id,
@@ -68,6 +69,7 @@ class TestListActivityTracks:
                 "start_date": "2026-07-01",
                 "end_date": "2026-07-01",
                 "track": "_atqG_{rc@o}@o}@",
+                "detail_locked": False,
                 "legs": [],
             }
         ]
@@ -128,3 +130,78 @@ class TestListActivityTracks:
 
     def test_an_anonymous_request_is_refused(self, client):
         assert client.get(_URL).status_code == 401
+
+
+class TestDetailWindow:
+    """An account that sees 30 days of detail: the routes of older activities are not sent."""
+
+    _DAYS = 30
+    _ENCODED = "_atqG_{rc@o}@o}@"
+
+    @staticmethod
+    def _days_ago(days: int) -> datetime:
+        return datetime.combine(datetime.now(UTC).date() - timedelta(days=days), time(12), tzinfo=UTC)
+
+    @staticmethod
+    def _sample(db, activity) -> None:
+        make_samples(db, activity, [0, 1000], latitude=[45.0, 45.01], longitude=[6.0, 6.01])
+
+    def test_an_older_activity_keeps_its_place_and_totals_without_its_route(self, sign_in, owner, committed_sessions):
+        with committed_sessions() as db:
+            older = make_activity_at(db, owner.id, self._days_ago(self._DAYS + 1), name="Older", distance=10500)
+            newer = make_activity_at(db, owner.id, self._days_ago(self._DAYS), name="Newer")
+            for activity in (older, newer):
+                self._sample(db, activity)
+            db.commit()
+        limit_account(committed_sessions, owner.id, activity_detail_days=self._DAYS)
+
+        body = sign_in(owner).client.get(_URL).json()
+
+        assert body["detail_days"] == self._DAYS
+        assert [(item["name"], item["track"], item["detail_locked"]) for item in body["items"]] == [
+            ("Newer", self._ENCODED, False),
+            ("Older", None, True),
+        ]
+        assert body["items"][1]["distance"] == 10500
+
+    def test_no_leg_of_an_older_multisport_activity_has_its_route(self, sign_in, owner, committed_sessions):
+        with committed_sessions() as db:
+            _, legs = make_multisport(db, owner.id, start=self._days_ago(self._DAYS + 1))
+            self._sample(db, legs[0])
+            db.commit()
+        limit_account(committed_sessions, owner.id, activity_detail_days=self._DAYS)
+
+        (item,) = sign_in(owner).client.get(_URL).json()["items"]
+
+        assert (item["track"], item["detail_locked"]) == (None, True)
+        assert len(item["legs"]) == len(legs)
+        assert {leg["track"] for leg in item["legs"]} == {None}
+
+    def test_an_older_activity_without_a_route_is_still_left_out(self, sign_in, owner, committed_sessions):
+        with committed_sessions() as db:
+            make_activity_at(db, owner.id, self._days_ago(self._DAYS + 1))
+            db.commit()
+        limit_account(committed_sessions, owner.id, activity_detail_days=self._DAYS)
+
+        assert sign_in(owner).client.get(_URL).json()["items"] == []
+
+    def test_the_limits_are_read_once_for_a_whole_slice(self, sign_in, owner, committed_sessions, monkeypatch):
+        with committed_sessions() as db:
+            for days in (1, 2, self._DAYS + 1, self._DAYS + 2):
+                self._sample(db, make_activity_at(db, owner.id, self._days_ago(days)))
+            db.commit()
+        limit_account(committed_sessions, owner.id, activity_detail_days=self._DAYS)
+        client = sign_in(owner).client
+        reads = []
+        read = users_integration.get_account_limits
+
+        def counted(user_id, db):
+            reads.append(user_id)
+            return read(user_id, db)
+
+        monkeypatch.setattr(users_integration, "get_account_limits", counted)
+
+        items = client.get(_URL).json()["items"]
+
+        assert [item["detail_locked"] for item in items] == [False, False, True, True]
+        assert reads == [owner.id]

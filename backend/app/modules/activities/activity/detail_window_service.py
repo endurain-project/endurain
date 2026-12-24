@@ -15,6 +15,34 @@ import modules.activities.activity.crud as activity_crud
 import modules.users.users.integration_service as users_integration
 
 
+def get_detail_days(user_id: uuid.UUID, db: Session) -> int | None:
+    """Return the detail window of an account.
+
+    Args:
+        user_id: The account.
+        db: Database session.
+
+    Returns:
+        How many days back the account sees detail, or ``None`` when nothing limits it.
+    """
+    return users_integration.get_account_limits(user_id, db).activity_detail_days
+
+
+def is_outside(start: datetime, detail_days: int | None) -> bool:
+    """Return whether an activity's start is outside a detail window.
+
+    Args:
+        start: The activity's stored start.
+        detail_days: How many days back detail is seen, or ``None`` without a limit.
+
+    Returns:
+        True when the activity is older than the window.
+    """
+    if detail_days is None:
+        return False
+    return datetime.now(UTC).date() - start.astimezone(UTC).date() > timedelta(days=detail_days)
+
+
 def _days_when_outside(user_id: uuid.UUID, start: datetime, db: Session) -> int | None:
     """Return the detail window of an account when a start is outside it.
 
@@ -27,11 +55,8 @@ def _days_when_outside(user_id: uuid.UUID, start: datetime, db: Session) -> int 
         How many days back the account sees detail, or ``None`` when the start is within them or nothing limits the
         account.
     """
-    days = users_integration.get_account_limits(user_id, db).activity_detail_days
-    if days is None:
-        return None
-    age = datetime.now(UTC).date() - start.astimezone(UTC).date()
-    return days if age > timedelta(days=days) else None
+    days = get_detail_days(user_id, db)
+    return days if is_outside(start, days) else None
 
 
 def get_locked_detail_days(activity_id: uuid.UUID, db: Session) -> int | None:

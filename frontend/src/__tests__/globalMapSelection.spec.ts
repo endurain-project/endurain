@@ -21,6 +21,7 @@ function activity(n: number, overrides: Partial<ActivityTrack> = {}): ActivityTr
     endDate: '2026-07-01',
     lines: [],
     legTypes: [],
+    detailLocked: false,
     ...overrides,
   }
 }

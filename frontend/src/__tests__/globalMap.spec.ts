@@ -59,6 +59,7 @@ function track(from: GeoPoint, to: GeoPoint, start: string, end: string): Activi
       },
     ],
     legTypes: [],
+    detailLocked: false,
   }
 }
 
@@ -116,6 +117,7 @@ describe('fetchActivityTrackSlice', () => {
     start_date: '2026-07-01',
     end_date: '2026-07-01',
     track: '_p~iF~ps|U_ulLnnqC',
+    detail_locked: false,
     legs: [],
   }
 
@@ -141,6 +143,7 @@ describe('fetchActivityTrackSlice', () => {
       items: [dto],
       num_records: 200,
       next_cursor: 'next',
+      detail_days: 30,
     })
 
     const slice = await fetchActivityTrackSlice(null)
@@ -149,6 +152,7 @@ describe('fetchActivityTrackSlice', () => {
       signal: undefined,
     })
     expect(slice.nextCursor).toBe('next')
+    expect(slice.detailDays).toBe(30)
     expect(slice.tracks).toEqual([mapActivityTrack(dto)])
     expect(slice.tracks[0]).toMatchObject({
       name: 'Morning run',
@@ -167,14 +171,28 @@ describe('fetchActivityTrackSlice', () => {
   })
 
   it('reads the slice a cursor names, the last one leading nowhere', async () => {
-    vi.mocked(apiFetch).mockResolvedValueOnce({ items: [], num_records: 200, next_cursor: null })
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      items: [],
+      num_records: 200,
+      next_cursor: null,
+      detail_days: null,
+    })
 
     const slice = await fetchActivityTrackSlice('first')
 
     expect(vi.mocked(apiFetch).mock.calls.map(([path]) => path)).toEqual([
       '/activities/tracks?num_records=200&cursor=first',
     ])
-    expect(slice).toEqual({ tracks: [], nextCursor: null })
+    expect(slice).toEqual({ tracks: [], nextCursor: null, detailDays: null })
+  })
+
+  it('keeps an activity whose route is not served, with no line to draw', () => {
+    expect(mapActivityTrack({ ...dto, track: null, detail_locked: true })).toMatchObject({
+      name: 'Morning run',
+      distance: 10_000,
+      lines: [],
+      detailLocked: true,
+    })
   })
 
   it("decodes each leg's track of a multisport activity into a line in its sport, and keeps every leg's type", () => {
@@ -418,6 +436,17 @@ describe('useGlobalMap', () => {
       multisport: 1,
       other: 0,
     })
+  })
+
+  it('counts an activity whose route is not served, in its sport and its period', () => {
+    const served = outing('2026-07-01')
+    const locked = { ...outing('2026-01-10'), lines: [], detailLocked: true }
+    const map = useGlobalMap(ref([served, locked]), ref('monday'))
+
+    expect(map.activityCount.value).toBe(2)
+    expect(map.categoryCounts.value.hiking).toBe(2)
+    map.size.value = 'month'
+    expect(map.counts.value).toEqual([1, 0, 0, 0, 0, 0, 1])
   })
 
   it('lists a journey once however many of its tracks were hit, most recent outing first', () => {

@@ -632,6 +632,7 @@ export function mapActivityTrack(dto: ActivityTrackDto): ActivityTrack {
       track === null ? [] : [{ activityType: activity_type, points: decodePolyline(track) }],
     ),
     legTypes: dto.legs.map((leg) => leg.activity_type),
+    detailLocked: dto.detail_locked,
   }
 }
 
@@ -659,7 +660,11 @@ export async function fetchActivityTrackSlice(
   for (;;) {
     try {
       const slice = await apiFetch<ActivityTrackPageDto>(path, { signal })
-      return { tracks: slice.items.map(mapActivityTrack), nextCursor: slice.next_cursor ?? null }
+      return {
+        tracks: slice.items.map(mapActivityTrack),
+        nextCursor: slice.next_cursor ?? null,
+        detailDays: slice.detail_days,
+      }
     } catch (error) {
       if (!isProblem(error, 'too-many-requests') || error.retryAfterSeconds === null) {
         throw error
