@@ -311,11 +311,13 @@ def request_range_sync(
         InvalidInputError: When ``end_date`` is in the future or ``start_date``
             is before the earliest day the account may sync.
     """
+    limits = users_integration.get_account_limits(user_id, db)
     core_sync_runner.validate_range(
         start_date,
         end_date,
         users_integration.local_today(user_id, db),
-        history_allowed=users_integration.get_account_limits(user_id, db).bulk_import_allowed,
+        history_allowed=limits.bulk_import_allowed,
+        detail_days=limits.activity_detail_days,
     )
     job = activity_ingestion_service.accept_refresh(
         user_id,

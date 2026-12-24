@@ -46,7 +46,8 @@ LOCAL_SYNC_WORKERS = 2
 #: The earliest day a sync range may start.
 EARLIEST_SYNC_DATE = date(2000, 1, 1)
 
-#: How many days before today a sync range of an account that may not import history in bulk may start.
+#: How many days before today a sync range of an account that may not import history in bulk may start, when nothing
+#: limits how many days back the account sees detail.
 LIMITED_SYNC_DAYS = 30
 
 #: The ``error_code`` of a sync that kept meeting a rate limit without progress and was given up.
@@ -89,7 +90,9 @@ def link_pool(name: str) -> core_local_pool.BoundedPool:
     return core_local_pool.BoundedPool(name, workers=MAX_CONCURRENT_LINKS, max_pending=MAX_CONCURRENT_LINKS)
 
 
-def validate_range(start_date: date, end_date: date, today: date, *, history_allowed: bool) -> None:
+def validate_range(
+    start_date: date, end_date: date, today: date, *, history_allowed: bool, detail_days: int | None
+) -> None:
     """Refuse a range that ends in the future or starts too early.
 
     The caller has already refused a range whose start is after its end.
@@ -98,13 +101,16 @@ def validate_range(start_date: date, end_date: date, today: date, *, history_all
         start_date: First day of the range.
         end_date: Last day of the range.
         today: The user's current calendar date.
-        history_allowed: Whether the range may start as early as ``EARLIEST_SYNC_DATE``; otherwise it may start at most
-            ``LIMITED_SYNC_DAYS`` days before today.
+        history_allowed: Whether the range may start as early as ``EARLIEST_SYNC_DATE``, whatever ``detail_days`` is.
+        detail_days: How many days before today the range may start otherwise; ``None`` for ``LIMITED_SYNC_DAYS``.
 
     Raises:
         InvalidInputError: When ``end_date`` is in the future or ``start_date`` is before the earliest day allowed.
     """
-    earliest = EARLIEST_SYNC_DATE if history_allowed else today - timedelta(days=LIMITED_SYNC_DAYS)
+    earliest = EARLIEST_SYNC_DATE
+    if not history_allowed:
+        reach = timedelta(days=LIMITED_SYNC_DAYS if detail_days is None else detail_days)
+        earliest = max(earliest, today - reach)
     if end_date > today:
         raise core_exceptions.InvalidInputError("end_date must not be in the future")
     if start_date < earliest:

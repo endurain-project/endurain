@@ -238,11 +238,12 @@ class TestRequestRanges:
 
         assert len(durable) == 1
 
-    def test_a_health_range_of_an_account_that_may_not_import_in_bulk_reaches_only_the_last_days(
-        self, linked, sync_states, rate_limits, committed_sessions, durable
+    @pytest.mark.parametrize(("detail_days", "reach"), [(0, core_sync_runner.LIMITED_SYNC_DAYS), (7, 7), (90, 90)])
+    def test_a_health_range_of_an_account_that_may_not_import_in_bulk_reaches_only_its_detail_days(
+        self, linked, sync_states, rate_limits, committed_sessions, durable, detail_days, reach
     ):
-        limit_account(committed_sessions, linked.id, bulk_import_allowed=False)
-        first = _today() - timedelta(days=core_sync_runner.LIMITED_SYNC_DAYS)
+        limit_account(committed_sessions, linked.id, bulk_import_allowed=False, activity_detail_days=detail_days)
+        first = _today() - timedelta(days=reach)
 
         with pytest.raises(core_exceptions.InvalidInputError, match=first.isoformat()):
             _request_health(committed_sessions, linked, first - timedelta(days=1), _today(), sync_states, rate_limits)
