@@ -408,6 +408,11 @@ _SURFACE_UNITS_OF_WORK: dict[str, str] = {
         "Removes each batch of blobs with no session open and commits the batch's rows after, so account erasure "
         "never holds a connection across a storage call."
     ),
+    "activity_media.integration_service.restore_media_blob": (
+        "Opens its own sessions because the caller's work is already committed: it decides whether the quota leaves "
+        "the file out before the blob is written and records the size after, so no session is open across the "
+        "storage call."
+    ),
     "credentials.integration_service.reject_breached_password": (
         "Ends the caller's open read transaction before the network call to the breach range service, so no "
         "connection is held across it; the rollback would discard a staged write, so callers invoke it before "

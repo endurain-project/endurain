@@ -5,6 +5,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
+import jasil.providers as platform_providers
 import jasil.runtime as platform_runtime
 from sqlalchemy import update
 from sqlalchemy.orm import Session
@@ -17,6 +18,7 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.schema as activity_laps_schema
+import modules.activities.activity_media.constants as activity_media_constants
 import modules.activities.activity_media.contracts as activity_media_contracts
 import modules.activities.activity_media.crud as activity_media_crud
 import modules.activities.activity_media.service as activity_media_service
@@ -265,6 +267,25 @@ def make_activity_media(
         The staged record.
     """
     return activity_media_crud.create_activity_media(activity.id, media_key, db)
+
+
+def store_media_file(
+    storage: platform_providers.StorageProvider, activity_id: uuid.UUID, file_name: str, data: bytes
+) -> str:
+    """Put a photo file in the media storage of an activity, without a media record.
+
+    Args:
+        storage: The storage provider.
+        activity_id: The activity.
+        file_name: The file name after the activity id.
+        data: The file's bytes.
+
+    Returns:
+        The storage key.
+    """
+    key = activity_media_service.media_key(activity_id, file_name)
+    storage.save(activity_media_constants.MEDIA_STORAGE_AREA, key, data)
+    return key
 
 
 def make_like(

@@ -122,19 +122,25 @@ def get_profile(
 
 
 def get_limits(user_id: uuid.UUID, db: Session) -> users_profile_schema.AccountLimitsRead:
-    """Return the limits that apply to the authenticated user.
+    """Return the limits that apply to the authenticated user, and the storage their activity media uses.
 
     Args:
         user_id: The authenticated user.
         db: Database session.
 
     Returns:
-        The effective limits.
+        The effective limits and the use.
 
     Raises:
         NotFoundError: If the user does not exist.
     """
-    return users_profile_schema.AccountLimitsRead.model_validate(users_integration.get_account_limits(user_id, db))
+    limits = users_integration.get_account_limits(user_id, db)
+    return users_profile_schema.AccountLimitsRead(
+        activity_detail_days=limits.activity_detail_days,
+        media_quota_bytes=limits.media_quota_bytes,
+        media_used_bytes=users_contributor_registry.profile_readers().media_usage(user_id, db),
+        bulk_import_allowed=limits.bulk_import_allowed,
+    )
 
 
 def get_user_profile_overview(

@@ -428,6 +428,16 @@ class ApiKeyLimitError(ConflictError):
     default_detail = "The account already has the maximum number of active API keys"
 
 
+class QuotaExceededError(ConflictError):
+    """The account's activity media has reached the most bytes the account may store.
+
+    Renders as ``409``. Clients branch on the ``quota-exceeded`` problem type to tell the user to delete media first.
+    """
+
+    code = "quota-exceeded"
+    default_detail = "The account has no storage left for activity media"
+
+
 class ComponentsOutsideGearTypeError(ConflictError):
     """A gear's type cannot change while it has components the new type does not allow.
 

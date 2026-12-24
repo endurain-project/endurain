@@ -2,6 +2,7 @@
 
 import uuid
 
+import jasil.runtime as platform_runtime
 import pytest
 
 import modules.activities.activity_media.crud as media_crud
@@ -86,15 +87,25 @@ class TestBlobs:
         assert media_crud.get_activity_media_by_id(record.id, db) is not None
 
     def test_the_blobs_of_an_activity_are_exported_and_restored_under_a_new_activity(self, db, activity):
-        import jasil.runtime as platform_runtime
-
         storage = platform_runtime.get_active_platform().storage
         record = make_stored_media(db, activity, images.png_with_text(), "a.png")
         target = make_activity(db, make_user(db).id)
+        restored = make_activity_media(db, target, f"{target.id}_copy.png")
 
         [(key, data)] = media_integration.list_media_blobs(activity.id, storage)
-        restored_key = media_integration.store_media_blob(target.id, "copy", ".png", data, storage)
+        stored = media_integration.restore_media_blob(target.id, target.user_id, "copy.png", data, storage)
 
         assert key == record.media_path
-        assert restored_key == f"{target.id}_copy.png"
-        assert storage.get("activity_media", restored_key) == data
+        assert stored is True
+        assert storage.get("activity_media", restored.media_path) == data
+        assert media_integration.get_used_bytes(target.user_id, db) == len(data)
+
+    def test_a_blob_no_record_names_is_not_stored(self, db, activity):
+        storage = platform_runtime.get_active_platform().storage
+
+        stored = media_integration.restore_media_blob(
+            activity.id, activity.user_id, "copy.png", images.png_with_text(), storage
+        )
+
+        assert stored is False
+        assert media_integration.list_media_blobs(activity.id, storage) == []

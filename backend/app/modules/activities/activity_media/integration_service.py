@@ -187,23 +187,39 @@ def list_media_blobs(
     return activity_media_service.list_media_blobs(activity_id, storage)
 
 
-def store_media_blob(
-    activity_id: uuid.UUID,
-    suffix: str,
-    extension: str,
-    data: bytes,
-    storage: platform_providers.StorageProvider,
-) -> str:
-    """Restore one exported media blob and return its storage key.
+def get_used_bytes(user_id: uuid.UUID, db: Session) -> int:
+    """Return how many bytes the media of a user's activities takes.
 
     Args:
-        activity_id: ID of the activity.
-        suffix: Storage-key suffix of the blob.
-        extension: File extension of the blob, including the dot.
-        data: The parsed component payload.
+        user_id: The user.
+        db: Database session.
+
+    Returns:
+        The bytes; media whose size is not known counts as 0.
+    """
+    return activity_media_service.get_used_bytes(user_id, db)
+
+
+def restore_media_blob(
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID,
+    file_name: str,
+    data: bytes,
+    storage: platform_providers.StorageProvider,
+) -> bool:
+    """Store one media file of a profile archive for the restored record that names it, within the owner's quota.
+
+    Args:
+        activity_id: The restored activity the file belongs to.
+        user_id: The activity's owner, whose quota applies.
+        file_name: The exported file name after the activity id, with its extension.
+        data: The already-validated image bytes.
         storage: The blob-storage provider.
 
     Returns:
-        The storage key the blob was stored under.
+        Whether the file was stored; False when no media record names it.
+
+    Raises:
+        QuotaExceededError: When the owner's media has reached its quota; the file's record is deleted.
     """
-    return activity_media_service.store_media_blob(activity_id, suffix, extension, data, storage)
+    return activity_media_service.restore_media_blob(activity_id, user_id, file_name, data, storage)

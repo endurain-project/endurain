@@ -3216,6 +3216,18 @@ def add_up_multisport_calories(
     db.flush()
 
 
+def select_activity_ids_of_user(user_id: uuid.UUID) -> Select[uuid.UUID]:
+    """Return a query for the ids of a user's activities.
+
+    Args:
+        user_id: The owner.
+
+    Returns:
+        A select of activity ids, for a caller to use in an ``IN``.
+    """
+    return select(activity_models.Activity.id).where(activity_models.Activity.user_id == user_id)
+
+
 def list_activity_owner_ids(
     db: Session, *, after_id: uuid.UUID | None = None, limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
 ) -> list[uuid.UUID]:

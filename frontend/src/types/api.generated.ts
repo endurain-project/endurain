@@ -734,6 +734,9 @@ export interface paths {
          *
          *     Not found when the activity is not the caller's, rejected when the extension
          *     is unsupported, and a conflict when a media with the same path already exists.
+         *
+         *     A conflict with `urn:endurain:error:quota-exceeded` when the caller's media has reached the quota an administrator
+         *     set; `GET /profile/limits` tells the quota and the use.
          */
         post: operations["create_activity_media"];
         delete?: never;
@@ -5637,6 +5640,7 @@ export interface components {
          *     Attributes:
          *         activity_detail_days: Days back the detail of the user's activities is served, or None for no limit.
          *         media_quota_bytes: Bytes the user's activity media may take, or None for no limit.
+         *         media_used_bytes: Bytes the user's activity media takes now.
          *         bulk_import_allowed: Whether the user may import history in bulk.
          */
         AccountLimitsRead: {
@@ -5655,6 +5659,11 @@ export interface components {
              * @description Bytes the user's activity media may take; null for no limit
              */
             media_quota_bytes: number | null;
+            /**
+             * Media Used Bytes
+             * @description Bytes the user's activity media takes now
+             */
+            media_used_bytes: number;
         };
         /**
          * AccountNoticeNotificationRead

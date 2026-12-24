@@ -240,7 +240,7 @@ def _convert_photo(
         if webp is None:
             activity_media_crud.mark_webp_unsupported(photo.id, db)
             outcome = _Outcome.UNSUPPORTED
-        elif activity_media_crud.replace_media_blob(photo.id, photo.media_path, new_key, clock.now(), db):
+        elif activity_media_crud.replace_media_blob(photo.id, photo.media_path, new_key, len(webp), clock.now(), db):
             outcome = _Outcome.CONVERTED
         else:
             outcome = _Outcome.GONE

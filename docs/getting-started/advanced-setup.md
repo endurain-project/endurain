@@ -306,6 +306,8 @@ An administrator can limit what an account stores, imports or sees in detail. No
 
 An account that may not import in bulk cannot start a bulk import from a ZIP or from its import folder, the hourly import of the folders passes it over, and it cannot import a profile export. A **Retrieve activities** or **Retrieve health data** may start at most 30 days ago. It can still upload activity files one at a time, however old they are, undo an earlier import, import gear and components from CSV files, and export its profile.
 
+The quota counts the activity photos of an account with the size they are stored in, so [storing them as WebP](../features/server-settings.md#activity-photos) makes room. It is checked before each photo is stored: an account that has reached it is refused the next one, and may pass it by the last photo it was let in, or by several sent at once. Photos already stored are never deleted, also when the quota is lowered. A Strava import and a profile import leave out the photos that do not fit and keep the activities. The profile photo and the original activity files do not count. After an upgrade to v2027.1 the photos stored before count as nothing until a [background task](background-work-by-module.md#scheduled-jobs) has read their sizes.
+
 They are changed through the API only: use the commands under [Audit trail](#audit-trail) with these names. Changing one needs the administrator's password (and MFA code).
 
 A user has the same three fields. `null`, the value of every account until an administrator changes it, follows the server setting; any other value wins over it, so `0` or `true` lifts a limit for one account. Set them with `PATCH /api/v1/users/{user_id}`, sending the `ETag` of `GET /api/v1/users/{user_id}` as `If-Match`:
@@ -314,7 +316,7 @@ A user has the same three fields. `null`, the value of every account until an ad
 {"activity_detail_days": 90, "media_quota_bytes": 1000000000, "bulk_import_allowed": null}
 ```
 
-Users cannot change their own limits, and a profile export or import does not carry them. `GET /api/v1/profile/limits` tells a user which limits apply to them. The audit trail records who changed which limit, for whom and when, but not the values.
+Users cannot change their own limits, and a profile export or import does not carry them. `GET /api/v1/profile/limits` tells a user which limits apply to them and how much their photos take. The audit trail records who changed which limit, for whom and when, but not the values.
 
 A change applies to new requests. Work already accepted, such as a running import, finishes.
 

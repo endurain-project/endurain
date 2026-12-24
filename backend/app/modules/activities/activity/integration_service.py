@@ -12,6 +12,7 @@ from datetime import date, datetime
 from typing import Any
 
 from jasil.providers import StateProvider
+from sqlalchemy import Select
 from sqlalchemy.orm import Session
 
 import core.job_status as core_job_status
@@ -1820,6 +1821,18 @@ def add_up_multisport_calories(
         parent_ids: Add up only these multisport activities, or every one the user has.
     """
     activity_crud.add_up_multisport_calories(user_id, db, parent_ids=parent_ids)
+
+
+def select_activity_ids_of_user(user_id: uuid.UUID) -> Select[uuid.UUID]:
+    """Return a query for the ids of a user's activities, for a caller to filter with.
+
+    Args:
+        user_id: The owner.
+
+    Returns:
+        A select of activity ids.
+    """
+    return activity_crud.select_activity_ids_of_user(user_id)
 
 
 def list_activity_owner_ids(

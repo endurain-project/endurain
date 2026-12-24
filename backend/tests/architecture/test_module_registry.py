@@ -64,6 +64,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "training_threshold_detection.catch_up_efforts",
     "migrations.activity_reprocess",
     "migrations.activity_file_compression",
+    "migrations.activity_media_sizes",
     "migrations.activity_peaks",
     "migrations.threshold_detection",
     "migrations.track_overviews",

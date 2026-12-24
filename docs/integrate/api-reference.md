@@ -52,9 +52,11 @@ An administrator can limit an account with three fields, set on the user (`PATCH
 | `media_quota_bytes` | How many bytes the account's activity media may take | `0` |
 | `bulk_import_allowed` | Whether the account may import history in bulk | `true` |
 
-On a user, `null` follows the server setting and any other value wins over it. `GET /profile/limits` answers the limits that apply to the caller, where `null` means no limit.
+On a user, `null` follows the server setting and any other value wins over it. `GET /profile/limits` answers the limits that apply to the caller, where `null` means no limit, and `media_used_bytes`, the bytes their activity media takes now.
 
 While `bulk_import_allowed` is `false`, `POST /activities/bulk-import`, `POST /activities/bulk-import/folder` and `POST /profile/import` answer `403` with `urn:endurain:error:bulk-import-not-allowed`, and a [provider range sync](background-operations.md#provider-refresh-and-range-sync) may start at most 30 days ago. A repeat of an accepted bulk import with its `Idempotency-Key` still answers the original job. `POST /activities/upload` takes an activity file of any age.
+
+Once the media of an account has reached `media_quota_bytes`, `POST /activities/{activity_id}/media` answers `409` with `urn:endurain:error:quota-exceeded` until media is deleted. The quota is checked before each upload, not against the size of the photo sent, so an account may pass it by its last photo. A photo already stored for the activity is answered as before.
 
 ## Schema
 

@@ -133,3 +133,19 @@ class ActivityHeartRateSourcesRequestedPayload(VersionedPayload):
     model_config = ConfigDict(extra="ignore")
 
     SCHEMA_VERSION: ClassVar[int] = 1
+
+
+# Published at every API start and every hour while the activity media stored before v2027.1 may have no size, to queue
+# one pass of the walk that reads the sizes for a worker.
+ACTIVITY_MEDIA_SIZES_REQUESTED = "migrations.activity_media_sizes_requested"
+
+
+class ActivityMediaSizesRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.activity_media_sizes_requested`` event.
+
+    The request names no media: the pass walks the media records from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1

@@ -73,6 +73,9 @@ def create_activity_media(
 
     Not found when the activity is not the caller's, rejected when the extension
     is unsupported, and a conflict when a media with the same path already exists.
+
+    A conflict with `urn:endurain:error:quota-exceeded` when the caller's media has reached the quota an administrator
+    set; `GET /profile/limits` tells the quota and the use.
     """
     # The route is synchronous and runs on a worker thread, so the blocking read never touches the event loop.
     return activity_media_service.store_activity_media(

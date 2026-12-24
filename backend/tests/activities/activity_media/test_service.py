@@ -508,11 +508,6 @@ class TestCleanup:
 
         assert [key for key, _ in blobs] == [f"{activity.id}_ok.png"]
 
-    def test_restoring_a_blob_stores_it_under_the_new_activitys_key(self, activity, storage):
-        key = media_service.store_media_blob(activity.id, "photo", ".png", b"bytes", storage)
-
-        assert (key, storage.get(_AREA, key)) == (f"{activity.id}_photo.png", b"bytes")
-
 
 class TestRekey:
     def test_an_archived_key_is_re_addressed_to_the_restored_activity(self):

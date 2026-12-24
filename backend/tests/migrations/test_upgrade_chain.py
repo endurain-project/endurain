@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "c7e1b95d2f48"
+_HEAD_REVISION = "5d1f8a3c6e90"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -51,6 +51,7 @@ _HEAD_DATA_MIGRATIONS = {
     25: True,
     26: True,
     27: True,
+    28: True,
 }
 #: The data migrations the baseline registers, as the v0.22 revisions left them on a database without activities.
 _BASELINE_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
@@ -284,6 +285,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "server_settings", "geocoding_api_key_header"),
         ("add_column", "server_settings", "activity_photos_webp_enabled"),
         ("add_column", "activity_media", "webp_unsupported"),
+        ("add_column", "activity_media", "size_bytes"),
         ("add_column", "server_settings", "activity_detail_days"),
         ("add_column", "server_settings", "media_quota_bytes"),
         ("add_column", "server_settings", "bulk_import_allowed"),

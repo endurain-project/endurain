@@ -143,6 +143,7 @@ class TestSelfService:
             "media_quota_bytes": None,
             "bulk_import_allowed": False,
         }
+        assert body["media_used_bytes"] == 0
 
     def test_the_limits_need_a_signed_in_user(self, client):
         assert client.get(f"{_API}/profile/limits").status_code == 401

@@ -470,7 +470,7 @@ def _attach_staged_file(activity_id: uuid.UUID, file_id: uuid.UUID) -> bool:
 def _restore_activity_media(
     ctx: users_profile_contracts.ProfileImportContext, activities_id_mapping: dict[uuid.UUID, uuid.UUID]
 ) -> None:
-    """Extract and store the archived activity media under the restored ids.
+    """Extract and store the archived activity media under the restored ids, up to the owner's quota.
 
     Args:
         ctx: The import context.
@@ -478,7 +478,8 @@ def _restore_activity_media(
     """
     ctx.check_memory("activity media import")
 
-    for file_path in ctx.archive.names:
+    # In name order, so the files a quota leaves out are the same whenever the archive is imported.
+    for file_path in sorted(ctx.archive.names):
         path = file_path.replace("\\", "/")
 
         if not path.startswith(constants.ACTIVITY_MEDIA_FOLDER):
@@ -519,8 +520,16 @@ def _restore_activity_media(
                 extra=core_logger.context(file_name=new_file_name, detail=err.detail),
             )
             continue
-        activity_media_integration.store_media_blob(new_id, suffix, ext, file_bytes, ctx.storage)
-        ctx.counts["media"] += 1
+        try:
+            stored = activity_media_integration.restore_media_blob(
+                new_id, ctx.user_id, f"{suffix}{ext}", file_bytes, ctx.storage
+            )
+        except core_exceptions.QuotaExceededError:
+            # The file's record was counted when it was restored, and is deleted again.
+            ctx.counts[activity_media_integration.profile_contributor().count_key] -= 1
+            continue
+        if stored:
+            ctx.counts["media"] += 1
 
 
 def _log_skipped_media(reason: str) -> None:

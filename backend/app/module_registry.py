@@ -22,6 +22,7 @@ import core.mail as core_mail
 import core.scheduler as core_scheduler
 import migrations.activity_file_compression as migrations_activity_file_compression
 import migrations.activity_heart_rate_sources as migrations_activity_heart_rate_sources
+import migrations.activity_media_sizes as migrations_activity_media_sizes
 import migrations.activity_peaks as migrations_activity_peaks
 import migrations.activity_reprocess as migrations_activity_reprocess
 import migrations.threshold_detection as migrations_threshold_detection
@@ -742,6 +743,20 @@ MODULES: tuple[RuntimeModule, ...] = (
         ),
         shutdown=migrations_activity_heart_rate_sources.shutdown_pool,
     ),
+    RuntimeModule(
+        name="migrations_activity_media_sizes",
+        register_durable=migrations_activity_media_sizes.register_durable_handlers,
+        nets=migrations_activity_media_sizes.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_media_sizes.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_media_sizes",
+                "Requesting the sizes of the activity media stored before them",
+                migrations_activity_media_sizes.request_activity_media_sizes,
+            ),
+        ),
+        shutdown=migrations_activity_media_sizes.shutdown_pool,
+    ),
     RuntimeModule(name="migrations_upgrade", recurring_jobs=migrations_upgrade_service.recurring_jobs),
     RuntimeModule(
         name="websocket",
@@ -878,6 +893,7 @@ def configure_user_contributors() -> None:
             follow_counts=followers_integration.get_profile_follow_counts,
             strava_status=strava_integration.get_profile_status,
             garmin_status=garmin_integration.get_profile_status,
+            media_usage=activity_media_integration.get_used_bytes,
         )
     )
     # Sections run in this order on import, so a section follows the ones whose ids it reads.

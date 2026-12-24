@@ -5,13 +5,12 @@ import pytest
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.integration_service as activity_integration
-import modules.activities.activity_media.integration_service as media_integration
 import modules.activities.activity_workout_steps.contracts as steps_contracts
 import modules.activities.activity_workout_steps.crud as steps_crud
 import modules.users.users_profile.constants as users_profile_constants
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.utils as profile_utils
-from tests._factories.activities import make_activity, make_activity_children, make_activity_media
+from tests._factories.activities import make_activity, make_activity_children, make_activity_media, store_media_file
 from tests._factories.ingestion import retain_file
 from tests._factories.users import make_user
 from tests.activities.activity_profile_transfer import support
@@ -132,7 +131,7 @@ class TestFilesAndMedia:
         owner = make_user(db)
         activity = make_activity(db, owner.id)
         retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
-        media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
+        store_media_file(storage, activity.id, "photo.png", support.png())
 
         before = support.export_activities(db, owner.id, storage, run_after_commit=False)
         assert before.after_commit is not None
@@ -150,7 +149,7 @@ class TestFilesAndMedia:
         for _ in range(3):
             activity = make_activity(db, owner.id)
             retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
-            media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
+            store_media_file(storage, activity.id, "photo.png", support.png())
         open_during_io: list[str] = []
 
         class Watching(support.UnavailableStorage):
@@ -180,7 +179,7 @@ class TestFilesAndMedia:
         stranger = make_user(db)
         theirs = make_activity(db, stranger.id)
         retain_file(stranger.id, theirs.id, support.GPX, storage, extension=".gpx")
-        media_integration.store_media_blob(theirs.id, "photo", ".png", support.png(), storage)
+        store_media_file(storage, theirs.id, "photo.png", support.png())
         make_activity(db, owner.id)
 
         exported = support.export_activities(db, owner.id, storage)
@@ -222,7 +221,7 @@ class TestFilesAndMedia:
         owner = make_user(db)
         activity = make_activity(db, owner.id)
         retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
-        media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
+        store_media_file(storage, activity.id, "photo.png", support.png())
 
         exported = support.export_activities(db, owner.id, support.UnavailableStorage(storage, unlistable=True))
 
@@ -234,8 +233,8 @@ class TestFilesAndMedia:
     ) -> None:
         owner = make_user(db)
         activity = make_activity(db, owner.id)
-        media_integration.store_media_blob(activity.id, "bad", ".png", support.png(10), storage)
-        media_integration.store_media_blob(activity.id, "good", ".png", support.png(20), storage)
+        store_media_file(storage, activity.id, "bad.png", support.png(10))
+        store_media_file(storage, activity.id, "good.png", support.png(20))
 
         exported = support.export_activities(
             db, owner.id, support.UnavailableStorage(storage, unreadable=(f"{activity.id}_bad",))
@@ -261,7 +260,7 @@ class TestFilesAndMedia:
     def test_a_full_archive_fails_the_export_when_it_writes_media(self, db: Session, storage) -> None:
         owner = make_user(db)
         activity = make_activity(db, owner.id)
-        media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
+        store_media_file(storage, activity.id, "photo.png", support.png())
 
         class FullDisk(profile_utils.ZipArchiveWriter):
             def write_bytes(self, path: str, data: bytes) -> None:
@@ -274,7 +273,7 @@ class TestFilesAndMedia:
         owner = make_user(db)
         activity = make_activity(db, owner.id)
         retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
-        media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
+        store_media_file(storage, activity.id, "photo.png", support.png())
         make_activity_media(db, activity, f"{activity.id}_photo.png")
 
         def out_of_time() -> None:

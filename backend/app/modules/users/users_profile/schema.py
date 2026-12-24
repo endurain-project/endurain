@@ -39,6 +39,7 @@ class AccountLimitsRead(BaseModel):
     Attributes:
         activity_detail_days: Days back the detail of the user's activities is served, or None for no limit.
         media_quota_bytes: Bytes the user's activity media may take, or None for no limit.
+        media_used_bytes: Bytes the user's activity media takes now.
         bulk_import_allowed: Whether the user may import history in bulk.
     """
 
@@ -48,9 +49,10 @@ class AccountLimitsRead(BaseModel):
     media_quota_bytes: int | None = Field(
         ..., description="Bytes the user's activity media may take; null for no limit"
     )
+    media_used_bytes: int = Field(..., description="Bytes the user's activity media takes now")
     bulk_import_allowed: bool = Field(..., description="Whether the user may import history in bulk")
 
-    model_config = ConfigDict(from_attributes=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
 
 class ProfileImportStatus(core_job_status.JobStatus):
