@@ -49,6 +49,8 @@ class Users(Base):
         activity_detail_days: How many days back the detail of the
             user's activities is served: 0 for no limit, None for the
             server default.
+        health_detail_days: How many days back the user's health data is
+            served: 0 for no limit, None for the server default.
         media_quota_bytes: How many bytes the user's activity media
             may take: 0 for no limit, None for the server default.
         bulk_import_allowed: Whether the user may import history in
@@ -194,6 +196,10 @@ class Users(Base):
     activity_detail_days: Mapped[int | None] = mapped_column(
         nullable=True,
         comment="Days back the user's activity detail is served (0 - no limit, NULL - the server default)",
+    )
+    health_detail_days: Mapped[int | None] = mapped_column(
+        nullable=True,
+        comment="Days back the user's health data is served (0 - no limit, NULL - the server default)",
     )
     media_quota_bytes: Mapped[int | None] = mapped_column(
         BigInteger,

@@ -37,7 +37,8 @@ class TestSeededRows:
         assert stored.signup_sso_enabled is False
         assert stored.bulk_import_folder_scan_enabled is False
         assert stored.activity_photos_webp_enabled is False
-        assert (stored.activity_detail_days, stored.media_quota_bytes, stored.bulk_import_allowed) == (0, 0, True)
+        assert (stored.activity_detail_days, stored.health_detail_days) == (0, 0)
+        assert (stored.media_quota_bytes, stored.bulk_import_allowed) == (0, True)
         assert stored.session_absolute_timeout_hours == 720
         assert stored.api_key_max_lifetime_days == 365
         assert (stored.tileserver_api_key, stored.geocoding_api_key) == (None, None)

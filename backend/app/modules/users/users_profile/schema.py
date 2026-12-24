@@ -38,6 +38,7 @@ class AccountLimitsRead(BaseModel):
 
     Attributes:
         activity_detail_days: Days back the detail of the user's activities is served, or None for no limit.
+        health_detail_days: Days back the user's health data is served, or None for no limit.
         media_quota_bytes: Bytes the user's activity media may take, or None for no limit.
         media_used_bytes: Bytes the user's activity media takes now.
         bulk_import_allowed: Whether the user may import history in bulk.
@@ -45,6 +46,9 @@ class AccountLimitsRead(BaseModel):
 
     activity_detail_days: int | None = Field(
         ..., description="Days back the detail of the user's activities is served; null for no limit"
+    )
+    health_detail_days: int | None = Field(
+        ..., description="Days back the user's health data is served; null for no limit"
     )
     media_quota_bytes: int | None = Field(
         ..., description="Bytes the user's activity media may take; null for no limit"

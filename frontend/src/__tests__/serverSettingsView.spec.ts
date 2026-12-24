@@ -86,6 +86,7 @@ function resetStored(): void {
     bulk_import_folder_scan_enabled: false,
     activity_photos_webp_enabled: false,
     activity_detail_days: 0,
+    health_detail_days: 0,
     media_quota_bytes: 0,
     bulk_import_allowed: true,
     activity_file_retention: 'forever',

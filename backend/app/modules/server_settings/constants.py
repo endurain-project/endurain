@@ -71,6 +71,7 @@ SECURITY_FIELDS: frozenset[str] = frozenset(
         "jobs_retention_days",
         "activity_photos_webp_enabled",
         "activity_detail_days",
+        "health_detail_days",
         "media_quota_bytes",
         "bulk_import_allowed",
     }

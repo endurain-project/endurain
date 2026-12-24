@@ -49,6 +49,7 @@ _SECURITY_CHANGES: dict[str, object] = {
     "jobs_retention_days": 30,
     "activity_photos_webp_enabled": True,
     "activity_detail_days": 30,
+    "health_detail_days": 60,
     "media_quota_bytes": 5_000_000_000,
     "bulk_import_allowed": False,
 }
@@ -420,7 +421,12 @@ class TestActivityPhotosWebp:
         assert _stored(committed_sessions).version == 1
 
 
-_LIMIT_DEFAULTS = {"activity_detail_days": 30, "media_quota_bytes": 5_000_000_000, "bulk_import_allowed": False}
+_LIMIT_DEFAULTS = {
+    "activity_detail_days": 30,
+    "health_detail_days": 60,
+    "media_quota_bytes": 5_000_000_000,
+    "bulk_import_allowed": False,
+}
 
 
 class TestAccountLimitDefaults:
@@ -429,6 +435,7 @@ class TestAccountLimitDefaults:
 
         assert {field: body[field] for field in _LIMIT_DEFAULTS} == {
             "activity_detail_days": 0,
+            "health_detail_days": 0,
             "media_quota_bytes": 0,
             "bulk_import_allowed": True,
         }
@@ -451,6 +458,9 @@ class TestAccountLimitDefaults:
             ("activity_detail_days", None),
             ("activity_detail_days", -1),
             ("activity_detail_days", 36501),
+            ("health_detail_days", None),
+            ("health_detail_days", -1),
+            ("health_detail_days", 36501),
             ("media_quota_bytes", None),
             ("media_quota_bytes", -1),
             ("media_quota_bytes", 2**53),

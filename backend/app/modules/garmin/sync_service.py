@@ -414,7 +414,7 @@ def request_health_sync(
         end_date,
         users_integration.local_today(user_id, db),
         history_allowed=limits.bulk_import_allowed,
-        detail_days=limits.activity_detail_days,
+        detail_days=limits.health_detail_days,
     )
     return _queue(user_id, garmin_constants.SyncKind.HEALTH, start_date, end_date, states, rate_limits, db)
 

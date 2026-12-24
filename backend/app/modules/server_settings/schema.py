@@ -432,8 +432,8 @@ _JOBS_RETENTION_DAYS_DESCRIPTION = (
     "finished import job records and the files that failed in a bulk import are deleted, for good"
 )
 
-#: How many days back activity detail is served: 0 sets no limit.
-ActivityDetailDays = Annotated[StrictInt, Field(ge=0, le=36500)]
+#: How many days back an account's data is served: 0 sets no limit.
+DetailDays = Annotated[StrictInt, Field(ge=0, le=36500)]
 
 #: How many bytes the activity media of an account may take: 0 sets no limit.
 MediaQuotaBytes = Annotated[StrictInt, Field(ge=0, le=server_settings_constants.MAX_MEDIA_QUOTA_BYTES)]
@@ -441,6 +441,10 @@ MediaQuotaBytes = Annotated[StrictInt, Field(ge=0, le=server_settings_constants.
 _ACTIVITY_DETAIL_DAYS_DESCRIPTION = (
     "Days back the detail of an account's activities (map, charts, original file and export) is served, counted from "
     "the day an activity was recorded: 0 sets no limit. An account may have its own value"
+)
+_HEALTH_DETAIL_DAYS_DESCRIPTION = (
+    "Days back the health data of an account is served, counted from the day of a record: 0 sets no limit. An account "
+    "may have its own value"
 )
 _MEDIA_QUOTA_BYTES_DESCRIPTION = (
     "Bytes the activity media of an account may take: 0 sets no limit. An account may have its own value"
@@ -530,6 +534,8 @@ class ServerSettingsEdit(
             keep the stored value.
         activity_detail_days: Days back the activity detail of an account without its own value is served; omit it to
             keep the stored value.
+        health_detail_days: Days back the health data of an account without its own value is served; omit it to keep
+            the stored value.
         media_quota_bytes: Bytes the activity media of an account without its own value may take; omit it to keep the
             stored value.
         bulk_import_allowed: Whether an account without its own value may import in bulk; omit it to keep the stored
@@ -609,8 +615,11 @@ class ServerSettingsEdit(
     activity_photos_webp_enabled: StrictBool = Field(
         default_factory=bool, description=f"{_ACTIVITY_PHOTOS_WEBP_DESCRIPTION}. Omit to keep the stored value"
     )
-    activity_detail_days: ActivityDetailDays = Field(
+    activity_detail_days: DetailDays = Field(
         default_factory=int, description=f"{_ACTIVITY_DETAIL_DAYS_DESCRIPTION}. Omit to keep the stored value"
+    )
+    health_detail_days: DetailDays = Field(
+        default_factory=int, description=f"{_HEALTH_DETAIL_DAYS_DESCRIPTION}. Omit to keep the stored value"
     )
     media_quota_bytes: MediaQuotaBytes = Field(
         default_factory=int, description=f"{_MEDIA_QUOTA_BYTES_DESCRIPTION}. Omit to keep the stored value"
@@ -728,6 +737,7 @@ class ServerSettingsAdminRead(
         bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour.
         activity_photos_webp_enabled: Store activity photos as WebP; never switched off again.
         activity_detail_days: Days back the activity detail of an account without its own value is served.
+        health_detail_days: Days back the health data of an account without its own value is served.
         media_quota_bytes: Bytes the activity media of an account without its own value may take.
         bulk_import_allowed: Whether an account without its own value may import in bulk.
         step_up_fields: The settings whose change needs the administrator's step-up; read-only.
@@ -774,7 +784,8 @@ class ServerSettingsAdminRead(
     )
     bulk_import_folder_scan_enabled: StrictBool = Field(..., description=_BULK_IMPORT_FOLDER_SCAN_DESCRIPTION)
     activity_photos_webp_enabled: StrictBool = Field(..., description=_ACTIVITY_PHOTOS_WEBP_DESCRIPTION)
-    activity_detail_days: ActivityDetailDays = Field(..., description=_ACTIVITY_DETAIL_DAYS_DESCRIPTION)
+    activity_detail_days: DetailDays = Field(..., description=_ACTIVITY_DETAIL_DAYS_DESCRIPTION)
+    health_detail_days: DetailDays = Field(..., description=_HEALTH_DETAIL_DAYS_DESCRIPTION)
     media_quota_bytes: MediaQuotaBytes = Field(..., description=_MEDIA_QUOTA_BYTES_DESCRIPTION)
     bulk_import_allowed: StrictBool = Field(..., description=_BULK_IMPORT_ALLOWED_DESCRIPTION)
     step_up_fields: list[StrictStr] = Field(

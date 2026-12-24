@@ -70,6 +70,7 @@ function makeSettingsDto(overrides: Partial<ServerSettingsDto> = {}): ServerSett
     bulk_import_folder_scan_enabled: true,
     activity_photos_webp_enabled: true,
     activity_detail_days: 0,
+    health_detail_days: 0,
     media_quota_bytes: 0,
     bulk_import_allowed: true,
     activity_file_retention: 'forever',
@@ -230,6 +231,7 @@ describe('toServerSettingsWire', () => {
       event_log_retention_days: _eventLogRetentionDays,
       jobs_retention_days: _jobsRetentionDays,
       activity_detail_days: _activityDetailDays,
+      health_detail_days: _healthDetailDays,
       media_quota_bytes: _mediaQuotaBytes,
       bulk_import_allowed: _bulkImportAllowed,
       ...editable

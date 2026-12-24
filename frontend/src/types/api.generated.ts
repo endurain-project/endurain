@@ -5647,6 +5647,7 @@ export interface components {
          *
          *     Attributes:
          *         activity_detail_days: Days back the detail of the user's activities is served, or None for no limit.
+         *         health_detail_days: Days back the user's health data is served, or None for no limit.
          *         media_quota_bytes: Bytes the user's activity media may take, or None for no limit.
          *         media_used_bytes: Bytes the user's activity media takes now.
          *         bulk_import_allowed: Whether the user may import history in bulk.
@@ -5662,6 +5663,11 @@ export interface components {
              * @description Whether the user may import history in bulk
              */
             bulk_import_allowed: boolean;
+            /**
+             * Health Detail Days
+             * @description Days back the user's health data is served; null for no limit
+             */
+            health_detail_days: number | null;
             /**
              * Media Quota Bytes
              * @description Bytes the user's activity media may take; null for no limit
@@ -14766,6 +14772,7 @@ export interface components {
          *         bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour.
          *         activity_photos_webp_enabled: Store activity photos as WebP; never switched off again.
          *         activity_detail_days: Days back the activity detail of an account without its own value is served.
+         *         health_detail_days: Days back the health data of an account without its own value is served.
          *         media_quota_bytes: Bytes the activity media of an account without its own value may take.
          *         bulk_import_allowed: Whether an account without its own value may import in bulk.
          *         step_up_fields: The settings whose change needs the administrator's step-up; read-only.
@@ -14865,6 +14872,11 @@ export interface components {
              * @description Address the geocoding host over HTTPS (true - yes, false - no)
              */
             geocoding_use_https: boolean;
+            /**
+             * Health Detail Days
+             * @description Days back the health data of an account is served, counted from the day of a record: 0 sets no limit. An account may have its own value
+             */
+            health_detail_days: number;
             /**
              * Id
              * @description Unique identifier for server settings (always 1)
@@ -15115,6 +15127,11 @@ export interface components {
              * @description Address the geocoding host over HTTPS (true - yes, false - no)
              */
             geocoding_use_https: boolean;
+            /**
+             * Health Detail Days
+             * @description Days back the health data of an account is served, counted from the day of a record: 0 sets no limit. An account may have its own value. Omit to keep the stored value
+             */
+            health_detail_days?: number;
             /**
              * Jobs Retention Days
              * @description Days after which the records of finished background jobs are pruned: 0 keeps everything. It also decides when finished import job records and the files that failed in a bulk import are deleted, for good. Omit to keep the stored value
@@ -16752,6 +16769,11 @@ export interface components {
             email_verified?: boolean | null;
             first_day_of_week?: components["schemas"]["WeekDay"] | null;
             gender?: components["schemas"]["Gender"] | null;
+            /**
+             * Health Detail Days
+             * @description Days back the user's health data is served: 0 sets no limit, null follows the server default
+             */
+            health_detail_days?: number | null;
             /** Height */
             height?: number | null;
             /**
@@ -17438,6 +17460,11 @@ export interface components {
              */
             has_local_password: boolean;
             /**
+             * Health Detail Days
+             * @description Days back the user's health data is served: 0 sets no limit, null follows the server default
+             */
+            health_detail_days?: number | null;
+            /**
              * Height
              * @description Height in centimeters
              */
@@ -17913,6 +17940,7 @@ export interface components {
          *         deletion_requested_at: When the account was queued for deletion, ``None`` when no deletion is queued.
          *         activity_detail_days: Days back the user's activity detail is served: 0 for no limit, ``None`` for the server
          *             default.
+         *         health_detail_days: Days back the user's health data is served: 0 for no limit, ``None`` for the server default.
          *         media_quota_bytes: Bytes the user's activity media may take: 0 for no limit, ``None`` for the server default.
          *         bulk_import_allowed: Whether the user may import in bulk, ``None`` for the server default.
          */
@@ -17982,6 +18010,11 @@ export interface components {
              * @default unspecified
              */
             gender: components["schemas"]["Gender"];
+            /**
+             * Health Detail Days
+             * @description Days back the user's health data is served: 0 sets no limit, null follows the server default
+             */
+            health_detail_days?: number | null;
             /**
              * Height
              * @description Height in centimeters

@@ -215,6 +215,9 @@ UserRequestHeight = Annotated[
 _ACTIVITY_DETAIL_DAYS_DESCRIPTION = (
     "Days back the detail of the user's activities is served: 0 sets no limit, null follows the server default"
 )
+_HEALTH_DETAIL_DAYS_DESCRIPTION = (
+    "Days back the user's health data is served: 0 sets no limit, null follows the server default"
+)
 _MEDIA_QUOTA_BYTES_DESCRIPTION = (
     "Bytes the user's activity media may take: 0 sets no limit, null follows the server default"
 )
@@ -351,6 +354,7 @@ class UserRead(User):
         deletion_requested_at: When the account was queued for deletion, ``None`` when no deletion is queued.
         activity_detail_days: Days back the user's activity detail is served: 0 for no limit, ``None`` for the server
             default.
+        health_detail_days: Days back the user's health data is served: 0 for no limit, ``None`` for the server default.
         media_quota_bytes: Bytes the user's activity media may take: 0 for no limit, ``None`` for the server default.
         bulk_import_allowed: Whether the user may import in bulk, ``None`` for the server default.
     """
@@ -387,8 +391,11 @@ class UserRead(User):
     deletion_requested_at: datetime | None = Field(
         default=None, description="When the account was queued for deletion; null when no deletion is queued"
     )
-    activity_detail_days: server_settings_schema.ActivityDetailDays | None = Field(
+    activity_detail_days: server_settings_schema.DetailDays | None = Field(
         default=None, description=_ACTIVITY_DETAIL_DAYS_DESCRIPTION
+    )
+    health_detail_days: server_settings_schema.DetailDays | None = Field(
+        default=None, description=_HEALTH_DETAIL_DAYS_DESCRIPTION
     )
     media_quota_bytes: server_settings_schema.MediaQuotaBytes | None = Field(
         default=None, description=_MEDIA_QUOTA_BYTES_DESCRIPTION
@@ -851,6 +858,7 @@ class UserEdit(ProfileUpdate):
         email_verified: Whether email is verified.
         activity_detail_days: Days back the user's activity detail is served: 0 for no limit, ``None`` for the server
             default.
+        health_detail_days: Days back the user's health data is served: 0 for no limit, ``None`` for the server default.
         media_quota_bytes: Bytes the user's activity media may take: 0 for no limit, ``None`` for the server default.
         bulk_import_allowed: Whether the user may import in bulk, ``None`` for the server default.
     """
@@ -871,8 +879,11 @@ class UserEdit(ProfileUpdate):
     access_type: UserAccessType | None = Field(default=None, description="User access level")
     active: StrictBool | None = Field(default=None, description="Whether the user is active")
     email_verified: StrictBool | None = Field(default=None, description="Whether email is verified")
-    activity_detail_days: server_settings_schema.ActivityDetailDays | None = Field(
+    activity_detail_days: server_settings_schema.DetailDays | None = Field(
         default=None, description=_ACTIVITY_DETAIL_DAYS_DESCRIPTION
+    )
+    health_detail_days: server_settings_schema.DetailDays | None = Field(
+        default=None, description=_HEALTH_DETAIL_DAYS_DESCRIPTION
     )
     media_quota_bytes: server_settings_schema.MediaQuotaBytes | None = Field(
         default=None, description=_MEDIA_QUOTA_BYTES_DESCRIPTION
@@ -904,6 +915,7 @@ class UserEdit(ProfileUpdate):
                     "pending_email_expires_at",
                     "deletion_requested_at",
                     "activity_detail_days",
+                    "health_detail_days",
                     "media_quota_bytes",
                     "bulk_import_allowed",
                 }

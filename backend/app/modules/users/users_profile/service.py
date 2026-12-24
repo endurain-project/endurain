@@ -54,6 +54,7 @@ _NON_EXPORTED_USER_FIELDS = (
     "deletion_requested_at",
     "deletion_attempts",
     "activity_detail_days",
+    "health_detail_days",
     "media_quota_bytes",
     "bulk_import_allowed",
 )
@@ -137,6 +138,7 @@ def get_limits(user_id: uuid.UUID, db: Session) -> users_profile_schema.AccountL
     limits = users_integration.get_account_limits(user_id, db)
     return users_profile_schema.AccountLimitsRead(
         activity_detail_days=limits.activity_detail_days,
+        health_detail_days=limits.health_detail_days,
         media_quota_bytes=limits.media_quota_bytes,
         media_used_bytes=users_contributor_registry.profile_readers().media_usage(user_id, db),
         bulk_import_allowed=limits.bulk_import_allowed,

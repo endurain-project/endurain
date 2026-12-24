@@ -18,6 +18,7 @@ _ADMIN_ONLY = (
     "bulk_import_folder_scan_enabled",
     "activity_photos_webp_enabled",
     "activity_detail_days",
+    "health_detail_days",
     "media_quota_bytes",
     "bulk_import_allowed",
     "require_mfa",

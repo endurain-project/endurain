@@ -12,8 +12,13 @@ from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_admin, make_user
 
 _API = core_config.ROOT_PATH
-_LIMIT_FIELDS = ("activity_detail_days", "media_quota_bytes", "bulk_import_allowed")
-_LIMITS = {"activity_detail_days": 30, "media_quota_bytes": 5_000_000_000, "bulk_import_allowed": False}
+_LIMIT_FIELDS = ("activity_detail_days", "health_detail_days", "media_quota_bytes", "bulk_import_allowed")
+_LIMITS = {
+    "activity_detail_days": 30,
+    "health_detail_days": 60,
+    "media_quota_bytes": 5_000_000_000,
+    "bulk_import_allowed": False,
+}
 
 
 @pytest.fixture
@@ -41,7 +46,7 @@ class TestEffectiveLimits:
         user = make_user(db)
 
         assert users_integration.get_account_limits(user.id, db) == users_contracts.AccountLimits(
-            activity_detail_days=None, media_quota_bytes=None, bulk_import_allowed=True
+            activity_detail_days=None, health_detail_days=None, media_quota_bytes=None, bulk_import_allowed=True
         )
 
     def test_an_account_without_values_takes_the_server_defaults(self, db):
@@ -51,19 +56,21 @@ class TestEffectiveLimits:
         assert users_integration.get_account_limits(user.id, db) == users_contracts.AccountLimits(**_LIMITS)
 
     def test_the_accounts_own_values_win_over_the_server_defaults(self, db):
-        user = make_user(db, activity_detail_days=7, media_quota_bytes=10, bulk_import_allowed=True)
+        user = make_user(
+            db, activity_detail_days=7, health_detail_days=14, media_quota_bytes=10, bulk_import_allowed=True
+        )
         edit_server_settings(db, **_LIMITS)
 
         assert users_integration.get_account_limits(user.id, db) == users_contracts.AccountLimits(
-            activity_detail_days=7, media_quota_bytes=10, bulk_import_allowed=True
+            activity_detail_days=7, health_detail_days=14, media_quota_bytes=10, bulk_import_allowed=True
         )
 
     def test_zero_on_an_account_lifts_a_server_default(self, db):
-        user = make_user(db, activity_detail_days=0, media_quota_bytes=0)
+        user = make_user(db, activity_detail_days=0, health_detail_days=0, media_quota_bytes=0)
         edit_server_settings(db, **_LIMITS)
 
         assert users_integration.get_account_limits(user.id, db) == users_contracts.AccountLimits(
-            activity_detail_days=None, media_quota_bytes=None, bulk_import_allowed=False
+            activity_detail_days=None, health_detail_days=None, media_quota_bytes=None, bulk_import_allowed=False
         )
 
 
@@ -85,7 +92,7 @@ class TestAdministratorEdit:
         response = _patch(admin, user.id, dict.fromkeys(_LIMIT_FIELDS), version=2)
 
         assert response.status_code == 200
-        assert [response.json()[field] for field in _LIMIT_FIELDS] == [None, None, None]
+        assert [response.json()[field] for field in _LIMIT_FIELDS] == [None, None, None, None]
 
     def test_an_edit_of_another_field_keeps_the_limits(self, admin, user):
         _patch(admin, user.id, _LIMITS)
@@ -100,6 +107,8 @@ class TestAdministratorEdit:
             {"activity_detail_days": -1},
             {"activity_detail_days": 36501},
             {"activity_detail_days": True},
+            {"health_detail_days": -1},
+            {"health_detail_days": 36501},
             {"media_quota_bytes": -1},
             {"media_quota_bytes": 2**53},
             {"bulk_import_allowed": "no"},
@@ -140,6 +149,7 @@ class TestSelfService:
         body = response.json()
         assert {field: body[field] for field in _LIMIT_FIELDS} == {
             "activity_detail_days": 30,
+            "health_detail_days": 60,
             "media_quota_bytes": None,
             "bulk_import_allowed": False,
         }

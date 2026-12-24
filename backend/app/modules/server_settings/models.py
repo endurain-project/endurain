@@ -65,6 +65,8 @@ class ServerSettings(Base):
         activity_photos_webp_enabled: Store activity photos as WebP; never switched off again.
         activity_detail_days: Days back an account's activity detail is served, unless the account has its own
             (0 - no limit).
+        health_detail_days: Days back an account's health data is served, unless the account has its own
+            (0 - no limit).
         media_quota_bytes: Bytes an account's activity media may take, unless the account has its own (0 - no limit).
         bulk_import_allowed: Whether an account may import history in bulk, unless the account has its own.
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
@@ -334,6 +336,12 @@ class ServerSettings(Base):
         nullable=False,
         comment="Days back an account's activity detail is served, unless the account has its own (0 - no limit)",
     )
+    health_detail_days: Mapped[int] = mapped_column(
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+        comment="Days back an account's health data is served, unless the account has its own (0 - no limit)",
+    )
     media_quota_bytes: Mapped[int] = mapped_column(
         BigInteger,
         default=0,
@@ -389,6 +397,7 @@ class ServerSettings(Base):
         ),
         CheckConstraint("event_log_retention_days BETWEEN 0 AND 36500", name="event_log_retention_days_check"),
         CheckConstraint("activity_detail_days BETWEEN 0 AND 36500", name="activity_detail_days_check"),
+        CheckConstraint("health_detail_days BETWEEN 0 AND 36500", name="health_detail_days_check"),
         CheckConstraint("media_quota_bytes >= 0", name="media_quota_bytes_check"),
         CheckConstraint("jobs_retention_days BETWEEN 0 AND 36500", name="jobs_retention_days_check"),
         CheckConstraint("require_mfa IN ('off', 'administrators', 'everyone')", name="require_mfa_check"),

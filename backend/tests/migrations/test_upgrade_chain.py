@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "5d1f8a3c6e90"
+_HEAD_REVISION = "9b3e6d14a7c2"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -111,6 +111,7 @@ _HEAD_SERVER_SETTINGS_SEED = {
     "geocoding_api_key_header": None,
     "activity_photos_webp_enabled": False,
     "activity_detail_days": 0,
+    "health_detail_days": 0,
     "media_quota_bytes": 0,
     "bulk_import_allowed": True,
 }
@@ -287,9 +288,11 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "activity_media", "webp_unsupported"),
         ("add_column", "activity_media", "size_bytes"),
         ("add_column", "server_settings", "activity_detail_days"),
+        ("add_column", "server_settings", "health_detail_days"),
         ("add_column", "server_settings", "media_quota_bytes"),
         ("add_column", "server_settings", "bulk_import_allowed"),
         ("add_column", "users", "activity_detail_days"),
+        ("add_column", "users", "health_detail_days"),
         ("add_column", "users", "media_quota_bytes"),
         ("add_column", "users", "bulk_import_allowed"),
         ("add_column", "health_steps", "data_source_id"),

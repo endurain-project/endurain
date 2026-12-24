@@ -296,23 +296,24 @@ They replace the `EVENT_LOG_RETENTION_DAYS` and `JOBS_RETENTION_DAYS` environmen
 
 ## Account limits
 
-An administrator can limit what an account stores, imports or sees in detail. Nothing is limited by default. Three server settings hold the defaults for every account:
+An administrator can limit what an account stores, imports or sees in detail. Nothing is limited by default. Four server settings hold the defaults for every account:
 
 | Setting | Default | What it limits |
 | ------- | ------- | -------------- |
 | `activity_detail_days` | `0` | How many days back the detail of an account's activities is served, counted from the day an activity was recorded. `0` to 36500; `0` sets no limit |
+| `health_detail_days` | `0` | How many days back the health data of an account is served, counted from the day of a record. `0` to 36500; `0` sets no limit |
 | `media_quota_bytes` | `0` | How many bytes the activity photos of an account may take. `0` sets no limit |
 | `bulk_import_allowed` | `true` | Whether an account may import history in bulk |
 
 An activity older than `activity_detail_days` keeps its page with the totals, laps, workout sets, photos and comments, but its map, its charts and its time in zones are not shown, and its original file and the GPX and TCX exports are refused. That holds for everyone who may see the activity. Its age is counted in whole UTC days from the day it started, not from when it was uploaded. Its owner does not see its training load, nor the days before the limit in the training load charts; the days after it keep their values, because they are still calculated from the whole history. The map of all activities counts it but does not draw its route. Its thumbnail, the heatmap, the thresholds and the profile export still use all the data. Nothing is deleted: raising or lifting the limit shows the detail again.
 
-An account that may not import in bulk cannot start a bulk import from a ZIP or from its import folder, the hourly import of the folders passes it over, and it cannot import a profile export. A **Retrieve activities** or **Retrieve health data** may start at most `activity_detail_days` days ago, or 30 when that is `0`. It can still upload activity files one at a time, however old they are, undo an earlier import, import gear and components from CSV files, and export its profile. An account that may import in bulk can retrieve everything, whatever its `activity_detail_days`.
+An account that may not import in bulk cannot start a bulk import from a ZIP or from its import folder, the hourly import of the folders passes it over, and it cannot import a profile export. A **Retrieve activities** may start at most `activity_detail_days` days ago and a **Retrieve health data** at most `health_detail_days` days ago, or 30 when the setting is `0`. It can still upload activity files one at a time, however old they are, undo an earlier import, import gear and components from CSV files, and export its profile. An account that may import in bulk can retrieve everything, whatever its `activity_detail_days` and `health_detail_days`.
 
 The quota counts the activity photos of an account with the size they are stored in, so [storing them as WebP](../features/server-settings.md#activity-photos) makes room. It is checked before each photo is stored: an account that has reached it is refused the next one, and may pass it by the last photo it was let in, or by several sent at once. Photos already stored are never deleted, also when the quota is lowered. A Strava import and a profile import leave out the photos that do not fit and keep the activities. The profile photo and the original activity files do not count. After an upgrade to v2027.1 the photos stored before count as nothing until a [background task](background-work-by-module.md#scheduled-jobs) has read their sizes.
 
 They are changed through the API only: use the commands under [Audit trail](#audit-trail) with these names. Changing one needs the administrator's password (and MFA code).
 
-A user has the same three fields. `null`, the value of every account until an administrator changes it, follows the server setting; any other value wins over it, so `0` or `true` lifts a limit for one account. Set them with `PATCH /api/v1/users/{user_id}`, sending the `ETag` of `GET /api/v1/users/{user_id}` as `If-Match`:
+A user has the same four fields. `null`, the value of every account until an administrator changes it, follows the server setting; any other value wins over it, so `0` or `true` lifts a limit for one account. Set them with `PATCH /api/v1/users/{user_id}`, sending the `ETag` of `GET /api/v1/users/{user_id}` as `If-Match`:
 
 ```json
 {"activity_detail_days": 90, "media_quota_bytes": 1000000000, "bulk_import_allowed": null}

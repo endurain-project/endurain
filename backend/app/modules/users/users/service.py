@@ -1374,11 +1374,13 @@ def get_account_limits(user_id: uuid.UUID, db: Session) -> users_contracts.Accou
     user = require_user(user_id, db)
     defaults = server_settings_integration.get_server_settings(db)
     detail_days = defaults.activity_detail_days if user.activity_detail_days is None else user.activity_detail_days
+    health_days = defaults.health_detail_days if user.health_detail_days is None else user.health_detail_days
     media_quota = defaults.media_quota_bytes if user.media_quota_bytes is None else user.media_quota_bytes
     bulk_import = defaults.bulk_import_allowed if user.bulk_import_allowed is None else user.bulk_import_allowed
     # 0 is stored for "no limit", which a caller must not have to know.
     return users_contracts.AccountLimits(
         activity_detail_days=detail_days or None,
+        health_detail_days=health_days or None,
         media_quota_bytes=media_quota or None,
         bulk_import_allowed=bulk_import,
     )

@@ -44,11 +44,12 @@ A notification's `options` depend on its `type`, and the schema names each shape
 
 ## Account limits
 
-An administrator can limit an account with three fields, set on the user (`PATCH /users/{user_id}`) or for every account in the server settings (`PUT /server-settings`):
+An administrator can limit an account with four fields, set on the user (`PATCH /users/{user_id}`) or for every account in the server settings (`PUT /server-settings`):
 
 | Field | Limits | No limit |
 | ----- | ------ | -------- |
 | `activity_detail_days` | How many days back the detail of the account's activities is served, counted from the day an activity was recorded (0 to 36500) | `0` |
+| `health_detail_days` | How many days back the account's health data is served, counted from the day of a record (0 to 36500) | `0` |
 | `media_quota_bytes` | How many bytes the account's activity media may take | `0` |
 | `bulk_import_allowed` | Whether the account may import history in bulk | `true` |
 
@@ -64,7 +65,7 @@ An activity whose UTC day is more than `activity_detail_days` days before the cu
 
 Everything else is served: the activity with its totals, laps, workout sets and steps, media, likes and comments, the lists, summaries and heatmap, and the profile export. An original file can hold several activities: it is refused for all of them once one is locked, so an activity that is not locked can still answer `403` there. Nothing is deleted, so a longer or lifted limit serves the detail again.
 
-While `bulk_import_allowed` is `false`, `POST /activities/bulk-import`, `POST /activities/bulk-import/folder` and `POST /profile/import` answer `403` with `urn:endurain:error:bulk-import-not-allowed`, and a [provider range sync](background-operations.md#provider-refresh-and-range-sync) may start at most `activity_detail_days` days ago, or 30 when nothing limits the detail. While it is `true`, `activity_detail_days` does not limit a sync. A repeat of an accepted bulk import with its `Idempotency-Key` still answers the original job. `POST /activities/upload` takes an activity file of any age.
+While `bulk_import_allowed` is `false`, `POST /activities/bulk-import`, `POST /activities/bulk-import/folder` and `POST /profile/import` answer `403` with `urn:endurain:error:bulk-import-not-allowed`, and a [provider range sync](background-operations.md#provider-refresh-and-range-sync) may start at most `activity_detail_days` days ago, or `health_detail_days` for a sync of health data, and 30 when that field sets no limit. While it is `true`, neither limits a sync. A repeat of an accepted bulk import with its `Idempotency-Key` still answers the original job. `POST /activities/upload` takes an activity file of any age.
 
 Once the media of an account has reached `media_quota_bytes`, `POST /activities/{activity_id}/media` answers `409` with `urn:endurain:error:quota-exceeded` until media is deleted. The quota is checked before each upload, not against the size of the photo sent, so an account may pass it by its last photo. A photo already stored for the activity is answered as before.
 
