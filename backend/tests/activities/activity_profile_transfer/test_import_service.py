@@ -134,6 +134,7 @@ class TestRestoreProfile:
         assert restored.counts["activities"] == 2
         assert restored.counts["activity_laps"] == 2
         assert restored.counts["activity_sets"] == 2
+        assert restored.counts["activity_climbs"] == 2
         assert restored.counts["activity_samples"] == 2
         assert restored.counts["activity_workout_steps"] == 2
         assert restored.counts["activity_media"] == 2

@@ -14,6 +14,7 @@
     "dashboard": "Tableau de bord",
     "sleep": "Sommeil",
     "rhr": "Fréquence cardiaque au repos",
+    "hrv": "Variabilité de la fréquence cardiaque",
     "steps": "Pas",
     "weight": "Poids",
     "fasting": "Jeûne",
@@ -31,6 +32,7 @@
     },
     "sleep": "Sommeil",
     "restingHeartRate": "FC au repos",
+    "overnightHrv": "HRV nocturne",
     "avgSkinTemperatureDeviation": "Écart temp. cutanée",
     "weight": "Poids",
     "bmi": "IMC",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Impossible de charger votre historique de FC au repos",
       "description": "Une erreur s'est produite lors du chargement de vos données de FC au repos. Veuillez réessayer.",
+      "retry": "Réessayer"
+    }
+  },
+  "hrv": {
+    "title": "Variabilité de la fréquence cardiaque",
+    "subtitle": "Suivez votre variabilité moyenne de la fréquence cardiaque (HRV) nocturne dans le temps",
+    "chartTitle": "Évolution de la HRV",
+    "chartSeries": "HRV nocturne",
+    "interval": {
+      "label": "Période",
+      "last_7_days": "7 derniers jours",
+      "last_30_days": "30 derniers jours",
+      "last_90_days": "90 derniers jours",
+      "last_year": "Dernière année",
+      "all_time": "Tout le temps"
+    },
+    "empty": {
+      "title": "Aucune donnée de HRV pour l'instant",
+      "description": "La HRV est enregistrée avec votre sommeil. Synchronisez un appareil qui la mesure pour voir votre évolution ici."
+    },
+    "error": {
+      "title": "Impossible de charger votre historique de HRV",
+      "description": "Une erreur s'est produite lors du chargement de vos données de HRV. Veuillez réessayer.",
       "retry": "Réessayer"
     }
   },

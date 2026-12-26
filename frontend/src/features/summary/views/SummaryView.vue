@@ -24,6 +24,7 @@ import type { ActivitySummaryParams } from '@/features/summary/services/summary'
 import type { SummaryViewType } from '@/features/summary/types'
 
 import ActivityListItem from '@/features/activities/components/ActivityListItem.vue'
+import ActivityTypeOptions from '@/features/activities/components/ActivityTypeOptions.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import {
   ACTIVITY_METRIC_COLUMNS,
@@ -56,11 +57,7 @@ import {
 } from '@/features/activities/composables/useActivities'
 import { useActivitySummaryQuery } from '@/features/summary/composables/useSummary'
 import { SUMMARY_ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
-import {
-  parseActivityTypeFilterQuery,
-  presentActivityType,
-  sortActivityTypesByLabel,
-} from '@/features/activities/utils/activityType'
+import { parseActivityTypeFilterQuery } from '@/features/activities/utils/activityType'
 import {
   currentMonth,
   currentWeekAnchor,
@@ -165,9 +162,7 @@ const yearModel = computed<string>({
 // Type filter (the empty string = all types), limited to the types the user owns.
 const typeFilter = ref(parseActivityTypeFilterQuery(route.query.type))
 const typesQuery = useUserActivityTypesQuery()
-const typeOptions = computed(() =>
-  sortActivityTypesByLabel(typesQuery.data.value ?? [], t, locale.value),
-)
+const typeOptions = computed(() => typesQuery.data.value ?? [])
 const selectedType = computed(() => typeFilter.value || null)
 
 // Summary query: the date/year anchor + optional type, by view type.
@@ -387,9 +382,7 @@ function refetchList(): void {
             :aria-label="t('summary.filters.type')"
           >
             <option value="">{{ t('summary.filters.allTypes') }}</option>
-            <option v-for="code in typeOptions" :key="code" :value="code">
-              {{ t(presentActivityType(code).labelKey) }}
-            </option>
+            <ActivityTypeOptions :types="typeOptions" />
           </Select>
         </div>
 

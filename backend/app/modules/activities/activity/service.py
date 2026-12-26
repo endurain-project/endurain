@@ -20,6 +20,7 @@ import uuid
 from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 
+from sqlalchemy import Select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -677,6 +678,39 @@ def scroll_feed(
     return activity_schema.ActivityFeedPage(items=items, num_records=num_records, next_cursor=next_cursor, users=owners)
 
 
+def select_heatmap_activity_ids(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    scope: activity_constants.HeatmapScope,
+    activity_types: Sequence[activity_constants.ActivityType] | None,
+    start_date: date | None,
+    end_date: date | None,
+) -> Select[uuid.UUID]:
+    """Return a query for the ids of the activities that count towards a user's heatmap.
+
+    Args:
+        user_id: The user the heatmap is for.
+        db: Database session.
+        scope: Whose activities count: the user's own, or also the ones of others whose map the user may see.
+        activity_types: Optional activity types filter.
+        start_date: Optional inclusive start date filter.
+        end_date: Optional inclusive end date filter.
+
+    Returns:
+        A select of activity ids, for a caller to use in an ``IN``.
+    """
+    others = scope is activity_constants.HeatmapScope.VISIBLE
+    return activity_crud.select_heatmap_activity_ids(
+        user_id,
+        activity_types=activity_types,
+        start_date=start_date,
+        end_date=end_date,
+        visible_owner_ids=users_integration.select_publicly_visible_user_ids() if others else None,
+        followee_ids=_followees_of(user_id, db) if others else None,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Single-activity reads and writes
 # ---------------------------------------------------------------------------
@@ -1144,6 +1178,44 @@ def apply_reprocessed_analysis(
     if updated:
         _publish_analysis_applied(activity_id, parsed, [], "migration:reprocess", db)
     return updated
+
+
+def correct_workout_types(
+    user_id: uuid.UUID,
+    types: Mapping[uuid.UUID, activity_constants.ActivityType],
+    db: Session,
+    *,
+    source: str,
+) -> list[uuid.UUID]:
+    """Stage the types a file names on the activities stored as a workout for want of them.
+
+    An activity that is no workout any more, because its owner edited it, keeps its type. Each one corrected publishes
+    ``activity.updated`` and ``activity.sport_changed`` on commit, as an edit of its type does. The caller commits.
+
+    Args:
+        user_id: The owner.
+        types: The type of each activity.
+        db: Database session.
+        source: Origin label of the events.
+
+    Returns:
+        The activities corrected.
+    """
+    activity_crud.lock_activities(user_id, list(types), db)
+    corrected = [
+        activity_id
+        for activity_id, activity_type in types.items()
+        if activity_crud.set_workout_type(activity_id, activity_type, db)
+    ]
+    for activity_id in corrected:
+        activity = activity_crud.get_activity_by_id(activity_id, db)
+        activity_event_publishers.publish_activity_updated(
+            activity_id, user_id, db, changed_fields=["activity_type"], source=source
+        )
+        activity_event_publishers.publish_activity_sport_changed(
+            activity_id, user_id, None if activity is None else activity.parent_activity_id, db, source=source
+        )
+    return corrected
 
 
 def lock_for_recompute(

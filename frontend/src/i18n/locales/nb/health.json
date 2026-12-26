@@ -14,6 +14,7 @@
     "dashboard": "Oversikt",
     "sleep": "Søvn",
     "rhr": "Hvilepuls",
+    "hrv": "Pulsvariabilitet",
     "steps": "Skritt",
     "weight": "Vekt",
     "fasting": "Faste",
@@ -31,6 +32,7 @@
     },
     "sleep": "Søvn",
     "restingHeartRate": "Hvilepuls",
+    "overnightHrv": "HRV om natten",
     "avgSkinTemperatureDeviation": "Hudtemp.avvik",
     "weight": "Vekt",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Kunne ikke laste hvilepulshistorikken din",
       "description": "Noe gikk galt under lasting av hvilepulsdataene dine. Vennligst prøv igjen.",
+      "retry": "Prøv igjen"
+    }
+  },
+  "hrv": {
+    "title": "Pulsvariabilitet",
+    "subtitle": "Følg den gjennomsnittlige pulsvariabiliteten din (HRV) om natten over tid",
+    "chartTitle": "HRV-trend",
+    "chartSeries": "HRV om natten",
+    "interval": {
+      "label": "Tidsrom",
+      "last_7_days": "Siste 7 dager",
+      "last_30_days": "Siste 30 dager",
+      "last_90_days": "Siste 90 dager",
+      "last_year": "Siste år",
+      "all_time": "Hele tiden"
+    },
+    "empty": {
+      "title": "Ingen HRV-data ennå",
+      "description": "HRV registreres sammen med søvnen din. Synkroniser en enhet som sporer den for å se trenden din her."
+    },
+    "error": {
+      "title": "Kunne ikke laste HRV-historikken din",
+      "description": "Noe gikk galt under lasting av HRV-dataene dine. Vennligst prøv igjen.",
       "retry": "Prøv igjen"
     }
   },

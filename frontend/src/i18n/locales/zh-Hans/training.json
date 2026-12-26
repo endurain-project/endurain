@@ -56,7 +56,9 @@
     "kayaking": "皮划艇",
     "sailing": "帆船",
     "snow_shoeing": "雪鞋行走",
-    "inline_skating": "轮滑"
+    "inline_skating": "轮滑",
+    "climbing": "攀岩",
+    "kitesurf": "风筝冲浪"
   },
   "source": {
     "entered": "手动输入",

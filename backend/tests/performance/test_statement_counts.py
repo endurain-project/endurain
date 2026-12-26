@@ -142,6 +142,7 @@ _CASES: dict[str, Arrange] = {
     "activity laps": _child_route("/laps"),
     "activity streams": _child_route("/streams"),
     "activity sets": _child_route("/sets"),
+    "activity climbs": _child_route("/climbs"),
     "activity workout steps": _child_route("/workout-steps"),
     "activity media": _child_route("/media"),
     "health weight list": _weights,

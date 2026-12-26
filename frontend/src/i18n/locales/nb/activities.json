@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Varmekart",
-    "subtitle": "Se hvor aktivitetene dine oftest tar deg.",
-    "mapLabel": "Varmekart over aktivitetsrutene dine",
-    "explanation": "Lysere områder er steder flere av aktivitetene dine går gjennom. Bare du kan se varmekartet ditt.",
+    "subtitle": "Se stedene aktiviteter oftest går gjennom.",
+    "scope": {
+      "label": "Hvem sine aktiviteter som vises",
+      "mine": "Mine aktiviteter",
+      "visible": "Alle jeg kan se"
+    },
+    "mapLabel": "Varmekart over aktivitetsruter",
+    "explanation": "Lysere områder er steder flere av aktivitetene dine går gjennom. Bare du kan se dette varmekartet, men ruter du deler, teller også med i andres.",
+    "explanationVisible": "Lysere områder er steder flere aktiviteter går gjennom: dine og de andre lar deg se. Det viser aldri hvem de tilhører.",
     "loading": "Laster inn varmekartet…",
-    "fit": "Tilpass til aktivitetene mine",
+    "fit": "Tilpass til aktiviteter",
     "empty": "Ingen av aktivitetene dine med rute passer disse filtrene.",
+    "emptyVisible": "Ingen aktiviteter med rute som du kan se, passer disse filtrene.",
     "filters": {
       "type": "Aktivitetstype",
       "allTypes": "Alle typer",
@@ -215,6 +222,33 @@
       "warm_up": "Oppvarming"
     }
   },
+  "climbs": {
+    "title": "Klatringer",
+    "completed": "Fullført",
+    "hardest": "Vanskeligste ({scale})",
+    "grade": "Grad",
+    "result": "Resultat",
+    "falls": "Fall",
+    "results": {
+      "sent": "Klatret",
+      "completed": "Fullført",
+      "attempted": "Forsøkt"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Fransk",
+      "british_adjectival": "Britisk adjektivisk",
+      "british_technical": "Britisk teknisk",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasiliansk",
+      "saxon": "Saksisk",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Utstyr",
     "notSet": "Ingen utstyr tildelt",
@@ -348,7 +382,7 @@
     "hideSpeed": "Skjul fart",
     "hidePace": "Skjul tempo",
     "hideLaps": "Skjul runder",
-    "hideWorkoutSetsSteps": "Skjul treningssett og -trinn",
+    "hideWorkoutSetsSteps": "Skjul treningssett, -trinn og klatringer",
     "hideGear": "Skjul utstyr",
     "hideCalories": "Skjul kalorier",
     "success": "Aktivitet oppdatert",
@@ -497,7 +531,12 @@
     "inlineSkating": "Rulleskøyter",
     "hiit": "HIIT",
     "jumpRope": "Hoppetau",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Fjellklatring",
+    "indoorClimbing": "Innendørsklatring",
+    "bouldering": "Buldring",
+    "mountaineering": "Tindebestigning",
+    "kitesurf": "Kitesurfing"
   },
   "globalMap": {
     "title": "Globalt kart",

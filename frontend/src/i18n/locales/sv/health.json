@@ -14,6 +14,7 @@
     "dashboard": "Instrumentpanel",
     "sleep": "Sömn",
     "rhr": "Vilopuls",
+    "hrv": "Hjärtfrekvensvariabilitet",
     "steps": "Steg",
     "weight": "Vikt",
     "fasting": "Fasta",
@@ -31,6 +32,7 @@
     },
     "sleep": "Sömn",
     "restingHeartRate": "Vilopuls",
+    "overnightHrv": "HRV under natten",
     "avgSkinTemperatureDeviation": "Hudtemp. avvikelse",
     "weight": "Vikt",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Kunde inte ladda din vilopulshistorik",
       "description": "Något gick fel när din vilopulsdata laddades. Försök igen.",
+      "retry": "Försök igen"
+    }
+  },
+  "hrv": {
+    "title": "Hjärtfrekvensvariabilitet",
+    "subtitle": "Spåra din genomsnittliga hjärtfrekvensvariabilitet (HRV) under natten över tid",
+    "chartTitle": "HRV-utveckling",
+    "chartSeries": "HRV under natten",
+    "interval": {
+      "label": "Tidsperiod",
+      "last_7_days": "Senaste 7 dagarna",
+      "last_30_days": "Senaste 30 dagarna",
+      "last_90_days": "Senaste 90 dagarna",
+      "last_year": "Senaste året",
+      "all_time": "Hela tiden"
+    },
+    "empty": {
+      "title": "Inga HRV-data än",
+      "description": "HRV registreras tillsammans med din sömn. Synka en enhet som spårar den för att se din trend här."
+    },
+    "error": {
+      "title": "Kunde inte ladda din HRV-historik",
+      "description": "Något gick fel när dina HRV-data laddades. Försök igen.",
       "retry": "Försök igen"
     }
   },

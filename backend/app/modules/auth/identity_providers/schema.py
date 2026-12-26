@@ -406,9 +406,9 @@ class StepUpStartRequest(BaseModel):
     """Start a step-up re-authentication with a linked identity provider.
 
     Attributes:
-        code_challenge: S256 challenge of a PKCE verifier the browser keeps until it sends the sensitive request.
+        code_challenge: S256 challenge of a PKCE verifier the client keeps until it sends the sensitive request.
         action: The sensitive operation the step-up authorises.
-        redirect: Relative frontend path the provider's callback returns to.
+        redirect: Relative frontend path or configured native-app address the provider's callback returns to.
     """
 
     code_challenge: StrictStr = Field(..., min_length=43, max_length=128, description="PKCE S256 challenge")
@@ -417,7 +417,7 @@ class StepUpStartRequest(BaseModel):
         ...,
         min_length=1,
         max_length=oauth_state_constants.REDIRECT_MAX_LENGTH,
-        description="Relative path to return to",
+        description="Relative path, or native-app address listed in ALLOWED_REDIRECT_URIS, to return to",
     )
 
     model_config = ConfigDict(extra="forbid")

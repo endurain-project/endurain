@@ -6,7 +6,7 @@ from datetime import date as date_type
 from datetime import datetime
 
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, Float, select
+from sqlalchemy import ColumnElement, Float, FromClause, select
 from sqlalchemy.orm import Session, aliased
 
 import core.sync as core_sync
@@ -36,20 +36,22 @@ LIST_SPEC = health_record_crud.RecordSpec(
 )
 
 
-def _resting_heart_rate_conditions(has_resting_heart_rate: bool | None) -> list[ColumnElement[bool]]:
-    """Build the condition that keeps nights with, or without, a resting heart rate.
+def _recorded_value_conditions(
+    nights: FromClause, has_resting_heart_rate: bool | None, has_overnight_hrv: bool | None
+) -> list[ColumnElement[bool]]:
+    """Build the conditions that keep nights with, or without, a resting heart rate and an overnight HRV.
 
     Args:
+        nights: The table or subquery whose nights are filtered.
         has_resting_heart_rate: ``True`` keeps nights that record one, ``False`` nights that do not, ``None``
             every night.
+        has_overnight_hrv: ``True`` keeps nights that record one, ``False`` nights that do not, ``None`` every night.
 
     Returns:
-        The condition, or none.
+        One condition per filter given.
     """
-    if has_resting_heart_rate is None:
-        return []
-    column = health_sleep_models.HealthSleep.resting_heart_rate
-    return [column.is_not(None) if has_resting_heart_rate else column.is_(None)]
+    filters = ((nights.c.resting_heart_rate, has_resting_heart_rate), (nights.c.overnight_hrv_ms, has_overnight_hrv))
+    return [value.is_not(None) if kept else value.is_(None) for value, kept in filters if kept is not None]
 
 
 def get_health_sleep_number_by_user_id(
@@ -59,6 +61,7 @@ def get_health_sleep_number_by_user_id(
     until: date_type | None = None,
     *,
     has_resting_heart_rate: bool | None = None,
+    has_overnight_hrv: bool | None = None,
 ) -> int:
     """Count a user's sleep records.
 
@@ -68,6 +71,7 @@ def get_health_sleep_number_by_user_id(
         since: Count only records on or after this date.
         until: Count only records on or before this date.
         has_resting_heart_rate: Count only nights with (``True``) or without (``False``) a resting heart rate.
+        has_overnight_hrv: Count only nights with (``True``) or without (``False``) an overnight HRV.
 
     Returns:
         The number of records.
@@ -79,7 +83,9 @@ def get_health_sleep_number_by_user_id(
         since,
         until,
         db,
-        _resting_heart_rate_conditions(has_resting_heart_rate),
+        _recorded_value_conditions(
+            health_sleep_models.HealthSleep.__table__, has_resting_heart_rate, has_overnight_hrv
+        ),
     )
 
 
@@ -93,6 +99,7 @@ def _list_page[ModelT: health_record_crud.Row, ReadT: BaseModel](
     db: Session,
     *,
     has_resting_heart_rate: bool | None,
+    has_overnight_hrv: bool | None,
 ) -> list[ReadT]:
     """Retrieve a user's sleep records as a spec's read schema.
 
@@ -105,6 +112,7 @@ def _list_page[ModelT: health_record_crud.Row, ReadT: BaseModel](
         until: Return only records on or before this date.
         db: Database session.
         has_resting_heart_rate: Return only nights with (``True``) or without (``False``) a resting heart rate.
+        has_overnight_hrv: Return only nights with (``True``) or without (``False``) an overnight HRV.
 
     Returns:
         The records ordered by date descending.
@@ -119,7 +127,9 @@ def _list_page[ModelT: health_record_crud.Row, ReadT: BaseModel](
         page_number,
         num_records,
         db,
-        _resting_heart_rate_conditions(has_resting_heart_rate),
+        _recorded_value_conditions(
+            health_sleep_models.HealthSleep.__table__, has_resting_heart_rate, has_overnight_hrv
+        ),
     )
 
 
@@ -148,7 +158,15 @@ def get_health_sleep_by_user_id(
         The records ordered by date descending.
     """
     return _list_page(
-        SPEC, user_id, page_number, num_records, since, until, db, has_resting_heart_rate=has_resting_heart_rate
+        SPEC,
+        user_id,
+        page_number,
+        num_records,
+        since,
+        until,
+        db,
+        has_resting_heart_rate=has_resting_heart_rate,
+        has_overnight_hrv=None,
     )
 
 
@@ -161,6 +179,7 @@ def get_health_sleep_list_items_by_user_id(
     until: date_type | None = None,
     *,
     has_resting_heart_rate: bool | None = None,
+    has_overnight_hrv: bool | None = None,
 ) -> list[health_sleep_schema.HealthSleepListItem]:
     """Retrieve a user's sleep records without their stages, optionally paginated and bounded.
 
@@ -172,12 +191,21 @@ def get_health_sleep_list_items_by_user_id(
         since: Return only records on or after this date.
         until: Return only records on or before this date.
         has_resting_heart_rate: Return only nights with (``True``) or without (``False``) a resting heart rate.
+        has_overnight_hrv: Return only nights with (``True``) or without (``False``) an overnight HRV.
 
     Returns:
         The records ordered by date descending, each with whether it has stages.
     """
     return _list_page(
-        LIST_SPEC, user_id, page_number, num_records, since, until, db, has_resting_heart_rate=has_resting_heart_rate
+        LIST_SPEC,
+        user_id,
+        page_number,
+        num_records,
+        since,
+        until,
+        db,
+        has_resting_heart_rate=has_resting_heart_rate,
+        has_overnight_hrv=has_overnight_hrv,
     )
 
 
@@ -235,14 +263,15 @@ def get_resolved_day(
     return health_record_crud.find_resolved_day(SPEC, user_id, day, order, db)
 
 
-def _resolved_resting_heart_rate_conditions(
+def _resolved_value_conditions(
     user_id: uuid.UUID,
     order: Sequence[uuid.UUID],
     since: date_type | None,
     until: date_type | None,
     has_resting_heart_rate: bool | None,
+    has_overnight_hrv: bool | None,
 ) -> list[ColumnElement[bool]]:
-    """Build the condition that keeps the days whose value is a night with, or without, a resting heart rate.
+    """Build the condition that keeps the days whose value is a night with, or without, the filtered values.
 
     Args:
         user_id: The nights' owner.
@@ -251,17 +280,16 @@ def _resolved_resting_heart_rate_conditions(
         until: Last day of the window, or ``None`` for no upper bound.
         has_resting_heart_rate: ``True`` keeps days whose night records one, ``False`` days whose night does not,
             ``None`` every day.
+        has_overnight_hrv: ``True`` keeps days whose night records one, ``False`` days whose night does not,
+            ``None`` every day.
 
     Returns:
         The condition, or none.
     """
-    if has_resting_heart_rate is None:
-        return []
     model = health_sleep_models.HealthSleep
     resolved = health_computation.resolved_rows(model, user_id, order, since, until).subquery()
-    rate = resolved.c.resting_heart_rate
-    kept = rate.is_not(None) if has_resting_heart_rate else rate.is_(None)
-    return [model.date.in_(select(resolved.c.date).where(kept))]
+    conditions = _recorded_value_conditions(resolved, has_resting_heart_rate, has_overnight_hrv)
+    return [model.date.in_(select(resolved.c.date).where(*conditions))] if conditions else []
 
 
 def count_days(
@@ -272,6 +300,7 @@ def count_days(
     until: date_type | None = None,
     *,
     has_resting_heart_rate: bool | None = None,
+    has_overnight_hrv: bool | None = None,
 ) -> int:
     """Count the days a user has a sleep record for.
 
@@ -283,6 +312,8 @@ def count_days(
         until: Count only days on or before this date.
         has_resting_heart_rate: Count only days whose value is a night with (``True``) or without (``False``) a
             resting heart rate.
+        has_overnight_hrv: Count only days whose value is a night with (``True``) or without (``False``) an
+            overnight HRV.
 
     Returns:
         The number of days.
@@ -293,7 +324,7 @@ def count_days(
         since,
         until,
         db,
-        _resolved_resting_heart_rate_conditions(user_id, order, since, until, has_resting_heart_rate),
+        _resolved_value_conditions(user_id, order, since, until, has_resting_heart_rate, has_overnight_hrv),
     )
 
 
@@ -307,6 +338,7 @@ def list_days(
     until: date_type | None = None,
     *,
     has_resting_heart_rate: bool | None = None,
+    has_overnight_hrv: bool | None = None,
 ) -> list[health_schema.HealthDayRead[health_sleep_schema.HealthSleepListItem]]:
     """Retrieve one page of a user's days, newest first, each with every data source's sleep record.
 
@@ -320,6 +352,8 @@ def list_days(
         until: Return only days on or before this date.
         has_resting_heart_rate: Return only days whose value is a night with (``True``) or without (``False``) a
             resting heart rate.
+        has_overnight_hrv: Return only days whose value is a night with (``True``) or without (``False``) an
+            overnight HRV.
 
     Returns:
         The days; the first record of each gives its value.
@@ -333,7 +367,7 @@ def list_days(
         page_number,
         num_records,
         db,
-        _resolved_resting_heart_rate_conditions(user_id, order, since, until, has_resting_heart_rate),
+        _resolved_value_conditions(user_id, order, since, until, has_resting_heart_rate, has_overnight_hrv),
     )
     return [
         health_schema.HealthDayRead[health_sleep_schema.HealthSleepListItem](date=day, records=records)
@@ -492,6 +526,32 @@ def get_health_sleep_resting_heart_rate_chart(
     """
     return health_record_crud.resolved_average_chart(
         SPEC, health_sleep_models.HealthSleep.resting_heart_rate, user_id, order, since, until, bucket, db
+    )
+
+
+def get_health_sleep_overnight_hrv_chart(
+    user_id: uuid.UUID,
+    order: Sequence[uuid.UUID],
+    since: date_type,
+    until: date_type | None,
+    bucket: health_constants.ChartBucket,
+    db: Session,
+) -> list[health_schema.HealthChartPoint]:
+    """Average a user's overnight HRV per chart bucket, each day counted once with its value.
+
+    Args:
+        user_id: The records' owner.
+        order: The user's data sources; a day's value is the first one's that has a record.
+        since: First day of the charted window.
+        until: Last day of the charted window, or ``None`` for no upper bound.
+        bucket: The span each point aggregates.
+        db: Database session.
+
+    Returns:
+        The buckets that hold a value, oldest first.
+    """
+    return health_record_crud.resolved_average_chart(
+        SPEC, health_sleep_models.HealthSleep.overnight_hrv_ms, user_id, order, since, until, bucket, db
     )
 
 

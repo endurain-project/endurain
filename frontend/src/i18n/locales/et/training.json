@@ -56,7 +56,9 @@
     "kayaking": "Süstasõit",
     "sailing": "Purjetamine",
     "snow_shoeing": "Lumeräätsadega kõndimine",
-    "inline_skating": "Rulluisutamine"
+    "inline_skating": "Rulluisutamine",
+    "climbing": "Ronimine",
+    "kitesurf": "Lohesurf"
   },
   "source": {
     "entered": "Sisestatud",

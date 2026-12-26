@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Toplotni zemljevid",
-    "subtitle": "Oglejte si, kam vas vaše dejavnosti vodijo najpogosteje.",
-    "mapLabel": "Toplotni zemljevid poti vaših dejavnosti",
-    "explanation": "Svetlejša območja so kraji, skozi katere poteka več vaših dejavnosti. Svoj toplotni zemljevid vidite samo vi.",
+    "subtitle": "Oglejte si kraje, skozi katere dejavnosti potekajo najpogosteje.",
+    "scope": {
+      "label": "Čigave dejavnosti prikazati",
+      "mine": "Moje aktivnosti",
+      "visible": "Vsi, ki jih lahko vidim"
+    },
+    "mapLabel": "Toplotni zemljevid poti dejavnosti",
+    "explanation": "Svetlejša območja so kraji, skozi katere poteka več vaših dejavnosti. Ta toplotni zemljevid vidite samo vi, vendar poti, ki jih delite, štejejo tudi v zemljevidih drugih.",
+    "explanationVisible": "Svetlejša območja so kraji, skozi katere poteka več dejavnosti: vaših in tistih, ki vam jih drugi dovolijo videti. Nikoli ne pokaže, čigave so.",
     "loading": "Nalaganje toplotnega zemljevida…",
-    "fit": "Prilagodi mojim dejavnostim",
+    "fit": "Prilagodi dejavnostim",
     "empty": "Nobena vaša dejavnost s potjo se ne ujema s temi filtri.",
+    "emptyVisible": "Nobena dejavnost s potjo, ki jo lahko vidite, se ne ujema s temi filtri.",
     "filters": {
       "type": "Vrsta aktivnosti",
       "allTypes": "Vse vrste",
@@ -215,6 +222,33 @@
       "warm_up": "Ogrevanje"
     }
   },
+  "climbs": {
+    "title": "Vzponi",
+    "completed": "Dokončani",
+    "hardest": "Najtežji ({scale})",
+    "grade": "Ocena",
+    "result": "Rezultat",
+    "falls": "Padci",
+    "results": {
+      "sent": "Preplezano",
+      "completed": "Dokončano",
+      "attempted": "Poskus"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francoska",
+      "british_adjectival": "Britanska opisna",
+      "british_technical": "Britanska tehnična",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazilska",
+      "saxon": "Saška",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Oprema",
     "notSet": "Oprema ni dodeljena",
@@ -348,7 +382,7 @@
     "hideSpeed": "Skrij hitrost",
     "hidePace": "Skrij tempo",
     "hideLaps": "Skrij kroge",
-    "hideWorkoutSetsSteps": "Skrij serije in korake vadbe",
+    "hideWorkoutSetsSteps": "Skrij serije, korake in vzpone vadbe",
     "hideGear": "Skrij opremo",
     "hideCalories": "Skrij kalorije",
     "success": "Aktivnost posodobljena",
@@ -497,7 +531,12 @@
     "inlineSkating": "Rolkanje",
     "hiit": "HIIT",
     "jumpRope": "Skakanje s kolebnico",
-    "multisport": "Multišport"
+    "multisport": "Multišport",
+    "rockClimbing": "Skalno plezanje",
+    "indoorClimbing": "Dvoransko plezanje",
+    "bouldering": "Balvansko plezanje",
+    "mountaineering": "Alpinizem",
+    "kitesurf": "Kajtanje"
   },
   "globalMap": {
     "title": "Globalni zemljevid",

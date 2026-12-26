@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Teplotná mapa",
-    "subtitle": "Pozrite sa, kadiaľ vedú vaše aktivity najčastejšie.",
-    "mapLabel": "Teplotná mapa trás vašich aktivít",
-    "explanation": "Svetlejšie oblasti sú miesta, cez ktoré prechádza viac vašich aktivít. Svoju teplotnú mapu vidíte iba vy.",
+    "subtitle": "Pozrite si miesta, cez ktoré aktivity prechádzajú najčastejšie.",
+    "scope": {
+      "label": "Čie aktivity zobraziť",
+      "mine": "Moje aktivity",
+      "visible": "Všetci, ktorých môžem vidieť"
+    },
+    "mapLabel": "Teplotná mapa trás aktivít",
+    "explanation": "Svetlejšie oblasti sú miesta, cez ktoré prechádza viac vašich aktivít. Túto teplotnú mapu vidíte iba vy, ale trasy, ktoré zdieľate, sa počítajú aj v mapách ostatných.",
+    "explanationVisible": "Svetlejšie oblasti sú miesta, cez ktoré prechádza viac aktivít: vašich aj tých, ktoré vám ostatní dovoľujú vidieť. Nikdy neukazuje, čie sú.",
     "loading": "Načítava sa teplotná mapa…",
-    "fit": "Prispôsobiť mojim aktivitám",
+    "fit": "Prispôsobiť aktivitám",
     "empty": "Týmto filtrom nezodpovedá žiadna vaša aktivita s trasou.",
+    "emptyVisible": "Týmto filtrom nezodpovedá žiadna aktivita s trasou, ktorú môžete vidieť.",
     "filters": {
       "type": "Typ aktivity",
       "allTypes": "Všetky typy",
@@ -215,6 +222,33 @@
       "warm_up": "Rozcvička"
     }
   },
+  "climbs": {
+    "title": "Výstupy",
+    "completed": "Dokončené",
+    "hardest": "Najťažší ({scale})",
+    "grade": "Obtiažnosť",
+    "result": "Výsledok",
+    "falls": "Pády",
+    "results": {
+      "sent": "Prelezené",
+      "completed": "Dokončené",
+      "attempted": "Pokus"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francúzska",
+      "british_adjectival": "Britská slovná",
+      "british_technical": "Britská technická",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazílska",
+      "saxon": "Saská",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Vybavenie",
     "notSet": "Nepriradené vybavenie",
@@ -348,7 +382,7 @@
     "hideSpeed": "Skryť rýchlosť",
     "hidePace": "Skryť tempo",
     "hideLaps": "Skryť okruhy",
-    "hideWorkoutSetsSteps": "Skryť série a kroky tréningu",
+    "hideWorkoutSetsSteps": "Skryť série, kroky a výstupy tréningu",
     "hideGear": "Skryť vybavenie",
     "hideCalories": "Skryť kalórie",
     "success": "Aktivita aktualizovaná",
@@ -497,7 +531,12 @@
     "inlineSkating": "Inline korčuľovanie",
     "hiit": "HIIT",
     "jumpRope": "Skakanie cez lanom",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Lezenie na skalách",
+    "indoorClimbing": "Lezenie na umelej stene",
+    "bouldering": "Bouldering",
+    "mountaineering": "Horolezectvo",
+    "kitesurf": "Kitesurfing"
   },
   "globalMap": {
     "title": "Globálna mapa",

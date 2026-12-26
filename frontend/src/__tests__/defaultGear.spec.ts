@@ -134,7 +134,7 @@ describe('default gear field config', () => {
     const types = DEFAULT_GEAR_GROUPS.flatMap((group) => group.activityTypes)
     expect(new Set(types).size).toBe(types.length)
     expect(types.filter((type) => activityTypeGearTypes(type).length === 0)).toEqual([])
-    expect(types).toHaveLength(33)
+    expect(types).toHaveLength(35)
   })
 
   it('prefetches exactly the distinct gear types it uses, the treadmill and bike trainer included', () => {

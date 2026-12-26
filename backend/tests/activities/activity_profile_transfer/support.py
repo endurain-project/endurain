@@ -27,6 +27,7 @@ COUNT_KEYS = frozenset(
         "media",
         "activity_laps",
         "activity_sets",
+        "activity_climbs",
         "activity_samples",
         "activity_workout_steps",
         "activity_media",

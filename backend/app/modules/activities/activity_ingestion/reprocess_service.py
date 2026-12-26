@@ -55,6 +55,23 @@ logger = core_logger.get_logger(__name__)
 #: The only retained format whose parser reads the sensors a file names.
 _SENSOR_FILE_EXTENSION = ".fit"
 
+#: The sports a file names that were stored as a workout before each had a type, or before the name files give it was
+#: known.
+_TYPES_STORED_AS_WORKOUT = frozenset(
+    {
+        activity_constants.ActivityType.ROCK_CLIMBING,
+        activity_constants.ActivityType.INDOOR_CLIMBING,
+        activity_constants.ActivityType.BOULDERING,
+        activity_constants.ActivityType.MOUNTAINEERING,
+        activity_constants.ActivityType.KITESURF,
+        activity_constants.ActivityType.NORDIC_SKI,
+        activity_constants.ActivityType.ICE_SKATE,
+        activity_constants.ActivityType.SNOWBOARD,
+        activity_constants.ActivityType.EBIKE_RIDE,
+        activity_constants.ActivityType.TABLE_TENNIS,
+    }
+)
+
 
 def _apply_reprocess(item: activity_ingestion_recompute_service.Work, db: Session) -> bool:
     """Write the derived values a fresh analysis of an activity's file computed, while it still has that file.
@@ -76,14 +93,14 @@ def _apply_reprocess(item: activity_ingestion_recompute_service.Work, db: Sessio
 
 
 def _apply_restored(item: activity_ingestion_recompute_service.Work, db: Session) -> bool:
-    """Write what a file fetched again computes for an activity, whatever analysis its values came from.
+    """Write what a file computes for an activity, whatever analysis its values came from.
 
     The activity is staged as not analysed yet first, so the derived write's version check passes; it still holds
-    only while the activity references the file row the caller attached in the same transaction.
+    only while the activity references the file row the work names.
 
     Args:
         item: The stored activity and what the file yields for it.
-        db: Database session, in the transaction that attached the file.
+        db: Database session.
 
     Returns:
         ``True`` when the activity exists, references that file and took the values.
@@ -202,6 +219,34 @@ def _parse(
         )
 
 
+def _parse_retained_file(
+    target: _Target,
+    file: activity_file_storage_contracts.ActivityFileRef,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> activity_contracts.ParsedFile | None:
+    """Read an activity's retained file from storage and parse it.
+
+    Args:
+        target: The stored activity.
+        file: Its retained file row.
+        storage: The blob-storage provider the file is retained in.
+        isolation: The isolation provider the file is parsed on.
+
+    Returns:
+        The parsed file.
+
+    Raises:
+        OriginalFileMissingError: When the file's bytes are gone from storage.
+        ServiceUnavailableError: When the parse could not run, which says nothing of the file.
+        DomainError: When the file cannot be parsed.
+    """
+    stored_file = activity_file_storage_integration.read_file(file, storage)
+    if stored_file is None:
+        raise core_exceptions.OriginalFileMissingError("The retained file of the activity is gone from storage")
+    return _parse(target, *stored_file, isolation)
+
+
 def fill_heart_rate_source(
     activity_id: uuid.UUID,
     storage: platform_providers.StorageProvider,
@@ -231,10 +276,7 @@ def fill_heart_rate_source(
     target = _read_target(activity_id)
     if target is None or target.file is None or target.file.extension.lower() != _SENSOR_FILE_EXTENSION:
         return False
-    stored_file = activity_file_storage_integration.read_file(target.file, storage)
-    if stored_file is None:
-        raise core_exceptions.OriginalFileMissingError("The retained file of the activity is gone from storage")
-    parsed_file = _parse(target, *stored_file, isolation)
+    parsed_file = _parse_retained_file(target, target.file, storage, isolation)
     if parsed_file is None:
         return False
     recordings = parsed_file.activities if parsed_file.parent is None else [parsed_file.parent, *parsed_file.activities]
@@ -288,6 +330,60 @@ def _match(
             return None
         pairs.append((leg_id, session))
     return pairs
+
+
+def correct_workout_types(
+    activity_id: uuid.UUID,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> bool:
+    """Give an activity stored as a workout the type its file names, when that type was once stored as a workout.
+
+    The activity, a multisport one with its legs without a file of their own, is also reprocessed from the file, which
+    stores its climbs, if any, and the values its type decides. One transaction writes both, and only while the activity
+    references the file that was read. An activity whose owner gave it another type keeps it.
+
+    Args:
+        activity_id: The activity that references the file.
+        storage: The blob-storage provider the file is retained in.
+        isolation: The isolation provider the file is parsed on.
+
+    Returns:
+        ``True`` when an activity took a type; ``False`` when the activity is gone or references no file, its file
+        names another sport or holds no session that starts where it does, or it changed meanwhile.
+
+    Raises:
+        OriginalFileMissingError: When the file's bytes are gone from storage.
+        ServiceUnavailableError: When the parse could not run, which says nothing of the file.
+        DomainError: When the file cannot be parsed.
+    """
+    target = _read_target(activity_id)
+    if target is None or target.file is None:
+        return False
+    parsed_file = _parse_retained_file(target, target.file, storage, isolation)
+    pairs = None if parsed_file is None else _match(activity_id, target, parsed_file)
+    types = {
+        stored_id: parsed.activity.activity_type
+        for stored_id, parsed in pairs or []
+        if parsed.activity.activity_type in _TYPES_STORED_AS_WORKOUT
+    }
+    if not pairs or not types:
+        return False
+    work = activity_ingestion_recompute_service.plan(pairs, {activity_id: target.file.file_id})
+    with core_database.SessionLocal() as db:
+        activity_integration.lock_user_matching(target.user_id, db)
+        corrected = activity_integration.correct_workout_types(
+            target.user_id, types, db, source="migration:activity_workout_types"
+        )
+        if not corrected or not activity_ingestion_recompute_service.stage(work, _apply_restored, db):
+            db.rollback()
+            return False
+        db.commit()
+    logger.debug(
+        "Corrected the type of an activity from its file",
+        extra=core_logger.context(activity_id=activity_id, user_id=target.user_id, count=len(corrected)),
+    )
+    return True
 
 
 def _write_regrouped(

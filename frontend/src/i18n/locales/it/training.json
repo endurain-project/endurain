@@ -56,7 +56,9 @@
     "kayaking": "Kayak",
     "sailing": "Vela",
     "snow_shoeing": "Ciaspolata",
-    "inline_skating": "Pattinaggio in linea"
+    "inline_skating": "Pattinaggio in linea",
+    "climbing": "Arrampicata",
+    "kitesurf": "Kitesurf"
   },
   "source": {
     "entered": "Inserito",

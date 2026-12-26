@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Mappa di calore",
-    "subtitle": "Scopri dove ti portano più spesso le tue attività.",
-    "mapLabel": "Mappa di calore dei percorsi delle tue attività",
-    "explanation": "Le zone più luminose sono i luoghi attraversati da più tue attività. Solo tu puoi vedere la tua mappa di calore.",
+    "subtitle": "Scopri i luoghi attraversati più spesso dalle attività.",
+    "scope": {
+      "label": "Di chi mostrare le attività",
+      "mine": "Le mie attività",
+      "visible": "Tutti quelli che posso vedere"
+    },
+    "mapLabel": "Mappa di calore dei percorsi delle attività",
+    "explanation": "Le zone più luminose sono i luoghi attraversati da più tue attività. Solo tu puoi vedere questa mappa di calore, ma i percorsi che condividi contano anche in quelle degli altri.",
+    "explanationVisible": "Le zone più luminose sono i luoghi attraversati da più attività: le tue e quelle che altri ti lasciano vedere. Non mostra mai di chi sono.",
     "loading": "Caricamento della mappa di calore…",
-    "fit": "Adatta alle mie attività",
+    "fit": "Adatta alle attività",
     "empty": "Nessuna delle tue attività con un percorso corrisponde a questi filtri.",
+    "emptyVisible": "Nessuna attività con un percorso che puoi vedere corrisponde a questi filtri.",
     "filters": {
       "type": "Tipo di attività",
       "allTypes": "Tutti i tipi",
@@ -215,6 +222,33 @@
       "warm_up": "Riscaldamento"
     }
   },
+  "climbs": {
+    "title": "Salite",
+    "completed": "Completate",
+    "hardest": "La più difficile ({scale})",
+    "grade": "Grado",
+    "result": "Risultato",
+    "falls": "Cadute",
+    "results": {
+      "sent": "Chiusa",
+      "completed": "Completata",
+      "attempted": "Tentata"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francese",
+      "british_adjectival": "Britannica aggettivale",
+      "british_technical": "Britannica tecnica",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasiliana",
+      "saxon": "Sassone",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Attrezzatura",
     "notSet": "Nessuna attrezzatura assegnata",
@@ -348,7 +382,7 @@
     "hideSpeed": "Nascondi velocità",
     "hidePace": "Nascondi ritmo",
     "hideLaps": "Nascondi giri",
-    "hideWorkoutSetsSteps": "Nascondi serie e passi dell'allenamento",
+    "hideWorkoutSetsSteps": "Nascondi serie, passi e salite dell'allenamento",
     "hideGear": "Nascondi attrezzatura",
     "hideCalories": "Nascondi calorie",
     "success": "Attività aggiornata",
@@ -497,7 +531,12 @@
     "inlineSkating": "Pattinaggio in linea",
     "hiit": "HIIT",
     "jumpRope": "Salto con la corda",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Arrampicata su roccia",
+    "indoorClimbing": "Arrampicata indoor",
+    "bouldering": "Bouldering",
+    "mountaineering": "Alpinismo",
+    "kitesurf": "Kitesurf"
   },
   "globalMap": {
     "title": "Mappa globale",

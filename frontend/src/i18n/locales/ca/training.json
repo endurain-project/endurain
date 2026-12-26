@@ -56,7 +56,9 @@
     "kayaking": "Caiac",
     "sailing": "Vela",
     "snow_shoeing": "Raquetes de neu",
-    "inline_skating": "Patinatge en línia"
+    "inline_skating": "Patinatge en línia",
+    "climbing": "Escalada",
+    "kitesurf": "Kitesurf"
   },
   "source": {
     "entered": "Introduït",

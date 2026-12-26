@@ -158,6 +158,7 @@ class AuthorizationService:
         code_challenge: str,
         redirect: str,
         client_ip: str | None,
+        allowed_uris: set[str],
         db: Session,
         *,
         security_generation: int,
@@ -172,10 +173,10 @@ class AuthorizationService:
             session_id: The session the step-up belongs to.
             idp_id: Provider to sign in with again.
             action: The sensitive operation the step-up authorises.
-            code_challenge: S256 challenge of the verifier the browser keeps.
-            redirect: Frontend path to return to; only a relative path is accepted; every scheme, https included, is
-                refused.
+            code_challenge: S256 challenge of the verifier the browser or native app keeps.
+            redirect: Frontend path or native-app address to return to.
             client_ip: Address of the client that started the step-up.
+            allowed_uris: Exact native-app addresses a redirect may use.
             db: Database session.
             security_generation: The account's generation, read before the step-up started; the state records it, so
                 a security change before the callback ends the flow.
@@ -188,11 +189,12 @@ class AuthorizationService:
                 fresh sign-in.
             NotFoundError: If the provider does not exist, is disabled or is not linked to the user.
         """
-        # No scheme is allowed, https included (an empty allowlist), and a blank value, which the validator lets
-        # through, is no path either.
-        identity_provider_utils.validate_redirect_url(redirect, set())
-        if not redirect.startswith("/"):
-            raise core_exceptions.InvalidInputError("Redirect must be a relative path starting with '/'.")
+        identity_provider_utils.validate_redirect_url(redirect, allowed_uris)
+        # The validator lets a blank value through, and a step-up has to say where it returns.
+        if not redirect.startswith("/") and not identity_provider_utils.is_native_redirect(redirect):
+            raise core_exceptions.InvalidInputError(
+                "Redirect must be a relative path starting with '/' or a configured redirect address."
+            )
         auth_computation.validate_pkce_challenge(code_challenge, "S256")
         idp = idp_crud.get_identity_provider(idp_id, db)
         if idp is None or not idp.enabled:
@@ -209,7 +211,7 @@ class AuthorizationService:
             idp,
             oauth_state_constants.OAuthStatePurpose.STEP_UP,
             user_id=user_id,
-            client_type="web",
+            client_type=identity_provider_utils.client_type_for_redirect(redirect),
             client_ip=client_ip,
             redirect=redirect,
             db=db,

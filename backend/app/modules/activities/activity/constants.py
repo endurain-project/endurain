@@ -91,6 +91,11 @@ class ActivityType(StoredStrEnum):
     HIIT = ("hiit", 46, "HIIT")
     JUMP_ROPE = ("jump_rope", 47, "Jump rope")
     MULTISPORT = ("multisport", 48, "Multisport")
+    ROCK_CLIMBING = ("rock_climbing", 49, "Rock climbing")
+    INDOOR_CLIMBING = ("indoor_climbing", 50, "Indoor climbing")
+    BOULDERING = ("bouldering", 51, "Bouldering")
+    MOUNTAINEERING = ("mountaineering", 52, "Mountaineering")
+    KITESURF = ("kitesurf", 53, "Kitesurf")
 
 
 class CaloriesMethod(StoredStrEnum):
@@ -243,6 +248,7 @@ GEAR_TYPES_BY_ACTIVITY_TYPE: dict[ActivityType, frozenset[gears_schema.GearType]
             ActivityType.TRACK_RUN,
             ActivityType.WALK,
             ActivityType.HIKE,
+            ActivityType.MOUNTAINEERING,
             ActivityType.SNOW_SHOEING,
         ),
         frozenset({_GEAR.SHOES}),
@@ -280,7 +286,10 @@ GEAR_TYPES_BY_ACTIVITY_TYPE: dict[ActivityType, frozenset[gears_schema.GearType]
     **dict.fromkeys((ActivityType.ALPINE_SKI, ActivityType.NORDIC_SKI), frozenset({_GEAR.SKI})),
     ActivityType.SNOWBOARD: frozenset({_GEAR.SNOWBOARD}),
     ActivityType.WINDSURF: frozenset({_GEAR.WINDSURF}),
-    **dict.fromkeys((ActivityType.STAND_UP_PADDLING, ActivityType.SURF), frozenset({_GEAR.WATER_SPORTS_BOARD})),
+    **dict.fromkeys(
+        (ActivityType.STAND_UP_PADDLING, ActivityType.SURF, ActivityType.KITESURF),
+        frozenset({_GEAR.WATER_SPORTS_BOARD}),
+    ),
 }
 
 
@@ -319,7 +328,7 @@ ACTIVITY_TYPES_BY_SPORT: dict[str, tuple[int, ...]] = {
     "bike": (4, 5, 6, 7, 27, 28, 29, 35, 36),
     "swim": (8, 9),
     "walk": (11, 31),
-    "hike": (12,),
+    "hike": (12, 52),
     "rowing": (13,),
     "snow_ski": (15, 16),
     "snowboard": (17,),
@@ -330,6 +339,8 @@ ACTIVITY_TYPES_BY_SPORT: dict[str, tuple[int, ...]] = {
     "sailing": (43,),
     "snow_shoeing": (44,),
     "inline_skating": (45,),
+    "climbing": (49, 50, 51),
+    "kitesurf": (53,),
 }
 
 #: ``ACTIVITY_TYPES_BY_SPORT`` reversed: the sport of each activity type that has one,
@@ -392,6 +403,18 @@ class FeedScope(StrEnum):
 
     FOLLOWING = "following"
     MINE = "mine"
+
+
+class HeatmapScope(StrEnum):
+    """Whose activities a heatmap adds up.
+
+    Attributes:
+        MINE: The caller's own activities.
+        VISIBLE: The caller's own activities and every other user's whose map the caller may see.
+    """
+
+    MINE = "mine"
+    VISIBLE = "visible"
 
 
 class StatsPeriod(StrEnum):
@@ -581,7 +604,10 @@ ACTIVITY_NAME_TO_ID.update(
         "resort_skiing": 15,
         "alpine_skiing": 15,
         "nordicski": 16,
+        "cross_country_skiing": 16,
+        "skate_skiing": 16,
         "snowboard": 17,
+        "snowboarding": 17,
         "transition": 18,
         "transition_v2": 18,
         "strength_training": 19,
@@ -589,6 +615,7 @@ ACTIVITY_NAME_TO_ID.update(
         "crossfit": 20,
         "tennis": 21,
         "tabletennis": 22,
+        "table_tennis": 22,
         "badminton": 23,
         "squash": 24,
         "racquetball": 25,
@@ -608,6 +635,7 @@ ACTIVITY_NAME_TO_ID.update(
         "track": 34,
         "ebikeride": 35,
         "e_bike": 35,
+        "e_biking": 35,
         "ebike": 35,
         "e_bike_ride": 35,
         "e_bike_fitness": 35,
@@ -617,6 +645,7 @@ ACTIVITY_NAME_TO_ID.update(
         "e_bike_mountain_ride": 36,
         "ebikemountainride": 36,
         "iceskate": 37,
+        "ice_skating": 37,
         "soccer": 38,
         "padel": 39,
         "padelball": 39,
@@ -639,6 +668,12 @@ ACTIVITY_NAME_TO_ID.update(
         "jump_rope": 47,
         "jumprope": 47,
         "multi_sport": 48,
+        "rock_climbing": 49,
+        "rockclimbing": 49,
+        "rockclimb": 49,
+        "indoor_climbing": 50,
+        "kitesurfing": 53,
+        "kiteboarding": 53,
     }
 )
 

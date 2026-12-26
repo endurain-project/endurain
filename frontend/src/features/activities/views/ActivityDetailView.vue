@@ -34,6 +34,7 @@ import ActivityMetricsGrid from '@/features/activities/components/ActivityMetric
 import ActivityRatingsCard from '@/features/activities/components/ActivityRatingsCard.vue'
 import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPrivacyAlerts.vue'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
+import ActivityClimbs from '@/features/activities/components/ActivityClimbs.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
 import ActivityZones from '@/features/activities/components/ActivityZones.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
@@ -46,6 +47,7 @@ import {
   useActivityOriginalFileQuery,
   useActivityOwnerQuery,
   useActivityQuery,
+  useActivityClimbsQuery,
   useActivitySetsQuery,
   useActivityStreamsQuery,
   useActivityWorkoutStepsQuery,
@@ -223,6 +225,7 @@ const hasLockedCharts = computed(
 /** The titles of the tables a locked activity has and is not served with; empty when there is none. */
 const lockedTablesTitle = computed(() =>
   [
+    detailLock.value?.climbs && t('activities.climbs.title'),
     detailLock.value?.laps && t('activities.laps.title'),
     detailLock.value?.workout && t('activities.workout.title'),
   ]
@@ -280,8 +283,28 @@ const showWorkout = computed(
     hasWorkoutData.value,
 )
 
-// Active tab when both laps and workout sets are available.
-const splitsTab = ref('laps')
+// Climbs. They follow the workout sets' privacy flag, as they are what a climbing session is made of.
+const { data: climbs } = useActivityClimbsQuery(activityId, ownDataLoaded)
+const showClimbs = computed(
+  () =>
+    !!activity.value &&
+    canViewField(activity.value, 'hideWorkoutSetsSteps', currentUserId.value) &&
+    (climbs.value?.length ?? 0) > 0,
+)
+
+/** The tables the activity has, each a tab when there are several; the first is the one open. */
+const tables = computed(() => [
+  ...(showClimbs.value ? [{ key: 'climbs', title: t('activities.climbs.title') }] : []),
+  ...(showLaps.value ? [{ key: 'laps', title: t('activities.laps.title') }] : []),
+  ...(showWorkout.value ? [{ key: 'sets', title: t('activities.workout.title') }] : []),
+])
+const chosenTable = ref<string | null>(null)
+const openTable = computed({
+  get: () => (tables.value.find(({ key }) => key === chosenTable.value) ?? tables.value[0])?.key,
+  set: (key) => {
+    chosenTable.value = key ?? null
+  },
+})
 
 // One chart-grid panel: either a metric chart or a zones card. Each chart with a
 // zones card comes first, directly followed by its card, so the two share a row
@@ -610,13 +633,17 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         <LockedPlaceholder shape="rows" :message="detailLockMessage" class="h-56" />
       </Card>
 
-      <Card v-if="showLaps || showWorkout" class="flex flex-col gap-3">
-        <!-- Both available → switch between Laps and Sets. -->
-        <Tabs v-if="showLaps && showWorkout" v-model="splitsTab">
+      <Card v-if="tables.length > 0" class="flex flex-col gap-3" data-testid="activity-tables">
+        <!-- Several available → switch between them; a single one gets a plain title. -->
+        <Tabs v-if="tables.length > 1" v-model="openTable">
           <TabsList>
-            <TabsTrigger value="laps">{{ t('activities.laps.title') }}</TabsTrigger>
-            <TabsTrigger value="sets">{{ t('activities.workout.title') }}</TabsTrigger>
+            <TabsTrigger v-for="table in tables" :key="table.key" :value="table.key">
+              {{ table.title }}
+            </TabsTrigger>
           </TabsList>
+          <TabsContent value="climbs">
+            <ActivityClimbs :climbs="climbs ?? []" />
+          </TabsContent>
           <TabsContent value="laps">
             <ActivityLapsTable :laps="laps ?? []" :activity="activity" :units="units" />
           </TabsContent>
@@ -627,15 +654,17 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
             />
           </TabsContent>
         </Tabs>
-
-        <!-- Only one available → a plain titled table. -->
-        <template v-else-if="showLaps">
-          <h2 class="text-card-heading">{{ t('activities.laps.title') }}</h2>
-          <ActivityLapsTable :laps="laps ?? []" :activity="activity" :units="units" />
-        </template>
         <template v-else>
-          <h2 class="text-card-heading">{{ t('activities.workout.title') }}</h2>
+          <h2 class="text-card-heading">{{ tables[0]?.title }}</h2>
+          <ActivityClimbs v-if="showClimbs" :climbs="climbs ?? []" />
+          <ActivityLapsTable
+            v-else-if="showLaps"
+            :laps="laps ?? []"
+            :activity="activity"
+            :units="units"
+          />
           <ActivityWorkoutSets
+            v-else
             :workout-steps="workoutSteps ?? []"
             :workout-sets="workoutSets ?? []"
           />

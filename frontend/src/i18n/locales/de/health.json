@@ -14,6 +14,7 @@
     "dashboard": "Dashboard",
     "sleep": "Schlaf",
     "rhr": "Ruheherzfrequenz",
+    "hrv": "Herzfrequenzvariabilität",
     "steps": "Schritte",
     "weight": "Gewicht",
     "fasting": "Fasten",
@@ -31,6 +32,7 @@
     },
     "sleep": "Schlaf",
     "restingHeartRate": "Ruhe-HF",
+    "overnightHrv": "Nächtliche HRV",
     "avgSkinTemperatureDeviation": "Hauttemp.-Abw.",
     "weight": "Gewicht",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Deine Ruheherzfrequenz-Historie konnte nicht geladen werden",
       "description": "Beim Laden deiner Ruheherzfrequenzdaten ist etwas schiefgelaufen. Bitte versuche es erneut.",
+      "retry": "Erneut versuchen"
+    }
+  },
+  "hrv": {
+    "title": "Herzfrequenzvariabilität",
+    "subtitle": "Verfolge deine durchschnittliche nächtliche Herzfrequenzvariabilität (HRV) im Zeitverlauf",
+    "chartTitle": "HRV-Trend",
+    "chartSeries": "Nächtliche HRV",
+    "interval": {
+      "label": "Zeitraum",
+      "last_7_days": "Letzte 7 Tage",
+      "last_30_days": "Letzte 30 Tage",
+      "last_90_days": "Letzte 90 Tage",
+      "last_year": "Letztes Jahr",
+      "all_time": "Gesamte Zeit"
+    },
+    "empty": {
+      "title": "Noch keine HRV-Daten",
+      "description": "Die HRV wird zusammen mit deinem Schlaf aufgezeichnet. Synchronisiere ein Gerät, das sie verfolgt, um deinen Trend hier zu sehen."
+    },
+    "error": {
+      "title": "Deine HRV-Historie konnte nicht geladen werden",
+      "description": "Beim Laden deiner HRV-Daten ist etwas schiefgelaufen. Bitte versuche es erneut.",
       "retry": "Erneut versuchen"
     }
   },

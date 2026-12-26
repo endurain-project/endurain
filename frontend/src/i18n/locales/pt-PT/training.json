@@ -56,7 +56,9 @@
     "kayaking": "Canoagem",
     "sailing": "Vela",
     "snow_shoeing": "Raquetes de neve",
-    "inline_skating": "Patinagem em linha"
+    "inline_skating": "Patinagem em linha",
+    "climbing": "Escalada",
+    "kitesurf": "Kitesurf"
   },
   "source": {
     "entered": "Introduzido",

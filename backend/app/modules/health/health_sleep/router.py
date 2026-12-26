@@ -40,14 +40,18 @@ def read_health_sleep_all_pagination(
         bool | None,
         Query(description="Keep only nights with (`true`) or without (`false`) a resting heart rate"),
     ] = None,
+    has_overnight_hrv: Annotated[
+        bool | None,
+        Query(description="Keep only nights with (`true`) or without (`false`) an average overnight HRV"),
+    ] = None,
 ) -> core_pagination.Page[health_sleep_schema.HealthSleepListItem]:
     """Retrieve health sleep records for the authenticated user.
 
     One page of every source's records, newest first, optionally limited to an interval and to nights with or
-    without a resting heart rate; the total counts the same records. A date appears once per data source that has a
-    record for it; `GET /health/sleep/days` groups them by day. A record carries ``has_sleep_stages``, not its
-    stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is restricted to users with the
-    'health:read' scope.
+    without a resting heart rate or an overnight HRV; the total counts the same records. A date appears once per
+    data source that has a record for it; `GET /health/sleep/days` groups them by day. A record carries
+    ``has_sleep_stages``, not its stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is restricted to
+    users with the 'health:read' scope.
     """
     return health_sleep_service.list_health_sleep(
         token_user_id,
@@ -57,6 +61,7 @@ def read_health_sleep_all_pagination(
         interval=interval,
         date_range=date_range,
         has_resting_heart_rate=has_resting_heart_rate,
+        has_overnight_hrv=has_overnight_hrv,
     )
 
 
@@ -80,13 +85,17 @@ def read_health_sleep_days(
         bool | None,
         Query(description="Keep only days whose night has (`true`) or lacks (`false`) a resting heart rate"),
     ] = None,
+    has_overnight_hrv: Annotated[
+        bool | None,
+        Query(description="Keep only days whose night has (`true`) or lacks (`false`) an average overnight HRV"),
+    ] = None,
 ) -> core_pagination.Page[health_schema.HealthDayRead[health_sleep_schema.HealthSleepListItem]]:
     """Retrieve the authenticated user's sleep by day, newest first.
 
     One item per date, with every source's record in your order of data sources; the first is the day's value.
-    `total` counts days. The filter on the resting heart rate looks at the day's value only. A record carries
-    ``has_sleep_stages``, not its stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is restricted to
-    users with the 'health:read' scope.
+    `total` counts days. The filters on the resting heart rate and the overnight HRV look at the day's value only. A
+    record carries ``has_sleep_stages``, not its stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is
+    restricted to users with the 'health:read' scope.
     """
     return health_sleep_service.list_health_sleep_days(
         token_user_id,
@@ -96,6 +105,7 @@ def read_health_sleep_days(
         interval=interval,
         date_range=date_range,
         has_resting_heart_rate=has_resting_heart_rate,
+        has_overnight_hrv=has_overnight_hrv,
     )
 
 
@@ -153,6 +163,33 @@ def read_health_sleep_resting_heart_rate_chart(
     return health_sleep_service.get_health_sleep_resting_heart_rate_chart(
         token_user_id, interval, db, date_range=date_range
     )
+
+
+@router.get(
+    "/chart/overnight-hrv",
+    response_model=health_schema.HealthChartSeries,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["health:read"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
+def read_health_sleep_overnight_hrv_chart(
+    request: Request,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    date_range: core_date_range.DateRangeQuery,
+    interval: Annotated[
+        health_constants.Interval,
+        Query(
+            description="Interval to chart, looking back from today; ignored when `start_date` or `end_date` is given"
+        ),
+    ] = health_constants.Interval.LAST_7_DAYS,
+) -> health_schema.HealthChartSeries:
+    """Chart the authenticated user's average overnight HRV, as rMSSD in milliseconds, over an interval.
+
+    One aggregated point per day, week or month depending on the interval, so the response stays small
+    however long the history. A day counts once, with the value of the first source in your order. Access is
+    restricted to users with the 'health:read' scope.
+    """
+    return health_sleep_service.get_health_sleep_overnight_hrv_chart(token_user_id, interval, db, date_range=date_range)
 
 
 @router.get(

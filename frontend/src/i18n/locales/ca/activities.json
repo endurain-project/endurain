@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Mapa de calor",
-    "subtitle": "Mira per on passen més sovint les teves activitats.",
-    "mapLabel": "Mapa de calor de les rutes de les teves activitats",
-    "explanation": "Les zones més brillants són llocs per on passen més activitats teves. Només tu pots veure el teu mapa de calor.",
+    "subtitle": "Mira els llocs per on passen més sovint les activitats.",
+    "scope": {
+      "label": "De qui es mostren les activitats",
+      "mine": "Les meves activitats",
+      "visible": "Tothom que puc veure"
+    },
+    "mapLabel": "Mapa de calor de rutes d'activitats",
+    "explanation": "Les zones més brillants són llocs per on passen més activitats teves. Només tu pots veure aquest mapa de calor, però les rutes que comparteixes també compten en els d'altres persones.",
+    "explanationVisible": "Les zones més brillants són llocs per on passen més activitats: les teves i les que altres persones et deixen veure. Mai no mostra de qui són.",
     "loading": "S'està carregant el mapa de calor…",
-    "fit": "Ajusta a les meves activitats",
+    "fit": "Ajusta a les activitats",
     "empty": "Cap de les teves activitats amb ruta coincideix amb aquests filtres.",
+    "emptyVisible": "Cap activitat amb ruta que puguis veure coincideix amb aquests filtres.",
     "filters": {
       "type": "Tipus d'activitat",
       "allTypes": "Tots els tipus",
@@ -215,6 +222,33 @@
       "warm_up": "Escalfament"
     }
   },
+  "climbs": {
+    "title": "Escalades",
+    "completed": "Completades",
+    "hardest": "La més difícil ({scale})",
+    "grade": "Grau",
+    "result": "Resultat",
+    "falls": "Caigudes",
+    "results": {
+      "sent": "Encadenada",
+      "completed": "Completada",
+      "attempted": "Intentada"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francesa",
+      "british_adjectival": "Britànica adjectival",
+      "british_technical": "Britànica tècnica",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasilera",
+      "saxon": "Saxona",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Equipament",
     "notSet": "Sense equipament assignat",
@@ -348,7 +382,7 @@
     "hideSpeed": "Amaga la velocitat",
     "hidePace": "Amaga el ritme",
     "hideLaps": "Amaga les voltes",
-    "hideWorkoutSetsSteps": "Amaga les sèries i passos de l'entrenament",
+    "hideWorkoutSetsSteps": "Amaga les sèries, els passos i les escalades de l'entrenament",
     "hideGear": "Amaga l'equipament",
     "hideCalories": "Amaga les calories",
     "success": "Activitat actualitzada",
@@ -497,7 +531,12 @@
     "inlineSkating": "Patinatge en línia",
     "hiit": "HIIT",
     "jumpRope": "Saltar corda",
-    "multisport": "Multiesport"
+    "multisport": "Multiesport",
+    "rockClimbing": "Escalada en roca",
+    "indoorClimbing": "Escalada en interior",
+    "bouldering": "Escalada en bloc",
+    "mountaineering": "Alpinisme",
+    "kitesurf": "Kitesurf"
   },
   "globalMap": {
     "title": "Mapa global",

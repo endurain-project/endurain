@@ -10,78 +10,14 @@
 import type { ActivityType } from '@/features/activities/types'
 import type { GearType } from '@/features/gears/types'
 
-import {
-  ACTIVITY_TYPE_LABEL_KEYS,
-  activityTypeIsCycling,
-  activityTypeIsFitness,
-  activityTypeIsIceSkating,
-  activityTypeIsMultisport,
-  activityTypeIsRacquet,
-  activityTypeIsRowing,
-  activityTypeIsRunning,
-  activityTypeIsSailing,
-  activityTypeIsSkating,
-  activityTypeIsSnowboarding,
-  activityTypeIsSnowSkiing,
-  activityTypeIsStandUpPaddling,
-  activityTypeIsSurf,
-  activityTypeIsSwimming,
-  activityTypeIsWalking,
-  activityTypeIsWindsurf,
-  isActivityType,
-} from '@/features/activities/utils/activityType'
+import { ACTIVITY_CATEGORY_FILTERS } from '@/features/activities/utils/activityCategories'
+import { ACTIVITY_TYPE_LABEL_KEYS, isActivityType } from '@/features/activities/utils/activityType'
 
 /** Sentinel category meaning "no activity filter" (show every type). */
 export const ALL_ACTIVITY_CATEGORIES = 'all'
 
 /** Sentinel gear type meaning "no gear filter" (show every gear type). */
 export const ALL_GEAR_TYPES = 'all'
-
-/**
- * A selectable activity-discipline filter for the search view: a stable `value`
- * (also the i18n label leaf under `search.activityCategories`) and a predicate
- * over the activity type. Built on the shared `activityType` predicates
- * so the families stay consistent with the rest of the app.
- *
- * @property value - Stable identifier and i18n label leaf.
- * @property matches - Predicate deciding whether an activity type belongs.
- */
-export interface ActivityCategoryFilter {
-  value: string
-  matches: (activityType: ActivityType) => boolean
-}
-
-/**
- * Activity-discipline filters, in display order (excluding the "all" option).
- * Grouped into families rather than exposing every raw type: the niche types
- * remain reachable via the unfiltered "all" option.
- */
-export const ACTIVITY_CATEGORY_FILTERS: readonly ActivityCategoryFilter[] = [
-  { value: 'running', matches: activityTypeIsRunning },
-  { value: 'cycling', matches: activityTypeIsCycling },
-  { value: 'swimming', matches: activityTypeIsSwimming },
-  { value: 'walking', matches: activityTypeIsWalking },
-  { value: 'racquet', matches: activityTypeIsRacquet },
-  { value: 'rowing', matches: activityTypeIsRowing },
-  {
-    value: 'winterSports',
-    matches: (type) =>
-      activityTypeIsSnowSkiing(type) ||
-      activityTypeIsSnowboarding(type) ||
-      activityTypeIsIceSkating(type),
-  },
-  {
-    value: 'waterSports',
-    matches: (type) =>
-      activityTypeIsWindsurf(type) ||
-      activityTypeIsSailing(type) ||
-      activityTypeIsStandUpPaddling(type) ||
-      activityTypeIsSurf(type),
-  },
-  { value: 'skating', matches: activityTypeIsSkating },
-  { value: 'fitness', matches: activityTypeIsFitness },
-  { value: 'multisport', matches: activityTypeIsMultisport },
-]
 
 /** Category lookup by `value`, built once for O(1) filtering. */
 const CATEGORY_BY_VALUE = new Map(ACTIVITY_CATEGORY_FILTERS.map((filter) => [filter.value, filter]))

@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from datetime import date as datetime_date
 
 import jasil.audit as jasil_audit
+from sqlalchemy import Select
 from sqlalchemy.orm import Session
 
 import core.etag as core_etag
@@ -109,6 +110,17 @@ def _is_publicly_visible(user: users_schema.UserRead) -> bool:
         False for an inactive account or one still awaiting approval.
     """
     return user.active and not user.pending_admin_approval
+
+
+def select_publicly_visible_user_ids() -> Select[uuid.UUID]:
+    """Return a query for the ids of the users a signed-in viewer may look up.
+
+    Applies the same visibility rule as :func:`get_public_profile`.
+
+    Returns:
+        A select of user ids, for a caller to use in an ``IN``.
+    """
+    return users_crud.select_user_ids(active=True, pending_approval=False)
 
 
 def get_public_profile(user_id: uuid.UUID, db: Session) -> users_schema.UserPublicRead:

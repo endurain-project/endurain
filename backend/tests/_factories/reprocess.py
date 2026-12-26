@@ -11,6 +11,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_climbs.models as climb_models
 import modules.activities.activity_ingestion.contracts as ingestion_contracts
 import modules.activities.activity_ingestion.pipeline_service as pipeline_service
 import modules.activities.activity_laps.models as lap_models
@@ -102,6 +103,7 @@ def degrade(db: Session, activity_id: uuid.UUID) -> None:
             stream_models.ActivitySamples(activity_id=activity_id, offsets_ms=[0], heart_rate=[1]),
             lap_models.ActivityLaps(activity_id=activity_id, start_time=OLD, total_distance=1),
             set_models.ActivitySets(activity_id=activity_id, duration=1, set_type="old", start_time=OLD, repetitions=1),
+            climb_models.ActivityClimbs(activity_id=activity_id, start_time=OLD),
             step_models.ActivityWorkoutSteps(activity_id=activity_id, message_index=99),
         ]
     )

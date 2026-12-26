@@ -290,6 +290,7 @@ CASES: list[Case] = [
     Case(f"GET {_ACTIVITY}/laps"),
     Case(f"GET {_ACTIVITY}/legs"),
     Case(f"GET {_ACTIVITY}/sets"),
+    Case(f"GET {_ACTIVITY}/climbs"),
     Case(f"GET {_ACTIVITY}/workout-steps"),
     Case(f"GET {_ACTIVITY}/streams"),
     # A file carries every stored value, so even an activity B may see is refused.
@@ -369,6 +370,7 @@ REGISTER: dict[str, str] = {
     "GET /public/activities/{activity_id}/laps": "public share link",
     "GET /public/activities/{activity_id}/legs": "public share link",
     "GET /public/activities/{activity_id}/sets": "public share link",
+    "GET /public/activities/{activity_id}/climbs": "public share link",
     "GET /public/activities/{activity_id}/streams": "public share link",
     "GET /public/activities/{activity_id}/workout-steps": "public share link",
     "GET /public/idp/callback/{idp_slug}": "provider sign-in flow, no user-owned resource",
@@ -605,7 +607,7 @@ class TestActivityVisibility:
         [("activity_id", None, None), ("followers_activity_id", None, 1), ("public_activity_id", 1, 1)],
         ids=["private", "followers", "public"],
     )
-    @pytest.mark.parametrize("collection", ["laps", "sets", "workout-steps"])
+    @pytest.mark.parametrize("collection", ["laps", "sets", "climbs", "workout-steps"])
     def test_the_children_of_an_activity_follow_its_visibility(self, activity, stranger, follower, collection, world):
         """A collection is a page for a viewer who reads the activity and `404` for one who does not."""
         url = f"{core_config.ROOT_PATH}/activities/{world.ids[activity]}/{collection}"

@@ -11,6 +11,7 @@ import type {
 } from '@/features/activities/services/activities'
 
 import ActivityListItem from '@/features/activities/components/ActivityListItem.vue'
+import ActivityTypeOptions from '@/features/activities/components/ActivityTypeOptions.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -37,13 +38,9 @@ import {
   sortByToExtraColumn,
 } from '@/features/activities/utils/activityListColumns'
 import { ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
-import {
-  parseActivityTypeFilterQuery,
-  presentActivityType,
-  sortActivityTypesByLabel,
-} from '@/features/activities/utils/activityType'
+import { parseActivityTypeFilterQuery } from '@/features/activities/utils/activityType'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { data: currentUser } = useCurrentUser()
 const route = useRoute()
 
@@ -146,10 +143,8 @@ function clearFilters(): void {
 }
 
 const typesQuery = useUserActivityTypesQuery()
-/** Distinct activity types the user owns, ordered by label, for the type filter. */
-const typeOptions = computed(() =>
-  sortActivityTypesByLabel(typesQuery.data.value ?? [], t, locale.value),
-)
+/** Distinct activity types the user owns, for the type filter. */
+const typeOptions = computed(() => typesQuery.data.value ?? [])
 
 const listQuery = useUserActivitiesQuery(userId, page, recordsPerPage, filters, sortBy, sortOrder)
 
@@ -255,9 +250,7 @@ useRouteQueryReplacement(activitiesQueryState)
               :aria-label="t('activities.list.filters.type')"
             >
               <option value="">{{ t('activities.list.filters.allTypes') }}</option>
-              <option v-for="code in typeOptions" :key="code" :value="code">
-                {{ t(presentActivityType(code).labelKey) }}
-              </option>
+              <ActivityTypeOptions :types="typeOptions" />
             </Select>
           </div>
 

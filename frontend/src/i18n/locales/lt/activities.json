@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Šilumos žemėlapis",
-    "subtitle": "Pažiūrėkite, kur jūsų veiklos jus nuveda dažniausiai.",
-    "mapLabel": "Jūsų veiklų maršrutų šilumos žemėlapis",
-    "explanation": "Šviesesnės vietos – tai vietos, pro kurias eina daugiau jūsų veiklų. Savo šilumos žemėlapį matote tik jūs.",
+    "subtitle": "Pažiūrėkite, pro kurias vietas veiklos eina dažniausiai.",
+    "scope": {
+      "label": "Kieno veiklas rodyti",
+      "mine": "Mano veiklos",
+      "visible": "Visi, kuriuos galiu matyti"
+    },
+    "mapLabel": "Veiklų maršrutų šilumos žemėlapis",
+    "explanation": "Šviesesnės vietos – tai vietos, pro kurias eina daugiau jūsų veiklų. Šį šilumos žemėlapį matote tik jūs, tačiau maršrutai, kuriais dalijatės, skaičiuojami ir kitų žemėlapiuose.",
+    "explanationVisible": "Šviesesnės vietos – tai vietos, pro kurias eina daugiau veiklų: jūsų ir tų, kurias kiti leidžia jums matyti. Niekada nerodoma, kieno jos.",
     "loading": "Įkeliamas šilumos žemėlapis…",
-    "fit": "Pritaikyti mano veikloms",
+    "fit": "Pritaikyti veikloms",
     "empty": "Nė viena jūsų veikla su maršrutu neatitinka šių filtrų.",
+    "emptyVisible": "Nė viena jums matoma veikla su maršrutu neatitinka šių filtrų.",
     "filters": {
       "type": "Veiklos tipas",
       "allTypes": "Visi tipai",
@@ -215,6 +222,33 @@
       "warm_up": "Apšilimas"
     }
   },
+  "climbs": {
+    "title": "Laipiojimai",
+    "completed": "Užbaigta",
+    "hardest": "Sunkiausias ({scale})",
+    "grade": "Sudėtingumas",
+    "result": "Rezultatas",
+    "falls": "Kritimai",
+    "results": {
+      "sent": "Įveikta",
+      "completed": "Užbaigta",
+      "attempted": "Bandyta"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Prancūziška",
+      "british_adjectival": "Britiška aprašomoji",
+      "british_technical": "Britiška techninė",
+      "ewbank": "Ewbank",
+      "brazilian": "Braziliška",
+      "saxon": "Saksoniška",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Įranga",
     "notSet": "Įranga nepriskirta",
@@ -348,7 +382,7 @@
     "hideSpeed": "Slėpti greitį",
     "hidePace": "Slėpti tempą",
     "hideLaps": "Slėpti ratus",
-    "hideWorkoutSetsSteps": "Slėpti treniruotės serijas ir žingsnius",
+    "hideWorkoutSetsSteps": "Slėpti treniruotės serijas, žingsnius ir laipiojimus",
     "hideGear": "Slėpti įrangą",
     "hideCalories": "Slėpti kalorijas",
     "success": "Veikla atnaujinta",
@@ -497,7 +531,12 @@
     "inlineSkating": "Riedučių sportas",
     "hiit": "HIIT",
     "jumpRope": "Šokimas su virve",
-    "multisport": "Kelių sporto šakų"
+    "multisport": "Kelių sporto šakų",
+    "rockClimbing": "Laipiojimas uolomis",
+    "indoorClimbing": "Laipiojimas salėje",
+    "bouldering": "Boulderingas",
+    "mountaineering": "Alpinizmas",
+    "kitesurf": "Jėgos aitvarai"
   },
   "globalMap": {
     "title": "Visuotinis žemėlapis",

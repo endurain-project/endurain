@@ -1024,34 +1024,48 @@ def get_activity_by_id(activity_id: uuid.UUID, db: Session) -> activity_schema.A
     return activity_serializers.to_read_schema(activity)
 
 
-def list_heatmap_activity_ids(
+def select_heatmap_activity_ids(
     user_id: uuid.UUID,
-    db: Session,
     *,
     activity_types: Sequence[activity_constants.ActivityType] | None,
     start_date: date | None,
     end_date: date | None,
-) -> list[uuid.UUID]:
-    """List the ids of a user's own activities that count towards their heatmap.
+    visible_owner_ids: Select[uuid.UUID] | None = None,
+    followee_ids: Sequence[uuid.UUID] | None = None,
+) -> Select[uuid.UUID]:
+    """Return a query for the ids of the activities that count towards a user's heatmap.
 
-    Legs are listed with their multisport activity, as the legs hold the samples. A hidden activity and a virtual one,
-    whose positions are those of a virtual world, are left out. A type filter keeps an activity of one of the types and
-    the legs of a multisport activity of one of them. The date range is
-    evaluated in each activity's own timezone.
+    The user's own activities count, and with ``visible_owner_ids`` also those of these owners whose map the user may
+    see. Legs are selected with their multisport activity, as the legs hold the samples. A hidden activity and a virtual
+    one, whose positions are those of a virtual world, are left out. A type filter keeps an activity of one of the types
+    and the legs of a multisport activity of one of them. The date range is evaluated in each activity's own timezone.
 
     Args:
-        user_id: The owner.
-        db: Database session.
+        user_id: The user the heatmap is for.
         activity_types: Optional activity types filter.
         start_date: Optional inclusive start date filter.
         end_date: Optional inclusive end date filter.
+        visible_owner_ids: The owners whose activities may be shown to others at all, or ``None`` to count the user's
+            own activities only.
+        followee_ids: The user's accepted-followee user ids, resolved by the caller; read with ``visible_owner_ids``.
 
     Returns:
-        The activity ids, in no particular order.
+        A select of activity ids, for a caller to use in an ``IN``.
     """
     activity = activity_models.Activity
+    counts = activity.user_id == user_id
+    if visible_owner_ids is not None:
+        shared = [
+            _visible_to_requester_condition(followee_ids),
+            activity.user_id.in_(visible_owner_ids),
+            activity.hide_map.is_(False),
+        ]
+        if start_date is not None or end_date is not None:
+            # A window that matched a hidden start time would reveal it, as in the activity list.
+            shared.append(activity.hide_start_time.is_(False))
+        counts = or_(counts, and_(*shared))
     stmt = select(activity.id).where(
-        activity.user_id == user_id,
+        counts,
         activity.is_hidden.is_(False),
         activity.activity_type.not_in(activity_constants.VIRTUAL_ACTIVITY_TYPES),
         *activity_query.local_date_range_conditions(start_date, end_date, end_exclusive=False),
@@ -1062,7 +1076,7 @@ def list_heatmap_activity_ids(
         stmt = stmt.outerjoin(parent, parent.id == activity.parent_activity_id).where(
             or_(activity.activity_type.in_(stored), parent.activity_type.in_(stored))
         )
-    return list(db.scalars(stmt))
+    return stmt
 
 
 def get_leg_ids_by_parent(
@@ -1894,6 +1908,69 @@ def fill_heart_rate_source(
     )
     db.flush()
     return filled
+
+
+def _has_workout_file(after: uuid.UUID | None) -> ColumnElement[bool]:
+    """Match the activities after an id whose retained file is that of a workout, their own or of a leg without one."""
+    activity = activity_models.Activity
+    leg = aliased(activity_models.Activity)
+    workout = activity_constants.ActivityType.WORKOUT.stored
+    has_workout_leg = exists().where(
+        leg.parent_activity_id == activity.id, leg.activity_type == workout, leg.file_id.is_(None)
+    )
+    matches = and_(activity.file_id.is_not(None), or_(activity.activity_type == workout, has_workout_leg))
+    return matches if after is None else and_(matches, activity.id > after)
+
+
+def count_workout_files_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the activities whose retained file is that of a workout, their own or of a leg without a file of its own.
+
+    Args:
+        after: Count the activities after this id; ``None`` from the first.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return db.scalar(select(func.count(activity_models.Activity.id)).where(_has_workout_file(after))) or 0
+
+
+def list_ids_with_workout_file_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities :func:`count_workout_files_after` counts, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: Maximum number of ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` ids.
+    """
+    activity = activity_models.Activity
+    stmt = select(activity.id).where(_has_workout_file(after)).order_by(activity.id).limit(limit)
+    return list(db.scalars(stmt))
+
+
+def set_workout_type(activity_id: uuid.UUID, activity_type: activity_constants.ActivityType, db: Session) -> bool:
+    """Stage the type of an activity stored as a workout; ``version`` moves, as the type is the owner's to edit.
+
+    Args:
+        activity_id: Target activity ID.
+        activity_type: The type its file names.
+        db: Database session.
+
+    Returns:
+        ``True`` when the activity was still a workout and took the type.
+    """
+    activity = activity_models.Activity
+    updated = core_database.rowcount(
+        db,
+        sa_update(activity)
+        .where(activity.id == activity_id, activity.activity_type == activity_constants.ActivityType.WORKOUT.stored)
+        .values(activity_type=activity_type.stored, version=activity.version + 1),
+    )
+    db.flush()
+    return updated > 0
 
 
 def count_below_analysis_version(analysis_version: int, db: Session) -> int:

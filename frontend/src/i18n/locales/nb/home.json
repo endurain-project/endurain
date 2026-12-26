@@ -74,6 +74,8 @@
     "sailing": "Seiling",
     "snow_shoeing": "Truging",
     "inline_skating": "Rulleskøyter",
+    "climbing": "Klatring",
+    "kitesurf": "Kitesurfing",
     "other": "Andre"
   },
   "goals": {

@@ -244,14 +244,14 @@ class HeatmapCell(BaseModel):
     Attributes:
         latitude: Latitude of the cell's centre, in degrees.
         longitude: Longitude of the cell's centre, in degrees.
-        count: Number of the caller's activities whose route passes through the cell.
+        count: Number of activities whose route passes through the cell.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     latitude: float = Field(description="Latitude of the cell's centre, in degrees")
     longitude: float = Field(description="Longitude of the cell's centre, in degrees")
-    count: StrictInt = Field(ge=1, description="Number of the caller's activities that pass through the cell")
+    count: StrictInt = Field(ge=1, description="Number of activities that pass through the cell")
 
 
 class HeatmapBounds(BaseModel):
@@ -273,7 +273,7 @@ class HeatmapBounds(BaseModel):
 
 
 class HeatmapRead(BaseModel):
-    """The caller's activity routes aggregated into a density grid for one map viewport.
+    """Activity routes aggregated into a density grid for one map viewport.
 
     Attributes:
         zoom: The map zoom asked for.

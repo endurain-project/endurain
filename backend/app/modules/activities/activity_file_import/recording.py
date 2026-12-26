@@ -19,6 +19,7 @@ from typing import Literal
 
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity_climbs.contracts as activity_climbs_contracts
 import modules.activities.activity_file_import.xml_values as activity_file_import_xml_values
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
@@ -84,6 +85,9 @@ MAX_LENGTHS_PER_FILE = 50_000
 
 #: The most workout sets one file may hold.
 MAX_SETS_PER_FILE = 50_000
+
+#: The most climbs one file may hold.
+MAX_CLIMBS_PER_FILE = 10_000
 
 #: The most workout steps one file may hold: a workout of a few dozen steps repeats them by reference.
 MAX_WORKOUT_STEPS_PER_FILE = 10_000
@@ -174,10 +178,11 @@ class FileLimits:
 
     The count runs as the file is decoded, so a file over :data:`MAX_SAMPLES_PER_FILE`, :data:`MAX_SESSIONS_PER_FILE`,
     :data:`MAX_LAPS_PER_FILE`, :data:`MAX_LENGTHS_PER_FILE`, :data:`MAX_SETS_PER_FILE`,
-    :data:`MAX_WORKOUT_STEPS_PER_FILE`, :data:`MAX_TIMER_EVENTS_PER_FILE`, :data:`MAX_EXERCISE_TITLES_PER_FILE`,
-    :data:`MAX_SPLIT_SUMMARIES_PER_FILE` or :data:`MAX_FIELD_DESCRIPTIONS_PER_FILE` is refused before the excess is
-    held in memory, and an XML file nested past :data:`MAX_XML_DEPTH` before its open elements are. A decoder makes one
-    per file and shares it between that file's sample builders.
+    :data:`MAX_CLIMBS_PER_FILE`, :data:`MAX_WORKOUT_STEPS_PER_FILE`, :data:`MAX_TIMER_EVENTS_PER_FILE`,
+    :data:`MAX_EXERCISE_TITLES_PER_FILE`, :data:`MAX_SPLIT_SUMMARIES_PER_FILE` or
+    :data:`MAX_FIELD_DESCRIPTIONS_PER_FILE` is refused before the excess is held in memory, and an XML file nested past
+    :data:`MAX_XML_DEPTH` before its open elements are. A decoder makes one per file and shares it between that file's
+    sample builders.
     """
 
     def __init__(self) -> None:
@@ -189,6 +194,7 @@ class FileLimits:
                 "laps",
                 "lengths",
                 "sets",
+                "climbs",
                 "workout steps",
                 "timer events",
                 "exercise titles",
@@ -253,6 +259,14 @@ class FileLimits:
             InvalidInputError: When the file passes the set limit.
         """
         self._count("sets", MAX_SETS_PER_FILE)
+
+    def count_climb(self) -> None:
+        """Count one more climb.
+
+        Raises:
+            InvalidInputError: When the file passes the climb limit.
+        """
+        self._count("climbs", MAX_CLIMBS_PER_FILE)
 
     def count_workout_step(self) -> None:
         """Count one more workout step.
@@ -692,6 +706,7 @@ class Session:
         lengths: The session's pool lengths.
         split_summaries: The session's FIT split summaries.
         sets: The session's FIT workout sets, each the row ``activity_sets`` stores.
+        climbs: The climbs of the session.
         workout_steps: The planned workout steps the session followed.
         summary: The totals the device reported for the session.
     """
@@ -704,6 +719,7 @@ class Session:
     lengths: tuple[Length, ...] = ()
     split_summaries: tuple[SplitSummary, ...] = ()
     sets: tuple[list[object], ...] = ()
+    climbs: tuple[activity_climbs_contracts.ActivityClimbsCreate, ...] = ()
     workout_steps: tuple[activity_workout_steps_contracts.ActivityWorkoutStepsCreate, ...] = ()
     summary: DeviceSummary = field(default_factory=DeviceSummary)
 

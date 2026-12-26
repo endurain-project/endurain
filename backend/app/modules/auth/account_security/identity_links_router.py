@@ -114,6 +114,7 @@ def start_idp_step_up(
         auth_dependencies.StepUpStore,
         Depends(auth_dependencies.get_step_up_attempts),
     ],
+    state: core_dependencies.PlatformState,
     db: core_dependencies.DbSession,
 ) -> identity_providers_schema.BrowserFlowStartRead:
     """Start a fresh sign-in with a linked identity provider, for an account without a local password.
@@ -121,8 +122,10 @@ def start_idp_step_up(
     Such an account has no password to prove, so a sensitive operation asks for this instead: the browser
     follows ``authorization_url``, the provider signs the user in again, and the callback returns to
     ``redirect`` with a single-use ``step_up_ticket`` in the URL fragment. The sensitive request then sends the
-    ticket and the PKCE verifier of ``code_challenge`` as ``idp_reauth``. The response sets a cookie that binds
-    the sign-in to this browser.
+    ticket and the PKCE verifier of ``code_challenge`` as ``idp_reauth``. For a web client the response sets a cookie
+    that binds the sign-in to this browser. For a native-app ``redirect`` the app opens ``authorization_url`` in the
+    system browser instead: the URL is an Endurain address with a single-use ticket that lives two minutes, the browser
+    that opens it receives the binding cookie, and the callback returns to the app with ``step_up_ticket`` in the query.
     """
     flow = identity_link_service.start_idp_step_up(
         idp_id,
@@ -131,9 +134,11 @@ def start_idp_step_up(
         token_user_id,
         token_session_id,
         step_up_store,
+        state,
         db,
     )
-    auth_dependencies.set_idp_browser_binding_cookie(response, flow.browser_binding)
+    if isinstance(flow, identity_providers_contracts.BrowserFlowStart):
+        auth_dependencies.set_idp_browser_binding_cookie(response, flow.browser_binding)
     return identity_providers_schema.BrowserFlowStartRead(authorization_url=flow.authorization_url)
 
 

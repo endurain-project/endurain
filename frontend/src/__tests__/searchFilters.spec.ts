@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { ACTIVITY_CATEGORY_FILTERS } from '@/features/activities/utils/activityCategories'
 import {
-  ACTIVITY_CATEGORY_FILTERS,
   ALL_ACTIVITY_CATEGORIES,
   ALL_GEAR_TYPES,
   activityTypesInCategory,
@@ -36,13 +36,24 @@ describe('activityTypesInCategory', () => {
     ])
   })
 
-  it('groups windsurf, sailing, paddling, and surf under water sports', () => {
+  it('groups windsurf, sailing, paddling, surf, and kitesurf under water sports', () => {
     expect(activityTypesInCategory('waterSports')).toEqual([
       'windsurf',
       'stand_up_paddling',
       'surf',
       'sailing',
+      'kitesurf',
     ])
+  })
+
+  it('groups climbing with mountaineering, which is also a walking type', () => {
+    expect(activityTypesInCategory('climbing')).toEqual([
+      'rock_climbing',
+      'indoor_climbing',
+      'bouldering',
+      'mountaineering',
+    ])
+    expect(activityTypesInCategory('walking')).toContain('mountaineering')
   })
 
   it('keeps inline skating separate from ice skating', () => {

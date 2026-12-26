@@ -30,6 +30,7 @@ export const DEFAULT_GEAR_GROUPS: readonly DefaultGearGroup[] = [
       'walk',
       'indoor_walk',
       'hike',
+      'mountaineering',
       'snow_shoeing',
     ],
   },
@@ -49,7 +50,14 @@ export const DEFAULT_GEAR_GROUPS: readonly DefaultGearGroup[] = [
   },
   {
     titleKey: 'settings.profile.defaultGear.waterActivities',
-    activityTypes: ['lap_swimming', 'open_water_swimming', 'windsurf', 'stand_up_paddling', 'surf'],
+    activityTypes: [
+      'lap_swimming',
+      'open_water_swimming',
+      'windsurf',
+      'kitesurf',
+      'stand_up_paddling',
+      'surf',
+    ],
   },
   {
     titleKey: 'settings.profile.defaultGear.racquetActivities',

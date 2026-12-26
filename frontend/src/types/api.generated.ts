@@ -260,17 +260,21 @@ export interface paths {
         };
         /**
          * Read Activity Heatmap
-         * @description Aggregate the authenticated user's own activity routes into a density grid for one map viewport.
+         * @description Aggregate activity routes into a density grid for one map viewport.
          *
          *     The viewport is a Web Mercator map view: `zoom` and its edges in degrees. It is divided into square cells of
          *     `cell_size_px` screen pixels, aligned with the map tiles of that zoom, so a cell stays put when the map pans. A cell
          *     is 8 pixels wide up to zoom 16; above it the cells of zoom 16 are returned, as smaller ones would be finer than GPS
-         *     positions are. Each cell with a route through it carries its centre and `count`, the number of the caller's
-         *     activities whose route passes through it; an activity that passes a cell several times counts once. `bounds` is the
+         *     positions are. Each cell with a route through it carries its centre and `count`, the number of activities whose
+         *     route passes through it; an activity that passes a cell several times counts once. `bounds` is the
          *     box holding every matching route, whatever the viewport, and is `null` when no matching activity has one.
          *
-         *     Only the caller's own activities count, legs of multisport activities included. Hidden activities and virtual ones
-         *     (virtual run, virtual ride) never count. A `type` keeps an activity of that type and every leg of a multisport
+         *     Only the caller's own activities count unless `scope` is `visible`, which also counts the public activities of every
+         *     user and the followers-only ones of the users the caller follows. The answer never says whose activities a cell
+         *     counts. An activity of another user is left out when its map is hidden, when its start time is hidden and a date is
+         *     given, when only its owner may see it because its data is live Strava data, and when its owner is inactive or awaits
+         *     approval. Legs of multisport activities are included. Hidden activities and virtual ones (virtual run, virtual ride)
+         *     never count. A `type` keeps an activity of that type and every leg of a multisport
          *     activity of that type; `start_date` and `end_date` are evaluated in each activity's own timezone. A viewport cannot
          *     cross the antimeridian (`east` must be greater than `west`) and is `422` when it is wider or taller than 8192 pixels
          *     at its zoom.
@@ -463,6 +467,26 @@ export interface paths {
          *     which names that activity.
          */
         patch: operations["edit_activity"];
+        trace?: never;
+    };
+    "/api/v1/activities/{activity_id}/climbs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Activity Climbs
+         * @description Return one page of the activity's climbs, with the matching total.
+         */
+        get: operations["list_activity_climbs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/activities/{activity_id}/comments": {
@@ -1825,10 +1849,10 @@ export interface paths {
          * @description Retrieve health sleep records for the authenticated user.
          *
          *     One page of every source's records, newest first, optionally limited to an interval and to nights with or
-         *     without a resting heart rate; the total counts the same records. A date appears once per data source that has a
-         *     record for it; `GET /health/sleep/days` groups them by day. A record carries ``has_sleep_stages``, not its
-         *     stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is restricted to users with the
-         *     'health:read' scope.
+         *     without a resting heart rate or an overnight HRV; the total counts the same records. A date appears once per
+         *     data source that has a record for it; `GET /health/sleep/days` groups them by day. A record carries
+         *     ``has_sleep_stages``, not its stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is restricted to
+         *     users with the 'health:read' scope.
          */
         get: operations["read_health_sleep_all_pagination"];
         put?: never;
@@ -1862,6 +1886,30 @@ export interface paths {
          *     restricted to users with the 'health:read' scope.
          */
         get: operations["read_health_sleep_chart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/sleep/chart/overnight-hrv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Health Sleep Overnight Hrv Chart
+         * @description Chart the authenticated user's average overnight HRV, as rMSSD in milliseconds, over an interval.
+         *
+         *     One aggregated point per day, week or month depending on the interval, so the response stays small
+         *     however long the history. A day counts once, with the value of the first source in your order. Access is
+         *     restricted to users with the 'health:read' scope.
+         */
+        get: operations["read_health_sleep_overnight_hrv_chart"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1906,9 +1954,9 @@ export interface paths {
          * @description Retrieve the authenticated user's sleep by day, newest first.
          *
          *     One item per date, with every source's record in your order of data sources; the first is the day's value.
-         *     `total` counts days. The filter on the resting heart rate looks at the day's value only. A record carries
-         *     ``has_sleep_stages``, not its stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is restricted to
-         *     users with the 'health:read' scope.
+         *     `total` counts days. The filters on the resting heart rate and the overnight HRV look at the day's value only. A
+         *     record carries ``has_sleep_stages``, not its stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is
+         *     restricted to users with the 'health:read' scope.
          */
         get: operations["read_health_sleep_days"];
         put?: never;
@@ -3273,8 +3321,10 @@ export interface paths {
          *     Such an account has no password to prove, so a sensitive operation asks for this instead: the browser
          *     follows ``authorization_url``, the provider signs the user in again, and the callback returns to
          *     ``redirect`` with a single-use ``step_up_ticket`` in the URL fragment. The sensitive request then sends the
-         *     ticket and the PKCE verifier of ``code_challenge`` as ``idp_reauth``. The response sets a cookie that binds
-         *     the sign-in to this browser.
+         *     ticket and the PKCE verifier of ``code_challenge`` as ``idp_reauth``. For a web client the response sets a cookie
+         *     that binds the sign-in to this browser. For a native-app ``redirect`` the app opens ``authorization_url`` in the
+         *     system browser instead: the URL is an Endurain address with a single-use ticket that lives two minutes, the browser
+         *     that opens it receives the binding cookie, and the callback returns to the app with ``step_up_ticket`` in the query.
          */
         post: operations["start_idp_step_up"];
         delete?: never;
@@ -3708,6 +3758,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/activities/{activity_id}/climbs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Public Activity Climbs
+         * @description Return one page of a publicly shared activity's climbs.
+         */
+        get: operations["list_public_activity_climbs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/activities/{activity_id}/detail": {
         parameters: {
             query?: never;
@@ -3952,7 +4022,8 @@ export interface paths {
          *       `idp_link_code` instead, which the app completes at `/profile/identity-providers/{idp_id}/link/complete`.
          *     - Login: to `/login` with a `session_id`; the client exchanges it, with its PKCE verifier, at the `/tokens`
          *       endpoint for the JWT tokens.
-         *     - Step-up: to the page that started it, with the ticket or the error in the fragment.
+         *     - Step-up: to the page that started it, with the ticket or the error in the fragment, or to the native app that
+         *       started it, with them in the query.
          *     - Failure: to `/login` with an `error` parameter.
          */
         get: operations["handle_callback"];
@@ -3973,15 +4044,16 @@ export interface paths {
         };
         /**
          * Start Link In Browser
-         * @description Hand a link a native app started to the system browser: bind the browser, then send it to the provider.
+         * @description Hand a native app's link or step-up to the system browser: bind the browser, then send it to the provider.
          *
-         *     A native app starts a link with an authenticated request, but the provider's callback must arrive in a browser
+         *     A native app starts either flow with an authenticated request, but the provider's callback must arrive in a browser
          *     that holds the binding of the flow, and the app's HTTP client is not that browser. The start request answers with
          *     the URL of this route and a single-use ticket that lives two minutes; the app opens it in the system browser, which
          *     receives the binding cookie here and is redirected to the provider. The ticket is spent by the first request, so
-         *     a second browser that obtains the URL later gets a 400. The callback links nothing: it returns a single-use link
-         *     code that only the app, holding the PKCE verifier, can complete from the session that started the link, so a
-         *     browser that opens a ticket it did not start links nothing. Rate limit: 10 requests per minute per IP.
+         *     a second browser that obtains the URL later gets a 400. The callback changes nothing: it returns to the app a
+         *     single-use link code or step-up ticket that only the app, holding the PKCE verifier, can use from the session that
+         *     started the flow, so a browser that opens a ticket it did not start links and confirms nothing. Rate limit: 10
+         *     requests per minute per IP.
          */
         get: operations["start_link_in_browser"];
         put?: never;
@@ -5895,6 +5967,25 @@ export interface components {
              */
             type: "activity";
         };
+        /** ActivityChildPage[ActivityClimbsRead] */
+        ActivityChildPage_ActivityClimbsRead_: {
+            /**
+             * Detail Locked
+             * @description Whether the activity has rows that are left out because it is older than the days its owner's account sees in detail; the page is then empty
+             * @default false
+             */
+            detail_locked: boolean;
+            /** Items */
+            items: components["schemas"]["ActivityClimbsRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
         /** ActivityChildPage[ActivityLapsRead] */
         ActivityChildPage_ActivityLapsRead_: {
             /**
@@ -5951,6 +6042,67 @@ export interface components {
             page: number;
             /** Total */
             total: number;
+        };
+        /**
+         * ActivityClimbsRead
+         * @description A stored climb, as the API returns it, with its grade as climbers write it.
+         *
+         *     Attributes:
+         *         id: Primary key.
+         *         activity_id: Parent activity ID.
+         *         start_time: Climb start as a timezone-aware UTC instant, or None when the parent hides its start time from
+         *             this viewer.
+         *         grade: The grade, as climbers write it.
+         *         grade_rank: The place of the grade within its scale, easiest first.
+         */
+        ActivityClimbsRead: {
+            /**
+             * Activity Id
+             * Format: uuid
+             */
+            activity_id: string;
+            /**
+             * Completed
+             * @description Whether the climb was completed; `null` when the device did not record it
+             */
+            completed?: boolean | null;
+            /**
+             * Duration
+             * @description Duration of the climb in seconds
+             */
+            duration?: number | null;
+            /**
+             * Falls
+             * @description Falls during the climb
+             */
+            falls?: number | null;
+            /**
+             * Grade
+             * @description The grade as climbers write it, such as `V5` or `6a+`; `null` when the climb is not graded
+             */
+            grade?: string | null;
+            /**
+             * Grade Rank
+             * @description The place of the grade within its scale, higher for a harder grade, to order climbs graded on the same `grade_scale`; it says nothing across scales
+             */
+            grade_rank?: number | null;
+            /** @description The scale the grade is on; `null` when the climb is not graded */
+            grade_scale?: components["schemas"]["ClimbGradeScale"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /**
+             * Sent
+             * @description Whether the device marked the climb as sent; `null` when it did not record it
+             */
+            sent?: boolean | null;
+            /**
+             * Start Time
+             * @description When the climb started; `null` when the activity hides its start time from you
+             */
+            start_time: string | null;
         };
         /**
          * ActivityCommentCreate
@@ -6048,6 +6200,8 @@ export interface components {
         ActivityDetailRead: {
             /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
             activity: components["schemas"]["ActivityRead"];
+            /** @description The first page of the climbs of a climbing activity */
+            climbs: components["schemas"]["ActivityChildPage_ActivityClimbsRead_"];
             /**
              * Detail Days
              * @description How many days back your account sees activity detail, on your own activity with `detail_locked` true; `null` otherwise
@@ -6055,7 +6209,7 @@ export interface components {
             detail_days: number | null;
             /**
              * Detail Locked
-             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets and workout steps are served empty and its files are refused
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets, climbs and workout steps are served empty and its files are refused
              */
             detail_locked: boolean;
             /** @description The first page of the activity's laps */
@@ -7305,13 +7459,17 @@ export interface components {
          *         sailing: Stats for sailing activities.
          *         snow_shoeing: Stats for snowshoeing activities.
          *         inline_skating: Stats for inline skating activities.
+         *         climbing: Stats for rock climbing, indoor climbing and bouldering activities.
+         *         kitesurf: Stats for kitesurfing activities.
          *         other: Stats for activity types that belong to none of the sports above.
          */
         ActivityStatsRead: {
             bike?: components["schemas"]["ActivitySportStats"];
+            climbing?: components["schemas"]["ActivitySportStats"];
             hike?: components["schemas"]["ActivitySportStats"];
             inline_skating?: components["schemas"]["ActivitySportStats"];
             kayaking?: components["schemas"]["ActivitySportStats"];
+            kitesurf?: components["schemas"]["ActivitySportStats"];
             other?: components["schemas"]["ActivitySportStats"];
             rowing?: components["schemas"]["ActivitySportStats"];
             run?: components["schemas"]["ActivitySportStats"];
@@ -7588,7 +7746,7 @@ export interface components {
          *     ``label`` is the English name used for generated activity names and the type catalogue.
          * @enum {string}
          */
-        ActivityType: "run" | "trail_run" | "virtual_run" | "ride" | "gravel_ride" | "mtb_ride" | "virtual_ride" | "lap_swimming" | "open_water_swimming" | "workout" | "walk" | "hike" | "rowing" | "yoga" | "alpine_ski" | "nordic_ski" | "snowboard" | "transition" | "strength_training" | "crossfit" | "tennis" | "table_tennis" | "badminton" | "squash" | "racquetball" | "pickleball" | "commuting_ride" | "indoor_ride" | "mixed_surface_ride" | "windsurf" | "indoor_walk" | "stand_up_paddling" | "surf" | "track_run" | "ebike_ride" | "ebike_mountain_ride" | "ice_skate" | "soccer" | "padel" | "treadmill_run" | "cardio_training" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "hiit" | "jump_rope" | "multisport";
+        ActivityType: "run" | "trail_run" | "virtual_run" | "ride" | "gravel_ride" | "mtb_ride" | "virtual_ride" | "lap_swimming" | "open_water_swimming" | "workout" | "walk" | "hike" | "rowing" | "yoga" | "alpine_ski" | "nordic_ski" | "snowboard" | "transition" | "strength_training" | "crossfit" | "tennis" | "table_tennis" | "badminton" | "squash" | "racquetball" | "pickleball" | "commuting_ride" | "indoor_ride" | "mixed_surface_ride" | "windsurf" | "indoor_walk" | "stand_up_paddling" | "surf" | "track_run" | "ebike_ride" | "ebike_mountain_ride" | "ice_skate" | "soccer" | "padel" | "treadmill_run" | "cardio_training" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "hiit" | "jump_rope" | "multisport" | "rock_climbing" | "indoor_climbing" | "bouldering" | "mountaineering" | "kitesurf";
         /**
          * ActivityVisibility
          * @description Who may see an activity; ``stored`` is the integer in ``activities.visibility``.
@@ -8116,6 +8274,26 @@ export interface components {
          * @enum {string}
          */
         ClientType: "web" | "mobile";
+        /**
+         * ClimbGradeScale
+         * @description The scale a climb's grade is on; ``stored`` is the FIT ``climb_grading_scale`` code the database keeps.
+         *
+         *     Attributes:
+         *         YDS: Yosemite Decimal System.
+         *         UIAA: UIAA.
+         *         FRENCH: French sport grades.
+         *         BRITISH_ADJECTIVAL: The adjectival part of a British trad grade.
+         *         BRITISH_TECHNICAL: The technical part of a British trad grade.
+         *         EWBANK: Ewbank, used in Australia, New Zealand and South Africa.
+         *         BRAZILIAN: Brazilian.
+         *         SAXON: Saxon.
+         *         VERMIN: Vermin, the V-scale of bouldering.
+         *         FONT: Fontainebleau, for bouldering.
+         *         DANKYU: Dankyu, the Japanese scale of bouldering.
+         *         YDS_PM: Yosemite Decimal System with plus and minus grades.
+         * @enum {string}
+         */
+        ClimbGradeScale: "yds" | "uiaa" | "french" | "british_adjectival" | "british_technical" | "ewbank" | "brazilian" | "saxon" | "vermin" | "font" | "dankyu" | "yds_pm";
         /**
          * Color
          * @description Enumeration of common stool color descriptions.
@@ -10495,6 +10673,7 @@ export interface components {
          *         total_sleep_seconds: Total sleep duration in seconds.
          *         resting_heart_rate: Resting heart rate in bpm.
          *         hrv_status: Heart rate variability status.
+         *         overnight_hrv_ms: Average overnight HRV (rMSSD) in milliseconds.
          *         avg_skin_temp_deviation: Skin temp deviation in celsius.
          */
         HealthSleepDashboard: {
@@ -10508,6 +10687,11 @@ export interface components {
              * @description Heart rate variability status
              */
             hrv_status?: string | null;
+            /**
+             * Overnight Hrv Ms
+             * @description Average overnight heart rate variability, as rMSSD, in milliseconds
+             */
+            overnight_hrv_ms?: number | null;
             /**
              * Resting Heart Rate
              * @description Resting heart rate in bpm
@@ -11941,12 +12125,12 @@ export interface components {
          *     Attributes:
          *         latitude: Latitude of the cell's centre, in degrees.
          *         longitude: Longitude of the cell's centre, in degrees.
-         *         count: Number of the caller's activities whose route passes through the cell.
+         *         count: Number of activities whose route passes through the cell.
          */
         HeatmapCell: {
             /**
              * Count
-             * @description Number of the caller's activities that pass through the cell
+             * @description Number of activities that pass through the cell
              */
             count: number;
             /**
@@ -11962,7 +12146,7 @@ export interface components {
         };
         /**
          * HeatmapRead
-         * @description The caller's activity routes aggregated into a density grid for one map viewport.
+         * @description Activity routes aggregated into a density grid for one map viewport.
          *
          *     Attributes:
          *         zoom: The map zoom asked for.
@@ -11995,6 +12179,16 @@ export interface components {
              */
             zoom: number;
         };
+        /**
+         * HeatmapScope
+         * @description Whose activities a heatmap adds up.
+         *
+         *     Attributes:
+         *         MINE: The caller's own activities.
+         *         VISIBLE: The caller's own activities and every other user's whose map the caller may see.
+         * @enum {string}
+         */
+        HeatmapScope: "mine" | "visible";
         /**
          * IdentityProviderCreateRequest
          * @description The body of ``POST /identity-providers``: a new provider and the administrator's step-up.
@@ -14711,9 +14905,11 @@ export interface components {
         PublicActivityDetailRead: {
             /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
             activity: components["schemas"]["ActivityRead"];
+            /** @description The first page of the climbs of a climbing activity */
+            climbs: components["schemas"]["ActivityChildPage_ActivityClimbsRead_"];
             /**
              * Detail Locked
-             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets and workout steps are served empty and its files are refused
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets, climbs and workout steps are served empty and its files are refused
              */
             detail_locked: boolean;
             /** @description The first page of the activity's laps */
@@ -15557,9 +15753,9 @@ export interface components {
          * @description Start a step-up re-authentication with a linked identity provider.
          *
          *     Attributes:
-         *         code_challenge: S256 challenge of a PKCE verifier the browser keeps until it sends the sensitive request.
+         *         code_challenge: S256 challenge of a PKCE verifier the client keeps until it sends the sensitive request.
          *         action: The sensitive operation the step-up authorises.
-         *         redirect: Relative frontend path the provider's callback returns to.
+         *         redirect: Relative frontend path or configured native-app address the provider's callback returns to.
          */
         StepUpStartRequest: {
             /** @description Sensitive operation the step-up authorises */
@@ -15571,7 +15767,7 @@ export interface components {
             code_challenge: string;
             /**
              * Redirect
-             * @description Relative path to return to
+             * @description Relative path, or native-app address listed in ALLOWED_REDIRECT_URIS, to return to
              */
             redirect: string;
         };
@@ -16259,7 +16455,7 @@ export interface components {
          *     schema names them; ``tests/training/training_thresholds/test_constants.py`` keeps the two equal.
          * @enum {string}
          */
-        TrainingSport: "run" | "bike" | "swim" | "walk" | "hike" | "rowing" | "snow_ski" | "snowboard" | "windsurf" | "stand_up_paddling" | "surf" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating";
+        TrainingSport: "run" | "bike" | "swim" | "walk" | "hike" | "rowing" | "snow_ski" | "snowboard" | "windsurf" | "stand_up_paddling" | "surf" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "climbing" | "kitesurf";
         /**
          * TrainingThresholdCreate
          * @description A threshold value a client records.
@@ -19765,6 +19961,8 @@ export interface operations {
             query: {
                 /** @description Keep only activities of this type; repeat to keep any of several types */
                 type?: components["schemas"]["ActivityType"][] | null;
+                /** @description `mine` adds up the caller's own activities; `visible` also adds the activities of other users whose map the caller may see */
+                scope?: components["schemas"]["HeatmapScope"];
                 /** @description The map zoom of the viewport */
                 zoom: number;
                 /** @description Western edge of the viewport, in degrees */
@@ -20667,6 +20865,104 @@ export interface operations {
             };
             /** @description The `If-Match` header is missing. */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_activity_climbs: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityClimbsRead_"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28118,6 +28414,8 @@ export interface operations {
                 interval?: components["schemas"]["modules__health__constants__Interval"] | null;
                 /** @description Keep only nights with (`true`) or without (`false`) a resting heart rate */
                 has_resting_heart_rate?: boolean | null;
+                /** @description Keep only nights with (`true`) or without (`false`) an average overnight HRV */
+                has_overnight_hrv?: boolean | null;
                 page_number?: number | null;
                 num_records?: number | null;
                 /** @description First day to include (inclusive, `YYYY-MM-DD`). */
@@ -28421,6 +28719,97 @@ export interface operations {
             };
         };
     };
+    read_health_sleep_overnight_hrv_chart: {
+        parameters: {
+            query?: {
+                /** @description Interval to chart, looking back from today; ignored when `start_date` or `end_date` is given */
+                interval?: components["schemas"]["modules__health__constants__Interval"];
+                /** @description First day to include (inclusive, `YYYY-MM-DD`). */
+                start_date?: string | null;
+                /** @description Last day to include (inclusive, `YYYY-MM-DD`). Defaults to no upper bound. */
+                end_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthChartSeries"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     read_health_sleep_resting_heart_rate_chart: {
         parameters: {
             query?: {
@@ -28519,6 +28908,8 @@ export interface operations {
                 interval?: components["schemas"]["modules__health__constants__Interval"] | null;
                 /** @description Keep only days whose night has (`true`) or lacks (`false`) a resting heart rate */
                 has_resting_heart_rate?: boolean | null;
+                /** @description Keep only days whose night has (`true`) or lacks (`false`) an average overnight HRV */
+                has_overnight_hrv?: boolean | null;
                 page_number?: number | null;
                 num_records?: number | null;
                 /** @description First day to include (inclusive, `YYYY-MM-DD`). */
@@ -38661,6 +39052,84 @@ export interface operations {
             };
         };
     };
+    list_public_activity_climbs: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityClimbsRead_"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     read_public_activity_detail: {
         parameters: {
             query?: never;
@@ -39553,7 +40022,7 @@ export interface operations {
     start_link_in_browser: {
         parameters: {
             query: {
-                /** @description The single-use ticket the link start answered. */
+                /** @description The single-use ticket the link or step-up start answered. */
                 ticket: string;
             };
             header?: never;

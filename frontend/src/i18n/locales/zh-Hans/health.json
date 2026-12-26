@@ -14,6 +14,7 @@
     "dashboard": "概览",
     "sleep": "睡眠",
     "rhr": "静息心率",
+    "hrv": "心率变异性",
     "steps": "步数",
     "weight": "体重",
     "fasting": "断食",
@@ -31,6 +32,7 @@
     },
     "sleep": "睡眠",
     "restingHeartRate": "静息心率",
+    "overnightHrv": "夜间 HRV",
     "avgSkinTemperatureDeviation": "皮肤温度偏差",
     "weight": "体重",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "无法加载静息心率历史",
       "description": "加载静息心率数据时出现错误，请重试。",
+      "retry": "重试"
+    }
+  },
+  "hrv": {
+    "title": "心率变异性",
+    "subtitle": "追踪您的夜间平均心率变异性 (HRV) 变化",
+    "chartTitle": "HRV 趋势",
+    "chartSeries": "夜间 HRV",
+    "interval": {
+      "label": "时间范围",
+      "last_7_days": "最近 7 天",
+      "last_30_days": "最近 30 天",
+      "last_90_days": "最近 90 天",
+      "last_year": "最近一年",
+      "all_time": "全部时间"
+    },
+    "empty": {
+      "title": "暂无 HRV 数据",
+      "description": "HRV 随睡眠数据一起记录，同步支持该功能的设备后可在此查看趋势。"
+    },
+    "error": {
+      "title": "无法加载 HRV 历史",
+      "description": "加载 HRV 数据时出现错误，请重试。",
       "retry": "重试"
     }
   },

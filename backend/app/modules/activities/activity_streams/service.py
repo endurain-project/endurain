@@ -296,19 +296,21 @@ def get_heatmap(
     viewport: activity_streams_contracts.HeatmapViewport,
     db: Session,
     *,
+    scope: activity_constants.HeatmapScope,
     activity_types: Sequence[activity_constants.ActivityType] | None,
     start_date: date | None,
     end_date: date | None,
 ) -> activity_streams_schema.HeatmapRead:
-    """Aggregate a user's own activity routes into the heatmap cells of one map viewport.
+    """Aggregate the activity routes a user may see into the heatmap cells of one map viewport.
 
     A cell counts the activities whose route passes through it. The cells are those of the viewport's zoom, aligned with
     its map tiles, up to ``HEATMAP_MAX_GRID_ZOOM``, whose cells also answer a higher zoom.
 
     Args:
-        user_id: The authenticated caller, whose activities are read.
+        user_id: The authenticated caller.
         viewport: The map viewport.
         db: Database session.
+        scope: Whose activities count: the caller's own, or also the ones of others whose map the caller may see.
         activity_types: Optional activity types filter.
         start_date: Optional inclusive start date filter.
         end_date: Optional inclusive end date filter.
@@ -316,8 +318,8 @@ def get_heatmap(
     Returns:
         The cells of the viewport and the extent of every matching route.
     """
-    activity_ids = activity_integration.list_heatmap_activity_ids(
-        user_id, db, activity_types=activity_types, start_date=start_date, end_date=end_date
+    activity_ids = activity_integration.select_heatmap_activity_ids(
+        user_id, db, scope=scope, activity_types=activity_types, start_date=start_date, end_date=end_date
     )
     zoom = activity_streams_heatmap.grid_zoom(viewport.zoom)
     # The cells the viewport's edges cut are counted whole.

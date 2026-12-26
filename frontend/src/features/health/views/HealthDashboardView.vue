@@ -36,6 +36,7 @@ import {
   fastingElapsedSeconds,
   formatBmi,
   formatHoursMinutes,
+  formatHrv,
   formatRestingHeartRate,
   formatSkinTempDeviation,
   formatSteps,
@@ -82,6 +83,7 @@ const TREND_DAYS = 7
 const trendQueries = {
   sleep: useHealthChartQuery('sleep', 'last_7_days'),
   rhr: useHealthChartQuery('rhr', 'last_7_days'),
+  hrv: useHealthChartQuery('hrv', 'last_7_days'),
   steps: useHealthChartQuery('steps', 'last_7_days'),
   weight: useHealthChartQuery('weight', 'last_7_days'),
   water: useHealthChartQuery('water', 'last_7_days'),
@@ -295,6 +297,14 @@ const groups = computed<CardGroup[]>(() => {
         d?.restingHeartRate != null ? formatRestingHeartRate(d.restingHeartRate, unitLabel) : null,
       noDataLabel: noData,
       trend: trendOf('rhr'),
+    },
+    {
+      key: 'hrv',
+      title: t('health.dashboard.overnightHrv'),
+      zone: 'health-hrv',
+      value: d?.overnightHrv != null ? formatHrv(d.overnightHrv, unitLabel) : null,
+      noDataLabel: noData,
+      trend: trendOf('hrv'),
       footerText: hrvLabel(d?.hrvStatus ?? null),
     },
     {

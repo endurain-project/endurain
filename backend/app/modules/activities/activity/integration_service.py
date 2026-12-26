@@ -923,32 +923,35 @@ def regroup_legs(
     return activity_service.regroup_legs(parent, leg_ids, db, activity_id=activity_id, file_id=file_id)
 
 
-def list_heatmap_activity_ids(
+def select_heatmap_activity_ids(
     user_id: uuid.UUID,
     db: Session,
     *,
+    scope: activity_constants.HeatmapScope,
     activity_types: Sequence[activity_constants.ActivityType] | None,
     start_date: date | None,
     end_date: date | None,
-) -> list[uuid.UUID]:
-    """Return the ids of a user's own activities that count towards their heatmap.
+) -> Select[uuid.UUID]:
+    """Return a query for the ids of the activities that count towards a user's heatmap.
 
-    Legs are included and multisport activities hold no samples; hidden and virtual activities are left out. A type
-    filter keeps an activity of one of the types and the legs of a multisport activity of one of them, and the date
-    range is evaluated in each activity's own timezone.
+    Another user's activity counts only in the ``visible`` scope and only when the user may see its map. Legs are
+    included and multisport activities hold no samples; hidden and virtual activities are left out. A type filter keeps
+    an activity of one of the types and the legs of a multisport activity of one of them, and the date range is
+    evaluated in each activity's own timezone.
 
     Args:
-        user_id: The owner.
+        user_id: The user the heatmap is for.
         db: Database session.
+        scope: Whose activities count.
         activity_types: Optional activity types filter.
         start_date: Optional inclusive start date filter.
         end_date: Optional inclusive end date filter.
 
     Returns:
-        The activity ids, in no particular order.
+        A select of activity ids, for a caller to use in an ``IN``.
     """
-    return activity_crud.list_heatmap_activity_ids(
-        user_id, db, activity_types=activity_types, start_date=start_date, end_date=end_date
+    return activity_service.select_heatmap_activity_ids(
+        user_id, db, scope=scope, activity_types=activity_types, start_date=start_date, end_date=end_date
     )
 
 
@@ -1089,6 +1092,56 @@ def fill_heart_rate_source(
         How many activities took the source.
     """
     return activity_crud.fill_heart_rate_source(activity_id, file_id, source, db)
+
+
+def count_workout_files_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the activities whose retained file is that of a workout, their own or of a leg without a file of its own.
+
+    Args:
+        after: Count the activities after this id; ``None`` from the first.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return activity_crud.count_workout_files_after(after, db)
+
+
+def list_ids_with_workout_file_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities :func:`count_workout_files_after` counts, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: Maximum number of ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` ids.
+    """
+    return activity_crud.list_ids_with_workout_file_after(after, limit, db)
+
+
+def correct_workout_types(
+    user_id: uuid.UUID,
+    types: Mapping[uuid.UUID, activity_constants.ActivityType],
+    db: Session,
+    *,
+    source: str,
+) -> list[uuid.UUID]:
+    """Stage the types a file names on the activities stored as a workout for want of them, with the events of an edit.
+
+    An activity that is no workout any more keeps its type. ``version`` moves. The caller commits.
+
+    Args:
+        user_id: The owner.
+        types: The type of each activity.
+        db: Database session.
+        source: Origin label of the events.
+
+    Returns:
+        The activities corrected.
+    """
+    return activity_service.correct_workout_types(user_id, types, db, source=source)
 
 
 def count_below_analysis_version(analysis_version: int, db: Session) -> int:

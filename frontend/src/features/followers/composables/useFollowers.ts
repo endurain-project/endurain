@@ -169,6 +169,18 @@ export function useBlockedUsersQuery() {
 }
 
 /**
+ * Invalidates what a change of the follow graph changes: the whole `followers`
+ * domain and the activity reads that depend on whom the viewer follows.
+ *
+ * @param client - The active query client.
+ */
+function invalidateFollowGraph(client: QueryClient): void {
+  void client.invalidateQueries({ queryKey: queryKeys.followers.all() })
+  void client.invalidateQueries({ queryKey: queryKeys.activities.profileOverviews() })
+  void client.invalidateQueries({ queryKey: queryKeys.activities.heatmaps() })
+}
+
+/**
  * Builds a follow-graph mutation that invalidates the whole `followers` domain
  * on settle, so every affected list, count, and relationship-state query
  * refetches the server-authoritative state.
@@ -181,10 +193,7 @@ function useFollowGraphMutation(mutationFn: (targetId: string) => Promise<void>)
 
   return useMutation<void, Error, string>({
     mutationFn,
-    onSettled: () => {
-      void client.invalidateQueries({ queryKey: queryKeys.followers.all() })
-      void client.invalidateQueries({ queryKey: queryKeys.activities.profileOverviews() })
-    },
+    onSettled: () => invalidateFollowGraph(client),
   })
 }
 
@@ -210,10 +219,7 @@ function useRelationshipDeleteMutation(
       }
       return mutationFn(targetId, viewerId)
     },
-    onSettled: () => {
-      void client.invalidateQueries({ queryKey: queryKeys.followers.all() })
-      void client.invalidateQueries({ queryKey: queryKeys.activities.profileOverviews() })
-    },
+    onSettled: () => invalidateFollowGraph(client),
   })
 }
 

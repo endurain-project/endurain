@@ -56,7 +56,9 @@
     "kayaking": "Kayak",
     "sailing": "Voile",
     "snow_shoeing": "Raquettes",
-    "inline_skating": "Roller"
+    "inline_skating": "Roller",
+    "climbing": "Escalade",
+    "kitesurf": "Kitesurf"
   },
   "source": {
     "entered": "Saisie",

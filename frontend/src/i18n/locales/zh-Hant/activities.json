@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "熱力圖",
-    "subtitle": "查看您的活動最常經過的地方。",
-    "mapLabel": "您的活動路線熱力圖",
-    "explanation": "越亮的區域表示您越多的活動經過那裡。只有您能看到自己的熱力圖。",
+    "subtitle": "查看活動最常經過的地方。",
+    "scope": {
+      "label": "顯示誰的活動",
+      "mine": "我的活動",
+      "visible": "我能看到的所有人"
+    },
+    "mapLabel": "活動路線熱力圖",
+    "explanation": "越亮的區域表示您越多的活動經過那裡。只有您能看到此熱力圖，但您分享的路線也會計入其他人的熱力圖。",
+    "explanationVisible": "越亮的區域表示越多的活動經過那裡：包括您自己的活動和其他人允許您查看的活動。熱力圖絕不會顯示活動屬於誰。",
     "loading": "正在載入熱力圖…",
-    "fit": "縮放至我的活動",
+    "fit": "縮放至活動",
     "empty": "沒有符合這些篩選條件且帶路線的活動。",
+    "emptyVisible": "沒有符合這些篩選條件、帶路線且您可以查看的活動。",
     "filters": {
       "type": "活動類型",
       "allTypes": "所有類型",
@@ -215,6 +222,33 @@
       "warm_up": "熱身"
     }
   },
+  "climbs": {
+    "title": "攀爬紀錄",
+    "completed": "已完成",
+    "hardest": "最高難度（{scale}）",
+    "grade": "難度",
+    "result": "結果",
+    "falls": "墜落次數",
+    "results": {
+      "sent": "完攀",
+      "completed": "已完成",
+      "attempted": "嘗試"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "法式",
+      "british_adjectival": "英式形容詞",
+      "british_technical": "英式技術",
+      "ewbank": "Ewbank",
+      "brazilian": "巴西式",
+      "saxon": "薩克森式",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "裝備",
     "notSet": "未指定裝備",
@@ -348,7 +382,7 @@
     "hideSpeed": "隱藏速度",
     "hidePace": "隱藏配速",
     "hideLaps": "隱藏分圈",
-    "hideWorkoutSetsSteps": "隱藏訓練組數與動作",
+    "hideWorkoutSetsSteps": "隱藏訓練組數、動作與攀爬紀錄",
     "hideGear": "隱藏裝備",
     "hideCalories": "隱藏卡路里",
     "success": "活動已更新",
@@ -497,7 +531,12 @@
     "inlineSkating": "直排輪",
     "hiit": "HIIT",
     "jumpRope": "跳繩",
-    "multisport": "多項運動"
+    "multisport": "多項運動",
+    "rockClimbing": "攀岩",
+    "indoorClimbing": "室內攀岩",
+    "bouldering": "抱石",
+    "mountaineering": "登山",
+    "kitesurf": "風箏衝浪"
   },
   "globalMap": {
     "title": "全域地圖",

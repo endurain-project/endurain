@@ -45,6 +45,7 @@ import migrations.public_router as migrations_public_router
 import modules.activities.activity.public_router as activity_public_router
 import modules.activities.activity.router as activity_router
 import modules.activities.activity.summary_router as activity_summary_router
+import modules.activities.activity_climbs.public_router as activity_climbs_public_router
 import modules.activities.activity_detail.public_router as activity_detail_public_router
 import modules.activities.activity_export.router as activity_export_router
 import modules.activities.activity_ingestion.router as ingestion_router
@@ -425,6 +426,11 @@ _TIERED_ENDPOINTS = [
         core_rate_limit.EXPENSIVE_READ,
         id="health-sleep-resting-heart-rate-chart",
     ),
+    pytest.param(
+        health_sleep_router.read_health_sleep_overnight_hrv_chart,
+        core_rate_limit.EXPENSIVE_READ,
+        id="health-sleep-overnight-hrv-chart",
+    ),
     pytest.param(health_steps_router.read_health_steps_days, core_rate_limit.EXPENSIVE_READ, id="health-steps-days"),
     pytest.param(health_steps_router.read_health_steps_chart, core_rate_limit.EXPENSIVE_READ, id="health-steps-chart"),
     pytest.param(health_water_router.read_health_water_days, core_rate_limit.EXPENSIVE_READ, id="health-water-days"),
@@ -459,6 +465,9 @@ _TIERED_ENDPOINTS = [
         id="public-activity-detail",
     ),
     pytest.param(activity_sets_public_router.list_public_activity_sets, core_rate_limit.PUBLIC_READ, id="public-sets"),
+    pytest.param(
+        activity_climbs_public_router.list_public_activity_climbs, core_rate_limit.PUBLIC_READ, id="public-climbs"
+    ),
     pytest.param(
         activity_workout_steps_public_router.list_public_activity_workout_steps,
         core_rate_limit.PUBLIC_READ,

@@ -103,7 +103,10 @@ class TestForASignedInViewer:
             "Heavy day with Bob"
         )
 
-    @pytest.mark.parametrize(("flag", "collection"), [("hide_laps", "laps"), ("hide_workout_sets_steps", "sets")])
+    @pytest.mark.parametrize(
+        ("flag", "collection"),
+        [("hide_laps", "laps"), ("hide_workout_sets_steps", "sets"), ("hide_workout_sets_steps", "climbs")],
+    )
     def test_a_collection_the_owner_hides_is_an_empty_page_for_a_viewer_and_whole_for_the_owner(
         self, db, owner, viewer, flag, collection
     ):
@@ -280,7 +283,7 @@ class TestRoutes:
         assert response.headers["ETag"] == '"1"'
         body = response.json()
         assert body["activity"]["id"] == str(mine.id)
-        assert (body["laps"]["total"], body["sets"]["total"], body["workout_steps"]["total"]) == (1, 1, 1)
+        assert [body[name]["total"] for name in ("laps", "sets", "climbs", "workout_steps")] == [1, 1, 1, 1]
         assert body["owner"]["id"] == str(stored.author.id)
 
     def test_an_activity_the_caller_may_not_see_and_a_malformed_id_are_refused(self, me, stored):

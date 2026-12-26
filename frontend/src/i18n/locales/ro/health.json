@@ -14,6 +14,7 @@
     "dashboard": "Tablou de bord",
     "sleep": "Somn",
     "rhr": "Puls în repaus",
+    "hrv": "Variabilitatea pulsului",
     "steps": "Pași",
     "weight": "Greutate",
     "fasting": "Post",
@@ -31,6 +32,7 @@
     },
     "sleep": "Somn",
     "restingHeartRate": "Puls în repaus",
+    "overnightHrv": "HRV nocturn",
     "avgSkinTemperatureDeviation": "Dev. temp. piele",
     "weight": "Greutate",
     "bmi": "IMC",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Nu am putut încărca istoricul pulsului tău în repaus",
       "description": "Ceva nu a mers bine la încărcarea datelor tale despre pulsul în repaus. Te rugăm să încerci din nou.",
+      "retry": "Încearcă din nou"
+    }
+  },
+  "hrv": {
+    "title": "Variabilitatea pulsului",
+    "subtitle": "Urmărește-ți variabilitatea medie nocturnă a pulsului (HRV) de-a lungul timpului",
+    "chartTitle": "Tendința HRV",
+    "chartSeries": "HRV nocturn",
+    "interval": {
+      "label": "Interval de timp",
+      "last_7_days": "Ultimele 7 zile",
+      "last_30_days": "Ultimele 30 de zile",
+      "last_90_days": "Ultimele 90 de zile",
+      "last_year": "Ultimul an",
+      "all_time": "Tot timpul"
+    },
+    "empty": {
+      "title": "Încă niciun fel de date despre HRV",
+      "description": "HRV este înregistrat împreună cu somnul tău. Sincronizează un dispozitiv care îl urmărește pentru a-ți vedea tendința aici."
+    },
+    "error": {
+      "title": "Nu am putut încărca istoricul tău HRV",
+      "description": "Ceva nu a mers bine la încărcarea datelor tale HRV. Te rugăm să încerci din nou.",
       "retry": "Încearcă din nou"
     }
   },

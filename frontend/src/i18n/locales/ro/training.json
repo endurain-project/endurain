@@ -56,7 +56,9 @@
     "kayaking": "Caiac",
     "sailing": "Navigație cu vele",
     "snow_shoeing": "Mers cu rachete de zăpadă",
-    "inline_skating": "Role"
+    "inline_skating": "Role",
+    "climbing": "Escaladă",
+    "kitesurf": "Kitesurf"
   },
   "source": {
     "entered": "Introdusă",

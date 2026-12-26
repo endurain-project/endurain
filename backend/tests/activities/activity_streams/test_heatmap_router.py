@@ -1,4 +1,4 @@
-"""The heatmap route, through the production application: a caller's own routes as a density grid."""
+"""The heatmap route, through the production application: the routes a caller may see as a density grid."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -7,8 +7,11 @@ import pytest
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
 import modules.auth.api_keys.constants as api_keys_constants
+import modules.followers.service as followers_service
 from tests._factories.activities import make_activity, make_multisport, make_samples
 from tests._factories.api_keys import key_client, make_api_key
+from tests._factories.followers import make_follow
+from tests._factories.users import make_user
 
 _URL = f"{core_config.ROOT_PATH}/activities/heatmap"
 _TYPE = activity_constants.ActivityType
@@ -119,17 +122,18 @@ class TestRead:
         assert cut["cells"] == whole["cells"]
 
 
-class TestOnlyTheCallersOwnActivitiesCount:
-    def test_another_users_public_route_in_the_viewport_is_never_counted(
-        self, sign_in, people, committed_sessions, make_owned_activity
+class TestMine:
+    def test_another_users_public_route_in_the_viewport_is_not_counted_unless_asked_for(
+        self, sign_in, people, committed_sessions
     ):
-        # Pins "Only you can see it" in docs/features/activities.md: the heatmap reads no one else's routes.
+        # Pins "My activities" of docs/features/activities.md, the default: it reads no one else's routes.
         with committed_sessions() as db:
             _route(db, make_activity(db, people.owner.id, visibility=_VISIBILITY.PUBLIC))
             db.commit()
 
         assert _heatmap(sign_in(people.follower).client)["cells"] == []
         assert _heatmap(sign_in(people.stranger).client)["cells"] == []
+        assert _heatmap(sign_in(people.stranger).client, scope="mine")["cells"] == []
         assert _heatmap(sign_in(people.owner).client)["max_count"] == 1
 
     def test_hidden_and_virtual_activities_are_not_counted(self, sign_in, people, make_owned_activity):
@@ -141,6 +145,122 @@ class TestOnlyTheCallersOwnActivitiesCount:
 
         assert _heatmap(client)["cells"] == []
         assert _heatmap(client, type=[_TYPE.VIRTUAL_RIDE.value])["cells"] == []
+
+
+class TestVisible:
+    """``scope=visible``: the caller's own routes and the ones other users let them see."""
+
+    @pytest.mark.parametrize(
+        ("visibility", "follower_count", "stranger_count"),
+        [(_VISIBILITY.PUBLIC, 1, 1), (_VISIBILITY.FOLLOWERS, 1, 0), (_VISIBILITY.PRIVATE, 0, 0)],
+    )
+    def test_a_route_counts_for_the_users_its_visibility_admits(
+        self, sign_in, people, make_owned_activity, visibility, follower_count, stranger_count
+    ):
+        make_owned_activity(visibility, stage=_route)
+
+        for viewer, count in ((people.follower, follower_count), (people.stranger, stranger_count)):
+            body = _heatmap(sign_in(viewer).client, scope="visible")
+            assert body["max_count"] == count
+            assert (body["bounds"] is not None) == bool(count)
+
+    def test_the_callers_own_routes_count_whatever_they_hide_from_others(self, sign_in, people, make_owned_activity):
+        make_owned_activity(_VISIBILITY.PRIVATE, stage=_route)
+        make_owned_activity(_VISIBILITY.PUBLIC, stage=_route, hide_map=True, hide_start_time=True)
+
+        body = _heatmap(sign_in(people.owner).client, scope="visible", start_date="2000-01-01")
+
+        assert body["max_count"] == 2
+
+    def test_own_and_other_routes_through_a_place_add_up(
+        self, sign_in, people, committed_sessions, make_owned_activity
+    ):
+        make_owned_activity(_VISIBILITY.PUBLIC, stage=_route)
+        with committed_sessions() as db:
+            _route(db, make_activity(db, people.stranger.id))
+            db.commit()
+
+        client = sign_in(people.stranger).client
+
+        assert _heatmap(client, scope="visible")["max_count"] == 2
+        assert _heatmap(client)["max_count"] == 1
+
+    @pytest.mark.parametrize(
+        "overrides",
+        [
+            {"hide_map": True},
+            {"is_hidden": True},
+            {"activity_type": _TYPE.VIRTUAL_RIDE.stored},
+            # Live Strava API data, which only its owner may see.
+            {"strava_activity_id": 4711},
+        ],
+        ids=["map-hidden", "hidden", "virtual", "live-strava"],
+    )
+    def test_a_public_route_others_may_not_see_leaves_no_trace(self, sign_in, people, make_owned_activity, overrides):
+        make_owned_activity(_VISIBILITY.PUBLIC, stage=_route, **overrides)
+
+        body = _heatmap(sign_in(people.follower).client, scope="visible")
+
+        assert body == {"zoom": 12, "cell_size_px": 8, "max_count": 0, "bounds": None, "cells": []}
+
+    @pytest.mark.parametrize("dates", [{"start_date": "2000-01-01"}, {"end_date": "2100-01-01"}])
+    def test_a_hidden_start_time_leaves_a_route_out_of_a_date_range_only(
+        self, sign_in, people, make_owned_activity, dates
+    ):
+        # A range that matched it would give the hidden date away, one narrower range at a time.
+        make_owned_activity(_VISIBILITY.PUBLIC, stage=_route, hide_start_time=True)
+        client = sign_in(people.follower).client
+
+        assert _heatmap(client, scope="visible")["max_count"] == 1
+        assert _heatmap(client, scope="visible", **dates)["cells"] == []
+
+    @pytest.mark.parametrize("account", [{"active": False}, {"pending_admin_approval": True}])
+    def test_the_routes_of_an_inactive_or_unapproved_account_are_not_counted(
+        self, sign_in, people, committed_sessions, account
+    ):
+        with committed_sessions() as db:
+            owner = make_user(db, **account)
+            make_follow(db, people.follower.id, owner.id, accepted=True)
+            _route(db, make_activity(db, owner.id, visibility=_VISIBILITY.PUBLIC))
+            _route(db, make_activity(db, owner.id, visibility=_VISIBILITY.FOLLOWERS))
+            db.commit()
+
+        assert _heatmap(sign_in(people.follower).client, scope="visible")["cells"] == []
+
+    def test_a_follow_request_that_is_not_accepted_shows_nothing_more(
+        self, sign_in, people, committed_sessions, make_owned_activity
+    ):
+        make_owned_activity(_VISIBILITY.FOLLOWERS, stage=_route)
+        with committed_sessions() as db:
+            make_follow(db, people.stranger.id, people.owner.id, accepted=False)
+            db.commit()
+
+        assert _heatmap(sign_in(people.stranger).client, scope="visible")["cells"] == []
+
+    def test_a_block_ends_what_the_follow_showed_and_leaves_public_routes(
+        self, sign_in, people, committed_sessions, make_owned_activity
+    ):
+        # Pins "The heatmap" of docs/features/sharing-and-privacy.md.
+        make_owned_activity(_VISIBILITY.PUBLIC, stage=_route)
+        make_owned_activity(_VISIBILITY.FOLLOWERS, stage=_route)
+        client = sign_in(people.follower).client
+        assert _heatmap(client, scope="visible")["max_count"] == 2
+
+        with committed_sessions() as db:
+            followers_service.block_user(people.owner.id, people.follower.id, db)
+
+        assert _heatmap(client, scope="visible")["max_count"] == 1
+
+    def test_a_type_keeps_the_legs_of_another_users_multisport_activity(self, sign_in, people, committed_sessions):
+        with committed_sessions() as db:
+            parent, legs = make_multisport(db, people.owner.id, visibility=_VISIBILITY.PUBLIC)
+            _route(db, next(leg for leg in legs if leg.activity_type == _TYPE.RIDE))
+            db.commit()
+        client = sign_in(people.stranger).client
+
+        assert _heatmap(client, scope="visible", type=[_TYPE.RIDE.value])["max_count"] == 1
+        assert _heatmap(client, scope="visible", type=[parent.activity_type])["max_count"] == 1
+        assert _heatmap(client, scope="visible", type=[_TYPE.RUN.value])["cells"] == []
 
 
 class TestFilters:
@@ -215,6 +335,7 @@ class TestRefused:
             {"zoom": 19, "south": 38.0, "north": 39.0},
             {"start_date": "2026-07-16", "end_date": "2026-07-15"},
             {"type": "not-a-type"},
+            {"scope": "following"},
         ],
     )
     def test_an_invalid_viewport_or_filter_is_a_422(self, sign_in, people, params):

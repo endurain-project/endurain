@@ -14,6 +14,7 @@
     "dashboard": "Dashboard",
     "sleep": "Sonno",
     "rhr": "Frequenza cardiaca a riposo",
+    "hrv": "Variabilità della frequenza cardiaca",
     "steps": "Passi",
     "weight": "Peso",
     "fasting": "Digiuno",
@@ -31,6 +32,7 @@
     },
     "sleep": "Sonno",
     "restingHeartRate": "FC a riposo",
+    "overnightHrv": "HRV notturna",
     "avgSkinTemperatureDeviation": "Dev. temp. cutanea",
     "weight": "Peso",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Impossibile caricare la cronologia della FC a riposo",
       "description": "Si è verificato un errore durante il caricamento dei dati sulla FC a riposo. Riprova.",
+      "retry": "Riprova"
+    }
+  },
+  "hrv": {
+    "title": "Variabilità della frequenza cardiaca",
+    "subtitle": "Monitora la tua variabilità media della frequenza cardiaca (HRV) notturna nel tempo",
+    "chartTitle": "Andamento della HRV",
+    "chartSeries": "HRV notturna",
+    "interval": {
+      "label": "Intervallo di tempo",
+      "last_7_days": "Ultimi 7 giorni",
+      "last_30_days": "Ultimi 30 giorni",
+      "last_90_days": "Ultimi 90 giorni",
+      "last_year": "Ultimo anno",
+      "all_time": "Da sempre"
+    },
+    "empty": {
+      "title": "Ancora nessun dato sulla HRV",
+      "description": "La HRV viene registrata insieme al sonno. Sincronizza un dispositivo che la monitora per vedere il tuo andamento qui."
+    },
+    "error": {
+      "title": "Impossibile caricare la cronologia della HRV",
+      "description": "Si è verificato un errore durante il caricamento dei dati sulla HRV. Riprova.",
       "retry": "Riprova"
     }
   },

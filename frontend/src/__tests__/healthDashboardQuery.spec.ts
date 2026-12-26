@@ -37,6 +37,7 @@ const dashboard: HealthDashboard = {
   sleepSeconds: null,
   restingHeartRate: null,
   hrvStatus: null,
+  overnightHrv: null,
   skinTempDeviation: null,
   weightKg: null,
   weightDate: null,

@@ -146,11 +146,16 @@ def _route(db, activity, start_latitude, start_longitude, samples=11):
     )
 
 
+def _select(activity_ids):
+    """Return a query for the given activities, as the aggregates take them."""
+    return sa.select(activity_models.Activity.id).where(activity_models.Activity.id.in_(activity_ids))
+
+
 def _cells(db, activity_ids, zoom):
     """Aggregate the tracks of the whole world into cells at a zoom, as ``{(cell_x, cell_y): count}``."""
     last = 2 ** (zoom + 5) - 1
     cells = streams_crud.aggregate_heatmap_cells(
-        activity_ids, zoom=zoom, min_x=0, max_x=last, min_y=0, max_y=last, db=db
+        _select(activity_ids), zoom=zoom, min_x=0, max_x=last, min_y=0, max_y=last, db=db
     )
     return {(cell.cell_x, cell.cell_y): cell.count for cell in cells}
 
@@ -195,7 +200,7 @@ class TestHeatmapCells:
         _, box_top = heatmap.cell_at(45.0 + 100 / 111_195, 7.0, 16)
 
         cells = streams_crud.aggregate_heatmap_cells(
-            [activity.id], zoom=16, min_x=x, max_x=x, min_y=box_top, max_y=start_y, db=db
+            _select([activity.id]), zoom=16, min_x=x, max_x=x, min_y=box_top, max_y=start_y, db=db
         )
 
         assert sorted(cell.cell_y for cell in cells) == list(range(box_top, start_y + 1))
@@ -204,11 +209,11 @@ class TestHeatmapCells:
         make_samples(db, activity, [0], latitude=[45.0], longitude=[7.0])
 
         assert _cells(db, [activity.id], 10) == {}
-        assert streams_crud.get_heatmap_extent([activity.id], db) is None
+        assert streams_crud.get_heatmap_extent(_select([activity.id]), db) is None
 
     def test_no_activities_give_no_cells_and_no_extent(self, db):
         assert _cells(db, [], 10) == {}
-        assert streams_crud.get_heatmap_extent([], db) is None
+        assert streams_crud.get_heatmap_extent(_select([]), db) is None
 
 
 class TestHeatmapExtent:
@@ -217,7 +222,7 @@ class TestHeatmapExtent:
         _route(db, activity, 45.0, 7.0)
         _route(db, other, -33.0, 151.0)
 
-        min_x, max_x, min_y, max_y = streams_crud.get_heatmap_extent([activity.id, other.id], db)
+        min_x, max_x, min_y, max_y = streams_crud.get_heatmap_extent(_select([activity.id, other.id]), db)
 
         for latitude, longitude in ((45.0, 7.0), (-33.0, 151.0)):
             x, y = heatmap.cell_at(latitude, longitude, stream_constants.HEATMAP_MAX_GRID_ZOOM)

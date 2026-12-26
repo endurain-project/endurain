@@ -373,6 +373,6 @@ describe('DefaultGearForm', () => {
     expect(saved?.assignments.treadmill_run).toEqual([SHOES, TREADMILL])
     expect(saved?.assignments.ride).toEqual([])
     expect(saved?.assignments.run).toEqual([])
-    expect(Object.keys(saved?.assignments ?? {})).toHaveLength(33)
+    expect(Object.keys(saved?.assignments ?? {})).toHaveLength(35)
   })
 })

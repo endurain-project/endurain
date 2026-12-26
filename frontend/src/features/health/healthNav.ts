@@ -4,6 +4,7 @@
  */
 
 import {
+  AudioWaveform,
   Cable,
   Droplet,
   Footprints,
@@ -22,6 +23,7 @@ export const HEALTH_ZONES: readonly SectionNavZone[] = [
   { name: 'health-dashboard', labelKey: 'health.nav.dashboard', icon: LayoutDashboard },
   { name: 'health-sleep', labelKey: 'health.nav.sleep', icon: Moon },
   { name: 'health-rhr', labelKey: 'health.nav.rhr', icon: HeartPulse },
+  { name: 'health-hrv', labelKey: 'health.nav.hrv', icon: AudioWaveform },
   { name: 'health-steps', labelKey: 'health.nav.steps', icon: Footprints },
   { name: 'health-weight', labelKey: 'health.nav.weight', icon: Scale },
   { name: 'health-fasting', labelKey: 'health.nav.fasting', icon: Utensils },

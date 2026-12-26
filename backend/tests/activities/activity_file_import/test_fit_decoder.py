@@ -565,6 +565,24 @@ class TestSportResolution:
     def test_a_sport_whose_type_belongs_to_no_sport_takes_the_sub_sport(self):
         assert self._sport("tennis", "pickleball") == "pickleball"
 
+    @pytest.mark.parametrize(
+        ("sport", "sub_sport", "expected"),
+        [
+            ("cross_country_skiing", "generic", activity_constants.ActivityType.NORDIC_SKI),
+            ("cross_country_skiing", "skate_skiing", activity_constants.ActivityType.NORDIC_SKI),
+            ("training", "skate_skiing", activity_constants.ActivityType.NORDIC_SKI),
+            ("ice_skating", "generic", activity_constants.ActivityType.ICE_SKATE),
+            ("snowboarding", "generic", activity_constants.ActivityType.SNOWBOARD),
+            ("e_biking", "generic", activity_constants.ActivityType.EBIKE_RIDE),
+            ("e_biking", "e_bike_mountain", activity_constants.ActivityType.EBIKE_MOUNTAIN_RIDE),
+            ("racket", "table_tennis", activity_constants.ActivityType.TABLE_TENNIS),
+            ("kitesurfing", "generic", activity_constants.ActivityType.KITESURF),
+        ],
+    )
+    def test_a_profile_name_resolves_to_its_activity_type(self, sport, sub_sport, expected):
+        """Regression for #1000 and #1002."""
+        assert activity_constants.define_activity_type(self._sport(sport, sub_sport)) == expected.stored
+
     def test_a_frame_without_sport_is_a_workout(self):
         assert fit_decoder.resolve_sport(_MockFrame()) == "Workout"
 

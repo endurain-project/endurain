@@ -74,6 +74,8 @@
     "sailing": "Purjetamine",
     "snow_shoeing": "Lumeräätsadega kõndimine",
     "inline_skating": "Rulluisutamine",
+    "climbing": "Ronimine",
+    "kitesurf": "Lohesurf",
     "other": "Muu"
   },
   "goals": {

@@ -9,13 +9,14 @@ import { ErrorState } from '@/components/ui/error-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUnitFormat } from '@/composables/useUnitFormat'
+import { useHrvStatusLabel } from '@/features/health/composables/useHrvStatusLabel'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useSleepEntryQuery } from '@/features/health/composables/useHealth'
 import {
   formatHoursMinutes,
+  formatHrv,
   formatRestingHeartRate,
   formatSkinTempDeviation,
-  hrvStatusKey,
   sleepScoreKey,
 } from '@/features/health/utils/healthFormat'
 import { formatNumber } from '@/utils/formatNumber'
@@ -28,7 +29,8 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { duration, unitLabel, withUnit, percent } = useUnitFormat()
+const { duration, unitLabel, percent } = useUnitFormat()
+const { hrvStatusLabel } = useHrvStatusLabel()
 const { data: user } = useCurrentUser()
 const units = computed(() => user.value?.units ?? 'metric')
 
@@ -169,14 +171,8 @@ const recordingOffsetMinutes = computed(() => {
   return Math.round((localMs - gmtMs) / 900000) * 15
 })
 
-/** Resolves the HRV status to a localized label, or `null` when unrecognised. */
-const hrvLabel = computed(() => {
-  if (props.entry.hrvStatus === null) {
-    return null
-  }
-  const key = hrvStatusKey(props.entry.hrvStatus)
-  return key ? t(`health.sleep.${key}`) : props.entry.hrvStatus
-})
+/** The night's localized HRV status, or `null` without one. */
+const hrvLabel = computed(() => hrvStatusLabel(props.entry.hrvStatus))
 </script>
 
 <template>
@@ -242,7 +238,7 @@ const hrvLabel = computed(() => {
               </div>
               <div v-if="entry.overnightHrv !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.overnightHrv') }}</dt>
-                <dd class="text-hint">{{ withUnit(upToOneDecimal(entry.overnightHrv), 'ms') }}</dd>
+                <dd class="text-hint">{{ formatHrv(entry.overnightHrv, unitLabel) }}</dd>
               </div>
               <div v-if="entry.avgSkinTempDeviation !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.skinTempDeviation') }}</dt>

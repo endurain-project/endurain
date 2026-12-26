@@ -17,6 +17,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_climbs.models as climb_models
 import modules.activities.activity_file_storage.constants as file_storage_constants
 import modules.activities.activity_file_storage.files as file_storage_files
 import modules.activities.activity_file_storage.integration_service as file_storage
@@ -161,6 +162,7 @@ def _children(db: Session, activity_id: uuid.UUID) -> dict[str, list[str]]:
         ("samples", stream_models.ActivitySamples),
         ("laps", lap_models.ActivityLaps),
         ("sets", set_models.ActivitySets),
+        ("climbs", climb_models.ActivityClimbs),
         ("steps", step_models.ActivityWorkoutSteps),
     ):
         columns = [

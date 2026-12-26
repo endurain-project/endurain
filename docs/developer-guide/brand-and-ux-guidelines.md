@@ -260,7 +260,7 @@ selecting a row opens the detail view.
 grid and the likes and comments bar), then the map and gallery, the legs of a
 multisport activity, the gear card (for the owner, not on a multisport
 activity), the stream charts in a two-column grid with the HR zones beside the
-HR chart, the laps/sets table and the comments. Each block is hidden when the
+HR chart, the climbs/laps/sets table and the comments. Each block is hidden when the
 activity's privacy settings hide it from the viewer.
 
 **Home**, a profile card and week and month distance stats in a side column,
@@ -283,8 +283,8 @@ confirmation dialog. Validation messages use `text-field-error` and
 always follow the accent's domain above:
 
 - Health charts draw their data in a single `brand-mid` teal (bars for sleep,
-  steps, water and bowel movements, a line for weight and resting heart rate)
-  and the user's target as a dashed `goal` line.
+  steps, water and bowel movements, a line for weight, resting heart rate and
+  HRV) and the user's target as a dashed `goal` line.
 - Activity stream charts are lines: heart rate `hr`, power `effort`, cadence
   `cadence`, elevation `goal`, speed `info`, pace `brand`, temperature
   `temperature`.

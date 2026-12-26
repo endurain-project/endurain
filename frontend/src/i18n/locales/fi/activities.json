@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Lämpökartta",
-    "subtitle": "Katso, minne aktiviteettisi vievät sinut useimmin.",
-    "mapLabel": "Aktiviteettiesi reittien lämpökartta",
-    "explanation": "Kirkkaammat alueet ovat paikkoja, joiden kautta kulkee useampi aktiviteettisi. Vain sinä näet lämpökarttasi.",
+    "subtitle": "Katso paikat, joiden kautta aktiviteetit kulkevat useimmin.",
+    "scope": {
+      "label": "Kenen aktiviteetit näytetään",
+      "mine": "Omat aktiviteetit",
+      "visible": "Kaikki, jotka voin nähdä"
+    },
+    "mapLabel": "Aktiviteettien reittien lämpökartta",
+    "explanation": "Kirkkaammat alueet ovat paikkoja, joiden kautta kulkee useampi aktiviteettisi. Vain sinä näet tämän lämpökartan, mutta jakamasi reitit lasketaan myös muiden karttoihin.",
+    "explanationVisible": "Kirkkaammat alueet ovat paikkoja, joiden kautta kulkee useampi aktiviteetti: omasi ja ne, jotka muut antavat sinun nähdä. Kartta ei koskaan näytä, kenen ne ovat.",
     "loading": "Ladataan lämpökarttaa…",
-    "fit": "Sovita aktiviteetteihini",
+    "fit": "Sovita aktiviteetteihin",
     "empty": "Mikään reitillinen aktiviteettisi ei vastaa näitä suodattimia.",
+    "emptyVisible": "Mikään sinulle näkyvä reitillinen aktiviteetti ei vastaa näitä suodattimia.",
     "filters": {
       "type": "Aktiviteettityyppi",
       "allTypes": "Kaikki tyypit",
@@ -215,6 +222,33 @@
       "warm_up": "Lämmittely"
     }
   },
+  "climbs": {
+    "title": "Kiipeilyt",
+    "completed": "Suoritettu",
+    "hardest": "Vaikein ({scale})",
+    "grade": "Vaikeusaste",
+    "result": "Tulos",
+    "falls": "Putoamiset",
+    "results": {
+      "sent": "Kiivetty",
+      "completed": "Suoritettu",
+      "attempted": "Yritetty"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Ranskalainen",
+      "british_adjectival": "Brittiläinen sanallinen",
+      "british_technical": "Brittiläinen tekninen",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasilialainen",
+      "saxon": "Saksilainen",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Varusteet",
     "notSet": "Ei varustetta määritetty",
@@ -348,7 +382,7 @@
     "hideSpeed": "Piilota nopeus",
     "hidePace": "Piilota tahti",
     "hideLaps": "Piilota kierrokset",
-    "hideWorkoutSetsSteps": "Piilota harjoituksen sarjat ja vaiheet",
+    "hideWorkoutSetsSteps": "Piilota harjoituksen sarjat, vaiheet ja kiipeilyt",
     "hideGear": "Piilota varusteet",
     "hideCalories": "Piilota kalorit",
     "success": "Aktiviteetti päivitetty",
@@ -497,7 +531,12 @@
     "inlineSkating": "Rullaluistelu",
     "hiit": "HIIT",
     "jumpRope": "Hyppynaru",
-    "multisport": "Monilaji"
+    "multisport": "Monilaji",
+    "rockClimbing": "Kalliokiipeily",
+    "indoorClimbing": "Sisäkiipeily",
+    "bouldering": "Boulderointi",
+    "mountaineering": "Vuorikiipeily",
+    "kitesurf": "Leijalautailu"
   },
   "globalMap": {
     "title": "Globaali kartta",

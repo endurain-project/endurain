@@ -10,6 +10,8 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_climbs.crud as activity_climbs_crud
+import modules.activities.activity_climbs.integration_service as activity_climbs_integration
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.integration_service as activity_laps_integration
 import modules.activities.activity_media.crud as activity_media_crud
@@ -38,6 +40,10 @@ def _stored_laps(db: Session, activity_id: uuid.UUID) -> list[Any]:
 
 def _stored_sets(db: Session, activity_id: uuid.UUID) -> list[Any]:
     return activity_sets_crud.get_activity_sets(activity_id, db)
+
+
+def _stored_climbs(db: Session, activity_id: uuid.UUID) -> list[Any]:
+    return activity_climbs_crud.get_activity_climbs(activity_id, db)
 
 
 def _stored_samples(db: Session, activity_id: uuid.UUID) -> list[Any]:
@@ -69,6 +75,22 @@ def _stored_workout_steps(db: Session, activity_id: uuid.UUID) -> list[Any]:
                 "start_time": "2024-01-01T00:00:00Z",
             },
             id="sets",
+        ),
+        pytest.param(
+            activity_climbs_integration,
+            _stored_climbs,
+            {
+                "id": str(uuid.UUID(int=13)),
+                "activity_id": str(_OLD_ID),
+                "start_time": "2024-01-01T00:00:00Z",
+                "duration": 30.0,
+                "grade_scale": "vermin",
+                "grade_code": 6,
+                "completed": True,
+                "sent": None,
+                "falls": 0,
+            },
+            id="climbs",
         ),
         pytest.param(
             activity_workout_steps_integration,

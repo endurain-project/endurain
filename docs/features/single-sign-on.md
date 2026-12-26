@@ -227,7 +227,7 @@ An account that signs in only through an identity provider has no local password
 
 These accounts cannot change their password themselves. An administrator sets one in [user management](user-management.md#resetting-a-password).
 
-This needs the provider to be configured with an issuer URL, so Endurain can use OIDC discovery and the signing keys. OAuth2-only providers cannot confirm sensitive changes. Native and mobile apps cannot do it either; use the web interface.
+This needs the provider to be configured with an issuer URL, so Endurain can use OIDC discovery and the signing keys. OAuth2-only providers cannot confirm sensitive changes.
 
 | Provider | Notes |
 | -------- | ----- |

@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Mapa cieplna",
-    "subtitle": "Zobacz, dokąd najczęściej prowadzą Cię Twoje aktywności.",
-    "mapLabel": "Mapa cieplna tras Twoich aktywności",
-    "explanation": "Jaśniejsze obszary to miejsca, przez które przechodzi więcej Twoich aktywności. Tylko Ty widzisz swoją mapę cieplną.",
+    "subtitle": "Zobacz miejsca, przez które aktywności przechodzą najczęściej.",
+    "scope": {
+      "label": "Czyje aktywności pokazać",
+      "mine": "Moje aktywności",
+      "visible": "Wszyscy, których mogę zobaczyć"
+    },
+    "mapLabel": "Mapa cieplna tras aktywności",
+    "explanation": "Jaśniejsze obszary to miejsca, przez które przechodzi więcej Twoich aktywności. Tylko Ty widzisz tę mapę cieplną, ale trasy, które udostępniasz, liczą się też na mapach innych osób.",
+    "explanationVisible": "Jaśniejsze obszary to miejsca, przez które przechodzi więcej aktywności: Twoich i tych, które inni pozwalają Ci zobaczyć. Mapa nigdy nie pokazuje, czyje one są.",
     "loading": "Wczytywanie mapy cieplnej…",
-    "fit": "Dopasuj do moich aktywności",
+    "fit": "Dopasuj do aktywności",
     "empty": "Żadna z Twoich aktywności z trasą nie pasuje do tych filtrów.",
+    "emptyVisible": "Żadna widoczna dla Ciebie aktywność z trasą nie pasuje do tych filtrów.",
     "filters": {
       "type": "Typ aktywności",
       "allTypes": "Wszystkie typy",
@@ -215,6 +222,33 @@
       "warm_up": "Rozgrzewka"
     }
   },
+  "climbs": {
+    "title": "Wspinaczki",
+    "completed": "Ukończone",
+    "hardest": "Najtrudniejsza ({scale})",
+    "grade": "Wycena",
+    "result": "Wynik",
+    "falls": "Odpadnięcia",
+    "results": {
+      "sent": "Przejście",
+      "completed": "Ukończona",
+      "attempted": "Próba"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francuska",
+      "british_adjectival": "Brytyjska opisowa",
+      "british_technical": "Brytyjska techniczna",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazylijska",
+      "saxon": "Saska",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Sprzęt",
     "notSet": "Nie przypisano sprzętu",
@@ -348,7 +382,7 @@
     "hideSpeed": "Ukryj prędkość",
     "hidePace": "Ukryj tempo",
     "hideLaps": "Ukryj okrążenia",
-    "hideWorkoutSetsSteps": "Ukryj serie i etapy treningu",
+    "hideWorkoutSetsSteps": "Ukryj serie, etapy i wspinaczki treningu",
     "hideGear": "Ukryj sprzęt",
     "hideCalories": "Ukryj kalorie",
     "success": "Zaktualizowano aktywność",
@@ -497,7 +531,12 @@
     "inlineSkating": "Jazda na rolkach",
     "hiit": "HIIT",
     "jumpRope": "Skakanka",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Wspinaczka skałkowa",
+    "indoorClimbing": "Wspinaczka na ściance",
+    "bouldering": "Bouldering",
+    "mountaineering": "Alpinizm",
+    "kitesurf": "Kitesurfing"
   },
   "globalMap": {
     "title": "Mapa globalna",

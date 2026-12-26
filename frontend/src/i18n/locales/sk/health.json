@@ -14,6 +14,7 @@
     "dashboard": "Prehľad",
     "sleep": "Spánok",
     "rhr": "Pokojová tepová frekvencia",
+    "hrv": "Variabilita tepovej frekvencie",
     "steps": "Kroky",
     "weight": "Hmotnosť",
     "fasting": "Pôst",
@@ -31,6 +32,7 @@
     },
     "sleep": "Spánok",
     "restingHeartRate": "Pokojová TF",
+    "overnightHrv": "Nočná HRV",
     "avgSkinTemperatureDeviation": "Odch. tepl. pokožky",
     "weight": "Hmotnosť",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Vašu históriu pokojovej tepovej frekvencie sa nepodarilo načítať",
       "description": "Pri načítavaní vašich údajov o pokojovej tepovej frekvencii sa niečo pokazilo. Skúste to znova.",
+      "retry": "Skúsiť znova"
+    }
+  },
+  "hrv": {
+    "title": "Variabilita tepovej frekvencie",
+    "subtitle": "Sledujte svoju priemernú nočnú variabilitu tepovej frekvencie (HRV) v čase",
+    "chartTitle": "Trend HRV",
+    "chartSeries": "Nočná HRV",
+    "interval": {
+      "label": "Časový rozsah",
+      "last_7_days": "Posledných 7 dní",
+      "last_30_days": "Posledných 30 dní",
+      "last_90_days": "Posledných 90 dní",
+      "last_year": "Posledný rok",
+      "all_time": "Celé obdobie"
+    },
+    "empty": {
+      "title": "Zatiaľ žiadne údaje o HRV",
+      "description": "HRV sa zaznamenáva spolu s vaším spánkom. Synchronizujte zariadenie, ktoré ju sleduje, aby ste tu videli svoj trend."
+    },
+    "error": {
+      "title": "Vašu históriu HRV sa nepodarilo načítať",
+      "description": "Pri načítavaní vašich údajov o HRV sa niečo pokazilo. Skúste to znova.",
       "retry": "Skúsiť znova"
     }
   },

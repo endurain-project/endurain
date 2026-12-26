@@ -16,15 +16,32 @@ Set the default for new activities in **Settings → My profile → Privacy → 
 
 ## Hiding details
 
-For activities that others can see, you can hide individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets and steps, gear, and calories. Hiding speed or pace hides both, because either gives the other away, and others then see the charts against time instead of distance, since the distance at each moment gives the speed away too. Calories are shown unless you hide them; an estimated figure is worked out from your weight, so it can let others guess it. When the figure was estimated from power or heart rate, hiding that also hides the calories, which would give it away. Hiding cadence also hides the cycle count and, in laps, the step length and vertical movement, for the same reason. Set your defaults under **Hide from shared activities** in your privacy settings. New activities, including imported ones, get these defaults. Each activity can override them in its edit dialog under **Hide from others**.
+For activities that others can see, you can hide individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets, steps and climbs, gear, and calories. Hiding speed or pace hides both, because either gives the other away, and others then see the charts against time instead of distance, since the distance at each moment gives the speed away too. Calories are shown unless you hide them; an estimated figure is worked out from your weight, so it can let others guess it. When the figure was estimated from power or heart rate, hiding that also hides the calories, which would give it away. Hiding cadence also hides the cycle count and, in laps, the step length and vertical movement, for the same reason. Set your defaults under **Hide from shared activities** in your privacy settings. New activities, including imported ones, get these defaults. Each activity can override them in its edit dialog under **Hide from others**.
 
-Hidden details are removed from what followers and public viewers receive. This includes the targets of a planned workout's steps: hiding heart rate also hides the heart rate a step aimed for. The names and notes of steps are text and stay visible unless you hide workout sets and steps. Hiding the start time also hides the activity's end time and its created and updated times, which would place the start within minutes. Hiding the location also hides the activity's time zone, so times are then shown in the viewer's own zone. Ids that tie an activity to a provider account (Garmin Connect, Strava) and the record of how it was imported are never shown to others, whatever you hide. You always see your own activities in full.
+Hidden details are removed from what followers and public viewers receive. This includes the targets of a planned workout's steps: hiding heart rate also hides the heart rate a step aimed for. The names and notes of steps are text and stay visible unless you hide workout sets, steps and climbs. Hiding the start time also hides the activity's end time and its created and updated times, which would place the start within minutes. Hiding the location also hides the activity's time zone, so times are then shown in the viewer's own zone. Ids that tie an activity to a provider account (Garmin Connect, Strava) and the record of how it was imported are never shown to others, whatever you hide. You always see your own activities in full.
 
 Hiding speed or pace does not stop others from working them out. Distance and moving time stay visible, and average speed and pace follow from them. The route gives the same figures too, unless you also hide the map.
 
 In the following feed, activities are listed newest first by start time. An activity whose start time is hidden is placed by the time it was added to Endurain instead, so the feed does not show when it started. Activities that share a position are ordered by their id.
 
 An activity can also be hidden from everyone with **Hide this activity from everyone**. You can switch it on or off in the activity's edit dialog.
+
+## The heatmap
+
+On the heatmap, any signed-in user can choose **Everyone I can see**, which adds up their own routes and the ones other people let them see. An activity of yours counts there for the people its visibility lets see it: everyone on the server for a public one, your accepted followers for a followers-only one. The map shows how many activities pass a place, never whose they are.
+
+Your activity is left out of other people's heatmaps when:
+
+- it is private or hidden from everyone,
+- its map is hidden,
+- its start time is hidden and they filter by date, because the filter would give the date away,
+- its data comes only from the Strava API, which only you may see,
+- your account is inactive or awaiting approval.
+
+Blocking someone removes the follow between you, so your followers-only activities no longer count for them. Your public activities still do, because every signed-in user can see those.
+
+!!! warning
+    The heatmap lets people find a public route by its place, without knowing you or opening your profile. Routes are drawn from their first to their last point, so on a quiet street one activity can point to where you live. Hide the map of an activity, or make it private, if its route starts somewhere you want to keep to yourself.
 
 ## Finding people
 

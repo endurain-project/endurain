@@ -14,6 +14,7 @@
     "dashboard": "Pulpit",
     "sleep": "Sen",
     "rhr": "Tętno spoczynkowe",
+    "hrv": "Zmienność rytmu serca",
     "steps": "Kroki",
     "weight": "Waga",
     "fasting": "Post",
@@ -31,6 +32,7 @@
     },
     "sleep": "Sen",
     "restingHeartRate": "Tętno spocz.",
+    "overnightHrv": "Nocne HRV",
     "avgSkinTemperatureDeviation": "Odch. temp. skóry",
     "weight": "Waga",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Nie udało się wczytać historii tętna spoczynkowego",
       "description": "Coś poszło nie tak podczas wczytywania danych o tętnie spoczynkowym. Spróbuj ponownie.",
+      "retry": "Spróbuj ponownie"
+    }
+  },
+  "hrv": {
+    "title": "Zmienność rytmu serca",
+    "subtitle": "Śledź swoją średnią nocną zmienność rytmu serca (HRV) w czasie",
+    "chartTitle": "Trend HRV",
+    "chartSeries": "Nocne HRV",
+    "interval": {
+      "label": "Zakres czasu",
+      "last_7_days": "Ostatnie 7 dni",
+      "last_30_days": "Ostatnie 30 dni",
+      "last_90_days": "Ostatnie 90 dni",
+      "last_year": "Ostatni rok",
+      "all_time": "Cały okres"
+    },
+    "empty": {
+      "title": "Brak danych o HRV",
+      "description": "HRV jest rejestrowane razem ze snem. Zsynchronizuj urządzenie, które je śledzi, aby zobaczyć tutaj swój trend."
+    },
+    "error": {
+      "title": "Nie udało się wczytać historii HRV",
+      "description": "Coś poszło nie tak podczas wczytywania danych o HRV. Spróbuj ponownie.",
       "retry": "Spróbuj ponownie"
     }
   },

@@ -14,6 +14,7 @@
     "dashboard": "Dashboard",
     "sleep": "Sleep",
     "rhr": "Resting heart rate",
+    "hrv": "Heart rate variability",
     "steps": "Steps",
     "weight": "Weight",
     "fasting": "Fasting",
@@ -31,6 +32,7 @@
     },
     "sleep": "Sleep",
     "restingHeartRate": "Resting HR",
+    "overnightHrv": "Overnight HRV",
     "avgSkinTemperatureDeviation": "Skin temp. dev.",
     "weight": "Weight",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Couldn't load your resting heart rate history",
       "description": "Something went wrong loading your resting heart rate data. Please try again.",
+      "retry": "Try again"
+    }
+  },
+  "hrv": {
+    "title": "Heart rate variability",
+    "subtitle": "Track your average overnight heart rate variability (HRV) over time",
+    "chartTitle": "HRV trend",
+    "chartSeries": "Overnight HRV",
+    "interval": {
+      "label": "Time range",
+      "last_7_days": "Last 7 days",
+      "last_30_days": "Last 30 days",
+      "last_90_days": "Last 90 days",
+      "last_year": "Last year",
+      "all_time": "All time"
+    },
+    "empty": {
+      "title": "No HRV data yet",
+      "description": "HRV is recorded alongside your sleep. Sync a device that tracks it to see your trend here."
+    },
+    "error": {
+      "title": "Couldn't load your HRV history",
+      "description": "Something went wrong loading your HRV data. Please try again.",
       "retry": "Try again"
     }
   },

@@ -1,8 +1,8 @@
 /**
  * Heatmap service — the DTO ↔ domain boundary for the `/heatmap` view.
  *
- * `GET /activities/heatmap` aggregates the caller's own routes into the cells
- * of one map area. The DTO is the generated `HeatmapRead` schema and never
+ * `GET /activities/heatmap` aggregates the routes the caller may see into the
+ * cells of one map area. The DTO is the generated `HeatmapRead` schema and never
  * leaves this module.
  */
 
@@ -43,7 +43,7 @@ export function mapHeatmap(dto: HeatmapReadDto): HeatmapData {
  * Builds the query string of a heatmap request.
  *
  * @param area - The area to aggregate.
- * @param filters - The type and date filters; an absent one is left out.
+ * @param filters - The scope, and the type and date filters; an absent one is left out.
  * @returns The query string, without the leading `?`.
  */
 export function heatmapSearch(area: HeatmapArea, filters: HeatmapFilters): string {
@@ -53,6 +53,7 @@ export function heatmapSearch(area: HeatmapArea, filters: HeatmapFilters): strin
     south: String(area.south),
     east: String(area.east),
     north: String(area.north),
+    scope: filters.scope,
   })
   if (filters.type) {
     search.set('type', filters.type)
@@ -67,14 +68,14 @@ export function heatmapSearch(area: HeatmapArea, filters: HeatmapFilters): strin
 }
 
 /**
- * Fetches the caller's route heatmap for an area.
+ * Fetches the route heatmap of an area.
  *
  * An area across the date line, or onto a copy of the world beside the main
  * one, is read one side at a time, and each side's cells are moved to the copy
  * where the map shows them.
  *
  * @param area - The area to aggregate; its longitudes may pass -180 or 180.
- * @param filters - The type and date filters.
+ * @param filters - The scope, type and date filters.
  * @param signal - Optional abort signal for cancellation.
  * @returns The cells of the area and the extent of every matching route.
  * @throws {HttpError} When a request fails.

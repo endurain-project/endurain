@@ -56,7 +56,9 @@
     "kayaking": "Kajakken",
     "sailing": "Zeilen",
     "snow_shoeing": "Sneeuwschoenwandelen",
-    "inline_skating": "Skeeleren"
+    "inline_skating": "Skeeleren",
+    "climbing": "Klimmen",
+    "kitesurf": "Kitesurfen"
   },
   "source": {
     "entered": "Ingevoerd",

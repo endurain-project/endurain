@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Hartă termică",
-    "subtitle": "Vezi unde te duc cel mai des activitățile tale.",
-    "mapLabel": "Harta termică a traseelor activităților tale",
-    "explanation": "Zonele mai luminoase sunt locuri prin care trec mai multe dintre activitățile tale. Doar tu îți poți vedea harta termică.",
+    "subtitle": "Vezi locurile prin care activitățile trec cel mai des.",
+    "scope": {
+      "label": "Ale cui activități sunt afișate",
+      "mine": "Activitățile mele",
+      "visible": "Toți cei pe care îi pot vedea"
+    },
+    "mapLabel": "Harta termică a traseelor activităților",
+    "explanation": "Zonele mai luminoase sunt locuri prin care trec mai multe dintre activitățile tale. Doar tu poți vedea această hartă termică, dar traseele pe care le distribui se numără și în hărțile altora.",
+    "explanationVisible": "Zonele mai luminoase sunt locuri prin care trec mai multe activități: ale tale și cele pe care alții te lasă să le vezi. Nu se arată niciodată ale cui sunt.",
     "loading": "Se încarcă harta termică…",
-    "fit": "Încadrează activitățile mele",
+    "fit": "Încadrează activitățile",
     "empty": "Niciuna dintre activitățile tale cu traseu nu se potrivește acestor filtre.",
+    "emptyVisible": "Nicio activitate cu traseu pe care o poți vedea nu se potrivește acestor filtre.",
     "filters": {
       "type": "Tipul activității",
       "allTypes": "Toate tipurile",
@@ -215,6 +222,33 @@
       "warm_up": "Încălzire"
     }
   },
+  "climbs": {
+    "title": "Escalade",
+    "completed": "Finalizate",
+    "hardest": "Cea mai grea ({scale})",
+    "grade": "Grad",
+    "result": "Rezultat",
+    "falls": "Căderi",
+    "results": {
+      "sent": "Reușită",
+      "completed": "Finalizată",
+      "attempted": "Încercată"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Franceză",
+      "british_adjectival": "Britanică adjectivală",
+      "british_technical": "Britanică tehnică",
+      "ewbank": "Ewbank",
+      "brazilian": "Braziliană",
+      "saxon": "Saxonă",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Echipament",
     "notSet": "Niciun echipament atribuit",
@@ -348,7 +382,7 @@
     "hideSpeed": "Ascunde viteza",
     "hidePace": "Ascunde ritmul",
     "hideLaps": "Ascunde turele",
-    "hideWorkoutSetsSteps": "Ascunde seturile și pașii antrenamentului",
+    "hideWorkoutSetsSteps": "Ascunde seturile, pașii și escaladele antrenamentului",
     "hideGear": "Ascunde echipamentul",
     "hideCalories": "Ascunde caloriile",
     "success": "Activitate actualizată",
@@ -497,7 +531,12 @@
     "inlineSkating": "Role",
     "hiit": "HIIT",
     "jumpRope": "Săritura cu frânghie",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Escaladă pe stâncă",
+    "indoorClimbing": "Escaladă în sală",
+    "bouldering": "Bouldering",
+    "mountaineering": "Alpinism",
+    "kitesurf": "Kitesurf"
   },
   "globalMap": {
     "title": "Hartă globală",

@@ -71,6 +71,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "migrations.thumbnail_colors",
     "migrations.training_efforts",
     "migrations.activity_heart_rate_sources",
+    "migrations.activity_workout_types",
 }
 
 
@@ -88,12 +89,14 @@ class TestRuntimeModuleRegistry:
         assert {item.key for item in activities_contributor_registry.activity_ingestion_contributors()} == {
             "laps",
             "sets",
+            "climbs",
             "samples",
             "workout_steps",
         }
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
             "sets",
+            "climbs",
             "samples",
             "workout_steps",
             "media",
@@ -249,12 +252,14 @@ class TestConfigureApplication:
         assert {item.key for item in activities_contributor_registry.activity_ingestion_contributors()} == {
             "laps",
             "sets",
+            "climbs",
             "samples",
             "workout_steps",
         }
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
             "sets",
+            "climbs",
             "samples",
             "workout_steps",
             "media",

@@ -69,6 +69,17 @@ def list_public_profiles(user_ids: Collection[uuid.UUID], db: Session) -> dict[u
     return users_service.list_public_profiles(user_ids, db)
 
 
+def select_publicly_visible_user_ids() -> Select[uuid.UUID]:
+    """Return a query for the ids of the users a signed-in viewer may look up.
+
+    A user who is inactive or awaiting approval is left out, as :func:`list_public_profiles` leaves them out.
+
+    Returns:
+        A select of user ids, for a caller to filter with.
+    """
+    return users_service.select_publicly_visible_user_ids()
+
+
 def get_public_profile(user_id: uuid.UUID, db: Session) -> users_schema.UserPublicRead:
     """Return the signed-in viewer's public projection of a user.
 

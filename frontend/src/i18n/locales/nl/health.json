@@ -14,6 +14,7 @@
     "dashboard": "Dashboard",
     "sleep": "Slaap",
     "rhr": "Rusthartslag",
+    "hrv": "Hartslagvariabiliteit",
     "steps": "Stappen",
     "weight": "Gewicht",
     "fasting": "Vasten",
@@ -31,6 +32,7 @@
     },
     "sleep": "Slaap",
     "restingHeartRate": "Rusthartslag",
+    "overnightHrv": "Nachtelijke HRV",
     "avgSkinTemperatureDeviation": "Huidtemp. afwijking",
     "weight": "Gewicht",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Rusthartslag-geschiedenis kon niet worden geladen",
       "description": "Er is iets misgegaan bij het laden van je rusthartslag-gegevens. Probeer het opnieuw.",
+      "retry": "Opnieuw proberen"
+    }
+  },
+  "hrv": {
+    "title": "Hartslagvariabiliteit",
+    "subtitle": "Volg je gemiddelde nachtelijke hartslagvariabiliteit (HRV) over tijd",
+    "chartTitle": "HRV-trend",
+    "chartSeries": "Nachtelijke HRV",
+    "interval": {
+      "label": "Tijdsperiode",
+      "last_7_days": "Afgelopen 7 dagen",
+      "last_30_days": "Afgelopen 30 dagen",
+      "last_90_days": "Afgelopen 90 dagen",
+      "last_year": "Afgelopen jaar",
+      "all_time": "Altijd"
+    },
+    "empty": {
+      "title": "Nog geen HRV-gegevens",
+      "description": "HRV wordt samen met je slaap geregistreerd. Synchroniseer een apparaat dat dit bijhoudt om je trend hier te zien."
+    },
+    "error": {
+      "title": "HRV-geschiedenis kon niet worden geladen",
+      "description": "Er is iets misgegaan bij het laden van je HRV-gegevens. Probeer het opnieuw.",
       "retry": "Opnieuw proberen"
     }
   },

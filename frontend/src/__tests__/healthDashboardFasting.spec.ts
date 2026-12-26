@@ -43,6 +43,7 @@ function base(fasting: HealthDashboard['fasting']): HealthDashboard {
     sleepSeconds: null,
     restingHeartRate: null,
     hrvStatus: null,
+    overnightHrv: null,
     skinTempDeviation: null,
     weightKg: null,
     bmi: null,

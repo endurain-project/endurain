@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Toplotna mapa",
-    "subtitle": "Pogledajte kuda vas vaše aktivnosti najčešće vode.",
-    "mapLabel": "Toplotna mapa ruta vaših aktivnosti",
-    "explanation": "Svetlije oblasti su mesta kroz koja prolazi više vaših aktivnosti. Samo vi vidite svoju toplotnu mapu.",
+    "subtitle": "Pogledajte mesta kroz koja aktivnosti najčešće prolaze.",
+    "scope": {
+      "label": "Čije aktivnosti prikazati",
+      "mine": "Moje aktivnosti",
+      "visible": "Svi koje mogu da vidim"
+    },
+    "mapLabel": "Toplotna mapa ruta aktivnosti",
+    "explanation": "Svetlije oblasti su mesta kroz koja prolazi više vaših aktivnosti. Samo vi vidite ovu toplotnu mapu, ali rute koje delite broje se i na mapama drugih.",
+    "explanationVisible": "Svetlije oblasti su mesta kroz koja prolazi više aktivnosti: vaših i onih koje vam drugi dozvoljavaju da vidite. Nikada se ne prikazuje čije su.",
     "loading": "Učitavanje toplotne mape…",
-    "fit": "Prilagodi mojim aktivnostima",
+    "fit": "Prilagodi aktivnostima",
     "empty": "Nijedna vaša aktivnost sa rutom ne odgovara ovim filterima.",
+    "emptyVisible": "Nijedna aktivnost sa rutom koju možete da vidite ne odgovara ovim filterima.",
     "filters": {
       "type": "Tip aktivnosti",
       "allTypes": "Svi tipovi",
@@ -215,6 +222,33 @@
       "warm_up": "Zagrevanje"
     }
   },
+  "climbs": {
+    "title": "Usponi",
+    "completed": "Završeno",
+    "hardest": "Najteži ({scale})",
+    "grade": "Ocena",
+    "result": "Rezultat",
+    "falls": "Padovi",
+    "results": {
+      "sent": "Ispenjano",
+      "completed": "Završeno",
+      "attempted": "Pokušano"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francuska",
+      "british_adjectival": "Britanska opisna",
+      "british_technical": "Britanska tehnička",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazilska",
+      "saxon": "Saksonska",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Oprema",
     "notSet": "Nema dodeljene opreme",
@@ -348,7 +382,7 @@
     "hideSpeed": "Sakrij brzinu",
     "hidePace": "Sakrij tempo",
     "hideLaps": "Sakrij krugove",
-    "hideWorkoutSetsSteps": "Sakrij serije i korake treninga",
+    "hideWorkoutSetsSteps": "Sakrij serije, korake i uspone treninga",
     "hideGear": "Sakrij opremu",
     "hideCalories": "Sakrij kalorije",
     "success": "Aktivnost je ažurirana",
@@ -497,7 +531,12 @@
     "inlineSkating": "Rolanje",
     "hiit": "HIIT",
     "jumpRope": "Preskakanje vijače",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Penjanje po steni",
+    "indoorClimbing": "Penjanje u dvorani",
+    "bouldering": "Bouldering",
+    "mountaineering": "Alpinizam",
+    "kitesurf": "Kajtsurf"
   },
   "globalMap": {
     "title": "Globalna mapa",

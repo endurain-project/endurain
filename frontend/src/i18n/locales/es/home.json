@@ -74,6 +74,8 @@
     "sailing": "Vela",
     "snow_shoeing": "Raquetas de nieve",
     "inline_skating": "Patinaje en línea",
+    "climbing": "Escalada",
+    "kitesurf": "Kitesurf",
     "other": "Otros"
   },
   "goals": {

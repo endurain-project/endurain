@@ -4,7 +4,7 @@ import uuid
 from dataclasses import asdict
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, Integer, column, delete, exists, func, select, text, true, update
+from sqlalchemy import ColumnElement, Integer, Select, column, delete, exists, func, select, text, true, update
 from sqlalchemy.orm import Session
 
 import core.database as core_database
@@ -315,7 +315,7 @@ def count_activities_with_samples(db: Session, *, after_id: uuid.UUID | None = N
 
 
 def aggregate_heatmap_cells(
-    activity_ids: list[uuid.UUID],
+    activity_ids: Select[uuid.UUID],
     *,
     zoom: int,
     min_x: int,
@@ -331,7 +331,7 @@ def aggregate_heatmap_cells(
     is decided before this is reached.
 
     Args:
-        activity_ids: The activities to aggregate, already scoped to the caller.
+        activity_ids: A query for the ids of the activities to aggregate, already scoped to the caller.
         zoom: The zoom of the grid.
         min_x: First column of the box.
         max_x: Last column of the box.
@@ -342,8 +342,6 @@ def aggregate_heatmap_cells(
     Returns:
         The cells of the box with at least one activity through them, in no particular order.
     """
-    if not activity_ids:
-        return []
     track = activity_streams_models.ActivityHeatmapTrack
     cells = (
         func.unnest(track.cell_x, track.cell_y)
@@ -375,21 +373,19 @@ def aggregate_heatmap_cells(
     ]
 
 
-def get_heatmap_extent(activity_ids: list[uuid.UUID], db: Session) -> tuple[int, int, int, int] | None:
+def get_heatmap_extent(activity_ids: Select[uuid.UUID], db: Session) -> tuple[int, int, int, int] | None:
     """Return the box holding every cell of several activities' heatmap tracks.
 
     Performs no access check: which activities count is decided before this is reached.
 
     Args:
-        activity_ids: The activities, already scoped to the caller.
+        activity_ids: A query for the ids of the activities, already scoped to the caller.
         db: Database session.
 
     Returns:
         ``(min_x, max_x, min_y, max_y)`` in cells of the ``HEATMAP_MAX_GRID_ZOOM`` grid, or ``None`` when no track has
         a cell.
     """
-    if not activity_ids:
-        return None
     track = activity_streams_models.ActivityHeatmapTrack
     row = db.execute(
         select(func.min(track.min_x), func.max(track.max_x), func.min(track.min_y), func.max(track.max_y)).where(

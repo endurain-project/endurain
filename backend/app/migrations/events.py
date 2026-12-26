@@ -149,3 +149,19 @@ class ActivityMediaSizesRequestedPayload(VersionedPayload):
     model_config = ConfigDict(extra="ignore")
 
     SCHEMA_VERSION: ClassVar[int] = 1
+
+
+# Published at every API start and every hour while the activities stored as a workout may hold a session of a sport
+# that had no type then, to queue one pass of the walk that corrects them for a worker.
+ACTIVITY_WORKOUT_TYPES_REQUESTED = "migrations.activity_workout_types_requested"
+
+
+class ActivityWorkoutTypesRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.activity_workout_types_requested`` event.
+
+    The request names no activity: the pass walks the activities from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1

@@ -14,6 +14,7 @@
     "dashboard": "Skydelis",
     "sleep": "Miegas",
     "rhr": "Ramybės pulsas",
+    "hrv": "Širdies ritmo variabilumas",
     "steps": "Žingsniai",
     "weight": "Svoris",
     "fasting": "Badavimas",
@@ -31,6 +32,7 @@
     },
     "sleep": "Miegas",
     "restingHeartRate": "Ramybės pulsas",
+    "overnightHrv": "Nakties HRV",
     "avgSkinTemperatureDeviation": "Odos temp. nuokr.",
     "weight": "Svoris",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Nepavyko įkelti jūsų ramybės pulso istorijos",
       "description": "Įkeliant jūsų ramybės pulso duomenis kažkas nepavyko. Bandykite dar kartą.",
+      "retry": "Bandyti dar kartą"
+    }
+  },
+  "hrv": {
+    "title": "Širdies ritmo variabilumas",
+    "subtitle": "Stebėkite savo vidutinį nakties širdies ritmo variabilumą (HRV) laikui bėgant",
+    "chartTitle": "HRV tendencija",
+    "chartSeries": "Nakties HRV",
+    "interval": {
+      "label": "Laiko intervalas",
+      "last_7_days": "Paskutinės 7 dienos",
+      "last_30_days": "Paskutinės 30 dienų",
+      "last_90_days": "Paskutinės 90 dienų",
+      "last_year": "Paskutiniai metai",
+      "all_time": "Visas laikas"
+    },
+    "empty": {
+      "title": "HRV duomenų dar nėra",
+      "description": "HRV užfiksuojamas kartu su jūsų miegu. Sinchronizuokite jį stebintį įrenginį, kad pamatytumėte savo tendenciją čia."
+    },
+    "error": {
+      "title": "Nepavyko įkelti jūsų HRV istorijos",
+      "description": "Įkeliant jūsų HRV duomenis kažkas nepavyko. Bandykite dar kartą.",
       "retry": "Bandyti dar kartą"
     }
   },

@@ -56,7 +56,9 @@
     "kayaking": "Kajakkpadling",
     "sailing": "Seiling",
     "snow_shoeing": "Truging",
-    "inline_skating": "Rulleskøyter"
+    "inline_skating": "Rulleskøyter",
+    "climbing": "Klatring",
+    "kitesurf": "Kitesurfing"
   },
   "source": {
     "entered": "Lagt inn",

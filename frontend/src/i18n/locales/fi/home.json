@@ -74,6 +74,8 @@
     "sailing": "Purjehdus",
     "snow_shoeing": "Lumikenkäily",
     "inline_skating": "Rullaluistelu",
+    "climbing": "Kiipeily",
+    "kitesurf": "Leijalautailu",
     "other": "Muut"
   },
   "goals": {

@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Carte de chaleur",
-    "subtitle": "Découvrez où vos activités vous mènent le plus souvent.",
-    "mapLabel": "Carte de chaleur des parcours de vos activités",
-    "explanation": "Les zones les plus claires sont les lieux traversés par le plus d'activités. Vous seul voyez votre carte de chaleur.",
+    "subtitle": "Découvrez les lieux que les activités traversent le plus souvent.",
+    "scope": {
+      "label": "Activités à afficher",
+      "mine": "Mes activités",
+      "visible": "Toutes celles que je peux voir"
+    },
+    "mapLabel": "Carte de chaleur de parcours d'activités",
+    "explanation": "Les zones les plus claires sont les lieux traversés par le plus grand nombre de vos activités. Vous seul voyez cette carte de chaleur, mais les parcours que vous partagez comptent aussi dans celles des autres.",
+    "explanationVisible": "Les zones les plus claires sont les lieux traversés par le plus grand nombre d'activités : les vôtres et celles que d'autres vous laissent voir. La carte n'indique jamais à qui elles sont.",
     "loading": "Chargement de la carte de chaleur…",
-    "fit": "Afficher toutes mes activités",
+    "fit": "Ajuster aux activités",
     "empty": "Aucune de vos activités avec un parcours ne correspond à ces filtres.",
+    "emptyVisible": "Aucune activité avec un parcours que vous pouvez voir ne correspond à ces filtres.",
     "filters": {
       "type": "Type d'activité",
       "allTypes": "Tous les types",
@@ -215,6 +222,33 @@
       "warm_up": "Échauffement"
     }
   },
+  "climbs": {
+    "title": "Ascensions",
+    "completed": "Terminées",
+    "hardest": "La plus difficile ({scale})",
+    "grade": "Cotation",
+    "result": "Résultat",
+    "falls": "Chutes",
+    "results": {
+      "sent": "Enchaînée",
+      "completed": "Terminée",
+      "attempted": "Tentée"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Française",
+      "british_adjectival": "Britannique adjectivale",
+      "british_technical": "Britannique technique",
+      "ewbank": "Ewbank",
+      "brazilian": "Brésilienne",
+      "saxon": "Saxonne",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Équipement",
     "notSet": "Aucun équipement attribué",
@@ -348,7 +382,7 @@
     "hideSpeed": "Masquer la vitesse",
     "hidePace": "Masquer l'allure",
     "hideLaps": "Masquer les tours",
-    "hideWorkoutSetsSteps": "Masquer les séries et étapes de séance",
+    "hideWorkoutSetsSteps": "Masquer les séries, étapes et ascensions de séance",
     "hideGear": "Masquer l'équipement",
     "hideCalories": "Masquer les calories",
     "success": "Activité mise à jour",
@@ -497,7 +531,12 @@
     "inlineSkating": "Roller",
     "hiit": "HIIT",
     "jumpRope": "Saut à la corde",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Escalade en falaise",
+    "indoorClimbing": "Escalade en salle",
+    "bouldering": "Bloc",
+    "mountaineering": "Alpinisme",
+    "kitesurf": "Kitesurf"
   },
   "globalMap": {
     "title": "Carte globale",

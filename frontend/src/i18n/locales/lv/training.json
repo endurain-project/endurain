@@ -56,7 +56,9 @@
     "kayaking": "Kajakošana",
     "sailing": "Burāšana",
     "snow_shoeing": "Pastaiga ar sniega kurpēm",
-    "inline_skating": "Skrituļslīdošana"
+    "inline_skating": "Skrituļslīdošana",
+    "climbing": "Kāpšana",
+    "kitesurf": "Kaitsērfings"
   },
   "source": {
     "entered": "Ievadīts",

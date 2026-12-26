@@ -101,6 +101,16 @@ class TestList:
 
         assert ([i["date"] for i in body["items"]], body["total"]) == (["2025-03-01"], 1)
 
+    @pytest.mark.parametrize(("route", "kept"), [("", "true"), ("/days", "true"), ("", "false"), ("/days", "false")])
+    def test_the_overnight_hrv_filter_keeps_the_total_in_step(self, me, user, make_record, route, kept):
+        make_record(user, date=date(2025, 3, 1), overnight_hrv_ms=48.5)
+        make_record(user, date=date(2025, 3, 2))
+
+        body = me.client.get(f"{_URL}{route}", params={"has_overnight_hrv": kept}).json()
+
+        expected = "2025-03-01" if kept == "true" else "2025-03-02"
+        assert ([i["date"] for i in body["items"]], body["total"]) == ([expected], 1)
+
     def test_an_interval_looks_back_from_the_users_today(self, me, user, make_record):
         make_record(user, date=_today())
         make_record(user, date=_today() - timedelta(days=40))
@@ -130,10 +140,19 @@ class TestChart:
         ]
         assert [(p["date"], p["value"]) for p in rate["points"]] == [(_today().isoformat(), 48.0)]
 
-    def test_another_users_nights_are_not_charted(self, me, other, make_record):
-        make_record(other, date=_today())
+    def test_the_overnight_hrv_is_charted_with_its_fraction(self, me, user, make_record):
+        make_record(user, date=_today(), overnight_hrv_ms=48.5)
+        make_record(user, date=_today() - timedelta(days=1))
 
-        assert me.client.get(f"{_URL}/chart").json()["points"] == []
+        body = me.client.get(f"{_URL}/chart/overnight-hrv").json()
+
+        assert [(p["date"], p["value"]) for p in body["points"]] == [(_today().isoformat(), 48.5)]
+
+    @pytest.mark.parametrize("route", ["chart", "chart/overnight-hrv"])
+    def test_another_users_nights_are_not_charted(self, me, other, make_record, route):
+        make_record(other, date=_today(), overnight_hrv_ms=48.5)
+
+        assert me.client.get(f"{_URL}/{route}").json()["points"] == []
 
 
 class TestRead:

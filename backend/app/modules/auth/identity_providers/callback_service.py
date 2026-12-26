@@ -713,7 +713,7 @@ class CallbackService:
             iss: The ``iss`` parameter of the callback, if it carried one (RFC 9207).
 
         Returns:
-            The page that started the step-up, with ``step_up_ticket`` or ``step_up_error`` in the fragment.
+            The page or native app that started the step-up, with ``step_up_ticket`` or ``step_up_error``.
         """
         try:
             subject = self._verify_step_up_sign_in(idp, code, oauth_state, iss)

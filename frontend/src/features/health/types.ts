@@ -56,6 +56,8 @@ export interface HealthDashboard {
   restingHeartRate: number | null
   /** Heart-rate-variability status string, or `null`. */
   hrvStatus: string | null
+  /** Average overnight heart rate variability (rMSSD) in milliseconds, or `null`. */
+  overnightHrv: number | null
   /** Average skin-temperature deviation in °C, or `null`. */
   skinTempDeviation: number | null
   /** Latest weight in kilograms, or `null`. */
@@ -87,9 +89,9 @@ export type WeightInterval = HealthInterval
 export type HealthChartBucket = Schemas['ChartBucket']
 
 /** Health metrics that serve an aggregated chart series beside their paginated list. */
-export type HealthChartMetric = 'sleep' | 'rhr' | 'steps' | 'weight' | 'water' | 'poop'
+export type HealthChartMetric = 'sleep' | 'rhr' | 'hrv' | 'steps' | 'weight' | 'water' | 'poop'
 
-/** One aggregated chart point, in the metric's stored unit (kg, ml, seconds, bpm, steps or movements per day). */
+/** One aggregated chart point, in the metric's stored unit (kg, ml, seconds, bpm, ms, steps or movements per day). */
 export interface HealthChartPoint {
   /** First day of the bucket as `yyyy-mm-dd`. */
   date: string
@@ -297,6 +299,19 @@ export interface RestingHeartRateEntry extends HealthSourcedEntry {
   date: string | null
   /** Resting heart rate in beats per minute, or `null`. */
   restingHeartRate: number | null
+}
+
+/**
+ * A single night's heart rate variability. Like {@link RestingHeartRateEntry}, a read-only view
+ * derived from the sleep records.
+ */
+export interface HrvEntry extends HealthSourcedEntry {
+  /** Measurement date as a `yyyy-mm-dd` string, or `null`. */
+  date: string | null
+  /** Average overnight heart rate variability (rMSSD) in milliseconds, or `null`. */
+  overnightHrv: number | null
+  /** Status string the source gives, or `null`. */
+  hrvStatus: string | null
 }
 
 /** A fasting protocol (e.g. `16:8`) or `custom` for a user-defined duration. */

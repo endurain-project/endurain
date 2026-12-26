@@ -14,6 +14,7 @@
     "dashboard": "Kojelauta",
     "sleep": "Uni",
     "rhr": "Leposyke",
+    "hrv": "Sykevälivaihtelu",
     "steps": "Askeleet",
     "weight": "Paino",
     "fasting": "Paasto",
@@ -31,6 +32,7 @@
     },
     "sleep": "Uni",
     "restingHeartRate": "Leposyke",
+    "overnightHrv": "Yön HRV",
     "avgSkinTemperatureDeviation": "Ihon lämpöpoikk.",
     "weight": "Paino",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Leposykehistoriaasi ei voitu ladata",
       "description": "Leposyketietojesi lataamisessa tapahtui virhe. Yritä uudelleen.",
+      "retry": "Yritä uudelleen"
+    }
+  },
+  "hrv": {
+    "title": "Sykevälivaihtelu",
+    "subtitle": "Seuraa yön keskimääräistä sykevälivaihteluasi (HRV) ajan myötä",
+    "chartTitle": "HRV:n kehitys",
+    "chartSeries": "Yön HRV",
+    "interval": {
+      "label": "Aikaväli",
+      "last_7_days": "Viimeiset 7 päivää",
+      "last_30_days": "Viimeiset 30 päivää",
+      "last_90_days": "Viimeiset 90 päivää",
+      "last_year": "Viimeinen vuosi",
+      "all_time": "Kaikki aika"
+    },
+    "empty": {
+      "title": "Ei vielä HRV-tietoja",
+      "description": "HRV tallennetaan unesi yhteydessä. Synkronoi sitä seuraava laite nähdäksesi kehityksesi täällä."
+    },
+    "error": {
+      "title": "HRV-historiaasi ei voitu ladata",
+      "description": "HRV-tietojesi lataamisessa tapahtui virhe. Yritä uudelleen.",
       "retry": "Yritä uudelleen"
     }
   },

@@ -59,6 +59,7 @@ function stats(overrides: Partial<HealthDashboard> = {}): HealthDashboard {
     sleepSeconds: null,
     restingHeartRate: null,
     hrvStatus: null,
+    overnightHrv: null,
     skinTempDeviation: null,
     weightKg: null,
     weightDate: null,
@@ -125,6 +126,7 @@ describe('HealthDashboardView', () => {
     ).toEqual([
       ['Recovery', 'health-sleep'],
       ['Recovery', 'health-rhr'],
+      ['Recovery', 'health-hrv'],
       ['Recovery', 'health-sleep'],
       ['Body', 'health-weight'],
       ['Body', 'health-weight'],
@@ -170,6 +172,28 @@ describe('HealthDashboardView', () => {
     expect(card(wrapper, 'health.dashboard.sleep').find('[data-testid="sparkline"]').exists()).toBe(
       false,
     )
+  })
+
+  it('shows the overnight HRV with its status and last week, apart from the resting heart rate', () => {
+    dashboard.value = stats({ restingHeartRate: 50, overnightHrv: 48.5, hrvStatus: 'BALANCED' })
+    charts.hrv = { bucket: 'day', points: [{ date: TODAY, value: 48.5 }] }
+
+    const wrapper = mountView()
+
+    const hrv = card(wrapper, 'health.dashboard.overnightHrv')
+    expect(hrv.props('value')).toBe('48.5 ms')
+    expect(hrv.props('footerText')).toBe('Balanced')
+    expect(hrv.props('trend')).toEqual([null, null, null, null, null, null, 48.5])
+    expect(card(wrapper, 'health.dashboard.restingHeartRate').text()).not.toContain('Balanced')
+  })
+
+  it('shows the status of a night whose HRV value is not known', () => {
+    dashboard.value = stats({ hrvStatus: 'LOW' })
+
+    const hrv = card(mountView(), 'health.dashboard.overnightHrv')
+
+    expect(hrv.text()).toContain('No data')
+    expect(hrv.text()).toContain('Low')
   })
 
   it('shows the progress towards a target that builds up during the day, and an arrow otherwise', () => {

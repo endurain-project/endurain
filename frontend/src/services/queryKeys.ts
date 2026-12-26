@@ -101,6 +101,11 @@ export const queryKeys = {
      * @returns A resting-heart-rate-history list key scoped to the given filters.
      */
     rhr: (filters: Record<string, unknown> = {}) => ['health', 'rhr', filters] as const,
+    /**
+     * @param filters - Serializable list filters (page, size, interval).
+     * @returns An overnight-HRV-history list key scoped to the given filters.
+     */
+    hrv: (filters: Record<string, unknown> = {}) => ['health', 'hrv', filters] as const,
     /** Broad prefix for every fasting query (history, active session, stats). */
     fastingLists: () => ['health', 'fasting'] as const,
     /**
@@ -202,6 +207,8 @@ export const queryKeys = {
     workoutSteps: (id: string) => ['activities', 'detail', id, 'workout-steps'] as const,
     /** Performed workout sets for one activity. */
     sets: (id: string) => ['activities', 'detail', id, 'sets'] as const,
+    /** Climbs for one activity. */
+    climbs: (id: string) => ['activities', 'detail', id, 'climbs'] as const,
     /** Media (photos) attached to one activity. */
     media: (id: string) => ['activities', 'detail', id, 'media'] as const,
     /** The likers of one activity, read as an infinite list. */
@@ -229,8 +236,10 @@ export const queryKeys = {
      * @returns A summary query key scoped to those params.
      */
     summary: (params: Record<string, unknown> = {}) => ['activities', 'summary', params] as const,
+    /** Prefix for every route heatmap, which can depend on whom the caller follows. */
+    heatmaps: () => ['activities', 'heatmap'] as const,
     /**
-     * The caller's route heatmap for one fetch area and filters (the `/heatmap`
+     * The route heatmap for one fetch area and filters (the `/heatmap`
      * view). Under the `activities` prefix so an `all()` invalidation after an
      * upload/delete refetches it.
      *

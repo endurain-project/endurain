@@ -1,10 +1,13 @@
 """An account without a password confirms a sensitive change by signing in again at its provider."""
 
+from urllib.parse import parse_qs, urlsplit
+
 import pytest
 
+import core.config as core_config
 import modules.auth.security_generation.integration_service as security_generation_integration
 import modules.users.users.models as users_models
-from tests.auth.identity_providers.conftest import VERIFIER
+from tests.auth.identity_providers.conftest import API, NATIVE, VERIFIER, PasswordlessUser
 from tests.auth.identity_providers.fake_provider import pkce_challenge
 from tests.auth.identity_providers.sso_helpers import audit
 
@@ -53,8 +56,6 @@ class TestFreshSignIn:
         assert "insufficient_user_authentication" in response.headers["www-authenticate"]
 
     def test_the_authorization_request_asks_for_a_new_sign_in_no_older_than_a_minute(self, started):
-        from urllib.parse import parse_qs, urlsplit
-
         query = parse_qs(urlsplit(started.authorization_url).query)
 
         assert query["prompt"] == ["login"]
@@ -230,9 +231,120 @@ class TestRefusals:
         assert _only(audit(committed_sessions, STEP_UP_VERIFY)).details["reason"] == "security_changed"
 
 
+class TestNativeApp:
+    """A native app's step-up runs in the system browser and returns to the app, which holds the verifier."""
+
+    @pytest.fixture
+    def native(self, sso_account):
+        """Start a native step-up and open its ticket in the system browser; return the pieces."""
+
+        def run(action="account_delete"):
+            response, _ = _start(sso_account, action=action, redirect=NATIVE)
+            assert response.status_code == 200, response.text
+            return response, sso_account.browser.open_ticket(response)
+
+        return run
+
+    def test_the_start_answers_a_single_use_ticket_that_binds_the_system_browser(self, sso_account):
+        response, _ = _start(sso_account, redirect=NATIVE)
+
+        assert response.status_code == 200, response.text
+        ticket_url = response.json()["authorization_url"]
+        assert ticket_url.startswith(f"{core_config.settings.ENDURAIN_HOST}{API}/public/idp/link?ticket=")
+        assert "set-cookie" not in response.headers
+        opened = sso_account.browser.open_ticket(response)
+        assert opened.binding
+        assert opened.authorization_url.startswith(sso_account.browser.provider.authorization_endpoint)
+        replay = sso_account.browser.client.get(
+            ticket_url.removeprefix(core_config.settings.ENDURAIN_HOST), follow_redirects=False
+        )
+        assert replay.status_code == 400
+
+    def test_the_authorization_request_asks_for_a_new_sign_in(self, native):
+        _, started = native()
+
+        query = parse_qs(urlsplit(started.authorization_url).query)
+
+        assert (query["prompt"], query["max_age"]) == (["login"], ["60"])
+
+    def test_the_app_deletes_the_account_with_the_ticket_its_address_received(self, sso_account, native):
+        _, started = native()
+
+        finished = sso_account.browser.finish(sso_account.slug, started, email="x@example.com", email_verified=True)
+
+        assert finished.location.startswith(f"{NATIVE}?")
+        assert set(finished.query) == {"step_up_ticket"}
+        proof = {"ticket": finished.query["step_up_ticket"], "code_verifier": VERIFIER}
+        wrong = sso_account.post(
+            "/profile/delete-account", {"step_up": {"idp_reauth": {**proof, "code_verifier": "w" * 43}}}
+        )
+        deleted = sso_account.post("/profile/delete-account", {"step_up": {"idp_reauth": proof}})
+        assert wrong.status_code == 403
+        assert deleted.status_code == 202, deleted.text
+
+    def test_another_session_of_the_user_cannot_spend_the_ticket(self, sso_account, native):
+        _, started = native(action="api_key_create")
+        finished = sso_account.browser.finish(sso_account.slug, started, email="x@example.com", email_verified=True)
+        _, signed_in = sso_account.browser.sign_in(sso_account.slug)
+        other = PasswordlessUser(
+            sso_account.browser,
+            sso_account.slug,
+            sso_account.idp_id,
+            sso_account.browser.exchange(signed_in.session_id).json(),
+            None,
+        )
+
+        refused = _create_key(other, finished.query["step_up_ticket"])
+        accepted = _create_key(sso_account, finished.query["step_up_ticket"])
+
+        assert refused.status_code == 403
+        assert accepted.status_code == 201, accepted.text
+
+    @pytest.mark.parametrize("binding", [None, "elsewhere"], ids=["no-cookie", "another-cookie"])
+    def test_a_browser_that_did_not_open_the_ticket_is_refused(self, binding, sso_account, native, committed_sessions):
+        _, started = native()
+        code, state = sso_account.browser.provider.authorize(started.authorization_url)
+        sso_account.browser.client.cookies.clear()
+
+        finished = sso_account.browser.callback(sso_account.slug, state=state, code=code, binding=binding)
+
+        assert finished.response.status_code == 400
+        row = _only(audit(committed_sessions, STEP_UP_VERIFY))
+        assert (row.outcome, row.details["reason"]) == ("denied", "browser_mismatch")
+
+    def test_a_stale_sign_in_returns_its_error_to_the_app(self, sso_account, native):
+        _, started = native()
+        sso_account.browser.provider.auth_time_age = 3600
+
+        finished = sso_account.browser.finish(sso_account.slug, started, email="x@example.com", email_verified=True)
+
+        assert finished.location == f"{NATIVE}?step_up_error=not_fresh"
+
+    def test_a_provider_error_returns_to_the_app(self, sso_account, native):
+        _, started = native()
+
+        finished = sso_account.browser.callback(
+            sso_account.slug, state=started.state, error="login_required", binding=started.binding
+        )
+
+        assert finished.location == f"{NATIVE}?step_up_error=failed"
+
+
 class TestStart:
-    @pytest.mark.parametrize("redirect", ["https://evil.example", "//evil.example", "evil", "/a/../b", ""])
-    def test_only_a_relative_path_is_accepted_as_the_return_path(self, redirect, sso_account):
+    @pytest.mark.parametrize(
+        "redirect",
+        [
+            "https://evil.example",
+            "//evil.example",
+            "evil",
+            "/a/../b",
+            "",
+            "com.endurain.endurain:/elsewhere",
+            f"{NATIVE}?next=x",
+            "javascript:alert(1)",
+        ],
+    )
+    def test_a_return_path_that_is_neither_relative_nor_a_listed_address_is_refused(self, redirect, sso_account):
         response, _ = _start(sso_account, redirect=redirect)
 
         assert response.status_code in (400, 422), response.text

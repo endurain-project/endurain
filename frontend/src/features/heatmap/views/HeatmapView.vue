@@ -2,12 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { LocateFixed } from '@lucide/vue'
+import { LocateFixed, User as UserIcon, Users as UsersIcon } from '@lucide/vue'
 
 import type { MapViewport } from '@/composables/useMapProvider'
-import type { HeatmapFilters } from '@/features/heatmap/types'
+import type { ActivityType } from '@/features/activities/types'
+import type { HeatmapFilters, HeatmapScope } from '@/features/heatmap/types'
 
 import HeatmapMap from '@/features/heatmap/components/HeatmapMap.vue'
+import ActivityTypeOptions from '@/features/activities/components/ActivityTypeOptions.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -15,31 +17,60 @@ import { ErrorState } from '@/components/ui/error-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { parseIsoDateQuery, useRouteQueryReplacement } from '@/composables/useRouteQuery'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  getScalarQueryString,
+  parseIsoDateQuery,
+  useRouteQueryReplacement,
+} from '@/composables/useRouteQuery'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useUserActivityTypesQuery } from '@/features/activities/composables/useActivities'
 import {
+  ACTIVITY_TYPE_LABEL_KEYS,
+  activityTypeIsVirtual,
+  isActivityType,
   parseActivityTypeFilterQuery,
-  presentActivityType,
-  sortActivityTypesByLabel,
 } from '@/features/activities/utils/activityType'
 import { retryWaitMessage } from '@/services/problems'
 import { useHeatmapQuery } from '@/features/heatmap/composables/useHeatmap'
 import { hasUsableDates } from '@/features/heatmap/utils/filters'
 import { toHeatPoints } from '@/features/heatmap/utils/weight'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 
 // Filters, read from the URL so a refresh or a shared link keeps them.
+const scope = ref<HeatmapScope>(
+  getScalarQueryString(route.query.scope) === 'visible' ? 'visible' : 'mine',
+)
 const typeFilter = ref(parseActivityTypeFilterQuery(route.query.type))
 const startDate = ref(parseIsoDateQuery(route.query.startDate))
 const endDate = ref(parseIsoDateQuery(route.query.endDate))
 
+/** String proxy for the Tabs primitive, whose model is a plain `string`. */
+const scopeModel = computed<string>({
+  get: () => scope.value,
+  set: (value) => {
+    scope.value = value === 'visible' ? 'visible' : 'mine'
+  },
+})
+
+/** Every type a heatmap can hold: a virtual activity never counts. */
+const ALL_TYPES = Object.keys(ACTIVITY_TYPE_LABEL_KEYS)
+  .filter(isActivityType)
+  .filter((type) => !activityTypeIsVirtual(type))
+
 const typesQuery = useUserActivityTypesQuery()
-const typeOptions = computed(() =>
-  sortActivityTypesByLabel(typesQuery.data.value ?? [], t, locale.value),
-)
+/** The types to pick from: the user's own, or every type when others' activities count, and the picked one. */
+const typeOptions = computed(() => {
+  const types = new Set<ActivityType>(
+    scope.value === 'visible' ? ALL_TYPES : (typesQuery.data.value ?? []),
+  )
+  if (typeFilter.value) {
+    types.add(typeFilter.value)
+  }
+  return [...types]
+})
 
 /** How long the dates must stay unchanged before they are used, so a year being typed is not, in milliseconds. */
 const DATES_DEBOUNCE_MS = 300
@@ -61,6 +92,7 @@ watch(settledDates, (dates) => {
 })
 
 const filters = computed<HeatmapFilters>(() => ({
+  scope: scope.value,
   type: typeFilter.value || null,
   ...usedDates.value,
 }))
@@ -68,6 +100,9 @@ const filters = computed<HeatmapFilters>(() => ({
 useRouteQueryReplacement(
   computed(() => {
     const query: Record<string, string> = {}
+    if (scope.value === 'visible') {
+      query.scope = scope.value
+    }
     if (typeFilter.value) {
       query.type = typeFilter.value
     }
@@ -107,21 +142,20 @@ function fitToActivities(): void {
   }
 }
 
-// Fit the map to the routes with the first answer, and with the first answer for new filters, cached or fetched.
+// Fit the map to the routes with the first answer that has any, and again for a new type or new dates, cached or
+// fetched. Another scope keeps the view, so both can be compared in the same place.
 const fitPending = ref(true)
 
 /** Fits the map once an answer for the current filters is on screen and a fit is due. */
 function fitWhenAnswered(): void {
-  const answer = current.value
-  if (answer && fitPending.value) {
+  const bounds = current.value?.bounds
+  if (bounds && fitPending.value) {
     fitPending.value = false
-    if (answer.bounds) {
-      map.value?.fitBounds(answer.bounds)
-    }
+    map.value?.fitBounds(bounds)
   }
 }
 
-watch(filters, () => {
+watch([typeFilter, usedDates], () => {
   fitPending.value = true
 })
 // Each answer is its own object, so a cached answer for new filters is a change too.
@@ -140,6 +174,22 @@ function retry(): void {
       <p class="text-body">{{ t('activities.heatmap.subtitle') }}</p>
     </header>
 
+    <Tabs v-model="scopeModel">
+      <TabsList
+        class="grid w-full grid-cols-2 sm:w-fit"
+        :aria-label="t('activities.heatmap.scope.label')"
+      >
+        <TabsTrigger value="mine" class="gap-1.5">
+          <UserIcon class="size-4" aria-hidden="true" />
+          {{ t('activities.heatmap.scope.mine') }}
+        </TabsTrigger>
+        <TabsTrigger value="visible" class="gap-1.5">
+          <UsersIcon class="size-4" aria-hidden="true" />
+          {{ t('activities.heatmap.scope.visible') }}
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+
     <Card class="flex flex-col gap-3">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div class="flex flex-col gap-1.5">
@@ -151,9 +201,7 @@ function retry(): void {
             :aria-label="t('activities.heatmap.filters.type')"
           >
             <option value="">{{ t('activities.heatmap.filters.allTypes') }}</option>
-            <option v-for="code in typeOptions" :key="code" :value="code">
-              {{ t(presentActivityType(code).labelKey) }}
-            </option>
+            <ActivityTypeOptions :types="typeOptions" />
           </Select>
         </div>
 
@@ -202,7 +250,9 @@ function retry(): void {
         {{
           heatmapQuery.isFetching.value
             ? t('activities.heatmap.loading')
-            : t('activities.heatmap.explanation')
+            : scope === 'visible'
+              ? t('activities.heatmap.explanationVisible')
+              : t('activities.heatmap.explanation')
         }}
       </p>
     </Card>
@@ -221,7 +271,13 @@ function retry(): void {
       </ErrorState>
     </Card>
 
-    <EmptyState v-if="isEmpty" variant="filtered" :title="t('activities.heatmap.empty')" />
+    <EmptyState
+      v-if="isEmpty"
+      variant="filtered"
+      :title="
+        scope === 'visible' ? t('activities.heatmap.emptyVisible') : t('activities.heatmap.empty')
+      "
+    />
 
     <Card class="h-120 overflow-hidden p-0 lg:h-160">
       <HeatmapMap

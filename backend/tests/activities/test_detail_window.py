@@ -9,6 +9,7 @@ from sqlalchemy import select
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity_climbs.service as climbs_service
 import modules.activities.activity_detail.service as detail_service
 import modules.activities.activity_laps.integration_service as laps_integration
 import modules.activities.activity_laps.service as laps_service
@@ -18,6 +19,7 @@ import modules.activities.activity_streams.service as streams_service
 import modules.activities.activity_workout_steps.service as steps_service
 from tests._factories.activities import (
     make_activity,
+    make_climbs,
     make_laps,
     make_multisport,
     make_samples,
@@ -37,6 +39,7 @@ _LOCKED = "urn:endurain:error:activity-detail-locked"
 _COLLECTIONS = {
     "laps": (laps_service.list_activity_laps, laps_service.list_public_activity_laps),
     "sets": (sets_service.list_activity_sets, sets_service.list_public_activity_sets),
+    "climbs": (climbs_service.list_activity_climbs, climbs_service.list_public_activity_climbs),
     "workout_steps": (steps_service.list_activity_workout_steps, steps_service.list_public_activity_workout_steps),
 }
 _CHANNELS = {
@@ -53,7 +56,7 @@ def _days_ago(days: int, at: time = time(12)) -> datetime:
 
 
 def _recorded(db, owner, start, **fields):
-    """A public activity with samples, a lap, a set and a step that started at a moment."""
+    """A public activity with samples, a lap, a set, a climb and a step that started at a moment."""
     activity = make_activity(
         db,
         owner.id,
@@ -62,13 +65,14 @@ def _recorded(db, owner, start, **fields):
     make_samples(db, activity, [0, 1000, 2000], **_CHANNELS)
     make_laps(db, activity, [{"start_time": start}])
     make_sets(db, activity, [{"start_time": start.isoformat(), "duration": 30.0, "set_type": "active"}])
+    make_climbs(db, activity, [{"start_time": start}])
     make_workout_steps(db, activity, [{"message_index": 0}])
     return activity
 
 
 def _children(detail):
     """The collections of a detail read that follow the window."""
-    return detail.laps, detail.sets, detail.workout_steps
+    return detail.laps, detail.sets, detail.climbs, detail.workout_steps
 
 
 @pytest.fixture
@@ -115,7 +119,7 @@ class TestEveryViewer:
         assert (streams.detail_locked, detail.detail_locked) == (False, False)
         assert streams.offsets_ms == [0, 1000, 2000]
         assert streams.heart_rate == _CHANNELS["heart_rate"]
-        assert [(page.total, page.detail_locked) for page in _children(detail)] == [(1, False)] * 3
+        assert [(page.total, page.detail_locked) for page in _children(detail)] == [(1, False)] * 4
 
     def test_an_older_activity_keeps_its_totals_but_no_samples_laps_sets_or_steps(
         self, db, owner, read, viewer, hide_start_time
@@ -131,7 +135,7 @@ class TestEveryViewer:
         assert detail.activity.distance == 10000
         assert [(page.items, page.total, page.next, page.detail_locked) for page in _children(detail)] == [
             ([], 0, None, True)
-        ] * 3
+        ] * 4
 
 
 class TestCollections:

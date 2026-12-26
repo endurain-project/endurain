@@ -44,6 +44,7 @@ import {
   editActivity,
   exportActivityFile,
   fetchActivity,
+  fetchActivityClimbs,
   fetchActivityDetail,
   fetchActivityLaps,
   fetchActivityLegs,
@@ -71,8 +72,8 @@ function resolveId(id: MaybeRefOrGetter<string | null>): string {
  * the public shareable-link endpoint otherwise, so the same route serves owners
  * and public viewers. Gated on a valid id.
  *
- * The response also carries the activity's laps, sets, workout steps and legs, its media, its owner,
- * the format of its original file and whether its detail is locked, which are seeded into the caches
+ * The response also carries the activity's laps, sets, climbs, workout steps and legs, its media, its
+ * owner, the format of its original file and whether its detail is locked, which are seeded into the caches
  * of their own queries, so those make no request. A collection
  * that did not arrive in full is left to its own query, which reads every page. The media is
  * seeded for a signed-in viewer only (the media query is disabled for anonymous ones); it is empty
@@ -112,6 +113,9 @@ export function useActivityQuery(id: MaybeRefOrGetter<string | null>) {
       }
       if (detail.sets) {
         client.setQueryData(queryKeys.activities.sets(activityId), detail.sets)
+      }
+      if (detail.climbs) {
+        client.setQueryData(queryKeys.activities.climbs(activityId), detail.climbs)
       }
       if (detail.workoutSteps) {
         client.setQueryData(queryKeys.activities.workoutSteps(activityId), detail.workoutSteps)
@@ -333,6 +337,28 @@ export function useActivitySetsQuery(
     queryKey: computed(() => queryKeys.activities.sets(resolveId(id))),
     queryFn: ({ signal }) =>
       fetchActivitySets(resolveId(id), { authenticated: auth.isAuthenticated, signal }),
+    enabled: computed(() => resolveId(id) !== '' && toValue(enabled)),
+    staleTime: 5 * 60_000,
+  })
+}
+
+/**
+ * Loads an activity's climbs. Gated like {@link useActivityStreamsQuery}.
+ *
+ * @param id - Reactive activity id.
+ * @param enabled - Reactive gate (typically "activity loaded").
+ * @returns The TanStack query result for the climbs.
+ */
+export function useActivityClimbsQuery(
+  id: MaybeRefOrGetter<string | null>,
+  enabled: MaybeRefOrGetter<boolean>,
+) {
+  const auth = useAuthStore()
+
+  return useQuery({
+    queryKey: computed(() => queryKeys.activities.climbs(resolveId(id))),
+    queryFn: ({ signal }) =>
+      fetchActivityClimbs(resolveId(id), { authenticated: auth.isAuthenticated, signal }),
     enabled: computed(() => resolveId(id) !== '' && toValue(enabled)),
     staleTime: 5 * 60_000,
   })

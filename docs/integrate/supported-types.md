@@ -53,6 +53,11 @@ The table below details the activity types supported by Endurain. `activity_type
 | HIIT | `hiit` |
 | Jump rope | `jump_rope` |
 | Multisport | `multisport` |
+| Rock climbing | `rock_climbing` |
+| Indoor climbing | `indoor_climbing` |
+| Bouldering | `bouldering` |
+| Mountaineering | `mountaineering` |
+| Kitesurf | `kitesurf` |
 
 
 ## Supported gear types
@@ -77,7 +82,7 @@ An activity carries the gear in its `gear_ids`, at most one gear of each gear ty
 
 | Activity types | Gear types |
 | -------------- | ---------- |
-| `run`, `trail_run`, `track_run`, `walk`, `hike`, `snow_shoeing` | `shoes` |
+| `run`, `trail_run`, `track_run`, `walk`, `hike`, `mountaineering`, `snow_shoeing` | `shoes` |
 | `virtual_run`, `treadmill_run`, `indoor_walk` | `shoes`, `treadmill` |
 | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride`, `ebike_ride`, `ebike_mountain_ride` | `bike` |
 | `virtual_ride`, `indoor_ride` | `bike`, `bike_trainer` |
@@ -86,7 +91,7 @@ An activity carries the gear in its `gear_ids`, at most one gear of each gear ty
 | `alpine_ski`, `nordic_ski` | `ski` |
 | `snowboard` | `snowboard` |
 | `windsurf` | `windsurf` |
-| `stand_up_paddling`, `surf` | `water_sports_board` |
+| `stand_up_paddling`, `surf`, `kitesurf` | `water_sports_board` |
 
 A provider sync, an upload or an import keeps the gear its source recorded only where the activity type takes it, the first of each gear type, and leaves out gear it cannot match to one of the user's gear. A bike recorded on a run is dropped, not stored.
 

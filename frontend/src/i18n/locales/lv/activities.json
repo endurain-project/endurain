@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Siltuma karte",
-    "subtitle": "Apskatiet, kurp jūsu aktivitātes jūs ved visbiežāk.",
-    "mapLabel": "Jūsu aktivitāšu maršrutu siltuma karte",
-    "explanation": "Gaišākās vietas ir tās, kurām cauri iet vairāk jūsu aktivitāšu. Savu siltuma karti redzat tikai jūs.",
+    "subtitle": "Apskatiet vietas, kurām aktivitātes visbiežāk iet cauri.",
+    "scope": {
+      "label": "Kuru aktivitātes rādīt",
+      "mine": "Manas aktivitātes",
+      "visible": "Visi, kurus varu redzēt"
+    },
+    "mapLabel": "Aktivitāšu maršrutu siltuma karte",
+    "explanation": "Gaišākās vietas ir tās, kurām cauri iet vairāk jūsu aktivitāšu. Šo siltuma karti redzat tikai jūs, taču maršruti, ar kuriem dalāties, tiek skaitīti arī citu kartēs.",
+    "explanationVisible": "Gaišākās vietas ir tās, kurām cauri iet vairāk aktivitāšu: jūsu un to, kuras citi ļauj jums redzēt. Nekad netiek rādīts, kam tās pieder.",
     "loading": "Ielādē siltuma karti…",
-    "fit": "Pielāgot manām aktivitātēm",
+    "fit": "Pielāgot aktivitātēm",
     "empty": "Neviena jūsu aktivitāte ar maršrutu neatbilst šiem filtriem.",
+    "emptyVisible": "Neviena jums redzama aktivitāte ar maršrutu neatbilst šiem filtriem.",
     "filters": {
       "type": "Aktivitātes veids",
       "allTypes": "Visi veidi",
@@ -215,6 +222,33 @@
       "warm_up": "Iesildīšanās"
     }
   },
+  "climbs": {
+    "title": "Kāpieni",
+    "completed": "Pabeigti",
+    "hardest": "Grūtākais ({scale})",
+    "grade": "Grūtības pakāpe",
+    "result": "Rezultāts",
+    "falls": "Kritieni",
+    "results": {
+      "sent": "Izkāpts",
+      "completed": "Pabeigts",
+      "attempted": "Mēģināts"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Franču",
+      "british_adjectival": "Britu aprakstošā",
+      "british_technical": "Britu tehniskā",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazīlijas",
+      "saxon": "Saksijas",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Inventārs",
     "notSet": "Nav piešķirts inventārs",
@@ -348,7 +382,7 @@
     "hideSpeed": "Slēpt ātrumu",
     "hidePace": "Slēpt tempu",
     "hideLaps": "Slēpt apļus",
-    "hideWorkoutSetsSteps": "Slēpt treniņa piegājienus un soļus",
+    "hideWorkoutSetsSteps": "Slēpt treniņa piegājienus, soļus un kāpienus",
     "hideGear": "Slēpt inventāru",
     "hideCalories": "Slēpt kalorijas",
     "success": "Aktivitāte atjaunināta",
@@ -497,7 +531,12 @@
     "inlineSkating": "Skrituļslidošana",
     "hiit": "HIIT",
     "jumpRope": "Ložu trauciens",
-    "multisport": "Multisports"
+    "multisport": "Multisports",
+    "rockClimbing": "Klinšu kāpšana",
+    "indoorClimbing": "Kāpšana telpās",
+    "bouldering": "Boulderings",
+    "mountaineering": "Alpīnisms",
+    "kitesurf": "Kaitsērfings"
   },
   "globalMap": {
     "title": "Globālā karte",

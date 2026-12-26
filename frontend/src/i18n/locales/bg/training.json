@@ -56,7 +56,9 @@
     "kayaking": "Каяк",
     "sailing": "Ветроходство",
     "snow_shoeing": "Ходене със снегоходки",
-    "inline_skating": "Ролкови кънки"
+    "inline_skating": "Ролкови кънки",
+    "climbing": "Катерене",
+    "kitesurf": "Кайтсърф"
   },
   "source": {
     "entered": "Въведено",

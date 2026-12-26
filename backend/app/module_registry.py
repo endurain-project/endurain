@@ -25,6 +25,7 @@ import migrations.activity_heart_rate_sources as migrations_activity_heart_rate_
 import migrations.activity_media_sizes as migrations_activity_media_sizes
 import migrations.activity_peaks as migrations_activity_peaks
 import migrations.activity_reprocess as migrations_activity_reprocess
+import migrations.activity_workout_types as migrations_activity_workout_types
 import migrations.threshold_detection as migrations_threshold_detection
 import migrations.thumbnail_colors as migrations_thumbnail_colors
 import migrations.track_overviews as migrations_track_overviews
@@ -36,6 +37,7 @@ import modules.activities.activity.scheduled_jobs as activity_scheduled_jobs
 import modules.activities.activity.subscriber_registry as activity_subscriber_registry
 import modules.activities.activity_calories.scheduled_jobs as activity_calories_scheduled_jobs
 import modules.activities.activity_calories.subscriber_registry as activity_calories_subscriber_registry
+import modules.activities.activity_climbs.integration_service as activity_climbs_integration
 import modules.activities.activity_export.audit_actions as activity_export_audit_actions
 import modules.activities.activity_file_import.integration_service as activity_file_import_integration
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
@@ -744,6 +746,20 @@ MODULES: tuple[RuntimeModule, ...] = (
         shutdown=migrations_activity_heart_rate_sources.shutdown_pool,
     ),
     RuntimeModule(
+        name="migrations_activity_workout_types",
+        register_durable=migrations_activity_workout_types.register_durable_handlers,
+        nets=migrations_activity_workout_types.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_workout_types.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_workout_types",
+                "Requesting the correction of the types of activities stored as a workout",
+                migrations_activity_workout_types.request_activity_workout_types,
+            ),
+        ),
+        shutdown=migrations_activity_workout_types.shutdown_pool,
+    ),
+    RuntimeModule(
         name="migrations_activity_media_sizes",
         register_durable=migrations_activity_media_sizes.register_durable_handlers,
         nets=migrations_activity_media_sizes.DURABLE_SUBSCRIBER_NETS,
@@ -774,6 +790,7 @@ def configure_activity_contributors() -> None:
     for ingestion_contributor in (
         activity_laps_integration.ingestion_contributor(),
         activity_sets_integration.ingestion_contributor(),
+        activity_climbs_integration.ingestion_contributor(),
         activity_streams_integration.samples_ingestion_contributor(),
         activity_workout_steps_integration.ingestion_contributor(),
     ):
@@ -781,6 +798,7 @@ def configure_activity_contributors() -> None:
     for profile_contributor in (
         activity_laps_integration.profile_contributor(),
         activity_sets_integration.profile_contributor(),
+        activity_climbs_integration.profile_contributor(),
         activity_streams_integration.profile_contributor(),
         activity_workout_steps_integration.profile_contributor(),
         activity_media_integration.profile_contributor(),

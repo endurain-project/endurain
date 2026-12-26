@@ -14,6 +14,7 @@
     "dashboard": "Panel",
     "sleep": "Sueño",
     "rhr": "Frecuencia cardíaca en reposo",
+    "hrv": "Variabilidad de la frecuencia cardíaca",
     "steps": "Pasos",
     "weight": "Peso",
     "fasting": "Ayuno",
@@ -31,6 +32,7 @@
     },
     "sleep": "Sueño",
     "restingHeartRate": "FC en reposo",
+    "overnightHrv": "HRV nocturna",
     "avgSkinTemperatureDeviation": "Desv. temp. piel",
     "weight": "Peso",
     "bmi": "IMC",
@@ -231,6 +233,29 @@
     "error": {
       "title": "No se pudo cargar tu historial de FC en reposo",
       "description": "Algo salió mal al cargar tus datos de FC en reposo. Inténtalo de nuevo.",
+      "retry": "Intentar de nuevo"
+    }
+  },
+  "hrv": {
+    "title": "Variabilidad de la frecuencia cardíaca",
+    "subtitle": "Registra tu variabilidad media de la frecuencia cardíaca (HRV) nocturna a lo largo del tiempo",
+    "chartTitle": "Tendencia de HRV",
+    "chartSeries": "HRV nocturna",
+    "interval": {
+      "label": "Rango de tiempo",
+      "last_7_days": "Últimos 7 días",
+      "last_30_days": "Últimos 30 días",
+      "last_90_days": "Últimos 90 días",
+      "last_year": "Último año",
+      "all_time": "Siempre"
+    },
+    "empty": {
+      "title": "Todavía no hay datos de HRV",
+      "description": "La HRV se registra junto con tu sueño. Sincroniza un dispositivo que la mida para ver tu tendencia aquí."
+    },
+    "error": {
+      "title": "No se pudo cargar tu historial de HRV",
+      "description": "Algo salió mal al cargar tus datos de HRV. Inténtalo de nuevo.",
       "retry": "Intentar de nuevo"
     }
   },

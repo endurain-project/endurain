@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Teplotní mapa",
-    "subtitle": "Podívejte se, kudy vedou vaše aktivity nejčastěji.",
-    "mapLabel": "Teplotní mapa tras vašich aktivit",
-    "explanation": "Světlejší oblasti jsou místa, kudy vede více vašich aktivit. Svou teplotní mapu vidíte jen vy.",
+    "subtitle": "Podívejte se na místa, kudy aktivity vedou nejčastěji.",
+    "scope": {
+      "label": "Čí aktivity zobrazit",
+      "mine": "Moje aktivity",
+      "visible": "Všichni, které mohu vidět"
+    },
+    "mapLabel": "Teplotní mapa tras aktivit",
+    "explanation": "Světlejší oblasti jsou místa, kudy vede více vašich aktivit. Tuto teplotní mapu vidíte jen vy, ale trasy, které sdílíte, se počítají i v mapách ostatních.",
+    "explanationVisible": "Světlejší oblasti jsou místa, kudy vede více aktivit: vašich i těch, které vám ostatní dovolují vidět. Nikdy neukazuje, čí jsou.",
     "loading": "Načítání teplotní mapy…",
-    "fit": "Přizpůsobit mým aktivitám",
+    "fit": "Přizpůsobit aktivitám",
     "empty": "Těmto filtrům neodpovídá žádná vaše aktivita s trasou.",
+    "emptyVisible": "Těmto filtrům neodpovídá žádná aktivita s trasou, kterou můžete vidět.",
     "filters": {
       "type": "Typ aktivity",
       "allTypes": "Všechny typy",
@@ -215,6 +222,33 @@
       "warm_up": "Rozcvičení"
     }
   },
+  "climbs": {
+    "title": "Výstupy",
+    "completed": "Dokončené",
+    "hardest": "Nejtěžší ({scale})",
+    "grade": "Obtížnost",
+    "result": "Výsledek",
+    "falls": "Pády",
+    "results": {
+      "sent": "Přelezeno",
+      "completed": "Dokončeno",
+      "attempted": "Pokus"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francouzská",
+      "british_adjectival": "Britská slovní",
+      "british_technical": "Britská technická",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazilská",
+      "saxon": "Saská",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Vybavení",
     "notSet": "Není přiřazeno žádné vybavení",
@@ -348,7 +382,7 @@
     "hideSpeed": "Skrýt rychlost",
     "hidePace": "Skrýt tempo",
     "hideLaps": "Skrýt okruhy",
-    "hideWorkoutSetsSteps": "Skrýt série a kroky tréninku",
+    "hideWorkoutSetsSteps": "Skrýt série, kroky a výstupy tréninku",
     "hideGear": "Skrýt vybavení",
     "hideCalories": "Skrýt kalorie",
     "success": "Aktivita aktualizována",
@@ -497,7 +531,12 @@
     "inlineSkating": "In-line bruslení",
     "hiit": "HIIT",
     "jumpRope": "Skákání přes hák",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Lezení na skalách",
+    "indoorClimbing": "Lezení na umělé stěně",
+    "bouldering": "Bouldering",
+    "mountaineering": "Horolezectví",
+    "kitesurf": "Kitesurfing"
   },
   "globalMap": {
     "title": "Globální mapa",
