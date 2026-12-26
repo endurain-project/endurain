@@ -32,9 +32,7 @@ export function useRenderProvidersReady(): Ref<boolean> {
  * @param mapConfig - Public tile-server configuration for Leaflet.
  * @returns A promise that resolves once both providers are installed.
  */
-export async function registerRenderProviders(
-  mapConfig: LeafletMapProviderConfig = {},
-): Promise<void> {
+export async function registerRenderProviders(mapConfig: LeafletMapProviderConfig): Promise<void> {
   const [{ createLeafletMapProvider }, { createChartJsChartProvider }] = await Promise.all([
     import('./leafletMapProvider'),
     import('./chartJsChartProvider'),
