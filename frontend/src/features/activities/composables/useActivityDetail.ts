@@ -36,7 +36,7 @@ import {
 } from '@/features/config/services/serverSettings'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import { fetchGearsByType } from '@/features/gears/services/gears'
-import { unpinActivity } from '@/features/upload/composables/usePinnedActivities'
+import { unpinActivity } from '@/features/activities/composables/usePinnedActivities'
 import {
   createManualActivity,
   deleteActivity,

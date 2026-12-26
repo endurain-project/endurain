@@ -10,7 +10,7 @@ import type { Activity, ActivityFeedSlice, ActivitySummary } from '@/features/ac
 import {
   pinActivities,
   updatePinnedActivities,
-} from '@/features/upload/composables/usePinnedActivities'
+} from '@/features/activities/composables/usePinnedActivities'
 import {
   clearAwaitingThumbnail,
   markAwaitingThumbnail,
