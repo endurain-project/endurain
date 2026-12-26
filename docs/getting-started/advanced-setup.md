@@ -4,7 +4,15 @@ A new installation has no default account. Complete the onboarding page with the
 
 ## Docker Deployment
 
-Endurain provides a Docker image for simplified deployment. To get started, check out the `docker-compose.yml.example` file in the project repository and adjust it according to your setup. Supported tags are:
+Endurain provides a Docker image for simplified deployment. To get started, check out the `docker-compose.yml.example` file in the project repository and adjust it according to your setup. Three images are published:
+
+| Image | Use it for |
+| --- | --- |
+| `ghcr.io/endurain-project/endurain` | Most installs: the API and the web app in one container |
+| `ghcr.io/endurain-project/endurain-distributed` | The same application with the Redis and S3 clients. Use it when you set `REDIS_URL` or an address that starts with `redis://` or `s3://`. See [Scaling and background jobs](scaling-and-background-jobs.md) |
+| `ghcr.io/endurain-project/endurain-web` | The web app alone, beside one of the other two. See [Serve the web app separately](reverse-proxy.md#serve-the-web-app-separately) |
+
+All three have the same tags:
 
 - **latest:** contains the latest released version;
 - **year.month version, example "v2027.1":** latest fix release of the v2027.1.x line. Releases before v2027.1 use major.minor, for example "v0.22";

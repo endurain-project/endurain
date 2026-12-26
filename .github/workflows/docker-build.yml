@@ -31,8 +31,13 @@ jobs:
         include:
           - image: endurain
             target: ''
+            python_extras: ''
+          - image: endurain-distributed
+            target: ''
+            python_extras: distributed
           - image: endurain-web
             target: web
+            python_extras: ''
     env:
       IMAGE: ${{ matrix.image }}:pr-${{ github.event.pull_request.number }}
     steps:
@@ -43,7 +48,13 @@ jobs:
 
       # The release build pushes both architectures; this one proves the image builds and is kept local.
       - name: Build the image
-        run: docker build --file docker/Dockerfile --target "${{ matrix.target }}" --tag "$IMAGE" .
+        run: >-
+          docker build
+          --file docker/Dockerfile
+          --target "${{ matrix.target }}"
+          --build-arg "PYTHON_EXTRAS=${{ matrix.python_extras }}"
+          --tag "$IMAGE"
+          .
 
       # Only findings with a fixed version fail the build, so an advisory nobody can act on yet does not block it.
       - name: Scan the image

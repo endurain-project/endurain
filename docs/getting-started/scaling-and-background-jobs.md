@@ -90,8 +90,8 @@ The `custom` profile is held to the same rule: if it declares more than one proc
 | Dedicated worker | Keep job processing off the API | `JOBS_ENABLED=true`, `JOBS_RUN_IN_PROCESS_WORKER=false`, `REDIS_URL`, a second container with `APP_ROLE=worker` |
 | Split roles | Many replicas or frequent rollouts: migrate once per rollout and schedule in one place | A distributed or dedicated-worker deployment, and the [migrate](#deploying-with-a-migration-step) or [scheduler](#a-scheduler-of-its-own) role. Each is optional |
 
-!!! warning "Check your image first"
-    The Redis and S3 client libraries ship in the `distributed` extra, which is **not** installed in an image built without it. If you use `REDIS_URL`, `EVENTS_URI=redis://…` or `STORAGE_URI=s3://…`, make sure your image was built with `--build-arg PYTHON_EXTRAS=distributed`.
+!!! warning "Use the `endurain-distributed` image"
+    The default `endurain` image does not have the Redis and S3 client libraries. If you use `REDIS_URL`, `EVENTS_URI=redis://…` or `STORAGE_URI=s3://…`, use `ghcr.io/endurain-project/endurain-distributed` for every container: the API, the workers, the scheduler and the migration step. It is the same application with the same tags, so you can switch an existing install by changing the image name. If you build the image yourself, pass `--build-arg PYTHON_EXTRAS=distributed`.
 
 ## Settings
 
@@ -177,7 +177,7 @@ Set `JOBS_RUN_IN_PROCESS_WORKER=false` for the API and for the worker alike. `RE
 
 ```yaml
   endurain-worker:
-    image: ghcr.io/endurain-project/endurain:latest
+    image: ghcr.io/endurain-project/endurain-distributed:latest
     env_file: .env
     environment:
       APP_ROLE: worker
@@ -201,7 +201,7 @@ Give each queue workers of its own:
 
 ```yaml
   endurain-worker:
-    image: ghcr.io/endurain-project/endurain:latest
+    image: ghcr.io/endurain-project/endurain-distributed:latest
     env_file: .env
     environment:
       APP_ROLE: worker
@@ -210,7 +210,7 @@ Give each queue workers of its own:
       - endurain
 
   endurain-background-worker:
-    image: ghcr.io/endurain-project/endurain:latest
+    image: ghcr.io/endurain-project/endurain-distributed:latest
     env_file: .env
     environment:
       APP_ROLE: worker
@@ -219,7 +219,7 @@ Give each queue workers of its own:
       - endurain
 
   endurain-enrichment-worker:
-    image: ghcr.io/endurain-project/endurain:latest
+    image: ghcr.io/endurain-project/endurain-distributed:latest
     env_file: .env
     environment:
       APP_ROLE: worker
@@ -256,7 +256,7 @@ MIGRATE_ON_STARTUP=false
 
 ```yaml
   endurain-migrate:
-    image: ghcr.io/endurain-project/endurain:latest
+    image: ghcr.io/endurain-project/endurain-distributed:latest
     env_file: .env
     environment:
       APP_ROLE: migrate
@@ -269,7 +269,7 @@ MIGRATE_ON_STARTUP=false
         condition: service_completed_successfully
 ```
 
-Give the step the same environment as the API and, with `local://` storage, the same volumes: some data migrations rewrite stored files.
+Give the step the same image and environment as the API and, with `local://` storage, the same volumes: some data migrations rewrite stored files.
 
 It upgrades the schema, runs the data migrations startup runs, publishes the audit catalog, logs the revisions before and after, and exits. The exit status is `0` on success and non-zero on failure, so a pipeline can stop the rollout there. Running it again on a current database changes nothing. Two runs at once are safe: the second waits for the first, for up to 10 minutes.
 
@@ -291,7 +291,7 @@ and add a scheduler:
 
 ```yaml
   endurain-scheduler:
-    image: ghcr.io/endurain-project/endurain:latest
+    image: ghcr.io/endurain-project/endurain-distributed:latest
     env_file: .env
     environment:
       APP_ROLE: scheduler

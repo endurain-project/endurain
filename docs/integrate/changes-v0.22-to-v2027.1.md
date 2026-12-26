@@ -30,6 +30,7 @@ Back up the database and the `data` folder first.
 - **`LOCK_URI` takes nothing after `://`.** v2027.1 refuses to start with a host or a path in it, which v0.22 ignored. Use `postgres-advisory://` or `noop://`. The lock keeps using the main database.
 - **`env.js` is gone.** The web app asks the API for its address at `GET /public/client-config` and no longer loads `env.js`. On Docker nothing changes: it is still the `ENDURAIN_HOST` of the container. On bare metal, make sure `ENDURAIN_HOST` in your `.env` is the address users open, and delete the `env.js` you created, which is not read any more.
 - **`CSP_ADDITIONAL_CONNECT_SRC` takes effect in the web app.** A second policy inside the page used to block the origins it adds. No action is needed.
+- **An image with the Redis and S3 clients is published.** `endurain-distributed` is the Endurain image with the `distributed` extra, which you had to build yourself before. It has the same tags. See [Scaling and background jobs](../getting-started/scaling-and-background-jobs.md).
 - **The web app can be served on its own.** It is published as the `endurain-web` image and as a file of each release, and `SERVE_FRONTEND=false` makes the API serve only `/api`. The Endurain image still serves both by default. See [Serve the web app separately](../getting-started/reverse-proxy.md#serve-the-web-app-separately).
 
 ## API changes

@@ -45,8 +45,8 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget 
 FROM python:3.15-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23 AS requirements-stage
 
 # Optional project extras baked into the image. Empty by default so the image
-# stays lean for `local` deployments. Build with
-# `--build-arg PYTHON_EXTRAS=distributed` to add the Redis / S3 dependencies
+# stays lean for `local` deployments. The endurain-distributed image is built with
+# `--build-arg PYTHON_EXTRAS=distributed`, which adds the Redis / S3 dependencies
 # required by REDIS_URL / STATE_URI / EVENTS_URI=redis://... and STORAGE_URI=s3://...
 ARG PYTHON_EXTRAS=""
 

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       python_extras:
-        description: 'Optional backend extra to bake into the image (e.g. "distributed" for Redis + S3 support). Leave empty for the lean default.'
+        description: 'Optional backend extra to bake into the endurain image. Leave empty for the lean default; endurain-distributed always has Redis + S3 support.'
         required: false
         default: ''
         type: string
@@ -24,20 +24,34 @@ jobs:
 
   build-arch-images:
 
-    name: Build ${{ matrix.arch }} image
-    runs-on: ${{ matrix.runner }}
+    name: Build ${{ matrix.image.name }} (${{ matrix.platform.arch }})
+    runs-on: ${{ matrix.platform.runner }}
     strategy:
       fail-fast: false
       matrix:
-        include:
+        image:
+          - name: endurain
+            suffix: ''
+            target: ''
+            python_extras: ''
+          # The same application with the Redis and S3 clients a deployment of several processes needs.
+          - name: endurain-distributed
+            suffix: -distributed
+            target: ''
+            python_extras: distributed
+          - name: endurain-web
+            suffix: -web
+            target: web
+            python_extras: ''
+        platform:
           - arch: amd64
-            platform: linux/amd64
+            name: linux/amd64
             runner: ubuntu-latest
           - arch: arm64
-            platform: linux/arm64
+            name: linux/arm64
             runner: ubuntu-24.04-arm
     env:
-      IMAGE_NAME: ghcr.io/${{ github.repository }}
+      IMAGE_NAME: ghcr.io/${{ github.repository }}${{ matrix.image.suffix }}
 
     steps:
       - name: Checkout code
@@ -54,42 +68,18 @@ jobs:
             --password-stdin \
             ghcr.io
 
-      - name: Publish release architecture image
-        if: ${{ github.event_name == 'release' }}
-        run: |
-          set -eu
-          docker buildx build \
-            --platform "${{ matrix.platform }}" \
-            --file docker/Dockerfile \
-            --tag "${IMAGE_NAME}:${{ github.ref_name }}-${{ matrix.arch }}" \
-            --push \
-            .
-          docker buildx build \
-            --platform "${{ matrix.platform }}" \
-            --file docker/Dockerfile \
-            --target web \
-            --tag "${IMAGE_NAME}-web:${{ github.ref_name }}-${{ matrix.arch }}" \
-            --push \
-            .
-
-      - name: Publish development architecture image
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Publish architecture image
         env:
-          PYTHON_EXTRAS: ${{ github.event.inputs.python_extras }}
+          TAG: ${{ github.event_name == 'release' && github.ref_name || format('dev-{0}', github.sha) }}
+          PYTHON_EXTRAS: ${{ matrix.image.python_extras || github.event.inputs.python_extras }}
         run: |
           set -eu
           docker buildx build \
-            --platform "${{ matrix.platform }}" \
+            --platform "${{ matrix.platform.name }}" \
             --file docker/Dockerfile \
+            --target "${{ matrix.image.target }}" \
             --build-arg "PYTHON_EXTRAS=${PYTHON_EXTRAS}" \
-            --tag "${IMAGE_NAME}:dev-${{ github.sha }}-${{ matrix.arch }}" \
-            --push \
-            .
-          docker buildx build \
-            --platform "${{ matrix.platform }}" \
-            --file docker/Dockerfile \
-            --target web \
-            --tag "${IMAGE_NAME}-web:dev-${{ github.sha }}-${{ matrix.arch }}" \
+            --tag "${IMAGE_NAME}:${TAG}-${{ matrix.platform.arch }}" \
             --push \
             .
 
@@ -104,6 +94,8 @@ jobs:
         include:
           - image: endurain
             suffix: ''
+          - image: endurain-distributed
+            suffix: -distributed
           - image: endurain-web
             suffix: -web
     env:
