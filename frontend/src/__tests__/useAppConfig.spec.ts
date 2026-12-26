@@ -4,6 +4,8 @@ import type { PublicServerSettings } from '@/features/config/types'
 
 import { queryClient } from '@/plugins/vueQuery'
 import { HttpError } from '@/services/http'
+import { getRuntimeBackendHost, setRuntimeBackendHost } from '@/services/runtime'
+import { fetchClientConfig } from '@/features/config/services/clientConfig'
 import { queryKeys } from '@/services/queryKeys'
 import {
   DEFAULT_PUBLIC_SERVER_SETTINGS,
@@ -16,9 +18,59 @@ vi.mock('@/features/config/services/serverSettings', async (importActual) => {
   return { ...actual, fetchPublicServerSettings: vi.fn<typeof actual.fetchPublicServerSettings>() }
 })
 
+vi.mock('@/features/config/services/clientConfig', () => ({
+  fetchClientConfig: vi.fn<typeof fetchClientConfig>(),
+}))
+
 vi.mock('@/composables/useTelemetry', () => ({
   useTelemetry: () => ({ captureError: vi.fn<() => void>() }),
 }))
+
+const PUBLIC_ADDRESS = 'https://endurain.example.test'
+
+beforeEach(() => {
+  vi.mocked(fetchClientConfig).mockResolvedValue({ public_address: PUBLIC_ADDRESS })
+  setRuntimeBackendHost(null)
+})
+
+describe('loadAppConfig server address', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    queryClient.clear()
+  })
+
+  it('asks the server for its address before it requests anything else', async () => {
+    let hostWhenSettingsWereRequested: string | null = null
+    vi.mocked(fetchPublicServerSettings).mockImplementationOnce(() => {
+      hostWhenSettingsWereRequested = getRuntimeBackendHost()
+      return Promise.resolve(DEFAULT_PUBLIC_SERVER_SETTINGS)
+    })
+
+    await loadAppConfig()
+
+    expect(hostWhenSettingsWereRequested).toBe(PUBLIC_ADDRESS)
+  })
+
+  it('starts on the origin of the page when the server does not know the client configuration', async () => {
+    vi.mocked(fetchClientConfig).mockRejectedValueOnce(new HttpError(404, 'Not Found'))
+    vi.mocked(fetchPublicServerSettings).mockResolvedValueOnce(DEFAULT_PUBLIC_SERVER_SETTINGS)
+
+    await loadAppConfig()
+
+    expect(getRuntimeBackendHost()).toBeNull()
+    expect(fetchPublicServerSettings).toHaveBeenCalledOnce()
+    expect(useAppConfig().configError.value).toBe(false)
+  })
+
+  it('raises configError when the client configuration cannot be reached', async () => {
+    vi.mocked(fetchClientConfig).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    await loadAppConfig()
+
+    expect(useAppConfig().configError.value).toBe(true)
+    expect(fetchPublicServerSettings).not.toHaveBeenCalled()
+  })
+})
 
 describe('loadAppConfig configuration-error detection', () => {
   beforeEach(() => {

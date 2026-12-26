@@ -14,7 +14,6 @@
   "configError": {
     "title": "Konfigurācijas kļūda",
     "message": "Lietotne nevarēja sasniegt Endurain aizmugursistēmu. To parasti izraisa trūkstošs vai nepareizi konfigurēts ENDURAIN_HOST vides mainīgais vai tas, ka aizmugursistēma nedarbojas.",
-    "notSet": "(nav iestatīts)",
     "help": "Pārbaudiet, vai ENDURAIN_HOST norāda uz URL, kurā ir sasniedzama jūsu Endurain instance (piemēram, https://endurain.example.com) un vai aizmugursistēma darbojas, pēc tam pārlādējiet lapu.",
     "reload": "Pārlādēt"
   },

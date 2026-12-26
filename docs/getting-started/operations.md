@@ -50,7 +50,7 @@ By default it connects to nothing. Add `--connect` to also check that PostgreSQL
 
 - it runs from where the deployment runs, since it needs the same network;
 - the S3 check writes an empty object under the configured prefix and deletes it, so it also proves the credentials can write;
-- Redis and S3 also need an image built with the `distributed` extra, and this is where a missing one shows;
+- Redis and S3 also need the [`endurain-distributed` image](scaling-and-background-jobs.md#choosing-a-deployment-shape), and this is where the wrong image shows;
 - a bucket used only for audit copies (`AUDIT_EXTERNAL_SINK_URI`) is not contacted.
 
 ## Backups

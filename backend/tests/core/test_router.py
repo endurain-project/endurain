@@ -33,6 +33,26 @@ class TestAbout:
         assert data["license"]["url"] == core_config.LICENSE_URL
 
 
+class TestClientConfig:
+    """GET {ROOT_PATH}/public/client-config tells the frontend where the server is, before anyone signs in."""
+
+    def test_an_anonymous_caller_reads_the_public_address(self, client, monkeypatch):
+        monkeypatch.setattr(core_config.settings, "ENDURAIN_HOST", "https://endurain.example.test")
+
+        response = client.get(f"{_API}/public/client-config")
+
+        assert response.status_code == 200
+        assert response.json() == {"public_address": "https://endurain.example.test"}
+
+    def test_it_answers_without_the_database(self, client, monkeypatch):
+        def unreachable(self, *args, **kwargs):
+            raise OperationalError("SELECT 1", {}, Exception())
+
+        monkeypatch.setattr(Session, "execute", unreachable)
+
+        assert client.get(f"{_API}/public/client-config").status_code == 200
+
+
 def _audit_health(**overrides):
     now = datetime.now(UTC)
     health = {
@@ -268,6 +288,9 @@ class TestCatchAll:
         assert response.status_code == 200
         assert response.text == "<html>the app shell</html>"
 
+    def test_the_app_shell_is_revalidated_before_reuse(self, client, frontend):
+        assert client.get("/").headers["Cache-Control"] == "no-cache"
+
     def test_a_path_that_climbs_out_of_the_bundle_is_a_404(self, client, frontend):
         (frontend.parent / "secret.txt").write_text("TOPSECRET")
 
@@ -281,6 +304,31 @@ class TestCatchAll:
 
         assert response.status_code == 404
         assert response.json()["detail"] == "Frontend index not found"
+
+
+class TestWithoutTheFrontend:
+    """With ``SERVE_FRONTEND=false`` another server hands out the frontend, and only the API answers here."""
+
+    @pytest.fixture(autouse=True)
+    def _not_served(self, frontend, monkeypatch):
+        monkeypatch.setattr(core_config.settings, "SERVE_FRONTEND", False)
+
+    @pytest.mark.parametrize("path", ["/", "/index.html", "/activity/1", "/assets/app.js", "/assets/missing.js"])
+    def test_a_frontend_path_is_a_404_problem_document(self, client, path):
+        response = client.get(path)
+
+        assert response.status_code == 404
+        assert response.headers["content-type"].startswith("application/problem+json")
+        assert response.json()["type"] == "urn:endurain:error:not-found"
+
+    def test_the_api_answers(self, client):
+        assert client.get(f"{_API}/about").status_code == 200
+
+
+def test_the_frontend_is_served_unless_told_otherwise(monkeypatch):
+    monkeypatch.delenv("SERVE_FRONTEND", raising=False)
+
+    assert core_config.Settings(_env_file=None).SERVE_FRONTEND is True
 
 
 class TestFrontendFallbackMethods:

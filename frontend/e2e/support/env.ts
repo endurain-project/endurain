@@ -11,3 +11,9 @@ export function requireEnv(name: string): string {
   }
   return value
 }
+
+/**
+ * Whether the suite runs against the split layout (`E2E_LAYOUT=split`), where the
+ * `endurain-web` image serves the app, rather than against the single image.
+ */
+export const SPLIT_LAYOUT = process.env.E2E_LAYOUT === 'split'

@@ -53,6 +53,9 @@ export interface AppConfig {
   enabledLocales: LocaleCode[] | null
 }
 
+/** What the server tells the web app before anything else, as answered by `GET /public/client-config`. */
+export type ClientConfig = Schemas['ClientConfig']
+
 /**
  * Public settings used by unauthenticated auth screens. Narrowed from the
  * backend's `ServerSettingsReadPublic` to only the fields these screens use,

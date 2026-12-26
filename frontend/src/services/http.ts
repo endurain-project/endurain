@@ -12,9 +12,6 @@ import { getApiBaseUrl } from './runtime'
 import { emitSessionExpired } from './sessionExpiry'
 import { emitUpgradeInProgress } from './upgradeInProgress'
 
-/** API base URL resolved from `/env.js`, then `VITE_API_URL`, then same-origin. */
-export const API_BASE_URL = getApiBaseUrl()
-
 const REFRESH_PATH = '/auth/refresh'
 
 /** Problem type of a 401 caused by the access token of a resource route (missing, expired, malformed): refresh once and replay. */
@@ -362,13 +359,13 @@ function fetchWithUploadProgress(
  * Performs one request without retry handling.
  *
  * @typeParam T - Expected response body.
- * @param path - Path relative to {@link API_BASE_URL}.
+ * @param path - Path relative to the API base URL.
  * @param init - Fetch options.
  * @returns The parsed response body.
  * @throws {HttpError} When the response status is not 2xx.
  */
 async function rawApiFetch<T>(path: string, init: ApiFetchOptions = {}): Promise<T> {
-  const url = `${API_BASE_URL}${path}`
+  const url = `${getApiBaseUrl()}${path}`
   const headers = buildHeaders(init)
   const signal = buildSignal(init)
   const response = init.onUploadProgress
@@ -442,7 +439,7 @@ async function rawApiFetch<T>(path: string, init: ApiFetchOptions = {}): Promise
  * signals the handler registered with `onUpgradeInProgress`, then is thrown as-is.
  *
  * @typeParam T - Expected shape of the parsed JSON response.
- * @param path - Path relative to {@link API_BASE_URL} (e.g. `/config`).
+ * @param path - Path relative to the API base URL (e.g. `/config`).
  * @param options - Standard `fetch` options plus auth, retry and idempotency options.
  * @returns The parsed JSON response body.
  * @throws {HttpError} When the response status is not 2xx.

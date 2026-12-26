@@ -14,7 +14,6 @@
   "configError": {
     "title": "Configuration error",
     "message": "The app couldn't reach the Endurain backend. This is usually caused by a missing or misconfigured ENDURAIN_HOST environment variable, or by the backend not running.",
-    "notSet": "(not set)",
     "help": "Check that ENDURAIN_HOST points to the URL where your Endurain instance is reachable (for example https://endurain.example.com) and that the backend is running, then reload the page.",
     "reload": "Reload"
   },

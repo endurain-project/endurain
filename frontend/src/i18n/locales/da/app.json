@@ -14,7 +14,6 @@
   "configError": {
     "title": "Konfigurationsfejl",
     "message": "Appen kunne ikke nå Endurain-backenden. Dette skyldes ofte en manglende eller forkert konfigureret ENDURAIN_HOST-miljøvariabel, eller at backenden ikke kører.",
-    "notSet": "(ikke angivet)",
     "help": "Kontrollér, at ENDURAIN_HOST peger på den URL, hvor din Endurain-instans kan nås (for eksempel https://endurain.example.com), og at backenden kører, og genindlæs derefter siden.",
     "reload": "Genindlæs"
   },

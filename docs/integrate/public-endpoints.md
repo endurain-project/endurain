@@ -71,6 +71,7 @@ You do not build these URLs. The API puts a ready-to-use URL in the field of the
 | Method and path | Returns |
 | --------------- | ------- |
 | `GET /about` | API name, version and licence. Does not touch the database |
+| `GET /public/client-config` | `{"public_address"}`: the address users reach the server at (`ENDURAIN_HOST`), which the web app reads before anything else. Does not touch the database, and answers while the server upgrades its stored data |
 | `GET /public/upgrade` | `{"in_progress", "step", "remaining"}`: whether the server is upgrading its stored data to this release, the step it is at, an open set (`activity_reprocess`, which recomputes every activity; `null` once done), and what that step has left in its own unit (`null` once done). It answers while the upgrade closes the rest of the API; see [Upgrade in progress](errors-and-limits.md#upgrade-in-progress) |
 | `GET /health` | `{"status", "state", "audit"}`: `status` is `ok`, or `degraded` when the shared state backend does not answer (`state` is `unavailable`) or the audit trail is unhealthy (`audit` is `degraded`), still with `200`. `503` with `Retry-After` when the database does not answer. See [Monitoring](../getting-started/monitoring.md) |
 | `GET /health/live` | `{"status": "ok"}` while the process can answer. It checks no dependency and has no rate limit |

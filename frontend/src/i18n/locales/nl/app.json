@@ -14,7 +14,6 @@
   "configError": {
     "title": "Configuratiefout",
     "message": "De app kon de Endurain-backend niet bereiken. Dit komt meestal door een ontbrekende of verkeerd geconfigureerde ENDURAIN_HOST-omgevingsvariabele, of doordat de backend niet draait.",
-    "notSet": "(niet ingesteld)",
     "help": "Controleer of ENDURAIN_HOST verwijst naar de URL waar je Endurain-instantie bereikbaar is (bijvoorbeeld https://endurain.example.com) en dat de backend draait, en herlaad daarna de pagina.",
     "reload": "Opnieuw laden"
   },

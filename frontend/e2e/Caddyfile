@@ -1,0 +1,9 @@
+# The proxy of the split layout: the rules docs/getting-started/reverse-proxy.md gives, without HTTPS.
+:8080 {
+	handle /api/* {
+		reverse_proxy endurain:8080
+	}
+	handle {
+		reverse_proxy web:8080
+	}
+}

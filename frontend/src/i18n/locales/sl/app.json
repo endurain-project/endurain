@@ -14,7 +14,6 @@
   "configError": {
     "title": "Napaka konfiguracije",
     "message": "Aplikacija ni mogla doseči zaledja Endurain. To je običajno posledica manjkajoče ali napačno nastavljene okoljske spremenljivke ENDURAIN_HOST ali pa zaledje ne deluje.",
-    "notSet": "(ni nastavljeno)",
     "help": "Preverite, ali ENDURAIN_HOST kaže na URL, kjer je vaša instanca Endurain dosegljiva (na primer https://endurain.example.com), in ali zaledje deluje, nato pa znova naložite stran.",
     "reload": "Znova naloži"
   },

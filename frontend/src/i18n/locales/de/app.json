@@ -14,7 +14,6 @@
   "configError": {
     "title": "Konfigurationsfehler",
     "message": "Die App konnte das Endurain-Backend nicht erreichen. Das liegt meist an einer fehlenden oder falsch konfigurierten Umgebungsvariable ENDURAIN_HOST oder daran, dass das Backend nicht läuft.",
-    "notSet": "(nicht gesetzt)",
     "help": "Stelle sicher, dass ENDURAIN_HOST auf die URL zeigt, unter der deine Endurain-Instanz erreichbar ist (zum Beispiel https://endurain.example.com), und dass das Backend läuft. Lade anschließend die Seite neu.",
     "reload": "Neu laden"
   },

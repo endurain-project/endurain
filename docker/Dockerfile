@@ -17,12 +17,36 @@ COPY frontend ./
 # Build the app; type-checking runs in CI (`npm run check`), not in the image build
 RUN npm run build-only
 
+# The built web app alone, for the release tarball: `docker build --target frontend-dist --output <directory>`
+FROM scratch AS frontend-dist
+
+COPY --from=frontend-build /tmp/frontend/dist /
+
+# The web app as a static site (the endurain-web image): `docker build --target web`
+FROM nginxinc/nginx-unprivileged:alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7 AS web
+
+# The base image is rebuilt less often than Alpine publishes security fixes.
+USER root
+RUN apk upgrade --no-cache
+USER 101
+
+# Only the variables docker/web/15-endurain-headers.envsh exports are filled into the template.
+ENV NGINX_ENVSUBST_FILTER=^ENDURAIN_
+
+COPY docker/web/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --chmod=755 docker/web/15-endurain-headers.envsh /docker-entrypoint.d/15-endurain-headers.envsh
+COPY --from=frontend-dist / /srv/endurain/
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
+
 # Stage 2: Install requirements
 FROM python:3.15-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23 AS requirements-stage
 
 # Optional project extras baked into the image. Empty by default so the image
-# stays lean for `local` deployments. Build with
-# `--build-arg PYTHON_EXTRAS=distributed` to add the Redis / S3 dependencies
+# stays lean for `local` deployments. The endurain-distributed image is built with
+# `--build-arg PYTHON_EXTRAS=distributed`, which adds the Redis / S3 dependencies
 # required by REDIS_URL / STATE_URI / EVENTS_URI=redis://... and STORAGE_URI=s3://...
 ARG PYTHON_EXTRAS=""
 

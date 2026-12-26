@@ -1,0 +1,35 @@
+#!/bin/sh
+# Sourced by the entrypoint of the nginx image before it fills in default.conf.template. Exports the parts of the
+# security headers that the environment decides, under the variable names the API uses.
+
+# CSP_ADDITIONAL_CONNECT_SRC: comma-separated origins. An entry that could end the directive or the nginx string, or
+# that allows any host, is dropped (backend/app/core/config.py, _parse_csp_additional_connect_src).
+ENDURAIN_CSP_CONNECT_SRC=""
+endurain_rest="${CSP_ADDITIONAL_CONNECT_SRC:-},"
+while [ -n "$endurain_rest" ]; do
+    endurain_entry=$(printf '%s' "${endurain_rest%%,*}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+    endurain_rest="${endurain_rest#*,}"
+    case "$endurain_entry" in
+        "") continue ;;
+        *[!A-Za-z0-9.:/*_~%?=\&\[\]-]*) endurain_problem="it has a character that is not allowed" ;;
+        "*") endurain_problem="it allows any origin" ;;
+        */*) endurain_problem="" ;;
+        *:) endurain_problem="it allows any host of a scheme" ;;
+        *) endurain_problem="" ;;
+    esac
+    if [ -n "$endurain_problem" ]; then
+        echo "WARNING: Ignoring CSP_ADDITIONAL_CONNECT_SRC entry '$endurain_entry': $endurain_problem." >&2
+        continue
+    fi
+    ENDURAIN_CSP_CONNECT_SRC="$ENDURAIN_CSP_CONNECT_SRC $endurain_entry"
+done
+export ENDURAIN_CSP_CONNECT_SRC
+
+# HSTS_PRELOAD: the spellings of true the API accepts.
+case "$(printf '%s' "${HSTS_PRELOAD:-}" | tr '[:upper:]' '[:lower:]')" in
+    true|1|yes|y|on|t) ENDURAIN_HSTS_PRELOAD="; preload" ;;
+    *) ENDURAIN_HSTS_PRELOAD="" ;;
+esac
+export ENDURAIN_HSTS_PRELOAD
+
+unset endurain_rest endurain_entry endurain_problem

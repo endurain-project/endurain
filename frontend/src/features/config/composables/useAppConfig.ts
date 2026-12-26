@@ -5,7 +5,9 @@ import type { AppConfig, FeatureFlags } from '@/features/config/types'
 import { queryClient } from '@/plugins/vueQuery'
 import { HttpError } from '@/services/http'
 import { queryKeys } from '@/services/queryKeys'
+import { setRuntimeBackendHost } from '@/services/runtime'
 import { DEFAULT_APP_CONFIG, mapServerSettingsToAppConfig } from '@/features/config/services/config'
+import { fetchClientConfig } from '@/features/config/services/clientConfig'
 import { fetchPublicServerSettings } from '@/features/config/services/serverSettings'
 import { useTelemetry } from '@/composables/useTelemetry'
 
@@ -14,15 +16,32 @@ const config = ref<AppConfig>(DEFAULT_APP_CONFIG)
 /**
  * Set when the public server settings can't be reached at all — a network
  * failure, CORS block, or timeout rather than an HTTP error response. That
- * almost always means the runtime `ENDURAIN_HOST` points somewhere the browser
+ * almost always means the server's `ENDURAIN_HOST` points somewhere the browser
  * can't reach, so the app surfaces a blocking configuration screen instead of
  * silently booting on unreachable defaults.
  */
 const configError = ref(false)
 
 /**
- * Loads runtime configuration once during bootstrap, derived from the public
- * server settings (the single source of truth for per-instance flags). When
+ * Points every later request at the address the server reports. A server or proxy that answers the request with an
+ * error leaves the app on the origin it was loaded from.
+ *
+ * @throws {unknown} The fetch rejection when the server cannot be reached.
+ */
+async function loadServerAddress(): Promise<void> {
+  try {
+    const { public_address } = await fetchClientConfig()
+    setRuntimeBackendHost(public_address)
+  } catch (error) {
+    if (!(error instanceof HttpError)) {
+      throw error
+    }
+  }
+}
+
+/**
+ * Loads runtime configuration once during bootstrap: the server's address, then
+ * the public server settings (the single source of truth for per-instance flags). When
  * the settings are unreachable the app keeps its self-hosted defaults so it
  * still boots; that fallback is expected and stays quiet, so only unexpected
  * failures are reported.
@@ -40,6 +59,7 @@ const configError = ref(false)
 export async function loadAppConfig(): Promise<void> {
   configError.value = false
   try {
+    await loadServerAddress()
     const settings = await fetchPublicServerSettings()
     queryClient.setQueryData(queryKeys.public.serverSettings(), settings)
     config.value = mapServerSettingsToAppConfig(settings)

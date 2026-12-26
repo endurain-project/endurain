@@ -14,7 +14,6 @@
   "configError": {
     "title": "Konfigurációs hiba",
     "message": "Az alkalmazás nem érte el az Endurain háttérrendszert. Ezt általában a hiányzó vagy hibásan beállított ENDURAIN_HOST környezeti változó okozza, vagy az, hogy a háttérrendszer nem fut.",
-    "notSet": "(nincs beállítva)",
     "help": "Ellenőrizd, hogy az ENDURAIN_HOST arra az URL-re mutat-e, ahol az Endurain példányod elérhető (például https://endurain.example.com), és hogy a háttérrendszer fut-e, majd töltsd újra az oldalt.",
     "reload": "Újratöltés"
   },

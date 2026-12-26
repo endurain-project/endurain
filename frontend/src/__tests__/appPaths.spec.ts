@@ -41,7 +41,7 @@ describe('app paths', () => {
     '/other-app/activities',
     '/other-app?redirect=/activities',
     '/activities-other',
-    '/env.js',
+    '/sw.js',
     '/api/v1/about',
     '/ws',
     '/.well-known/security.txt',

@@ -1,7 +1,8 @@
 import type { IdentityProviderPublic, SsoExchangeResponse } from '@/types'
 
-import { apiFetch, API_BASE_URL } from './http'
+import { apiFetch } from './http'
 import { fetchAllPages } from './pagination'
+import { getApiBaseUrl } from './runtime'
 
 /**
  * Fetches every enabled public identity provider, without credentials.
@@ -24,7 +25,7 @@ export function fetchEnabledIdentityProviders(): Promise<IdentityProviderPublic[
  * @returns Absolute SSO initiation URL.
  */
 export function getIdentityProviderLoginUrl(slug: string, params: URLSearchParams): string {
-  return `${API_BASE_URL}/public/idp/login/${encodeURIComponent(slug)}?${params.toString()}`
+  return `${getApiBaseUrl()}/public/idp/login/${encodeURIComponent(slug)}?${params.toString()}`
 }
 
 /**

@@ -74,10 +74,11 @@ Edit `.env` file.
 nano /path/to/endurain/.env
 ```
 
-Adjust the environment variables and set keys. You definitely have to adjust `FRONTEND_DIR`, `BACKEND_DIR` and `DB_HOST`.  
+Adjust the environment variables and set keys. You definitely have to adjust `ENDURAIN_HOST`, `FRONTEND_DIR`, `BACKEND_DIR` and `DB_HOST`.  
 Environment variables are explained in the [Environment Variables Guide](advanced-setup.md).
 
 ```env
+ENDURAIN_HOST="http://YOUR_SERVER_IP:8080" # the public URL if you use a reverse proxy
 DB_HOST=localhost
 BACKEND_DIR="/path/to/endurain/backend/app"
 FRONTEND_DIR="/path/to/endurain/frontend/dist"
@@ -91,16 +92,6 @@ LOGS_DIR="/path/to/endurain_data/logs"
 cd /path/to/endurain/frontend
 npm ci
 npm run build
-```
-
-Create `env.js`. Edit the URL if you use a reverse proxy.
-
-```bash
-cat << 'EOF' > /path/to/endurain/frontend/dist/env.js
-window.env = {
-  ENDURAIN_HOST: "http://YOUR_SERVER_IP:8080",
-};
-EOF
 ```
 
 ## 6. Set Up the Backend
@@ -203,8 +194,8 @@ server {
 }
 ```
 
-When running behind a reverse proxy, make sure `ENDURAIN_HOST` in `env.js` (step 5) and
-in your `.env` match the public URL (e.g. `https://endurain.yourdomain.com`). Set
+When running behind a reverse proxy, make sure `ENDURAIN_HOST` in
+your `.env` matches the public URL (e.g. `https://endurain.yourdomain.com`). Set
 `TRUSTED_PROXIES` in your `.env` to the address of the proxy (for example `127.0.0.1`), so
 Endurain reads the client address from `X-Forwarded-For` only when it comes from the proxy.
 `BEHIND_PROXY` is read only by the container entrypoint, so it has no effect here. Uvicorn

@@ -6,15 +6,19 @@ import { promisify } from 'node:util'
 import { chromium, expect } from '@playwright/test'
 
 import { newAccount } from './support/credentials'
+import { SPLIT_LAYOUT } from './support/env'
 
 const run = promisify(execFile)
-const composeFile = fileURLToPath(new URL('./compose.yaml', import.meta.url))
+const composeFiles = ['compose.yaml', ...(SPLIT_LAYOUT ? ['compose.split.yaml'] : [])].flatMap(
+  (name) => ['--file', fileURLToPath(new URL(name, import.meta.url))],
+)
 
 /**
  * Starts a throwaway Endurain stack (the image built from `docker/Dockerfile`
  * plus PostgreSQL) on a free local port with secrets generated for this run,
  * then completes first-run onboarding through the UI to create the
- * administrator. The stack is removed again by the returned teardown.
+ * administrator. The stack is removed again by the returned teardown. With
+ * `E2E_LAYOUT=split` the `endurain-web` image serves the app behind a proxy.
  *
  * The compose project name and secrets live only in this process. Specs
  * receive the base URL and the administrator through `E2E_*` variables.
@@ -37,7 +41,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     E2E_FERNET_KEY: randomBytes(32).toString('base64url') + '=',
   }
   const compose = (...args: string[]) =>
-    run('docker', ['compose', '-f', composeFile, ...args], { env, maxBuffer: 64 * 1024 * 1024 })
+    run('docker', ['compose', ...composeFiles, ...args], { env, maxBuffer: 64 * 1024 * 1024 })
 
   const teardown = async () => {
     await compose('down', '--volumes', '--remove-orphans')
