@@ -101,6 +101,11 @@ export const queryKeys = {
      * @returns A resting-heart-rate-history list key scoped to the given filters.
      */
     rhr: (filters: Record<string, unknown> = {}) => ['health', 'rhr', filters] as const,
+    /**
+     * @param filters - Serializable list filters (page, size, interval).
+     * @returns An overnight-HRV-history list key scoped to the given filters.
+     */
+    hrv: (filters: Record<string, unknown> = {}) => ['health', 'hrv', filters] as const,
     /** Broad prefix for every fasting query (history, active session, stats). */
     fastingLists: () => ['health', 'fasting'] as const,
     /**

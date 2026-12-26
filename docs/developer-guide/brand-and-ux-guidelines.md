@@ -283,8 +283,8 @@ confirmation dialog. Validation messages use `text-field-error` and
 always follow the accent's domain above:
 
 - Health charts draw their data in a single `brand-mid` teal (bars for sleep,
-  steps, water and bowel movements, a line for weight and resting heart rate)
-  and the user's target as a dashed `goal` line.
+  steps, water and bowel movements, a line for weight, resting heart rate and
+  HRV) and the user's target as a dashed `goal` line.
 - Activity stream charts are lines: heart rate `hr`, power `effort`, cadence
   `cadence`, elevation `goal`, speed `info`, pace `brand`, temperature
   `temperature`.

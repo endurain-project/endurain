@@ -14,6 +14,7 @@
     "dashboard": "Irányítópult",
     "sleep": "Alvás",
     "rhr": "Nyugalmi pulzusszám",
+    "hrv": "Pulzusvariabilitás",
     "steps": "Lépések",
     "weight": "Testsúly",
     "fasting": "Böjt",
@@ -31,6 +32,7 @@
     },
     "sleep": "Alvás",
     "restingHeartRate": "Nyugalmi pulzus",
+    "overnightHrv": "Éjszakai HRV",
     "avgSkinTemperatureDeviation": "Bőrhőm.-eltérés",
     "weight": "Testsúly",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Nem sikerült betölteni a nyugalmi pulzusszám előzményeidet",
       "description": "Valami hiba történt a nyugalmi pulzusszámadataid betöltése közben. Kérjük, próbáld újra.",
+      "retry": "Próbáld újra"
+    }
+  },
+  "hrv": {
+    "title": "Pulzusvariabilitás",
+    "subtitle": "Kövesd nyomon az átlagos éjszakai pulzusvariabilitásodat (HRV) az idő múlásával",
+    "chartTitle": "HRV trendje",
+    "chartSeries": "Éjszakai HRV",
+    "interval": {
+      "label": "Időtartomány",
+      "last_7_days": "Utolsó 7 nap",
+      "last_30_days": "Utolsó 30 nap",
+      "last_90_days": "Utolsó 90 nap",
+      "last_year": "Utolsó év",
+      "all_time": "Teljes időszak"
+    },
+    "empty": {
+      "title": "Még nincs HRV-adat",
+      "description": "A HRV az alvásoddal együtt kerül rögzítésre. Szinkronizálj egy eszközt, amely nyomon követi, hogy itt lásd a trendedet."
+    },
+    "error": {
+      "title": "Nem sikerült betölteni a HRV-előzményeidet",
+      "description": "Valami hiba történt a HRV-adataid betöltése közben. Kérjük, próbáld újra.",
       "retry": "Próbáld újra"
     }
   },

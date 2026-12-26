@@ -425,6 +425,11 @@ _TIERED_ENDPOINTS = [
         core_rate_limit.EXPENSIVE_READ,
         id="health-sleep-resting-heart-rate-chart",
     ),
+    pytest.param(
+        health_sleep_router.read_health_sleep_overnight_hrv_chart,
+        core_rate_limit.EXPENSIVE_READ,
+        id="health-sleep-overnight-hrv-chart",
+    ),
     pytest.param(health_steps_router.read_health_steps_days, core_rate_limit.EXPENSIVE_READ, id="health-steps-days"),
     pytest.param(health_steps_router.read_health_steps_chart, core_rate_limit.EXPENSIVE_READ, id="health-steps-chart"),
     pytest.param(health_water_router.read_health_water_days, core_rate_limit.EXPENSIVE_READ, id="health-water-days"),

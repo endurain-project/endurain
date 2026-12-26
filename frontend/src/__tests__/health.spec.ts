@@ -30,6 +30,7 @@ import {
   fetchFastingStats,
   fetchHealthChart,
   fetchHealthDashboard,
+  fetchHrvDays,
   fetchPoopEntries,
   fetchRhrDays,
   fetchSleepDays,
@@ -829,12 +830,52 @@ describe('resting heart rate service requests', () => {
   })
 })
 
+describe('overnight HRV service requests', () => {
+  it('fetchHrvDays reads the days whose night has an HRV, with its status', async () => {
+    vi.mocked(apiFetch).mockReset()
+    vi.mocked(apiFetch).mockResolvedValue({
+      total: 1,
+      page: 1,
+      num_records: 25,
+      items: [
+        {
+          date: '2026-06-25',
+          records: [
+            makeSleepDto({ overnight_hrv_ms: 48.5, hrv_status: 'BALANCED' }),
+            makeSleepDto({ id: '00000000-0000-4000-8000-000000000006', source: 'manual' }),
+          ],
+        },
+      ],
+    } satisfies Schemas['Page_HealthDayRead_HealthSleepListItem__'])
+
+    const page = await fetchHrvDays({ page: 1, numRecords: 25, interval: 'last_30_days' })
+
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/health/sleep/days?page_number=1&num_records=25&interval=last_30_days&has_overnight_hrv=true',
+      { signal: undefined },
+    )
+    expect(page.total).toBe(1)
+    expect(page.records[0]!.records).toEqual([
+      {
+        id: '00000000-0000-4000-8000-000000000005',
+        date: '2026-06-25',
+        overnightHrv: 48.5,
+        hrvStatus: 'BALANCED',
+        dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+        source: 'garmin',
+      },
+      expect.objectContaining({ overnightHrv: null, hrvStatus: null, source: 'manual' }),
+    ])
+  })
+})
+
 describe('health chart service', () => {
   beforeEach(() => vi.mocked(apiFetch).mockReset())
 
   it.each([
     ['sleep', '/health/sleep/chart?interval=last_year'],
     ['rhr', '/health/sleep/chart/resting-heart-rate?interval=last_year'],
+    ['hrv', '/health/sleep/chart/overnight-hrv?interval=last_year'],
     ['steps', '/health/steps/chart?interval=last_year'],
     ['weight', '/health/weight/chart?interval=last_year'],
     ['water', '/health/water/chart?interval=last_year'],

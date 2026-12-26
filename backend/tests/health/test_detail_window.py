@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 
 import jasil.runtime as platform_runtime
 import pytest
@@ -49,7 +50,7 @@ _DATED = {
     "steps": health_factories.make_health_steps,
     "weight": health_factories.make_health_weight,
     "water": health_factories.make_health_water,
-    "sleep": health_factories.make_health_sleep,
+    "sleep": partial(health_factories.make_health_sleep, overnight_hrv_ms=50.0),
 }
 _KINDS = {
     **{kind: lambda db, uid, day, make=make: make(db, uid, date=day) for kind, make in _DATED.items()},
@@ -168,7 +169,10 @@ class TestWhichLimitApplies:
 
 
 class TestCharts:
-    @pytest.mark.parametrize("chart", ["steps/chart", "weight/chart", "water/chart", "sleep/chart", "poop/chart"])
+    @pytest.mark.parametrize(
+        "chart",
+        ["steps/chart", "weight/chart", "water/chart", "sleep/chart", "sleep/chart/overnight-hrv", "poop/chart"],
+    )
     def test_a_chart_opens_at_the_first_day_of_the_window(self, me, limited, chart):
         points = _get(me, chart, interval="all_time")["points"]
 

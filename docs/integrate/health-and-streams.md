@@ -64,7 +64,7 @@ The user has an order of data sources for each metric. The first source in the o
 
 ## Health lists and charts
 
-Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{metric}`) and, except for fasting, a chart (`GET /health/{metric}/chart`; sleep also has `GET /health/sleep/chart/resting-heart-rate`). They take the same window parameters.
+Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{metric}`) and, except for fasting, a chart (`GET /health/{metric}/chart`; sleep also has `GET /health/sleep/chart/resting-heart-rate` and `GET /health/sleep/chart/overnight-hrv`). They take the same window parameters.
 
 | Parameter | Meaning |
 | --------- | ------- |
@@ -81,7 +81,7 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 - **A list's `total` counts the window**, not only the records on the page.
 - **The weight, steps, sleep and water lists can hold several records of one day**, one per [data source](#data-sources). `GET /health/{metric}/days` groups them by day, and the charts count one per day.
 - **The sleep list leaves out the sleep stages.** A night in `GET /health/sleep` has every field of the record except `sleep_stages`, and `has_sleep_stages` says whether it has any. `GET /health/sleep/{health_sleep_id}` returns the night with its stages; read it before editing them. A night holds at most 1440 stages, one per minute of a day; more is `422`.
-- **The sleep list can keep only the nights with a resting heart rate.** `GET /health/sleep?has_resting_heart_rate=true` returns those nights, and `false` the nights without one; the `total` counts the same nights. On `GET /health/sleep/days` the filter looks at the night used for each day.
+- **The sleep list can keep only the nights with a resting heart rate or an overnight HRV.** `GET /health/sleep?has_resting_heart_rate=true` returns those nights, and `false` the nights without one; the `total` counts the same nights. `has_overnight_hrv` does the same for the nights with an `overnight_hrv_ms`, and with both filters a night must match both. On `GET /health/sleep/days` the filters look at the night used for each day.
 - **A chart is aggregated.** It answers with a `bucket` (`day`, `week` or `month`, the finest that keeps it to 366 points) and one point per bucket that holds a value, so a long range stays small.
 
 ## The daily dashboard

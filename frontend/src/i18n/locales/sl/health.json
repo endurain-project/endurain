@@ -14,6 +14,7 @@
     "dashboard": "Nadzorna plošča",
     "sleep": "Spanje",
     "rhr": "Srčni utrip v mirovanju",
+    "hrv": "Variabilnost srčnega utripa",
     "steps": "Koraki",
     "weight": "Teža",
     "fasting": "Post",
@@ -31,6 +32,7 @@
     },
     "sleep": "Spanje",
     "restingHeartRate": "Srčni utrip v mir.",
+    "overnightHrv": "Nočni HRV",
     "avgSkinTemperatureDeviation": "Odklon temp. kože",
     "weight": "Teža",
     "bmi": "ITM",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Zgodovine srčnega utripa v mirovanju ni bilo mogoče naložiti",
       "description": "Med nalaganjem podatkov o srčnem utripu v mirovanju je prišlo do napake. Prosim, poskusi znova.",
+      "retry": "Poskusi znova"
+    }
+  },
+  "hrv": {
+    "title": "Variabilnost srčnega utripa",
+    "subtitle": "Sledi svoji povprečni nočni variabilnosti srčnega utripa (HRV) skozi čas",
+    "chartTitle": "Trend HRV",
+    "chartSeries": "Nočni HRV",
+    "interval": {
+      "label": "Časovno obdobje",
+      "last_7_days": "Zadnjih 7 dni",
+      "last_30_days": "Zadnjih 30 dni",
+      "last_90_days": "Zadnjih 90 dni",
+      "last_year": "Zadnje leto",
+      "all_time": "Vse skupaj"
+    },
+    "empty": {
+      "title": "Še ni podatkov o HRV",
+      "description": "HRV se beleži skupaj s spanjem. Sinhroniziraj napravo, ki ga meri, da vidiš trend tukaj."
+    },
+    "error": {
+      "title": "Zgodovine HRV ni bilo mogoče naložiti",
+      "description": "Med nalaganjem podatkov o HRV je prišlo do napake. Prosim, poskusi znova.",
       "retry": "Poskusi znova"
     }
   },

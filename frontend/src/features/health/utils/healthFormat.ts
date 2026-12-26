@@ -65,6 +65,17 @@ export function formatRestingHeartRate(bpm: number, unitLabel: UnitLabel): strin
 }
 
 /**
+ * Formats a heart rate variability in milliseconds, with the decimal its source gives, if any.
+ *
+ * @param ms - The heart rate variability in milliseconds.
+ * @param unitLabel - The unit symbol resolver.
+ * @returns The formatted heart rate variability (e.g. `48.5 ms`).
+ */
+export function formatHrv(ms: number, unitLabel: UnitLabel): string {
+  return `${formatNumber(ms, { minimumFractionDigits: 0, maximumFractionDigits: 1 })} ${unitLabel('ms')}`
+}
+
+/**
  * Formats a skin-temperature deviation to one decimal place. A deviation is a
  * temperature difference, so the Fahrenheit value scales by 9/5 with no offset.
  *

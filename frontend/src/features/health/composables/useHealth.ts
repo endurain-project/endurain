@@ -55,6 +55,7 @@ import {
   fetchHealthChart,
   fetchHealthDashboard,
   fetchHealthTargets,
+  fetchHrvDays,
   fetchSourcePriorities,
   fetchStepsDays,
   fetchWaterDays,
@@ -539,6 +540,23 @@ export function useRhrDaysQuery(
 }
 
 /**
+ * One page of the authenticated user's days with an overnight heart rate variability, filtered to
+ * the chosen interval. Derived from the sleep records and read-only, like {@link useRhrDaysQuery}.
+ *
+ * @param page - Reactive 1-based page number.
+ * @param pageSize - Reactive records-per-page (from server settings).
+ * @param interval - Reactive time window to filter the history to.
+ * @returns The TanStack Query result for the current page of days.
+ */
+export function useHrvDaysQuery(
+  page: MaybeRefOrGetter<number>,
+  pageSize: MaybeRefOrGetter<number>,
+  interval: MaybeRefOrGetter<HealthInterval>,
+) {
+  return useHealthEntriesQuery(queryKeys.health.hrv, fetchHrvDays, page, pageSize, interval)
+}
+
+/**
  * One page of the authenticated user's fasting history, filtered to the chosen
  * interval. Keyed on page + size + interval; uses `keepPreviousData` so paging
  * keeps the current rows visible until the next page resolves. Gated on auth.
@@ -705,7 +723,7 @@ export function useSleepEntryQuery(
 
 /**
  * Create-sleep mutation. Invalidates the health domain on settle so the sleep
- * history, dashboard, and RHR zone refetch the server-authoritative state, and the
+ * history, dashboard, RHR and HRV zones refetch the server-authoritative state, and the
  * training values, whose measured resting heart rate derives from sleep.
  *
  * @returns The TanStack Query mutation for creating a sleep entry.

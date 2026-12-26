@@ -16,6 +16,7 @@ class HealthSleepDashboard(BaseModel):
         total_sleep_seconds: Total sleep duration in seconds.
         resting_heart_rate: Resting heart rate in bpm.
         hrv_status: Heart rate variability status.
+        overnight_hrv_ms: Average overnight HRV (rMSSD) in milliseconds.
         avg_skin_temp_deviation: Skin temp deviation in celsius.
     """
 
@@ -30,6 +31,10 @@ class HealthSleepDashboard(BaseModel):
     hrv_status: str | None = Field(
         default=None,
         description="Heart rate variability status",
+    )
+    overnight_hrv_ms: StrictFloat | None = Field(
+        default=None,
+        description="Average overnight heart rate variability, as rMSSD, in milliseconds",
     )
     avg_skin_temp_deviation: StrictFloat | None = Field(
         default=None,

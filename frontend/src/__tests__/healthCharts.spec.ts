@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ChartRenderOptions } from '@/composables/useChartProvider'
 import type { HealthChartSeries } from '@/features/health/types'
 
+import HealthHrvChart from '@/features/health/components/HealthHrvChart.vue'
 import HealthPoopChart from '@/features/health/components/HealthPoopChart.vue'
 import HealthRestingHeartRateChart from '@/features/health/components/HealthRestingHeartRateChart.vue'
 import HealthSleepChart from '@/features/health/components/HealthSleepChart.vue'
@@ -69,6 +70,14 @@ describe('health charts plot the aggregated series', () => {
 
     expect(options.kind).toBe('line')
     expect(options.series[0]!.data).toEqual([52])
+  })
+
+  it('overnight HRV is a line of milliseconds to one decimal', () => {
+    const options = mountChart(HealthHrvChart, { series: weekly(48.54, 52) })
+
+    expect(options.kind).toBe('line')
+    expect(options.series[0]!.data).toEqual([48.5, 52])
+    expect(options.valueFormat?.(48.5)).toBe('48.5 units.ms')
   })
 
   it('weight converts to the viewer units to one decimal', () => {

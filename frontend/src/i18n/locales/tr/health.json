@@ -14,6 +14,7 @@
     "dashboard": "Pano",
     "sleep": "Uyku",
     "rhr": "Dinlenme kalp atış hızı",
+    "hrv": "Kalp atış hızı değişkenliği",
     "steps": "Adımlar",
     "weight": "Kilo",
     "fasting": "Oruç",
@@ -31,6 +32,7 @@
     },
     "sleep": "Uyku",
     "restingHeartRate": "Dinlenme KAH",
+    "overnightHrv": "Gece HRV",
     "avgSkinTemperatureDeviation": "Cilt sıc. sapması",
     "weight": "Kilo",
     "bmi": "VKİ",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Dinlenme kalp atış hızı geçmişiniz yüklenemedi",
       "description": "Dinlenme kalp atış hızı verileriniz yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
+      "retry": "Tekrar dene"
+    }
+  },
+  "hrv": {
+    "title": "Kalp atış hızı değişkenliği",
+    "subtitle": "Gece boyunca ortalama kalp atış hızı değişkenliğinizi (HRV) zaman içinde takip edin",
+    "chartTitle": "HRV eğilimi",
+    "chartSeries": "Gece HRV",
+    "interval": {
+      "label": "Zaman aralığı",
+      "last_7_days": "Son 7 gün",
+      "last_30_days": "Son 30 gün",
+      "last_90_days": "Son 90 gün",
+      "last_year": "Son bir yıl",
+      "all_time": "Tüm zamanlar"
+    },
+    "empty": {
+      "title": "Henüz HRV verisi yok",
+      "description": "HRV, uykunuzla birlikte kaydedilir. Eğiliminizi burada görmek için bunu takip eden bir cihazı eşitleyin."
+    },
+    "error": {
+      "title": "HRV geçmişiniz yüklenemedi",
+      "description": "HRV verileriniz yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
       "retry": "Tekrar dene"
     }
   },

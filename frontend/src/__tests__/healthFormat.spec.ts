@@ -6,6 +6,7 @@ import {
   dateTimeLocalToIso,
   formatHealthChartLabel,
   formatHoursMinutes,
+  formatHrv,
   formatRestingHeartRate,
   formatSkinTempDeviation,
   formatWater,
@@ -33,6 +34,11 @@ describe('unit-bearing formatters', () => {
 
   it('formatRestingHeartRate rounds and takes the bpm symbol from the resolver', () => {
     expect(formatRestingHeartRate(51.6, label)).toBe('52 <bpm>')
+  })
+
+  it('formatHrv keeps the decimal a source gives, if any', () => {
+    expect(formatHrv(48.54, label)).toBe('48.5 <ms>')
+    expect(formatHrv(52, label)).toBe('52 <ms>')
   })
 
   it('formatSkinTempDeviation takes the Celsius symbol from the resolver', () => {

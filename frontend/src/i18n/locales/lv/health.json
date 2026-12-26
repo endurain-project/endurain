@@ -14,6 +14,7 @@
     "dashboard": "Informācijas panelis",
     "sleep": "Miegs",
     "rhr": "Miera sirdsdarbība",
+    "hrv": "Sirdsdarbības variabilitāte",
     "steps": "Soļi",
     "weight": "Svars",
     "fasting": "Badošanās",
@@ -31,6 +32,7 @@
     },
     "sleep": "Miegs",
     "restingHeartRate": "Miera SD",
+    "overnightHrv": "Nakts HRV",
     "avgSkinTemperatureDeviation": "Ādas temp. nov.",
     "weight": "Svars",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Neizdevās ielādēt jūsu miera sirdsdarbības vēsturi",
       "description": "Ielādējot jūsu miera sirdsdarbības datus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
+      "retry": "Mēģināt vēlreiz"
+    }
+  },
+  "hrv": {
+    "title": "Sirdsdarbības variabilitāte",
+    "subtitle": "Izsekojiet savu vidējo nakts sirdsdarbības variabilitāti (HRV) laika gaitā",
+    "chartTitle": "HRV tendence",
+    "chartSeries": "Nakts HRV",
+    "interval": {
+      "label": "Laika diapazons",
+      "last_7_days": "Pēdējās 7 dienas",
+      "last_30_days": "Pēdējās 30 dienas",
+      "last_90_days": "Pēdējās 90 dienas",
+      "last_year": "Pēdējais gads",
+      "all_time": "Visu laiku"
+    },
+    "empty": {
+      "title": "Vēl nav HRV datu",
+      "description": "HRV tiek reģistrēta līdz ar jūsu miegu. Sinhronizējiet ierīci, kas to izseko, lai šeit redzētu savu tendenci."
+    },
+    "error": {
+      "title": "Neizdevās ielādēt jūsu HRV vēsturi",
+      "description": "Ielādējot jūsu HRV datus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
       "retry": "Mēģināt vēlreiz"
     }
   },

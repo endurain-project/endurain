@@ -53,6 +53,7 @@ def get_daily_stats(
             total_sleep_seconds=today_sleep.total_sleep_seconds,
             resting_heart_rate=today_sleep.resting_heart_rate,
             hrv_status=None if today_sleep.hrv_status is None else str(today_sleep.hrv_status),
+            overnight_hrv_ms=today_sleep.overnight_hrv_ms,
             avg_skin_temp_deviation=today_sleep.avg_skin_temp_deviation,
         )
 

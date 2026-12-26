@@ -14,6 +14,7 @@
     "dashboard": "Töölaud",
     "sleep": "Uni",
     "rhr": "Puhkeoleku pulss",
+    "hrv": "Südame löögisageduse muutlikkus",
     "steps": "Sammud",
     "weight": "Kaal",
     "fasting": "Paastumine",
@@ -31,6 +32,7 @@
     },
     "sleep": "Uni",
     "restingHeartRate": "Puhke-pulss",
+    "overnightHrv": "Öine HRV",
     "avgSkinTemperatureDeviation": "Nahatemp. hälve",
     "weight": "Kaal",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Sinu puhkeoleku pulsi ajalugu ei õnnestunud laadida",
       "description": "Sinu puhkeoleku pulsi andmete laadimisel läks midagi valesti. Palun proovi uuesti.",
+      "retry": "Proovi uuesti"
+    }
+  },
+  "hrv": {
+    "title": "Südame löögisageduse muutlikkus",
+    "subtitle": "Jälgi oma keskmist öist südame löögisageduse muutlikkust (HRV) aja jooksul",
+    "chartTitle": "HRV trend",
+    "chartSeries": "Öine HRV",
+    "interval": {
+      "label": "Ajavahemik",
+      "last_7_days": "Viimased 7 päeva",
+      "last_30_days": "Viimased 30 päeva",
+      "last_90_days": "Viimased 90 päeva",
+      "last_year": "Viimane aasta",
+      "all_time": "Kogu aeg"
+    },
+    "empty": {
+      "title": "HRV andmeid pole veel",
+      "description": "HRV salvestatakse koos sinu unega. Sünkrooni seade, mis seda jälgib, et oma trendi siin näha."
+    },
+    "error": {
+      "title": "Sinu HRV ajalugu ei õnnestunud laadida",
+      "description": "Sinu HRV andmete laadimisel läks midagi valesti. Palun proovi uuesti.",
       "retry": "Proovi uuesti"
     }
   },

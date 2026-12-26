@@ -1,6 +1,6 @@
-"""The sleep list's resting heart rate filter, on the real database.
+"""The sleep list's resting heart rate and overnight HRV filters, on the real database.
 
-The page and its total must describe the same rows, so a client paging nights with a resting heart rate
+The page and its total must describe the same rows, so a client paging nights with a value
 never receives a short page or a total that counts nights without one.
 """
 
@@ -81,3 +81,46 @@ def test_a_day_is_kept_by_the_resting_heart_rate_of_the_night_that_gives_its_val
         user.id, health_constants.Interval.LAST_7_DAYS, db, date_range=march
     )
     assert [(point.date.day, point.value) for point in chart.points] == [(1, 50.0), (3, 52.0), (5, 54.0)]
+
+
+def test_the_page_and_total_count_only_nights_with_an_overnight_hrv(db, user, other):
+    for day, hrv in ((1, 48.5), (2, None), (3, 52.0), (4, None), (5, 61.0)):
+        make_health_sleep(db, user.id, date=date(2026, 3, day), overnight_hrv_ms=hrv)
+    make_health_sleep(db, other.id, date=date(2026, 3, 1), overnight_hrv_ms=60.0)
+
+    with_hrv = sleep_service.list_health_sleep(user.id, db, page_number=1, num_records=2, has_overnight_hrv=True)
+    without = sleep_service.list_health_sleep(user.id, db, has_overnight_hrv=False)
+
+    assert (with_hrv.total, with_hrv.next) == (3, 2)
+    assert [record.overnight_hrv_ms for record in with_hrv.items] == [61.0, 52.0]
+    assert (without.total, [record.date.day for record in without.items]) == (2, [4, 2])
+
+
+def test_both_filters_keep_the_nights_that_match_both(db, user):
+    for day, rate, hrv in ((1, 50, 48.5), (2, 50, None), (3, None, 52.0), (4, None, None)):
+        make_health_sleep(db, user.id, date=date(2026, 3, day), resting_heart_rate=rate, overnight_hrv_ms=hrv)
+
+    nights = sleep_service.list_health_sleep(user.id, db, has_resting_heart_rate=True, has_overnight_hrv=True)
+
+    assert (nights.total, [record.date.day for record in nights.items]) == (1, [1])
+    assert _days(db, user, has_resting_heart_rate=False, has_overnight_hrv=True) == (1, [(3, [None])])
+
+
+def test_a_day_is_kept_by_the_overnight_hrv_of_the_night_that_gives_its_value(db, user, other):
+    """The days listed are the ones the overnight HRV chart has a point for."""
+    for day, manual, garmin in ((1, 48.5, 60.0), (2, None, 60.0), (3, 52.0, None), (4, None, None)):
+        make_health_sleep(db, user.id, date=date(2026, 3, day), overnight_hrv_ms=manual)
+        make_health_sleep(db, user.id, date=date(2026, 3, day), overnight_hrv_ms=garmin, source="garmin")
+    make_health_sleep(db, other.id, date=date(2026, 3, 6), overnight_hrv_ms=60.0)
+
+    kept = sleep_service.list_health_sleep_days(user.id, db, has_overnight_hrv=True)
+    dropped = sleep_service.list_health_sleep_days(user.id, db, has_overnight_hrv=False)
+
+    assert (kept.total, [day.date.day for day in kept.items]) == (2, [3, 1])
+    assert (dropped.total, [day.date.day for day in dropped.items]) == (2, [4, 2])
+
+    march = core_date_range.DateRange(start_date=date(2026, 3, 1), end_date=date(2026, 3, 31))
+    chart = sleep_service.get_health_sleep_overnight_hrv_chart(
+        user.id, health_constants.Interval.LAST_7_DAYS, db, date_range=march
+    )
+    assert [(point.date.day, point.value) for point in chart.points] == [(1, 48.5), (3, 52.0)]

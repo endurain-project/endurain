@@ -23,6 +23,7 @@ import type {
   HealthSourceMetric,
   HealthSourcePriority,
   HealthTargets,
+  HrvEntry,
   PoopEntry,
   PoopEntryInput,
   RestingHeartRateEntry,
@@ -88,6 +89,7 @@ function mapDashboard(dto: HealthDashboardDto): HealthDashboard {
     sleepSeconds: dto.sleep?.total_sleep_seconds ?? null,
     restingHeartRate: dto.sleep?.resting_heart_rate ?? null,
     hrvStatus: dto.sleep?.hrv_status ?? null,
+    overnightHrv: dto.sleep?.overnight_hrv_ms ?? null,
     skinTempDeviation: dto.sleep?.avg_skin_temp_deviation ?? null,
     weightKg: dto.weight?.weight_kg ?? null,
     weightDate: dto.weight?.date ?? null,
@@ -232,6 +234,7 @@ function createHealthDaysReader<Dto, Entry>(
 const CHART_PATHS: Record<HealthChartMetric, string> = {
   sleep: 'sleep/chart',
   rhr: 'sleep/chart/resting-heart-rate',
+  hrv: 'sleep/chart/overnight-hrv',
   steps: 'steps/chart',
   weight: 'weight/chart',
   water: 'water/chart',
@@ -564,6 +567,25 @@ function mapRhrEntry(dto: HealthSleepListDto): RestingHeartRateEntry {
  */
 export const fetchRhrDays = createHealthDaysReader('sleep', mapRhrEntry, {
   has_resting_heart_rate: 'true',
+})
+
+/** Maps a raw sleep list DTO to the clean {@link HrvEntry} model. */
+function mapHrvEntry(dto: HealthSleepListDto): HrvEntry {
+  return {
+    id: dto.id,
+    date: dto.date ?? null,
+    overnightHrv: dto.overnight_hrv_ms ?? null,
+    hrvStatus: dto.hrv_status ?? null,
+    ...mapSource(dto),
+  }
+}
+
+/**
+ * Fetches one page of the user's days with an overnight heart rate variability, read from the
+ * sleep history like {@link fetchRhrDays}.
+ */
+export const fetchHrvDays = createHealthDaysReader('sleep', mapHrvEntry, {
+  has_overnight_hrv: 'true',
 })
 
 /** Maps a raw fasting DTO to the clean {@link FastingEntry} model. */

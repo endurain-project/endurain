@@ -55,6 +55,7 @@ class TestGetDailyStats:
             total_sleep_seconds=28800,
             resting_heart_rate=50,
             hrv_status="BALANCED",
+            overnight_hrv_ms=48.5,
             avg_skin_temp_deviation=0.1,
         )
         make_health_weight(db, user.id, date=today, weight_kg=75.5, bmi=24.5)
@@ -71,6 +72,7 @@ class TestGetDailyStats:
             50,
             "BALANCED",
         )
+        assert result.sleep.overnight_hrv_ms == 48.5
         assert result.sleep.avg_skin_temp_deviation == 0.1
         assert (result.weight.weight_kg, result.weight.bmi) == (75.5, 24.5)
         assert result.steps.steps == 8000

@@ -351,6 +351,7 @@ _ROUTES = [
     pytest.param("water/chart", "amount_ml", id="water"),
     pytest.param("sleep/chart", "total_sleep_seconds", id="sleep"),
     pytest.param("sleep/chart/resting-heart-rate", "resting_heart_rate", id="resting-heart-rate"),
+    pytest.param("sleep/chart/overnight-hrv", "overnight_hrv_ms", id="overnight-hrv"),
     pytest.param("poop/chart", None, id="poop"),
 ]
 
@@ -380,7 +381,12 @@ def recent_records(committed_sessions, signed_user):
             health_factories.make_health_weight(db, signed_user.id, date=day, weight_kg=float(value))
             health_factories.make_health_water(db, signed_user.id, date=day, amount_ml=value)
             health_factories.make_health_sleep(
-                db, signed_user.id, date=day, total_sleep_seconds=value, resting_heart_rate=value
+                db,
+                signed_user.id,
+                date=day,
+                total_sleep_seconds=value,
+                resting_heart_rate=value,
+                overnight_hrv_ms=float(value),
             )
             health_factories.make_health_poop(db, signed_user.id, date_time=noon)
         db.commit()

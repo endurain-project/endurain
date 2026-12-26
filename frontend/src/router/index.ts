@@ -215,6 +215,11 @@ const router = createRouter({
           component: () => import('@/features/health/views/HealthRestingHeartRateView.vue'),
         },
         {
+          path: 'hrv',
+          name: 'health-hrv',
+          component: () => import('@/features/health/views/HealthHrvView.vue'),
+        },
+        {
           path: 'steps',
           name: 'health-steps',
           component: () => import('@/features/health/views/HealthStepsView.vue'),

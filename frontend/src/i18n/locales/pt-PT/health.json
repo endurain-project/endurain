@@ -14,6 +14,7 @@
     "dashboard": "Painel",
     "sleep": "Sono",
     "rhr": "FC em repouso",
+    "hrv": "Variabilidade da FC",
     "steps": "Passos",
     "weight": "Peso",
     "fasting": "Jejum",
@@ -31,6 +32,7 @@
     },
     "sleep": "Sono",
     "restingHeartRate": "FC em repouso",
+    "overnightHrv": "HRV noturna",
     "avgSkinTemperatureDeviation": "Desvio temp. da pele",
     "weight": "Peso",
     "bmi": "IMC",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Não foi possível carregar o histórico de FC em repouso",
       "description": "Ocorreu um erro ao carregar os dados de FC em repouso. Tenta novamente.",
+      "retry": "Tentar novamente"
+    }
+  },
+  "hrv": {
+    "title": "Variabilidade da FC",
+    "subtitle": "Regista a tua variabilidade média da frequência cardíaca (HRV) noturna ao longo do tempo",
+    "chartTitle": "Tendência da HRV",
+    "chartSeries": "HRV noturna",
+    "interval": {
+      "label": "Período",
+      "last_7_days": "Últimos 7 dias",
+      "last_30_days": "Últimos 30 dias",
+      "last_90_days": "Últimos 90 dias",
+      "last_year": "Último ano",
+      "all_time": "Todo o tempo"
+    },
+    "empty": {
+      "title": "Ainda sem dados de HRV",
+      "description": "A HRV é registada juntamente com o sono. Sincroniza um dispositivo que a registe para veres a tendência aqui."
+    },
+    "error": {
+      "title": "Não foi possível carregar o histórico de HRV",
+      "description": "Ocorreu um erro ao carregar os dados de HRV. Tenta novamente.",
       "retry": "Tentar novamente"
     }
   },

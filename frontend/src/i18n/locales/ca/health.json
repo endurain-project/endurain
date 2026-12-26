@@ -14,6 +14,7 @@
     "dashboard": "Tauler",
     "sleep": "Son",
     "rhr": "FC en repòs",
+    "hrv": "Variabilitat de la FC",
     "steps": "Passos",
     "weight": "Pes",
     "fasting": "Dejuni",
@@ -31,6 +32,7 @@
     },
     "sleep": "Son",
     "restingHeartRate": "FC en repòs",
+    "overnightHrv": "HRV nocturna",
     "avgSkinTemperatureDeviation": "Desv. temp. pell",
     "weight": "Pes",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "No s'ha pogut carregar el teu historial de FC en repòs",
       "description": "S'ha produït un error en carregar les teves dades de FC en repòs. Torna-ho a intentar.",
+      "retry": "Torna-ho a intentar"
+    }
+  },
+  "hrv": {
+    "title": "Variabilitat de la FC",
+    "subtitle": "Fes un seguiment de la teva variabilitat mitjana de la freqüència cardíaca (HRV) nocturna al llarg del temps",
+    "chartTitle": "Tendència de la HRV",
+    "chartSeries": "HRV nocturna",
+    "interval": {
+      "label": "Interval de temps",
+      "last_7_days": "Últims 7 dies",
+      "last_30_days": "Últims 30 dies",
+      "last_90_days": "Últims 90 dies",
+      "last_year": "Últim any",
+      "all_time": "Sempre"
+    },
+    "empty": {
+      "title": "Encara no hi ha dades d'HRV",
+      "description": "La HRV es registra juntament amb el son. Sincronitza un dispositiu que la mesuri per veure la teva tendència aquí."
+    },
+    "error": {
+      "title": "No s'ha pogut carregar el teu historial d'HRV",
+      "description": "S'ha produït un error en carregar les teves dades d'HRV. Torna-ho a intentar.",
       "retry": "Torna-ho a intentar"
     }
   },

@@ -93,6 +93,7 @@ _LIMITED_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
     ("health/health_sleep/router.py", "read_health_sleep_by_id"): (_HEALTH,),
     ("health/health_sleep/router.py", "read_health_sleep_chart"): (_HEALTH,),
     ("health/health_sleep/router.py", "read_health_sleep_days"): (_HEALTH,),
+    ("health/health_sleep/router.py", "read_health_sleep_overnight_hrv_chart"): (_HEALTH,),
     ("health/health_sleep/router.py", "read_health_sleep_resting_heart_rate_chart"): (_HEALTH,),
     ("health/health_steps/router.py", "edit_health_steps"): (_HEALTH,),
     ("health/health_steps/router.py", "read_health_steps_all_pagination"): (_HEALTH,),

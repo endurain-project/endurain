@@ -14,6 +14,7 @@
     "dashboard": "Nadzorna ploča",
     "sleep": "San",
     "rhr": "Broj otkucaja srca u mirovanju",
+    "hrv": "Varijabilnost otkucaja srca",
     "steps": "Koraci",
     "weight": "Težina",
     "fasting": "Post",
@@ -31,6 +32,7 @@
     },
     "sleep": "San",
     "restingHeartRate": "Otkucaji u mirovanju",
+    "overnightHrv": "Noćni HRV",
     "avgSkinTemperatureDeviation": "Odstup. temp. kože",
     "weight": "Težina",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Vaša se povijest otkucaja srca u mirovanju nije mogla učitati",
       "description": "Nešto je pošlo po zlu prilikom učitavanja vaših podataka o otkucajima srca u mirovanju. Pokušajte ponovno.",
+      "retry": "Pokušaj ponovno"
+    }
+  },
+  "hrv": {
+    "title": "Varijabilnost otkucaja srca",
+    "subtitle": "Pratite svoju prosječnu noćnu varijabilnost otkucaja srca (HRV) tijekom vremena",
+    "chartTitle": "Trend HRV-a",
+    "chartSeries": "Noćni HRV",
+    "interval": {
+      "label": "Vremenski raspon",
+      "last_7_days": "Posljednjih 7 dana",
+      "last_30_days": "Posljednjih 30 dana",
+      "last_90_days": "Posljednjih 90 dana",
+      "last_year": "Posljednja godina",
+      "all_time": "Sva vremena"
+    },
+    "empty": {
+      "title": "Još nema podataka o HRV-u",
+      "description": "HRV se bilježi zajedno s vašim snom. Sinkronizirajte uređaj koji ga prati kako biste ovdje vidjeli svoj trend."
+    },
+    "error": {
+      "title": "Vaša se povijest HRV-a nije mogla učitati",
+      "description": "Nešto je pošlo po zlu prilikom učitavanja vaših podataka o HRV-u. Pokušajte ponovno.",
       "retry": "Pokušaj ponovno"
     }
   },

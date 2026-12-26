@@ -1825,10 +1825,10 @@ export interface paths {
          * @description Retrieve health sleep records for the authenticated user.
          *
          *     One page of every source's records, newest first, optionally limited to an interval and to nights with or
-         *     without a resting heart rate; the total counts the same records. A date appears once per data source that has a
-         *     record for it; `GET /health/sleep/days` groups them by day. A record carries ``has_sleep_stages``, not its
-         *     stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is restricted to users with the
-         *     'health:read' scope.
+         *     without a resting heart rate or an overnight HRV; the total counts the same records. A date appears once per
+         *     data source that has a record for it; `GET /health/sleep/days` groups them by day. A record carries
+         *     ``has_sleep_stages``, not its stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is restricted to
+         *     users with the 'health:read' scope.
          */
         get: operations["read_health_sleep_all_pagination"];
         put?: never;
@@ -1862,6 +1862,30 @@ export interface paths {
          *     restricted to users with the 'health:read' scope.
          */
         get: operations["read_health_sleep_chart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/sleep/chart/overnight-hrv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Health Sleep Overnight Hrv Chart
+         * @description Chart the authenticated user's average overnight HRV, as rMSSD in milliseconds, over an interval.
+         *
+         *     One aggregated point per day, week or month depending on the interval, so the response stays small
+         *     however long the history. A day counts once, with the value of the first source in your order. Access is
+         *     restricted to users with the 'health:read' scope.
+         */
+        get: operations["read_health_sleep_overnight_hrv_chart"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1906,9 +1930,9 @@ export interface paths {
          * @description Retrieve the authenticated user's sleep by day, newest first.
          *
          *     One item per date, with every source's record in your order of data sources; the first is the day's value.
-         *     `total` counts days. The filter on the resting heart rate looks at the day's value only. A record carries
-         *     ``has_sleep_stages``, not its stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is restricted to
-         *     users with the 'health:read' scope.
+         *     `total` counts days. The filters on the resting heart rate and the overnight HRV look at the day's value only. A
+         *     record carries ``has_sleep_stages``, not its stages, which are on `GET /health/sleep/{health_sleep_id}`. Access is
+         *     restricted to users with the 'health:read' scope.
          */
         get: operations["read_health_sleep_days"];
         put?: never;
@@ -10495,6 +10519,7 @@ export interface components {
          *         total_sleep_seconds: Total sleep duration in seconds.
          *         resting_heart_rate: Resting heart rate in bpm.
          *         hrv_status: Heart rate variability status.
+         *         overnight_hrv_ms: Average overnight HRV (rMSSD) in milliseconds.
          *         avg_skin_temp_deviation: Skin temp deviation in celsius.
          */
         HealthSleepDashboard: {
@@ -10508,6 +10533,11 @@ export interface components {
              * @description Heart rate variability status
              */
             hrv_status?: string | null;
+            /**
+             * Overnight Hrv Ms
+             * @description Average overnight heart rate variability, as rMSSD, in milliseconds
+             */
+            overnight_hrv_ms?: number | null;
             /**
              * Resting Heart Rate
              * @description Resting heart rate in bpm
@@ -28118,6 +28148,8 @@ export interface operations {
                 interval?: components["schemas"]["modules__health__constants__Interval"] | null;
                 /** @description Keep only nights with (`true`) or without (`false`) a resting heart rate */
                 has_resting_heart_rate?: boolean | null;
+                /** @description Keep only nights with (`true`) or without (`false`) an average overnight HRV */
+                has_overnight_hrv?: boolean | null;
                 page_number?: number | null;
                 num_records?: number | null;
                 /** @description First day to include (inclusive, `YYYY-MM-DD`). */
@@ -28421,6 +28453,97 @@ export interface operations {
             };
         };
     };
+    read_health_sleep_overnight_hrv_chart: {
+        parameters: {
+            query?: {
+                /** @description Interval to chart, looking back from today; ignored when `start_date` or `end_date` is given */
+                interval?: components["schemas"]["modules__health__constants__Interval"];
+                /** @description First day to include (inclusive, `YYYY-MM-DD`). */
+                start_date?: string | null;
+                /** @description Last day to include (inclusive, `YYYY-MM-DD`). Defaults to no upper bound. */
+                end_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthChartSeries"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     read_health_sleep_resting_heart_rate_chart: {
         parameters: {
             query?: {
@@ -28519,6 +28642,8 @@ export interface operations {
                 interval?: components["schemas"]["modules__health__constants__Interval"] | null;
                 /** @description Keep only days whose night has (`true`) or lacks (`false`) a resting heart rate */
                 has_resting_heart_rate?: boolean | null;
+                /** @description Keep only days whose night has (`true`) or lacks (`false`) an average overnight HRV */
+                has_overnight_hrv?: boolean | null;
                 page_number?: number | null;
                 num_records?: number | null;
                 /** @description First day to include (inclusive, `YYYY-MM-DD`). */

@@ -14,6 +14,7 @@
     "dashboard": "總覽",
     "sleep": "睡眠",
     "rhr": "靜止心率",
+    "hrv": "心率變異性",
     "steps": "步數",
     "weight": "體重",
     "fasting": "斷食",
@@ -31,6 +32,7 @@
     },
     "sleep": "睡眠",
     "restingHeartRate": "靜止心率",
+    "overnightHrv": "夜間 HRV",
     "avgSkinTemperatureDeviation": "皮膚溫度偏差",
     "weight": "體重",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "無法載入您的靜止心率記錄",
       "description": "載入靜止心率數據時發生錯誤。請再試一次。",
+      "retry": "再試一次"
+    }
+  },
+  "hrv": {
+    "title": "心率變異性",
+    "subtitle": "追蹤您的夜間平均心率變異性 (HRV) 變化",
+    "chartTitle": "HRV 趨勢",
+    "chartSeries": "夜間 HRV",
+    "interval": {
+      "label": "時間範圍",
+      "last_7_days": "最近 7 天",
+      "last_30_days": "最近 30 天",
+      "last_90_days": "最近 90 天",
+      "last_year": "最近一年",
+      "all_time": "全部時間"
+    },
+    "empty": {
+      "title": "尚無 HRV 數據",
+      "description": "HRV 會與睡眠數據一起記錄。請同步能追蹤此數據的裝置，以查看您的趨勢。"
+    },
+    "error": {
+      "title": "無法載入您的 HRV 記錄",
+      "description": "載入 HRV 數據時發生錯誤。請再試一次。",
       "retry": "再試一次"
     }
   },

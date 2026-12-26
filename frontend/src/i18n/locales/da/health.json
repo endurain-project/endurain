@@ -14,6 +14,7 @@
     "dashboard": "Oversigt",
     "sleep": "Søvn",
     "rhr": "Hvilepuls",
+    "hrv": "Pulsvariabilitet",
     "steps": "Skridt",
     "weight": "Vægt",
     "fasting": "Faste",
@@ -31,6 +32,7 @@
     },
     "sleep": "Søvn",
     "restingHeartRate": "Hvilepuls",
+    "overnightHrv": "HRV om natten",
     "avgSkinTemperatureDeviation": "Hudtemp.-afv.",
     "weight": "Vægt",
     "bmi": "BMI",
@@ -231,6 +233,29 @@
     "error": {
       "title": "Kunne ikke indlæse din hvilepulshistorik",
       "description": "Noget gik galt under indlæsningen af dine hvilepulsdata. Prøv venligst igen.",
+      "retry": "Prøv igen"
+    }
+  },
+  "hrv": {
+    "title": "Pulsvariabilitet",
+    "subtitle": "Følg din gennemsnitlige pulsvariabilitet (HRV) om natten over tid",
+    "chartTitle": "HRV-tendens",
+    "chartSeries": "HRV om natten",
+    "interval": {
+      "label": "Tidsinterval",
+      "last_7_days": "Sidste 7 dage",
+      "last_30_days": "Sidste 30 dage",
+      "last_90_days": "Sidste 90 dage",
+      "last_year": "Sidste år",
+      "all_time": "Hele perioden"
+    },
+    "empty": {
+      "title": "Ingen HRV-data endnu",
+      "description": "HRV registreres sammen med din søvn. Synkronisér en enhed, der registrerer den, for at se din tendens her."
+    },
+    "error": {
+      "title": "Kunne ikke indlæse din HRV-historik",
+      "description": "Noget gik galt under indlæsningen af dine HRV-data. Prøv venligst igen.",
       "retry": "Prøv igen"
     }
   },

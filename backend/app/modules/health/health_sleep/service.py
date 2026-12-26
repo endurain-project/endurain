@@ -102,6 +102,7 @@ def list_health_sleep(
     interval: health_constants.Interval | None = None,
     date_range: core_date_range.DateRange = core_date_range.DateRange(),
     has_resting_heart_rate: bool | None = None,
+    has_overnight_hrv: bool | None = None,
 ) -> core_pagination.Page[health_sleep_schema.HealthSleepListItem]:
     """List one page of a user's sleep records, from every data source, with their total.
 
@@ -114,6 +115,7 @@ def list_health_sleep(
             ``date_range`` is set.
         date_range: Return only records within these inclusive dates instead of the interval.
         has_resting_heart_rate: Return only nights with (``True``) or without (``False``) a resting heart rate.
+        has_overnight_hrv: Return only nights with (``True``) or without (``False``) an overnight HRV.
 
     Returns:
         The page of records; ``total`` counts every record the window and the filter keep.
@@ -125,10 +127,22 @@ def list_health_sleep(
         page_number,
         num_records,
         lambda since, until: health_sleep_crud.get_health_sleep_number_by_user_id(
-            user_id, db, since, until, has_resting_heart_rate=has_resting_heart_rate
+            user_id,
+            db,
+            since,
+            until,
+            has_resting_heart_rate=has_resting_heart_rate,
+            has_overnight_hrv=has_overnight_hrv,
         ),
         lambda since, until: health_sleep_crud.get_health_sleep_list_items_by_user_id(
-            user_id, db, page_number, num_records, since, until, has_resting_heart_rate=has_resting_heart_rate
+            user_id,
+            db,
+            page_number,
+            num_records,
+            since,
+            until,
+            has_resting_heart_rate=has_resting_heart_rate,
+            has_overnight_hrv=has_overnight_hrv,
         ),
         db,
     )
@@ -143,6 +157,7 @@ def list_health_sleep_days(
     interval: health_constants.Interval | None = None,
     date_range: core_date_range.DateRange = core_date_range.DateRange(),
     has_resting_heart_rate: bool | None = None,
+    has_overnight_hrv: bool | None = None,
 ) -> core_pagination.Page[health_schema.HealthDayRead[health_sleep_schema.HealthSleepListItem]]:
     """List one page of a user's days with sleep, each with every data source's record.
 
@@ -156,6 +171,8 @@ def list_health_sleep_days(
         date_range: Return only days within these inclusive dates instead of the interval.
         has_resting_heart_rate: Return only days whose value is a night with (``True``) or without (``False``) a
             resting heart rate.
+        has_overnight_hrv: Return only days whose value is a night with (``True``) or without (``False``) an
+            overnight HRV.
 
     Returns:
         The page of days, newest first; ``total`` counts every day the window and the filter keep.
@@ -168,10 +185,24 @@ def list_health_sleep_days(
         page_number,
         num_records,
         lambda since, until: health_sleep_crud.count_days(
-            user_id, order, db, since, until, has_resting_heart_rate=has_resting_heart_rate
+            user_id,
+            order,
+            db,
+            since,
+            until,
+            has_resting_heart_rate=has_resting_heart_rate,
+            has_overnight_hrv=has_overnight_hrv,
         ),
         lambda since, until: health_sleep_crud.list_days(
-            user_id, order, page_number, num_records, db, since, until, has_resting_heart_rate=has_resting_heart_rate
+            user_id,
+            order,
+            page_number,
+            num_records,
+            db,
+            since,
+            until,
+            has_resting_heart_rate=has_resting_heart_rate,
+            has_overnight_hrv=has_overnight_hrv,
         ),
         db,
     )
@@ -584,6 +615,36 @@ def get_health_sleep_resting_heart_rate_chart(
         interval,
         date_range,
         lambda since, until, bucket: health_sleep_crud.get_health_sleep_resting_heart_rate_chart(
+            user_id, order, since, until, bucket, db
+        ),
+        db,
+    )
+
+
+def get_health_sleep_overnight_hrv_chart(
+    user_id: uuid.UUID,
+    interval: health_constants.Interval,
+    db: Session,
+    *,
+    date_range: core_date_range.DateRange = core_date_range.DateRange(),
+) -> health_schema.HealthChartSeries:
+    """Chart a user's overnight HRV over an interval.
+
+    Args:
+        user_id: The records' owner.
+        interval: The window to chart, looking back from today; ignored when ``date_range`` is set.
+        date_range: The inclusive dates to chart instead of the interval.
+        db: Database session.
+
+    Returns:
+        The interval's buckets, one point per bucket that holds a value.
+    """
+    order = _source_order(user_id, db)
+    return health_record_service.chart(
+        user_id,
+        interval,
+        date_range,
+        lambda since, until, bucket: health_sleep_crud.get_health_sleep_overnight_hrv_chart(
             user_id, order, since, until, bucket, db
         ),
         db,

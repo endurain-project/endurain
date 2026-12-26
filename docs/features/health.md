@@ -1,6 +1,6 @@
 # Health tracking
 
-The Health area keeps daily records next to your activities: weight, steps, sleep, resting heart rate, water, bowel movements and fasting. Each metric has its own page, a history you can filter, and an optional target. The Health dashboard shows today at a glance.
+The Health area keeps daily records next to your activities: weight, steps, sleep, resting heart rate, heart rate variability (HRV), water, bowel movements and fasting. Each metric has its own page, a history you can filter, and an optional target. The Health dashboard shows today at a glance.
 
 Health records belong to your account. Unlike activities, they have no visibility setting or public link.
 
@@ -31,7 +31,7 @@ The page of each of these metrics lists one row per day with the record used. Wh
 
 **Health → Sources** lists your sources and decides which one is used:
 
-- **Order.** Each metric has its own order. When a day has records from more than one source, the first source in the list that has one is used, on the dashboard, in the history and in the chart. The whole record is used: a night without a resting heart rate shows none, even if another source has it. Move a source with the arrows and choose **Save**. The order applies to past days too. It starts with what you entered, then Garmin Connect, then your apps. The order for weight also decides the weight your calorie estimates use, and the order for sleep the resting heart rate your training load and thresholds use.
+- **Order.** Each metric has its own order. When a day has records from more than one source, the first source in the list that has one is used, on the dashboard, in the history and in the chart. The whole record is used: a night without a resting heart rate or an HRV shows none, even if another source has it. Move a source with the arrows and choose **Save**. The order applies to past days too. It starts with what you entered, then Garmin Connect, then your apps. The order for weight also decides the weight your calorie estimates use, and the order for sleep the resting heart rate your training load and thresholds use.
 - **Rename** gives an app's source a name. Without one it shows the start of its API key.
 - **Change key** picks the API key that writes with a source. When you replace an app's key, choose the new one here before the app uses it, so its records stay together. Deleting a key keeps the source and its records.
 
@@ -44,7 +44,8 @@ The dashboard reads each metric for your today and shows only what exists. Its c
 | Group | Card | Shows |
 | ----- | ---- | ----- |
 | Recovery | Sleep | Total sleep |
-| Recovery | Resting HR | Resting heart rate and the HRV status |
+| Recovery | Resting HR | Resting heart rate |
+| Recovery | Overnight HRV | Average HRV of the night in milliseconds, with the HRV status |
 | Recovery | Skin temp. dev. | Skin temperature deviation |
 | Body | Weight | Your latest weight, not only today's, and how long ago it was measured |
 | Body | BMI | The BMI of your latest weight, with its class |
@@ -57,7 +58,7 @@ Each card's title opens the metric's own page; the skin temperature opens Sleep 
 
 Cards with a target show it next to the value. Steps, water and fasting build up during the day, so a bar shows how much of the target you have reached; the other cards show an arrow for above or below it.
 
-Sleep, resting heart rate, weight, steps, water and bowel movements draw a line of their last 7 days under the value. A day without a record is a gap in the line.
+Sleep, resting heart rate, overnight HRV, weight, steps, water and bowel movements draw a line of their last 7 days under the value. A day without a record is a gap in the line.
 
 Water, bowel movements and weight have a button on their card to log one without leaving the dashboard. A day holds one water and one weight record, so when today already has one the button edits it instead.
 
@@ -112,7 +113,7 @@ Set a target for any metric under the metric's page: weight (kg or lb), daily st
 
 ## History
 
-Every metric page lists records newest first (weight, steps, sleep, resting heart rate and water, one row per day) and filters them to the last 7, 30 or 90 days, the last year or all time. The page size is the server's **Records per page** setting.
+Every metric page lists records newest first (weight, steps, sleep, resting heart rate, HRV and water, one row per day) and filters them to the last 7, 30 or 90 days, the last year or all time. The page size is the server's **Records per page** setting.
 
 An administrator can [limit how far back](../getting-started/advanced-setup.md#account-limits) your health data is shown. The lists and the charts then start at that day, and a record you add with an earlier date is stored but not shown. Nothing is deleted, and the fasting statistics still count your whole history.
 

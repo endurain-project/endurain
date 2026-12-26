@@ -10,6 +10,7 @@ import type { HealthInterval } from '@/features/health/types'
 import { apiFetch, HttpError } from '@/services/http'
 import i18n from '@/i18n'
 import HealthFastingView from '@/features/health/views/HealthFastingView.vue'
+import HealthHrvView from '@/features/health/views/HealthHrvView.vue'
 import HealthPoopView from '@/features/health/views/HealthPoopView.vue'
 import HealthRestingHeartRateView from '@/features/health/views/HealthRestingHeartRateView.vue'
 import HealthSleepView from '@/features/health/views/HealthSleepView.vue'
@@ -166,6 +167,7 @@ describe('how far back health data is served', () => {
 
   it.each([
     HealthFastingView,
+    HealthHrvView,
     HealthPoopView,
     HealthRestingHeartRateView,
     HealthSleepView,
