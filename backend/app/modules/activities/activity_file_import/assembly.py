@@ -1419,7 +1419,8 @@ def _assemble_session(
         is_leg: Whether the session is a leg of a multisport parent, which is named for its sport.
 
     Returns:
-        The parsed activity, its components keyed ``samples``, ``laps``, ``sets`` and ``workout_steps``.
+        The parsed activity, its components keyed ``samples``, ``laps``, ``sets``, ``climbs`` and
+            ``workout_steps``.
     """
     summary = session.summary
     streams = _build_streams(session)
@@ -1490,6 +1491,7 @@ def _assemble_session(
             ),
             "laps": laps,
             "sets": list(session.sets) if session.sets else None,
+            "climbs": list(session.climbs) if session.climbs else None,
             "workout_steps": list(session.workout_steps) if session.workout_steps else None,
         },
     )
@@ -1597,7 +1599,7 @@ def _assemble_parent(
     )
     return activity_contracts.ParsedActivity(
         activity=activity,
-        components={"samples": None, "laps": [], "sets": None, "workout_steps": None},
+        components={"samples": None, "laps": [], "sets": None, "climbs": None, "workout_steps": None},
     )
 
 

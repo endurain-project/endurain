@@ -11,6 +11,8 @@ import modules.activities.activity.public_router as activity_public_router
 import modules.activities.activity.router as activity_router
 import modules.activities.activity.summary_router as activity_summary_router
 import modules.activities.activity.user_router as activity_user_router
+import modules.activities.activity_climbs.public_router as activity_climbs_public_router
+import modules.activities.activity_climbs.router as activity_climbs_router
 import modules.activities.activity_detail.public_router as activity_detail_public_router
 import modules.activities.activity_detail.router as activity_detail_router
 import modules.activities.activity_export.router as activity_export_router
@@ -98,7 +100,11 @@ OPENAPI_SERVERS = [{"url": "/", "description": "This server. Every path starts w
 #: What each tag groups, as the OpenAPI document and the API reference show it.
 OPENAPI_TAGS = [
     {"name": "activities", "description": "Activities: list, read, edit, delete, import and upload."},
-    {"name": "activity_detail", "description": "An activity with the first page of its laps, sets, steps and legs."},
+    {"name": "activity_climbs", "description": "Climbs of a climbing activity, with their grades and results."},
+    {
+        "name": "activity_detail",
+        "description": "An activity with the first page of its laps, sets, climbs, steps and legs.",
+    },
     {"name": "activity_export", "description": "An activity's original file, or the activity written as GPX or TCX."},
     {"name": "activity_heatmap", "description": "The caller's own activity routes as a density grid for a map."},
     {"name": "activity_laps", "description": "Laps of an activity."},
@@ -133,6 +139,7 @@ OPENAPI_TAGS = [
     {"name": "public_activities", "description": "Activities shared publicly, readable without signing in."},
     {"name": "public_activities_laps", "description": "Laps of a publicly shared activity."},
     {"name": "public_activity_detail", "description": "A publicly shared activity with its children."},
+    {"name": "public_activity_climbs", "description": "Climbs of a publicly shared activity."},
     {"name": "public_activity_sets", "description": "Sets of a publicly shared activity."},
     {"name": "public_activity_streams", "description": "Streams of a publicly shared activity."},
     {"name": "public_activity_workout_steps", "description": "Workout steps of a publicly shared activity."},
@@ -251,6 +258,14 @@ router.include_router(
     activity_social_router.router,
     prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
     tags=["activity_social"],
+    dependencies=[
+        Depends(auth_dependencies.authenticate),
+    ],
+)
+router.include_router(
+    activity_climbs_router.router,
+    prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
+    tags=["activity_climbs"],
     dependencies=[
         Depends(auth_dependencies.authenticate),
     ],
@@ -568,6 +583,11 @@ router.include_router(
     activity_laps_public_router.router,
     prefix=core_config.ROOT_PATH + "/public/activities/{activity_id}",
     tags=["public_activities_laps"],
+)
+router.include_router(
+    activity_climbs_public_router.router,
+    prefix=core_config.ROOT_PATH + "/public/activities/{activity_id}",
+    tags=["public_activity_climbs"],
 )
 router.include_router(
     activity_sets_public_router.router,

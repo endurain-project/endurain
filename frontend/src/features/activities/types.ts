@@ -18,11 +18,15 @@ export type ManualActivityDto = Schemas['ManualActivityCreate']
 export type ActivityMediaDto = Schemas['ActivityMediaRead']
 export type ActivityWorkoutStepDto = Schemas['ActivityWorkoutStepsRead']
 export type ActivitySetDto = Schemas['ActivitySetsRead']
+export type ActivityClimbDto = Schemas['ActivityClimbsRead']
 export type ActivityTrackDto = Schemas['TrackOverviewRead']
 export type ActivityTrackPageDto = Schemas['TrackOverviewPage']
 
 /** The sport an activity records, as the backend names it. */
 export type ActivityType = Schemas['ActivityType']
+
+/** The scale a climb's grade is on, as the backend names it. */
+export type ClimbGradeScale = Schemas['ClimbGradeScale']
 
 /** Where an activity's calories came from: the recording, or an estimate from power, heart rate or MET. */
 export type CaloriesMethod = Schemas['CaloriesMethod']
@@ -180,6 +184,25 @@ export interface ActivityWorkoutSet {
   setType: string
   /** Weight lifted (raw units). */
   weight: number | null
+}
+
+/** One climb of a climbing activity: a route or boulder problem tried once. */
+export interface ActivityClimb {
+  id: string
+  /** Climb duration in seconds; `null` when not recorded. */
+  duration: number | null
+  /** The scale the grade is on; `null` when not recorded. */
+  gradeScale: ClimbGradeScale | null
+  /** The grade as climbers write it (e.g. `V5`, `6a+`); `null` for an ungraded climb. */
+  grade: string | null
+  /** The grade's place within its scale, higher for harder; comparable on the same scale only. */
+  gradeRank: number | null
+  /** Whether the climb was completed; `null` when not recorded. */
+  completed: boolean | null
+  /** Whether the device marked the climb as sent; `null` when not recorded. */
+  sent: boolean | null
+  /** Falls during the climb; `null` when not recorded. */
+  falls: number | null
 }
 
 /**
@@ -428,19 +451,21 @@ export interface ManualActivityInput {
 
 /**
  * Whether an activity is older than the days its owner's account sees in detail, so its streams,
- * laps, workout sets and steps, and files are not served.
+ * laps, workout sets and steps, climbs, and files are not served.
  *
  * @property locked - Whether the detail is not served.
  * @property days - How many days back detail is served, for the owner of a locked activity; `null`
  *   otherwise.
  * @property laps - Whether the activity has laps that are left out.
  * @property workout - Whether the activity has workout sets or steps that are left out.
+ * @property climbs - Whether the activity has climbs that are left out.
  */
 export interface ActivityDetailLock {
   locked: boolean
   days: number | null
   laps: boolean
   workout: boolean
+  climbs: boolean
 }
 
 /**
@@ -449,6 +474,7 @@ export interface ActivityDetailLock {
  * @property activity - The activity.
  * @property laps - Every lap, or `null` when the response held only the first page of them.
  * @property sets - Every performed workout set, or `null` when the response held only the first page.
+ * @property climbs - Every climb, or `null` when the response held only the first page of them.
  * @property workoutSteps - Every planned workout step, or `null` when the response held only the
  *   first page.
  * @property legs - Every leg of a multisport activity, or `null` when the response held only the
@@ -461,6 +487,7 @@ export interface ActivityDetail {
   activity: Activity
   laps: ActivityLap[] | null
   sets: ActivityWorkoutSet[] | null
+  climbs: ActivityClimb[] | null
   workoutSteps: ActivityWorkoutStep[] | null
   legs: ActivitySummary[] | null
   owner: ActivityOwner | null

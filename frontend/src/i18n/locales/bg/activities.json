@@ -222,6 +222,33 @@
       "warm_up": "Загрявка"
     }
   },
+  "climbs": {
+    "title": "Изкачвания",
+    "completed": "Завършени",
+    "hardest": "Най-трудно ({scale})",
+    "grade": "Трудност",
+    "result": "Резултат",
+    "falls": "Падания",
+    "results": {
+      "sent": "Изкачено",
+      "completed": "Завършено",
+      "attempted": "Опит"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Френска",
+      "british_adjectival": "Британска описателна",
+      "british_technical": "Британска техническа",
+      "ewbank": "Ewbank",
+      "brazilian": "Бразилска",
+      "saxon": "Саксонска",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Екипировка",
     "notSet": "Няма зададена екипировка",
@@ -355,7 +382,7 @@
     "hideSpeed": "Скрий скоростта",
     "hidePace": "Скрий темпото",
     "hideLaps": "Скрий обиколките",
-    "hideWorkoutSetsSteps": "Скрий сериите и стъпките от тренировката",
+    "hideWorkoutSetsSteps": "Скрий сериите, стъпките и изкачванията от тренировката",
     "hideGear": "Скрий екипировката",
     "hideCalories": "Скрий калориите",
     "success": "Активността е обновена",
@@ -504,7 +531,11 @@
     "inlineSkating": "Ролкови кънки",
     "hiit": "HIIT",
     "jumpRope": "Скачане на въже",
-    "multisport": "Мултиспорт"
+    "multisport": "Мултиспорт",
+    "rockClimbing": "Скално катерене",
+    "indoorClimbing": "Катерене на закрито",
+    "bouldering": "Боулдъринг",
+    "mountaineering": "Алпинизъм"
   },
   "globalMap": {
     "title": "Глобална карта",

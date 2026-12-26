@@ -1094,6 +1094,56 @@ def fill_heart_rate_source(
     return activity_crud.fill_heart_rate_source(activity_id, file_id, source, db)
 
 
+def count_workout_files_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the activities whose retained file is that of a workout, their own or of a leg without a file of its own.
+
+    Args:
+        after: Count the activities after this id; ``None`` from the first.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return activity_crud.count_workout_files_after(after, db)
+
+
+def list_ids_with_workout_file_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities :func:`count_workout_files_after` counts, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: Maximum number of ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` ids.
+    """
+    return activity_crud.list_ids_with_workout_file_after(after, limit, db)
+
+
+def correct_workout_types(
+    user_id: uuid.UUID,
+    types: Mapping[uuid.UUID, activity_constants.ActivityType],
+    db: Session,
+    *,
+    source: str,
+) -> list[uuid.UUID]:
+    """Stage the types a file names on the activities stored as a workout for want of them, with the events of an edit.
+
+    An activity that is no workout any more keeps its type. ``version`` moves. The caller commits.
+
+    Args:
+        user_id: The owner.
+        types: The type of each activity.
+        db: Database session.
+        source: Origin label of the events.
+
+    Returns:
+        The activities corrected.
+    """
+    return activity_service.correct_workout_types(user_id, types, db, source=source)
+
+
 def count_below_analysis_version(analysis_version: int, db: Session) -> int:
     """Count the activities whose analysis version is below the given one, legs included.
 

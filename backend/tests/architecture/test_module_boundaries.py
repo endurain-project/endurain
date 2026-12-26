@@ -98,6 +98,7 @@ _PROFILE_CONTRIBUTOR_CONSTRUCTORS = frozenset({"ProfileActivityContributor", "ch
 #: ordinary package operation because a new caller could otherwise create an
 #: indirect object reference vulnerability.
 _BULK_ACTIVITY_READS = {
+    "get_activities_climbs": "activity_climbs",
     "get_activities_laps": "activity_laps",
     "get_activities_media": "activity_media",
     "get_activities_sets": "activity_sets",

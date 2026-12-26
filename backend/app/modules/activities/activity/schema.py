@@ -494,6 +494,7 @@ class ActivityStatsRead(BaseModel):
         sailing: Stats for sailing activities.
         snow_shoeing: Stats for snowshoeing activities.
         inline_skating: Stats for inline skating activities.
+        climbing: Stats for rock climbing, indoor climbing and bouldering activities.
         other: Stats for activity types that belong to none of the sports above.
     """
 
@@ -514,6 +515,7 @@ class ActivityStatsRead(BaseModel):
     sailing: ActivitySportStats = Field(default_factory=ActivitySportStats)
     snow_shoeing: ActivitySportStats = Field(default_factory=ActivitySportStats)
     inline_skating: ActivitySportStats = Field(default_factory=ActivitySportStats)
+    climbing: ActivitySportStats = Field(default_factory=ActivitySportStats)
     other: ActivitySportStats = Field(default_factory=ActivitySportStats)
 
 

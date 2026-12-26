@@ -53,6 +53,10 @@ The table below details the activity types supported by Endurain. `activity_type
 | HIIT | `hiit` |
 | Jump rope | `jump_rope` |
 | Multisport | `multisport` |
+| Rock climbing | `rock_climbing` |
+| Indoor climbing | `indoor_climbing` |
+| Bouldering | `bouldering` |
+| Mountaineering | `mountaineering` |
 
 
 ## Supported gear types
@@ -77,7 +81,7 @@ An activity carries the gear in its `gear_ids`, at most one gear of each gear ty
 
 | Activity types | Gear types |
 | -------------- | ---------- |
-| `run`, `trail_run`, `track_run`, `walk`, `hike`, `snow_shoeing` | `shoes` |
+| `run`, `trail_run`, `track_run`, `walk`, `hike`, `mountaineering`, `snow_shoeing` | `shoes` |
 | `virtual_run`, `treadmill_run`, `indoor_walk` | `shoes`, `treadmill` |
 | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride`, `ebike_ride`, `ebike_mountain_ride` | `bike` |
 | `virtual_ride`, `indoor_ride` | `bike`, `bike_trainer` |

@@ -222,6 +222,33 @@
       "warm_up": "Oppvarming"
     }
   },
+  "climbs": {
+    "title": "Klatringer",
+    "completed": "Fullført",
+    "hardest": "Vanskeligste ({scale})",
+    "grade": "Grad",
+    "result": "Resultat",
+    "falls": "Fall",
+    "results": {
+      "sent": "Klatret",
+      "completed": "Fullført",
+      "attempted": "Forsøkt"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Fransk",
+      "british_adjectival": "Britisk adjektivisk",
+      "british_technical": "Britisk teknisk",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasiliansk",
+      "saxon": "Saksisk",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Utstyr",
     "notSet": "Ingen utstyr tildelt",
@@ -355,7 +382,7 @@
     "hideSpeed": "Skjul fart",
     "hidePace": "Skjul tempo",
     "hideLaps": "Skjul runder",
-    "hideWorkoutSetsSteps": "Skjul treningssett og -trinn",
+    "hideWorkoutSetsSteps": "Skjul treningssett, -trinn og klatringer",
     "hideGear": "Skjul utstyr",
     "hideCalories": "Skjul kalorier",
     "success": "Aktivitet oppdatert",
@@ -504,7 +531,11 @@
     "inlineSkating": "Rulleskøyter",
     "hiit": "HIIT",
     "jumpRope": "Hoppetau",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Fjellklatring",
+    "indoorClimbing": "Innendørsklatring",
+    "bouldering": "Buldring",
+    "mountaineering": "Tindebestigning"
   },
   "globalMap": {
     "title": "Globalt kart",

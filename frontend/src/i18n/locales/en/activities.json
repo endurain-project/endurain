@@ -222,6 +222,33 @@
       "warm_up": "Warm-up"
     }
   },
+  "climbs": {
+    "title": "Climbs",
+    "completed": "Completed",
+    "hardest": "Hardest ({scale})",
+    "grade": "Grade",
+    "result": "Result",
+    "falls": "Falls",
+    "results": {
+      "sent": "Sent",
+      "completed": "Completed",
+      "attempted": "Attempted"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "French",
+      "british_adjectival": "British adjectival",
+      "british_technical": "British technical",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazilian",
+      "saxon": "Saxon",
+      "vermin": "V-scale",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Gear",
     "notSet": "No gear assigned",
@@ -355,7 +382,7 @@
     "hideSpeed": "Hide speed",
     "hidePace": "Hide pace",
     "hideLaps": "Hide laps",
-    "hideWorkoutSetsSteps": "Hide workout sets & steps",
+    "hideWorkoutSetsSteps": "Hide workout sets, steps & climbs",
     "hideGear": "Hide gear",
     "hideCalories": "Hide calories",
     "success": "Activity updated",
@@ -504,7 +531,11 @@
     "inlineSkating": "Inline skating",
     "hiit": "HIIT",
     "jumpRope": "Jump rope",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Rock climbing",
+    "indoorClimbing": "Indoor climbing",
+    "bouldering": "Bouldering",
+    "mountaineering": "Mountaineering"
   },
   "globalMap": {
     "title": "Global map",

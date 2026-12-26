@@ -222,6 +222,33 @@
       "warm_up": "Rozcvičení"
     }
   },
+  "climbs": {
+    "title": "Výstupy",
+    "completed": "Dokončené",
+    "hardest": "Nejtěžší ({scale})",
+    "grade": "Obtížnost",
+    "result": "Výsledek",
+    "falls": "Pády",
+    "results": {
+      "sent": "Přelezeno",
+      "completed": "Dokončeno",
+      "attempted": "Pokus"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francouzská",
+      "british_adjectival": "Britská slovní",
+      "british_technical": "Britská technická",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazilská",
+      "saxon": "Saská",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Vybavení",
     "notSet": "Není přiřazeno žádné vybavení",
@@ -355,7 +382,7 @@
     "hideSpeed": "Skrýt rychlost",
     "hidePace": "Skrýt tempo",
     "hideLaps": "Skrýt okruhy",
-    "hideWorkoutSetsSteps": "Skrýt série a kroky tréninku",
+    "hideWorkoutSetsSteps": "Skrýt série, kroky a výstupy tréninku",
     "hideGear": "Skrýt vybavení",
     "hideCalories": "Skrýt kalorie",
     "success": "Aktivita aktualizována",
@@ -504,7 +531,11 @@
     "inlineSkating": "In-line bruslení",
     "hiit": "HIIT",
     "jumpRope": "Skákání přes hák",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Lezení na skalách",
+    "indoorClimbing": "Lezení na umělé stěně",
+    "bouldering": "Bouldering",
+    "mountaineering": "Horolezectví"
   },
   "globalMap": {
     "title": "Globální mapa",

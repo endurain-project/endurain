@@ -222,6 +222,33 @@
       "warm_up": "Uppvärmning"
     }
   },
+  "climbs": {
+    "title": "Klättringar",
+    "completed": "Slutförda",
+    "hardest": "Svåraste ({scale})",
+    "grade": "Grad",
+    "result": "Resultat",
+    "falls": "Fall",
+    "results": {
+      "sent": "Klättrad",
+      "completed": "Slutförd",
+      "attempted": "Försökt"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Fransk",
+      "british_adjectival": "Brittisk adjektivisk",
+      "british_technical": "Brittisk teknisk",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasiliansk",
+      "saxon": "Sachsisk",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Utrustning",
     "notSet": "Ingen utrustning tilldelad",
@@ -355,7 +382,7 @@
     "hideSpeed": "Dölj hastighet",
     "hidePace": "Dölj tempo",
     "hideLaps": "Dölj varv",
-    "hideWorkoutSetsSteps": "Dölj träningsset och steg",
+    "hideWorkoutSetsSteps": "Dölj träningsset, steg och klättringar",
     "hideGear": "Dölj utrustning",
     "hideCalories": "Dölj kalorier",
     "success": "Aktivitet uppdaterad",
@@ -504,7 +531,11 @@
     "inlineSkating": "Rullskridskoåkning",
     "hiit": "HIIT",
     "jumpRope": "Hopprep",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Klippklättring",
+    "indoorClimbing": "Inomhusklättring",
+    "bouldering": "Bouldering",
+    "mountaineering": "Bergsbestigning"
   },
   "globalMap": {
     "title": "Global karta",

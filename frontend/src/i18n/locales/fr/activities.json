@@ -222,6 +222,33 @@
       "warm_up": "Échauffement"
     }
   },
+  "climbs": {
+    "title": "Ascensions",
+    "completed": "Terminées",
+    "hardest": "La plus difficile ({scale})",
+    "grade": "Cotation",
+    "result": "Résultat",
+    "falls": "Chutes",
+    "results": {
+      "sent": "Enchaînée",
+      "completed": "Terminée",
+      "attempted": "Tentée"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Française",
+      "british_adjectival": "Britannique adjectivale",
+      "british_technical": "Britannique technique",
+      "ewbank": "Ewbank",
+      "brazilian": "Brésilienne",
+      "saxon": "Saxonne",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Équipement",
     "notSet": "Aucun équipement attribué",
@@ -355,7 +382,7 @@
     "hideSpeed": "Masquer la vitesse",
     "hidePace": "Masquer l'allure",
     "hideLaps": "Masquer les tours",
-    "hideWorkoutSetsSteps": "Masquer les séries et étapes de séance",
+    "hideWorkoutSetsSteps": "Masquer les séries, étapes et ascensions de séance",
     "hideGear": "Masquer l'équipement",
     "hideCalories": "Masquer les calories",
     "success": "Activité mise à jour",
@@ -504,7 +531,11 @@
     "inlineSkating": "Roller",
     "hiit": "HIIT",
     "jumpRope": "Saut à la corde",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Escalade en falaise",
+    "indoorClimbing": "Escalade en salle",
+    "bouldering": "Bloc",
+    "mountaineering": "Alpinisme"
   },
   "globalMap": {
     "title": "Carte globale",

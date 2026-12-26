@@ -27,6 +27,8 @@ import type {
   ActivityFeedSlice,
   ActivityLap,
   ActivityLapDto,
+  ActivityClimb,
+  ActivityClimbDto,
   ActivitySetDto,
   ManualActivityDto,
   ManualActivityInput,
@@ -287,7 +289,7 @@ function completeRows<Dto, T>(page: ChildPage<Dto>, map: (dto: Dto) => T): T[] |
 }
 
 /**
- * Fetches an activity together with its laps, sets, workout steps and legs in one request (auth or
+ * Fetches an activity together with its laps, sets, climbs, workout steps and legs in one request (auth or
  * public endpoint), so the page needs neither the activity before the collections nor a request
  * for each. Returns `null` when the activity is missing or not publicly shareable.
  *
@@ -316,6 +318,7 @@ export async function fetchActivityDetail(
       activity: mapActivity(dto.activity),
       laps: completeRows(dto.laps, mapActivityLap),
       sets: completeRows(dto.sets, mapActivitySet),
+      climbs: completeRows(dto.climbs, mapActivityClimb),
       workoutSteps: completeRows(dto.workout_steps, mapActivityWorkoutStep),
       legs: completeRows(dto.legs, mapActivitySummary),
       owner: dto.owner ? mapActivityOwner(dto.owner) : null,
@@ -325,6 +328,7 @@ export async function fetchActivityDetail(
         days: 'detail_days' in dto ? dto.detail_days : null,
         laps: dto.laps.detail_locked,
         workout: dto.sets.detail_locked || dto.workout_steps.detail_locked,
+        climbs: dto.climbs.detail_locked,
       },
     }
   } catch (error) {
@@ -859,6 +863,25 @@ export function mapActivitySet(dto: ActivitySetDto): ActivityWorkoutSet {
 }
 
 /**
+ * Maps a climb DTO to the domain model.
+ *
+ * @param dto - The climb wire payload.
+ * @returns The climb domain model.
+ */
+export function mapActivityClimb(dto: ActivityClimbDto): ActivityClimb {
+  return {
+    id: dto.id,
+    duration: dto.duration ?? null,
+    gradeScale: dto.grade_scale ?? null,
+    grade: dto.grade ?? null,
+    gradeRank: dto.grade_rank ?? null,
+    completed: dto.completed ?? null,
+    sent: dto.sent ?? null,
+    falls: dto.falls ?? null,
+  }
+}
+
+/**
  * Fetches an activity's planned workout steps (auth or public endpoint).
  *
  * @param id - Activity identifier.
@@ -896,6 +919,26 @@ export async function fetchActivitySets(
   )
   const dtos = await fetchAllChildRows<ActivitySetDto>(path, context)
   return dtos.map(mapActivitySet)
+}
+
+/**
+ * Fetches an activity's climbs (auth or public endpoint).
+ *
+ * @param id - Activity identifier.
+ * @param context - Auth + cancellation context.
+ * @returns The activity's climbs, in start order.
+ */
+export async function fetchActivityClimbs(
+  id: string,
+  context: ActivityFetchContext,
+): Promise<ActivityClimb[]> {
+  const path = resourcePath(
+    context.authenticated,
+    `/activities/${id}/climbs`,
+    `/public/activities/${id}/climbs`,
+  )
+  const dtos = await fetchAllChildRows<ActivityClimbDto>(path, context)
+  return dtos.map(mapActivityClimb)
 }
 
 /**

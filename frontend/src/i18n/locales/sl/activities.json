@@ -222,6 +222,33 @@
       "warm_up": "Ogrevanje"
     }
   },
+  "climbs": {
+    "title": "Vzponi",
+    "completed": "Dokončani",
+    "hardest": "Najtežji ({scale})",
+    "grade": "Ocena",
+    "result": "Rezultat",
+    "falls": "Padci",
+    "results": {
+      "sent": "Preplezano",
+      "completed": "Dokončano",
+      "attempted": "Poskus"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francoska",
+      "british_adjectival": "Britanska opisna",
+      "british_technical": "Britanska tehnična",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazilska",
+      "saxon": "Saška",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Oprema",
     "notSet": "Oprema ni dodeljena",
@@ -355,7 +382,7 @@
     "hideSpeed": "Skrij hitrost",
     "hidePace": "Skrij tempo",
     "hideLaps": "Skrij kroge",
-    "hideWorkoutSetsSteps": "Skrij serije in korake vadbe",
+    "hideWorkoutSetsSteps": "Skrij serije, korake in vzpone vadbe",
     "hideGear": "Skrij opremo",
     "hideCalories": "Skrij kalorije",
     "success": "Aktivnost posodobljena",
@@ -504,7 +531,11 @@
     "inlineSkating": "Rolkanje",
     "hiit": "HIIT",
     "jumpRope": "Skakanje s kolebnico",
-    "multisport": "Multišport"
+    "multisport": "Multišport",
+    "rockClimbing": "Skalno plezanje",
+    "indoorClimbing": "Dvoransko plezanje",
+    "bouldering": "Balvansko plezanje",
+    "mountaineering": "Alpinizem"
   },
   "globalMap": {
     "title": "Globalni zemljevid",

@@ -222,6 +222,33 @@
       "warm_up": "Calentamiento"
     }
   },
+  "climbs": {
+    "title": "Escaladas",
+    "completed": "Completadas",
+    "hardest": "La más difícil ({scale})",
+    "grade": "Grado",
+    "result": "Resultado",
+    "falls": "Caídas",
+    "results": {
+      "sent": "Encadenada",
+      "completed": "Completada",
+      "attempted": "Intentada"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francesa",
+      "british_adjectival": "Británica adjetival",
+      "british_technical": "Británica técnica",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasileña",
+      "saxon": "Sajona",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Equipamiento",
     "notSet": "Sin equipamiento asignado",
@@ -355,7 +382,7 @@
     "hideSpeed": "Ocultar velocidad",
     "hidePace": "Ocultar ritmo",
     "hideLaps": "Ocultar vueltas",
-    "hideWorkoutSetsSteps": "Ocultar series y pasos del entrenamiento",
+    "hideWorkoutSetsSteps": "Ocultar series, pasos y escaladas del entrenamiento",
     "hideGear": "Ocultar equipamiento",
     "hideCalories": "Ocultar calorías",
     "success": "Actividad actualizada",
@@ -504,7 +531,11 @@
     "inlineSkating": "Patinaje en línea",
     "hiit": "HIIT",
     "jumpRope": "Saltar cuerda",
-    "multisport": "Multideporte"
+    "multisport": "Multideporte",
+    "rockClimbing": "Escalada en roca",
+    "indoorClimbing": "Escalada en interior",
+    "bouldering": "Búlder",
+    "mountaineering": "Alpinismo"
   },
   "globalMap": {
     "title": "Mapa global",

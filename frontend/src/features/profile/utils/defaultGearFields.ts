@@ -30,6 +30,7 @@ export const DEFAULT_GEAR_GROUPS: readonly DefaultGearGroup[] = [
       'walk',
       'indoor_walk',
       'hike',
+      'mountaineering',
       'snow_shoeing',
     ],
   },

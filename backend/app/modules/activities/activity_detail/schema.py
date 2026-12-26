@@ -3,6 +3,7 @@
 from pydantic import BaseModel, Field
 
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_climbs.schema as activity_climbs_schema
 import modules.activities.activity_laps.schema as activity_laps_schema
 import modules.activities.activity_sets.schema as activity_sets_schema
 import modules.activities.activity_workout_steps.schema as activity_workout_steps_schema
@@ -21,13 +22,14 @@ class _ActivityDetailBase(BaseModel):
             only, as in the list responses.
         laps: The activity's laps.
         sets: The activity's performed workout sets.
+        climbs: The climbs of a climbing activity.
         workout_steps: The activity's planned workout steps.
         legs: The legs of a multisport activity as list rows, earliest start first; an empty page for
             any other activity.
         original_file_format: The format of the activity's retained original file (``fit``, ``gpx`` or
             ``tcx``), for its owner only and not while the detail is locked.
         detail_locked: Whether the activity is older than the days its owner's account sees in detail, so its streams,
-            laps, sets, steps and files are not served.
+            laps, sets, climbs, steps and files are not served.
     """
 
     activity: activity_schema.ActivityRead = Field(
@@ -37,6 +39,9 @@ class _ActivityDetailBase(BaseModel):
     laps: activity_laps_schema.ActivityLapsPage = Field(..., description="The first page of the activity's laps")
     sets: activity_sets_schema.ActivitySetsPage = Field(
         ..., description="The first page of the activity's performed workout sets"
+    )
+    climbs: activity_climbs_schema.ActivityClimbsPage = Field(
+        ..., description="The first page of the climbs of a climbing activity"
     )
     workout_steps: activity_workout_steps_schema.ActivityWorkoutStepsPage = Field(
         ..., description="The first page of the activity's planned workout steps"
@@ -58,7 +63,7 @@ class _ActivityDetailBase(BaseModel):
         ...,
         description=(
             "Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, "
-            "workout sets and workout steps are served empty and its files are refused"
+            "workout sets, climbs and workout steps are served empty and its files are refused"
         ),
     )
 

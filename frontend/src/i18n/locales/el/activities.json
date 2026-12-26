@@ -222,6 +222,33 @@
       "warm_up": "Προθέρμανση"
     }
   },
+  "climbs": {
+    "title": "Αναρριχήσεις",
+    "completed": "Ολοκληρωμένες",
+    "hardest": "Δυσκολότερη ({scale})",
+    "grade": "Βαθμός",
+    "result": "Αποτέλεσμα",
+    "falls": "Πτώσεις",
+    "results": {
+      "sent": "Επιτυχής ανάβαση",
+      "completed": "Ολοκληρώθηκε",
+      "attempted": "Προσπάθεια"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Γαλλική",
+      "british_adjectival": "Βρετανική περιγραφική",
+      "british_technical": "Βρετανική τεχνική",
+      "ewbank": "Ewbank",
+      "brazilian": "Βραζιλιάνικη",
+      "saxon": "Σαξονική",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Εξοπλισμός",
     "notSet": "Δεν έχει αντιστοιχιστεί εξοπλισμός",
@@ -355,7 +382,7 @@
     "hideSpeed": "Απόκρυψη ταχύτητας",
     "hidePace": "Απόκρυψη ρυθμού",
     "hideLaps": "Απόκρυψη γύρων",
-    "hideWorkoutSetsSteps": "Απόκρυψη σετ & βημάτων προπόνησης",
+    "hideWorkoutSetsSteps": "Απόκρυψη σετ, βημάτων & αναρριχήσεων προπόνησης",
     "hideGear": "Απόκρυψη εξοπλισμού",
     "hideCalories": "Απόκρυψη θερμίδων",
     "success": "Η δραστηριότητα ενημερώθηκε",
@@ -504,7 +531,11 @@
     "inlineSkating": "Πατινάζ με ρόλερ",
     "hiit": "HIIT",
     "jumpRope": "Σχοινάκι",
-    "multisport": "Πολυάθλημα"
+    "multisport": "Πολυάθλημα",
+    "rockClimbing": "Αναρρίχηση σε βράχο",
+    "indoorClimbing": "Αναρρίχηση εσωτερικού χώρου",
+    "bouldering": "Bouldering",
+    "mountaineering": "Ορειβασία"
   },
   "globalMap": {
     "title": "Παγκόσμιος χάρτης",

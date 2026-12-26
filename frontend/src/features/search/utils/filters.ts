@@ -12,9 +12,11 @@ import type { GearType } from '@/features/gears/types'
 
 import {
   ACTIVITY_TYPE_LABEL_KEYS,
+  activityTypeIsClimbing,
   activityTypeIsCycling,
   activityTypeIsFitness,
   activityTypeIsIceSkating,
+  activityTypeIsMountaineering,
   activityTypeIsMultisport,
   activityTypeIsRacquet,
   activityTypeIsRowing,
@@ -61,6 +63,10 @@ export const ACTIVITY_CATEGORY_FILTERS: readonly ActivityCategoryFilter[] = [
   { value: 'cycling', matches: activityTypeIsCycling },
   { value: 'swimming', matches: activityTypeIsSwimming },
   { value: 'walking', matches: activityTypeIsWalking },
+  {
+    value: 'climbing',
+    matches: (type) => activityTypeIsClimbing(type) || activityTypeIsMountaineering(type),
+  },
   { value: 'racquet', matches: activityTypeIsRacquet },
   { value: 'rowing', matches: activityTypeIsRowing },
   {

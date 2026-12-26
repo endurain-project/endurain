@@ -3,6 +3,7 @@ import {
   Bike,
   Dumbbell,
   Footprints,
+  Mountain,
   MountainSnow,
   Route,
   Sailboat,
@@ -73,6 +74,10 @@ export const ACTIVITY_TYPE_LABEL_KEYS: Record<ActivityType, string> = {
   hiit: 'activities.types.hiit',
   jump_rope: 'activities.types.jumpRope',
   multisport: 'activities.types.multisport',
+  rock_climbing: 'activities.types.rockClimbing',
+  indoor_climbing: 'activities.types.indoorClimbing',
+  bouldering: 'activities.types.bouldering',
+  mountaineering: 'activities.types.mountaineering',
 }
 
 /**
@@ -116,7 +121,14 @@ const CYCLING_TYPES = new Set<ActivityType>([
 ])
 const SWIMMING_TYPES = new Set<ActivityType>(['lap_swimming', 'open_water_swimming'])
 // 44 (snowshoeing) is intentionally in both walking and snow groups: it is paced like walking but uses snow gear.
-const WALKING_TYPES = new Set<ActivityType>(['walk', 'hike', 'indoor_walk', 'snow_shoeing'])
+const WALKING_TYPES = new Set<ActivityType>([
+  'walk',
+  'hike',
+  'indoor_walk',
+  'snow_shoeing',
+  'mountaineering',
+])
+const CLIMBING_TYPES = new Set<ActivityType>(['rock_climbing', 'indoor_climbing', 'bouldering'])
 const RACQUET_TYPES = new Set<ActivityType>([
   'tennis',
   'table_tennis',
@@ -139,6 +151,7 @@ const FITNESS_TYPES = new Set<ActivityType>([
 ])
 
 const MULTISPORT_TYPE: ActivityType = 'multisport'
+const MOUNTAINEERING_TYPE: ActivityType = 'mountaineering'
 const SNOWBOARD_TYPE: ActivityType = 'snowboard'
 const WINDSURF_TYPE: ActivityType = 'windsurf'
 const SAILING_TYPE: ActivityType = 'sailing'
@@ -167,6 +180,16 @@ export function activityTypeIsSwimming(type: ActivityType): boolean {
 /** @returns Whether the type is a walking/hiking discipline. */
 export function activityTypeIsWalking(type: ActivityType): boolean {
   return WALKING_TYPES.has(type)
+}
+
+/** @returns Whether the type is rock climbing, indoor climbing or bouldering. */
+export function activityTypeIsClimbing(type: ActivityType): boolean {
+  return CLIMBING_TYPES.has(type)
+}
+
+/** @returns Whether the type is mountaineering. */
+export function activityTypeIsMountaineering(type: ActivityType): boolean {
+  return type === MOUNTAINEERING_TYPE
 }
 
 /** @returns Whether the type is a racquet sport. */
@@ -274,6 +297,7 @@ const GEAR_TYPES_BY_ACTIVITY_TYPE: Partial<Record<ActivityType, readonly GearTyp
   track_run: [GEAR_TYPE.SHOES],
   walk: [GEAR_TYPE.SHOES],
   hike: [GEAR_TYPE.SHOES],
+  mountaineering: [GEAR_TYPE.SHOES],
   snow_shoeing: [GEAR_TYPE.SHOES],
   virtual_run: [GEAR_TYPE.SHOES, GEAR_TYPE.TREADMILL],
   treadmill_run: [GEAR_TYPE.SHOES, GEAR_TYPE.TREADMILL],
@@ -349,7 +373,7 @@ export function activityTypeUsesPace(type: ActivityType): boolean {
 
 /**
  * Activity types with no meaningful distance (gym/structured/indoor sessions):
- * workout, yoga, transition, strength, crossfit, cardio, HIIT, jump rope.
+ * workout, yoga, transition, strength, crossfit, cardio, HIIT, jump rope, indoor climbing, bouldering.
  * Racquet sports are also non-distance (handled via {@link activityTypeIsRacquet}).
  */
 const NON_DISTANCE_TYPES = new Set<ActivityType>([
@@ -361,6 +385,8 @@ const NON_DISTANCE_TYPES = new Set<ActivityType>([
   'cardio_training',
   'hiit',
   'jump_rope',
+  'indoor_climbing',
+  'bouldering',
 ])
 
 /**
@@ -410,6 +436,9 @@ export function activityBadgeCategory(type: ActivityType): ActivityBadgeType {
 export function activityTypeIcon(type: ActivityType): LucideIcon {
   if (activityTypeIsMultisport(type)) {
     return Route
+  }
+  if (activityTypeIsClimbing(type) || activityTypeIsMountaineering(type)) {
+    return Mountain
   }
   if (activityTypeIsRunning(type) || activityTypeIsWalking(type)) {
     return Footprints

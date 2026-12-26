@@ -222,6 +222,33 @@
       "warm_up": "Riscaldamento"
     }
   },
+  "climbs": {
+    "title": "Salite",
+    "completed": "Completate",
+    "hardest": "La più difficile ({scale})",
+    "grade": "Grado",
+    "result": "Risultato",
+    "falls": "Cadute",
+    "results": {
+      "sent": "Chiusa",
+      "completed": "Completata",
+      "attempted": "Tentata"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francese",
+      "british_adjectival": "Britannica aggettivale",
+      "british_technical": "Britannica tecnica",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasiliana",
+      "saxon": "Sassone",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Attrezzatura",
     "notSet": "Nessuna attrezzatura assegnata",
@@ -355,7 +382,7 @@
     "hideSpeed": "Nascondi velocità",
     "hidePace": "Nascondi ritmo",
     "hideLaps": "Nascondi giri",
-    "hideWorkoutSetsSteps": "Nascondi serie e passi dell'allenamento",
+    "hideWorkoutSetsSteps": "Nascondi serie, passi e salite dell'allenamento",
     "hideGear": "Nascondi attrezzatura",
     "hideCalories": "Nascondi calorie",
     "success": "Attività aggiornata",
@@ -504,7 +531,11 @@
     "inlineSkating": "Pattinaggio in linea",
     "hiit": "HIIT",
     "jumpRope": "Salto con la corda",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Arrampicata su roccia",
+    "indoorClimbing": "Arrampicata indoor",
+    "bouldering": "Bouldering",
+    "mountaineering": "Alpinismo"
   },
   "globalMap": {
     "title": "Mappa globale",

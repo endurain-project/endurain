@@ -702,7 +702,7 @@ one pattern. Recorded here so a review does not reopen them.
   key (`FollowRelationshipRead`: follower and followee) has no `id` and needs none. A shape that is written
   before it has an id (parsed, archived or restored data) is `<Thing>Create` in
   `contracts.py`, and both derive from a shared `<Thing>Base` in `schema.py`
-  (`activity_sets`, `activity_workout_steps`); a health record is the exception named under request bodies. An
+  (`activity_sets`, `activity_climbs`, `activity_workout_steps`); a health record is the exception named under request bodies. An
   optional `id` on a read model is the symptom of one class doing both jobs.
 - **Status vocabularies.** A closed set a column stores (`FollowStatus`,
   `IngestionJobStatus`) is a `StrEnum` in `constants.py`, imported by `models`,
@@ -785,7 +785,7 @@ one pattern. Recorded here so a review does not reopen them.
   private helpers are named for that (`_persist_ingestion_component`,
   `_restore_profile_records`). A package has a `contracts.py` only when it defines a
   shape its `schema.py` does not: an input fed by a parser or an archive (`activity_sets`,
-  `activity_streams`, `activity_media`, `activity_workout_steps`), a
+  `activity_climbs`, `activity_streams`, `activity_media`, `activity_workout_steps`), a
   record the server writes with the `source` a client never sets (the health packages' `Health<Kind>Import` and,
   where the server also changes a stored record, `Health<Kind>ImportUpdate`), an
   ingestion seam (`activity_ingestion`), what its surface takes from or hands to other modules (`activity`,

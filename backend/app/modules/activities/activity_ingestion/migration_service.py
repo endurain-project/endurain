@@ -1,4 +1,4 @@
-"""The ingestion operations the reprocess and heart-rate source data migrations need, and nothing else.
+"""The ingestion operations the reprocess, heart-rate source and climbing type data migrations need, and nothing else.
 
 Imported only by ``app/migrations``. Each write is a wrapper that owns its commit, which CRUD never performs.
 """
@@ -143,3 +143,56 @@ def fill_heart_rate_source(
         DomainError: When the file cannot be parsed.
     """
     return activity_ingestion_reprocess_service.fill_heart_rate_source(activity_id, storage, isolation)
+
+
+def count_workout_files_after(after: uuid.UUID | None) -> int:
+    """Count the activities whose retained file is that of a workout, theirs or a leg's, in id order after a position.
+
+    Args:
+        after: Count the activities after this id; ``None`` from the first.
+
+    Returns:
+        How many there are.
+    """
+    with core_database.SessionLocal() as db:
+        return activity_integration.count_workout_files_after(after, db)
+
+
+def list_activities_with_workout_file_after(after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
+    """List the activities whose retained file is that of a workout, theirs or a leg's, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: The most ids to return.
+
+    Returns:
+        Up to ``limit`` activity ids.
+    """
+    with core_database.SessionLocal() as db:
+        return activity_integration.list_ids_with_workout_file_after(after, limit, db)
+
+
+def correct_climbing_types(
+    activity_id: uuid.UUID,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> bool:
+    """Give an activity stored as a workout the climbing type its retained file names, and store its climbs.
+
+    Opens its own short sessions, so none is held while the file is read or parsed, and commits one transaction. It
+    publishes the events an edit of the type does.
+
+    Args:
+        activity_id: The activity that references the file.
+        storage: The blob-storage provider the file is retained in.
+        isolation: The isolation provider the file is parsed on.
+
+    Returns:
+        ``True`` when an activity took a type, ``False`` when there was nothing to write.
+
+    Raises:
+        OriginalFileMissingError: When the file's bytes are gone from storage.
+        ServiceUnavailableError: When the parse could not run, which says nothing of the file.
+        DomainError: When the file cannot be parsed.
+    """
+    return activity_ingestion_reprocess_service.correct_climbing_types(activity_id, storage, isolation)

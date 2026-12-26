@@ -222,6 +222,33 @@
       "warm_up": "Bemelegítés"
     }
   },
+  "climbs": {
+    "title": "Mászások",
+    "completed": "Teljesítve",
+    "hardest": "Legnehezebb ({scale})",
+    "grade": "Nehézség",
+    "result": "Eredmény",
+    "falls": "Esések",
+    "results": {
+      "sent": "Kimászva",
+      "completed": "Teljesítve",
+      "attempted": "Megpróbálva"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francia",
+      "british_adjectival": "Brit leíró",
+      "british_technical": "Brit technikai",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazil",
+      "saxon": "Szász",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Felszerelés",
     "notSet": "Nincs hozzárendelt felszerelés",
@@ -355,7 +382,7 @@
     "hideSpeed": "Sebesség elrejtése",
     "hidePace": "Tempó elrejtése",
     "hideLaps": "Körök elrejtése",
-    "hideWorkoutSetsSteps": "Edzéssorozatok és -lépések elrejtése",
+    "hideWorkoutSetsSteps": "Edzéssorozatok, -lépések és mászások elrejtése",
     "hideGear": "Felszerelés elrejtése",
     "hideCalories": "Kalóriák elrejtése",
     "success": "Tevékenység frissítve",
@@ -504,7 +531,11 @@
     "inlineSkating": "Görkorcsolyázás",
     "hiit": "HIIT",
     "jumpRope": "Ugrókötél",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Sziklamászás",
+    "indoorClimbing": "Teremmászás",
+    "bouldering": "Boulderezés",
+    "mountaineering": "Hegymászás"
   },
   "globalMap": {
     "title": "Globális térkép",

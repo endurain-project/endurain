@@ -207,6 +207,8 @@ export const queryKeys = {
     workoutSteps: (id: string) => ['activities', 'detail', id, 'workout-steps'] as const,
     /** Performed workout sets for one activity. */
     sets: (id: string) => ['activities', 'detail', id, 'sets'] as const,
+    /** Climbs for one activity. */
+    climbs: (id: string) => ['activities', 'detail', id, 'climbs'] as const,
     /** Media (photos) attached to one activity. */
     media: (id: string) => ['activities', 'detail', id, 'media'] as const,
     /** The likers of one activity, read as an infinite list. */

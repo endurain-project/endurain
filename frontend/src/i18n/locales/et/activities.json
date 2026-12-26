@@ -222,6 +222,33 @@
       "warm_up": "Soojendus"
     }
   },
+  "climbs": {
+    "title": "Ronimised",
+    "completed": "Lõpetatud",
+    "hardest": "Raskeim ({scale})",
+    "grade": "Raskusaste",
+    "result": "Tulemus",
+    "falls": "Kukkumised",
+    "results": {
+      "sent": "Läbi ronitud",
+      "completed": "Lõpetatud",
+      "attempted": "Proovitud"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Prantsuse",
+      "british_adjectival": "Briti kirjeldav",
+      "british_technical": "Briti tehniline",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasiilia",
+      "saxon": "Saksi",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Varustus",
     "notSet": "Varustust pole määratud",
@@ -355,7 +382,7 @@
     "hideSpeed": "Peida kiirus",
     "hidePace": "Peida tempo",
     "hideLaps": "Peida ringid",
-    "hideWorkoutSetsSteps": "Peida treeningu seeriad ja sammud",
+    "hideWorkoutSetsSteps": "Peida treeningu seeriad, sammud ja ronimised",
     "hideGear": "Peida varustus",
     "hideCalories": "Peida kalorid",
     "success": "Tegevus uuendatud",
@@ -504,7 +531,11 @@
     "inlineSkating": "Rulluisutamine",
     "hiit": "HIIT",
     "jumpRope": "Nööri hüpamine",
-    "multisport": "Mitmeala"
+    "multisport": "Mitmeala",
+    "rockClimbing": "Kaljuronimine",
+    "indoorClimbing": "Siseronimine",
+    "bouldering": "Boulderdamine",
+    "mountaineering": "Alpinism"
   },
   "globalMap": {
     "title": "Globaalne kaart",

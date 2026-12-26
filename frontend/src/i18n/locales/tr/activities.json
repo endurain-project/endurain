@@ -222,6 +222,33 @@
       "warm_up": "Isınma"
     }
   },
+  "climbs": {
+    "title": "Tırmanışlar",
+    "completed": "Tamamlanan",
+    "hardest": "En zor ({scale})",
+    "grade": "Derece",
+    "result": "Sonuç",
+    "falls": "Düşüşler",
+    "results": {
+      "sent": "Çıkıldı",
+      "completed": "Tamamlandı",
+      "attempted": "Denendi"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Fransız",
+      "british_adjectival": "İngiliz sıfatsal",
+      "british_technical": "İngiliz teknik",
+      "ewbank": "Ewbank",
+      "brazilian": "Brezilya",
+      "saxon": "Sakson",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Ekipman",
     "notSet": "Atanmış ekipman yok",
@@ -355,7 +382,7 @@
     "hideSpeed": "Hızı gizle",
     "hidePace": "Tempoyu gizle",
     "hideLaps": "Turları gizle",
-    "hideWorkoutSetsSteps": "Antrenman setlerini ve adımlarını gizle",
+    "hideWorkoutSetsSteps": "Antrenman setlerini, adımlarını ve tırmanışlarını gizle",
     "hideGear": "Ekipmanı gizle",
     "hideCalories": "Kalorileri gizle",
     "success": "Etkinlik güncellendi",
@@ -504,7 +531,11 @@
     "inlineSkating": "Tekerlekli paten",
     "hiit": "HIIT",
     "jumpRope": "Atlama ipi",
-    "multisport": "Çoklu spor"
+    "multisport": "Çoklu spor",
+    "rockClimbing": "Kaya tırmanışı",
+    "indoorClimbing": "Salon tırmanışı",
+    "bouldering": "Bouldering",
+    "mountaineering": "Dağcılık"
   },
   "globalMap": {
     "title": "Küresel harita",

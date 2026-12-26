@@ -1180,6 +1180,44 @@ def apply_reprocessed_analysis(
     return updated
 
 
+def correct_workout_types(
+    user_id: uuid.UUID,
+    types: Mapping[uuid.UUID, activity_constants.ActivityType],
+    db: Session,
+    *,
+    source: str,
+) -> list[uuid.UUID]:
+    """Stage the types a file names on the activities stored as a workout for want of them.
+
+    An activity that is no workout any more, because its owner edited it, keeps its type. Each one corrected publishes
+    ``activity.updated`` and ``activity.sport_changed`` on commit, as an edit of its type does. The caller commits.
+
+    Args:
+        user_id: The owner.
+        types: The type of each activity.
+        db: Database session.
+        source: Origin label of the events.
+
+    Returns:
+        The activities corrected.
+    """
+    activity_crud.lock_activities(user_id, list(types), db)
+    corrected = [
+        activity_id
+        for activity_id, activity_type in types.items()
+        if activity_crud.set_workout_type(activity_id, activity_type, db)
+    ]
+    for activity_id in corrected:
+        activity = activity_crud.get_activity_by_id(activity_id, db)
+        activity_event_publishers.publish_activity_updated(
+            activity_id, user_id, db, changed_fields=["activity_type"], source=source
+        )
+        activity_event_publishers.publish_activity_sport_changed(
+            activity_id, user_id, None if activity is None else activity.parent_activity_id, db, source=source
+        )
+    return corrected
+
+
 def lock_for_recompute(
     activity_id: uuid.UUID, expected_file_id: uuid.UUID | None, incoming_precedence: int, db: Session
 ) -> bool:

@@ -28,6 +28,8 @@ import core.config as core_config
 import core.hashing as core_hashing
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
+import modules.activities.activity_climbs.contracts as climbs_contracts
+import modules.activities.activity_climbs.crud as climbs_crud
 import modules.activities.activity_file_storage.constants as activity_file_constants
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.crud as laps_crud
@@ -275,6 +277,22 @@ def _seed_activities(
                     category_subtype=2,
                 )
                 for part in range(2)
+            ],
+            activity_id,
+            db,
+        )
+        climbs_crud.create_activity_climbs(
+            [
+                climbs_contracts.ActivityClimbsCreate(
+                    start_time=datetime(2026, 7, 20 + index, 9, climb, tzinfo=UTC),
+                    duration=42.5,
+                    grade_scale="vermin",
+                    grade_code=6 + climb,
+                    completed=climb == 1,
+                    sent=False,
+                    falls=climb,
+                )
+                for climb in range(2)
             ],
             activity_id,
             db,

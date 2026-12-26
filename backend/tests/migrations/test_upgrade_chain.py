@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "9b3e6d14a7c2"
+_HEAD_REVISION = "3e8b5f1c9d47"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -38,8 +38,8 @@ _LEGACY_DEFAULT_GEAR_COLUMNS = (
 #: thumbnail to draw again, the login photo conversion executed, with no login photo set, the activity peaks backfill
 #: and the threshold detection executed, with no samples to read, the file compression executed, with no activity, the
 #: training efforts backfill executed, with no samples to read, the heart-rate source backfill executed, with no
-#: retained file to read, and the activity text rewrite executed, with no text to rewrite. The v0.22 rows 16 to 18 are
-#: retired.
+#: retained file to read, the activity text rewrite executed, with no text to rewrite, the media sizes executed, with
+#: no media to size, and the climbing types executed, with no workout to read. The v0.22 rows 16 to 18 are retired.
 _HEAD_DATA_MIGRATIONS = {
     15: True,
     19: True,
@@ -52,6 +52,7 @@ _HEAD_DATA_MIGRATIONS = {
     26: True,
     27: True,
     28: True,
+    29: True,
 }
 #: The data migrations the baseline registers, as the v0.22 revisions left them on a database without activities.
 _BASELINE_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
@@ -212,6 +213,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         # v2027.1 adds the sources of a user's health data and their order per metric.
         ("add_table", "health_data_sources"),
         ("add_table", "health_source_priorities"),
+        # v2027.1 adds the climbs of climbing activities.
+        ("add_table", "activity_climbs"),
     }
     assert indexes == {
         ("remove_index", "ix_users_integrations_user_id"),
@@ -252,6 +255,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_health_weight_data_source_id"),
         ("add_index", "ix_health_water_data_source_id"),
         ("add_index", "ix_health_sleep_data_source_id"),
+        # v2027.1 adds the climbs of climbing activities.
+        ("add_index", "ix_activity_climbs_activity_id"),
     }
     # The gear columns that v2027.1 replaces with tables reference ``gear``; a health row references its data source.
     assert foreign_keys == {

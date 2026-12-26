@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { Bike, Footprints, Route, Sailboat, Waves } from '@lucide/vue'
+import { Bike, Footprints, Mountain, Route, Sailboat, Waves } from '@lucide/vue'
 
 import { activityBadgeClasses } from '@/components/ui/activity-type-badge'
 
 import {
   activityBadgeCategory,
+  activityTypeIsClimbing,
   activityTypeIsCycling,
   activityTypeIsRunning,
   activityTypeIsSwimming,
@@ -49,6 +50,11 @@ describe('activityTypeGearTypes', () => {
     expect(activityTypeGearTypes('snow_shoeing')).toEqual([GEAR_TYPE.SHOES])
   })
 
+  it('gives mountaineering shoes, and climbing none', () => {
+    expect(activityTypeGearTypes('mountaineering')).toEqual([GEAR_TYPE.SHOES])
+    expect(activityTypeGearTypes('bouldering')).toEqual([])
+  })
+
   it('returns no gear type for activity families with no associated gear', () => {
     expect(activityTypeGearTypes('strength_training')).toEqual([])
     expect(activityTypeGearTypes('hiit')).toEqual([])
@@ -63,6 +69,13 @@ describe('activity type predicates', () => {
     expect(activityTypeIsCycling('ride')).toBe(true)
     expect(activityTypeIsSwimming('lap_swimming')).toBe(true)
     expect(activityTypeIsSwimming('open_water_swimming')).toBe(true)
+  })
+
+  it('classifies the climbing types, which mountaineering is not one of', () => {
+    for (const type of ['rock_climbing', 'indoor_climbing', 'bouldering'] as const) {
+      expect(activityTypeIsClimbing(type)).toBe(true)
+    }
+    expect(activityTypeIsClimbing('mountaineering')).toBe(false)
   })
 
   it('flags virtual run/ride types', () => {
@@ -131,6 +144,17 @@ describe('presentActivityType', () => {
     expect(presentActivityType('ride').icon).toBe(Bike)
     expect(presentActivityType('lap_swimming').icon).toBe(Waves)
     expect(presentActivityType('sailing').icon).toBe(Sailboat)
+  })
+
+  it('gives climbing and mountaineering a mountain', () => {
+    expect(presentActivityType('bouldering')).toMatchObject({
+      labelKey: 'activities.types.bouldering',
+      icon: Mountain,
+    })
+    expect(presentActivityType('mountaineering')).toMatchObject({
+      labelKey: 'activities.types.mountaineering',
+      icon: Mountain,
+    })
   })
 
   it('gives multisport a dedicated icon, badge and label', () => {

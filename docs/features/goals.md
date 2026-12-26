@@ -22,7 +22,7 @@ Each group counts a set of [activity types](../integrate/supported-types.md):
 | Run | Run, trail run, virtual run, track run, treadmill run |
 | Bike | Road, gravel, MTB, virtual, commuting, mixed surface, indoor, e-bike and e-mountain bike rides |
 | Swim | Indoor and open water swimming |
-| Walk | Walk, indoor walk, hike and snow shoeing |
+| Walk | Walk, indoor walk, hike, mountaineering and snow shoeing |
 | Strength | General workout and strength training |
 | Cardio | Crossfit, cardio training, HIIT and jump rope |
 

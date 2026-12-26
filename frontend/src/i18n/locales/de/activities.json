@@ -222,6 +222,33 @@
       "warm_up": "Aufwärmen"
     }
   },
+  "climbs": {
+    "title": "Kletterrouten",
+    "completed": "Geschafft",
+    "hardest": "Schwerste ({scale})",
+    "grade": "Schwierigkeitsgrad",
+    "result": "Ergebnis",
+    "falls": "Stürze",
+    "results": {
+      "sent": "Durchstieg",
+      "completed": "Geschafft",
+      "attempted": "Versucht"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Französisch",
+      "british_adjectival": "Britisch adjektivisch",
+      "british_technical": "Britisch technisch",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasilianisch",
+      "saxon": "Sächsisch",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Ausrüstung",
     "notSet": "Keine Ausrüstung zugewiesen",
@@ -355,7 +382,7 @@
     "hideSpeed": "Tempo verbergen",
     "hidePace": "Pace verbergen",
     "hideLaps": "Runden verbergen",
-    "hideWorkoutSetsSteps": "Trainingssätze & -schritte verbergen",
+    "hideWorkoutSetsSteps": "Trainingssätze, -schritte & Kletterrouten verbergen",
     "hideGear": "Ausrüstung verbergen",
     "hideCalories": "Kalorien verbergen",
     "success": "Aktivität aktualisiert",
@@ -504,7 +531,11 @@
     "inlineSkating": "Inlineskaten",
     "hiit": "HIIT",
     "jumpRope": "Springseil",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Felsklettern",
+    "indoorClimbing": "Hallenklettern",
+    "bouldering": "Bouldern",
+    "mountaineering": "Bergsteigen"
   },
   "globalMap": {
     "title": "Globale Karte",

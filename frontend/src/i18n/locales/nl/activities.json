@@ -222,6 +222,33 @@
       "warm_up": "Warming-up"
     }
   },
+  "climbs": {
+    "title": "Beklimmingen",
+    "completed": "Voltooid",
+    "hardest": "Zwaarste ({scale})",
+    "grade": "Graad",
+    "result": "Resultaat",
+    "falls": "Vallen",
+    "results": {
+      "sent": "Uitgeklommen",
+      "completed": "Voltooid",
+      "attempted": "Geprobeerd"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Frans",
+      "british_adjectival": "Brits adjectivisch",
+      "british_technical": "Brits technisch",
+      "ewbank": "Ewbank",
+      "brazilian": "Braziliaans",
+      "saxon": "Saksisch",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Uitrusting",
     "notSet": "Geen uitrusting toegewezen",
@@ -355,7 +382,7 @@
     "hideSpeed": "Snelheid verbergen",
     "hidePace": "Tempo verbergen",
     "hideLaps": "Rondes verbergen",
-    "hideWorkoutSetsSteps": "Trainingssets en -stappen verbergen",
+    "hideWorkoutSetsSteps": "Trainingssets, -stappen en beklimmingen verbergen",
     "hideGear": "Uitrusting verbergen",
     "hideCalories": "Calorieën verbergen",
     "success": "Activiteit bijgewerkt",
@@ -504,7 +531,11 @@
     "inlineSkating": "Inline skaten",
     "hiit": "HIIT",
     "jumpRope": "Springtouw",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Rotsklimmen",
+    "indoorClimbing": "Indoor klimmen",
+    "bouldering": "Boulderen",
+    "mountaineering": "Bergbeklimmen"
   },
   "globalMap": {
     "title": "Globale kaart",

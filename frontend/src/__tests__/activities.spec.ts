@@ -309,6 +309,7 @@ describe('fetchActivity', () => {
 describe('fetchActivityDetail', () => {
   const lapDto = { id: activityUuid(1), total_distance: 1000 }
   const setDto = { id: activityUuid(2), duration: 30, set_type: 1 }
+  const climbDto = { id: activityUuid(3), grade: 'V5' }
   const stepDto = { duration_type: 1, message_index: 0 }
   const page = (items: unknown[], next: number | null = null) => ({
     detail_locked: false,
@@ -322,6 +323,7 @@ describe('fetchActivityDetail', () => {
     activity: activityDto,
     laps: page([lapDto]),
     sets: page([setDto]),
+    climbs: page([climbDto]),
     workout_steps: page([stepDto]),
     legs: page([]),
     owner: null,
@@ -367,9 +369,10 @@ describe('fetchActivityDetail', () => {
   })
 
   it.each([
-    ['laps', { laps: true, workout: false }],
-    ['sets', { laps: false, workout: true }],
-    ['workout_steps', { laps: false, workout: true }],
+    ['laps', { laps: true, workout: false, climbs: false }],
+    ['sets', { laps: false, workout: true, climbs: false }],
+    ['workout_steps', { laps: false, workout: true, climbs: false }],
+    ['climbs', { laps: false, workout: false, climbs: true }],
   ])('maps which table is left out when the %s are locked', async (collection, tables) => {
     vi.mocked(apiFetch).mockResolvedValueOnce({
       ...detailDto,
@@ -395,6 +398,7 @@ describe('fetchActivityDetail', () => {
     expect(detail?.laps).toHaveLength(1)
     expect(detail?.laps?.[0]).toMatchObject({ id: activityUuid(1), totalDistance: 1000 })
     expect(detail?.sets?.[0]).toMatchObject({ id: activityUuid(2), duration: 30 })
+    expect(detail?.climbs?.[0]).toMatchObject({ id: activityUuid(3), grade: 'V5' })
     expect(detail?.workoutSteps?.[0]).toMatchObject({ messageIndex: 0 })
   })
 

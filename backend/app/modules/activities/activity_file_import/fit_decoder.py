@@ -3,9 +3,9 @@
 Records become one time-ordered sample table for the file. Each session message becomes a session whose records
 run from its start through its own end (start plus elapsed time, inclusive), cut short, exclusive, at the next
 session's start; a session with no elapsed time runs to the next start, the last one to the end of the file. Records
-written after a session's own end belong to no session. Laps, lengths and sets go to the session whose start is the
-latest one at or before their time. Messages with no time of their own (split summaries, timeless sets and lengths)
-belong to the session message that follows them in the file, or to the last session when none follows. The
+written after a session's own end belong to no session. Laps, lengths, sets and climbs go to the session whose start
+is the latest one at or before their time. Messages with no time of their own (split summaries, timeless sets and
+lengths) belong to the session message that follows them in the file, or to the last session when none follows. The
 frame-level readers the decoder needs sit at the top of the module.
 """
 
@@ -24,6 +24,8 @@ import fitdecode
 
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity_climbs.constants as activity_climbs_constants
+import modules.activities.activity_climbs.contracts as activity_climbs_contracts
 import modules.activities.activity_file_import.recording as activity_file_import_recording
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 
@@ -539,6 +541,7 @@ class _SessionEntry:
     lengths: list[activity_file_import_recording.Length] = field(default_factory=list)
     split_summaries: list[activity_file_import_recording.SplitSummary] = field(default_factory=list)
     sets: list[list[object]] = field(default_factory=list)
+    climbs: list[activity_climbs_contracts.ActivityClimbsCreate] = field(default_factory=list)
 
 
 #: The heart-rate sensors a FIT ``device_info`` message names, by its source type and its device type. A device type
@@ -632,6 +635,7 @@ class _FitContent:
     split_summaries: list[_Untimed[activity_file_import_recording.SplitSummary]] = field(default_factory=list)
     timed_sets: list[list[object]] = field(default_factory=list)
     untimed_sets: list[_Untimed[list[object]]] = field(default_factory=list)
+    climbs: list[activity_climbs_contracts.ActivityClimbsCreate] = field(default_factory=list)
     workout_steps: list[activity_workout_steps_contracts.ActivityWorkoutStepsCreate] = field(default_factory=list)
     exercise_titles: list[_ExerciseTitle] = field(default_factory=list)
     timer_events: list[tuple[datetime, bool]] = field(default_factory=list)
@@ -766,6 +770,57 @@ def _read_length(frame: fitdecode.FitDataMessage) -> activity_file_import_record
     )
 
 
+#: The climbing fields of the FIT ``split`` message, by number: the FIT profile has them since 21.217, and
+#: ``fitdecode`` ships an older one that names none of them.
+_CLIMB_GRADING_SCALE_FIELD = 69
+_CLIMB_GRADE_VALUE_FIELD = 70
+_CLIMB_STATUS_FIELD = 71
+_CLIMB_FALLS_FIELD = 72
+_CLIMB_SEND_FIELD = 73
+
+#: Whether each FIT ``split_status`` is a completed climb: failure, success, climb attempted and climb completed.
+_CLIMB_COMPLETED = {0: False, 1: True, 2: False, 3: True}
+
+#: The grading scales by their FIT code.
+_CLIMB_SCALES = {scale.stored: scale for scale in activity_climbs_constants.ClimbGradeScale}
+
+#: The largest grade code the database holds; the longest scale has under a hundred.
+_MAX_GRADE_CODE = 2**15 - 1
+
+
+def _read_climb(
+    frame: fitdecode.FitDataMessage, start_time: datetime
+) -> activity_climbs_contracts.ActivityClimbsCreate:
+    """Read the climb a FIT split message holds.
+
+    Args:
+        frame: The decoded FIT split message, of type ``climb_active``.
+        start_time: When the climb started, UTC.
+
+    Returns:
+        The climb; a field the message leaves out, or whose value the profile does not define, is ``None``.
+    """
+
+    def whole(field_number: int, maximum: int) -> int | None:
+        value = get_raw_value_from_frame(frame, field_number)
+        return value if isinstance(value, int) and 0 <= value <= maximum else None
+
+    duration = _first_present(frame, "total_timer_time", "total_elapsed_time")
+    plausible = _is_number(duration) and 0 <= duration <= activity_file_import_recording.MAX_SESSION_SECONDS
+    scale = _CLIMB_SCALES.get(get_raw_value_from_frame(frame, _CLIMB_GRADING_SCALE_FIELD))
+    sent = whole(_CLIMB_SEND_FIELD, 1)
+    return activity_climbs_contracts.ActivityClimbsCreate(
+        start_time=start_time,
+        duration=float(duration) if plausible else None,
+        grade_scale=scale,
+        # A grade code means nothing without the scale it is on.
+        grade_code=None if scale is None else whole(_CLIMB_GRADE_VALUE_FIELD, _MAX_GRADE_CODE),
+        completed=_CLIMB_COMPLETED.get(get_raw_value_from_frame(frame, _CLIMB_STATUS_FIELD)),
+        sent=None if sent is None else bool(sent),
+        falls=whole(_CLIMB_FALLS_FIELD, activity_constants.MAX_WHOLE),
+    )
+
+
 def _read_record(frame: fitdecode.FitDataMessage, content: _FitContent) -> None:
     """Append a FIT record message to the sample table; a record with no usable timestamp is skipped.
 
@@ -880,6 +935,11 @@ def _read_message(frame: fitdecode.FitDataMessage, content: _FitContent) -> None
             content.untimed_sets.append({"after_sessions": len(content.sessions), "item": set_data})
         else:
             content.timed_sets.append(set_data)
+    elif name == "split":
+        start_time = _as_time(get_value_from_frame(frame, "start_time"))
+        if start_time is not None and get_value_from_frame(frame, "split_type") == "climb_active":
+            content.limits.count_climb()
+            content.climbs.append(_read_climb(frame, start_time))
     elif name == "workout_step":
         content.limits.count_workout_step()
         content.workout_steps.append(parse_frame_workout_step(frame))
@@ -1055,6 +1115,8 @@ def _build_sessions(
         set_time = _as_time(set_data[4])
         if set_time is not None:
             ordered[_owner(starts, set_time)].sets.append(set_data)
+    for climb in content.climbs:
+        ordered[_owner(starts, climb.start_time)].climbs.append(climb)
     for untimed_length in content.untimed_lengths:
         owner = position[_file_order_owner(untimed_length["after_sessions"], len(entries))]
         ordered[owner].lengths.append(untimed_length["item"])
@@ -1089,6 +1151,7 @@ def _build_sessions(
                 lengths=tuple(entry.lengths),
                 split_summaries=tuple(entry.split_summaries),
                 sets=tuple(entry.sets),
+                climbs=tuple(entry.climbs),
                 workout_steps=tuple(step for step in steps if step_owner.get(step.message_index, 0) == index),
                 summary=entry.summary,
             )

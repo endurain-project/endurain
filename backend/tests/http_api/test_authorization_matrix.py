@@ -76,6 +76,7 @@ _UNAUTHENTICATED_ROUTES = {
     "GET /api/v1/public/activities/{activity_id}/laps": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/legs": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/sets": "readable only when the activity is shared publicly",
+    "GET /api/v1/public/activities/{activity_id}/climbs": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/streams": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/workout-steps": "readable only when the activity is shared publicly",
     "GET /api/v1/public/idp": "lists the providers a sign-in page offers",

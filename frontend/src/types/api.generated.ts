@@ -469,6 +469,26 @@ export interface paths {
         patch: operations["edit_activity"];
         trace?: never;
     };
+    "/api/v1/activities/{activity_id}/climbs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Activity Climbs
+         * @description Return one page of the activity's climbs, with the matching total.
+         */
+        get: operations["list_activity_climbs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{activity_id}/comments": {
         parameters: {
             query?: never;
@@ -3738,6 +3758,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/activities/{activity_id}/climbs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Public Activity Climbs
+         * @description Return one page of a publicly shared activity's climbs.
+         */
+        get: operations["list_public_activity_climbs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/activities/{activity_id}/detail": {
         parameters: {
             query?: never;
@@ -5927,6 +5967,25 @@ export interface components {
              */
             type: "activity";
         };
+        /** ActivityChildPage[ActivityClimbsRead] */
+        ActivityChildPage_ActivityClimbsRead_: {
+            /**
+             * Detail Locked
+             * @description Whether the activity has rows that are left out because it is older than the days its owner's account sees in detail; the page is then empty
+             * @default false
+             */
+            detail_locked: boolean;
+            /** Items */
+            items: components["schemas"]["ActivityClimbsRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
         /** ActivityChildPage[ActivityLapsRead] */
         ActivityChildPage_ActivityLapsRead_: {
             /**
@@ -5983,6 +6042,67 @@ export interface components {
             page: number;
             /** Total */
             total: number;
+        };
+        /**
+         * ActivityClimbsRead
+         * @description A stored climb, as the API returns it, with its grade as climbers write it.
+         *
+         *     Attributes:
+         *         id: Primary key.
+         *         activity_id: Parent activity ID.
+         *         start_time: Climb start as a timezone-aware UTC instant, or None when the parent hides its start time from
+         *             this viewer.
+         *         grade: The grade, as climbers write it.
+         *         grade_rank: The place of the grade within its scale, easiest first.
+         */
+        ActivityClimbsRead: {
+            /**
+             * Activity Id
+             * Format: uuid
+             */
+            activity_id: string;
+            /**
+             * Completed
+             * @description Whether the climb was completed; `null` when the device did not record it
+             */
+            completed?: boolean | null;
+            /**
+             * Duration
+             * @description Duration of the climb in seconds
+             */
+            duration?: number | null;
+            /**
+             * Falls
+             * @description Falls during the climb
+             */
+            falls?: number | null;
+            /**
+             * Grade
+             * @description The grade as climbers write it, such as `V5` or `6a+`; `null` when the climb is not graded
+             */
+            grade?: string | null;
+            /**
+             * Grade Rank
+             * @description The place of the grade within its scale, higher for a harder grade, to order climbs graded on the same `grade_scale`; it says nothing across scales
+             */
+            grade_rank?: number | null;
+            /** @description The scale the grade is on; `null` when the climb is not graded */
+            grade_scale?: components["schemas"]["ClimbGradeScale"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /**
+             * Sent
+             * @description Whether the device marked the climb as sent; `null` when it did not record it
+             */
+            sent?: boolean | null;
+            /**
+             * Start Time
+             * @description When the climb started; `null` when the activity hides its start time from you
+             */
+            start_time: string | null;
         };
         /**
          * ActivityCommentCreate
@@ -6080,6 +6200,8 @@ export interface components {
         ActivityDetailRead: {
             /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
             activity: components["schemas"]["ActivityRead"];
+            /** @description The first page of the climbs of a climbing activity */
+            climbs: components["schemas"]["ActivityChildPage_ActivityClimbsRead_"];
             /**
              * Detail Days
              * @description How many days back your account sees activity detail, on your own activity with `detail_locked` true; `null` otherwise
@@ -6087,7 +6209,7 @@ export interface components {
             detail_days: number | null;
             /**
              * Detail Locked
-             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets and workout steps are served empty and its files are refused
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets, climbs and workout steps are served empty and its files are refused
              */
             detail_locked: boolean;
             /** @description The first page of the activity's laps */
@@ -7337,10 +7459,12 @@ export interface components {
          *         sailing: Stats for sailing activities.
          *         snow_shoeing: Stats for snowshoeing activities.
          *         inline_skating: Stats for inline skating activities.
+         *         climbing: Stats for rock climbing, indoor climbing and bouldering activities.
          *         other: Stats for activity types that belong to none of the sports above.
          */
         ActivityStatsRead: {
             bike?: components["schemas"]["ActivitySportStats"];
+            climbing?: components["schemas"]["ActivitySportStats"];
             hike?: components["schemas"]["ActivitySportStats"];
             inline_skating?: components["schemas"]["ActivitySportStats"];
             kayaking?: components["schemas"]["ActivitySportStats"];
@@ -7620,7 +7744,7 @@ export interface components {
          *     ``label`` is the English name used for generated activity names and the type catalogue.
          * @enum {string}
          */
-        ActivityType: "run" | "trail_run" | "virtual_run" | "ride" | "gravel_ride" | "mtb_ride" | "virtual_ride" | "lap_swimming" | "open_water_swimming" | "workout" | "walk" | "hike" | "rowing" | "yoga" | "alpine_ski" | "nordic_ski" | "snowboard" | "transition" | "strength_training" | "crossfit" | "tennis" | "table_tennis" | "badminton" | "squash" | "racquetball" | "pickleball" | "commuting_ride" | "indoor_ride" | "mixed_surface_ride" | "windsurf" | "indoor_walk" | "stand_up_paddling" | "surf" | "track_run" | "ebike_ride" | "ebike_mountain_ride" | "ice_skate" | "soccer" | "padel" | "treadmill_run" | "cardio_training" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "hiit" | "jump_rope" | "multisport";
+        ActivityType: "run" | "trail_run" | "virtual_run" | "ride" | "gravel_ride" | "mtb_ride" | "virtual_ride" | "lap_swimming" | "open_water_swimming" | "workout" | "walk" | "hike" | "rowing" | "yoga" | "alpine_ski" | "nordic_ski" | "snowboard" | "transition" | "strength_training" | "crossfit" | "tennis" | "table_tennis" | "badminton" | "squash" | "racquetball" | "pickleball" | "commuting_ride" | "indoor_ride" | "mixed_surface_ride" | "windsurf" | "indoor_walk" | "stand_up_paddling" | "surf" | "track_run" | "ebike_ride" | "ebike_mountain_ride" | "ice_skate" | "soccer" | "padel" | "treadmill_run" | "cardio_training" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "hiit" | "jump_rope" | "multisport" | "rock_climbing" | "indoor_climbing" | "bouldering" | "mountaineering";
         /**
          * ActivityVisibility
          * @description Who may see an activity; ``stored`` is the integer in ``activities.visibility``.
@@ -8148,6 +8272,26 @@ export interface components {
          * @enum {string}
          */
         ClientType: "web" | "mobile";
+        /**
+         * ClimbGradeScale
+         * @description The scale a climb's grade is on; ``stored`` is the FIT ``climb_grading_scale`` code the database keeps.
+         *
+         *     Attributes:
+         *         YDS: Yosemite Decimal System.
+         *         UIAA: UIAA.
+         *         FRENCH: French sport grades.
+         *         BRITISH_ADJECTIVAL: The adjectival part of a British trad grade.
+         *         BRITISH_TECHNICAL: The technical part of a British trad grade.
+         *         EWBANK: Ewbank, used in Australia, New Zealand and South Africa.
+         *         BRAZILIAN: Brazilian.
+         *         SAXON: Saxon.
+         *         VERMIN: Vermin, the V-scale of bouldering.
+         *         FONT: Fontainebleau, for bouldering.
+         *         DANKYU: Dankyu, the Japanese scale of bouldering.
+         *         YDS_PM: Yosemite Decimal System with plus and minus grades.
+         * @enum {string}
+         */
+        ClimbGradeScale: "yds" | "uiaa" | "french" | "british_adjectival" | "british_technical" | "ewbank" | "brazilian" | "saxon" | "vermin" | "font" | "dankyu" | "yds_pm";
         /**
          * Color
          * @description Enumeration of common stool color descriptions.
@@ -14759,9 +14903,11 @@ export interface components {
         PublicActivityDetailRead: {
             /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
             activity: components["schemas"]["ActivityRead"];
+            /** @description The first page of the climbs of a climbing activity */
+            climbs: components["schemas"]["ActivityChildPage_ActivityClimbsRead_"];
             /**
              * Detail Locked
-             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets and workout steps are served empty and its files are refused
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets, climbs and workout steps are served empty and its files are refused
              */
             detail_locked: boolean;
             /** @description The first page of the activity's laps */
@@ -16307,7 +16453,7 @@ export interface components {
          *     schema names them; ``tests/training/training_thresholds/test_constants.py`` keeps the two equal.
          * @enum {string}
          */
-        TrainingSport: "run" | "bike" | "swim" | "walk" | "hike" | "rowing" | "snow_ski" | "snowboard" | "windsurf" | "stand_up_paddling" | "surf" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating";
+        TrainingSport: "run" | "bike" | "swim" | "walk" | "hike" | "rowing" | "snow_ski" | "snowboard" | "windsurf" | "stand_up_paddling" | "surf" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "climbing";
         /**
          * TrainingThresholdCreate
          * @description A threshold value a client records.
@@ -20717,6 +20863,104 @@ export interface operations {
             };
             /** @description The `If-Match` header is missing. */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_activity_climbs: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityClimbsRead_"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -38749,6 +38993,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityRead"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_public_activity_climbs: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityClimbsRead_"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */

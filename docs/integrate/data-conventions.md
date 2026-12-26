@@ -40,7 +40,7 @@ The activity lists (`GET /activities`, `GET /users/{user_id}/activities` and `GE
 
 `GET /activities/feed` is a cursor feed rather than a page: pass the `next_cursor` of the previous slice as `cursor` and stop when it is `null`. `scope` picks what it lists: `following` (the default) is the activities of the users the caller follows, as the caller may see them; `mine` is the caller's own activities of every visibility, as their owner sees them. Both are newest first, with a hidden start time ordered by when the activity was recorded, and both carry the owners' public profiles in `users`.
 
-`GET /activities/{activity_id}/detail` returns the activity with the first page of its laps, workout sets, workout steps and legs in one read. Each collection is the page its own route returns, so a `next` page continues on that route. The pages of laps, workout sets and workout steps also carry `detail_locked`, which says that rows were left out by an [account limit](api-reference.md#account-limits). The activity carries its `media` when the caller owns it, as the activity lists do, and `owner` is the owner's public profile (`null` when the owner is not visible). Streams stay on their own route. The `ETag` is the activity's.
+`GET /activities/{activity_id}/detail` returns the activity with the first page of its laps, workout sets, climbs, workout steps and legs in one read. Each collection is the page its own route returns, so a `next` page continues on that route. The pages of laps, workout sets, climbs and workout steps also carry `detail_locked`, which says that rows were left out by an [account limit](api-reference.md#account-limits). The activity carries its `media` when the caller owns it, as the activity lists do, and `owner` is the owner's public profile (`null` when the owner is not visible). Streams stay on their own route. The `ETag` is the activity's.
 
 An exercise in a workout step or set is a pair of FIT codes, and the server names it for you. A workout step (`workout-steps`, the public variant and the detail read) carries `exercise_category` and `exercise_name` with their keys `exercise_category_key` (`bench_press`) and `exercise_name_key` (`barbell_bench_press`). A workout set carries `category` and `category_subtype` with `category_key` and `category_subtype_key`: the set's `category` is the exercise category and its `category_subtype` the exercise within it, as the step's two codes are. The keys are the names the FIT profile gives the codes, lowercase with underscores. An exercise code means something only within its category, so its key is looked up under the category. A key is `null` when its code is `null` or the FIT profile has no name for it; keep the code to tell a client which exercise it was. A workout step also carries `name`, the text the workout's author typed for the step (at most 250 characters, or `null`). It is plain text: show it as text, never as markup. The labels follow the steps and sets: when the activity hides its workout sets and steps (`hide_workout_sets_steps`) or is not visible to the caller, no step, set or name is served.
 
@@ -55,13 +55,30 @@ The owner of an activity can download its files. For anyone else, a viewer who m
 
 Both are `403` with `urn:endurain:error:activity-detail-locked` for an activity older than the days an administrator lets the account see in detail; see [Account limits](api-reference.md#account-limits).
 
+## Climbs
+
+`GET /activities/{activity_id}/climbs` returns the climbs of a climbing activity, each a route or a boulder problem tried once, in start order. They are read from a .fit file that records them; an activity without any answers an empty page. The detail read carries the first page in `climbs`.
+
+| Field | Meaning |
+| ----- | ------- |
+| `start_time` | When the climb started; `null` when the owner hides the start time from you |
+| `duration` | Seconds on the climb |
+| `grade_scale` | The scale of the grade: `yds`, `uiaa`, `french`, `british_adjectival`, `british_technical`, `ewbank`, `brazilian`, `saxon`, `vermin`, `font`, `dankyu` or `yds_pm` |
+| `grade` | The grade as climbers write it (`V5`, `6a+`) |
+| `grade_rank` | The place of the grade in its scale, higher for harder. Compare ranks of the same `grade_scale` only |
+| `completed` | Whether the climb was completed |
+| `sent` | Whether the device marked the climb as sent |
+| `falls` | Falls during the climb |
+
+Every field but `id` and `activity_id` can be `null`, which means the device did not record it: a `completed` of `null` is not a failed climb. An activity whose owner hides workout sets and steps hides its climbs too.
+
 ## Activity types and sports
 
 Three vocabularies name activities, and they do not all mean the same thing:
 
-- **Activity type**: one of the 48 keys of `GET /activities/types` (`run`, `trail_run`, `ride`, `alpine_ski`, `surf`, ...). Activities, the activity list filter `type` and the summaries use it.
-- **Stats sport**: a group of activity types. The keys of the stats response (`GET /users/{user_id}/activities/stats`) are the activity type key when a sport is one type (`hike`, `rowing`, `snowboard`, `windsurf`, `stand_up_paddling`, `surf`, `kayaking`, `sailing`, `snow_shoeing`, `inline_skating`) and a group otherwise: `run` (run, trail run, virtual run, track run, treadmill), `bike` (every ride), `swim` (lap and open water), `walk` (walk and indoor walk) and `snow_ski` (alpine and nordic ski). Types that belong to no sport count under `other`.
-- **Goal activity type**: `run`, `bike`, `swim`, `walk`, `strength` or `cardio`, the sports a goal can target. A goal's `run`, `bike` and `swim` count the same types as the stats sport of that name. `walk` is wider: a walking goal also counts hiking and snowshoeing. `strength` and `cardio` have no stats sport; they count strength training and workouts, and cardio training, crossfit, HIIT and jump rope.
+- **Activity type**: one of the 52 keys of `GET /activities/types` (`run`, `trail_run`, `ride`, `alpine_ski`, `surf`, ...). Activities, the activity list filter `type` and the summaries use it.
+- **Stats sport**: a group of activity types. The keys of the stats response (`GET /users/{user_id}/activities/stats`) are the activity type key when a sport is one type (`rowing`, `snowboard`, `windsurf`, `stand_up_paddling`, `surf`, `kayaking`, `sailing`, `snow_shoeing`, `inline_skating`) and a group otherwise: `run` (run, trail run, virtual run, track run, treadmill), `bike` (every ride), `swim` (lap and open water), `walk` (walk and indoor walk), `hike` (hike and mountaineering), `snow_ski` (alpine and nordic ski) and `climbing` (rock climbing, indoor climbing and bouldering). Types that belong to no sport count under `other`.
+- **Goal activity type**: `run`, `bike`, `swim`, `walk`, `strength` or `cardio`, the sports a goal can target. A goal's `run`, `bike` and `swim` count the same types as the stats sport of that name. `walk` is wider: a walking goal also counts hiking, mountaineering and snowshoeing. `strength` and `cardio` have no stats sport; they count strength training and workouts, and cardio training, crossfit, HIIT and jump rope.
 
 So `run`, `bike`, `swim` and `walk` mean a group of types in the stats and in the goals, while the activity type `run` is only plain running.
 

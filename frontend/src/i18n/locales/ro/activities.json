@@ -222,6 +222,33 @@
       "warm_up": "Încălzire"
     }
   },
+  "climbs": {
+    "title": "Escalade",
+    "completed": "Finalizate",
+    "hardest": "Cea mai grea ({scale})",
+    "grade": "Grad",
+    "result": "Rezultat",
+    "falls": "Căderi",
+    "results": {
+      "sent": "Reușită",
+      "completed": "Finalizată",
+      "attempted": "Încercată"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Franceză",
+      "british_adjectival": "Britanică adjectivală",
+      "british_technical": "Britanică tehnică",
+      "ewbank": "Ewbank",
+      "brazilian": "Braziliană",
+      "saxon": "Saxonă",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Echipament",
     "notSet": "Niciun echipament atribuit",
@@ -355,7 +382,7 @@
     "hideSpeed": "Ascunde viteza",
     "hidePace": "Ascunde ritmul",
     "hideLaps": "Ascunde turele",
-    "hideWorkoutSetsSteps": "Ascunde seturile și pașii antrenamentului",
+    "hideWorkoutSetsSteps": "Ascunde seturile, pașii și escaladele antrenamentului",
     "hideGear": "Ascunde echipamentul",
     "hideCalories": "Ascunde caloriile",
     "success": "Activitate actualizată",
@@ -504,7 +531,11 @@
     "inlineSkating": "Role",
     "hiit": "HIIT",
     "jumpRope": "Săritura cu frânghie",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Escaladă pe stâncă",
+    "indoorClimbing": "Escaladă în sală",
+    "bouldering": "Bouldering",
+    "mountaineering": "Alpinism"
   },
   "globalMap": {
     "title": "Hartă globală",

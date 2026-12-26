@@ -95,6 +95,7 @@ A file over one of these limits is refused, and nothing is stored from it.
 | Laps, recorded or automatic | 10,000 |
 | Pool lengths | 50,000 |
 | Workout sets | 50,000 |
+| Climbs (.fit) | 10,000 |
 | Workout steps | 10,000 |
 | Timer start and stop events (.fit) | 100,000 |
 | Exercise titles (.fit) | 10,000 |

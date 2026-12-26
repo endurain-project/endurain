@@ -222,6 +222,33 @@
       "warm_up": "Quecemento"
     }
   },
+  "climbs": {
+    "title": "Escaladas",
+    "completed": "Completadas",
+    "hardest": "A máis difícil ({scale})",
+    "grade": "Grao",
+    "result": "Resultado",
+    "falls": "Caídas",
+    "results": {
+      "sent": "Encadeada",
+      "completed": "Completada",
+      "attempted": "Intentada"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francesa",
+      "british_adjectival": "Británica adxectival",
+      "british_technical": "Británica técnica",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasileira",
+      "saxon": "Saxoa",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Equipamento",
     "notSet": "Sen equipamento asignado",
@@ -355,7 +382,7 @@
     "hideSpeed": "Ocultar velocidade",
     "hidePace": "Ocultar ritmo",
     "hideLaps": "Ocultar voltas",
-    "hideWorkoutSetsSteps": "Ocultar series e pasos do adestramento",
+    "hideWorkoutSetsSteps": "Ocultar series, pasos e escaladas do adestramento",
     "hideGear": "Ocultar equipamento",
     "hideCalories": "Ocultar calorías",
     "success": "Actividade actualizada",
@@ -504,7 +531,11 @@
     "inlineSkating": "Patinaxe en liña",
     "hiit": "HIIT",
     "jumpRope": "Saltar á corda",
-    "multisport": "Multideporte"
+    "multisport": "Multideporte",
+    "rockClimbing": "Escalada en rocha",
+    "indoorClimbing": "Escalada en interior",
+    "bouldering": "Búlder",
+    "mountaineering": "Alpinismo"
   },
   "globalMap": {
     "title": "Mapa global",

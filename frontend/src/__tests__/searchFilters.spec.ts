@@ -45,6 +45,16 @@ describe('activityTypesInCategory', () => {
     ])
   })
 
+  it('groups climbing with mountaineering, which is also a walking type', () => {
+    expect(activityTypesInCategory('climbing')).toEqual([
+      'rock_climbing',
+      'indoor_climbing',
+      'bouldering',
+      'mountaineering',
+    ])
+    expect(activityTypesInCategory('walking')).toContain('mountaineering')
+  })
+
   it('keeps inline skating separate from ice skating', () => {
     expect(activityTypesInCategory('skating')).toEqual(['inline_skating'])
   })

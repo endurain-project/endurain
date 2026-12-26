@@ -8,6 +8,9 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_climbs.contracts as activity_climbs_contracts
+import modules.activities.activity_climbs.crud as activity_climbs_crud
+import modules.activities.activity_climbs.integration_service as activity_climbs_integration
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.integration_service as activity_laps_integration
 import modules.activities.activity_sets.contracts as activity_sets_contracts
@@ -32,6 +35,10 @@ def _set_durations(db: Session, activity: activity_schema.ActivityRead) -> list[
     return [row.duration for row in activity_sets_crud.get_activity_sets(activity.id, db)]
 
 
+def _climb_grades(db: Session, activity: activity_schema.ActivityRead) -> list[Any]:
+    return [climb.grade for climb in activity_climbs_crud.get_activity_climbs(activity.id, db)]
+
+
 def _step_duration_types(db: Session, activity: activity_schema.ActivityRead) -> list[Any]:
     return [step.duration_type for step in activity_workout_steps_crud.get_activity_workout_steps(activity.id, db)]
 
@@ -41,6 +48,9 @@ _SET = activity_sets_contracts.ActivitySetsCreate(
     duration=30.0,
     set_type="active",
     start_time="2024-01-01T00:00:00Z",
+)
+_CLIMB = activity_climbs_contracts.ActivityClimbsCreate(
+    start_time="2024-01-01T00:00:00Z", grade_scale="font", grade_code=8
 )
 _STEP = activity_workout_steps_contracts.ActivityWorkoutStepsCreate(message_index=0, duration_type="time")
 
@@ -54,6 +64,7 @@ _ACTIVITY_CONTRIBUTORS = [
         id="laps",
     ),
     pytest.param(activity_sets_integration, [_SET], 1, _set_durations, id="sets"),
+    pytest.param(activity_climbs_integration, [_CLIMB], 1, _climb_grades, id="climbs"),
     pytest.param(activity_workout_steps_integration, [_STEP], 1, _step_duration_types, id="workout-steps"),
 ]
 

@@ -15,6 +15,7 @@ import core.exceptions as core_exceptions
 import core.logger as core_logger
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_climbs.integration_service as activity_climbs_integration
 import modules.activities.activity_detail.schema as activity_detail_schema
 import modules.activities.activity_detail.signing as activity_detail_signing
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
@@ -168,6 +169,9 @@ def _children(
             activity, requester_user_id, db, detail_locked=detail_locked
         ),
         "sets": activity_sets_integration.list_for_activity(
+            activity, requester_user_id, db, detail_locked=detail_locked
+        ),
+        "climbs": activity_climbs_integration.list_for_activity(
             activity, requester_user_id, db, detail_locked=detail_locked
         ),
         "workout_steps": activity_workout_steps_integration.list_for_activity(

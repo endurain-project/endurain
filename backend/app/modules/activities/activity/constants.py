@@ -91,6 +91,10 @@ class ActivityType(StoredStrEnum):
     HIIT = ("hiit", 46, "HIIT")
     JUMP_ROPE = ("jump_rope", 47, "Jump rope")
     MULTISPORT = ("multisport", 48, "Multisport")
+    ROCK_CLIMBING = ("rock_climbing", 49, "Rock climbing")
+    INDOOR_CLIMBING = ("indoor_climbing", 50, "Indoor climbing")
+    BOULDERING = ("bouldering", 51, "Bouldering")
+    MOUNTAINEERING = ("mountaineering", 52, "Mountaineering")
 
 
 class CaloriesMethod(StoredStrEnum):
@@ -243,6 +247,7 @@ GEAR_TYPES_BY_ACTIVITY_TYPE: dict[ActivityType, frozenset[gears_schema.GearType]
             ActivityType.TRACK_RUN,
             ActivityType.WALK,
             ActivityType.HIKE,
+            ActivityType.MOUNTAINEERING,
             ActivityType.SNOW_SHOEING,
         ),
         frozenset({_GEAR.SHOES}),
@@ -319,7 +324,7 @@ ACTIVITY_TYPES_BY_SPORT: dict[str, tuple[int, ...]] = {
     "bike": (4, 5, 6, 7, 27, 28, 29, 35, 36),
     "swim": (8, 9),
     "walk": (11, 31),
-    "hike": (12,),
+    "hike": (12, 52),
     "rowing": (13,),
     "snow_ski": (15, 16),
     "snowboard": (17,),
@@ -330,6 +335,7 @@ ACTIVITY_TYPES_BY_SPORT: dict[str, tuple[int, ...]] = {
     "sailing": (43,),
     "snow_shoeing": (44,),
     "inline_skating": (45,),
+    "climbing": (49, 50, 51),
 }
 
 #: ``ACTIVITY_TYPES_BY_SPORT`` reversed: the sport of each activity type that has one,
@@ -651,6 +657,10 @@ ACTIVITY_NAME_TO_ID.update(
         "jump_rope": 47,
         "jumprope": 47,
         "multi_sport": 48,
+        "rock_climbing": 49,
+        "rockclimbing": 49,
+        "rockclimb": 49,
+        "indoor_climbing": 50,
     }
 )
 

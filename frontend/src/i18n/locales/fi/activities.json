@@ -222,6 +222,33 @@
       "warm_up": "Lämmittely"
     }
   },
+  "climbs": {
+    "title": "Kiipeilyt",
+    "completed": "Suoritettu",
+    "hardest": "Vaikein ({scale})",
+    "grade": "Vaikeusaste",
+    "result": "Tulos",
+    "falls": "Putoamiset",
+    "results": {
+      "sent": "Kiivetty",
+      "completed": "Suoritettu",
+      "attempted": "Yritetty"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Ranskalainen",
+      "british_adjectival": "Brittiläinen sanallinen",
+      "british_technical": "Brittiläinen tekninen",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasilialainen",
+      "saxon": "Saksilainen",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Varusteet",
     "notSet": "Ei varustetta määritetty",
@@ -355,7 +382,7 @@
     "hideSpeed": "Piilota nopeus",
     "hidePace": "Piilota tahti",
     "hideLaps": "Piilota kierrokset",
-    "hideWorkoutSetsSteps": "Piilota harjoituksen sarjat ja vaiheet",
+    "hideWorkoutSetsSteps": "Piilota harjoituksen sarjat, vaiheet ja kiipeilyt",
     "hideGear": "Piilota varusteet",
     "hideCalories": "Piilota kalorit",
     "success": "Aktiviteetti päivitetty",
@@ -504,7 +531,11 @@
     "inlineSkating": "Rullaluistelu",
     "hiit": "HIIT",
     "jumpRope": "Hyppynaru",
-    "multisport": "Monilaji"
+    "multisport": "Monilaji",
+    "rockClimbing": "Kalliokiipeily",
+    "indoorClimbing": "Sisäkiipeily",
+    "bouldering": "Boulderointi",
+    "mountaineering": "Vuorikiipeily"
   },
   "globalMap": {
     "title": "Globaali kartta",

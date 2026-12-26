@@ -16,6 +16,9 @@ import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.source_crud as activity_source_crud
+import modules.activities.activity_climbs.contracts as activity_climbs_contracts
+import modules.activities.activity_climbs.crud as activity_climbs_crud
+import modules.activities.activity_climbs.schema as activity_climbs_schema
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.schema as activity_laps_schema
 import modules.activities.activity_media.constants as activity_media_constants
@@ -229,7 +232,7 @@ def make_multisport(
 
 
 def make_activity_children(db: Session, activity: activity_schema.ActivityRead) -> None:
-    """Stage one lap, one set, one workout step and one heart-rate sample for an activity (flushed, not committed).
+    """Stage one lap, set, climb, workout step and heart-rate sample for an activity (flushed, not committed).
 
     Args:
         db: Database session.
@@ -244,6 +247,9 @@ def make_activity_children(db: Session, activity: activity_schema.ActivityRead) 
         ],
         activity.id,
         db,
+    )
+    activity_climbs_crud.create_activity_climbs(
+        [activity_climbs_contracts.ActivityClimbsCreate(start_time=DEFAULT_START)], activity.id, db
     )
     activity_workout_steps_crud.create_activity_workout_steps(
         [activity_workout_steps_contracts.ActivityWorkoutStepsCreate(message_index=0, duration_type="time")],
@@ -426,6 +432,25 @@ def make_sets(
         db,
     )
     return activity_sets_crud.get_activity_sets(activity.id, db)
+
+
+def make_climbs(
+    db: Session, activity: activity_schema.ActivityRead, climbs: Sequence[Mapping[str, object]]
+) -> list[activity_climbs_schema.ActivityClimbsRead]:
+    """Stage climbs for an activity through the module's create function (flushed, not committed).
+
+    Args:
+        db: Database session.
+        activity: The parent activity.
+        climbs: One mapping per climb with the fields of ``ActivityClimbsCreate``.
+
+    Returns:
+        The activity's climbs as stored, in start order.
+    """
+    activity_climbs_crud.create_activity_climbs(
+        [activity_climbs_contracts.ActivityClimbsCreate(**values) for values in climbs], activity.id, db
+    )
+    return activity_climbs_crud.get_activity_climbs(activity.id, db)
 
 
 def make_workout_steps(

@@ -33,6 +33,7 @@ const SPORT_ACTIVITY_TYPE: Record<ActivitySportKey, ActivityType> = {
   sailing: 'sailing',
   snow_shoeing: 'snow_shoeing',
   inline_skating: 'inline_skating',
+  climbing: 'rock_climbing',
   other: 'workout',
 }
 

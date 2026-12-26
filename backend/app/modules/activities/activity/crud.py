@@ -1910,6 +1910,69 @@ def fill_heart_rate_source(
     return filled
 
 
+def _has_workout_file(after: uuid.UUID | None) -> ColumnElement[bool]:
+    """Match the activities after an id whose retained file is that of a workout, their own or of a leg without one."""
+    activity = activity_models.Activity
+    leg = aliased(activity_models.Activity)
+    workout = activity_constants.ActivityType.WORKOUT.stored
+    has_workout_leg = exists().where(
+        leg.parent_activity_id == activity.id, leg.activity_type == workout, leg.file_id.is_(None)
+    )
+    matches = and_(activity.file_id.is_not(None), or_(activity.activity_type == workout, has_workout_leg))
+    return matches if after is None else and_(matches, activity.id > after)
+
+
+def count_workout_files_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the activities whose retained file is that of a workout, their own or of a leg without a file of its own.
+
+    Args:
+        after: Count the activities after this id; ``None`` from the first.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return db.scalar(select(func.count(activity_models.Activity.id)).where(_has_workout_file(after))) or 0
+
+
+def list_ids_with_workout_file_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities :func:`count_workout_files_after` counts, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: Maximum number of ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` ids.
+    """
+    activity = activity_models.Activity
+    stmt = select(activity.id).where(_has_workout_file(after)).order_by(activity.id).limit(limit)
+    return list(db.scalars(stmt))
+
+
+def set_workout_type(activity_id: uuid.UUID, activity_type: activity_constants.ActivityType, db: Session) -> bool:
+    """Stage the type of an activity stored as a workout; ``version`` moves, as the type is the owner's to edit.
+
+    Args:
+        activity_id: Target activity ID.
+        activity_type: The type its file names.
+        db: Database session.
+
+    Returns:
+        ``True`` when the activity was still a workout and took the type.
+    """
+    activity = activity_models.Activity
+    updated = core_database.rowcount(
+        db,
+        sa_update(activity)
+        .where(activity.id == activity_id, activity.activity_type == activity_constants.ActivityType.WORKOUT.stored)
+        .values(activity_type=activity_type.stored, version=activity.version + 1),
+    )
+    db.flush()
+    return updated > 0
+
+
 def count_below_analysis_version(analysis_version: int, db: Session) -> int:
     """Count the activities whose analysis version is below the given one, legs included.
 

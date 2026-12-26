@@ -34,6 +34,7 @@ export const TRAINING_SPORTS = [
   'sailing',
   'snow_shoeing',
   'inline_skating',
+  'climbing',
 ] as const satisfies readonly TrainingSport[]
 
 /** The sports each metric may have; `null` is "all sports". Mirrors the backend `ALLOWED_SPORTS`. */

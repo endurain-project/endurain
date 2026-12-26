@@ -45,6 +45,7 @@ While an activity is only a manual entry you can also change its distance, start
 | Charts | One chart per recorded stream: heart rate, power, cadence, elevation, speed, pace and temperature, against distance or time. One switch changes every chart, is remembered on the device and shows when the activity has both; an activity whose distance along the way is not known is charted against time |
 | Zones | Time spent in each heart-rate, power and pace zone |
 | Laps | A table of laps |
+| Climbs | The climbs of a climbing activity, when its .fit file records them: how many, how many you completed and the hardest completed grade of each scale, then a table with the grade, result, duration and falls of each climb |
 | Workout sets and steps | Sets, and the steps of a structured workout |
 | Gear | The gear used, linking to its page |
 | Photos | The activity's gallery |
@@ -68,7 +69,7 @@ Activities that recorded no calories get their estimate in the background after 
 
 ### Workout step and set names
 
-A workout step shows the name you gave it on your device when its file carries one; otherwise Endurain shows the exercise name from the FIT exercise profile, and the exercise category when only that is known. A set shows the name of the step with the same exercise, or the profile name when there is none. A custom step name is part of the activity: it follows the activity's visibility and the Hide workout sets and steps setting, and it is included in your own profile export only.
+A workout step shows the name you gave it on your device when its file carries one; otherwise Endurain shows the exercise name from the FIT exercise profile, and the exercise category when only that is known. A set shows the name of the step with the same exercise, or the profile name when there is none. A custom step name is part of the activity: it follows the activity's visibility and the Hide workout sets, steps & climbs setting, and it is included in your own profile export only.
 
 ### Zones
 
@@ -115,7 +116,7 @@ Open the actions menu on your own activity.
 | Gear | The [gear](gear.md) used |
 | Visibility | Public, followers or private |
 | Hide this activity from everyone | Removes it from lists, feeds and goals |
-| Hide from others | Hides individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets and steps, gear, calories |
+| Hide from others | Hides individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets, steps and climbs, gear, calories |
 
 You can also **add a photo** (images only; an administrator can [limit how much storage your photos take](../getting-started/advanced-setup.md#account-limits)) and **delete** the activity. Deleting removes its laps, streams, photos, thumbnail, stored source file, likes and comments as well. Who can like and comment is described in [Likes and comments](sharing-and-privacy.md#likes-and-comments).
 

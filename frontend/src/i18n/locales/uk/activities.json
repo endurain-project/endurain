@@ -222,6 +222,33 @@
       "warm_up": "Розминка"
     }
   },
+  "climbs": {
+    "title": "Сходження",
+    "completed": "Завершено",
+    "hardest": "Найважче ({scale})",
+    "grade": "Складність",
+    "result": "Результат",
+    "falls": "Зриви",
+    "results": {
+      "sent": "Пройдено",
+      "completed": "Завершено",
+      "attempted": "Спроба"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Французька",
+      "british_adjectival": "Британська описова",
+      "british_technical": "Британська технічна",
+      "ewbank": "Ewbank",
+      "brazilian": "Бразильська",
+      "saxon": "Саксонська",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
   "gear": {
     "title": "Спорядження",
     "notSet": "Спорядження не призначено",
@@ -355,7 +382,7 @@
     "hideSpeed": "Приховати швидкість",
     "hidePace": "Приховати темп",
     "hideLaps": "Приховати кола",
-    "hideWorkoutSetsSteps": "Приховати підходи та кроки тренування",
+    "hideWorkoutSetsSteps": "Приховати підходи, кроки та сходження тренування",
     "hideGear": "Приховати спорядження",
     "hideCalories": "Приховати калорії",
     "success": "Активність оновлено",
@@ -504,7 +531,11 @@
     "inlineSkating": "Катання на роликах",
     "hiit": "HIIT",
     "jumpRope": "Стрибки зі скакалкою",
-    "multisport": "Мультиспорт"
+    "multisport": "Мультиспорт",
+    "rockClimbing": "Скелелазіння",
+    "indoorClimbing": "Скелелазіння в залі",
+    "bouldering": "Боулдеринг",
+    "mountaineering": "Альпінізм"
   },
   "globalMap": {
     "title": "Глобальна карта",

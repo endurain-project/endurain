@@ -56,7 +56,8 @@
     "kayaking": "獨木舟",
     "sailing": "帆船",
     "snow_shoeing": "雪地健行",
-    "inline_skating": "直排輪"
+    "inline_skating": "直排輪",
+    "climbing": "攀岩"
   },
   "source": {
     "entered": "手動輸入",

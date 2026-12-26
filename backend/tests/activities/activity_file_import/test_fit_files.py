@@ -10,9 +10,11 @@ import pytest
 
 import core.exceptions as core_exceptions
 import modules.activities.activity.contracts as activity_contracts
+import modules.activities.activity_climbs.contracts as climbs_contracts
 import modules.activities.activity_file_import.fit_decoder as fit_decoder
 import modules.activities.activity_file_import.parser_registry as registry
 import modules.activities.activity_file_import.recording as recording
+from modules.activities.activity_climbs.constants import ClimbGradeScale
 from tests._helpers.auth import MOCK_USER_ID
 from tests.activities.activity_file_import import assembled, fit_files
 from tests.activities.activity_file_import.fit_files import RawField
@@ -48,9 +50,13 @@ _DEVELOPER_DATA_ID = 207
 _SPORT_CYCLING = 2
 _SPORT_SWIMMING = 5
 _SPORT_PADEL = 64
+_SPORT_MOUNTAINEERING = 16
+_SPORT_ROCK_CLIMBING = 31
 _SUB_SPORT_VIRTUAL_ACTIVITY = 58
 _SUB_SPORT_LAP_SWIMMING = 17
 _SUB_SPORT_PADEL = 85
+_SUB_SPORT_INDOOR_CLIMBING = 68
+_SUB_SPORT_BOULDERING = 69
 
 
 def _fit_time(moment: datetime) -> int:
@@ -126,7 +132,7 @@ def _import(tmp_path: Path, *messages: bytes, timezone: str = "UTC"):
 
 
 class TestSplitMessages:
-    """The decoder never reads the FIT ``split`` message; the split summary only feeds the swim active time."""
+    """A ``split`` message is read for a climb only; the split summary only feeds the swim active time."""
 
     def test_a_file_with_split_messages_assembles_to_the_same_activity_as_without(self, tmp_path):
         split = fit_files.raw_message(
@@ -193,6 +199,96 @@ class TestSplitMessages:
 
         assert first.split_summaries == ()
         assert [item.total_timer_time for item in second.split_summaries] == [90.5]
+
+
+class TestClimbSplits:
+    """The climbs a ``split`` message of type ``climb_active`` holds, its climbing fields read by number."""
+
+    @staticmethod
+    def _climb(start_second: int, *fields: RawField, split_type: int = 9) -> bytes:
+        return fit_files.raw_message(
+            _SPLIT, [(0, _ENUM, split_type), (9, _UINT32, _fit_time(_at(start_second))), *fields], local_type=1
+        )
+
+    def test_a_climb_carries_its_grade_result_and_falls(self, tmp_path):
+        climb = self._climb(
+            5,
+            (1, _UINT32, 32_000),
+            (2, _UINT32, 30_500),
+            (69, _ENUM, 8),
+            (70, _UINT32, 6),
+            (71, _ENUM, 3),
+            (72, _UINT16, 2),
+            (73, _ENUM, 1),
+        )
+
+        [read] = _payload(tmp_path, climb, _session()).components["climbs"]
+
+        assert read == climbs_contracts.ActivityClimbsCreate(
+            start_time=_at(5),
+            duration=30.5,
+            grade_scale=ClimbGradeScale.VERMIN,
+            grade_code=6,
+            completed=True,
+            sent=True,
+            falls=2,
+        )
+
+    @pytest.mark.parametrize(("status", "completed"), [(0, False), (1, True), (2, False), (3, True), (9, None)])
+    def test_the_status_says_whether_the_climb_was_completed(self, tmp_path, status, completed):
+        [read] = _payload(tmp_path, self._climb(5, (71, _ENUM, status)), _session()).components["climbs"]
+
+        assert read.completed is completed
+
+    def test_a_climb_lasts_its_elapsed_time_when_it_has_no_timed_one(self, tmp_path):
+        [read] = _payload(tmp_path, self._climb(5, (1, _UINT32, 32_000)), _session()).components["climbs"]
+
+        assert read.duration == 32.0
+
+    def test_a_value_the_file_leaves_out_or_marks_invalid_is_unknown(self, tmp_path):
+        bare = self._climb(5)
+        invalid = self._climb(
+            6,
+            (1, _UINT32, None),
+            (2, _UINT32, None),
+            (69, _ENUM, None),
+            (70, _UINT32, None),
+            (71, _ENUM, None),
+            (72, _UINT16, None),
+            (73, _ENUM, None),
+        )
+
+        climbs = _payload(tmp_path, bare, invalid, _session()).components["climbs"]
+
+        assert climbs == [climbs_contracts.ActivityClimbsCreate(start_time=_at(second)) for second in (5, 6)]
+
+    def test_a_value_out_of_range_is_unknown_and_the_climb_stays(self, tmp_path):
+        climb = self._climb(
+            5, (2, _UINT32, 4_000_000_000), (69, _ENUM, 200), (70, _UINT32, 70_000), (72, _UINT32, 4_000_000_000)
+        )
+
+        climbs = _payload(tmp_path, climb, _session()).components["climbs"]
+
+        assert climbs == [climbs_contracts.ActivityClimbsCreate(start_time=_at(5))]
+
+    def test_a_rest_and_a_climb_without_a_start_are_no_climb(self, tmp_path):
+        without_start = fit_files.raw_message(_SPLIT, [(0, _ENUM, 9), (2, _UINT32, 30_000)], local_type=1)
+
+        payload = _payload(tmp_path, self._climb(5, split_type=10), without_start, _session())
+
+        assert payload.components["climbs"] is None
+
+    def test_a_climb_belongs_to_the_session_it_started_in(self, tmp_path):
+        later = fit_files.raw_message(
+            _SESSION,
+            [(253, _UINT32, _fit_time(_at(3620))), (2, _UINT32, _fit_time(_at(3600))), (7, _UINT32, 20_000)],
+            local_type=3,
+        )
+
+        first, second = _decode(tmp_path, _session(), later, self._climb(3605), self._climb(5)).sessions
+
+        assert [climb.start_time for climb in first.climbs] == [_at(5)]
+        assert [climb.start_time for climb in second.climbs] == [_at(3605)]
 
 
 class TestSetMessages:
@@ -485,6 +581,20 @@ class TestSessionSport:
         session = _session(40, (5, _ENUM, _SPORT_PADEL), (6, _ENUM, _SUB_SPORT_PADEL))
 
         assert _payload(tmp_path, session).activity.activity_type.name == "PADEL"
+
+    @pytest.mark.parametrize(
+        ("sport", "sub_sport", "expected"),
+        [
+            (_SPORT_ROCK_CLIMBING, None, "ROCK_CLIMBING"),
+            (_SPORT_ROCK_CLIMBING, _SUB_SPORT_INDOOR_CLIMBING, "INDOOR_CLIMBING"),
+            (_SPORT_ROCK_CLIMBING, _SUB_SPORT_BOULDERING, "BOULDERING"),
+            (_SPORT_MOUNTAINEERING, None, "MOUNTAINEERING"),
+        ],
+    )
+    def test_a_climbing_sport_keeps_its_kind(self, tmp_path, sport, sub_sport, expected):
+        session = _session(40, (5, _ENUM, sport), (6, _ENUM, sub_sport))
+
+        assert _payload(tmp_path, session).activity.activity_type.name == expected
 
     def test_a_virtual_ride_does_not_take_its_timezone_from_the_gps_track(self, tmp_path):
         position = [(0, _SINT32, _semicircles(40)), (1, _SINT32, _semicircles(-3))]

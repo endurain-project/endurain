@@ -260,7 +260,7 @@ selecting a row opens the detail view.
 grid and the likes and comments bar), then the map and gallery, the legs of a
 multisport activity, the gear card (for the owner, not on a multisport
 activity), the stream charts in a two-column grid with the HR zones beside the
-HR chart, the laps/sets table and the comments. Each block is hidden when the
+HR chart, the climbs/laps/sets table and the comments. Each block is hidden when the
 activity's privacy settings hide it from the viewer.
 
 **Home**, a profile card and week and month distance stats in a side column,
