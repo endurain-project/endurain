@@ -73,6 +73,6 @@ class TestProfileArchive:
 def test_other_modules_read_the_first_page_of_laps_of_an_activity_they_may_see(db, activity):
     make_laps(db, activity, [{"start_time": DEFAULT_START, "total_distance": 500.0}])
 
-    page = laps_integration.list_for_activity(activity, activity.user_id, db)
+    page = laps_integration.list_for_activity(activity, activity.user_id, db, detail_locked=False)
 
     assert [lap.total_distance for lap in page.items] == [500.0]

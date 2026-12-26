@@ -26,8 +26,8 @@ class _ActivityDetailBase(BaseModel):
             any other activity.
         original_file_format: The format of the activity's retained original file (``fit``, ``gpx`` or
             ``tcx``), for its owner only and not while the detail is locked.
-        detail_locked: Whether the activity is older than the days its owner's account sees in detail, so its streams
-            and files are not served.
+        detail_locked: Whether the activity is older than the days its owner's account sees in detail, so its streams,
+            laps, sets, steps and files are not served.
     """
 
     activity: activity_schema.ActivityRead = Field(
@@ -57,8 +57,8 @@ class _ActivityDetailBase(BaseModel):
     detail_locked: bool = Field(
         ...,
         description=(
-            "Whether the activity is older than the days its owner's account sees in detail, so its streams are "
-            "served empty and its files are refused"
+            "Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, "
+            "workout sets and workout steps are served empty and its files are refused"
         ),
     )
 

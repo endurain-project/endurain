@@ -536,9 +536,9 @@ export interface paths {
          *
          *     Equivalent to reading the activity and each collection separately, with the access decision made once. The
          *     activity carries its ``media`` when the caller owns it, and ``owner`` is the owner's public profile. Streams
-         *     stay on their own route; ``detail_locked`` says that they, and the activity's files, are not served because the
-         *     activity is older than the days its owner's account sees in detail. The ``ETag`` is the activity's, to echo in
-         *     ``If-Match`` when saving it.
+         *     stay on their own route; ``detail_locked`` says that they, the laps, sets and workout steps, and the activity's
+         *     files are not served because the activity is older than the days its owner's account sees in detail. The ``ETag``
+         *     is the activity's, to echo in ``If-Match`` when saving it.
          */
         get: operations["read_activity_detail"];
         put?: never;
@@ -5895,6 +5895,63 @@ export interface components {
              */
             type: "activity";
         };
+        /** ActivityChildPage[ActivityLapsRead] */
+        ActivityChildPage_ActivityLapsRead_: {
+            /**
+             * Detail Locked
+             * @description Whether the activity has rows that are left out because it is older than the days its owner's account sees in detail; the page is then empty
+             * @default false
+             */
+            detail_locked: boolean;
+            /** Items */
+            items: components["schemas"]["ActivityLapsRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
+        /** ActivityChildPage[ActivitySetsRead] */
+        ActivityChildPage_ActivitySetsRead_: {
+            /**
+             * Detail Locked
+             * @description Whether the activity has rows that are left out because it is older than the days its owner's account sees in detail; the page is then empty
+             * @default false
+             */
+            detail_locked: boolean;
+            /** Items */
+            items: components["schemas"]["ActivitySetsRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
+        /** ActivityChildPage[ActivityWorkoutStepsRead] */
+        ActivityChildPage_ActivityWorkoutStepsRead_: {
+            /**
+             * Detail Locked
+             * @description Whether the activity has rows that are left out because it is older than the days its owner's account sees in detail; the page is then empty
+             * @default false
+             */
+            detail_locked: boolean;
+            /** Items */
+            items: components["schemas"]["ActivityWorkoutStepsRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
         /**
          * ActivityCommentCreate
          * @description Request body to leave a comment on an activity.
@@ -5998,11 +6055,11 @@ export interface components {
             detail_days: number | null;
             /**
              * Detail Locked
-             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams are served empty and its files are refused
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets and workout steps are served empty and its files are refused
              */
             detail_locked: boolean;
             /** @description The first page of the activity's laps */
-            laps: components["schemas"]["Page_ActivityLapsRead_"];
+            laps: components["schemas"]["ActivityChildPage_ActivityLapsRead_"];
             /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
             legs: components["schemas"]["Page_ActivitySummaryRead_"];
             /**
@@ -6012,9 +6069,9 @@ export interface components {
             original_file_format?: string | null;
             owner: components["schemas"]["UserPublicRead"] | null;
             /** @description The first page of the activity's performed workout sets */
-            sets: components["schemas"]["Page_ActivitySetsRead_"];
+            sets: components["schemas"]["ActivityChildPage_ActivitySetsRead_"];
             /** @description The first page of the activity's planned workout steps */
-            workout_steps: components["schemas"]["Page_ActivityWorkoutStepsRead_"];
+            workout_steps: components["schemas"]["ActivityChildPage_ActivityWorkoutStepsRead_"];
         };
         /**
          * ActivityEdit
@@ -13864,19 +13921,6 @@ export interface components {
              */
             onboarding_required: boolean;
         };
-        /** Page[ActivityLapsRead] */
-        Page_ActivityLapsRead_: {
-            /** Items */
-            items: components["schemas"]["ActivityLapsRead"][];
-            /** Next */
-            next?: number | null;
-            /** Num Records */
-            num_records: number;
-            /** Page */
-            page: number;
-            /** Total */
-            total: number;
-        };
         /** Page[ActivityMediaRead] */
         Page_ActivityMediaRead_: {
             /** Items */
@@ -13890,36 +13934,10 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** Page[ActivitySetsRead] */
-        Page_ActivitySetsRead_: {
-            /** Items */
-            items: components["schemas"]["ActivitySetsRead"][];
-            /** Next */
-            next?: number | null;
-            /** Num Records */
-            num_records: number;
-            /** Page */
-            page: number;
-            /** Total */
-            total: number;
-        };
         /** Page[ActivitySummaryRead] */
         Page_ActivitySummaryRead_: {
             /** Items */
             items: components["schemas"]["ActivitySummaryRead"][];
-            /** Next */
-            next?: number | null;
-            /** Num Records */
-            num_records: number;
-            /** Page */
-            page: number;
-            /** Total */
-            total: number;
-        };
-        /** Page[ActivityWorkoutStepsRead] */
-        Page_ActivityWorkoutStepsRead_: {
-            /** Items */
-            items: components["schemas"]["ActivityWorkoutStepsRead"][];
             /** Next */
             next?: number | null;
             /** Num Records */
@@ -14695,11 +14713,11 @@ export interface components {
             activity: components["schemas"]["ActivityRead"];
             /**
              * Detail Locked
-             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams are served empty and its files are refused
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets and workout steps are served empty and its files are refused
              */
             detail_locked: boolean;
             /** @description The first page of the activity's laps */
-            laps: components["schemas"]["Page_ActivityLapsRead_"];
+            laps: components["schemas"]["ActivityChildPage_ActivityLapsRead_"];
             /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
             legs: components["schemas"]["Page_ActivitySummaryRead_"];
             /**
@@ -14709,9 +14727,9 @@ export interface components {
             original_file_format?: string | null;
             owner: components["schemas"]["UserSharedLinkRead"] | null;
             /** @description The first page of the activity's performed workout sets */
-            sets: components["schemas"]["Page_ActivitySetsRead_"];
+            sets: components["schemas"]["ActivityChildPage_ActivitySetsRead_"];
             /** @description The first page of the activity's planned workout steps */
-            workout_steps: components["schemas"]["Page_ActivityWorkoutStepsRead_"];
+            workout_steps: components["schemas"]["ActivityChildPage_ActivityWorkoutStepsRead_"];
         };
         /**
          * RefreshTokenRequest
@@ -21444,7 +21462,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivityLapsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityLapsRead_"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -22463,7 +22481,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivitySetsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivitySetsRead_"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -22737,7 +22755,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivityWorkoutStepsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityWorkoutStepsRead_"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -38738,7 +38756,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivityLapsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityLapsRead_"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */
@@ -38972,7 +38990,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivitySetsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivitySetsRead_"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */
@@ -39128,7 +39146,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivityWorkoutStepsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityWorkoutStepsRead_"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */

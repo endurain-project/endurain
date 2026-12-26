@@ -1,4 +1,4 @@
-"""How far back an account's activity detail is served: streams, files and the detail read, to every viewer."""
+"""How far back an account's activity detail is served: streams, laps, sets, files and the detail read."""
 
 from datetime import UTC, datetime, time, timedelta
 
@@ -10,8 +10,12 @@ import core.config as core_config
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_detail.service as detail_service
+import modules.activities.activity_laps.integration_service as laps_integration
+import modules.activities.activity_laps.service as laps_service
+import modules.activities.activity_sets.service as sets_service
 import modules.activities.activity_streams.integration_service as streams_integration
 import modules.activities.activity_streams.service as streams_service
+import modules.activities.activity_workout_steps.service as steps_service
 from tests._factories.activities import (
     make_activity,
     make_laps,
@@ -29,6 +33,12 @@ _URL = f"{core_config.ROOT_PATH}/activities"
 _Visibility = activity_constants.ActivityVisibility
 _DAYS = 30
 _LOCKED = "urn:endurain:error:activity-detail-locked"
+#: How a page of each collection is read: by a signed-in viewer and by an anonymous one.
+_COLLECTIONS = {
+    "laps": (laps_service.list_activity_laps, laps_service.list_public_activity_laps),
+    "sets": (sets_service.list_activity_sets, sets_service.list_public_activity_sets),
+    "workout_steps": (steps_service.list_activity_workout_steps, steps_service.list_public_activity_workout_steps),
+}
 _CHANNELS = {
     "latitude": [38.7, 38.7001, 38.7002],
     "longitude": [-9.1, -9.1001, -9.1002],
@@ -54,6 +64,11 @@ def _recorded(db, owner, start, **fields):
     make_sets(db, activity, [{"start_time": start.isoformat(), "duration": 30.0, "set_type": "active"}])
     make_workout_steps(db, activity, [{"message_index": 0}])
     return activity
+
+
+def _children(detail):
+    """The collections of a detail read that follow the window."""
+    return detail.laps, detail.sets, detail.workout_steps
 
 
 @pytest.fixture
@@ -100,8 +115,9 @@ class TestEveryViewer:
         assert (streams.detail_locked, detail.detail_locked) == (False, False)
         assert streams.offsets_ms == [0, 1000, 2000]
         assert streams.heart_rate == _CHANNELS["heart_rate"]
+        assert [(page.total, page.detail_locked) for page in _children(detail)] == [(1, False)] * 3
 
-    def test_an_older_activity_keeps_its_totals_and_children_but_no_samples(
+    def test_an_older_activity_keeps_its_totals_but_no_samples_laps_sets_or_steps(
         self, db, owner, read, viewer, hide_start_time
     ):
         # The last moment of the first day not served.
@@ -113,7 +129,62 @@ class TestEveryViewer:
         assert streams.offsets_ms == []
         assert {value for name, value in streams if name not in {"detail_locked", "offsets_ms"}} == {None}
         assert detail.activity.distance == 10000
-        assert (detail.laps.total, detail.sets.total, detail.workout_steps.total) == (1, 1, 1)
+        assert [(page.items, page.total, page.next, page.detail_locked) for page in _children(detail)] == [
+            ([], 0, None, True)
+        ] * 3
+
+
+class TestCollections:
+    @pytest.fixture(params=_COLLECTIONS)
+    def pages(self, db, owner, follower, request):
+        """Read a page of one collection of an activity as each viewer, as its own routes do."""
+        edit_server_settings(db, public_shareable_links=True)
+        for_requester, public = _COLLECTIONS[request.param]
+
+        def run(activity, **page):
+            return [
+                for_requester(activity.id, owner.id, db, **page),
+                for_requester(activity.id, follower.id, db, **page),
+                public(activity.id, db, **page),
+            ]
+
+        return run
+
+    def test_the_rows_of_an_older_activity_are_left_out_for_every_viewer(self, db, owner, pages):
+        locked = pages(_recorded(db, owner, _days_ago(_DAYS + 1)))
+        served = pages(_recorded(db, owner, _days_ago(_DAYS)))
+
+        assert [(page.items, page.total, page.detail_locked) for page in locked] == [([], 0, True)] * 3
+        assert [(len(page.items), page.total, page.detail_locked) for page in served] == [(1, 1, False)] * 3
+
+    def test_a_later_page_of_an_older_activity_is_left_out_too(self, db, owner, pages):
+        locked = pages(_recorded(db, owner, _days_ago(_DAYS + 1)), page_number=2, num_records=1)
+
+        assert [(page.items, page.next, page.detail_locked) for page in locked] == [([], None, True)] * 3
+
+    def test_an_older_activity_without_rows_has_nothing_locked(self, db, owner, pages):
+        start = _days_ago(_DAYS + 1)
+        activity = make_activity(db, owner.id, visibility=_Visibility.PUBLIC, start_time=start, end_time=start)
+
+        assert [(page.total, page.detail_locked) for page in pages(activity)] == [(0, False)] * 3
+
+    def test_rows_the_owner_hides_are_not_revealed_as_locked(self, db, owner, pages):
+        hidden = {"hide_laps": True, "hide_workout_sets_steps": True}
+
+        own, *others = pages(_recorded(db, owner, _days_ago(_DAYS + 1), **hidden))
+
+        assert own.detail_locked is True
+        assert [(page.total, page.detail_locked) for page in others] == [(0, False)] * 2
+
+    def test_the_viewers_own_window_changes_nothing(self, db, follower):
+        generous = make_user(db)
+        make_follow(db, follower.id, generous.id, accepted=True)
+        follower.activity_detail_days = 1
+        db.flush()
+
+        page = laps_service.list_activity_laps(_recorded(db, generous, _days_ago(5000)).id, follower.id, db)
+
+        assert (page.total, page.detail_locked) == (1, False)
 
 
 class TestDays:
@@ -171,6 +242,7 @@ class TestCalculations:
         assert streams_integration.training_effort_of(activity, db) is not None
         assert activity.id in streams_integration.get_peaks([activity.id], db)
         assert streams_integration.get_samples(activity, db).heart_rate == _CHANNELS["heart_rate"]
+        assert len(laps_integration.list_laps(activity.id, db)) == 1
 
 
 class TestDownloads:

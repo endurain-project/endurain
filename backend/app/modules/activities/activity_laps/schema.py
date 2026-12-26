@@ -14,7 +14,7 @@ from pydantic import (
     field_validator,
 )
 
-import core.pagination as core_pagination
+import modules.activities.activity.schema as activity_schema
 
 _FLOAT_FIELDS: tuple[str, ...] = (
     "start_position_lat",
@@ -195,4 +195,4 @@ class ActivityLapsRead(ActivityLapsBase):
 #: One page of an activity's laps. A lap count has no domain ceiling (a lap per
 #: kilometre over an ultra), so the read is paginated rather than returning the
 #: whole set — and the shared envelope means it paginates like every other list.
-ActivityLapsPage = core_pagination.Page[ActivityLapsRead]
+ActivityLapsPage = activity_schema.ActivityChildPage[ActivityLapsRead]
