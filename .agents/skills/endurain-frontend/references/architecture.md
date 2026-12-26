@@ -4,7 +4,10 @@
 
 - `src/features/<feature>/components|composables|services|stores|views|utils` plus `types.ts`.
 - Reference implementations: `features/auth` (full module), `features/health` (TanStack CRUD with dialogs), `features/followers` (small module).
-- A feature does not import another feature's internals; share through `src/composables`, `src/components`, `src/utils` or `src/types`.
+- A page (`views/`) may combine any features; only the router loads it.
+- Every other file may use another feature, but features never depend on each other in a circle (`src/__tests__/featureBoundaries.spec.ts` fails and names the shortest one).
+- To break a circle, move the file to the feature it is about, move what belongs to no feature to `src/components`, `src/composables`, `src/utils` or `src/types`, or give the component a slot that the page fills.
+- What several features need of the signed-in user lives in `features/auth` (`useCurrentUser`, `useProfileQuery`).
 
 ## Server state (the canonical pattern)
 
