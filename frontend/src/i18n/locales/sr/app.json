@@ -14,7 +14,6 @@
   "configError": {
     "title": "Greška u konfiguraciji",
     "message": "Aplikacija nije mogla da dosegne Endurain backend. To je obično uzrokovano nedostajućom ili pogrešno podešenom ENDURAIN_HOST promenljivom okruženja, ili time što backend nije pokrenut.",
-    "notSet": "(nije podešeno)",
     "help": "Proverite da ENDURAIN_HOST upućuje na URL na kome je vaša Endurain instanca dostupna (na primer https://endurain.example.com) i da je backend pokrenut, zatim ponovo učitajte stranicu.",
     "reload": "Ponovo učitaj"
   },

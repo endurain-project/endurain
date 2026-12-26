@@ -6,7 +6,6 @@ import { fetchEnabledIdentityProviders } from '@/services/identityProviders'
 
 vi.mock('@/services/http', () => ({
   apiFetch: vi.fn<typeof apiFetch>(),
-  API_BASE_URL: '/api/v1',
 }))
 
 describe('fetchEnabledIdentityProviders', () => {

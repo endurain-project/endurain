@@ -64,6 +64,13 @@ jobs:
             --tag "${IMAGE_NAME}:${{ github.ref_name }}-${{ matrix.arch }}" \
             --push \
             .
+          docker buildx build \
+            --platform "${{ matrix.platform }}" \
+            --file docker/Dockerfile \
+            --target web \
+            --tag "${IMAGE_NAME}-web:${{ github.ref_name }}-${{ matrix.arch }}" \
+            --push \
+            .
 
       - name: Publish development architecture image
         if: ${{ github.event_name == 'workflow_dispatch' }}
@@ -78,14 +85,29 @@ jobs:
             --tag "${IMAGE_NAME}:dev-${{ github.sha }}-${{ matrix.arch }}" \
             --push \
             .
+          docker buildx build \
+            --platform "${{ matrix.platform }}" \
+            --file docker/Dockerfile \
+            --target web \
+            --tag "${IMAGE_NAME}-web:dev-${{ github.sha }}-${{ matrix.arch }}" \
+            --push \
+            .
 
   publish-manifests:
 
-    name: Publish multi-arch manifests
+    name: Publish multi-arch manifests (${{ matrix.image }})
     runs-on: ubuntu-latest
     needs: build-arch-images
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: endurain
+            suffix: ''
+          - image: endurain-web
+            suffix: -web
     env:
-      IMAGE_NAME: ghcr.io/${{ github.repository }}
+      IMAGE_NAME: ghcr.io/${{ github.repository }}${{ matrix.suffix }}
 
     steps:
       - name: Login to GitHub Container Registry
@@ -143,3 +165,31 @@ jobs:
             --tag "${IMAGE_NAME}:${DEVELOPMENT_TAG}" \
             "${IMAGE_NAME}:${DEVELOPMENT_TAG}-amd64" \
             "${IMAGE_NAME}:${DEVELOPMENT_TAG}-arm64"
+
+  publish-web-bundle:
+
+    name: Attach the built web app to the release
+    if: ${{ github.event_name == 'release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Build the web app
+        run: docker buildx build --file docker/Dockerfile --target frontend-dist --output type=local,dest=endurain-web .
+
+      - name: Upload the tarball and its checksum
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          tarball="endurain-web-${RELEASE_TAG}.tar.gz"
+          tar --create --gzip --file "$tarball" --owner=0 --group=0 --numeric-owner endurain-web
+          sha256sum "$tarball" > "$tarball.sha256"
+          gh release upload "$RELEASE_TAG" "$tarball" "$tarball.sha256" --clobber

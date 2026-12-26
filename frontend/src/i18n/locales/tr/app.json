@@ -14,7 +14,6 @@
   "configError": {
     "title": "Yapılandırma hatası",
     "message": "Uygulama Endurain arka ucuna ulaşamadı. Bu genellikle eksik veya yanlış yapılandırılmış bir ENDURAIN_HOST ortam değişkeninden ya da arka ucun çalışmamasından kaynaklanır.",
-    "notSet": "(ayarlanmadı)",
     "help": "ENDURAIN_HOST değerinin Endurain örneğinizin erişilebilir olduğu URL'yi (örneğin https://endurain.example.com) işaret ettiğini ve arka ucun çalıştığını doğrulayın, ardından sayfayı yeniden yükleyin.",
     "reload": "Yeniden yükle"
   },

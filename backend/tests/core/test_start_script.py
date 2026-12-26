@@ -7,71 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from core.config import Settings
-
 START_SH = Path(__file__).resolve().parents[3] / "docker" / "start.sh"
 DOCKERFILE = START_SH.with_name("Dockerfile")
 
 SHELL = shutil.which("sh")
 
 pytestmark = pytest.mark.skipif(SHELL is None, reason="needs a POSIX shell")
-
-
-def _canonical_in_shell(value: str) -> str:
-    """Run start.sh's ``canonical_endurain_host`` on ``value`` in isolation.
-
-    Args:
-        value: The raw ``ENDURAIN_HOST``.
-
-    Returns:
-        What the function prints.
-    """
-    match = re.search(r"^canonical_endurain_host\(\) \{\n.*?^\}\n", START_SH.read_text(), re.DOTALL | re.MULTILINE)
-    assert match, "canonical_endurain_host is missing from start.sh"
-
-    async def run() -> str:
-        process = await asyncio.create_subprocess_exec(
-            SHELL, "-c", f'{match.group(0)}\ncanonical_endurain_host "$1"', "sh", value, stdout=asyncio.subprocess.PIPE
-        )
-        stdout, _ = await process.communicate()
-        assert process.returncode == 0
-        return stdout.decode()
-
-    return asyncio.run(run())
-
-
-@pytest.mark.parametrize(
-    "value",
-    [
-        "HTTPS://Host:443",
-        "https://host",
-        "http://Host:8080",
-        "https://[::1]:443",
-        "http://host:80",
-        "https://[2001:DB8::1]:8443",
-        "https://host:",
-        "https://host:0",
-        "https://host:000000",
-        "http://host:080",
-    ],
-)
-def test_shell_matches_backend_canonical_form(value: str) -> None:
-    """The shell canonical form equals the Python validator's."""
-    assert _canonical_in_shell(value) == Settings._validate_endurain_host(value)
-
-
-@pytest.mark.parametrize("value", ["https://host/", "ftp://host", "https://user@host", "host", "https://host:abc"])
-def test_invalid_value_is_left_for_the_backend_to_reject(value: str) -> None:
-    """An invalid value is passed through unchanged so the backend reports it."""
-    assert _canonical_in_shell(value) == value
-
-
-def test_non_ascii_host_is_left_for_the_backend_to_canonicalise() -> None:
-    """A host with non-ASCII letters is passed through, because lower-casing it depends on the shell's locale."""
-    value = "https://H\u00d4ST:0443"
-
-    assert _canonical_in_shell(value) == value
-    assert Settings._validate_endurain_host(_canonical_in_shell(value)) == Settings._validate_endurain_host(value)
 
 
 def _run_start_script(tmp_path: Path, **env: str) -> tuple[int, str, str]:
@@ -87,7 +28,10 @@ def _run_start_script(tmp_path: Path, **env: str) -> tuple[int, str, str]:
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "uvicorn"
-    stub.write_text('#!/bin/sh\necho "UVICORN $*"\necho "FORWARDED_ALLOW_IPS=$FORWARDED_ALLOW_IPS"\n')
+    stub.write_text(
+        '#!/bin/sh\necho "UVICORN $*"\n'
+        'echo "FORWARDED_ALLOW_IPS=$FORWARDED_ALLOW_IPS"\necho "FRONTEND_DIR=$FRONTEND_DIR"\n'
+    )
     stub.chmod(0o755)
     python = stub_dir / "python"
     python.write_text('#!/bin/sh\necho "PYTHON $*"\nexit "${STUB_STATUS:-0}"\n')
@@ -135,6 +79,22 @@ def test_start_honours_forwarded_headers_from_a_trusted_proxy(tmp_path: Path) ->
     assert "FORWARDED_ALLOW_IPS=10.0.0.1" in out
 
 
+def test_start_serves_the_frontend_bundle_as_it_was_built(tmp_path: Path) -> None:
+    """The API is given the bundle itself, not a rewritten copy of it."""
+    bundle = tmp_path / "dist"
+    bundle.mkdir()
+    (bundle / "index.html").write_text("<html>the app shell</html>")
+
+    status, out, _ = _run_start_script(
+        tmp_path, ENDURAIN_HOST="https://endurain.example.test", FRONTEND_DIR=str(bundle)
+    )
+
+    assert status == 0
+    assert f"FRONTEND_DIR={bundle}\n" in out
+    assert [path.name for path in bundle.iterdir()] == ["index.html"]
+    assert (bundle / "index.html").read_text() == "<html>the app shell</html>"
+
+
 @pytest.mark.parametrize("role", ["worker", "scheduler", "migrate"])
 def test_start_runs_the_entry_point_of_the_role_and_no_web_server(tmp_path: Path, role: str) -> None:
     """Each role but the API runs its own script."""
@@ -172,7 +132,9 @@ def _run_health_check(tmp_path: Path, *, curl_status: int = 0, **env: str) -> tu
     Returns:
         The exit status and standard output.
     """
-    match = re.search(r"^HEALTHCHECK (?:.*\\\n)*?.*?\bCMD (.*(?:(?<=\\)\n.*)*)", DOCKERFILE.read_text(), re.MULTILINE)
+    # The last stage is the image; an earlier one is the web image, which has a health check of its own.
+    stage = DOCKERFILE.read_text().rsplit("\nFROM ", 1)[1]
+    match = re.search(r"^HEALTHCHECK (?:.*\\\n)*?.*?\bCMD (.*(?:(?<=\\)\n.*)*)", stage, re.MULTILINE)
     assert match, "HEALTHCHECK is missing from the Dockerfile"
     curl = tmp_path / "curl"
     curl.write_text(f'#!/bin/sh\necho "$*"\nexit {curl_status}\n')

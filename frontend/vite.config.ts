@@ -14,12 +14,11 @@ import { APP_PATH_PATTERNS } from './src/router/appPaths.ts'
  * tag at build time only, so the Vite dev server (which relies on inline HMR
  * scripts) is unaffected.
  *
- * `connect-src` ships as the tight same-origin default `'self'`. The exact
- * backend API/WebSocket origin is not known at build time (it is resolved at
- * runtime from `/env.js`), so for split-origin deployments `docker/start.sh`
- * pins it into this meta tag at container start from `ENDURAIN_HOST`. The
- * backend response-header CSP remains authoritative wherever it serves the SPA
- * and additionally covers header-only directives such as HSTS.
+ * One build serves every deployment, and a browser enforces this policy on top
+ * of the one in the response header. So it must not refuse what a deployment
+ * may allow there: the extra `connect-src` origins (`CSP_ADDITIONAL_CONNECT_SRC`)
+ * are not known at build time. The header the backend or the `endurain-web`
+ * image sends is the exact policy.
  */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -36,13 +35,8 @@ const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
   "frame-src 'none'",
   "manifest-src 'self'",
-  // Same-origin API + realtime sockets are covered by 'self'. api.github.com is the
-  // release-update check (features/core/services/updateCheck.ts), a direct browser
-  // fetch. Split-origin deployments additionally get their exact backend origin
-  // pinned here at container start by docker/start.sh (from ENDURAIN_HOST), which
-  // rewrites this directive by matching to the end of the meta `content` attribute
-  // — so connect-src MUST stay the LAST directive in this list.
-  "connect-src 'self' https://api.github.com",
+  // The response header names the exact origins.
+  "connect-src 'self' http: https: ws: wss:",
 ].join('; ')
 
 /**
@@ -99,19 +93,15 @@ export default defineConfig({
       workbox: {
         // Precache the hashed app shell for offline launch + installability.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],
-        // env.js is written at container start (docker/start.sh) and is NOT
-        // content-hashed; precaching it would freeze each tenant's runtime
-        // config to a stale build-time snapshot.
-        //
         // The password strength meter's zxcvbn dictionaries (~1.6 MB) are only
         // needed on screens that set a password, so they load on demand too.
-        globIgnores: ['**/env.js', '**/assets/passwordScorer-*.js'],
+        globIgnores: ['**/assets/passwordScorer-*.js'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
         // Page loads of the application's own routes fall back to the app shell. Every
-        // other path goes to the network: runtime config, API and WebSocket calls, and
-        // paths another app on the same origin may serve.
+        // other path goes to the network: API and WebSocket calls, and paths another app on
+        // the same origin may serve.
         navigateFallback: '/index.html',
         navigateFallbackAllowlist: APP_PATH_PATTERNS,
         // Deliberately no runtimeCaching for the API: responses are

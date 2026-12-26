@@ -3935,6 +3935,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/client-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Client Config
+         * @description Return the deployment configuration the web app reads when it starts (unauthenticated).
+         *
+         *     It does not touch the database, and keeps answering while the server upgrades its stored data.
+         */
+        get: operations["read_client_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/email-change/cancel": {
         parameters: {
             query?: never;
@@ -8268,6 +8290,17 @@ export interface components {
          * @enum {string}
          */
         ChartBucket: "day" | "week" | "month";
+        /**
+         * ClientConfig
+         * @description What the web app must know before it can use the API.
+         */
+        ClientConfig: {
+            /**
+             * Public Address
+             * @description Address users reach the server at (`ENDURAIN_HOST`)
+             */
+            public_address: string;
+        };
         /**
          * ClientType
          * @description Client kinds that sign in, as named by the ``X-Client-Type`` header.
@@ -39634,6 +39667,61 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_client_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientConfig"];
                 };
             };
             /** @description The rate limit was reached. */

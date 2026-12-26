@@ -14,7 +14,6 @@
   "configError": {
     "title": "Error de configuració",
     "message": "L'aplicació no s'ha pogut connectar al backend d'Endurain. Això sol ser causat per una variable d'entorn ENDURAIN_HOST absent o mal configurada, o perquè el backend no s'està executant.",
-    "notSet": "(sense definir)",
     "help": "Comprova que ENDURAIN_HOST apunta a l'URL on la teva instància d'Endurain és accessible (per exemple https://endurain.example.com) i que el backend s'està executant; després, torna a carregar la pàgina.",
     "reload": "Torna a carregar"
   },

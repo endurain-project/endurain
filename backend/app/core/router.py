@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import FileResponse
 from fastapi.routing import APIRoute
 from jasil.providers import StateBackendUnavailableError
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.routing import Match
@@ -75,6 +75,23 @@ async def about() -> AboutResponse:
             url=core_config.LICENSE_URL,
         ),
     )
+
+
+class ClientConfig(BaseModel):
+    """What the web app must know before it can use the API."""
+
+    model_config = ConfigDict(frozen=True)
+
+    public_address: str = Field(description="Address users reach the server at (`ENDURAIN_HOST`)")
+
+
+@router.get(core_config.ROOT_PATH + "/public/client-config", response_model=ClientConfig)
+async def read_client_config() -> ClientConfig:
+    """Return the deployment configuration the web app reads when it starts (unauthenticated).
+
+    It does not touch the database, and keeps answering while the server upgrades its stored data.
+    """
+    return ClientConfig(public_address=core_config.settings.ENDURAIN_HOST)
 
 
 class HealthResponse(BaseModel):
@@ -223,14 +240,17 @@ class _GetOnlyRoute(APIRoute):
 
 
 def serves_frontend(path: str) -> bool:
-    """Tell whether a request path belongs to the frontend rather than to the API or ``.well-known``.
+    """Tell whether this process answers a request path with the frontend.
 
     Args:
         path: The request path, with or without its leading slash.
 
     Returns:
-        False for the API root, ``.well-known`` and anything under them, which no frontend file answers.
+        False for the API root, ``.well-known`` and anything under them, which no frontend file answers, and for every
+        path when another server hands out the frontend (``SERVE_FRONTEND=false``).
     """
+    if not core_config.settings.SERVE_FRONTEND:
+        return False
     path = path.lstrip("/")
     api_prefix = core_config.ROOT_PATH.strip("/")
     return not (path in (api_prefix, ".well-known") or path.startswith((f"{api_prefix}/", ".well-known/")))
@@ -242,7 +262,7 @@ def frontend_not_found(
     """Return the requested frontend asset or the app index.
 
     A path under the API prefix or ``.well-known`` is a 404, since no route serves it, and so is a requested
-    asset that does not exist.
+    asset that does not exist. With ``SERVE_FRONTEND=false`` every path is.
     """
     if not serves_frontend(path):
         raise core_exceptions.NotFoundError("Resource not found")
@@ -262,6 +282,8 @@ def frontend_not_found(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Frontend index not found",
         )
+    # It names the hashed files of one build, so a browser must not reuse it after an update without asking.
+    result.headers["Cache-Control"] = "no-cache"
     return result
 
 

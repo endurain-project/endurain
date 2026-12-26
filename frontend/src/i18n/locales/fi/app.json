@@ -14,7 +14,6 @@
   "configError": {
     "title": "Määritysvirhe",
     "message": "Sovellus ei saanut yhteyttä Endurainin taustapalveluun. Tämä johtuu yleensä puuttuvasta tai väärin määritetystä ENDURAIN_HOST-ympäristömuuttujasta tai siitä, ettei taustapalvelu ole käynnissä.",
-    "notSet": "(ei asetettu)",
     "help": "Tarkista, että ENDURAIN_HOST osoittaa osoitteeseen, josta Endurain-instanssisi on tavoitettavissa (esimerkiksi https://endurain.example.com) ja että taustapalvelu on käynnissä, ja lataa sitten sivu uudelleen.",
     "reload": "Lataa uudelleen"
   },

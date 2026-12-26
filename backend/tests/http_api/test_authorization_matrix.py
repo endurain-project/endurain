@@ -79,6 +79,7 @@ _UNAUTHENTICATED_ROUTES = {
     "GET /api/v1/public/activities/{activity_id}/climbs": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/streams": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/workout-steps": "readable only when the activity is shared publicly",
+    "GET /api/v1/public/client-config": "the server's address, which the frontend reads before anything else",
     "GET /api/v1/public/idp": "lists the providers a sign-in page offers",
     "GET /api/v1/public/idp/login/{idp_slug}": "starts an SSO sign-in",
     "GET /api/v1/public/idp/link": "hands an app's link or step-up to the browser: the one-time ticket is in the query",

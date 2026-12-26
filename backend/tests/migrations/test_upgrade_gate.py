@@ -46,8 +46,9 @@ def gated(committed_sessions) -> TestClient:
         f"{_API}/health/live",
         f"{_API}/health/ready",
         f"{_API}/public/upgrade",
+        f"{_API}/public/client-config",
         "/settings",
-        "/env.js",
+        "/index.html",
     )
     for path in paths:
         app.add_api_route(path, lambda: {"ok": True}, methods=["GET", "POST"])
@@ -67,11 +68,13 @@ class TestWhileTheUpgradeRuns:
     def test_an_api_request_is_refused_with_503_retry_after_and_the_problem_type(self, gated, method):
         _assert_refused(gated.request(method, f"{_API}/activities"))
 
-    @pytest.mark.parametrize("path", ["/about", "/health", "/health/live", "/health/ready", "/public/upgrade"])
-    def test_the_version_the_probes_and_the_upgrade_status_answer(self, gated, path):
+    @pytest.mark.parametrize(
+        "path", ["/about", "/health", "/health/live", "/health/ready", "/public/client-config", "/public/upgrade"]
+    )
+    def test_the_version_the_probes_the_client_config_and_the_upgrade_status_answer(self, gated, path):
         assert gated.get(f"{_API}{path}").status_code == 200
 
-    @pytest.mark.parametrize("path", ["/settings", "/env.js"])
+    @pytest.mark.parametrize("path", ["/settings", "/index.html"])
     def test_the_frontend_is_served(self, gated, path):
         assert gated.get(path).status_code == 200
 

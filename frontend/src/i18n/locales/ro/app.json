@@ -14,7 +14,6 @@
   "configError": {
     "title": "Eroare de configurare",
     "message": "Aplicația nu a putut contacta backendul Endurain. Acest lucru este cauzat de obicei de o variabilă de mediu ENDURAIN_HOST lipsă sau configurată greșit, ori de backendul care nu rulează.",
-    "notSet": "(nesetat)",
     "help": "Verifică dacă ENDURAIN_HOST indică URL-ul la care instanța ta Endurain este accesibilă (de exemplu https://endurain.example.com) și dacă backendul rulează, apoi reîncarcă pagina.",
     "reload": "Reîncarcă"
   },

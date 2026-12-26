@@ -201,6 +201,10 @@ class Settings(BaseSettings):
     # Used by _is_trusted_peer() to check resolved hostname IPs.
     _resolved_trusted_proxy_ips: set[str] = set()
 
+    # Whether the API also serves the built frontend from FRONTEND_DIR. Turn off when the endurain-web image, a web
+    # server or a CDN serves it on the same address; the API then answers 404 for every path that is not its own.
+    SERVE_FRONTEND: bool = True
+
     # --- Filesystem layout ---
     # Activity media and thumbnails are deliberately absent: they are blobs
     # addressed through the platform StorageProvider, whose local backend owns

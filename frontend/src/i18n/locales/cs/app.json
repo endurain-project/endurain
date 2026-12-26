@@ -14,7 +14,6 @@
   "configError": {
     "title": "Chyba konfigurace",
     "message": "Aplikace se nemohla připojit k backendu Endurain. To je obvykle způsobeno chybějící nebo špatně nastavenou proměnnou prostředí ENDURAIN_HOST nebo tím, že backend neběží.",
-    "notSet": "(nenastaveno)",
     "help": "Zkontrolujte, že ENDURAIN_HOST odkazuje na URL, kde je vaše instance Endurain dostupná (například https://endurain.example.com), a že backend běží, poté stránku znovu načtěte.",
     "reload": "Znovu načíst"
   },

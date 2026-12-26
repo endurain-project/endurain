@@ -14,7 +14,6 @@
   "configError": {
     "title": "Erreur de configuration",
     "message": "L'application n'a pas pu joindre le backend Endurain. Cela est généralement dû à une variable d'environnement ENDURAIN_HOST manquante ou mal configurée, ou au fait que le backend n'est pas en cours d'exécution.",
-    "notSet": "(non défini)",
     "help": "Vérifiez que ENDURAIN_HOST pointe vers l'URL où votre instance Endurain est accessible (par exemple https://endurain.example.com) et que le backend est en cours d'exécution, puis rechargez la page.",
     "reload": "Recharger"
   },
