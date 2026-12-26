@@ -25,7 +25,6 @@ import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPa
 import { useListPagination } from '@/composables/useListPagination'
 import {
   getScalarQueryString,
-  parseActivityTypeFilterQuery,
   parseIsoDateQuery,
   useRouteQueryReplacement,
 } from '@/composables/useRouteQuery'
@@ -39,6 +38,7 @@ import {
 } from '@/features/activities/utils/activityListColumns'
 import { ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
 import {
+  parseActivityTypeFilterQuery,
   presentActivityType,
   sortActivityTypesByLabel,
 } from '@/features/activities/utils/activityType'
