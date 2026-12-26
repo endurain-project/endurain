@@ -2,7 +2,6 @@
 import { RotateCw, TriangleAlert } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
-import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { Button } from '@/components/ui/button'
 import { getRuntimeBackendHost } from '@/services/runtime'
@@ -30,7 +29,8 @@ function reloadPage(): void {
       <div
         class="mb-6 flex flex-wrap items-center justify-center gap-3 border-b border-border pb-5"
       >
-        <LocaleSwitcher />
+        <!-- The app shell puts its language control here. -->
+        <slot />
         <ThemeToggle />
       </div>
       <div role="alert">

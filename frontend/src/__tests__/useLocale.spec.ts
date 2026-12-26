@@ -6,7 +6,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 import type { ProfileDetails } from '@/features/auth/types'
 
-import { useLocale } from '@/composables/useLocale'
+import { useLocale } from '@/components/layout/useLocale'
 import { fetchProfile } from '@/features/auth/services/profile'
 import { updateProfile } from '@/features/profile/services/profile'
 import { loadLocaleMessages, setI18nLocale } from '@/i18n'

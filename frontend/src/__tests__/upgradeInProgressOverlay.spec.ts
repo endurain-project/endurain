@@ -31,12 +31,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** Mounts the overlay with a fresh query client, its locale and theme controls stubbed. */
+/** Mounts the overlay with a fresh query client, its theme control stubbed. */
 async function mountOverlay() {
   const wrapper = mount(UpgradeInProgressOverlay, {
     global: {
       plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
-      stubs: { LocaleSwitcher: true, ThemeToggle: true },
+      stubs: { ThemeToggle: true },
     },
   })
   await flushPromises()
