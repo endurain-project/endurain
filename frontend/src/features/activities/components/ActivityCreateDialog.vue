@@ -10,6 +10,7 @@ import ActivityRatingFields from '@/features/activities/components/ActivityRatin
 import ActivityGearFields from '@/features/activities/components/ActivityGearFields.vue'
 import ActivityMeasuredFields from '@/features/activities/components/ActivityMeasuredFields.vue'
 import ActivitySameEffortAlert from '@/features/activities/components/ActivitySameEffortAlert.vue'
+import ActivityTypeOptions from '@/features/activities/components/ActivityTypeOptions.vue'
 import { FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -31,8 +32,6 @@ import {
   activityTypeGearTypes,
   activityTypeIsMultisport,
   isActivityType,
-  presentActivityType,
-  sortActivityTypesByLabel,
 } from '@/features/activities/utils/activityType'
 import {
   convertDistanceText,
@@ -44,7 +43,7 @@ import {
 
 const open = defineModel<boolean>('open', { required: true })
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const toasts = useToasts()
 const router = useRouter()
 const units = useDisplayUnits()
@@ -122,15 +121,9 @@ watch(
 )
 
 /** The sports an entry can be: any but multisport, which is made of its legs. */
-const activityTypeOptions = computed(() =>
-  sortActivityTypesByLabel(
-    Object.keys(ACTIVITY_TYPE_LABEL_KEYS)
-      .filter(isActivityType)
-      .filter((value) => !activityTypeIsMultisport(value)),
-    t,
-    locale.value,
-  ).map((value) => ({ value, labelKey: presentActivityType(value).labelKey })),
-)
+const ACTIVITY_TYPES = Object.keys(ACTIVITY_TYPE_LABEL_KEYS)
+  .filter(isActivityType)
+  .filter((type) => !activityTypeIsMultisport(type))
 
 const visibilityOptions: { value: ActivityVisibility | ''; labelKey: string }[] = [
   { value: '', labelKey: 'activities.create.visibilityDefault' },
@@ -276,9 +269,7 @@ async function submit(): Promise<void> {
             :disabled="isSaving"
             @update:model-value="changeActivityType"
           >
-            <option v-for="opt in activityTypeOptions" :key="opt.value" :value="opt.value">
-              {{ t(opt.labelKey) }}
-            </option>
+            <ActivityTypeOptions :types="ACTIVITY_TYPES" />
           </Select>
         </template>
       </FormField>

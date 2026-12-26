@@ -27,11 +27,8 @@ import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useSearch } from '@/features/search/composables/useSearch'
-import {
-  ACTIVITY_CATEGORY_FILTERS,
-  ALL_ACTIVITY_CATEGORIES,
-  ALL_GEAR_TYPES,
-} from '@/features/search/utils/filters'
+import { ACTIVITY_CATEGORY_FILTERS } from '@/features/activities/utils/activityCategories'
+import { ALL_ACTIVITY_CATEGORIES, ALL_GEAR_TYPES } from '@/features/search/utils/filters'
 import { ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
 import { GEAR_TYPE_VALUES, presentGearType } from '@/features/gears/utils/gearType'
 

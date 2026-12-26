@@ -13,6 +13,7 @@ import type {
 import ActivityRatingFields from '@/features/activities/components/ActivityRatingFields.vue'
 import ActivityMeasuredFields from '@/features/activities/components/ActivityMeasuredFields.vue'
 import ActivitySameEffortAlert from '@/features/activities/components/ActivitySameEffortAlert.vue'
+import ActivityTypeOptions from '@/features/activities/components/ActivityTypeOptions.vue'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/error-state'
 import { FormDialog } from '@/components/ui/form-dialog'
@@ -36,8 +37,6 @@ import {
   ACTIVITY_TYPE_LABEL_KEYS,
   activityTypeIsMultisport,
   isActivityType,
-  presentActivityType,
-  sortActivityTypesByLabel,
 } from '@/features/activities/utils/activityType'
 import {
   convertDistanceText,
@@ -66,7 +65,7 @@ const props = defineProps<{
 
 const open = defineModel<boolean>('open', { required: true })
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const toasts = useToasts()
 const units = useDisplayUnits()
 
@@ -229,17 +228,13 @@ const isLeg = computed(() => props.activity.parentActivityId !== null)
 const isMultisport = computed(() => activityTypeIsMultisport(props.activity.activityType))
 
 /**
- * Activity-type options, sorted by label, for the type selector. Multisport is the server's to set:
- * it is offered only for the multisport activity itself, as the one (disabled) option.
+ * The activity types to pick from. Multisport is the server's to set: it is offered only for the
+ * multisport activity itself, as the one (disabled) option.
  */
-const activityTypeOptions = computed(() =>
-  sortActivityTypesByLabel(
-    Object.keys(ACTIVITY_TYPE_LABEL_KEYS)
-      .filter(isActivityType)
-      .filter((value) => activityTypeIsMultisport(value) === isMultisport.value),
-    t,
-    locale.value,
-  ).map((value) => ({ value, labelKey: presentActivityType(value).labelKey })),
+const activityTypes = computed(() =>
+  Object.keys(ACTIVITY_TYPE_LABEL_KEYS)
+    .filter(isActivityType)
+    .filter((type) => activityTypeIsMultisport(type) === isMultisport.value),
 )
 
 const visibilityOptions: { value: ActivityVisibility; labelKey: string }[] = [
@@ -460,9 +455,7 @@ async function submit(): Promise<void> {
             :disabled="isSaving || isMultisport"
             @update:model-value="changeActivityType"
           >
-            <option v-for="opt in activityTypeOptions" :key="opt.value" :value="opt.value">
-              {{ t(opt.labelKey) }}
-            </option>
+            <ActivityTypeOptions :types="activityTypes" />
           </Select>
         </template>
       </FormField>

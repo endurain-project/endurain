@@ -9,6 +9,7 @@ import type { ActivityType } from '@/features/activities/types'
 import type { HeatmapFilters, HeatmapScope } from '@/features/heatmap/types'
 
 import HeatmapMap from '@/features/heatmap/components/HeatmapMap.vue'
+import ActivityTypeOptions from '@/features/activities/components/ActivityTypeOptions.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -29,15 +30,13 @@ import {
   activityTypeIsVirtual,
   isActivityType,
   parseActivityTypeFilterQuery,
-  presentActivityType,
-  sortActivityTypesByLabel,
 } from '@/features/activities/utils/activityType'
 import { retryWaitMessage } from '@/services/problems'
 import { useHeatmapQuery } from '@/features/heatmap/composables/useHeatmap'
 import { hasUsableDates } from '@/features/heatmap/utils/filters'
 import { toHeatPoints } from '@/features/heatmap/utils/weight'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 
 // Filters, read from the URL so a refresh or a shared link keeps them.
@@ -70,7 +69,7 @@ const typeOptions = computed(() => {
   if (typeFilter.value) {
     types.add(typeFilter.value)
   }
-  return sortActivityTypesByLabel([...types], t, locale.value)
+  return [...types]
 })
 
 /** How long the dates must stay unchanged before they are used, so a year being typed is not, in milliseconds. */
@@ -202,9 +201,7 @@ function retry(): void {
             :aria-label="t('activities.heatmap.filters.type')"
           >
             <option value="">{{ t('activities.heatmap.filters.allTypes') }}</option>
-            <option v-for="code in typeOptions" :key="code" :value="code">
-              {{ t(presentActivityType(code).labelKey) }}
-            </option>
+            <ActivityTypeOptions :types="typeOptions" />
           </Select>
         </div>
 

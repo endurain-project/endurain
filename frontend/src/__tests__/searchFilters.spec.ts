@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { ACTIVITY_CATEGORY_FILTERS } from '@/features/activities/utils/activityCategories'
 import {
-  ACTIVITY_CATEGORY_FILTERS,
   ALL_ACTIVITY_CATEGORIES,
   ALL_GEAR_TYPES,
   activityTypesInCategory,
