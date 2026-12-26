@@ -3,6 +3,8 @@ import type { Chart } from 'chart.js'
 
 import { lockedDaysPlugin } from '@/providers/lockedDaysPlugin'
 
+vi.mock('@/lib/themeColor', () => ({ themeColor: (token: string) => token }))
+
 /** What was drawn, in order. */
 let calls: unknown[][] = []
 const record =
@@ -18,7 +20,7 @@ interface Series {
 }
 
 /** Draws the days left out of a chart 200 wide with 4 slots, and returns what reached the canvas. */
-function draw(type: 'line' | 'bar', slots: number, series: Series[]) {
+function draw(type: 'line' | 'bar', slots: number, series: Series[], message = 'None') {
   calls = []
   const colors: string[] = []
   const ctx = {
@@ -33,6 +35,9 @@ function draw(type: 'line' | 'bar', slots: number, series: Series[]) {
     fillRect: record('fillRect'),
     stroke: () => colors.push(ctx.shadowColor),
     fill: record('fill'),
+    roundRect: record('roundRect'),
+    fillText: record('fillText'),
+    measureText: (text: string) => ({ width: text.length * 6 }),
     shadowColor: '',
   }
   const chart = {
@@ -41,6 +46,7 @@ function draw(type: 'line' | 'bar', slots: number, series: Series[]) {
     currentDevicePixelRatio: 1,
     chartArea: { left: 0, right: 200, top: 0, bottom: 100, width: 200, height: 100 },
     config: { type },
+    options: { font: { size: 12, family: 'sans-serif' } },
     data: {
       datasets: series.map(({ color, data, dashed }) => ({
         borderColor: color,
@@ -54,8 +60,12 @@ function draw(type: 'line' | 'bar', slots: number, series: Series[]) {
     },
     isDatasetVisible: (index: number) => !series[index]!.hidden,
   }
-  lockedDaysPlugin.beforeDatasetsDraw!(chart as unknown as Chart, { cancelable: true }, { slots })
-  return { colors, calls }
+  const options = { slots, message }
+  lockedDaysPlugin.beforeDatasetsDraw!(chart as unknown as Chart, { cancelable: true }, options)
+  const shape = { calls, colors: [...colors] }
+  calls = []
+  lockedDaysPlugin.afterDatasetsDraw!(chart as unknown as Chart, {}, options, false)
+  return { ...shape, lines: calls.filter(([name]) => name === 'fillText') }
 }
 
 const sent = [Number.NaN, Number.NaN, 40, 60]
@@ -100,5 +110,46 @@ describe('lockedDaysPlugin', () => {
 
     expect(bars(sent).filter(([name]) => name === 'fillRect')).toHaveLength(2)
     expect(bars(sent)).toEqual(bars([Number.NaN, Number.NaN, 1, 2]))
+  })
+
+  it.each([
+    ['line', 50],
+    // The bars of the last slot and of the first day that is sent meet halfway between them.
+    ['bar', 37.5],
+  ] as const)('writes the message in the middle of the area on a %s chart', (type, middle) => {
+    const { lines } = draw(type, 2, [{ color: 'red', data: sent }])
+
+    expect(lines).toEqual([['fillText', 'None', middle, 50]])
+  })
+
+  it('wraps a message that is wider than the area, between words', () => {
+    const { lines } = draw('line', 2, [{ color: 'red', data: sent }], 'The last 30 days')
+
+    expect(lines).toEqual([
+      ['fillText', 'The last', 50, 42],
+      ['fillText', '30 days', 50, 58],
+    ])
+  })
+
+  it('gives every line the width of the longest word when the area is narrower', () => {
+    const { lines } = draw(
+      'line',
+      2,
+      [{ color: 'red', data: sent }],
+      'Gesundheitsdaten der 30 Tage',
+    )
+
+    expect(lines.map(([, text]) => text)).toEqual(['Gesundheitsdaten', 'der 30 Tage'])
+  })
+
+  it('wraps a message in a script that puts no spaces between words', () => {
+    const { lines } = draw('line', 2, [{ color: 'red', data: sent }], '仅提供最近 30 天的健康数据')
+
+    expect(lines.length).toBeGreaterThan(1)
+    expect(lines.map(([, text]) => text).join('')).toBe('仅提供最近 30 天的健康数据')
+  })
+
+  it('writes nothing when every day is sent', () => {
+    expect(draw('line', 0, [{ color: 'red', data: [1, 2, 3, 4] }]).lines).toEqual([])
   })
 })

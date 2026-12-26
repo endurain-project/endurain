@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { ref, toValue, type Component } from 'vue'
 
+import type { ChartLockedDays } from '@/composables/useChartProvider'
 import type { HealthInterval } from '@/features/health/types'
 
 import { apiFetch, HttpError } from '@/services/http'
@@ -40,7 +41,7 @@ vi.mock('@/composables/useMetricChart', () => ({
 }))
 
 const note = '[data-testid="health-detail-days"]'
-const served = 'Health data is available for the last 30 days.'
+const served = 'Health data is available for the last 30 days'
 
 /** The limit `GET /profile/limits` answers, or the error it fails with. */
 let healthDetailDays: number | null | Error
@@ -58,9 +59,9 @@ const stepsRecord = {
   source: 'manual',
 }
 
-/** The share of the chart the view last drew that is not served. */
-function lockedShare(): number | undefined {
-  return toValue(vi.mocked(useMetricChart).mock.lastCall![0]).lockedShare
+/** What the chart the view last drew says about the days that are not served. */
+function locked(): ChartLockedDays | undefined {
+  return toValue(vi.mocked(useMetricChart).mock.lastCall![0]).locked
 }
 
 async function mountView(view: Component, interval: HealthInterval) {
@@ -121,8 +122,10 @@ describe('how far back health data is served', () => {
     async (interval, share) => {
       const wrapper = await mountView(HealthStepsView, interval)
 
-      expect(lockedShare()).toBeCloseTo(share)
+      expect(locked()).toEqual({ share: expect.closeTo(share), message: served })
+      // The chart shows it; a screen reader cannot read it there.
       expect(wrapper.get(note).text()).toBe(served)
+      expect(wrapper.get(note).classes()).toContain('sr-only')
     },
   )
 
@@ -132,7 +135,7 @@ describe('how far back health data is served', () => {
       const wrapper = await mountView(HealthStepsView, interval)
 
       expect(wrapper.find('ul > li').exists()).toBe(true)
-      expect(lockedShare()).toBe(0)
+      expect(locked()).toBeUndefined()
       expect(wrapper.find(note).exists()).toBe(false)
     },
   )
@@ -144,7 +147,7 @@ describe('how far back health data is served', () => {
       const wrapper = await mountView(HealthStepsView, 'all_time')
 
       expect(wrapper.find('ul > li').exists()).toBe(true)
-      expect(lockedShare()).toBe(0)
+      expect(locked()).toBeUndefined()
       expect(wrapper.find(note).exists()).toBe(false)
     },
   )

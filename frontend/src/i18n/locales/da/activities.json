@@ -427,8 +427,8 @@
   "alerts": {
     "hidden": "Denne aktivitet er skjult. Kun du kan se den.",
     "privacy": "Nogle detaljer er skjult for andre.",
-    "detailDays": "Detaljer er tilgængelige for den seneste {count} dag. | Detaljer er tilgængelige for de seneste {count} dage.",
-    "detailUnavailable": "Detaljer er ikke tilgængelige for denne aktivitet."
+    "detailDays": "Detaljer er tilgængelige for den seneste {count} dag | Detaljer er tilgængelige for de seneste {count} dage",
+    "detailUnavailable": "Detaljer er ikke tilgængelige for denne aktivitet"
   },
   "multisport": {
     "switcher": "Skift mellem etaper",

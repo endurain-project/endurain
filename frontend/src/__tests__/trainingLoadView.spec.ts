@@ -65,9 +65,9 @@ function loadPaths(): string[] {
     .filter((path) => path.startsWith('/training/load?'))
 }
 
-/** The share of each chart on the page that is not served. */
-function lockedShares(): (number | undefined)[] {
-  return vi.mocked(useMetricChart).mock.calls.map(([render]) => toValue(render).lockedShare)
+/** What each chart on the page says about the days that are not served. */
+function locked() {
+  return vi.mocked(useMetricChart).mock.calls.map(([render]) => toValue(render).locked)
 }
 
 async function mountView() {
@@ -153,7 +153,7 @@ describe('TrainingLoadView', () => {
     expect(wrapper.find('[data-testid="training-load-summary"]').exists()).toBe(false)
   })
 
-  it('says how far back the days go, once, for both charts', async () => {
+  it('says how far back the days go in both charts, and once for a screen reader', async () => {
     serve(
       [loadDay('2026-03-09', 80, 20.5, 40.2, -3), loadDay('2026-03-10', 0, 19.9, 35.1, 5.5)],
       0,
@@ -167,9 +167,14 @@ describe('TrainingLoadView', () => {
 
     const messages = wrapper.findAll('[data-testid="training-load-locked"]')
     expect(messages.map((message) => message.text())).toEqual([
-      'Detail is available for the last 1 day.',
+      'Detail is available for the last 1 day',
     ])
-    expect(lockedShares()).toEqual([8 / 10, 8 / 10])
+    const message = 'Detail is available for the last 1 day'
+    expect(locked()).toEqual([
+      { share: 8 / 10, message },
+      { share: 8 / 10, message },
+    ])
+    expect(messages[0]!.classes()).toContain('sr-only')
     expect(wrapper.find('[data-testid="training-load-summary"]').text()).toContain('19.9')
   })
 
@@ -179,7 +184,7 @@ describe('TrainingLoadView', () => {
     const wrapper = await mountView()
 
     expect(wrapper.find('[data-testid="training-load-empty"]').exists()).toBe(false)
-    expect(lockedShares()).toEqual([9 / 10, 9 / 10])
+    expect(locked().map((days) => days?.share)).toEqual([9 / 10, 9 / 10])
   })
 
   it('says the series is updating while its days are recomputed', async () => {

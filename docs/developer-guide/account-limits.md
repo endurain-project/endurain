@@ -56,7 +56,7 @@ An account without a limit must get the same answers as before the feature or li
 
 ## In the web app
 
-- Use `LockedPlaceholder` in place of a chart or map that is not served. When only the first days of a chart are missing, keep one chart and pass their share as `lockedShare` in its `ChartRenderOptions`: the chart draws a blurred, made-up shape for them on its own axes. Never blur, dim or hide real values: whatever the API sends can be read in the browser.
+- Use `LockedPlaceholder` in place of a chart or map that is not served. When only the first days of a chart are missing, keep one chart and pass their share and the message as `locked` in its `ChartRenderOptions`: the chart draws a blurred, made-up shape with the message for them on its own axes. Repeat the message as `sr-only` text, because a screen reader cannot read it in a chart. Never blur, dim or hide real values: whatever the API sends can be read in the browser.
 - Take the number of days from the answer that was limited, or from `GET /profile/limits` (`useAccountLimitsQuery`) when a list has nowhere to carry it. Never write a number in a component or a text.
 - Tell the owner how many days are available. Tell anyone else only that the detail is not available.
 - Do not show the "nothing here yet" empty state when a limit is why the list is empty.

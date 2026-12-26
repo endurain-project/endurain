@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { UnitKey } from '@/i18n'
-import type { ChartRenderOptions } from '@/composables/useChartProvider'
+import type { ChartLockedDays, ChartRenderOptions } from '@/composables/useChartProvider'
 import type { Schemas } from '@/types'
 import type { HealthChartSeries } from '@/features/health/types'
 
@@ -22,8 +22,8 @@ const props = defineProps<{
   targetKg: number | null
   /** The measurement system used to present body mass (kg or lb). */
   weightUnits: Schemas['Units']
-  /** The share of the interval that is not served, from 0 to 1. */
-  lockedShare?: number
+  /** The part of the interval that is not served, if any. */
+  locked?: ChartLockedDays
 }>()
 
 const { t, locale } = useI18n()
@@ -62,7 +62,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
     kind: 'line',
     series,
     labels,
-    lockedShare: props.lockedShare,
+    locked: props.locked,
     valueFormat: (value) => `${formatFixed(value, 1)} ${unitLabel(unitKey.value)}`,
   }
 })

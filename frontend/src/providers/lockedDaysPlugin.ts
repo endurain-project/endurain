@@ -1,9 +1,13 @@
 import type { Chart, ChartType, Plugin } from 'chart.js'
 
+import { themeColor } from '@/lib/themeColor'
+
 /** Options of {@link lockedDaysPlugin}. */
 export interface LockedDaysOptions {
   /** How many slots at the start of the category axis stand for days the server does not send. */
   slots: number
+  /** What the area of those days says. */
+  message: string
 }
 
 declare module 'chart.js' {
@@ -27,6 +31,16 @@ const BAR_WIDTH = 0.72
 const LINE_WIDTH = 3
 const BLUR = 8
 const OPACITY = 0.55
+/** The box of the message: the space inside it, and the least space beside it. */
+const BOX_PADDING = { x: 10, y: 4 }
+const BOX_MARGIN = 8
+const BOX_RADIUS = 6
+const LINE_GAP = 4
+
+/** Whether a chart draws bars, which stand in the middle of their slot; a line starts at its edge. */
+function hasBars(chart: Chart): boolean {
+  return (chart.config as { type?: ChartType }).type === 'bar'
+}
 
 /**
  * Draws a made-up line for a series up to the first day that is sent, so both read as one line. The area under it stays
@@ -88,13 +102,73 @@ function drawBars(chart: Chart, index: number, slots: number): void {
 }
 
 /**
+ * Breaks a message into lines, between words, or between characters in a script that puts no spaces between words.
+ *
+ * @param ctx - The canvas, with the font set.
+ * @param message - The message.
+ * @param maxWidth - The width a line may take, or the longest word where that is wider.
+ * @returns The lines.
+ */
+function wrap(ctx: CanvasRenderingContext2D, message: string, maxWidth: number): string[] {
+  const words = message.match(/\s*(?:\p{Script=Han}|[^\s\p{Script=Han}]+)/gu) ?? []
+  const longest = Math.max(...words.map((word) => ctx.measureText(word.trimStart()).width))
+  const limit = Math.max(maxWidth, longest)
+  const lines: string[] = []
+  let line = ''
+  for (const word of words) {
+    if (line && ctx.measureText(line + word).width > limit) {
+      lines.push(line)
+      line = ''
+    }
+    line = line ? line + word : word.trimStart()
+  }
+  return [...lines, line]
+}
+
+/**
+ * Writes the message in the middle of the area of the days that are not sent.
+ *
+ * @param chart - The chart being drawn.
+ * @param options - How many slots the area spans, and the message.
+ */
+function drawMessage(chart: Chart, { slots, message }: LockedDaysOptions): void {
+  const { ctx, chartArea, scales } = chart
+  const firstSent = scales.x!.getPixelForValue(slots)
+  const end = hasBars(chart) ? (scales.x!.getPixelForValue(slots - 1) + firstSent) / 2 : firstSent
+  const { size, family } = chart.options.font as { size: number; family: string }
+  const x = (chartArea.left + end) / 2
+  const y = chartArea.top + chartArea.height / 2
+
+  ctx.save()
+  ctx.font = `${size}px ${family}`
+  const lines = wrap(ctx, message, end - chartArea.left - 2 * (BOX_MARGIN + BOX_PADDING.x))
+  const lineHeight = size + LINE_GAP
+  const width = Math.max(...lines.map((line) => ctx.measureText(line).width)) + 2 * BOX_PADDING.x
+  const height = lines.length * lineHeight + 2 * BOX_PADDING.y
+  ctx.beginPath()
+  ctx.roundRect(x - width / 2, y - height / 2, width, height, BOX_RADIUS)
+  ctx.fillStyle = themeColor('--card')
+  ctx.fill()
+  ctx.strokeStyle = themeColor('--border')
+  ctx.lineWidth = 1
+  ctx.stroke()
+  ctx.fillStyle = themeColor('--foreground')
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  lines.forEach((line, index) => {
+    ctx.fillText(line, x, y + (index - (lines.length - 1) / 2) * lineHeight)
+  })
+  ctx.restore()
+}
+
+/**
  * Draws a blurred, made-up shape where a chart has days the server does not send, on the chart's own axes and in the
  * colours of its series. The shape is the same for everyone; only the end of a line comes from the data, and that is
- * the first day that is sent.
+ * the first day that is sent. A message over the shape says why it is there.
  */
 export const lockedDaysPlugin: Plugin<ChartType, LockedDaysOptions> = {
   id: 'lockedDays',
-  defaults: { slots: 0 },
+  defaults: { slots: 0, message: '' },
   beforeDatasetsDraw(chart, _args, { slots }) {
     if (slots === 0) {
       return
@@ -114,12 +188,18 @@ export const lockedDaysPlugin: Plugin<ChartType, LockedDaysOptions> = {
       if ('borderDash' in dataset || !chart.isDatasetVisible(index)) {
         return
       }
-      if ((chart.config as { type?: ChartType }).type === 'bar') {
+      if (hasBars(chart)) {
         drawBars(chart, index, slots)
       } else {
         drawLine(chart, index, slots)
       }
     })
     ctx.restore()
+  },
+  // Over a reference line and under the tooltip.
+  afterDatasetsDraw(chart, _args, options) {
+    if (options.slots > 0) {
+      drawMessage(chart, options)
+    }
   },
 }

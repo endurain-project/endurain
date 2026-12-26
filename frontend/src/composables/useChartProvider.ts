@@ -29,6 +29,14 @@ export interface ChartSeries {
   dashed?: boolean
 }
 
+/** The first part of the charted time, when the server does not send it. */
+export interface ChartLockedDays {
+  /** Its share of the charted time, above 0 and up to 1. */
+  share: number
+  /** What the chart says in its place. */
+  message: string
+}
+
 /** Options controlling a single chart render. */
 export interface ChartRenderOptions {
   /** Chart geometry. */
@@ -38,10 +46,11 @@ export interface ChartRenderOptions {
   /** X-axis category labels aligned to each series' values. */
   labels?: string[]
   /**
-   * The share of the charted time, from 0 to 1, before the first label that the server does not send. It is drawn on
-   * the same axes as a blurred, made-up shape, over at most half of the width.
+   * The charted time before the first label that the server does not send; omitted when it sends everything. It is
+   * drawn on the same axes as a blurred, made-up shape with its message. Its width follows its share only between a
+   * third and half of the chart, so the message fits and the values that are sent stay readable.
    */
-  lockedShare?: number
+  locked?: ChartLockedDays
   /**
    * X positions aligned to each series' values, plotted on a linear axis in place of
    * {@link ChartRenderOptions.labels}, so the samples sit at their real distance or time. `NaN`

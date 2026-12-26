@@ -172,7 +172,7 @@ describe('GlobalMapView', () => {
     const wrapper = mountView({ data: [TRACK, locked], detailDays: 30 })
 
     expect(wrapper.get('[data-testid="detail-locked"]').text()).toBe(
-      'Detail is available for the last 30 days.',
+      'Detail is available for the last 30 days',
     )
     const drawn = wrapper.findComponent({ name: 'GlobalMapCanvas' }).props('tracks')
     expect(drawn.map((track: { id: string }) => track.id)).toEqual([TRACK.activityId])

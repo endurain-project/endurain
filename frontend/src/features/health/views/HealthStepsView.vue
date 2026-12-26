@@ -80,7 +80,7 @@ const chartSeries = computed(() => {
   return chart.isAvailable && series && series.points.length > 0 ? series : null
 })
 
-const { detailDays, lockedShare } = useHealthDetailWindow(interval)
+const { detailDays, locked } = useHealthDetailWindow(interval)
 
 // Changing the interval changes the result set, so restart at the first page.
 watch(interval, resetPage)
@@ -173,11 +173,12 @@ function confirmDelete(): void {
       </div>
     </div>
 
-    <HealthDetailNote v-if="chartSeries" :detail-days="detailDays" />
+    <!-- The chart shows this in place of the days it leaves out, where a screen reader cannot read it. -->
+    <HealthDetailNote v-if="chartSeries" :detail-days="detailDays" class="sr-only" />
     <HealthStepsChart
       v-if="chartSeries"
       :series="chartSeries"
-      :locked-share="lockedShare"
+      :locked="locked"
       :target-steps="targetSteps"
     />
     <Alert v-else-if="chartQuery.isError.value" kind="error">

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { ChartRenderOptions } from '@/composables/useChartProvider'
+import type { ChartLockedDays, ChartRenderOptions } from '@/composables/useChartProvider'
 import type { TrainingLoadDay } from '@/features/training/types'
 
 import { Card } from '@/components/ui/card'
@@ -11,17 +11,14 @@ import { useMetricChart } from '@/composables/useMetricChart'
 import { formatMediumDate } from '@/utils/datetime'
 import { formatNumber } from '@/utils/formatNumber'
 
-const props = withDefaults(
-  defineProps<{
-    /** The days to plot, oldest first. */
-    days: TrainingLoadDay[]
-    /** How many days before them are not served. */
-    lockedDays?: number
-    /** `curve` draws fitness, fatigue and form as lines; `daily` draws each day's load as bars. */
-    variant: 'curve' | 'daily'
-  }>(),
-  { lockedDays: 0 },
-)
+const props = defineProps<{
+  /** The days to plot, oldest first. */
+  days: TrainingLoadDay[]
+  /** The part of the window before them that is not served, if any. */
+  locked?: ChartLockedDays
+  /** `curve` draws fitness, fatigue and form as lines; `daily` draws each day's load as bars. */
+  variant: 'curve' | 'daily'
+}>()
 
 const { t, locale } = useI18n()
 
@@ -31,11 +28,6 @@ const FORM_COLOR = themeColor('--color-info')
 const LOAD_COLOR = themeColor('--color-effort')
 
 const oneDecimal = { maximumFractionDigits: 1 }
-
-/** The share of the window's days that are not served. */
-const lockedShare = computed(() =>
-  props.lockedDays > 0 ? props.lockedDays / (props.lockedDays + props.days.length) : 0,
-)
 
 /** Render options for the chart provider: the curve lines, or the daily load bars. */
 const chartRender = computed<ChartRenderOptions>(() => {
@@ -52,7 +44,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
         },
       ],
       labels,
-      lockedShare: lockedShare.value,
+      locked: props.locked,
       valueFormat,
     }
   }
@@ -76,7 +68,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
       },
     ],
     labels,
-    lockedShare: lockedShare.value,
+    locked: props.locked,
     valueFormat,
   }
 })

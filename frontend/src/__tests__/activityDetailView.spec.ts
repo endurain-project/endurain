@@ -265,8 +265,8 @@ describe('ActivityDetailView', () => {
     })
 
     it.each([
-      [45, 'Detail is available for the last 45 days.'],
-      [1, 'Detail is available for the last 1 day.'],
+      [45, 'Detail is available for the last 45 days'],
+      [1, 'Detail is available for the last 1 day'],
     ])('tells the owner that detail goes back %i days, and offers no file', async (days, text) => {
       const wrapper = await mountLocked({ locked: true, days }, owner, {
         mapThumbnailUrl: thumbnail,
@@ -291,7 +291,7 @@ describe('ActivityDetailView', () => {
         map: false,
         load: true,
         charts: false,
-        messages: ['Detail is available for the last 45 days.'],
+        messages: ['Detail is available for the last 45 days'],
       })
       wrapper.unmount()
     })
@@ -303,7 +303,7 @@ describe('ActivityDetailView', () => {
         map: true,
         load: false,
         charts: true,
-        messages: ['Detail is not available for this activity.'],
+        messages: ['Detail is not available for this activity'],
       })
       wrapper.unmount()
     })
@@ -318,7 +318,7 @@ describe('ActivityDetailView', () => {
           map: false,
           load: false,
           charts: false,
-          messages: ['Detail is not available for this activity.'],
+          messages: ['Detail is not available for this activity'],
         })
         wrapper.unmount()
       },

@@ -1,5 +1,7 @@
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
+import { useI18n } from 'vue-i18n'
 
+import type { ChartLockedDays } from '@/composables/useChartProvider'
 import type { HealthInterval } from '@/features/health/types'
 
 import { useAccountLimitsQuery } from '@/features/profile/composables/useProfile'
@@ -19,10 +21,11 @@ const INTERVAL_DAYS: Record<HealthInterval, number | null> = {
  *
  * @param interval - The selected interval.
  * @returns `detailDays`, how many days back health data is served, or `null` when the whole interval is; and
- *   `lockedShare`, the share of the interval that is left out, from 0 to 1. All time counts as 1, because how far
- *   back the records go is not known.
+ *   `locked`, the part of the interval that is left out, for its chart, or `undefined` when there is none. All time
+ *   counts as left out in full, because how far back the records go is not known.
  */
 export function useHealthDetailWindow(interval: MaybeRefOrGetter<HealthInterval>) {
+  const { t } = useI18n()
   const { data: limits } = useAccountLimitsQuery()
 
   const detailDays = computed(() => {
@@ -30,12 +33,16 @@ export function useHealthDetailWindow(interval: MaybeRefOrGetter<HealthInterval>
     const asked = INTERVAL_DAYS[toValue(interval)]
     return served !== null && (asked === null || asked > served) ? served : null
   })
-  const lockedShare = computed(() => {
+  const locked = computed<ChartLockedDays | undefined>(() => {
+    const days = detailDays.value
+    if (days === null) return undefined
     const asked = INTERVAL_DAYS[toValue(interval)]
-    if (detailDays.value === null) return 0
-    // An interval of N days starts N days back and includes today.
-    return asked === null ? 1 : (asked - detailDays.value) / (asked + 1)
+    return {
+      // An interval of N days starts N days back and includes today.
+      share: asked === null ? 1 : (asked - days) / (asked + 1),
+      message: t('health.detailDays', { count: days }, days),
+    }
   })
 
-  return { detailDays, lockedShare }
+  return { detailDays, locked }
 }

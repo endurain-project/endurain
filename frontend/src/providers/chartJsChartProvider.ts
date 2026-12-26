@@ -90,21 +90,20 @@ function pointRadiiFor(data: readonly number[], xValues: readonly number[] | und
   )
 }
 
-/** The most of the width the days that are not sent take, so the others stay readable. */
-const MAX_LOCKED_SHARE = 0.5
+/** The least of the width the days that are not sent take, so their message fits. */
+const MIN_LOCKED_SHARE = 1 / 3
+/** The most of the width they take, so the others stay readable. */
+const MAX_LOCKED_SHARE = 1 / 2
 
 /**
  * How many empty slots stand for the days that are not sent, before the ones that are.
  *
  * @param sent - How many values each series has.
- * @param share - The share of the charted time that is not sent, from 0 to 1.
- * @returns The number of slots; 0 when every day is sent.
+ * @param share - The share of the charted time that is not sent, above 0 and up to 1.
+ * @returns The number of slots.
  */
 function lockedSlotsFor(sent: number, share: number): number {
-  if (share === 0) {
-    return 0
-  }
-  const drawn = Math.min(share, MAX_LOCKED_SHARE)
+  const drawn = Math.min(Math.max(share, MIN_LOCKED_SHARE), MAX_LOCKED_SHARE)
   return Math.max(1, Math.round((sent * drawn) / (1 - drawn)))
 }
 
@@ -150,7 +149,7 @@ export function buildChartConfiguration(
   const points = (data: number[]): number[] | { x: number; y: number }[] =>
     xValues ? data.map((y, index) => ({ x: xValues[index] ?? Number.NaN, y })) : data
   const labels = options.labels ?? []
-  const lockedSlots = lockedSlotsFor(labels.length, options.lockedShare ?? 0)
+  const lockedSlots = options.locked ? lockedSlotsFor(labels.length, options.locked.share) : 0
   const lockedValues = (value: number): number[] => Array.from({ length: lockedSlots }, () => value)
   const formatX = (value: number): string => xFormat?.(value) ?? String(value)
 
@@ -206,7 +205,7 @@ export function buildChartConfiguration(
       animation: false,
       plugins: {
         legend: { display: options.series.length > 1 },
-        lockedDays: { slots: lockedSlots },
+        lockedDays: { slots: lockedSlots, message: options.locked?.message ?? '' },
         tooltip: {
           callbacks: {
             // X value (tooltip title): append the axis unit (e.g. `0.7 km`) so a

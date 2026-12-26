@@ -2,7 +2,7 @@ import { computed, toValue } from 'vue'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ChartRenderOptions } from '@/composables/useChartProvider'
+import type { ChartLockedDays, ChartRenderOptions } from '@/composables/useChartProvider'
 import type { TrainingLoadDay } from '@/features/training/types'
 
 import TrainingLoadChart from '@/features/training/components/TrainingLoadChart.vue'
@@ -25,8 +25,8 @@ const days: TrainingLoadDay[] = [
 ]
 
 /** Mounts the chart and returns the render options it handed to the provider lifecycle. */
-function render(variant: 'curve' | 'daily', lockedDays?: number): ChartRenderOptions {
-  mount(TrainingLoadChart, { props: { days, variant, lockedDays } })
+function render(variant: 'curve' | 'daily', locked?: ChartLockedDays): ChartRenderOptions {
+  mount(TrainingLoadChart, { props: { days, variant, locked } })
   return toValue(vi.mocked(useMetricChart).mock.calls[0]![0]) as ChartRenderOptions
 }
 
@@ -63,12 +63,9 @@ describe('TrainingLoadChart', () => {
     expect(options.valueFormat?.(12.34)).toBe('12.3')
   })
 
-  it.each(['curve', 'daily'] as const)(
-    'tells the %s chart which share of the window is not served',
-    (variant) => {
-      expect(render(variant).lockedShare).toBe(0)
-      vi.clearAllMocks()
-      expect(render(variant, 6).lockedShare).toBe(0.75)
-    },
-  )
+  it.each(['curve', 'daily'] as const)('hands on what the %s chart leaves out', (variant) => {
+    const locked = { share: 0.75, message: 'The last 2 days' }
+
+    expect(render(variant, locked).locked).toEqual(locked)
+  })
 })

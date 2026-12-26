@@ -125,7 +125,7 @@ vi.mock('@/features/health/composables/useHealth', async (importOriginal) => {
 })
 
 vi.mock('@/features/health/composables/useHealthDetailWindow', () => ({
-  useHealthDetailWindow: () => ({ detailDays: ref(null), lockedShare: ref(0) }),
+  useHealthDetailWindow: () => ({ detailDays: ref(null), locked: ref(undefined) }),
 }))
 vi.mock('@/features/health/composables/useDataSourceLabels', () => ({
   useDataSourceLabels: () => ({ labelOf: () => '' }),

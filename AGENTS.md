@@ -133,5 +133,5 @@ npm run gen:api      # after backend API changes
 - Types come from the generated API client (`src/types/api.generated.ts`, never hand-edited).
 - Semantic Tailwind tokens and shadcn-vue primitives; no hardcoded hex values; every string through vue-i18n.
 - Never use `v-html` on user data.
-- Data an account limit leaves out is shown with `LockedPlaceholder`, a chart's `lockedShare` or a message; never blur or hide real values.
+- Data an account limit leaves out is shown with `LockedPlaceholder`, a chart's `locked` option or a message; never blur or hide real values.
 - A write to a versioned resource sends the `ETag` it read as `If-Match` (`src/services/ifMatch.ts`), never `*`; handle 412 by refetching.

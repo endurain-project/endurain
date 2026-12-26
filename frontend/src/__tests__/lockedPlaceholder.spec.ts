@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 
-const message = 'Detail is available for the last 30 days.'
+const message = 'Detail is available for the last 30 days'
 
 describe('LockedPlaceholder', () => {
   it.each(['curve', 'bars', 'route'] as const)(
