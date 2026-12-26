@@ -13,7 +13,7 @@ import type {
 } from '@/features/security/types'
 import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
 
-import ProviderLogo from '@/features/identityProviders/components/ProviderLogo.vue'
+import ProviderLogo from '@/components/ProviderLogo.vue'
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'

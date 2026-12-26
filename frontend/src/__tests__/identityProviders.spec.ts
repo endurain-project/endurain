@@ -19,10 +19,7 @@ import {
   updateIdentityProvider,
   uploadIdentityProviderIcon,
 } from '@/features/identityProviders/services/identityProviders'
-import {
-  isBuiltinProviderIcon,
-  resolveProviderLogo,
-} from '@/features/identityProviders/utils/providerIcon'
+import { isBuiltinProviderIcon, resolveProviderLogo } from '@/utils/providerIcon'
 
 vi.mock('@/services/http', () => ({
   apiFetch: vi.fn<typeof apiFetch>(),

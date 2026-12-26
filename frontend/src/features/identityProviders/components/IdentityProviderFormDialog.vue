@@ -41,7 +41,7 @@ import {
   UPLOADED_ICON,
   isBuiltinProviderIcon,
   resolveProviderLogo,
-} from '@/features/identityProviders/utils/providerIcon'
+} from '@/utils/providerIcon'
 import { compose, maxLength, pattern, required } from '@/utils/validators'
 import {
   useCreateIdentityProviderMutation,
