@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-rout
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, LogOut, Settings } from '@lucide/vue'
 
-import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
+import LocaleSwitcher from '@/components/layout/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import AppLogo from '@/components/AppLogo.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -19,7 +19,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { useAppConfig } from '@/features/config/composables/useAppConfig'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
-import { useNavigation, type NavLink } from '@/composables/useNavigation'
+import { useNavigation, type NavLink } from '@/components/layout/useNavigation'
 import { useSignOut } from '@/features/auth/composables/useSignOut'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import { useUpdateCheck } from '@/features/core/composables/useUpdateCheck'

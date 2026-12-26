@@ -162,6 +162,7 @@ describe('mapActivitySummary', () => {
 })
 
 const SAMPLES_DTO: ActivitySamplesDto = {
+  detail_locked: false,
   offsets_ms: [0, 1000, 3000],
   latitude: [38.7, null, 38.8],
   longitude: [-9.1, null, -9.2],
@@ -310,6 +311,7 @@ describe('fetchActivityDetail', () => {
   const setDto = { id: activityUuid(2), duration: 30, set_type: 1 }
   const stepDto = { duration_type: 1, message_index: 0 }
   const page = (items: unknown[], next: number | null = null) => ({
+    detail_locked: false,
     items,
     total: items.length,
     page: 1,
@@ -323,6 +325,7 @@ describe('fetchActivityDetail', () => {
     workout_steps: page([stepDto]),
     legs: page([]),
     owner: null,
+    detail_locked: false,
   }
 
   it('maps the owner the public detail carries, and keeps a hidden one null', async () => {
@@ -346,6 +349,37 @@ describe('fetchActivityDetail', () => {
 
     expect(withFile?.originalFileFormat).toBe('gpx')
     expect(withoutFile?.originalFileFormat).toBeNull()
+  })
+
+  it('maps whether the detail is locked, with the days only where the response carries them', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      ...detailDto,
+      detail_locked: true,
+      detail_days: 45,
+    })
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...detailDto, detail_locked: true })
+
+    const own = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+    const shared = await fetchActivityDetail(ACTIVITY_ID, { authenticated: false })
+
+    expect(own?.detailLock).toMatchObject({ locked: true, days: 45 })
+    expect(shared?.detailLock).toMatchObject({ locked: true, days: null })
+  })
+
+  it.each([
+    ['laps', { laps: true, workout: false }],
+    ['sets', { laps: false, workout: true }],
+    ['workout_steps', { laps: false, workout: true }],
+  ])('maps which table is left out when the %s are locked', async (collection, tables) => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      ...detailDto,
+      detail_locked: true,
+      [collection]: { ...page([]), detail_locked: true },
+    })
+
+    const detail = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+
+    expect(detail?.detailLock).toMatchObject({ locked: true, ...tables })
   })
 
   it('reads the activity and its collections in one request', async () => {

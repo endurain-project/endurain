@@ -427,6 +427,23 @@ export interface ManualActivityInput {
 }
 
 /**
+ * Whether an activity is older than the days its owner's account sees in detail, so its streams,
+ * laps, workout sets and steps, and files are not served.
+ *
+ * @property locked - Whether the detail is not served.
+ * @property days - How many days back detail is served, for the owner of a locked activity; `null`
+ *   otherwise.
+ * @property laps - Whether the activity has laps that are left out.
+ * @property workout - Whether the activity has workout sets or steps that are left out.
+ */
+export interface ActivityDetailLock {
+  locked: boolean
+  days: number | null
+  laps: boolean
+  workout: boolean
+}
+
+/**
  * An activity with the child collections the detail view shows, as one response carries them.
  *
  * @property activity - The activity.
@@ -437,7 +454,8 @@ export interface ManualActivityInput {
  * @property legs - Every leg of a multisport activity, or `null` when the response held only the
  *   first page.
  * @property originalFileFormat - The format of the activity's original file (`fit`, `gpx` or `tcx`),
- *   for its owner; `null` when it has none, and for anyone else.
+ *   for its owner; `null` when it has none or the detail is locked, and for anyone else.
+ * @property detailLock - Whether the activity's detail is served, and which tables are left out.
  */
 export interface ActivityDetail {
   activity: Activity
@@ -447,6 +465,7 @@ export interface ActivityDetail {
   legs: ActivitySummary[] | null
   owner: ActivityOwner | null
   originalFileFormat: string | null
+  detailLock: ActivityDetailLock
 }
 
 /**
@@ -503,6 +522,7 @@ export interface TrackLine {
  * @property lines - Its own line, or one per leg of a multisport activity that has a track, in start order.
  * @property legTypes - The type of every leg of a multisport activity, with or without a track, in start order;
  *   empty for any other activity.
+ * @property detailLocked - Whether it is older than the days the viewer sees in detail, so it has no line.
  */
 export interface ActivityTrack extends PeriodRange {
   activityId: string
@@ -514,6 +534,7 @@ export interface ActivityTrack extends PeriodRange {
   endTime: string
   lines: TrackLine[]
   legTypes: ActivityType[]
+  detailLocked: boolean
 }
 
 /**
@@ -521,10 +542,12 @@ export interface ActivityTrack extends PeriodRange {
  *
  * @property tracks - The slice's tracks, newest first; none when no activity it covers has a track.
  * @property nextCursor - The cursor of the next slice, or `null` on the last one.
+ * @property detailDays - How many days back the viewer sees detail; `null` without a limit.
  */
 export interface ActivityTrackSlice {
   tracks: ActivityTrack[]
   nextCursor: string | null
+  detailDays: number | null
 }
 
 /**

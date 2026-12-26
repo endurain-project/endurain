@@ -3,7 +3,8 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { LoaderCircle, ShieldCheck } from '@lucide/vue'
 
-import type { ActivityVisibility, PrivacySettings } from '@/features/profile/types'
+import type { PrivacySettings } from '@/features/auth/types'
+import type { ActivityVisibility } from '@/features/profile/types'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'

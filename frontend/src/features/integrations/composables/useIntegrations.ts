@@ -308,7 +308,8 @@ export function useOpenRangeSyncs(
   const health = useOpenJobsQuery(
     'garmin_sync_health',
     () => options.health && toValue(options.enabled),
-    () => true,
+    // A query that is not enabled still returns what another card has read under the same key.
+    () => options.health,
   )
   return { activities, health }
 }

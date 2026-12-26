@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { ChevronDown } from '@lucide/vue'
 
 import type { DateRange } from '@/features/integrations/types'
-import type { ProfileDetails } from '@/features/profile/types'
+import type { ProfileDetails } from '@/features/auth/types'
 import type { IdpReauth, StepUpInput } from '@/features/security/types'
 import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
 

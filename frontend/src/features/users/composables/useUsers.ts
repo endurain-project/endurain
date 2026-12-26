@@ -2,8 +2,7 @@ import { computed, type MaybeRefOrGetter, toValue, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
-import type { User } from '@/features/auth/types'
-import type { ProfileDetails } from '@/features/profile/types'
+import type { ProfileDetails, User } from '@/features/auth/types'
 import type { StepUpInput } from '@/features/security/types'
 import type {
   CreateUserInput,
@@ -19,7 +18,7 @@ import { useJobQuery } from '@/composables/useJobQuery'
 import { bumpAvatarCacheToken } from '@/lib/avatarCache'
 import { useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
 import { useAuthStore } from '@/features/auth/stores/auth'
-import { invalidateHeightDependentQueries } from '@/features/profile/composables/useProfile'
+import { invalidateHeightDependentQueries } from '@/features/auth/composables/useProfileQuery'
 import {
   approveUser,
   changeUserPassword,

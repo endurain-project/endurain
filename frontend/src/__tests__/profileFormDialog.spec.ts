@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
-import type { ProfileDetails } from '@/features/profile/types'
+import type { ProfileDetails } from '@/features/auth/types'
 
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'

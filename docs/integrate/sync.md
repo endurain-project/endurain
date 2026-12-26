@@ -46,5 +46,6 @@ A page is `{"changes": [...], "next_cursor": "...", "has_more": false}`. Each ch
 
 - **Changes appear about two minutes after they happen, later while a long write is still running.** The server holds a change back until every transaction that could still commit an earlier change has ended, so a page never skips one: a long import of the same server delays every change after its start until it commits. Do not sync more often than that expecting a fresher answer.
 - **A cursor lasts 90 days.** Deletions are remembered for 90 days, so a cursor older than that may have missed one. The server answers `410` with `urn:endurain:error:sync-expired`: discard your copy and sync from the start, with no cursor.
+- **An account can be limited in how far back its health records are served** (see [Account limits](api-reference.md#account-limits)). An older health record is left out, and its deletion is still reported. A record you hold is not reported as deleted when it becomes too old. When the limit is made longer or lifted, the next sync answers the same `410`, so that you start over and receive the older records.
 - A cursor is opaque and only this server can read it. A cursor the server did not issue is `400`.
 - Deleting the account deletes everything at once and reports nothing: the account can no longer sign in to sync.

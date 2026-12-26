@@ -42,7 +42,7 @@ vi.mock('@/features/activities/services/activityMedia', async (importOriginal) =
   fetchActivityMedia: vi.fn<(activityId: string) => Promise<ActivityMedia[]>>(),
 }))
 
-vi.mock('@/features/upload/composables/usePinnedActivities', () => ({
+vi.mock('@/features/activities/composables/usePinnedActivities', () => ({
   floatPinnedActivities: <T>(data: T) => data,
   refreshPinnedActivities: vi.fn<() => Promise<void>>(),
 }))

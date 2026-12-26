@@ -35,7 +35,7 @@ from tests._factories.ingestion import (
     set_deferrals_without_progress,
     stage_job,
 )
-from tests._factories.users import make_user
+from tests._factories.users import limit_account, make_user
 from tests._helpers import database as test_database
 from tests._helpers.pools import DrainedPool
 
@@ -336,6 +336,44 @@ class TestARangeSyncOfOneProvider:
             self._request(db, me.user.id, end - timedelta(days=5 * 366), end)
 
         assert len(all_jobs(committed_sessions)) == 1
+
+    @pytest.mark.parametrize("detail_days", [0, 7])
+    def test_an_account_that_may_import_in_bulk_reaches_everything_whatever_its_detail_days(
+        self, me, stub_provider, pool, committed_sessions, detail_days
+    ):
+        limit_account(committed_sessions, me.user.id, bulk_import_allowed=True, activity_detail_days=detail_days)
+
+        with committed_sessions() as db:
+            self._request(db, me.user.id, core_sync_runner.EARLIEST_SYNC_DATE, datetime.now(UTC).date())
+
+        assert len(all_jobs(committed_sessions)) == 1
+
+    def test_detail_days_never_reach_before_the_floor_date(self, me, stub_provider, pool, committed_sessions):
+        limit_account(committed_sessions, me.user.id, bulk_import_allowed=False, activity_detail_days=36500)
+        floor = core_sync_runner.EARLIEST_SYNC_DATE
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.InvalidInputError, match=floor.isoformat()):
+            self._request(db, me.user.id, floor - timedelta(days=1), datetime.now(UTC).date())
+
+        assert all_jobs(committed_sessions) == []
+
+    @pytest.mark.parametrize("days_before_the_first", [0, 1])
+    @pytest.mark.parametrize(("detail_days", "reach"), [(0, core_sync_runner.LIMITED_SYNC_DAYS), (7, 7), (90, 90)])
+    def test_an_account_that_may_not_import_in_bulk_can_reach_only_its_detail_days(
+        self, me, stub_provider, pool, committed_sessions, days_before_the_first, detail_days, reach
+    ):
+        limit_account(committed_sessions, me.user.id, bulk_import_allowed=False, activity_detail_days=detail_days)
+        today = datetime.now(UTC).date()
+        first = today - timedelta(days=reach)
+
+        with committed_sessions() as db:
+            if days_before_the_first:
+                with pytest.raises(core_exceptions.InvalidInputError, match=first.isoformat()):
+                    self._request(db, me.user.id, first - timedelta(days=1), today)
+            else:
+                self._request(db, me.user.id, first, today)
+
+        assert len(all_jobs(committed_sessions)) == 1 - days_before_the_first
 
 
 class TestOneOpenRangeSyncPerProvider:

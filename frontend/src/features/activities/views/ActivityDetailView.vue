@@ -14,9 +14,11 @@ import type {
 import type { StreamChart } from '@/features/activities/utils/streams'
 
 import { activityTrackColors } from '@/components/ui/activity-type-badge'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUnitFormat } from '@/composables/useUnitFormat'
@@ -37,6 +39,7 @@ import ActivityZones from '@/features/activities/components/ActivityZones.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import { useStreamChartBasis } from '@/features/activities/composables/useStreamChartBasis'
 import {
+  useActivityDetailLockQuery,
   useActivityLapsQuery,
   useActivityLegsQuery,
   useActivityLegsRoutes,
@@ -50,6 +53,7 @@ import {
 } from '@/features/activities/composables/useActivityDetail'
 import { legsRouteTrack, singleRouteTrack } from '@/features/activities/utils/activityMap'
 import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
+import { isManualEntry } from '@/features/activities/utils/manualEntry'
 import {
   buildMetricVisibility,
   canViewField,
@@ -175,14 +179,56 @@ const mapTrack = computed<MapTrack | null>(() => {
 const exportPoints = computed(() => (isMultisport.value ? legRoutes.value.flat() : ownPoints.value))
 
 const { data: originalFileFormat } = useActivityOriginalFileQuery(activityId)
-const downloads = computed<ActivityDownloads>(() => ({
-  originalFormat: originalFileFormat.value ?? null,
-  canExportGpx: exportPoints.value.length > 0,
-  canRefetchFromGarmin:
-    !!activity.value?.garminActivityId &&
-    activity.value.parentActivityId === null &&
-    !!currentUser.value?.isGarminConnectLinked,
-}))
+const { data: detailLock } = useActivityDetailLockQuery(activityId)
+/** The files the menu offers; none while the detail is locked, as the server refuses them all. */
+const downloads = computed<ActivityDownloads | undefined>(() =>
+  detailLock.value?.locked
+    ? undefined
+    : {
+        originalFormat: originalFileFormat.value ?? null,
+        canExportGpx: exportPoints.value.length > 0,
+        canRefetchFromGarmin:
+          !!activity.value?.garminActivityId &&
+          activity.value.parentActivityId === null &&
+          !!currentUser.value?.isGarminConnectLinked,
+      },
+)
+/** Why the map, the charts and the tables are missing on a locked activity. Only its owner is given the days. */
+const detailLockMessage = computed(() => {
+  if (!detailLock.value?.locked) {
+    return undefined
+  }
+  const { days } = detailLock.value
+  return days === null
+    ? t('activities.alerts.detailUnavailable')
+    : t('activities.alerts.detailDays', { count: days }, days)
+})
+/** Whether a locked activity would have a map. Its thumbnail is drawn from the route, and is withheld with it. */
+const hasLockedMap = computed(
+  () =>
+    !!detailLockMessage.value &&
+    !!(activity.value?.mapThumbnailUrl ?? parentActivity.value?.mapThumbnailUrl),
+)
+/**
+ * Whether a locked activity would have charts: one that was recorded. Its owner can tell by its sources; to anyone
+ * else, who is not given them, only a route shows it.
+ */
+const hasLockedCharts = computed(
+  () =>
+    !!detailLockMessage.value &&
+    !!activity.value &&
+    !isMultisport.value &&
+    (isOwner.value ? !isManualEntry(activity.value) : !!activity.value.mapThumbnailUrl),
+)
+/** The titles of the tables a locked activity has and is not served with; empty when there is none. */
+const lockedTablesTitle = computed(() =>
+  [
+    detailLock.value?.laps && t('activities.laps.title'),
+    detailLock.value?.workout && t('activities.workout.title'),
+  ]
+    .filter(Boolean)
+    .join(' · '),
+)
 
 const chartBasisOptions = computed(() => (streams.value ? chartBases(streams.value) : []))
 const chartBasis = useStreamChartBasis(chartBasisOptions)
@@ -467,7 +513,21 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
 
       <ActivityPrivacyAlerts :activity="activity" :current-user-id="currentUserId" />
 
-      <ActivityGallery :track="mapTrack" :activity-id="activity.id" :is-owner="isOwner" />
+      <!-- No area of the page to say it in: the activity may never have had a map, charts or tables. -->
+      <Alert
+        v-if="detailLockMessage && !hasLockedMap && !hasLockedCharts && !lockedTablesTitle"
+        kind="info"
+        data-testid="detail-locked"
+      >
+        {{ detailLockMessage }}
+      </Alert>
+
+      <ActivityGallery
+        :track="mapTrack"
+        :locked-message="hasLockedMap ? detailLockMessage : undefined"
+        :activity-id="activity.id"
+        :is-owner="isOwner"
+      />
 
       <Card v-if="showLegsCard" class="flex flex-col gap-3">
         <h2 class="text-card-heading">{{ t('activities.multisport.legs') }}</h2>
@@ -499,7 +559,12 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         v-if="isOwner && trainingLoad"
         :load="trainingLoad"
         :units="units"
+        :locked-message="detailLockMessage"
       />
+
+      <Card v-if="hasLockedCharts" data-testid="locked-charts">
+        <LockedPlaceholder shape="curve" :message="detailLockMessage" class="h-56" />
+      </Card>
 
       <div v-if="chartPanels.length > 0" class="flex flex-col gap-3">
         <!-- Both bases available → switch every chart between distance and time. -->
@@ -539,6 +604,11 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           </template>
         </div>
       </div>
+
+      <Card v-if="lockedTablesTitle" class="flex flex-col gap-3" data-testid="locked-tables">
+        <h2 class="text-card-heading">{{ lockedTablesTitle }}</h2>
+        <LockedPlaceholder shape="rows" :message="detailLockMessage" class="h-56" />
+      </Card>
 
       <Card v-if="showLaps || showWorkout" class="flex flex-col gap-3">
         <!-- Both available → switch between Laps and Sets. -->

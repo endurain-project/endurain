@@ -294,6 +294,37 @@ Like the audit retention, both are changed through the API only: use the command
 
 They replace the `EVENT_LOG_RETENTION_DAYS` and `JOBS_RETENTION_DAYS` environment variables, whose values the upgrade to v2027.1 saves. See [Changes from v0.22 to v2027.1](../integrate/changes-v0.22-to-v2027.1.md#before-you-upgrade).
 
+## Account limits
+
+An administrator can limit what an account stores, imports or sees in detail. Nothing is limited by default. Four server settings hold the defaults for every account:
+
+| Setting | Default | What it limits |
+| ------- | ------- | -------------- |
+| `activity_detail_days` | `0` | How many days back the detail of an account's activities is served, counted from the day an activity was recorded. `0` to 36500; `0` sets no limit |
+| `health_detail_days` | `0` | How many days back the health data of an account is served, counted from the day of a record. `0` to 36500; `0` sets no limit |
+| `media_quota_bytes` | `0` | How many bytes the activity photos of an account may take. `0` sets no limit |
+| `bulk_import_allowed` | `true` | Whether an account may import history in bulk |
+
+An activity older than `activity_detail_days` keeps its page with the totals, photos and comments, but its map, its charts, its time in zones, its laps and its workout sets and steps are not shown, and its original file and the GPX and TCX exports are refused. That holds for everyone who may see the activity. Its age is counted in whole UTC days from the day it started, not from when it was uploaded. Its owner does not see its training load, nor the days before the limit in the training load charts; the days after it keep their values, because they are still calculated from the whole history. The map of all activities counts it but does not draw its route. Its thumbnail, the heatmap, the thresholds and the profile export still use all the data. Nothing is deleted: raising or lifting the limit shows the detail again.
+
+Weight, steps, sleep, water, bowel movement and fasting records older than `health_detail_days` are not shown, in the app or through the API: the lists and the charts start at the first day inside the limit, and the dashboard leaves out a latest weight that is older. That includes records typed in by hand: one with an older date is stored and does not appear. The days are counted back from today in the time zone of the account. An older record cannot be edited, but the API still deletes it. A fast in progress is always shown, and the fasting statistics, the training thresholds, the calorie estimates and the profile export still use all the records. Nothing is deleted: raising or lifting the limit shows them again.
+
+An account that may not import in bulk cannot start a bulk import from a ZIP or from its import folder, the hourly import of the folders passes it over, and it cannot import a profile export. A **Retrieve activities** may start at most `activity_detail_days` days ago and a **Retrieve health data** at most `health_detail_days` days ago, or 30 when the setting is `0`. It can still upload activity files one at a time, however old they are, undo an earlier import, import gear and components from CSV files, and export its profile. An account that may import in bulk can retrieve everything, whatever its `activity_detail_days` and `health_detail_days`.
+
+The quota counts the activity photos of an account with the size they are stored in, so [storing them as WebP](../features/server-settings.md#activity-photos) makes room. It is checked before each photo is stored: an account that has reached it is refused the next one, and may pass it by the last photo it was let in, or by several sent at once. Photos already stored are never deleted, also when the quota is lowered. A Strava import and a profile import leave out the photos that do not fit and keep the activities. The profile photo and the original activity files do not count. After an upgrade to v2027.1 the photos stored before count as nothing until a [background task](background-work-by-module.md#scheduled-jobs) has read their sizes.
+
+They are changed through the API only: use the commands under [Audit trail](#audit-trail) with these names. Changing one needs the administrator's password (and MFA code).
+
+A user has the same four fields. `null`, the value of every account until an administrator changes it, follows the server setting; any other value wins over it, so `0` or `true` lifts a limit for one account. Set them with `PATCH /api/v1/users/{user_id}`, sending the `ETag` of `GET /api/v1/users/{user_id}` as `If-Match`:
+
+```json
+{"activity_detail_days": 90, "health_detail_days": 90, "media_quota_bytes": 1000000000, "bulk_import_allowed": null}
+```
+
+Users cannot change their own limits, and a profile export or import does not carry them. `GET /api/v1/profile/limits` tells a user which limits apply to them and how much their photos take. The audit trail records who changed which limit, for whom and when, but not the values.
+
+A change applies to new requests. Work already accepted, such as a running import, finishes.
+
 ## Volumes
 
 Docker image runs as a non-root user (`appuser`, UID and GID 1000 by default). For named Docker volumes, permissions are handled automatically. For host bind mounts, ensure target directories on the host are writable by the container's UID (default 1000). Use `user:` in docker-compose to run as a custom UID/GID, and ensure host bind mounts are writable by that user. It is recommended to configure the following volumes for data persistence:
@@ -331,6 +362,12 @@ Two parts of Endurain request tiles, and they treat the URL and the API key diff
 - **Maps in the browser** use the tile URL as it is saved. The URL is part of the public server settings, which can be read without signing in, and the browser sends it to the tile provider. Anything written in the URL, including a key, is therefore visible to anyone who can reach the server.
 - **Map thumbnails** are rendered by the backend. It uses the tile URL and, if set, the **Tile server API key** field. The key is stored encrypted and is never sent to the browser, not even to the settings page: the field stays empty after saving, and leaving it empty keeps the stored key.
 
+The backend must be able to reach the tile server itself. Maps that work in the browser do not prove that it can: the browser and the Endurain container can resolve the tile server's name differently and take different network paths.
+
+A tile server whose name resolves to a private address is refused by default. Add its exact hostname to `SSRF_ALLOWED_HOSTS`, for example `SSRF_ALLOWED_HOSTS=tiles.example.com`, and recreate the container. Prefer the hostname over an IP address or range, which also allows everything else at that address.
+
+A common case is a tile server on the same network as Endurain, published under a public name, behind a router without hairpin NAT. The name resolves to the router's public address, which the container cannot connect to from inside the network. Make the name resolve to the tile server's private address with internal DNS, and add the name to `SSRF_ALLOWED_HOSTS`.
+
 How the backend sends the key for thumbnails:
 
 | Tile URL | Key sent as |
@@ -340,4 +377,4 @@ How the backend sends the key for thumbnails:
 
 Only Stadia Maps is sent the key in a header. For any other provider the parameter name is always `api_key`. Many providers document a different name for their key, for example `key`, `apikey`, `apiKey`, `access_token` or `access-token`, so a key entered in the field may not be accepted. For those providers, leave the **Tile server API key** field empty and write the key into the tile URL with the parameter name the provider documents, for example `https://tiles.example.com/{z}/{x}/{y}.png?key=YOUR_KEY`. Check your provider's documentation for the exact name.
 
-Putting a key in the URL has a cost: the key is stored unencrypted in the server settings and is exposed as described above. Keys in a URL query string can also appear in the provider's access logs and in the logs of proxies between Endurain and the provider. Use a key that can only read tiles, if your provider offers one. Endurain does not write the tile URL to its own log when a thumbnail fails, only the error type.
+Putting a key in the URL has a cost: the key is stored unencrypted in the server settings and is exposed as described above. Keys in a URL query string can also appear in the provider's access logs and in the logs of proxies between Endurain and the provider. Use a key that can only read tiles, if your provider offers one. When a thumbnail fails, Endurain logs the error type and, if tiles could not be fetched, the HTTP status or connection error, but never the tile URL.

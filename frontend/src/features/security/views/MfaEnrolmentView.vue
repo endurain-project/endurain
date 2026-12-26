@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { useSignOut } from '@/features/auth/composables/useSignOut'
 import { useAuthStore } from '@/features/auth/stores/auth'
-import { useProfileQuery } from '@/features/profile/composables/useProfile'
+import { useProfileQuery } from '@/features/auth/composables/useProfileQuery'
 import { consumeIdpStepUpReturn } from '@/features/security/composables/useIdpStepUp'
 import { useMfaStatusQuery } from '@/features/security/composables/useSecurity'
 

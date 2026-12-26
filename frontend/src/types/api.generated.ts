@@ -99,6 +99,9 @@ export interface paths {
          *
          *     Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
          *     `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
+         *
+         *     An account an administrator does not allow to import in bulk is answered `403` with
+         *     `urn:endurain:error:bulk-import-not-allowed`; `GET /profile/limits` says so beforehand.
          */
         post: operations["create_bulk_import_from_archive"];
         delete?: never;
@@ -131,6 +134,9 @@ export interface paths {
          *
          *     Requires `activities:write`, and besides it the scopes for what else the `source` writes: `gears:write` for
          *     `strava`, `gears:write` and `health:write` for `garmin`. Without them the answer is `403`.
+         *
+         *     An account an administrator does not allow to import in bulk is answered `403` with
+         *     `urn:endurain:error:bulk-import-not-allowed`; `GET /profile/limits` says so beforehand.
          */
         post: operations["create_bulk_import_from_folder"];
         delete?: never;
@@ -340,7 +346,8 @@ export interface paths {
          *     and end dates. Virtual activities and activities without GPS have no track; the ones the caller hides from others
          *     have theirs. A multisport activity has no track of its own and lists every leg in start order, each with its type
          *     and its track, which is `null` for a leg without GPS, so each leg can be counted in its sport. A track that is
-         *     still being computed after an upgrade appears once it is ready.
+         *     still being computed after an upgrade appears once it is ready. An activity older than the `detail_days` your
+         *     account sees in detail has `detail_locked` true and `null` for its track and every leg's.
          *
          *     Pass the `next_cursor` of a slice as `cursor` to get the following one; it is `null` on the last slice. A slice
          *     covers `num_records` activities and an activity without a track has no item in it, so a slice can hold fewer
@@ -527,10 +534,11 @@ export interface paths {
          * Read Activity Detail
          * @description Return an activity with its laps, sets, workout steps and legs in one read.
          *
-         *     Equivalent to reading the activity and each collection separately, with the access decision made
-         *     once. The activity carries its ``media`` when the caller owns it, and ``owner`` is the owner's
-         *     public profile. Streams stay on their own route. The ``ETag`` is the activity's, to echo in
-         *     ``If-Match`` when saving it.
+         *     Equivalent to reading the activity and each collection separately, with the access decision made once. The
+         *     activity carries its ``media`` when the caller owns it, and ``owner`` is the owner's public profile. Streams
+         *     stay on their own route; ``detail_locked`` says that they, the laps, sets and workout steps, and the activity's
+         *     files are not served because the activity is older than the days its owner's account sees in detail. The ``ETag``
+         *     is the activity's, to echo in ``If-Match`` when saving it.
          */
         get: operations["read_activity_detail"];
         put?: never;
@@ -555,7 +563,8 @@ export interface paths {
          *     The file carries the activity's name, samples and, in TCX, its laps; a multisport activity is written with one
          *     track or activity per leg. It reflects your edits and the server's processing, so it differs from the original
          *     file. The server keeps no pauses, so a pause is a gap between two samples. GPX holds positioned samples only:
-         *     an activity without a position answers 400. Answers 404 for an activity of another user.
+         *     an activity without a position answers 400. Answers 404 for an activity of another user, and 403 with the
+         *     `activity-detail-locked` problem type for one older than the days your account sees in detail.
          */
         get: operations["export_activity_file"];
         put?: never;
@@ -582,7 +591,8 @@ export interface paths {
          *     activity's. The activity detail's `original_file_format` says whether there is one. A file the server records
          *     but whose bytes are gone from its storage answers 404 with the `original-file-missing` problem type; uploading the
          *     same file again restores it, and an activity from Garmin Connect can fetch it again with
-         *     `POST /garmin/activities/{activity_id}/refetch-file`.
+         *     `POST /garmin/activities/{activity_id}/refetch-file`. Answers 403 with the `activity-detail-locked` problem type
+         *     when the file holds an activity older than the days your account sees in detail.
          */
         get: operations["download_activity_file"];
         put?: never;
@@ -728,6 +738,9 @@ export interface paths {
          *
          *     Not found when the activity is not the caller's, rejected when the extension
          *     is unsupported, and a conflict when a media with the same path already exists.
+         *
+         *     A conflict with `urn:endurain:error:quota-exceeded` when the caller's media has reached the quota an administrator
+         *     set; `GET /profile/limits` tells the quota and the use.
          */
         post: operations["create_activity_media"];
         delete?: never;
@@ -820,7 +833,8 @@ export interface paths {
          *     breakdown is `null` when its channel is absent or hidden, or when a threshold its zones need is unknown on the
          *     activity's day. A caller other than the owner gets the zones without their bounds: `low` and `high` are `null` in
          *     every zone, as the bounds would give the owner's thresholds away. The activity is `404` when it does not exist or
-         *     the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel `null`.
+         *     the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel `null`. So
+         *     has one with `detail_locked` true: it is older than the days its owner's account sees in detail.
          */
         get: operations["read_activity_streams"];
         put?: never;
@@ -1152,9 +1166,9 @@ export interface paths {
          * Garminconnect Retrieve Health Days
          * @description Queue a sync of the user's Garmin Connect health data for a date range.
          *
-         *     A background job runs it; the range may start no earlier than 2000-01-01 and may not end in
-         *     the future. Poll ``GET /jobs/{job_id}`` for the outcome. A second request while one is pending
-         *     is answered 409.
+         *     A background job runs it; the range may start no earlier than 2000-01-01, or 30 days ago for an
+         *     account that may not import in bulk, and may not end in the future. Poll ``GET /jobs/{job_id}``
+         *     for the outcome. A second request while one is pending is answered 409.
          */
         post: operations["garminconnect_retrieve_health_days"];
         delete?: never;
@@ -3312,8 +3326,33 @@ export interface paths {
          *
          *     The archive is validated and staged, and a worker imports it; poll ``GET /jobs/{job_id}`` for
          *     the outcome. The database part is all-or-nothing, so a failed import leaves nothing behind.
+         *
+         *     An account an administrator does not allow to import in bulk is answered `403` with
+         *     `urn:endurain:error:bulk-import-not-allowed`; `GET /profile/limits` says so beforehand.
          */
         post: operations["import_profile_data"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Limits
+         * @description Return the limits that apply to the authenticated user.
+         *
+         *     A value an administrator set for the user wins over the server's default. `null` means no limit.
+         */
+        get: operations["read_limits"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3794,7 +3833,8 @@ export interface paths {
          *     The shape and `max_points` are those of the authenticated route, except that an omitted `max_points` is 2000, not
          *     10000, and the zones count every sample. A channel the owner hides, and its zones, are `null`, and the zones that
          *     remain have no bounds: `low` and `high` are `null` in every zone. The activity is `404` when it is not public,
-         *     public links are disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated.
+         *     public links are disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated. With
+         *     `detail_locked` true it is served as one without samples, as on the authenticated route.
          */
         get: operations["read_public_activity_streams"];
         put?: never;
@@ -4690,6 +4730,8 @@ export interface paths {
          *     `activities:read` for activities, `health:read` for health records, `health-targets:read` for the targets and
          *     `gears:read` for gear and components. A type asked for without its scope is `403`. A cursor older than
          *     90 days is `410` with `urn:endurain:error:sync-expired`: discard the local copy and sync from the start.
+         *     Health records older than the days the account sees are left out; a cursor from before that limit was made longer
+         *     or lifted is `410` too.
          *     Changes appear about two minutes after they happen, later while a long write on the server is still running.
          */
         get: operations["read_sync"];
@@ -4712,7 +4754,8 @@ export interface paths {
          * Get Training Load Series
          * @description Retrieve the authenticated user's daily training load, fitness, fatigue and form.
          *
-         *     The window is a range of local dates; the last 90 days when no window is given.
+         *     The window is a range of local dates; the last 90 days when no window is given. The days older than the ones your
+         *     account sees in activity detail are left out, up to `locked_through`; the others keep their values.
          */
         get: operations["get_training_load_series"];
         put?: never;
@@ -4735,7 +4778,8 @@ export interface paths {
          * @description Retrieve the training load of one of the authenticated user's activities and how it was computed.
          *
          *     When no method measures the activity, the thresholds that would measure it are listed, whether its load is then
-         *     estimated or there is none.
+         *     estimated or there is none. With `detail_locked` true the activity is older than the days your account sees in
+         *     detail, and every other value is `null`.
          */
         get: operations["get_activity_training_load"];
         put?: never;
@@ -5600,6 +5644,44 @@ export interface components {
             readonly version: string;
         };
         /**
+         * AccountLimitsRead
+         * @description The limits that apply to the authenticated user.
+         *
+         *     Attributes:
+         *         activity_detail_days: Days back the detail of the user's activities is served, or None for no limit.
+         *         health_detail_days: Days back the user's health data is served, or None for no limit.
+         *         media_quota_bytes: Bytes the user's activity media may take, or None for no limit.
+         *         media_used_bytes: Bytes the user's activity media takes now.
+         *         bulk_import_allowed: Whether the user may import history in bulk.
+         */
+        AccountLimitsRead: {
+            /**
+             * Activity Detail Days
+             * @description Days back the detail of the user's activities is served; null for no limit
+             */
+            activity_detail_days: number | null;
+            /**
+             * Bulk Import Allowed
+             * @description Whether the user may import history in bulk
+             */
+            bulk_import_allowed: boolean;
+            /**
+             * Health Detail Days
+             * @description Days back the user's health data is served; null for no limit
+             */
+            health_detail_days: number | null;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the user's activity media may take; null for no limit
+             */
+            media_quota_bytes: number | null;
+            /**
+             * Media Used Bytes
+             * @description Bytes the user's activity media takes now
+             */
+            media_used_bytes: number;
+        };
+        /**
          * AccountNoticeNotificationRead
          * @description A Strava-data-deleted notification, which carries no options.
          */
@@ -5813,6 +5895,63 @@ export interface components {
              */
             type: "activity";
         };
+        /** ActivityChildPage[ActivityLapsRead] */
+        ActivityChildPage_ActivityLapsRead_: {
+            /**
+             * Detail Locked
+             * @description Whether the activity has rows that are left out because it is older than the days its owner's account sees in detail; the page is then empty
+             * @default false
+             */
+            detail_locked: boolean;
+            /** Items */
+            items: components["schemas"]["ActivityLapsRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
+        /** ActivityChildPage[ActivitySetsRead] */
+        ActivityChildPage_ActivitySetsRead_: {
+            /**
+             * Detail Locked
+             * @description Whether the activity has rows that are left out because it is older than the days its owner's account sees in detail; the page is then empty
+             * @default false
+             */
+            detail_locked: boolean;
+            /** Items */
+            items: components["schemas"]["ActivitySetsRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
+        /** ActivityChildPage[ActivityWorkoutStepsRead] */
+        ActivityChildPage_ActivityWorkoutStepsRead_: {
+            /**
+             * Detail Locked
+             * @description Whether the activity has rows that are left out because it is older than the days its owner's account sees in detail; the page is then empty
+             * @default false
+             */
+            detail_locked: boolean;
+            /** Items */
+            items: components["schemas"]["ActivityWorkoutStepsRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
         /**
          * ActivityCommentCreate
          * @description Request body to leave a comment on an activity.
@@ -5903,24 +6042,36 @@ export interface components {
          *     Attributes:
          *         owner: The activity owner's public profile, the projection ``GET /users/{user_id}`` returns.
          *             ``null`` for an owner who is inactive or awaiting approval.
+         *         detail_days: How many days back the owner's account sees detail, for the owner of a locked activity only, as
+         *             it bounds a start time the owner may hide.
          */
         ActivityDetailRead: {
             /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
             activity: components["schemas"]["ActivityRead"];
+            /**
+             * Detail Days
+             * @description How many days back your account sees activity detail, on your own activity with `detail_locked` true; `null` otherwise
+             */
+            detail_days: number | null;
+            /**
+             * Detail Locked
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets and workout steps are served empty and its files are refused
+             */
+            detail_locked: boolean;
             /** @description The first page of the activity's laps */
-            laps: components["schemas"]["Page_ActivityLapsRead_"];
+            laps: components["schemas"]["ActivityChildPage_ActivityLapsRead_"];
             /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
             legs: components["schemas"]["Page_ActivitySummaryRead_"];
             /**
              * Original File Format
-             * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none, and for anyone else
+             * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none or `detail_locked` is true, and for anyone else
              */
             original_file_format?: string | null;
             owner: components["schemas"]["UserPublicRead"] | null;
             /** @description The first page of the activity's performed workout sets */
-            sets: components["schemas"]["Page_ActivitySetsRead_"];
+            sets: components["schemas"]["ActivityChildPage_ActivitySetsRead_"];
             /** @description The first page of the activity's planned workout steps */
-            workout_steps: components["schemas"]["Page_ActivityWorkoutStepsRead_"];
+            workout_steps: components["schemas"]["ActivityChildPage_ActivityWorkoutStepsRead_"];
         };
         /**
          * ActivityEdit
@@ -6870,6 +7021,8 @@ export interface components {
          *     sample has no value.
          *
          *     Attributes:
+         *         detail_locked: Whether the activity is older than the days its owner's account sees in detail; every other
+         *             field is then as for an activity without samples.
          *         offsets_ms: Each sample's time in milliseconds from the activity start; empty when the activity has no
          *             samples.
          *         latitude: Latitude per sample, in degrees.
@@ -6897,6 +7050,11 @@ export interface components {
              * @description Cadence per sample in revolutions per minute (steps per minute on foot)
              */
             cadence: (number | null)[] | null;
+            /**
+             * Detail Locked
+             * @description Whether the activity is older than the days its owner's account sees in detail; it is then served as one without samples
+             */
+            detail_locked: boolean;
             /**
              * Distance
              * @description Distance from the activity start per sample in meters
@@ -7373,6 +7531,8 @@ export interface components {
          *
          *     Attributes:
          *         activity_id: The activity.
+         *         detail_locked: Whether the activity is older than the days the account sees in detail; every other field is
+         *             then ``None`` or empty.
          *         load: Training load, or ``None`` when no method applies and the activity has no active time.
          *         intensity_factor: Intensity factor of the method, or ``None`` for heart rate, an estimated load or no load.
          *         method: The method that gave the load.
@@ -7389,6 +7549,11 @@ export interface components {
              * @description Unique identifier of the activity
              */
             activity_id: string;
+            /**
+             * Detail Locked
+             * @description Whether the activity is older than the days your account sees in activity detail, so its load is not served
+             */
+            detail_locked: boolean;
             /**
              * Intensity Factor
              * @description Intensity as a fraction of the threshold, 1.0 = at threshold; null for heart rate, an estimated load or no load
@@ -13756,19 +13921,6 @@ export interface components {
              */
             onboarding_required: boolean;
         };
-        /** Page[ActivityLapsRead] */
-        Page_ActivityLapsRead_: {
-            /** Items */
-            items: components["schemas"]["ActivityLapsRead"][];
-            /** Next */
-            next?: number | null;
-            /** Num Records */
-            num_records: number;
-            /** Page */
-            page: number;
-            /** Total */
-            total: number;
-        };
         /** Page[ActivityMediaRead] */
         Page_ActivityMediaRead_: {
             /** Items */
@@ -13782,36 +13934,10 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** Page[ActivitySetsRead] */
-        Page_ActivitySetsRead_: {
-            /** Items */
-            items: components["schemas"]["ActivitySetsRead"][];
-            /** Next */
-            next?: number | null;
-            /** Num Records */
-            num_records: number;
-            /** Page */
-            page: number;
-            /** Total */
-            total: number;
-        };
         /** Page[ActivitySummaryRead] */
         Page_ActivitySummaryRead_: {
             /** Items */
             items: components["schemas"]["ActivitySummaryRead"][];
-            /** Next */
-            next?: number | null;
-            /** Num Records */
-            num_records: number;
-            /** Page */
-            page: number;
-            /** Total */
-            total: number;
-        };
-        /** Page[ActivityWorkoutStepsRead] */
-        Page_ActivityWorkoutStepsRead_: {
-            /** Items */
-            items: components["schemas"]["ActivityWorkoutStepsRead"][];
             /** Next */
             next?: number | null;
             /** Num Records */
@@ -14585,20 +14711,25 @@ export interface components {
         PublicActivityDetailRead: {
             /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
             activity: components["schemas"]["ActivityRead"];
+            /**
+             * Detail Locked
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets and workout steps are served empty and its files are refused
+             */
+            detail_locked: boolean;
             /** @description The first page of the activity's laps */
-            laps: components["schemas"]["Page_ActivityLapsRead_"];
+            laps: components["schemas"]["ActivityChildPage_ActivityLapsRead_"];
             /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
             legs: components["schemas"]["Page_ActivitySummaryRead_"];
             /**
              * Original File Format
-             * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none, and for anyone else
+             * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none or `detail_locked` is true, and for anyone else
              */
             original_file_format?: string | null;
             owner: components["schemas"]["UserSharedLinkRead"] | null;
             /** @description The first page of the activity's performed workout sets */
-            sets: components["schemas"]["Page_ActivitySetsRead_"];
+            sets: components["schemas"]["ActivityChildPage_ActivitySetsRead_"];
             /** @description The first page of the activity's planned workout steps */
-            workout_steps: components["schemas"]["Page_ActivityWorkoutStepsRead_"];
+            workout_steps: components["schemas"]["ActivityChildPage_ActivityWorkoutStepsRead_"];
         };
         /**
          * RefreshTokenRequest
@@ -14660,6 +14791,10 @@ export interface components {
          *         require_mfa: Which accounts must have MFA (off, administrators, everyone).
          *         bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour.
          *         activity_photos_webp_enabled: Store activity photos as WebP; never switched off again.
+         *         activity_detail_days: Days back the activity detail of an account without its own value is served.
+         *         health_detail_days: Days back the health data of an account without its own value is served.
+         *         media_quota_bytes: Bytes the activity media of an account without its own value may take.
+         *         bulk_import_allowed: Whether an account without its own value may import in bulk.
          *         step_up_fields: The settings whose change needs the administrator's step-up; read-only.
          *         logs_viewer_enabled: Whether the server log can be read through the API on this deployment; read-only.
          *         admin_console_url: Admin console to link to (ADMIN_CONSOLE_URL), empty outside the distributed profile;
@@ -14671,6 +14806,11 @@ export interface components {
              * @description Access token lifetime in minutes
              */
             access_token_expire_minutes: number;
+            /**
+             * Activity Detail Days
+             * @description Days back the detail of an account's activities (map, charts, original file and export) is served, counted from the day an activity was recorded: 0 sets no limit. An account may have its own value
+             */
+            activity_detail_days: number;
             /** @description How long original activity files are kept: forever, days or none. A shorter retention also removes the files already stored, at the next daily run, and an activity whose file is gone is not recomputed by a later analysis version or exported with its original file */
             activity_file_retention: components["schemas"]["ActivityFileRetention"];
             /**
@@ -14703,6 +14843,11 @@ export interface components {
              * @description Days after which the audit trail is pruned: 0 keeps everything, otherwise 30 to 3650. A shorter retention also deletes the days already recorded, for good
              */
             audit_retention_days: number;
+            /**
+             * Bulk Import Allowed
+             * @description Allow accounts to import history in bulk (true - yes, false - no). An account may have its own value
+             */
+            bulk_import_allowed: boolean;
             /**
              * Bulk Import Folder Scan Enabled
              * @description Import the activity files in each active user's bulk-import folder every hour, and remove them from the folder once they are staged (true - yes, false - no)
@@ -14748,6 +14893,11 @@ export interface components {
              */
             geocoding_use_https: boolean;
             /**
+             * Health Detail Days
+             * @description Days back the health data of an account is served, counted from the day of a record: 0 sets no limit. An account may have its own value
+             */
+            health_detail_days: number;
+            /**
              * Id
              * @description Unique identifier for server settings (always 1)
              */
@@ -14777,6 +14927,11 @@ export interface components {
              * @description Background color for the map (hex format)
              */
             map_background_color: string;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the activity media of an account may take: 0 sets no limit. An account may have its own value
+             */
+            media_quota_bytes: number;
             /**
              * Num Records Per Page
              * @description Number of records per page in lists
@@ -14911,6 +15066,11 @@ export interface components {
              * @description Access token lifetime in minutes
              */
             access_token_expire_minutes: number;
+            /**
+             * Activity Detail Days
+             * @description Days back the detail of an account's activities (map, charts, original file and export) is served, counted from the day an activity was recorded: 0 sets no limit. An account may have its own value. Omit to keep the stored value
+             */
+            activity_detail_days?: number;
             /** @description How long original activity files are kept: forever, days or none. A shorter retention also removes the files already stored, at the next daily run, and an activity whose file is gone is not recomputed by a later analysis version or exported with its original file */
             activity_file_retention: components["schemas"]["ActivityFileRetention"];
             /**
@@ -14938,6 +15098,11 @@ export interface components {
              * @description Days after which the audit trail is pruned: 0 keeps everything, otherwise 30 to 3650. A shorter retention also deletes the days already recorded, for good. Omit to keep the stored value
              */
             audit_retention_days?: number;
+            /**
+             * Bulk Import Allowed
+             * @description Allow accounts to import history in bulk (true - yes, false - no). An account may have its own value. Omit to keep the stored value
+             */
+            bulk_import_allowed?: boolean;
             /**
              * Bulk Import Folder Scan Enabled
              * @description Import the activity files in each active user's bulk-import folder every hour, and remove them from the folder once they are staged (true - yes, false - no). Omit to keep the stored value
@@ -14983,6 +15148,11 @@ export interface components {
              */
             geocoding_use_https: boolean;
             /**
+             * Health Detail Days
+             * @description Days back the health data of an account is served, counted from the day of a record: 0 sets no limit. An account may have its own value. Omit to keep the stored value
+             */
+            health_detail_days?: number;
+            /**
              * Jobs Retention Days
              * @description Days after which the records of finished background jobs are pruned: 0 keeps everything. It also decides when finished import job records and the files that failed in a bulk import are deleted, for good. Omit to keep the stored value
              */
@@ -14997,6 +15167,11 @@ export interface components {
              * @description Background color for the map (hex format)
              */
             map_background_color: string;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the activity media of an account may take: 0 sets no limit. An account may have its own value. Omit to keep the stored value
+             */
+            media_quota_bytes?: number;
             /**
              * Num Records Per Page
              * @description Number of records per page in lists
@@ -15845,7 +16020,7 @@ export interface components {
          *     Attributes:
          *         activity_type: The leg's type.
          *         track: The leg's track simplified to within 10 metres, as an encoded polyline (Google format, five decimals);
-         *             ``None`` for a leg without GPS.
+         *             ``None`` for a leg without GPS, and for every leg when the detail is locked.
          */
         TrackOverviewLeg: {
             activity_type: components["schemas"]["ActivityType"];
@@ -15855,8 +16030,16 @@ export interface components {
         /**
          * TrackOverviewPage
          * @description A keyset slice of the caller's activity tracks, newest first.
+         *
+         *     Attributes:
+         *         detail_days: How many days back the account sees detail; ``None`` without a limit.
          */
         TrackOverviewPage: {
+            /**
+             * Detail Days
+             * @description How many days back your account sees activity detail; null without a limit
+             */
+            detail_days: number | null;
             /** Items */
             items: components["schemas"]["TrackOverviewRead"][];
             /** Next Cursor */
@@ -15879,7 +16062,8 @@ export interface components {
          *         start_date: The local date the activity started on, in its own timezone.
          *         end_date: The local date the activity ended on, in its own timezone.
          *         track: The activity's own track simplified to within 10 metres, as an encoded polyline (Google format, five
-         *             decimals); ``None`` for an activity drawn by its legs alone.
+         *             decimals); ``None`` for an activity drawn by its legs alone, and when the detail is locked.
+         *         detail_locked: Whether the activity is older than the days the account sees in detail, so no track is sent.
          *         legs: Every leg of a multisport activity in start order, each with its type and its track when it has one;
          *             empty for any other activity.
          */
@@ -15890,6 +16074,11 @@ export interface components {
              */
             activity_id: string;
             activity_type: components["schemas"]["ActivityType"];
+            /**
+             * Detail Locked
+             * @description Whether the activity is older than the days your account sees in activity detail, so its track and those of its legs are not served
+             */
+            detail_locked: boolean;
             /**
              * Distance
              * @description Distance in meters
@@ -15990,21 +16179,33 @@ export interface components {
          *     Attributes:
          *         start_date: First day of the window.
          *         end_date: Last day of the window.
-         *         days: One entry per day, oldest first.
+         *         days: One entry per day that is served, oldest first.
          *         updating: Whether the days are recomputed after a change, so they are the ones from before it.
+         *         locked_through: Last day of the window left out as older than the days the account sees in detail.
+         *         detail_days: How many days back the account sees detail, when days are left out.
          */
         TrainingLoadSeriesRead: {
             /**
              * Days
-             * @description One entry per day of the window, oldest first
+             * @description One entry per day of the window after `locked_through`, oldest first
              */
             days: components["schemas"]["TrainingLoadDayRead"][];
+            /**
+             * Detail Days
+             * @description How many days back your account sees activity detail; null when the whole window is served
+             */
+            detail_days: number | null;
             /**
              * End Date
              * Format: date
              * @description Last day of the window (local date)
              */
             end_date: string;
+            /**
+             * Locked Through
+             * @description Last day of the window that is older than the days your account sees in activity detail, so it and the days before it are left out; null when the whole window is served
+             */
+            locked_through: string | null;
             /**
              * Start Date
              * Format: date
@@ -16561,8 +16762,18 @@ export interface components {
              * @description Whether the user is active
              */
             active?: boolean | null;
+            /**
+             * Activity Detail Days
+             * @description Days back the detail of the user's activities is served: 0 sets no limit, null follows the server default
+             */
+            activity_detail_days?: number | null;
             /** Birthdate */
             birthdate?: string | null;
+            /**
+             * Bulk Import Allowed
+             * @description Whether the user may import history in bulk; null follows the server default
+             */
+            bulk_import_allowed?: boolean | null;
             /** City */
             city?: string | null;
             currency?: components["schemas"]["Currency"] | null;
@@ -16578,8 +16789,18 @@ export interface components {
             email_verified?: boolean | null;
             first_day_of_week?: components["schemas"]["WeekDay"] | null;
             gender?: components["schemas"]["Gender"] | null;
+            /**
+             * Health Detail Days
+             * @description Days back the user's health data is served: 0 sets no limit, null follows the server default
+             */
+            health_detail_days?: number | null;
             /** Height */
             height?: number | null;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the user's activity media may take: 0 sets no limit, null follows the server default
+             */
+            media_quota_bytes?: number | null;
             /** Name */
             name?: string | null;
             preferred_language?: components["schemas"]["Language"] | null;
@@ -17184,10 +17405,20 @@ export interface components {
              */
             active: boolean;
             /**
+             * Activity Detail Days
+             * @description Days back the detail of the user's activities is served: 0 sets no limit, null follows the server default
+             */
+            activity_detail_days?: number | null;
+            /**
              * Birthdate
              * @description User's birthdate
              */
             birthdate?: string | null;
+            /**
+             * Bulk Import Allowed
+             * @description Whether the user may import history in bulk; null follows the server default
+             */
+            bulk_import_allowed?: boolean | null;
             /**
              * City
              * @description User's city
@@ -17248,6 +17479,11 @@ export interface components {
              * @description Whether the account has a local password set. False means the account has no password; its step-up proves a fresh sign-in with an identity provider instead of a password. The raw password hash is never exposed; only this derived boolean is returned.
              */
             has_local_password: boolean;
+            /**
+             * Health Detail Days
+             * @description Days back the user's health data is served: 0 sets no limit, null follows the server default
+             */
+            health_detail_days?: number | null;
             /**
              * Height
              * @description Height in centimeters
@@ -17334,6 +17570,11 @@ export interface components {
              * @description Whether Strava is linked
              */
             is_strava_linked?: boolean | null;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the user's activity media may take: 0 sets no limit, null follows the server default
+             */
+            media_quota_bytes?: number | null;
             /**
              * Mfa Enabled
              * @description Whether MFA is enabled
@@ -17717,6 +17958,11 @@ export interface components {
          *         pending_email: Address awaiting confirmation, which replaces ``email`` once confirmed.
          *         pending_email_expires_at: When the confirmation link for ``pending_email`` expires.
          *         deletion_requested_at: When the account was queued for deletion, ``None`` when no deletion is queued.
+         *         activity_detail_days: Days back the user's activity detail is served: 0 for no limit, ``None`` for the server
+         *             default.
+         *         health_detail_days: Days back the user's health data is served: 0 for no limit, ``None`` for the server default.
+         *         media_quota_bytes: Bytes the user's activity media may take: 0 for no limit, ``None`` for the server default.
+         *         bulk_import_allowed: Whether the user may import in bulk, ``None`` for the server default.
          */
         UserRead: {
             /** @description User access level */
@@ -17727,10 +17973,20 @@ export interface components {
              */
             active: boolean;
             /**
+             * Activity Detail Days
+             * @description Days back the detail of the user's activities is served: 0 sets no limit, null follows the server default
+             */
+            activity_detail_days?: number | null;
+            /**
              * Birthdate
              * @description User's birthdate
              */
             birthdate?: string | null;
+            /**
+             * Bulk Import Allowed
+             * @description Whether the user may import history in bulk; null follows the server default
+             */
+            bulk_import_allowed?: boolean | null;
             /**
              * City
              * @description User's city
@@ -17775,6 +18031,11 @@ export interface components {
              */
             gender: components["schemas"]["Gender"];
             /**
+             * Health Detail Days
+             * @description Days back the user's health data is served: 0 sets no limit, null follows the server default
+             */
+            health_detail_days?: number | null;
+            /**
              * Height
              * @description Height in centimeters
              */
@@ -17785,6 +18046,11 @@ export interface components {
              * @description User ID
              */
             readonly id: string;
+            /**
+             * Media Quota Bytes
+             * @description Bytes the user's activity media may take: 0 sets no limit, null follows the server default
+             */
+            media_quota_bytes?: number | null;
             /**
              * Mfa Enabled
              * @description Whether MFA is enabled
@@ -21196,7 +21462,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivityLapsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityLapsRead_"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -22215,7 +22481,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivitySetsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivitySetsRead_"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -22489,7 +22755,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivityWorkoutStepsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityWorkoutStepsRead_"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -36759,6 +37025,81 @@ export interface operations {
             };
         };
     };
+    read_limits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLimitsRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     generate_mfa_backup_codes: {
         parameters: {
             query?: never;
@@ -38415,7 +38756,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivityLapsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityLapsRead_"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */
@@ -38649,7 +38990,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivitySetsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivitySetsRead_"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */
@@ -38805,7 +39146,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivityWorkoutStepsRead_"];
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityWorkoutStepsRead_"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */

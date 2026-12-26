@@ -48,6 +48,7 @@ class ImportRefusalReason(StrEnum):
 
     Attributes:
         ALREADY_RUNNING: The user already has an import running.
+        NOT_ALLOWED: The account may not import in bulk.
         NO_IMPORTABLE_FILES: The archive or folder holds no file the import reads.
         MISSING_MANIFEST: The export lacks the file that lists its activities.
         EXPORT_IN_FOLDER: The export was zipped inside a folder instead of at the archive's top level.
@@ -56,6 +57,7 @@ class ImportRefusalReason(StrEnum):
     """
 
     ALREADY_RUNNING = "already_running"
+    NOT_ALLOWED = "not_allowed"
     NO_IMPORTABLE_FILES = "no_importable_files"
     MISSING_MANIFEST = "missing_manifest"
     EXPORT_IN_FOLDER = "export_in_folder"
@@ -78,7 +80,7 @@ class ImportRequestDetails(VersionedPayload):
 
     model_config = ConfigDict(extra="forbid")
 
-    SCHEMA_VERSION: ClassVar[int] = 2
+    SCHEMA_VERSION: ClassVar[int] = 3
 
     source: BulkImportOrigin
     file_count: int | None

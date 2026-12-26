@@ -206,9 +206,9 @@ def garminconnect_retrieve_health_days(
 ) -> garmin_schema.GarminSyncStatus:
     """Queue a sync of the user's Garmin Connect health data for a date range.
 
-    A background job runs it; the range may start no earlier than 2000-01-01 and may not end in
-    the future. Poll ``GET /jobs/{job_id}`` for the outcome. A second request while one is pending
-    is answered 409.
+    A background job runs it; the range may start no earlier than 2000-01-01, or 30 days ago for an
+    account that may not import in bulk, and may not end in the future. Poll ``GET /jobs/{job_id}``
+    for the outcome. A second request while one is pending is answered 409.
     """
     sync = garmin_sync_service.request_health_sync(
         token_user_id, sync_range.start_date, sync_range.end_date, sync_states, rate_limits, db

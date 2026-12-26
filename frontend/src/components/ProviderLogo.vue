@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { KeyRound } from '@lucide/vue'
 
-import { resolveProviderLogo } from '@/features/identityProviders/utils/providerIcon'
+import { resolveProviderLogo } from '@/utils/providerIcon'
 
 const props = defineProps<{
   /** Builtin icon key or a custom icon URL, or `null`. */

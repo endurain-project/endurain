@@ -10,7 +10,7 @@ import type { Component } from 'vue'
 import type { Activity } from '@/features/activities/types'
 import type { Gear } from '@/features/gears/types'
 import type { HealthTargets, WaterEntry } from '@/features/health/types'
-import type { ProfileDetails } from '@/features/profile/types'
+import type { ProfileDetails } from '@/features/auth/types'
 
 import i18n from '@/i18n'
 import { useToasts } from '@/composables/useToasts'
@@ -63,7 +63,7 @@ const { profileData, defaultGearData } = await vi.hoisted(async () => {
   return { profileData: vueRef<unknown>(null), defaultGearData: vueRef<unknown>(null) }
 })
 
-vi.mock('@/features/profile/composables/useProfile', async (importOriginal) => {
+vi.mock('@/features/auth/composables/useProfileQuery', async (importOriginal) => {
   const { ref: vueRef } = await import('vue')
   const settled = (data: unknown) => ({
     data,
@@ -72,7 +72,7 @@ vi.mock('@/features/profile/composables/useProfile', async (importOriginal) => {
     refetch: vi.fn<() => void>(),
   })
   return {
-    ...(await importOriginal<typeof import('@/features/profile/composables/useProfile')>()),
+    ...(await importOriginal<typeof import('@/features/auth/composables/useProfileQuery')>()),
     useProfileQuery: () => settled(profileData),
   }
 })
@@ -124,6 +124,9 @@ vi.mock('@/features/health/composables/useHealth', async (importOriginal) => {
   }
 })
 
+vi.mock('@/features/health/composables/useHealthDetailWindow', () => ({
+  useHealthDetailWindow: () => ({ detailDays: ref(null), locked: ref(undefined) }),
+}))
 vi.mock('@/features/health/composables/useDataSourceLabels', () => ({
   useDataSourceLabels: () => ({ labelOf: () => '' }),
 }))

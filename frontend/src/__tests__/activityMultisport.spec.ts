@@ -874,7 +874,6 @@ describe('a multisport activity with no pace or speed', () => {
     const wrapper = mount(ActivityListItem, {
       props: {
         activity: multisport,
-        currentUserId: null,
         units: 'metric',
         columns: ACTIVITY_METRIC_COLUMNS,
       },

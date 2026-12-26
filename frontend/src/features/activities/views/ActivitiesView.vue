@@ -11,6 +11,7 @@ import type {
 } from '@/features/activities/services/activities'
 
 import ActivityListItem from '@/features/activities/components/ActivityListItem.vue'
+import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -24,7 +25,6 @@ import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPa
 import { useListPagination } from '@/composables/useListPagination'
 import {
   getScalarQueryString,
-  parseActivityTypeFilterQuery,
   parseIsoDateQuery,
   useRouteQueryReplacement,
 } from '@/composables/useRouteQuery'
@@ -38,6 +38,7 @@ import {
 } from '@/features/activities/utils/activityListColumns'
 import { ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
 import {
+  parseActivityTypeFilterQuery,
   presentActivityType,
   sortActivityTypesByLabel,
 } from '@/features/activities/utils/activityType'
@@ -376,12 +377,9 @@ useRouteQueryReplacement(activitiesQueryState)
           </div>
           <ul class="divide-y divide-border">
             <li v-for="activity in activities" :key="activity.id">
-              <ActivityListItem
-                :activity="activity"
-                :current-user-id="userId"
-                :units="units"
-                :columns="visibleColumns"
-              />
+              <ActivityListItem :activity="activity" :units="units" :columns="visibleColumns">
+                <ActivitySocialBar :activity="activity" :current-user-id="userId" />
+              </ActivityListItem>
             </li>
           </ul>
         </div>

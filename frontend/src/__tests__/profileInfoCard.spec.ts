@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { mount } from '@vue/test-utils'
 
-import type { ProfileDetails } from '@/features/profile/types'
+import type { ProfileDetails } from '@/features/auth/types'
 
 import i18n from '@/i18n'
 import PhotoCropDialog from '@/components/PhotoCropDialog.vue'

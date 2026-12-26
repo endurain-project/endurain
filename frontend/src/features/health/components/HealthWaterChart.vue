@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { UnitKey } from '@/i18n'
-import type { ChartRenderOptions } from '@/composables/useChartProvider'
+import type { ChartLockedDays, ChartRenderOptions } from '@/composables/useChartProvider'
 import type { Schemas } from '@/types'
 import type { HealthChartSeries } from '@/features/health/types'
 
@@ -22,6 +22,8 @@ const props = defineProps<{
   targetMl: number | null
   /** The viewer's measurement system, controlling the displayed unit. */
   units: Schemas['Units']
+  /** The part of the interval that is not served, if any. */
+  locked?: ChartLockedDays
 }>()
 
 const { t, locale } = useI18n()
@@ -68,6 +70,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
     kind: 'bar',
     series,
     labels,
+    locked: props.locked,
     valueFormat: (value) =>
       `${isImperial.value ? formatFixed(value, 1) : formatNumber(value)} ${unitLabel(unitKey.value)}`,
   }

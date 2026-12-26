@@ -27,10 +27,11 @@ def read_activity_detail(
 ) -> activity_detail_schema.ActivityDetailRead:
     """Return an activity with its laps, sets, workout steps and legs in one read.
 
-    Equivalent to reading the activity and each collection separately, with the access decision made
-    once. The activity carries its ``media`` when the caller owns it, and ``owner`` is the owner's
-    public profile. Streams stay on their own route. The ``ETag`` is the activity's, to echo in
-    ``If-Match`` when saving it.
+    Equivalent to reading the activity and each collection separately, with the access decision made once. The
+    activity carries its ``media`` when the caller owns it, and ``owner`` is the owner's public profile. Streams
+    stay on their own route; ``detail_locked`` says that they, the laps, sets and workout steps, and the activity's
+    files are not served because the activity is older than the days its owner's account sees in detail. The ``ETag``
+    is the activity's, to echo in ``If-Match`` when saving it.
     """
     detail = activity_detail_service.get_activity_detail(activity_id, token_user_id, db)
     if detail.activity.version is not None:

@@ -4,7 +4,7 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Calendar, Flame, Gauge, List, LogOut, Map, Search, Settings, User } from '@lucide/vue'
 
-import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
+import LocaleSwitcher from '@/components/layout/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import AppFooter from '@/components/layout/AppFooter.vue'
 import { Badge } from '@/components/ui/badge'

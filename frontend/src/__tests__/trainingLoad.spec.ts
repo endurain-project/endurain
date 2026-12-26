@@ -24,11 +24,15 @@ describe('mapTrainingLoadSeries', () => {
         { date: '2026-03-02', load: 0, fitness: 1.9, fatigue: 9.8, form: -9.4 },
       ],
       updating: false,
+      locked_through: null,
+      detail_days: null,
     })
 
     expect(series.startDate).toBe('2026-03-01')
     expect(series.endDate).toBe('2026-03-02')
     expect(series.updating).toBe(false)
+    expect(series.lockedDays).toBe(0)
+    expect(series.detailDays).toBeNull()
     expect(series.days[1]).toEqual({
       date: '2026-03-02',
       load: 0,
@@ -38,12 +42,28 @@ describe('mapTrainingLoadSeries', () => {
     })
   })
 
+  it('counts the days of the window that are left out as older than the detail', () => {
+    const series = mapTrainingLoadSeries({
+      start_date: '2026-03-01',
+      end_date: '2026-04-10',
+      days: [],
+      updating: false,
+      locked_through: '2026-03-10',
+      detail_days: 30,
+    })
+
+    expect(series.lockedDays).toBe(10)
+    expect(series.detailDays).toBe(30)
+  })
+
   it('says whether the days are being recomputed after a change', () => {
     const series = mapTrainingLoadSeries({
       start_date: '2026-03-01',
       end_date: '2026-03-01',
       days: [],
       updating: true,
+      locked_through: null,
+      detail_days: null,
     })
 
     expect(series.updating).toBe(true)
@@ -54,6 +74,7 @@ describe('mapActivityTrainingLoad', () => {
   it('groups the threshold the load was measured against', () => {
     const load = mapActivityTrainingLoad({
       activity_id: activityId,
+      detail_locked: false,
       load: 72.5,
       intensity_factor: 0.85,
       method: 'power',
@@ -76,6 +97,7 @@ describe('mapActivityTrainingLoad', () => {
   it('collapses absent fields to null and keeps the missing thresholds', () => {
     const load = mapActivityTrainingLoad({
       activity_id: activityId,
+      detail_locked: false,
       missing_thresholds: ['threshold_pace', 'threshold_hr'],
     })
 
@@ -98,6 +120,8 @@ describe('load services', () => {
       end_date: '2026-03-31',
       days: [],
       updating: false,
+      locked_through: null,
+      detail_days: null,
     })
     const signal = new AbortController().signal
 
@@ -108,7 +132,11 @@ describe('load services', () => {
   })
 
   it('reads the load of one activity', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({ activity_id: activityId, missing_thresholds: [] })
+    vi.mocked(apiFetch).mockResolvedValue({
+      activity_id: activityId,
+      detail_locked: false,
+      missing_thresholds: [],
+    })
 
     const load = await fetchActivityTrainingLoad(activityId)
 

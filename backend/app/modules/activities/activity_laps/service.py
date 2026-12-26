@@ -125,6 +125,8 @@ def list_for_activity(
     activity: activity_schema.ActivityRead,
     requester_user_id: uuid.UUID | None,
     db: Session,
+    *,
+    detail_locked: bool,
 ) -> activity_laps_schema.ActivityLapsPage:
     """Return the first page of an activity's laps for a viewer who may already see the activity.
 
@@ -132,14 +134,16 @@ def list_for_activity(
         activity: The parent activity, as the viewer is allowed to see it.
         requester_user_id: The authenticated viewer, or ``None`` for an anonymous one.
         db: Database session.
+        detail_locked: Whether the activity is outside its owner's detail window.
 
     Returns:
-        The page envelope, empty when the laps are hidden from this viewer.
+        The page envelope, empty when the laps are hidden from this viewer or locked.
     """
     return _COLLECTION.list_for_activity(
         activity,
         requester_user_id,
         db,
+        detail_locked=detail_locked,
         page_number=1,
         num_records=core_pagination.DEFAULT_CHILD_NUM_RECORDS,
     )

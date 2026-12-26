@@ -419,16 +419,43 @@ def get_track_overviews(activity_ids: list[uuid.UUID], db: Session) -> list[acti
     if not activity_ids:
         return []
     model = activity_streams_models.ActivitySamples
-    stmt = select(model.activity_id, model.track_overview).where(
-        model.activity_id.in_(activity_ids),
-        model.track_overview.is_not(None),
-        model.track_overview != "",
-    )
+    stmt = select(model.activity_id, model.track_overview).where(*_with_overview(activity_ids))
     return [
         activity_streams_contracts.TrackOverview(activity_id=activity_id, track=track)
         for activity_id, track in db.execute(stmt).all()
         if track
     ]
+
+
+def list_ids_with_track_overview(activity_ids: list[uuid.UUID], db: Session) -> list[uuid.UUID]:
+    """Return which of the given activities have a drawable track overview, without reading any.
+
+    Performs no access check, as :func:`get_track_overviews`.
+
+    Args:
+        activity_ids: The activities to look up, one slice already scoped to the caller.
+        db: Database session.
+
+    Returns:
+        The ids of those that have one, in no particular order.
+    """
+    if not activity_ids:
+        return []
+    model = activity_streams_models.ActivitySamples
+    return list(db.scalars(select(model.activity_id).where(*_with_overview(activity_ids))))
+
+
+def _with_overview(activity_ids: list[uuid.UUID]) -> list[ColumnElement[bool]]:
+    """Return the conditions of the samples of the given activities that have a line to draw.
+
+    Args:
+        activity_ids: The activities to match.
+
+    Returns:
+        The conditions, for a ``where``.
+    """
+    model = activity_streams_models.ActivitySamples
+    return [model.activity_id.in_(activity_ids), model.track_overview.is_not(None), model.track_overview != ""]
 
 
 def list_activity_ids_without_overview_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:

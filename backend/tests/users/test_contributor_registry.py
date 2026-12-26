@@ -34,7 +34,9 @@ def _hooks() -> users_contributors.UserLifecycleHooks:
 
 
 def _readers() -> users_contributors.ProfileReaders:
-    return users_contributors.ProfileReaders(follow_counts=_noop, strava_status=_noop, garmin_status=_noop)
+    return users_contributors.ProfileReaders(
+        follow_counts=_noop, strava_status=_noop, garmin_status=_noop, media_usage=_noop
+    )
 
 
 def _section(key: str) -> users_profile_contracts.ProfileRecordsSection:

@@ -28,14 +28,17 @@ def get_training_load_series(
 ) -> training_load_schema.TrainingLoadSeriesRead:
     """Retrieve the authenticated user's daily training load, fitness, fatigue and form.
 
-    The window is a range of local dates; the last 90 days when no window is given.
+    The window is a range of local dates; the last 90 days when no window is given. The days older than the ones your
+    account sees in activity detail are left out, up to `locked_through`; the others keep their values.
     """
     series = training_load_service.load_series(token_user_id, date_range, db)
     return training_load_schema.TrainingLoadSeriesRead(
-        start_date=series.days[0].date,
-        end_date=series.days[-1].date,
+        start_date=series.start_date,
+        end_date=series.end_date,
         days=[training_load_schema.TrainingLoadDayRead.model_validate(day) for day in series.days],
         updating=series.updating,
+        locked_through=series.locked_through,
+        detail_days=series.detail_days,
     )
 
 
@@ -54,11 +57,13 @@ def get_activity_training_load(
     """Retrieve the training load of one of the authenticated user's activities and how it was computed.
 
     When no method measures the activity, the thresholds that would measure it are listed, whether its load is then
-    estimated or there is none.
+    estimated or there is none. With `detail_locked` true the activity is older than the days your account sees in
+    detail, and every other value is `null`.
     """
     load = training_load_service.activity_load(token_user_id, activity_id, db)
     return training_load_schema.ActivityTrainingLoadRead(
         activity_id=activity_id,
+        detail_locked=load.detail_locked,
         load=load.load,
         intensity_factor=load.intensity,
         method=load.method,

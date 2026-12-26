@@ -73,9 +73,14 @@ class TestAuthenticatedRead:
     def test_the_sets_a_viewer_sees_with_the_activity_are_the_first_page_masked_for_them(self, db, owner, follower):
         activity = _shared(db, owner, hide_start_time=True)
 
-        assert sets_service.list_for_activity(activity, follower.id, db).items[0].start_time is None
-        assert sets_service.list_for_activity(activity, None, db).items[0].start_time is None
-        assert sets_service.list_for_activity(activity, owner.id, db).items[0].start_time == DEFAULT_START
+        assert (
+            sets_service.list_for_activity(activity, follower.id, db, detail_locked=False).items[0].start_time is None
+        )
+        assert sets_service.list_for_activity(activity, None, db, detail_locked=False).items[0].start_time is None
+        assert (
+            sets_service.list_for_activity(activity, owner.id, db, detail_locked=False).items[0].start_time
+            == DEFAULT_START
+        )
 
 
 class TestPublicRead:

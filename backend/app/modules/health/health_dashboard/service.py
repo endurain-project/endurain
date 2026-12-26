@@ -16,6 +16,7 @@ import modules.health.health_steps.integration_service as health_steps_integrati
 import modules.health.health_targets.integration_service as health_targets_integration
 import modules.health.health_water.integration_service as health_water_integration
 import modules.health.health_weight.integration_service as health_weight_integration
+import modules.health.record_service as health_record_service
 import modules.users.users.integration_service as users_integration
 
 
@@ -24,7 +25,7 @@ def get_daily_stats(
 ) -> health_dashboard_schema.HealthDashboardResponse:
     """Build a user's dashboard: today's sleep, steps, water and bowel movements, plus the latest weight and fast.
 
-    "Today" is the user's own calendar day.
+    "Today" is the user's own calendar day. A weight older than the days the account sees is left out.
 
     Args:
         user_id: The dashboard's owner.
@@ -36,6 +37,7 @@ def get_daily_stats(
         the targets when ``include_targets`` is false.
     """
     local_today = users_integration.local_today(user_id, db)
+    first_day = health_record_service.first_open_day(user_id, db)
 
     today_sleep = health_sleep_integration.get_resolved_health_sleep(user_id, local_today, db)
     latest_weight = health_weight_integration.get_latest_health_weight(user_id, local_today, db)
@@ -55,7 +57,7 @@ def get_daily_stats(
         )
 
     weight_data = None
-    if latest_weight:
+    if latest_weight and (first_day is None or latest_weight.date >= first_day):
         weight_data = health_dashboard_schema.HealthWeightDashboard(
             date=latest_weight.date,
             weight_kg=latest_weight.weight_kg,

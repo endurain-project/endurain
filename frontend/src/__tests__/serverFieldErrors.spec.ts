@@ -8,7 +8,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import type { Component } from 'vue'
 import type { VueWrapper } from '@vue/test-utils'
 import type { Gear } from '@/features/gears/types'
-import type { ProfileDetails } from '@/features/profile/types'
+import type { ProfileDetails } from '@/features/auth/types'
 import type { ManagedUser } from '@/features/users/types'
 import type { Schemas } from '@/types'
 

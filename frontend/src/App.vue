@@ -6,6 +6,7 @@ import AppNavbar from '@/components/layout/AppNavbar.vue'
 import AppBottomNav from '@/components/layout/AppBottomNav.vue'
 import AppFooter from '@/components/layout/AppFooter.vue'
 import ErrorBoundary from '@/components/layout/ErrorBoundary.vue'
+import LocaleSwitcher from '@/components/layout/LocaleSwitcher.vue'
 import ToastHost from '@/components/layout/ToastHost.vue'
 import { Card } from '@/components/ui/card'
 import SessionRestoreErrorOverlay from '@/features/auth/components/SessionRestoreErrorOverlay.vue'
@@ -34,10 +35,12 @@ const showCard = computed(() => showChrome.value && !route.meta.cardless)
 
 <template>
   <!-- Ahead of the session overlay: while the server upgrades, the session check is refused too. -->
-  <UpgradeInProgressOverlay v-if="upgradeInProgress" />
-  <ConfigErrorOverlay v-else-if="configError" />
+  <UpgradeInProgressOverlay v-if="upgradeInProgress"><LocaleSwitcher /></UpgradeInProgressOverlay>
+  <ConfigErrorOverlay v-else-if="configError"><LocaleSwitcher /></ConfigErrorOverlay>
   <!-- The server could not be asked about the session, so signed-in state is unknown: offer a retry. -->
-  <SessionRestoreErrorOverlay v-else-if="auth.restoreFailed" />
+  <SessionRestoreErrorOverlay v-else-if="auth.restoreFailed">
+    <LocaleSwitcher />
+  </SessionRestoreErrorOverlay>
   <div v-else class="flex min-h-svh flex-col bg-background text-foreground">
     <AppNavbar v-if="showChrome" />
     <main class="flex flex-1 flex-col">

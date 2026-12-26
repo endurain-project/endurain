@@ -11,7 +11,7 @@ from pydantic import (
     StrictStr,
 )
 
-import core.pagination as core_pagination
+import modules.activities.activity.schema as activity_schema
 
 
 class ActivityWorkoutStepsBase(BaseModel):
@@ -92,4 +92,4 @@ class ActivityWorkoutStepsRead(ActivityWorkoutStepsExport):
 
 #: One page of an activity's planned workout steps. A structured workout's step
 #: count has no domain ceiling, so the read is paginated.
-ActivityWorkoutStepsPage = core_pagination.Page[ActivityWorkoutStepsRead]
+ActivityWorkoutStepsPage = activity_schema.ActivityChildPage[ActivityWorkoutStepsRead]

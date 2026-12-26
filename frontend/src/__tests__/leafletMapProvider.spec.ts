@@ -114,9 +114,16 @@ describe('boundsOf', () => {
   })
 })
 
+/** The tile server the maps under test are drawn with. */
+const TILE_SERVER = {
+  tileUrl: 'https://tiles.test/{z}/{x}/{y}.png',
+  attribution: '&copy; Test tiles',
+  fallback: { tileUrl: 'https://fallback.test/{z}/{x}/{y}.png', attribution: 'Fallback tiles' },
+}
+
 describe('createLeafletMapProvider', () => {
   it('names the provider and registers as available behind the seam', () => {
-    const provider = createLeafletMapProvider()
+    const provider = createLeafletMapProvider(TILE_SERVER)
     expect(provider.name).toBe('leaflet')
 
     setMapProvider(provider)
@@ -126,10 +133,12 @@ describe('createLeafletMapProvider', () => {
   })
 
   it('gives the tile requests their own referrer policy, because the page sends none', () => {
-    createLeafletMapProvider().mount(document.createElement('div'), { track: { lines: [] } })
+    createLeafletMapProvider(TILE_SERVER).mount(document.createElement('div'), {
+      track: { lines: [] },
+    })
 
     expect(tileLayerSpy).toHaveBeenCalledWith(
-      expect.any(String),
+      TILE_SERVER.tileUrl,
       expect.objectContaining({ referrerPolicy: 'strict-origin-when-cross-origin' }),
     )
   })
@@ -140,7 +149,7 @@ describe('createLeafletMapProvider', () => {
     const start = { lat: 45, lng: 6 }
     const finish = { lat: 45.1, lng: 6.1 }
 
-    createLeafletMapProvider().mount(document.createElement('div'), {
+    createLeafletMapProvider(TILE_SERVER).mount(document.createElement('div'), {
       track: { lines: [{ points: [start, finish], color: '#000' }], start, finish },
     })
 
@@ -156,7 +165,7 @@ describe('createLeafletMapProvider', () => {
   it('draws each line that has points in its colour, the muted ones first, thinner and faded', () => {
     const added = vi.spyOn(Layer.prototype, 'addTo')
 
-    createLeafletMapProvider().mount(document.createElement('div'), {
+    createLeafletMapProvider(TILE_SERVER).mount(document.createElement('div'), {
       track: {
         lines: [
           {
@@ -253,9 +262,12 @@ describe('mountHeatmap', () => {
   /** Mounts a heatmap and centres it on {@link CENTRE} at a zoom, once the zoom has settled. */
   async function mountAt(zoom: number) {
     const viewports: MapViewport[] = []
-    const heatmap = createLeafletMapProvider().mountHeatmap(document.createElement('div'), {
-      onViewportChange: (viewport) => viewports.push(viewport),
-    })
+    const heatmap = createLeafletMapProvider(TILE_SERVER).mountHeatmap(
+      document.createElement('div'),
+      {
+        onViewportChange: (viewport) => viewports.push(viewport),
+      },
+    )
     // A box a little smaller than the map at this zoom, so it is the zoom fitted.
     const half = (150 * 360) / (256 * 2 ** zoom)
     heatmap.fitBounds([
@@ -328,9 +340,12 @@ describe('mountHeatmap', () => {
   it('draws points past the date line on the copy of the world the map shows', async () => {
     const canvas = recordCanvas()
     const viewports: MapViewport[] = []
-    const heatmap = createLeafletMapProvider().mountHeatmap(document.createElement('div'), {
-      onViewportChange: (viewport) => viewports.push(viewport),
-    })
+    const heatmap = createLeafletMapProvider(TILE_SERVER).mountHeatmap(
+      document.createElement('div'),
+      {
+        onViewportChange: (viewport) => viewports.push(viewport),
+      },
+    )
     heatmap.fitBounds([
       [-18, 179.6],
       [-17.5, 180.2],
@@ -356,9 +371,12 @@ describe('mountHeatmap', () => {
     recordCanvas()
     const onViewportChange = vi.fn<(viewport: MapViewport) => void>()
 
-    const heatmap = createLeafletMapProvider().mountHeatmap(document.createElement('div'), {
-      onViewportChange,
-    })
+    const heatmap = createLeafletMapProvider(TILE_SERVER).mountHeatmap(
+      document.createElement('div'),
+      {
+        onViewportChange,
+      },
+    )
 
     expect(onViewportChange).toHaveBeenCalledTimes(1)
     expect(onViewportChange.mock.calls[0]![0]).toMatchObject({ zoom: 2 })

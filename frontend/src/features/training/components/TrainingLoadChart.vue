@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { ChartRenderOptions } from '@/composables/useChartProvider'
+import type { ChartLockedDays, ChartRenderOptions } from '@/composables/useChartProvider'
 import type { TrainingLoadDay } from '@/features/training/types'
 
 import { Card } from '@/components/ui/card'
@@ -14,6 +14,8 @@ import { formatNumber } from '@/utils/formatNumber'
 const props = defineProps<{
   /** The days to plot, oldest first. */
   days: TrainingLoadDay[]
+  /** The part of the window before them that is not served, if any. */
+  locked?: ChartLockedDays
   /** `curve` draws fitness, fatigue and form as lines; `daily` draws each day's load as bars. */
   variant: 'curve' | 'daily'
 }>()
@@ -42,6 +44,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
         },
       ],
       labels,
+      locked: props.locked,
       valueFormat,
     }
   }
@@ -65,6 +68,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
       },
     ],
     labels,
+    locked: props.locked,
     valueFormat,
   }
 })

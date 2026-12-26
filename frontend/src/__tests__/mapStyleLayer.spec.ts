@@ -67,6 +67,7 @@ vi.mock('@maplibre/maplibre-gl-leaflet', async () => {
   return { maplibreGL: (settings: Record<string, unknown>) => new FakeLayer(settings) }
 })
 
+import { DEFAULT_MAP_CONFIG } from '@/features/config/defaults'
 import { isMapStyleUrl } from '@/lib/mapStyle'
 import { createLeafletMapProvider } from '@/providers/leafletMapProvider'
 import { addStyleLayer } from '@/providers/mapStyleLayer'
@@ -174,7 +175,11 @@ describe('createLeafletMapProvider with a style', () => {
   })
 
   const mount = () =>
-    createLeafletMapProvider({ tileUrl: STYLE, attribution: 'Example' }).mount(target, { track })
+    createLeafletMapProvider({
+      tileUrl: STYLE,
+      attribution: 'Example',
+      fallback: DEFAULT_MAP_CONFIG,
+    }).mount(target, { track })
 
   it('draws the style, and the default tiles once it fails', async () => {
     mount()

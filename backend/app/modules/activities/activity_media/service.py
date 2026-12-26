@@ -20,6 +20,7 @@ import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
 
 import core.blob_sweep as core_blob_sweep
+import core.database as core_database
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
 import core.hashing as core_hashing
@@ -32,6 +33,7 @@ import modules.activities.activity_media.crud as activity_media_crud
 import modules.activities.activity_media.schema as activity_media_schema
 import modules.activities.activity_media.signing as activity_media_signing
 import modules.server_settings.integration_service as server_settings_integration
+import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -178,8 +180,36 @@ def _cleanup_orphaned_blob(
         )
 
 
+def get_used_bytes(user_id: uuid.UUID, db: Session) -> int:
+    """Return how many bytes the media of a user's activities takes.
+
+    Args:
+        user_id: The user.
+        db: Database session.
+
+    Returns:
+        The bytes; media whose size is not known counts as 0.
+    """
+    return activity_media_crud.sum_media_size(activity_integration.select_activity_ids_of_user(user_id), db)
+
+
+def _is_quota_reached(user_id: uuid.UUID, db: Session) -> bool:
+    """Return whether an account's media has reached its quota, so it may not store more.
+
+    Args:
+        user_id: The account.
+        db: Database session.
+
+    Returns:
+        True when the account has a quota and its media takes at least as much.
+    """
+    quota = users_integration.get_account_limits(user_id, db).media_quota_bytes
+    return quota is not None and get_used_bytes(user_id, db) >= quota
+
+
 def _persist_media_bytes(
     activity_id: uuid.UUID,
+    user_id: uuid.UUID,
     original_filename: str | None,
     data: bytes,
     storage: platform_providers.StorageProvider,
@@ -197,8 +227,12 @@ def _persist_media_bytes(
     the strip existed. The blob holds the stripped bytes, as WebP when the server settings say so and the format can
     hold the photo.
 
+    The account's quota is checked once, before the photo is encoded, so its media may pass the quota by the photos
+    that were let in.
+
     Args:
         activity_id: The activity to attach the media to.
+        user_id: The activity's owner, whose quota applies.
         original_filename: Source filename, used only for its extension.
         data: Validated image bytes.
         storage: The blob-storage provider.
@@ -211,6 +245,7 @@ def _persist_media_bytes(
     Raises:
         UnsupportedMediaTypeError: For an unsupported extension.
         InvalidInputError: If the bytes are not a decodable image.
+        QuotaExceededError: When the owner's media has reached its quota.
         ConflictError: On a ``media_path`` collision (astronomically unlikely —
             the key is a server-generated UUID — so not a content duplicate).
     """
@@ -226,6 +261,12 @@ def _persist_media_bytes(
         return existing
 
     storage_key = _build_storage_key(activity_id, original_filename)
+    if _is_quota_reached(user_id, db):
+        logger.warning(
+            "Refused activity media: the account has reached its quota",
+            extra=core_logger.context(activity_id=activity_id, user_id=user_id),
+        )
+        raise core_exceptions.QuotaExceededError
     stores_webp = server_settings_integration.is_activity_photos_webp_enabled(db)
     # The reads above hold a pooled connection until the transaction ends; encoding the photo takes seconds and the
     # write is slow on object storage, and the row is committed after them either way.
@@ -238,7 +279,9 @@ def _persist_media_bytes(
     storage.save(activity_media_constants.MEDIA_STORAGE_AREA, storage_key, stored, _content_type_for(storage_key))
 
     try:
-        record = activity_media_crud.create_activity_media(activity_id, storage_key, db, content_hash=content_hash)
+        record = activity_media_crud.create_activity_media(
+            activity_id, storage_key, db, content_hash=content_hash, size_bytes=len(stored)
+        )
         activity_integration.touch_activity(activity_id, db)
         db.commit()
         return record
@@ -445,6 +488,7 @@ def store_activity_media(
         NotFoundError: When the activity is not the user's.
         DomainError: Whatever ``read_data`` raises when the upload fails validation.
         UnsupportedMediaTypeError: For an unsupported extension.
+        QuotaExceededError: When the user's media has reached its quota.
         ConflictError: On a duplicate key.
     """
     _require_owned_activity(activity_id, requester_user_id, db)
@@ -453,7 +497,7 @@ def store_activity_media(
     db.commit()
     data = read_data()
 
-    created = _persist_media_bytes(activity_id, original_filename, data, storage, db)
+    created = _persist_media_bytes(activity_id, requester_user_id, original_filename, data, storage, db)
 
     logger.info(
         "Stored activity media",
@@ -493,9 +537,14 @@ def store_activity_media_bytes(
         bulk-import re-run hands back a photo already stored for this activity.
 
     Raises:
+        NotFoundError: When the activity does not exist.
         UnsupportedMediaTypeError: For an unsupported extension.
+        QuotaExceededError: When the owner's media has reached its quota.
     """
-    created = _persist_media_bytes(activity_id, original_filename, data, storage, db)
+    activity = activity_integration.get_activity(activity_id, db)
+    if activity is None or activity.user_id is None:
+        raise core_exceptions.NotFoundError("Activity not found")
+    created = _persist_media_bytes(activity_id, activity.user_id, original_filename, data, storage, db)
     logger.debug(
         "Stored activity media from a server-side import",
         extra=core_logger.context(activity_id=activity_id, media_id=created.id),
@@ -627,28 +676,53 @@ def list_media_blobs(activity_id: uuid.UUID, storage: platform_providers.Storage
     return blobs
 
 
-def store_media_blob(
+def restore_media_blob(
     activity_id: uuid.UUID,
-    suffix: str,
-    extension: str,
+    user_id: uuid.UUID,
+    file_name: str,
     data: bytes,
     storage: platform_providers.StorageProvider,
-) -> str:
-    """Restore one exported media blob under an activity and return its key.
+) -> bool:
+    """Store one media file of a profile archive for the restored record that names it, within the owner's quota.
+
+    The records are restored and committed before the files are read, so a file the quota leaves out takes its record
+    with it. No session is open while the file is written.
 
     Args:
-        activity_id: The activity the blob now belongs to.
-        suffix: The exported file name without its extension.
-        extension: The exported file's extension, including the dot.
+        activity_id: The restored activity the file belongs to.
+        user_id: The activity's owner, whose quota applies.
+        file_name: The exported file name after the activity id, with its extension.
         data: The already-validated image bytes.
         storage: The blob-storage provider.
 
     Returns:
-        The storage key the blob was saved under.
+        Whether the file was stored; False when no media record names it.
+
+    Raises:
+        QuotaExceededError: When the owner's media has reached its quota; the file's record is deleted.
     """
-    key = media_key(activity_id, f"{suffix}{extension}")
+    key = media_key(activity_id, file_name)
+    with core_database.SessionLocal() as db:
+        if not activity_media_crud.has_media_path(key, db):
+            logger.warning(
+                "Left out an archived media file that no media record names",
+                extra=core_logger.context(activity_id=activity_id),
+            )
+            return False
+        if _is_quota_reached(user_id, db):
+            activity_media_crud.delete_media_by_path(key, db)
+            db.commit()
+            logger.warning(
+                "Left out an archived media file and its record: the account has reached its quota",
+                extra=core_logger.context(activity_id=activity_id, user_id=user_id),
+            )
+            raise core_exceptions.QuotaExceededError
     storage.save(activity_media_constants.MEDIA_STORAGE_AREA, key, data)
-    return key
+    with core_database.SessionLocal() as db:
+        activity_media_crud.set_missing_media_size(key, len(data), db)
+        db.commit()
+    logger.debug("Restored an archived media file", extra=core_logger.context(activity_id=activity_id))
+    return True
 
 
 def rekey_media_path(old_key: str, archived_activity_id: uuid.UUID, new_activity_id: uuid.UUID) -> str | None:

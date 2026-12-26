@@ -695,6 +695,7 @@ def list_changed[RowT: core_sync.UpdatedAtMixin, ReadT: BaseModel](
     until: datetime,
     limit: int,
     db: Session,
+    conditions: Sequence[ColumnElement[bool]] = (),
 ) -> list[ReadT]:
     """Retrieve a user's records changed after a position, oldest change first.
 
@@ -708,12 +709,13 @@ def list_changed[RowT: core_sync.UpdatedAtMixin, ReadT: BaseModel](
         until: Return only records changed before this instant.
         limit: The most records to return.
         db: Database session.
+        conditions: Further conditions a record must meet.
 
     Returns:
         The records as ``read_schema``, in ``(updated_at, id)`` order.
     """
     return health_computation.to_read_schemas(
-        read_schema, core_sync.changed_rows(db, model, owner, row_id, user_id, after, until, limit)
+        read_schema, core_sync.changed_rows(db, model, owner, row_id, user_id, after, until, limit, conditions)
     )
 
 

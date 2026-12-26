@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ImageUp, Trash2, UserPen } from '@lucide/vue'
 
-import type { ProfileDetails } from '@/features/profile/types'
+import type { ProfileDetails } from '@/features/auth/types'
 
 import ProfileFormDialog from '@/features/profile/components/ProfileFormDialog.vue'
 import { IMAGE_ACCEPTED_TYPES } from '@/lib/imageTypes'

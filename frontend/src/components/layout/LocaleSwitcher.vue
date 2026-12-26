@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Select } from '@/components/ui/select'
 import { isSupportedLocale } from '@/i18n'
-import { useLocale } from '@/composables/useLocale'
+import { useLocale } from '@/components/layout/useLocale'
 
 const { t, locale, availableLocales, setLocale } = useLocale()
 

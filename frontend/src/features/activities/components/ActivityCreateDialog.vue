@@ -20,7 +20,7 @@ import { Switch } from '@/components/ui/switch'
 import { useToasts } from '@/composables/useToasts'
 import { isProblem, retryWaitMessage } from '@/services/problems'
 import { required } from '@/utils/validators'
-import { useProfileQuery } from '@/features/profile/composables/useProfile'
+import { useProfileQuery } from '@/features/auth/composables/useProfileQuery'
 import {
   useActivityGearOptionsQuery,
   useCreateManualActivityMutation,

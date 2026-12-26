@@ -11,6 +11,7 @@ Use it when adding or changing a route, and when reviewing one.
 | A rule the change needs that the guide does not state | The next route invents a different answer | Add the rule to `http-api.md` in the same change |
 | A new entry in a `test_api_contract.py` register | Registers only hold debt that existed before the test | Follow the rule; a new permanent exception needs a reason the reviewer accepts |
 | A read or list that returns another user's data | Data reaches someone the owner did not share it with | The owner, visibility and hidden-field checks of the sibling routes; non-owner fields cleared in the serializer |
+| Activity detail, health records, files or imports served or accepted without the account's limits | A new route opens what the others leave out | The helpers in `docs/developer-guide/account-limits.md`; only the owner is told the number of days |
 | A route whose answer differs for "missing" and "not allowed" | Callers can probe which records and accounts exist | The same `404` for both (`AccessConcealedError` when the code knows it is refusing) |
 | A default that decides who sees data (visibility, discoverability, public links) | A wrong default exposes every new account | The default stated in `docs/features/`, and a test that pins it |
 | A change to a credential, recovery channel or role | Old sessions or emailed links keep the old access | Revoke sessions and void outstanding recovery tokens in the same transaction; audit it |

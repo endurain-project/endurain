@@ -8,6 +8,9 @@ own parent flag (``hide_hr``, ``hide_power``, ``hide_cadence``, ...), so an acti
 still publishing its route; a hidden channel is ``null`` for a non-owner. ``hide_start_time`` strips nothing: the
 offsets count from the start and show only the duration, which the activity shows anyway.
 
+An activity outside its owner's detail window is served as one without samples, marked ``detail_locked``, to every
+viewer alike.
+
 The samples are read whole and masked, then optionally averaged into ``max_points`` buckets, so a client can ask for a
 chart-sized series of a long activity. The heart-rate, power and pace zones always count every sample. A viewer other
 than the owner gets the time in each zone without its bounds, as the bounds give the owner's thresholds away.
@@ -210,12 +213,13 @@ def _serve(
         db: Database session.
 
     Returns:
-        The streams: an empty timeline with every channel ``null`` when the activity has no samples.
+        The streams: an empty timeline with every channel ``null`` when the activity has no samples or its detail is
+        locked.
     """
+    detail_locked = activity_integration.get_locked_detail_days(activity.id, db) is not None
     hidden = set() if is_owner else {channel for channel in _SERVED_CHANNELS if _is_channel_hidden(activity, channel)}
-    samples = activity_streams_crud.get_activity_samples(activity.id, db) or activity_streams_contracts.ParsedSamples(
-        offsets_ms=[]
-    )
+    stored = None if detail_locked else activity_streams_crud.get_activity_samples(activity.id, db)
+    samples = stored or activity_streams_contracts.ParsedSamples(offsets_ms=[])
     zones = _zones_of(samples, activity, hidden, db, is_owner=is_owner)
     served = activity_streams_samples.downsample(samples, max_points) if max_points else samples
 
@@ -224,6 +228,7 @@ def _serve(
     }
     channels["pace"] = None if served.speed is None else activity_streams_samples.pace_from_speed(served.speed)
     return activity_streams_schema.ActivitySamplesRead(
+        detail_locked=detail_locked,
         offsets_ms=served.offsets_ms,
         heart_rate_zones=zones["heart_rate_zones"],
         power_zones=zones["power_zones"],
@@ -356,7 +361,8 @@ def list_track_overviews(
     drawn by the tracks of its legs, each in its own sport. A multisport activity lists every leg, a leg without GPS
     too, so each counts in its sport as the summary counts it. A slice covers ``num_records`` activities, a multisport
     activity with its legs counting as one, and one without a track has no item, so a slice can hold fewer items than
-    that, even none, and still name a next one.
+    that, even none, and still name a next one. An activity older than the days the account sees in detail keeps its
+    item, without a track on it or on any leg.
 
     Args:
         user_id: The caller, whose activities are read.
@@ -376,12 +382,16 @@ def list_track_overviews(
     refs = activity_integration.list_track_refs_after(user_id, after, num_records + 1, db)
     has_more = len(refs) > num_records
     refs = refs[:num_records]
+    detail_days = activity_integration.get_detail_days(user_id, db)
+    locked = {ref.id for ref in refs if activity_integration.is_outside_detail_window(ref.start_time, detail_days)}
+    served_ids: list[uuid.UUID] = []
+    locked_ids: list[uuid.UUID] = []
+    for ref in refs:
+        (locked_ids if ref.id in locked else served_ids).extend((ref.id, *(leg.id for leg in ref.legs)))
     tracks = {
-        overview.activity_id: overview.track
-        for overview in activity_streams_crud.get_track_overviews(
-            [activity_id for ref in refs for activity_id in (ref.id, *(leg.id for leg in ref.legs))], db
-        )
+        overview.activity_id: overview.track for overview in activity_streams_crud.get_track_overviews(served_ids, db)
     }
+    drawable = tracks.keys() | set(activity_streams_crud.list_ids_with_track_overview(locked_ids, db))
     items = [
         activity_streams_schema.TrackOverviewRead(
             activity_id=ref.id,
@@ -394,6 +404,7 @@ def list_track_overviews(
             start_date=ref.start_date,
             end_date=ref.end_date,
             track=tracks.get(ref.id),
+            detail_locked=ref.id in locked,
             legs=[
                 activity_streams_schema.TrackOverviewLeg(
                     activity_type=activity_constants.ActivityType.from_stored(leg.activity_type),
@@ -403,7 +414,9 @@ def list_track_overviews(
             ],
         )
         for ref in refs
-        if ref.id in tracks or any(leg.id in tracks for leg in ref.legs)
+        if ref.id in drawable or any(leg.id in drawable for leg in ref.legs)
     ]
     next_cursor = core_pagination.encode_cursor(refs[-1].start_time, refs[-1].id) if has_more else None
-    return activity_streams_schema.TrackOverviewPage(items=items, num_records=num_records, next_cursor=next_cursor)
+    return activity_streams_schema.TrackOverviewPage(
+        items=items, num_records=num_records, next_cursor=next_cursor, detail_days=detail_days
+    )

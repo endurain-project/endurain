@@ -16,12 +16,13 @@ import {
 import type { ChartInstance, ChartRenderOptions } from '@/composables/useChartProvider'
 
 import { useChartProvider } from '@/composables/useChartProvider'
+import { useTheme } from '@/composables/useTheme'
 import { useRenderProvidersReady } from '@/providers'
 
 /**
  * Drives a single metric chart's lifecycle: mounts it once the render provider
- * is ready and the container exists, re-renders on every render-option change,
- * and tears it down on unmount. The mount element is resolved from the
+ * is ready and the container exists, re-renders on every render-option change
+ * and when the theme changes, and tears it down on unmount. The mount element is resolved from the
  * `chartContainer` template ref, so each chart only needs a single call plus a
  * `<div ref="chartContainer" />` in its template.
  *
@@ -29,6 +30,7 @@ import { useRenderProvidersReady } from '@/providers'
  */
 export function useMetricChart(render: MaybeRefOrGetter<ChartRenderOptions>): void {
   const ready = useRenderProvidersReady()
+  const { theme } = useTheme()
   const container = useTemplateRef<HTMLElement>('chartContainer')
   let instance: ChartInstance | null = null
 
@@ -53,6 +55,9 @@ export function useMetricChart(render: MaybeRefOrGetter<ChartRenderOptions>): vo
       instance.update(next)
     },
   )
+
+  // A canvas keeps the colours it was drawn in.
+  watch(theme, () => instance?.update(toValue(render)))
 
   onBeforeUnmount(() => {
     instance?.destroy()

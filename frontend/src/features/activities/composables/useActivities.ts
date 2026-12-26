@@ -97,7 +97,8 @@ const TRACKS_STALE_TIME_MS = 5 * 60_000
  * carries on from there. A slice that fails stops the walk until a retry. A change to the user's activities marks
  * them stale, and they are read again the next time the map opens.
  *
- * @returns Every track once the last slice is read, else `undefined`; whether the walk is still going, with no
+ * @returns Every track once the last slice is read, else `undefined`; how many days back the user sees detail, or
+ *   `null` without a limit; whether the walk is still going, with no
  *   failure; whether the last read failed; and a retry, which reads the next slice when that failed, else the tracks
  *   again.
  */
@@ -129,6 +130,7 @@ export function useActivityTracksQuery() {
 
   return {
     data: tracks,
+    detailDays: computed(() => data.value?.pages[0]?.detailDays ?? null),
     isPending: computed(() => tracks.value === undefined && !isError.value),
     isError,
     retry: () => (isFetchNextPageError.value ? fetchNextPage() : refetch()),

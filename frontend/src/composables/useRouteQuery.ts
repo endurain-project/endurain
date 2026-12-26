@@ -7,9 +7,6 @@ import {
   type Router,
 } from 'vue-router'
 
-import type { ActivityType } from '@/features/activities/types'
-import { isActivityType } from '@/features/activities/utils/activityType'
-
 /**
  * Resolves a route query value to its first string value.
  *
@@ -112,17 +109,6 @@ export function useUrlCredential(key: string): string {
     void router.replace({ query, hash: rest ? `#${rest}` : '' })
   }
   return fromFragment || fromQuery
-}
-
-/**
- * Parses an activity type filter query param, where the empty string represents all types.
- *
- * @param value - Raw route query value.
- * @returns The activity type, or the empty string when absent or unknown.
- */
-export function parseActivityTypeFilterQuery(value: unknown): ActivityType | '' {
-  const raw = getScalarQueryString(value)
-  return isActivityType(raw) ? raw : ''
 }
 
 /**

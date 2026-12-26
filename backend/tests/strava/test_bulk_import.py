@@ -1875,6 +1875,20 @@ class TestPhotoReads:
         [record] = [r for r in caplog.records if "cannot be read" in r.getMessage()]
         assert (record.file_name, record.error_type) == ("bad.jpg", type(error).__name__)
 
+    def test_a_photo_past_the_accounts_quota_is_skipped_and_the_activity_kept(self, db):
+        user = make_user(db, media_quota_bytes=1)
+        activity = make_activity(db, user.id)
+
+        strava_bulk.import_media_from_strava_bulk_export(
+            _manifest(_row(Filename="activities/ride.fit", Media="a.jpg|b.jpg")),
+            activity,
+            "ride.fit",
+            _reader({"media/a.jpg": _jpeg("red"), "media/b.jpg": _jpeg("blue")}),
+            db,
+        )
+
+        assert _media_count(db, activity.id) == 1
+
     def test_a_storage_outage_while_attaching_a_photo_is_not_swallowed(self, db, monkeypatch):
         user = make_user(db)
         activity = make_activity(db, user.id)

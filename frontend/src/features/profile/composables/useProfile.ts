@@ -1,39 +1,36 @@
 import { storeToRefs } from 'pinia'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
-import type {
-  ActivityVisibility,
-  PrivacySettings,
-  ProfileDetails,
-  ProfileEditInput,
-} from '@/features/profile/types'
-import type { User } from '@/features/auth/types'
+import type { ActivityVisibility, ProfileEditInput } from '@/features/profile/types'
+import type { PrivacySettings, ProfileDetails, User } from '@/features/auth/types'
 
 import { useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
 import { queryKeys } from '@/services/queryKeys'
 import { getLocaleForBackendLanguage, loadLocaleMessages, setI18nLocale } from '@/i18n'
 import { bumpAvatarCacheToken } from '@/lib/avatarCache'
+import { invalidateHeightDependentQueries } from '@/features/auth/composables/useProfileQuery'
+import { fetchProfile } from '@/features/auth/services/profile'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import { updateUserActivitiesVisibility } from '@/features/activities/services/activities'
 import {
   deleteProfilePhoto,
-  fetchProfile,
+  fetchAccountLimits,
   updatePrivacySettings,
   updateProfile,
   uploadProfilePhoto,
 } from '@/features/profile/services/profile'
 
 /**
- * The authenticated user's full settings profile. Gated on authentication.
+ * The limits that apply to the authenticated user's account. Gated on authentication.
  *
- * @returns The TanStack Query result for the profile.
+ * @returns The TanStack Query result for the limits.
  */
-export function useProfileQuery() {
+export function useAccountLimitsQuery() {
   const { isAuthenticated } = storeToRefs(useAuthStore())
 
   return useQuery({
-    queryKey: queryKeys.profile.detail(),
-    queryFn: ({ signal }) => fetchProfile(signal),
+    queryKey: queryKeys.profile.limits(),
+    queryFn: ({ signal }) => fetchAccountLimits(signal),
     enabled: isAuthenticated,
   })
 }
@@ -72,27 +69,6 @@ function invalidateWeekDependentQueries(
   }
   void client.invalidateQueries({ queryKey: queryKeys.activities.all() })
   void client.invalidateQueries({ queryKey: queryKeys.goals.all() })
-}
-
-/**
- * Invalidates health data when the height changed, since BMI derives from it.
- *
- * @param client - The active query client.
- * @param previous - The profile as cached before the save, which a read during it may replace.
- * @param height - Successfully persisted height in centimetres, or `null`.
- */
-export function invalidateHeightDependentQueries(
-  client: ReturnType<typeof useQueryClient>,
-  previous: ProfileDetails | undefined,
-  height: ProfileEditInput['height'] | undefined,
-): void {
-  if (height === undefined) {
-    return
-  }
-  if (previous?.height === height) {
-    return
-  }
-  void client.invalidateQueries({ queryKey: queryKeys.health.all() })
 }
 
 /**

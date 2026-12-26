@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 
-import type { PrivacySettings } from '@/features/profile/types'
+import type { PrivacySettings } from '@/features/auth/types'
 
 import i18n from '@/i18n'
 import PrivacySettingsCard from '@/features/profile/components/PrivacySettingsCard.vue'

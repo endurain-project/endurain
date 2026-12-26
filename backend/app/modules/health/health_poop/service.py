@@ -49,11 +49,9 @@ def list_health_poop(
         date_range: Return only records within these inclusive dates instead of the interval.
 
     Returns:
-        The page of records; ``total`` counts every record within the window.
+        The page of records; ``total`` counts every record within the window that is served to the account.
     """
-    since, until = health_computation.window_bounds(
-        interval, date_range, lambda: users_integration.local_today(user_id, db)
-    )
+    since, until = health_record_service.window(user_id, interval, date_range, db)
     tz_name = users_integration.resolve_timezone(user_id, db)
     total = health_poop_crud.get_health_poop_number_by_user_id(user_id, db, since, until, tz_name)
     records = health_poop_crud.get_health_poop_by_user_id(user_id, db, page_number, num_records, since, until, tz_name)
@@ -73,10 +71,12 @@ def get_health_poop(user_id: uuid.UUID, health_poop_id: uuid.UUID, db: Session) 
 
     Raises:
         NotFoundError: If the user has no such record.
+        HealthDataLockedError: If the record is older than the days the account sees.
     """
     record = health_poop_crud.get_health_poop_by_id_and_user_id(health_poop_id, user_id, db)
     if record is None:
         raise core_exceptions.NotFoundError("Poop record not found")
+    health_record_service.require_open(user_id, record.id, record.date_time, db)
     return record
 
 
@@ -161,8 +161,10 @@ def edit_health_poop(
 
     Raises:
         NotFoundError: If the user has no such record.
+        HealthDataLockedError: If the record is older than the days the account sees.
         PreconditionFailedError: If the record changed since the client read it.
     """
+    get_health_poop(user_id, health_poop_id, db)
     health_record_service.require_not_future(user_id, health_poop.date_time, db, what="A bowel movement")
     updated = health_record_service.commit_write(
         health_poop_crud.SPEC,
@@ -222,8 +224,9 @@ def get_health_poop_chart(
     today = users_integration.local_today(user_id, db)
     since, until = health_record_service.chart_window(user_id, interval, date_range, db)
     tz_name = users_integration.resolve_timezone(user_id, db)
-    if since == date_type.min:
-        since = health_poop_crud.get_health_poop_first_day(user_id, tz_name, db) or since
+    requested_start, _ = health_computation.window_bounds(interval, date_range, lambda: today)
+    if requested_start in (None, date_type.min):
+        since = max(since, health_poop_crud.get_health_poop_first_day(user_id, tz_name, db) or since)
     window_end = min(until, today) if until is not None else today
     bucket, counts = health_computation.chart_points(
         lambda bucket: health_poop_crud.get_health_poop_chart(user_id, since, until, bucket, tz_name, db)

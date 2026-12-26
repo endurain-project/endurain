@@ -37,9 +37,6 @@ import type {
   MapTrack,
 } from '@/composables/useMapProvider'
 
-import type { MapConfig } from '@/features/config/types'
-
-import { DEFAULT_MAP_CONFIG } from '@/features/config/defaults'
 import { isMapStyleUrl } from '@/lib/mapStyle'
 import { themeColor } from '@/lib/themeColor'
 import { mountLeafletOverview } from './leafletOverviewMap'
@@ -47,12 +44,17 @@ import { mountLeafletOverview } from './leafletOverviewMap'
 /** A latitude/longitude pair in Leaflet's expected `[lat, lng]` order. */
 export type LatLngTuple = [number, number]
 
+/** A server of raster tiles. */
+export type RasterTileSource = Pick<LeafletMapProviderConfig, 'tileUrl' | 'attribution'>
+
 /** Tile-server configuration for the Leaflet provider. */
 export interface LeafletMapProviderConfig {
   /** Tile URL template (supports Leaflet's `{s}`, `{z}`, `{x}`, `{y}`), or the URL of a MapLibre style. */
-  tileUrl?: string
+  tileUrl: string
   /** Attribution HTML shown in the map corner. */
-  attribution?: string
+  attribution: string
+  /** The raster tiles drawn instead of a MapLibre style that cannot be drawn. */
+  fallback: RasterTileSource
   /** Maximum zoom level offered by the tile server. */
   maxZoom?: number
 }
@@ -166,16 +168,15 @@ function emphasisMarker(point: GeoPoint, color: string): Layer {
 /**
  * Creates a Leaflet-backed map provider.
  *
- * @param config - Optional tile-server overrides; defaults to OpenStreetMap.
+ * @param config - The tile server the maps are drawn with.
  * @returns A {@link MapProvider} ready to register via `setMapProvider`.
  */
-export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}): MapProvider {
-  const tileUrl = config.tileUrl ?? DEFAULT_MAP_CONFIG.tileUrl
-  const attribution = config.attribution ?? DEFAULT_MAP_CONFIG.attribution
+export function createLeafletMapProvider(config: LeafletMapProviderConfig): MapProvider {
+  const { tileUrl, attribution, fallback } = config
   const maxZoom = config.maxZoom ?? DEFAULT_MAX_ZOOM
 
   /** Adds a layer of raster tiles to a map. */
-  const addRasterTiles = (map: LeafletMap, source: Readonly<MapConfig>): void => {
+  const addRasterTiles = (map: LeafletMap, source: RasterTileSource): void => {
     // The page sends no Referer; tile servers such as OpenStreetMap require one, so the tile images set their own.
     tileLayer(source.tileUrl, {
       attribution: source.attribution,
@@ -191,7 +192,7 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}):
       ? import('./mapStyleLayer')
       : Promise.reject(new Error('MapLibre needs WebGL 2')))
 
-  /** Adds the configured background to a map; a style that cannot be drawn gives way to the default tiles. */
+  /** Adds the configured background to a map; a style that cannot be drawn gives way to the fallback tiles. */
   const addTiles = (map: LeafletMap): void => {
     if (!isMapStyleUrl(tileUrl)) {
       addRasterTiles(map, { tileUrl, attribution })
@@ -200,16 +201,16 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}):
     map.setMaxZoom(maxZoom)
     let removed = false
     map.on('unload', () => (removed = true))
-    const addDefaultTiles = (): void => {
+    const addFallbackTiles = (): void => {
       if (!removed) {
-        addRasterTiles(map, DEFAULT_MAP_CONFIG)
+        addRasterTiles(map, fallback)
       }
     }
     loadStyleModule().then(({ addStyleLayer }) => {
       if (!removed) {
-        addStyleLayer(map, tileUrl, attribution, addDefaultTiles)
+        addStyleLayer(map, tileUrl, attribution, addFallbackTiles)
       }
-    }, addDefaultTiles)
+    }, addFallbackTiles)
   }
 
   /**

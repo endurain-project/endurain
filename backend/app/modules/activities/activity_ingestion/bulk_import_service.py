@@ -363,9 +363,9 @@ def _refusal_of(
 ) -> tuple[activity_ingestion_audit_actions.ImportRefusalReason, jasil_audit.Outcome] | None:
     """Classify an error of a bulk import request as an audited refusal.
 
-    A second import is a refusal by policy (``DENIED``); an archive or folder the import cannot accept is a
-    request that did not succeed (``FAILURE``). Anything else (a full pool, a reused idempotency key) is not
-    a refusal of the import.
+    A second import and one the account may not make are refusals by policy (``DENIED``); an archive or folder the
+    import cannot accept is a request that did not succeed (``FAILURE``). Anything else (a full pool, a reused
+    idempotency key) is not a refusal of the import.
 
     Args:
         err: What the request raised.
@@ -377,6 +377,8 @@ def _refusal_of(
     # ``_already_running`` raises the plain conflict or its subclass; other conflicts are not this refusal.
     if type(err) in (core_exceptions.ConflictError, core_exceptions.JobAlreadyRunningError):
         return reasons.ALREADY_RUNNING, jasil_audit.Outcome.DENIED
+    if isinstance(err, core_exceptions.BulkImportNotAllowedError):
+        return reasons.NOT_ALLOWED, jasil_audit.Outcome.DENIED
     failure = jasil_audit.Outcome.FAILURE
     if isinstance(err, core_exceptions.NoImportableFilesError):
         return reasons.NO_IMPORTABLE_FILES, failure
@@ -483,6 +485,8 @@ def accept_archive(
         InvalidInputError: For an unknown source, a non-ZIP name, an archive the format's layout check refuses
             or an archive with nothing importable (no activity file, unless the format takes entries from its
             manifest).
+        BulkImportNotAllowedError: When the account may not import in bulk, unless the key names an import accepted
+            before.
         IdempotencyKeyReusedError: When the key was already used for a different archive.
         ConflictError: When the user already has an import running.
         DomainError: When the shared upload validators or the archive caps reject it.
@@ -506,8 +510,10 @@ def accept_archive(
             if idempotency_key
             else None
         )
-        if prior is None and running_id is not None:
-            raise _already_running(running_id)
+        if prior is None:
+            users_integration.require_bulk_import_allowed(user_id, db)
+            if running_id is not None:
+                raise _already_running(running_id)
         # The check read, which holds a pooled connection until the transaction ends; the archive can be
         # 500 MiB, so staging it must not keep that connection.
         db.commit()
@@ -625,12 +631,14 @@ def start_from_directory(
 
     Raises:
         InvalidInputError: For an unknown source, a folder the format's layout check refuses or an empty folder.
+        BulkImportNotAllowedError: When the account may not import in bulk.
         ConflictError: When the user already has an import running.
         PoolFullError: When the in-process pool is full.
     """
     activity_ingestion_dispatch_service.require_node_capacity()
     bulk_format = resolve_format(source)
     with _audited_refusals(user_id, activity_ingestion_audit_actions.BulkImportOrigin.SERVER_DIRECTORY, bulk_format):
+        users_integration.require_bulk_import_allowed(user_id, db)
         _ensure_none_running(user_id, db)
         directory = bulk_format.drop_directory(user_id)
         os.makedirs(directory, exist_ok=True)
@@ -809,6 +817,12 @@ def _import_folder_if_ready(
         user = users_integration.get_user(user_id, db)
         if user is None or not user.active:
             logger.debug("Skipped the import folder of no active user", extra=core_logger.context(user_id=user_id))
+            return False
+        if not users_integration.get_account_limits(user_id, db).bulk_import_allowed:
+            logger.debug(
+                "Skipped an import folder: its account may not import in bulk",
+                extra=core_logger.context(user_id=user_id),
+            )
             return False
         if activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db) is not None:
             logger.debug("Skipped an import folder: an import is running", extra=core_logger.context(user_id=user_id))
