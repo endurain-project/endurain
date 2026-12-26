@@ -1,5 +1,5 @@
 /**
- * Render-provider registration. Wires the concrete Leaflet and Chart.js
+ * Render-provider registration. Wires the concrete MapLibre and Chart.js
  * implementations into their seams during bootstrap. The heavy mapping and
  * charting libraries are dynamically imported so they load as separate chunks —
  * pages that never render a map or chart (login, lists) don't pay for them.
@@ -9,7 +9,7 @@ import { readonly, ref, type Ref } from 'vue'
 import { setChartProvider } from '@/composables/useChartProvider'
 import { setMapProvider } from '@/composables/useMapProvider'
 
-import type { LeafletMapProviderConfig } from './leafletMapProvider'
+import type { MapBackgroundConfig } from './mapLibreMap'
 
 const renderProvidersReady = ref(false)
 
@@ -29,15 +29,19 @@ export function useRenderProvidersReady(): Ref<boolean> {
  * Loads and registers the default map and chart providers. Safe to call once
  * during bootstrap; resolves after both providers are installed.
  *
- * @param mapConfig - Public tile-server configuration for Leaflet.
+ * @param mapConfig - Public configuration of the map background.
  * @returns A promise that resolves once both providers are installed.
  */
-export async function registerRenderProviders(mapConfig: LeafletMapProviderConfig): Promise<void> {
-  const [{ createLeafletMapProvider }, { createChartJsChartProvider }] = await Promise.all([
-    import('./leafletMapProvider'),
+export async function registerRenderProviders(mapConfig: MapBackgroundConfig): Promise<void> {
+  // MapLibre draws with WebGL 2 only; without it no map provider is registered and the views say so.
+  const canDrawMaps = document.createElement('canvas').getContext('webgl2') !== null
+  const [mapModule, { createChartJsChartProvider }] = await Promise.all([
+    canDrawMaps ? import('./mapLibreMapProvider') : null,
     import('./chartJsChartProvider'),
   ])
-  setMapProvider(createLeafletMapProvider(mapConfig))
+  if (mapModule) {
+    setMapProvider(mapModule.createMapLibreMapProvider(mapConfig))
+  }
   setChartProvider(createChartJsChartProvider())
   renderProvidersReady.value = true
 }

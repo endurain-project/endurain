@@ -107,11 +107,12 @@ export default defineConfig({
         //
         // The password strength meter's zxcvbn dictionaries (~1.6 MB) are only
         // needed on screens that set a password, so they load on demand too.
-        // So does MapLibre, which only a vector map style needs.
+        // So does MapLibre (~1.5 MB), whose maps need the network anyway.
         globIgnores: [
           '**/env.js',
           '**/assets/passwordScorer-*.js',
-          '**/assets/mapStyleLayer-*.{js,css}',
+          '**/assets/mapLibreMapProvider-*.{js,css}',
+          '**/assets/maplibre-gl-worker-*.mjs',
         ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,

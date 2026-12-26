@@ -54,12 +54,11 @@ defineExpose({ recenter })
 </script>
 
 <template>
-  <!-- `isolate` keeps Leaflet's panes and controls (z-index up to 1000) under the sticky navbar and the controls
-       drawn over the map. -->
+  <!-- `isolate` keeps MapLibre's controls and markers under the sticky navbar and the controls drawn over the map. -->
   <div class="relative isolate size-full overflow-hidden bg-muted">
     <div
       ref="container"
-      class="peer isolate size-full outline-none"
+      class="peer isolate size-full [&_canvas]:outline-none"
       role="application"
       :aria-label="t('activities.globalMap.label')"
       :aria-describedby="hintId"
@@ -68,11 +67,11 @@ defineExpose({ recenter })
     <!-- While the map has keyboard focus: a ring drawn over its tiles, and a mark at its centre, where Enter picks the
          tracks. -->
     <span
-      class="pointer-events-none absolute inset-0 z-10 hidden ring-3 ring-ring/50 ring-inset peer-focus-visible:block"
+      class="pointer-events-none absolute inset-0 z-10 hidden ring-3 ring-ring/50 ring-inset peer-has-[canvas:focus-visible]:block"
       aria-hidden="true"
     />
     <Crosshair
-      class="pointer-events-none absolute top-1/2 left-1/2 z-10 hidden size-6 -translate-x-1/2 -translate-y-1/2 text-foreground peer-focus-visible:block"
+      class="pointer-events-none absolute top-1/2 left-1/2 z-10 hidden size-6 -translate-x-1/2 -translate-y-1/2 text-foreground peer-has-[canvas:focus-visible]:block"
       aria-hidden="true"
     />
     <MapRecenterButton :label="t('activities.globalMap.recenter')" @click="recenter" />

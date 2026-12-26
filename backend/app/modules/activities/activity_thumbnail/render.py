@@ -34,10 +34,10 @@ _THUMBNAIL_METHOD = 6
 
 DEFAULT_BG_COLOR = "#dddddd"
 
-# Visual constants mirroring the frontend Leaflet map (design tokens):
+# Visual constants mirroring the frontend map (design tokens):
 # track = the sport's colour (see ``track_color``), start marker = --color-goal, finish marker = --color-hr.
 # staticmap's CircleMarker has no stroke, so the white "border" the frontend gets
-# from Leaflet is drawn as a larger white circle behind the coloured dot.
+# from the frontend map is drawn as a larger white circle behind the coloured dot.
 _LINE_WIDTH = 4
 _MARKER_OUTER_COLOR = "#ffffff"
 _MARKER_OUTER_RADIUS = 20
@@ -112,7 +112,7 @@ def render_activity_thumbnail(
     """Render an activity map thumbnail as WebP bytes.
 
     Renders map tiles with one polyline per route line, each in its sport's
-    colour, and start/end markers overlaid, matching the Leaflet map appearance
+    colour, and start/end markers overlaid, matching the frontend map appearance
     used on the activity detail page.
 
     Args:

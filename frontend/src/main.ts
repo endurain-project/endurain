@@ -9,7 +9,6 @@ import router from './router'
 import i18n, { getInitialLocale, loadLocaleMessages, setI18nLocale } from './i18n'
 import { initTheme } from './composables/useTheme'
 import { loadAppConfig, useAppConfig } from './features/config/composables/useAppConfig'
-import { DEFAULT_MAP_CONFIG } from './features/config/defaults'
 import { useTelemetry } from './composables/useTelemetry'
 import { useToasts } from './composables/useToasts'
 import { VueQueryPlugin, vueQueryOptions } from './plugins/vueQuery'
@@ -42,7 +41,6 @@ async function bootstrap(): Promise<void> {
   void registerRenderProviders({
     tileUrl: config.value.map.tileUrl,
     attribution: config.value.map.attribution,
-    fallback: DEFAULT_MAP_CONFIG,
   }).catch((error: unknown) => {
     useTelemetry().captureError(error, { scope: 'registerRenderProviders' })
   })

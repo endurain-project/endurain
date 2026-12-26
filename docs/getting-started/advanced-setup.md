@@ -346,13 +346,14 @@ It is possible to personalize the login image in the login page. To do that, map
 
 Administrators choose the map tiles in the server settings page, under the maps section: a preset, or a custom tile URL with its attribution. A custom URL must use `https://` (`http://` is accepted only for `localhost` and `127.0.0.1`) and either contain the `{z}`, `{x}` and `{y}` placeholders or name a MapLibre style.
 
+Browsers draw every map with [MapLibre](https://maplibre.org/), which needs WebGL 2. The map server must send CORS headers that allow Endurain's address; without them the map shows only the tracks, on a plain background.
+
 ### Vector maps
 
 A custom URL whose path ends in `.json`, for example `https://maps.example.com/style.json`, is a [MapLibre style](https://maplibre.org/maplibre-style-spec/): Endurain draws the vector tiles the style names, from any vector tile server or from a [PMTiles](https://docs.protomaps.com/pmtiles/) file (`pmtiles://https://maps.example.com/region.pmtiles` as the source's `url` in the style).
 
-- The map server must send CORS headers that allow Endurain's address, and for a PMTiles file it must support range requests.
+- For a PMTiles file, the map server must support range requests.
 - The Content-Security-Policy allows the host of the style. If the style's tiles, fonts or icons are on another host, add that host to `CSP_ADDITIONAL_CONNECT_SRC`.
-- When the style or its tiles do not load, or the browser has no WebGL 2, the map uses the default OpenStreetMap tiles.
 - Map thumbnails show the route on the plain map background colour, because the backend cannot draw a style.
 
 ### Tile requests and API keys

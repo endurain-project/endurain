@@ -67,7 +67,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- `isolate` keeps Leaflet's panes and controls (z-index up to 1000) under the sticky navbar. -->
+  <!-- `isolate` keeps MapLibre's controls under the sticky navbar. -->
   <div class="relative isolate size-full overflow-hidden bg-muted">
     <div
       v-if="isAvailable || !ready"

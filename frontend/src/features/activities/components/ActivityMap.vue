@@ -42,8 +42,8 @@ watch(
 
 <template>
   <!-- Fills its parent, which controls the height (e.g. a gallery slide).
-       `isolate` creates stacking contexts so Leaflet's internal panes and
-       controls (z-index up to 1000) stay contained and never paint over the
+       `isolate` creates stacking contexts so MapLibre's controls and
+       markers stay contained and never paint over the
        sticky navbar (z-40), the bottom nav or the recenter control. -->
   <div class="relative isolate size-full overflow-hidden bg-muted">
     <div

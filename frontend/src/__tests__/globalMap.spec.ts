@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
-import { CircleMarker, LayerGroup, point, Polyline } from 'leaflet'
+
+import type { LineString } from 'geojson'
 
 import type { GeoPoint, MapOverviewTrack } from '@/composables/useMapProvider'
 import type { ActivityTrack, ActivityTrackDto, Outing } from '@/features/activities/types'
@@ -20,8 +21,18 @@ import {
   periodsBetween,
 } from '@/features/activities/utils/mapPeriods'
 import { decodePolyline } from '@/features/activities/utils/polyline'
-import { clusterPoints, idsNear, mountLeafletOverview } from '@/providers/leafletOverviewMap'
+import { clusterPoints, mountMapLibreOverview } from '@/providers/mapLibreOverviewMap'
 import { activityUuid } from './fixtures/activity'
+import { maps } from './fixtures/maplibre'
+
+vi.mock('maplibre-gl', async (importOriginal) => {
+  const { FakeMap, FakeMarker } = await import('./fixtures/maplibre')
+  return {
+    ...(await importOriginal<typeof import('maplibre-gl')>()),
+    Map: FakeMap,
+    Marker: FakeMarker,
+  }
+})
 
 vi.mock('@/services/http', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/http')>()),
@@ -826,53 +837,33 @@ describe('clusterPoints', () => {
   })
 })
 
-describe('idsNear', () => {
-  it('returns every line within the tolerance, not only the topmost', () => {
-    const lines = [
-      { id: 'a', points: [point(0, 0), point(100, 0)] },
-      { id: 'b', points: [point(0, 5), point(100, 5)] },
-      { id: 'c', points: [point(0, 50), point(100, 50)] },
-    ]
-
-    expect(idsNear(point(50, 2), lines, 8)).toEqual(['a', 'b'])
-    expect(idsNear(point(50, 30), lines, 8)).toEqual([])
-  })
-})
-
-describe('mountLeafletOverview', () => {
+describe('mountMapLibreOverview', () => {
   afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.restoreAllMocks()
+    maps.length = 0
     document.body.replaceChildren()
   })
 
-  /** Mounts an 800 by 600 pixel overview of the tracks; jsdom has no layout or canvas, so both are stubbed. */
+  /** Mounts an overview of the tracks on a loaded map. */
   function mountOverview(tracks: MapOverviewTrack[], dots = true) {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe(): void {}
-        disconnect(): void {}
-      },
-    )
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      new Proxy({}, { get: () => () => {} }) as never,
-    )
     const target = document.createElement('div')
-    Object.defineProperties(target, { clientWidth: { value: 800 }, clientHeight: { value: 600 } })
+    target.setAttribute('aria-label', 'Global map')
     document.body.append(target)
     const onSelect = vi.fn<(ids: string[]) => void>()
-    mountLeafletOverview(
-      target,
-      { tracks, highlighted: new Set(), dots, onSelect, clusterLabel: String },
-      () => {},
-    )
-    return { target, onSelect }
+    const options = { tracks, highlighted: new Set<string>(), dots, onSelect, clusterLabel: String }
+    const overview = mountMapLibreOverview(target, options, {
+      tileUrl: 'https://tiles.test/{z}/{x}/{y}.png',
+      attribution: '',
+    })
+    const map = maps[0]!
+    map.load()
+    const idsIn = (source: string): unknown[] =>
+      map.data[source]!.features.map(({ properties }) => properties?.id)
+    return { target, onSelect, options, overview, map, idsIn }
   }
 
-  /** Presses a key on the map itself, as a viewer who tabbed to it does. */
-  function press(target: HTMLElement, key: string): void {
-    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+  /** The bubbles on a map. */
+  function bubblesOf(target: HTMLElement): HTMLButtonElement[] {
+    return [...target.querySelectorAll('button')]
   }
 
   /** A track of one line. */
@@ -880,161 +871,144 @@ describe('mountLeafletOverview', () => {
     return { id, color: 'red', lines: [{ color: 'red', points }] }
   }
 
-  /** A track of two lines in their own colours, the second starting where the first ends. */
-  function race(id: string, from: GeoPoint, via: GeoPoint, to: GeoPoint): MapOverviewTrack {
-    return {
-      id,
-      color: 'teal',
-      lines: [
-        { color: 'blue', points: [from, via] },
-        { color: 'green', points: [via, to] },
-      ],
-    }
+  /** A track too small to read unless the map is close to it. */
+  function tiny(id: string, at: GeoPoint): MapOverviewTrack {
+    return single(id, [at, { lat: at.lat + 0.0001, lng: at.lng + 0.0001 }])
   }
 
-  it('lists the tracks drawn across its centre when Enter is pressed on it', () => {
-    const { target, onSelect } = mountOverview([
-      single('across', [HOME, { lat: 45.2, lng: 6.2 }]),
-      single('aside', [
-        { lat: 45, lng: 6.2 },
-        { lat: 45.05, lng: 6.15 },
-      ]),
-    ])
+  const LONG = single('long', [HOME, { lat: 45.2, lng: 6.2 }])
 
-    expect(target.tabIndex).toBe(0)
-    press(target, 'a')
-    expect(onSelect).not.toHaveBeenCalled()
-    press(target, 'Enter')
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['across'])
-  })
-
-  it('lists a track drawn as a dot at its centre when Enter is pressed on it', () => {
-    const { target, onSelect } = mountOverview([
-      single('dot', [HOME, { lat: 45.0001, lng: 6.0001 }]),
-    ])
-
-    press(target, 'Enter')
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['dot'])
-  })
-
-  it('lists a track of several lines once, when Enter is pressed where two of them meet', () => {
-    const { target, onSelect } = mountOverview([
-      race('race', HOME, { lat: 45.1, lng: 6.1 }, { lat: 45.2, lng: 6.2 }),
-      single('aside', [
-        { lat: 45, lng: 6.2 },
-        { lat: 45.05, lng: 6.15 },
-      ]),
-    ])
-
-    press(target, 'Enter')
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['race'])
-  })
-
-  it('draws a small track of several lines as one dot, so a bubble counts tracks, not lines', () => {
-    const tinyRace = (id: string): MapOverviewTrack =>
-      race(id, HOME, { lat: 45.00005, lng: 6.00005 }, { lat: 45.0001, lng: 6.0001 })
-
-    const { target } = mountOverview([tinyRace('a'), tinyRace('b')])
-
-    const bubbles = target.querySelectorAll('.leaflet-marker-icon')
-    expect([...bubbles].map((bubble) => bubble.textContent)).toEqual(['2'])
-  })
-
-  it("outlines its dots and bubbles in the theme's card colour, so they follow dark mode", () => {
-    document.documentElement.style.setProperty('--card', 'rgb(39, 39, 42)')
-    const added = vi.spyOn(LayerGroup.prototype, 'addLayer')
-    const tiny = (id: string, at: GeoPoint): MapOverviewTrack =>
-      single(id, [at, { lat: at.lat + 0.0001, lng: at.lng + 0.0001 }])
-
-    // A lone small track far from two close ones: one dot and one bubble.
-    const { target } = mountOverview([
-      tiny('a', HOME),
-      tiny('b', north(500)),
-      tiny('c', north(500)),
-    ])
-
-    const dots = added.mock.calls.flatMap(([layer]) =>
-      layer instanceof CircleMarker ? [layer] : [],
-    )
-    expect(dots.map((dot) => dot.options.color)).toEqual(['rgb(39, 39, 42)'])
-    const [bubble] = target.querySelectorAll('.leaflet-marker-icon')
-    expect(bubble?.classList).toContain('border-card')
-    document.documentElement.style.removeProperty('--card')
-  })
-
-  it('lists the tracks of the bubble at its centre when Enter is pressed on it', () => {
-    const tiny = (id: string): MapOverviewTrack => single(id, [HOME, { lat: 45.0001, lng: 6.0001 }])
-    const { target, onSelect } = mountOverview([tiny('a'), tiny('b')])
-
-    press(target, 'Enter')
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['a', 'b'])
-  })
-
-  it('lists the dot that is clicked and the track drawn under it', () => {
-    const added = vi.spyOn(LayerGroup.prototype, 'addLayer')
-    const { onSelect } = mountOverview([
-      single('across', [HOME, { lat: 45.2, lng: 6 }, { lat: 45.4, lng: 6 }]),
-      single('dot', [
-        { lat: 45.2, lng: 6 },
-        { lat: 45.2001, lng: 6 },
-      ]),
-    ])
-    const [dot] = added.mock.calls.flatMap(([layer]) =>
-      layer instanceof CircleMarker ? [layer] : [],
-    )
-
-    dot?.fire('click')
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['across', 'dot'])
-  })
-
-  it('draws, centres on and picks a track across the 180th meridian as the short crossing it is', () => {
-    const drawn = vi.spyOn(Polyline.prototype, 'addTo')
-    const { target, onSelect } = mountOverview([
+  it('draws a track of several lines in their own colours under one id', () => {
+    const { map } = mountOverview([
       {
-        id: 'crossing',
-        color: 'red',
+        id: 'race',
+        color: 'teal',
         lines: [
-          {
-            color: 'red',
-            points: [
-              { lat: 0, lng: 179.9 },
-              { lat: 0, lng: -179.95 },
-            ],
-          },
-          {
-            color: 'blue',
-            points: [
-              { lat: 0, lng: -179.95 },
-              { lat: 0, lng: -179.9 },
-            ],
-          },
+          { color: 'blue', points: [HOME, WORK] },
+          { color: 'green', points: [WORK, { lat: 45.2, lng: 6.2 }] },
         ],
       },
     ])
-
-    const lines = drawn.mock.contexts as Polyline[]
-    expect(lines).toHaveLength(2)
-    for (const line of lines) {
-      const bounds = line.getBounds()
-      expect(bounds.getEast() - bounds.getWest()).toBeLessThan(0.2)
-    }
-    expect(lines[0]?.getBounds().getEast()).toBeCloseTo(lines[1]?.getBounds().getWest() ?? NaN)
-    press(target, 'Enter')
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['crossing'])
+    expect(map.data.tracks?.features.map(({ properties }) => properties)).toEqual([
+      { id: 'race', color: 'blue' },
+      { id: 'race', color: 'green' },
+    ])
   })
 
-  it('draws every track as its line, with no dot or bubble, when dots are off', () => {
-    const tiny = (id: string): MapOverviewTrack => single(id, [HOME, { lat: 45.0001, lng: 6.0001 }])
-    // Two tracks too small to read, close together: a bubble when dots are on.
-    expect(
-      mountOverview([tiny('a'), tiny('b')]).target.querySelectorAll('.leaflet-marker-icon'),
-    ).toHaveLength(1)
+  it('draws small tracks as dots, and close ones as a bubble that counts them', () => {
+    const { target, idsIn } = mountOverview([
+      LONG,
+      tiny('alone', north(15)),
+      tiny('a', HOME),
+      tiny('b', HOME),
+    ])
+    expect(idsIn('tracks')).toEqual(['long'])
+    expect(idsIn('dots')).toEqual(['alone'])
+    expect(bubblesOf(target).map((bubble) => [bubble.textContent, bubble.title])).toEqual([
+      ['2', '2'],
+    ])
+  })
+
+  it('draws every track as its line when dots are off', () => {
+    const { target, idsIn } = mountOverview([LONG, tiny('a', HOME), tiny('b', HOME)], false)
+    expect(idsIn('tracks')).toEqual(['long', 'a', 'b'])
+    expect(bubblesOf(target)).toEqual([])
+  })
+
+  it('turns dots into lines once the map is close enough', () => {
+    const { target, map, idsIn } = mountOverview([LONG, tiny('a', HOME), tiny('b', HOME)])
+    map.jumpTo({ center: [HOME.lng, HOME.lat], zoom: 18 })
+    expect(idsIn('tracks')).toEqual(['long', 'a', 'b'])
+    expect(bubblesOf(target)).toEqual([])
+  })
+
+  it('zooms in on the tracks of a clicked bubble, or lists them when it cannot', () => {
+    const { target, map, onSelect } = mountOverview([LONG, tiny('a', HOME), tiny('b', HOME)])
+    const zoom = map.getZoom()
+    bubblesOf(target)[0]!.click()
+    expect(map.getZoom()).toBeGreaterThan(zoom)
+    expect(onSelect).not.toHaveBeenCalled()
+
     document.body.replaceChildren()
+    maps.length = 0
+    const still = (id: string): MapOverviewTrack => single(id, [HOME, HOME])
+    const same = mountOverview([still('c'), still('d')])
+    same.map.jumpTo({ center: [HOME.lng, HOME.lat], zoom: 18 })
+    bubblesOf(same.target)[0]!.click()
+    expect(same.onSelect).toHaveBeenCalledExactlyOnceWith(['c', 'd'])
+  })
 
-    const { target, onSelect } = mountOverview([tiny('a'), tiny('b')], false)
+  it('lists every track under a click once, and zooms in on a clicked dot', () => {
+    const { map, onSelect } = mountOverview([LONG, tiny('alone', north(15))])
+    map.under = { tracks: ['long', 'long'], dots: ['alone'] }
+    const zoom = map.getZoom()
+    map.fire('click')
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['long', 'alone'])
+    expect(map.getZoom()).toBeGreaterThan(zoom)
+  })
 
-    expect(target.querySelectorAll('.leaflet-marker-icon')).toHaveLength(0)
-    press(target, 'Enter')
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['a', 'b'])
+  it('lists the tracks at its centre when Enter is pressed on it, those of a bubble too', () => {
+    const { target, map, onSelect } = mountOverview([LONG, tiny('a', HOME), tiny('b', HOME)])
+    map.under = { tracks: ['long'] }
+    const canvas = map.getCanvas()
+    expect(canvas.getAttribute('aria-label')).toBe('Global map')
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+    expect(onSelect).not.toHaveBeenCalled()
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(onSelect).toHaveBeenLastCalledWith(['long'])
+
+    map.jumpTo({ center: [HOME.lng, HOME.lat], zoom: map.getZoom() })
+    Object.defineProperty(bubblesOf(target)[0], 'offsetWidth', { value: 28 })
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(onSelect).toHaveBeenLastCalledWith(['long', 'a', 'b'])
+  })
+
+  it('emphasises the highlighted and hovered tracks and dims the rest', () => {
+    const { map, options, overview, idsIn } = mountOverview([LONG, tiny('alone', north(15))])
+    const drawn = map.data.tracks
+    map.under = { tracks: ['long'] }
+    map.fire('mousemove')
+    expect(idsIn('emphasised')).toEqual(['long'])
+    expect(map.getCanvas().style.cursor).toBe('pointer')
+
+    map.fire('mouseout')
+    expect(idsIn('emphasised')).toEqual([])
+    expect(map.getCanvas().style.cursor).toBe('')
+    overview.update({ ...options, highlighted: new Set(['long', 'alone']) })
+    expect(idsIn('emphasised')).toEqual(['long'])
+    // Every track is drawn again when its source or a filter on it changes, too much for each hover.
+    expect(map.data.tracks).toBe(drawn)
+    expect(map.paint['tracks.line-opacity']).toBe(0.25)
+    expect(map.data.dots?.features[0]?.properties).toMatchObject({ radius: 7, opacity: 1 })
+  })
+
+  it('draws and centres on a track across the 180th meridian as the short crossing it is', () => {
+    const { map } = mountOverview([
+      single('crossing', [
+        { lat: 0, lng: 179.9 },
+        { lat: 0, lng: -179.9 },
+      ]),
+    ])
+    const [feature] = map.data.tracks!.features
+    const [from, to] = (feature!.geometry as LineString).coordinates
+    expect(Math.abs(to![0]! - from![0]!)).toBeCloseTo(0.2)
+    expect(Math.abs(map.getCenter().lng)).toBeCloseTo(180)
+  })
+
+  it('keeps the view when new tracks are in it, and moves to them when none is', () => {
+    const { map, options, overview } = mountOverview([LONG])
+    const before = map.getCenter()
+    overview.update({ ...options, tracks: [LONG, tiny('a', HOME)] })
+    expect(map.getCenter()).toBe(before)
+    overview.update({
+      ...options,
+      tracks: [
+        single('far', [
+          { lat: 10, lng: 10 },
+          { lat: 10.1, lng: 10.1 },
+        ]),
+      ],
+    })
+    expect(map.getCenter().lng).toBeCloseTo(10.05)
   })
 })
