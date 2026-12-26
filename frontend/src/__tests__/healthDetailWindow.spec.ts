@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
-import { ref, type Component } from 'vue'
+import { ref, toValue, type Component } from 'vue'
 
 import type { HealthInterval } from '@/features/health/types'
 
@@ -15,6 +15,7 @@ import HealthSleepView from '@/features/health/views/HealthSleepView.vue'
 import HealthStepsView from '@/features/health/views/HealthStepsView.vue'
 import HealthWaterView from '@/features/health/views/HealthWaterView.vue'
 import HealthWeightView from '@/features/health/views/HealthWeightView.vue'
+import { useMetricChart } from '@/composables/useMetricChart'
 
 vi.mock('@/services/http', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/http')>()),
@@ -34,9 +35,10 @@ vi.mock('@/composables/useToasts', () => ({
 vi.mock('@/composables/useChartProvider', () => ({
   useChartProvider: () => ({ isAvailable: true }),
 }))
-vi.mock('@/composables/useMetricChart', () => ({ useMetricChart: vi.fn<() => void>() }))
+vi.mock('@/composables/useMetricChart', () => ({
+  useMetricChart: vi.fn<typeof useMetricChart>(),
+}))
 
-const placeholder = '[data-slot="locked-placeholder"]'
 const note = '[data-testid="health-detail-days"]'
 const served = 'Health data is available for the last 30 days.'
 
@@ -54,6 +56,11 @@ const stepsRecord = {
   date: '2026-10-30',
   steps: 900,
   source: 'manual',
+}
+
+/** The share of the chart the view last drew that is not served. */
+function lockedShare(): number | undefined {
+  return toValue(vi.mocked(useMetricChart).mock.lastCall![0]).lockedShare
 }
 
 async function mountView(view: Component, interval: HealthInterval) {
@@ -106,15 +113,15 @@ describe('how far back health data is served', () => {
   })
 
   it.each([
-    ['last_90_days', 'width: 65.9'],
-    ['last_year', 'width: 91.5'],
-    ['all_time', 'width: 100%'],
+    ['last_90_days', 60 / 91],
+    ['last_year', 335 / 366],
+    ['all_time', 1],
   ] as const)(
     'gives the days of %s that are left out their share of the chart',
-    async (interval, width) => {
+    async (interval, share) => {
       const wrapper = await mountView(HealthStepsView, interval)
 
-      expect(wrapper.get(placeholder).attributes('style')).toContain(width)
+      expect(lockedShare()).toBeCloseTo(share)
       expect(wrapper.get(note).text()).toBe(served)
     },
   )
@@ -125,7 +132,7 @@ describe('how far back health data is served', () => {
       const wrapper = await mountView(HealthStepsView, interval)
 
       expect(wrapper.find('ul > li').exists()).toBe(true)
-      expect(wrapper.find(placeholder).exists()).toBe(false)
+      expect(lockedShare()).toBe(0)
       expect(wrapper.find(note).exists()).toBe(false)
     },
   )
@@ -137,7 +144,7 @@ describe('how far back health data is served', () => {
       const wrapper = await mountView(HealthStepsView, 'all_time')
 
       expect(wrapper.find('ul > li').exists()).toBe(true)
-      expect(wrapper.find(placeholder).exists()).toBe(false)
+      expect(lockedShare()).toBe(0)
       expect(wrapper.find(note).exists()).toBe(false)
     },
   )

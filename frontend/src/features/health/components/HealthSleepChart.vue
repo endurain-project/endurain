@@ -53,6 +53,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
     kind: 'bar',
     series,
     labels,
+    lockedShare: props.lockedShare,
     valueFormat: (value) => formatHoursMinutes(value * 3600, duration),
   }
 })
@@ -65,7 +66,6 @@ useMetricChart(chartRender)
     :title="t('health.sleep.chartTitle')"
     :accent-color="SLEEP_COLOR"
     :bucket="series.bucket"
-    :locked-share="lockedShare"
   >
     <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
     <div ref="chartContainer" class="relative h-56 w-full min-w-0" />

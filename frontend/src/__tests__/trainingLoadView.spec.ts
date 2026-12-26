@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
-import { ref } from 'vue'
+import { ref, toValue } from 'vue'
 
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
 import { shiftDays, todayIsoDate } from '@/utils/datetime'
 import TrainingLoadView from '@/features/training/views/TrainingLoadView.vue'
 import { LOAD_UPDATING_POLL_MS } from '@/features/training/constants'
+import { useMetricChart } from '@/composables/useMetricChart'
 
 vi.mock('@/services/http', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/http')>()),
@@ -19,7 +20,9 @@ vi.mock('pinia', async (importOriginal) => ({
   storeToRefs: () => ({ isAuthenticated: ref(true) }),
 }))
 vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({}) }))
-vi.mock('@/composables/useMetricChart', () => ({ useMetricChart: vi.fn<() => void>() }))
+vi.mock('@/composables/useMetricChart', () => ({
+  useMetricChart: vi.fn<typeof useMetricChart>(),
+}))
 
 /** One local day of the load series. */
 function loadDay(date: string, load: number, fitness: number, fatigue: number, form: number) {
@@ -60,6 +63,11 @@ function loadPaths(): string[] {
     .mocked(apiFetch)
     .mock.calls.map((call) => call[0] as string)
     .filter((path) => path.startsWith('/training/load?'))
+}
+
+/** The share of each chart on the page that is not served. */
+function lockedShares(): (number | undefined)[] {
+  return vi.mocked(useMetricChart).mock.calls.map(([render]) => toValue(render).lockedShare)
 }
 
 async function mountView() {
@@ -145,7 +153,7 @@ describe('TrainingLoadView', () => {
     expect(wrapper.find('[data-testid="training-load-summary"]').exists()).toBe(false)
   })
 
-  it('says how far back the days go, once, over the placeholder of both charts', async () => {
+  it('says how far back the days go, once, for both charts', async () => {
     serve(
       [loadDay('2026-03-09', 80, 20.5, 40.2, -3), loadDay('2026-03-10', 0, 19.9, 35.1, 5.5)],
       0,
@@ -161,7 +169,7 @@ describe('TrainingLoadView', () => {
     expect(messages.map((message) => message.text())).toEqual([
       'Detail is available for the last 1 day.',
     ])
-    expect(wrapper.findAll('[data-slot="locked-placeholder"]')).toHaveLength(2)
+    expect(lockedShares()).toEqual([8 / 10, 8 / 10])
     expect(wrapper.find('[data-testid="training-load-summary"]').text()).toContain('19.9')
   })
 
@@ -171,7 +179,7 @@ describe('TrainingLoadView', () => {
     const wrapper = await mountView()
 
     expect(wrapper.find('[data-testid="training-load-empty"]').exists()).toBe(false)
-    expect(wrapper.findAll('[data-slot="locked-placeholder"]')).toHaveLength(2)
+    expect(lockedShares()).toEqual([9 / 10, 9 / 10])
   })
 
   it('says the series is updating while its days are recomputed', async () => {

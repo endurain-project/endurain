@@ -36,6 +36,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
     kind: 'line',
     series: [{ label: t('health.rhr.chartSeries'), data, color: RHR_COLOR }],
     labels,
+    lockedShare: props.lockedShare,
     valueFormat: (value) => formatRestingHeartRate(value, unitLabel),
   }
 })
@@ -48,8 +49,6 @@ useMetricChart(chartRender)
     :title="t('health.rhr.chartTitle')"
     :accent-color="RHR_COLOR"
     :bucket="series.bucket"
-    shape="curve"
-    :locked-share="lockedShare"
   >
     <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
     <div ref="chartContainer" class="relative h-56 w-full min-w-0" />

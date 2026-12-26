@@ -6,7 +6,6 @@ import type { ChartRenderOptions } from '@/composables/useChartProvider'
 import type { TrainingLoadDay } from '@/features/training/types'
 
 import { Card } from '@/components/ui/card'
-import { PartlyLockedChart } from '@/components/ui/locked-placeholder'
 import { themeColor } from '@/lib/themeColor'
 import { useMetricChart } from '@/composables/useMetricChart'
 import { formatMediumDate } from '@/utils/datetime'
@@ -16,7 +15,7 @@ const props = withDefaults(
   defineProps<{
     /** The days to plot, oldest first. */
     days: TrainingLoadDay[]
-    /** How many days before them are not served; a placeholder takes their share of the width. */
+    /** How many days before them are not served. */
     lockedDays?: number
     /** `curve` draws fitness, fatigue and form as lines; `daily` draws each day's load as bars. */
     variant: 'curve' | 'daily'
@@ -53,6 +52,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
         },
       ],
       labels,
+      lockedShare: lockedShare.value,
       valueFormat,
     }
   }
@@ -76,6 +76,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
       },
     ],
     labels,
+    lockedShare: lockedShare.value,
     valueFormat,
   }
 })
@@ -88,9 +89,7 @@ useMetricChart(chartRender)
     <h3 class="text-card-heading">
       {{ variant === 'daily' ? t('training.load.dailyTitle') : t('training.load.curveTitle') }}
     </h3>
-    <PartlyLockedChart :shape="variant === 'daily' ? 'bars' : 'curve'" :locked-share="lockedShare">
-      <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
-      <div ref="chartContainer" class="relative h-56 min-w-0 flex-1" />
-    </PartlyLockedChart>
+    <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
+    <div ref="chartContainer" class="relative h-56 w-full min-w-0" />
   </Card>
 </template>

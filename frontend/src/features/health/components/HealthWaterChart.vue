@@ -70,6 +70,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
     kind: 'bar',
     series,
     labels,
+    lockedShare: props.lockedShare,
     valueFormat: (value) =>
       `${isImperial.value ? formatFixed(value, 1) : formatNumber(value)} ${unitLabel(unitKey.value)}`,
   }
@@ -83,7 +84,6 @@ useMetricChart(chartRender)
     :title="t('health.water.chartTitle')"
     :accent-color="WATER_COLOR"
     :bucket="series.bucket"
-    :locked-share="lockedShare"
   >
     <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
     <div ref="chartContainer" class="relative h-56 w-full min-w-0" />

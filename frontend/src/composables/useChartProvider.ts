@@ -38,6 +38,11 @@ export interface ChartRenderOptions {
   /** X-axis category labels aligned to each series' values. */
   labels?: string[]
   /**
+   * The share of the charted time, from 0 to 1, before the first label that the server does not send. It is drawn on
+   * the same axes as a blurred, made-up shape, over at most half of the width.
+   */
+  lockedShare?: number
+  /**
    * X positions aligned to each series' values, plotted on a linear axis in place of
    * {@link ChartRenderOptions.labels}, so the samples sit at their real distance or time. `NaN`
    * leaves a sample out.

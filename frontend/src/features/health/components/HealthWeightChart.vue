@@ -62,6 +62,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
     kind: 'line',
     series,
     labels,
+    lockedShare: props.lockedShare,
     valueFormat: (value) => `${formatFixed(value, 1)} ${unitLabel(unitKey.value)}`,
   }
 })
@@ -74,8 +75,6 @@ useMetricChart(chartRender)
     :title="t('health.weight.chartTitle')"
     :accent-color="WEIGHT_COLOR"
     :bucket="series.bucket"
-    shape="curve"
-    :locked-share="lockedShare"
   >
     <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
     <div ref="chartContainer" class="relative h-56 w-full min-w-0" />
