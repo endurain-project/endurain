@@ -323,6 +323,8 @@ export async function fetchActivityDetail(
       detailLock: {
         locked: dto.detail_locked,
         days: 'detail_days' in dto ? dto.detail_days : null,
+        laps: dto.laps.detail_locked,
+        workout: dto.sets.detail_locked || dto.workout_steps.detail_locked,
       },
     }
   } catch (error) {

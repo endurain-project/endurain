@@ -193,7 +193,7 @@ const downloads = computed<ActivityDownloads | undefined>(() =>
           !!currentUser.value?.isGarminConnectLinked,
       },
 )
-/** Why the map and the charts are missing on a locked activity. Only its owner is given the days. */
+/** Why the map, the charts and the tables are missing on a locked activity. Only its owner is given the days. */
 const detailLockMessage = computed(() => {
   if (!detailLock.value?.locked) {
     return undefined
@@ -219,6 +219,15 @@ const hasLockedCharts = computed(
     !!activity.value &&
     !isMultisport.value &&
     (isOwner.value ? !isManualEntry(activity.value) : !!activity.value.mapThumbnailUrl),
+)
+/** The titles of the tables a locked activity has and is not served with; empty when there is none. */
+const lockedTablesTitle = computed(() =>
+  [
+    detailLock.value?.laps && t('activities.laps.title'),
+    detailLock.value?.workout && t('activities.workout.title'),
+  ]
+    .filter(Boolean)
+    .join(' · '),
 )
 
 const chartBasisOptions = computed(() => (streams.value ? chartBases(streams.value) : []))
@@ -504,9 +513,9 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
 
       <ActivityPrivacyAlerts :activity="activity" :current-user-id="currentUserId" />
 
-      <!-- No area of the page to say it in: the activity may never have had a map or charts. -->
+      <!-- No area of the page to say it in: the activity may never have had a map, charts or tables. -->
       <Alert
-        v-if="detailLockMessage && !hasLockedMap && !hasLockedCharts"
+        v-if="detailLockMessage && !hasLockedMap && !hasLockedCharts && !lockedTablesTitle"
         kind="info"
         data-testid="detail-locked"
       >
@@ -595,6 +604,11 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           </template>
         </div>
       </div>
+
+      <Card v-if="lockedTablesTitle" class="flex flex-col gap-3" data-testid="locked-tables">
+        <h2 class="text-card-heading">{{ lockedTablesTitle }}</h2>
+        <LockedPlaceholder shape="rows" :message="detailLockMessage" class="h-56" />
+      </Card>
 
       <Card v-if="showLaps || showWorkout" class="flex flex-col gap-3">
         <!-- Both available → switch between Laps and Sets. -->

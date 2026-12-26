@@ -311,6 +311,7 @@ describe('fetchActivityDetail', () => {
   const setDto = { id: activityUuid(2), duration: 30, set_type: 1 }
   const stepDto = { duration_type: 1, message_index: 0 }
   const page = (items: unknown[], next: number | null = null) => ({
+    detail_locked: false,
     items,
     total: items.length,
     page: 1,
@@ -361,8 +362,24 @@ describe('fetchActivityDetail', () => {
     const own = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
     const shared = await fetchActivityDetail(ACTIVITY_ID, { authenticated: false })
 
-    expect(own?.detailLock).toEqual({ locked: true, days: 45 })
-    expect(shared?.detailLock).toEqual({ locked: true, days: null })
+    expect(own?.detailLock).toMatchObject({ locked: true, days: 45 })
+    expect(shared?.detailLock).toMatchObject({ locked: true, days: null })
+  })
+
+  it.each([
+    ['laps', { laps: true, workout: false }],
+    ['sets', { laps: false, workout: true }],
+    ['workout_steps', { laps: false, workout: true }],
+  ])('maps which table is left out when the %s are locked', async (collection, tables) => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      ...detailDto,
+      detail_locked: true,
+      [collection]: { ...page([]), detail_locked: true },
+    })
+
+    const detail = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+
+    expect(detail?.detailLock).toMatchObject({ locked: true, ...tables })
   })
 
   it('reads the activity and its collections in one request', async () => {

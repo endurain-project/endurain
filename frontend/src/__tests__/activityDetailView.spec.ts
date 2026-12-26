@@ -98,7 +98,7 @@ describe('ActivityDetailView', () => {
         legs: id === parentId ? legs : null,
         owner: null,
         originalFileFormat: null,
-        detailLock: { locked: false, days: null },
+        detailLock: { locked: false, days: null, laps: false, workout: false },
       }
       return detail
     })
@@ -128,7 +128,7 @@ describe('ActivityDetailView', () => {
         legs: null,
         owner: null,
         originalFileFormat: null,
-        detailLock: { locked: false, days: null },
+        detailLock: { locked: false, days: null, laps: false, workout: false },
       })
       // The owner also asks for the training load, which this card has nothing to do with: it has none.
       vi.mocked(apiFetch).mockImplementation((async (path: string) =>
@@ -215,8 +215,8 @@ describe('ActivityDetailView', () => {
     const owner = { id: userUuid(7) }
     const follower = { id: userUuid(8) }
     const thumbnail = '/media/thumbnail.webp'
-    const forOwner = { locked: true, days: 45 }
-    const forOthers = { locked: true, days: null }
+    const forOwner = { locked: true, days: 45, laps: false, workout: false }
+    const forOthers = { ...forOwner, days: null }
     const loadPath = '/training/load/activities/'
 
     async function mountLocked(
@@ -254,6 +254,7 @@ describe('ActivityDetailView', () => {
         map: has('[data-testid="activity-gallery"]'),
         load: has('[data-testid="activity-training-load"]'),
         charts: has('[data-testid="locked-charts"]'),
+        tables: has('[data-testid="locked-tables"]'),
         messages: [
           ...new Set(wrapper.findAll('[data-testid="detail-locked"]').map((text) => text.text())),
         ],
@@ -268,11 +269,17 @@ describe('ActivityDetailView', () => {
       [45, 'Detail is available for the last 45 days'],
       [1, 'Detail is available for the last 1 day'],
     ])('tells the owner that detail goes back %i days, and offers no file', async (days, text) => {
-      const wrapper = await mountLocked({ locked: true, days }, owner, {
+      const wrapper = await mountLocked({ ...forOwner, days }, owner, {
         mapThumbnailUrl: thumbnail,
       })
 
-      expect(shown(wrapper)).toEqual({ map: true, load: true, charts: true, messages: [text] })
+      expect(shown(wrapper)).toEqual({
+        map: true,
+        load: true,
+        charts: true,
+        tables: false,
+        messages: [text],
+      })
       expect(wrapper.findComponent(ActivityActionsMenu).props('downloads')).toBeUndefined()
       wrapper.unmount()
     })
@@ -291,6 +298,7 @@ describe('ActivityDetailView', () => {
         map: false,
         load: true,
         charts: false,
+        tables: false,
         messages: ['Detail is available for the last 45 days'],
       })
       wrapper.unmount()
@@ -303,6 +311,7 @@ describe('ActivityDetailView', () => {
         map: true,
         load: false,
         charts: true,
+        tables: false,
         messages: ['Detail is not available for this activity'],
       })
       wrapper.unmount()
@@ -318,18 +327,62 @@ describe('ActivityDetailView', () => {
           map: false,
           load: false,
           charts: false,
+          tables: false,
           messages: ['Detail is not available for this activity'],
         })
         wrapper.unmount()
       },
     )
 
-    it('says nothing and offers the files while the detail is served', async () => {
-      const wrapper = await mountLocked({ locked: false, days: null }, owner, {
-        mapThumbnailUrl: thumbnail,
-      })
+    it.each([
+      [{ laps: true }, 'Laps'],
+      [{ workout: true }, 'Workout'],
+      [{ laps: true, workout: true }, 'Laps · Workout'],
+    ])('keeps the card of the tables %o has, with a placeholder in it', async (tables, title) => {
+      const wrapper = await mountLocked({ ...forOwner, ...tables }, owner)
 
-      expect(shown(wrapper)).toEqual({ map: false, load: false, charts: false, messages: [] })
+      const card = wrapper.get('[data-testid="locked-tables"]')
+      expect(card.get('h2').text()).toBe(title)
+      expect(card.get('[data-testid="detail-locked"]').text()).toBe(
+        'Detail is available for the last 45 days',
+      )
+      expect(wrapper.find('table').exists()).toBe(false)
+      wrapper.unmount()
+    })
+
+    it.each([[follower], [null]])(
+      'gives anyone else the placeholder of a table alone, without the number of days',
+      async (viewer) => {
+        const wrapper = await mountLocked({ ...forOthers, laps: true }, viewer)
+
+        expect(shown(wrapper)).toEqual({
+          map: false,
+          load: false,
+          charts: false,
+          tables: true,
+          messages: ['Detail is not available for this activity'],
+        })
+        expect(wrapper.findAll('[data-testid="detail-locked"]')).toHaveLength(1)
+        wrapper.unmount()
+      },
+    )
+
+    it('says nothing and offers the files while the detail is served', async () => {
+      const wrapper = await mountLocked(
+        { locked: false, days: null, laps: false, workout: false },
+        owner,
+        {
+          mapThumbnailUrl: thumbnail,
+        },
+      )
+
+      expect(shown(wrapper)).toEqual({
+        map: false,
+        load: false,
+        charts: false,
+        tables: false,
+        messages: [],
+      })
       expect(wrapper.findComponent(ActivityActionsMenu).props('downloads')).toBeDefined()
       wrapper.unmount()
     })
@@ -366,7 +419,7 @@ describe('ActivityDetailView', () => {
         legs: null,
         owner: null,
         originalFileFormat: null,
-        detailLock: { locked: false, days: null },
+        detailLock: { locked: false, days: null, laps: false, workout: false },
       })
       vi.mocked(apiFetch).mockImplementation((async (path: string) =>
         path.split('?')[0]?.endsWith('/streams') ? streams(distance) : []) as never)
@@ -442,7 +495,7 @@ describe('ActivityDetailView', () => {
         legs: null,
         owner: null,
         originalFileFormat: null,
-        detailLock: { locked: false, days: null },
+        detailLock: { locked: false, days: null, laps: false, workout: false },
       })
       vi.mocked(apiFetch).mockImplementation((async (path: string) =>
         path.split('?')[0]?.endsWith('/streams') ? streams : []) as never)
@@ -578,7 +631,7 @@ describe('ActivityDetailView', () => {
         legs: null,
         owner: null,
         originalFileFormat: null,
-        detailLock: { locked: false, days: null },
+        detailLock: { locked: false, days: null, laps: false, workout: false },
       })
       vi.mocked(fetchComments).mockResolvedValue({ items: [], nextCursor: null, users: new Map() })
       route.params = { id }

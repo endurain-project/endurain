@@ -6,7 +6,7 @@ import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 const message = 'Detail is available for the last 30 days'
 
 describe('LockedPlaceholder', () => {
-  it.each(['curve', 'bars', 'route'] as const)(
+  it.each(['curve', 'bars', 'route', 'rows'] as const)(
     'keeps the %s shape from screen readers and the keyboard, and the message for everyone',
     (shape) => {
       const wrapper = mount(LockedPlaceholder, { props: { shape, message } })
@@ -14,6 +14,7 @@ describe('LockedPlaceholder', () => {
       const drawing = wrapper.get('svg')
       expect(drawing.attributes('aria-hidden')).toBe('true')
       expect(drawing.attributes('focusable')).toBe('false')
+      expect(drawing.element.children.length).toBeGreaterThan(0)
       expect(drawing.element.closest('a, button, [tabindex]')).toBeNull()
       const text = wrapper.get('[data-testid="detail-locked"]')
       expect(text.text()).toBe(message)

@@ -4,12 +4,12 @@ import type { HTMLAttributes } from 'vue'
 import { cn } from '@/lib/utils'
 
 /**
- * Stands in for a chart or a map whose data the server does not send. The shape is made up and the same for
+ * Stands in for a chart, a map or a table whose data the server does not send. The shape is made up and the same for
  * everyone, so it says nothing about the data.
  */
 interface Props {
-  /** What the area would show: lines, bars or a route. */
-  shape: 'curve' | 'bars' | 'route'
+  /** What the area would show: lines, bars, a route or the rows of a table. */
+  shape: 'curve' | 'bars' | 'route' | 'rows'
   /** Why the data is missing; left out where the page says it next to the placeholder. */
   message?: string
   class?: HTMLAttributes['class']
@@ -43,6 +43,15 @@ const LINES = {
 
 /** The heights of the bars, left to right. */
 const BARS = [54, 0, 92, 36, 70, 0, 118, 44, 0, 84, 60, 104, 0, 72, 128, 40]
+
+/** The widths of a table's cells, row by row. */
+const ROWS = [
+  [22, 40, 34, 44, 30],
+  [14, 46, 40, 36, 42],
+  [14, 38, 44, 48, 34],
+  [14, 48, 32, 40, 44],
+  [14, 42, 46, 34, 38],
+]
 </script>
 
 <template>
@@ -67,6 +76,19 @@ const BARS = [54, 0, 92, 36, 70, 0, 118, 44, 0, 84, 60, 104, 0, 72, 128, 40]
           :height="height"
           class="fill-effort"
         />
+      </template>
+      <template v-else-if="shape === 'rows'">
+        <template v-for="(cells, row) in ROWS" :key="row">
+          <rect
+            v-for="(width, column) in cells"
+            :key="column"
+            :x="column * 80 + 12"
+            :y="row * 32 + 11"
+            :width="width"
+            height="10"
+            class="fill-muted-foreground"
+          />
+        </template>
       </template>
       <template v-else>
         <path

@@ -427,16 +427,20 @@ export interface ManualActivityInput {
 }
 
 /**
- * Whether an activity is older than the days its owner's account sees in detail, so its streams and
- * files are not served.
+ * Whether an activity is older than the days its owner's account sees in detail, so its streams,
+ * laps, workout sets and steps, and files are not served.
  *
  * @property locked - Whether the detail is not served.
  * @property days - How many days back detail is served, for the owner of a locked activity; `null`
  *   otherwise.
+ * @property laps - Whether the activity has laps that are left out.
+ * @property workout - Whether the activity has workout sets or steps that are left out.
  */
 export interface ActivityDetailLock {
   locked: boolean
   days: number | null
+  laps: boolean
+  workout: boolean
 }
 
 /**
@@ -451,7 +455,7 @@ export interface ActivityDetailLock {
  *   first page.
  * @property originalFileFormat - The format of the activity's original file (`fit`, `gpx` or `tcx`),
  *   for its owner; `null` when it has none or the detail is locked, and for anyone else.
- * @property detailLock - Whether the activity's streams and files are served.
+ * @property detailLock - Whether the activity's detail is served, and which tables are left out.
  */
 export interface ActivityDetail {
   activity: Activity
