@@ -99,7 +99,7 @@ A multisport .fit file (a Garmin triathlon, duathlon or brick workout, recorded 
 - **Search:** find activities by name, and filter by activity category.
 - **Lists:** a user's page, and a gear's page, list their activities. Lists can be sorted by start time, name, type, location, distance, duration, pace, elevation, calories or average heart rate.
 - **Summary:** totals for a week, month, year or your whole history, optionally for one activity type. Weeks start on your first day of the week.
-- **Heatmap:** a map of where you have been, from the routes of your own activities: the more of your activities pass a place, the brighter it is. Filter it by activity type and dates; a multisport activity's legs count under their own sport and under the multisport type. Hidden and virtual activities (Zwift and the like) are left out. Only you can see your heatmap.
+- **Heatmap:** a map of the places activities pass through: the more activities pass a place, the brighter it is. **My activities** counts your own routes, and only you can see it. **Everyone I can see** adds the routes other people let you see: public ones, and the ones shared with followers by the people you follow. It never shows whose routes they are; see [The heatmap](sharing-and-privacy.md#the-heatmap) for what others see of yours. Filter it by activity type and dates; a multisport activity's legs count under their own sport and under the multisport type. Hidden and virtual activities (Zwift and the like) are left out.
 
 ## Changing an activity
 

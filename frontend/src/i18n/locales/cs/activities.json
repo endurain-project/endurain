@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Teplotní mapa",
-    "subtitle": "Podívejte se, kudy vedou vaše aktivity nejčastěji.",
-    "mapLabel": "Teplotní mapa tras vašich aktivit",
-    "explanation": "Světlejší oblasti jsou místa, kudy vede více vašich aktivit. Svou teplotní mapu vidíte jen vy.",
+    "subtitle": "Podívejte se na místa, kudy aktivity vedou nejčastěji.",
+    "scope": {
+      "label": "Čí aktivity zobrazit",
+      "mine": "Moje aktivity",
+      "visible": "Všichni, které mohu vidět"
+    },
+    "mapLabel": "Teplotní mapa tras aktivit",
+    "explanation": "Světlejší oblasti jsou místa, kudy vede více vašich aktivit. Tuto teplotní mapu vidíte jen vy, ale trasy, které sdílíte, se počítají i v mapách ostatních.",
+    "explanationVisible": "Světlejší oblasti jsou místa, kudy vede více aktivit: vašich i těch, které vám ostatní dovolují vidět. Nikdy neukazuje, čí jsou.",
     "loading": "Načítání teplotní mapy…",
-    "fit": "Přizpůsobit mým aktivitám",
+    "fit": "Přizpůsobit aktivitám",
     "empty": "Těmto filtrům neodpovídá žádná vaše aktivita s trasou.",
+    "emptyVisible": "Těmto filtrům neodpovídá žádná aktivita s trasou, kterou můžete vidět.",
     "filters": {
       "type": "Typ aktivity",
       "allTypes": "Všechny typy",

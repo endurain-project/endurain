@@ -7,9 +7,19 @@ import type { FollowList } from '@/features/followers/types'
 import type { PublicUser } from '@/features/users/types'
 
 import { queryKeys } from '@/services/queryKeys'
-import { fetchFollowers, fetchFollowing } from '@/features/followers/services/followers'
+import {
+  fetchFollowers,
+  fetchFollowing,
+  followUser,
+  unfollowUser,
+} from '@/features/followers/services/followers'
 import { fetchPublicUser } from '@/features/users/services/publicUsers'
-import { useFollowersQuery, useFollowingQuery } from '@/features/followers/composables/useFollowers'
+import {
+  useFollowersQuery,
+  useFollowingQuery,
+  useFollowUserMutation,
+  useUnfollowUserMutation,
+} from '@/features/followers/composables/useFollowers'
 import { usePublicUserQuery } from '@/features/users/composables/usePublicUser'
 
 import { userUuid } from './fixtures/activity'
@@ -28,6 +38,8 @@ vi.mock('@/features/followers/services/followers', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/followers/services/followers')>()),
   fetchFollowers: vi.fn<(userId: string) => Promise<FollowList>>(),
   fetchFollowing: vi.fn<(userId: string) => Promise<FollowList>>(),
+  followUser: vi.fn<(userId: string) => Promise<void>>(),
+  unfollowUser: vi.fn<(userId: string, viewerId: string) => Promise<void>>(),
 }))
 
 vi.mock('@/features/users/services/publicUsers', async (importOriginal) => ({
@@ -157,5 +169,25 @@ describe.each([
 
     expect(row?.data.value).toEqual(ada)
     expect(fetchPublicUser).not.toHaveBeenCalled()
+  })
+})
+
+describe.each([
+  ['following', useFollowUserMutation, followUser],
+  ['unfollowing', useUnfollowUserMutation, unfollowUser],
+])('%s a user', (_name, useMutation, request) => {
+  it('makes the heatmap stale, which can count the routes of the people followed', async () => {
+    vi.mocked(request).mockResolvedValue(undefined)
+    const queryClient = new QueryClient()
+    const heatmap = queryKeys.activities.heatmap({ scope: 'visible' })
+    queryClient.setQueryData(heatmap, { cells: [] })
+    let mutation: ReturnType<typeof useMutation> | undefined
+    mountWith(queryClient, () => {
+      mutation = useMutation()
+    })
+
+    await mutation!.mutateAsync(userUuid(3))
+
+    expect(queryClient.getQueryState(heatmap)?.isInvalidated).toBe(true)
   })
 })

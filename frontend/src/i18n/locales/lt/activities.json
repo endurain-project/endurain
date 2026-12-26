@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Šilumos žemėlapis",
-    "subtitle": "Pažiūrėkite, kur jūsų veiklos jus nuveda dažniausiai.",
-    "mapLabel": "Jūsų veiklų maršrutų šilumos žemėlapis",
-    "explanation": "Šviesesnės vietos – tai vietos, pro kurias eina daugiau jūsų veiklų. Savo šilumos žemėlapį matote tik jūs.",
+    "subtitle": "Pažiūrėkite, pro kurias vietas veiklos eina dažniausiai.",
+    "scope": {
+      "label": "Kieno veiklas rodyti",
+      "mine": "Mano veiklos",
+      "visible": "Visi, kuriuos galiu matyti"
+    },
+    "mapLabel": "Veiklų maršrutų šilumos žemėlapis",
+    "explanation": "Šviesesnės vietos – tai vietos, pro kurias eina daugiau jūsų veiklų. Šį šilumos žemėlapį matote tik jūs, tačiau maršrutai, kuriais dalijatės, skaičiuojami ir kitų žemėlapiuose.",
+    "explanationVisible": "Šviesesnės vietos – tai vietos, pro kurias eina daugiau veiklų: jūsų ir tų, kurias kiti leidžia jums matyti. Niekada nerodoma, kieno jos.",
     "loading": "Įkeliamas šilumos žemėlapis…",
-    "fit": "Pritaikyti mano veikloms",
+    "fit": "Pritaikyti veikloms",
     "empty": "Nė viena jūsų veikla su maršrutu neatitinka šių filtrų.",
+    "emptyVisible": "Nė viena jums matoma veikla su maršrutu neatitinka šių filtrų.",
     "filters": {
       "type": "Veiklos tipas",
       "allTypes": "Visi tipai",

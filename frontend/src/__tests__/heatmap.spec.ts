@@ -10,7 +10,7 @@ vi.mock('@/services/http', () => ({
 }))
 
 const AREA = { zoom: 12, west: -9.5, south: 38.5, east: -8.9, north: 38.9 }
-const NO_FILTERS = { type: null, startDate: null, endDate: null }
+const NO_FILTERS = { scope: 'mine', type: null, startDate: null, endDate: null } as const
 
 beforeEach(() => {
   vi.mocked(apiFetch).mockReset()
@@ -26,14 +26,21 @@ describe('heatmapSearch', () => {
       south: '38.5',
       east: '-8.9',
       north: '38.9',
+      scope: 'mine',
     })
   })
 
-  it('sends the type and the dates when set', () => {
+  it('sends the scope, the type and the dates when set', () => {
     const search = new URLSearchParams(
-      heatmapSearch(AREA, { type: 'ride', startDate: '2026-01-01', endDate: '2026-06-30' }),
+      heatmapSearch(AREA, {
+        scope: 'visible',
+        type: 'ride',
+        startDate: '2026-01-01',
+        endDate: '2026-06-30',
+      }),
     )
 
+    expect(search.get('scope')).toBe('visible')
     expect(search.get('type')).toBe('ride')
     expect(search.get('start_date')).toBe('2026-01-01')
     expect(search.get('end_date')).toBe('2026-06-30')

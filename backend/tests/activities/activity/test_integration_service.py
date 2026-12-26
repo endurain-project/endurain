@@ -270,8 +270,14 @@ class TestDerivedArtifactWritesStageOnly:
 
 class TestHeatmapActivityIds:
     def _ids(self, db, user_id, **filters):
-        values = {"activity_types": None, "start_date": None, "end_date": None, **filters}
-        return set(activity_integration.list_heatmap_activity_ids(user_id, db, **values))
+        values = {
+            "scope": activity_constants.HeatmapScope.MINE,
+            "activity_types": None,
+            "start_date": None,
+            "end_date": None,
+            **filters,
+        }
+        return set(db.scalars(activity_integration.select_heatmap_activity_ids(user_id, db, **values)))
 
     def test_only_the_owners_activities_are_listed(self, db, owner, other):
         own = make_activity(db, owner.id)

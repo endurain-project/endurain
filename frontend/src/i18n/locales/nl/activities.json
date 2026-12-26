@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Heatmap",
-    "subtitle": "Zie waar je activiteiten je het vaakst naartoe brengen.",
-    "mapLabel": "Heatmap van de routes van je activiteiten",
-    "explanation": "Lichtere gebieden zijn plekken waar meer van je activiteiten langskomen. Alleen jij kunt je heatmap zien.",
+    "subtitle": "Zie de plekken waar activiteiten het vaakst langskomen.",
+    "scope": {
+      "label": "Van wie activiteiten worden getoond",
+      "mine": "Mijn activiteiten",
+      "visible": "Iedereen die ik kan zien"
+    },
+    "mapLabel": "Heatmap van activiteitsroutes",
+    "explanation": "Lichtere gebieden zijn plekken waar meer van je activiteiten langskomen. Alleen jij kunt deze heatmap zien, maar routes die je deelt, tellen ook mee in die van anderen.",
+    "explanationVisible": "Lichtere gebieden zijn plekken waar meer activiteiten langskomen: die van jou en die anderen je laten zien. Er wordt nooit getoond van wie ze zijn.",
     "loading": "Heatmap laden…",
-    "fit": "Inpassen op mijn activiteiten",
+    "fit": "Inpassen op activiteiten",
     "empty": "Geen van je activiteiten met een route komt overeen met deze filters.",
+    "emptyVisible": "Geen activiteit met een route die je kunt zien, komt overeen met deze filters.",
     "filters": {
       "type": "Activiteitstype",
       "allTypes": "Alle types",

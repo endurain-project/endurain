@@ -26,6 +26,23 @@ In the following feed, activities are listed newest first by start time. An acti
 
 An activity can also be hidden from everyone with **Hide this activity from everyone**. You can switch it on or off in the activity's edit dialog.
 
+## The heatmap
+
+On the heatmap, any signed-in user can choose **Everyone I can see**, which adds up their own routes and the ones other people let them see. An activity of yours counts there for the people its visibility lets see it: everyone on the server for a public one, your accepted followers for a followers-only one. The map shows how many activities pass a place, never whose they are.
+
+Your activity is left out of other people's heatmaps when:
+
+- it is private or hidden from everyone,
+- its map is hidden,
+- its start time is hidden and they filter by date, because the filter would give the date away,
+- its data comes only from the Strava API, which only you may see,
+- your account is inactive or awaiting approval.
+
+Blocking someone removes the follow between you, so your followers-only activities no longer count for them. Your public activities still do, because every signed-in user can see those.
+
+!!! warning
+    The heatmap lets people find a public route by its place, without knowing you or opening your profile. Routes are drawn from their first to their last point, so on a quiet street one activity can point to where you live. Hide the map of an activity, or make it private, if its route starts somewhere you want to keep to yourself.
+
 ## Finding people
 
 Signed-in users find each other by username in **Search**. A search by part of a username needs at least 3 characters, a lookup of one exact username has no minimum length, and there is no way to list every user without one of the two. It shows one page of matches, sized by the server's records-per-page setting. Switch off **Let others find me in search** in your privacy settings to stay out of the results; it is on by default. Your profile can still be opened from a direct link, and the activities you made visible still follow the table above. Inactive accounts and accounts awaiting approval are never listed or shown.

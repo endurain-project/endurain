@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Värmekarta",
-    "subtitle": "Se var dina aktiviteter oftast tar dig.",
-    "mapLabel": "Värmekarta över dina aktivitetsrutter",
-    "explanation": "Ljusare områden är platser som fler av dina aktiviteter passerar. Bara du kan se din värmekarta.",
+    "subtitle": "Se platserna som aktiviteter oftast passerar.",
+    "scope": {
+      "label": "Vems aktiviteter som visas",
+      "mine": "Mina aktiviteter",
+      "visible": "Alla jag kan se"
+    },
+    "mapLabel": "Värmekarta över aktivitetsrutter",
+    "explanation": "Ljusare områden är platser som fler av dina aktiviteter passerar. Bara du kan se den här värmekartan, men rutter du delar räknas även i andras.",
+    "explanationVisible": "Ljusare områden är platser som fler aktiviteter passerar: dina och de som andra låter dig se. Den visar aldrig vems de är.",
     "loading": "Läser in värmekartan…",
-    "fit": "Anpassa till mina aktiviteter",
+    "fit": "Anpassa till aktiviteter",
     "empty": "Ingen av dina aktiviteter med rutt matchar de här filtren.",
+    "emptyVisible": "Ingen aktivitet med rutt som du kan se matchar de här filtren.",
     "filters": {
       "type": "Aktivitetstyp",
       "allTypes": "Alla typer",

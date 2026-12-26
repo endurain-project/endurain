@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Soojuskaart",
-    "subtitle": "Vaata, kuhu sinu tegevused sind kõige sagedamini viivad.",
-    "mapLabel": "Sinu tegevuste marsruutide soojuskaart",
-    "explanation": "Heledamad alad on kohad, mida läbib rohkem sinu tegevusi. Sinu soojuskaarti näed ainult sina.",
+    "subtitle": "Vaata kohti, mida tegevused kõige sagedamini läbivad.",
+    "scope": {
+      "label": "Kelle tegevusi näidata",
+      "mine": "Minu tegevused",
+      "visible": "Kõik, keda ma näen"
+    },
+    "mapLabel": "Tegevuste marsruutide soojuskaart",
+    "explanation": "Heledamad alad on kohad, mida läbib rohkem sinu tegevusi. Seda soojuskaarti näed ainult sina, kuid marsruudid, mida jagad, lähevad arvesse ka teiste kaartidel.",
+    "explanationVisible": "Heledamad alad on kohad, mida läbib rohkem tegevusi: sinu omad ja need, mida teised lubavad sul näha. Kunagi ei näidata, kelle omad need on.",
     "loading": "Soojuskaardi laadimine…",
-    "fit": "Sobita minu tegevustega",
+    "fit": "Sobita tegevustega",
     "empty": "Ükski sinu marsruudiga tegevus ei vasta neile filtritele.",
+    "emptyVisible": "Ükski sulle nähtav marsruudiga tegevus ei vasta neile filtritele.",
     "filters": {
       "type": "Tegevuse tüüp",
       "allTypes": "Kõik tüübid",

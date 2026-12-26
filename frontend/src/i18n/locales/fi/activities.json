@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Lämpökartta",
-    "subtitle": "Katso, minne aktiviteettisi vievät sinut useimmin.",
-    "mapLabel": "Aktiviteettiesi reittien lämpökartta",
-    "explanation": "Kirkkaammat alueet ovat paikkoja, joiden kautta kulkee useampi aktiviteettisi. Vain sinä näet lämpökarttasi.",
+    "subtitle": "Katso paikat, joiden kautta aktiviteetit kulkevat useimmin.",
+    "scope": {
+      "label": "Kenen aktiviteetit näytetään",
+      "mine": "Omat aktiviteetit",
+      "visible": "Kaikki, jotka voin nähdä"
+    },
+    "mapLabel": "Aktiviteettien reittien lämpökartta",
+    "explanation": "Kirkkaammat alueet ovat paikkoja, joiden kautta kulkee useampi aktiviteettisi. Vain sinä näet tämän lämpökartan, mutta jakamasi reitit lasketaan myös muiden karttoihin.",
+    "explanationVisible": "Kirkkaammat alueet ovat paikkoja, joiden kautta kulkee useampi aktiviteetti: omasi ja ne, jotka muut antavat sinun nähdä. Kartta ei koskaan näytä, kenen ne ovat.",
     "loading": "Ladataan lämpökarttaa…",
-    "fit": "Sovita aktiviteetteihini",
+    "fit": "Sovita aktiviteetteihin",
     "empty": "Mikään reitillinen aktiviteettisi ei vastaa näitä suodattimia.",
+    "emptyVisible": "Mikään sinulle näkyvä reitillinen aktiviteetti ei vastaa näitä suodattimia.",
     "filters": {
       "type": "Aktiviteettityyppi",
       "allTypes": "Kaikki tyypit",

@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Mapa de calor",
-    "subtitle": "Vê por onde passam com mais frequência as tuas atividades.",
-    "mapLabel": "Mapa de calor das rotas das tuas atividades",
-    "explanation": "As zonas mais claras são locais por onde passam mais atividades tuas. Só tu podes ver o teu mapa de calor.",
+    "subtitle": "Vê os locais por onde as atividades passam com mais frequência.",
+    "scope": {
+      "label": "De quem são as atividades a mostrar",
+      "mine": "As minhas atividades",
+      "visible": "Todos os que posso ver"
+    },
+    "mapLabel": "Mapa de calor de rotas de atividades",
+    "explanation": "As zonas mais claras são locais por onde passam mais atividades tuas. Só tu podes ver este mapa de calor, mas as rotas que partilhas também contam nos de outras pessoas.",
+    "explanationVisible": "As zonas mais claras são locais por onde passam mais atividades: as tuas e as que outras pessoas te deixam ver. Nunca mostra de quem são.",
     "loading": "A carregar o mapa de calor…",
-    "fit": "Ajustar às minhas atividades",
+    "fit": "Ajustar às atividades",
     "empty": "Nenhuma das tuas atividades com rota corresponde a estes filtros.",
+    "emptyVisible": "Nenhuma atividade com rota que possas ver corresponde a estes filtros.",
     "filters": {
       "type": "Tipo de atividade",
       "allTypes": "Todos os tipos",

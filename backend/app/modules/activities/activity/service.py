@@ -20,6 +20,7 @@ import uuid
 from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 
+from sqlalchemy import Select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -675,6 +676,39 @@ def scroll_feed(
     )
     owners = users_integration.list_public_profiles({item.user_id for item in items if item.user_id is not None}, db)
     return activity_schema.ActivityFeedPage(items=items, num_records=num_records, next_cursor=next_cursor, users=owners)
+
+
+def select_heatmap_activity_ids(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    scope: activity_constants.HeatmapScope,
+    activity_types: Sequence[activity_constants.ActivityType] | None,
+    start_date: date | None,
+    end_date: date | None,
+) -> Select[uuid.UUID]:
+    """Return a query for the ids of the activities that count towards a user's heatmap.
+
+    Args:
+        user_id: The user the heatmap is for.
+        db: Database session.
+        scope: Whose activities count: the user's own, or also the ones of others whose map the user may see.
+        activity_types: Optional activity types filter.
+        start_date: Optional inclusive start date filter.
+        end_date: Optional inclusive end date filter.
+
+    Returns:
+        A select of activity ids, for a caller to use in an ``IN``.
+    """
+    others = scope is activity_constants.HeatmapScope.VISIBLE
+    return activity_crud.select_heatmap_activity_ids(
+        user_id,
+        activity_types=activity_types,
+        start_date=start_date,
+        end_date=end_date,
+        visible_owner_ids=users_integration.select_publicly_visible_user_ids() if others else None,
+        followee_ids=_followees_of(user_id, db) if others else None,
+    )
 
 
 # ---------------------------------------------------------------------------

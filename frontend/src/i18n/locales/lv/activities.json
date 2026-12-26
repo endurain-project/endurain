@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Siltuma karte",
-    "subtitle": "Apskatiet, kurp jūsu aktivitātes jūs ved visbiežāk.",
-    "mapLabel": "Jūsu aktivitāšu maršrutu siltuma karte",
-    "explanation": "Gaišākās vietas ir tās, kurām cauri iet vairāk jūsu aktivitāšu. Savu siltuma karti redzat tikai jūs.",
+    "subtitle": "Apskatiet vietas, kurām aktivitātes visbiežāk iet cauri.",
+    "scope": {
+      "label": "Kuru aktivitātes rādīt",
+      "mine": "Manas aktivitātes",
+      "visible": "Visi, kurus varu redzēt"
+    },
+    "mapLabel": "Aktivitāšu maršrutu siltuma karte",
+    "explanation": "Gaišākās vietas ir tās, kurām cauri iet vairāk jūsu aktivitāšu. Šo siltuma karti redzat tikai jūs, taču maršruti, ar kuriem dalāties, tiek skaitīti arī citu kartēs.",
+    "explanationVisible": "Gaišākās vietas ir tās, kurām cauri iet vairāk aktivitāšu: jūsu un to, kuras citi ļauj jums redzēt. Nekad netiek rādīts, kam tās pieder.",
     "loading": "Ielādē siltuma karti…",
-    "fit": "Pielāgot manām aktivitātēm",
+    "fit": "Pielāgot aktivitātēm",
     "empty": "Neviena jūsu aktivitāte ar maršrutu neatbilst šiem filtriem.",
+    "emptyVisible": "Neviena jums redzama aktivitāte ar maršrutu neatbilst šiem filtriem.",
     "filters": {
       "type": "Aktivitātes veids",
       "allTypes": "Visi veidi",

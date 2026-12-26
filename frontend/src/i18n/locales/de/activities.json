@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Heatmap",
-    "subtitle": "Sieh, wohin dich deine Aktivitäten am häufigsten führen.",
-    "mapLabel": "Heatmap deiner Aktivitätsrouten",
-    "explanation": "Hellere Bereiche sind Orte, an denen mehr deiner Aktivitäten vorbeiführen. Nur du kannst deine Heatmap sehen.",
+    "subtitle": "Sieh, an welchen Orten Aktivitäten am häufigsten vorbeiführen.",
+    "scope": {
+      "label": "Wessen Aktivitäten angezeigt werden",
+      "mine": "Meine Aktivitäten",
+      "visible": "Alle, die ich sehen kann"
+    },
+    "mapLabel": "Heatmap von Aktivitätsrouten",
+    "explanation": "Hellere Bereiche sind Orte, an denen mehr deiner Aktivitäten vorbeiführen. Nur du kannst diese Heatmap sehen, aber Routen, die du teilst, zählen auch in den Heatmaps anderer.",
+    "explanationVisible": "Hellere Bereiche sind Orte, an denen mehr Aktivitäten vorbeiführen: deine und die, die andere dich sehen lassen. Es wird nie angezeigt, von wem sie sind.",
     "loading": "Heatmap wird geladen…",
-    "fit": "Auf meine Aktivitäten zoomen",
+    "fit": "Auf Aktivitäten zoomen",
     "empty": "Keine deiner Aktivitäten mit Route passt zu diesen Filtern.",
+    "emptyVisible": "Keine für dich sichtbare Aktivität mit Route passt zu diesen Filtern.",
     "filters": {
       "type": "Aktivitätstyp",
       "allTypes": "Alle Typen",

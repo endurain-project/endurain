@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Toplotni zemljevid",
-    "subtitle": "Oglejte si, kam vas vaše dejavnosti vodijo najpogosteje.",
-    "mapLabel": "Toplotni zemljevid poti vaših dejavnosti",
-    "explanation": "Svetlejša območja so kraji, skozi katere poteka več vaših dejavnosti. Svoj toplotni zemljevid vidite samo vi.",
+    "subtitle": "Oglejte si kraje, skozi katere dejavnosti potekajo najpogosteje.",
+    "scope": {
+      "label": "Čigave dejavnosti prikazati",
+      "mine": "Moje aktivnosti",
+      "visible": "Vsi, ki jih lahko vidim"
+    },
+    "mapLabel": "Toplotni zemljevid poti dejavnosti",
+    "explanation": "Svetlejša območja so kraji, skozi katere poteka več vaših dejavnosti. Ta toplotni zemljevid vidite samo vi, vendar poti, ki jih delite, štejejo tudi v zemljevidih drugih.",
+    "explanationVisible": "Svetlejša območja so kraji, skozi katere poteka več dejavnosti: vaših in tistih, ki vam jih drugi dovolijo videti. Nikoli ne pokaže, čigave so.",
     "loading": "Nalaganje toplotnega zemljevida…",
-    "fit": "Prilagodi mojim dejavnostim",
+    "fit": "Prilagodi dejavnostim",
     "empty": "Nobena vaša dejavnost s potjo se ne ujema s temi filtri.",
+    "emptyVisible": "Nobena dejavnost s potjo, ki jo lahko vidite, se ne ujema s temi filtri.",
     "filters": {
       "type": "Vrsta aktivnosti",
       "allTypes": "Vse vrste",

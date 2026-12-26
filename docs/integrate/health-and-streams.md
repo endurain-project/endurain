@@ -149,7 +149,7 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 
 ## Activity heatmap
 
-`GET /activities/heatmap` adds up the routes of your own activities into a density grid for one map view, so a client can draw where you have been and how often. It needs the `activities:read` scope and reads only the caller's activities: no route shows another user's heatmap.
+`GET /activities/heatmap` adds up activity routes into a density grid for one map view, so a client can draw which places are visited and how often. It needs the `activities:read` scope. It adds up the caller's own activities, and with `scope=visible` also the ones of other users whose map the caller may see. The answer never says whose activities a cell counts, and no route shows the heatmap of one other user.
 
 Query parameters:
 
@@ -158,7 +158,8 @@ Query parameters:
 | `zoom` | The map zoom of the view, Web Mercator with 256-pixel tiles | 0 to 19 |
 | `west`, `east` | The western and eastern edges of the view | -180 to 180 degrees, `east` greater than `west` |
 | `south`, `north` | The southern and northern edges of the view | -85.0511 to 85.0511 degrees, `north` greater than `south` |
-| `type` | Optional, repeatable: keep these activity types | the keys of `GET /activities/types` |
+| `scope` | Optional: whose activities count | `mine` (default) or `visible` |
+| `type` | Optional, repeatable: keep these activity types | the [supported types](supported-types.md); `GET /activities/types` lists the ones the caller has recorded |
 | `start_date`, `end_date` | Optional inclusive range of local dates | `YYYY-MM-DD` |
 
 The answer:
@@ -171,11 +172,12 @@ The answer:
 | `bounds` | `south`, `west`, `north` and `east` in degrees: the box holding every matching route, whatever the view; `null` when no matching activity has a route |
 | `cells` | One entry per cell of the view with a route through it: the `latitude` and `longitude` of its centre in degrees, and `count` |
 
-- **A cell counts activities, not points.** `count` is the number of your activities with a route through the cell. An activity that passes a cell several times, such as an out-and-back run, counts once, and a slow or densely recorded activity weighs no more than a fast one.
+- **A cell counts activities, not points.** `count` is the number of activities with a route through the cell. An activity that passes a cell several times, such as an out-and-back run, counts once, and a slow or densely recorded activity weighs no more than a fast one.
 - **Cells stop shrinking at zoom 16.** A cell is then about 19 m wide at the equator and 10 m at 60 degrees of latitude, about as fine as GPS positions are. Above it the answer holds the cells of zoom 16, so scale what you draw by `cell_size_px`.
 - **The grid is the map's own.** Cells are aligned with the map tiles of `zoom`, so a cell stays where it is when the map pans, and a client can cache by tile. A cell the view cuts at its edge is returned and counted whole.
-- **Which activities count.** Your activities whose samples have a position, with the legs of a multisport activity counted one by one. Hidden activities and virtual ones (`virtual_run`, `virtual_ride`) never count, whatever the filters ask. A `type` keeps an activity of that type and every leg of a multisport activity of that type, so `type=ride` counts the bike leg of a triathlon. `start_date` and `end_date` are evaluated in each activity's own time zone, as in the activity list.
-- **Visibility and hide settings do not apply**, because only you read your own heatmap: a private activity, or one whose map is hidden from others, counts.
+- **Which activities count.** The activities of the `scope` whose samples have a position, with the legs of a multisport activity counted one by one. Hidden activities and virtual ones (`virtual_run`, `virtual_ride`) never count, whatever the filters ask. A `type` keeps an activity of that type and every leg of a multisport activity of that type, so `type=ride` counts the bike leg of a triathlon. `start_date` and `end_date` are evaluated in each activity's own time zone, as in the activity list.
+- **Your own activities always count in full.** Visibility and hide settings do not apply to them, in either scope: a private activity of yours, or one whose map is hidden from others, counts.
+- **Another user's activity counts only in `visible`, and only if you may see its map.** It is public, or followers-only and you are an accepted follower; its map is not hidden (`hide_map`); its data is not live Strava data; and its owner is active and approved. With `start_date` or `end_date`, one whose start time is hidden (`hide_start_time`) is left out too, as the range would give the date away.
 - **A view cannot cross the antimeridian.** Split it in two, or clamp it to 180 degrees.
 - **A view is at most 8192 by 8192 screen pixels at its zoom.** A larger view, edges in the wrong order, or a value out of range is `422`.
 - **It is limited to 60 requests per minute**, a [rate limit](errors-and-limits.md) of its own. Fetch a view larger than the screen, fetch again only when the map leaves it, and wait for `Retry-After` on a `429`.

@@ -1,9 +1,13 @@
 /**
  * Domain types of the route heatmap: the area fetched for the map, the filters,
- * and the grid of cells the backend aggregates the user's routes into.
+ * and the grid of cells the backend aggregates routes into.
  */
 
 import type { ActivityType } from '@/features/activities/types'
+import type { Schemas } from '@/types'
+
+/** Whose activities count: the user's own, or also those of others whose map the user may see. */
+export type HeatmapScope = Schemas['HeatmapScope']
 
 /** The box of a heatmap request, snapped to the map tiles of its zoom. */
 export interface HeatmapArea {
@@ -21,6 +25,8 @@ export interface HeatmapArea {
 
 /** The filters the user sets on the heatmap. */
 export interface HeatmapFilters {
+  /** Whose activities count. */
+  scope: HeatmapScope
   /** Activity type to keep, or null for every type. */
   type: ActivityType | null
   /** First local date to include (`YYYY-MM-DD`), or null for no lower bound. */
@@ -35,7 +41,7 @@ export interface HeatmapCell {
   lat: number
   /** Longitude of the cell centre. */
   lng: number
-  /** Number of the user's activities that pass through the cell. */
+  /** Number of activities that pass through the cell. */
   count: number
 }
 

@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Toplinska karta",
-    "subtitle": "Pogledajte kamo vas vaše aktivnosti najčešće vode.",
-    "mapLabel": "Toplinska karta ruta vaših aktivnosti",
-    "explanation": "Svjetlija područja su mjesta kroz koja prolazi više vaših aktivnosti. Samo vi vidite svoju toplinsku kartu.",
+    "subtitle": "Pogledajte mjesta kroz koja aktivnosti najčešće prolaze.",
+    "scope": {
+      "label": "Čije aktivnosti prikazati",
+      "mine": "Moje aktivnosti",
+      "visible": "Svi koje mogu vidjeti"
+    },
+    "mapLabel": "Toplinska karta ruta aktivnosti",
+    "explanation": "Svjetlija područja su mjesta kroz koja prolazi više vaših aktivnosti. Samo vi vidite ovu toplinsku kartu, ali rute koje dijelite broje se i u kartama drugih.",
+    "explanationVisible": "Svjetlija područja su mjesta kroz koja prolazi više aktivnosti: vaših i onih koje vam drugi dopuštaju vidjeti. Nikada se ne prikazuje čije su.",
     "loading": "Učitavanje toplinske karte…",
-    "fit": "Prilagodi mojim aktivnostima",
+    "fit": "Prilagodi aktivnostima",
     "empty": "Nijedna vaša aktivnost s rutom ne odgovara ovim filtrima.",
+    "emptyVisible": "Nijedna aktivnost s rutom koju možete vidjeti ne odgovara ovim filtrima.",
     "filters": {
       "type": "Vrsta aktivnosti",
       "allTypes": "Sve vrste",

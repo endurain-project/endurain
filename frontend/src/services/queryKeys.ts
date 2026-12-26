@@ -234,8 +234,10 @@ export const queryKeys = {
      * @returns A summary query key scoped to those params.
      */
     summary: (params: Record<string, unknown> = {}) => ['activities', 'summary', params] as const,
+    /** Prefix for every route heatmap, which can depend on whom the caller follows. */
+    heatmaps: () => ['activities', 'heatmap'] as const,
     /**
-     * The caller's route heatmap for one fetch area and filters (the `/heatmap`
+     * The route heatmap for one fetch area and filters (the `/heatmap`
      * view). Under the `activities` prefix so an `all()` invalidation after an
      * upload/delete refetches it.
      *

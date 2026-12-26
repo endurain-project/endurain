@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Heatmap",
-    "subtitle": "See where your activities take you most often.",
-    "mapLabel": "Heatmap of your activity routes",
-    "explanation": "Brighter areas are places more of your activities pass through. Only you can see your heatmap.",
+    "subtitle": "See the places activities pass through most often.",
+    "scope": {
+      "label": "Whose activities to show",
+      "mine": "My activities",
+      "visible": "Everyone I can see"
+    },
+    "mapLabel": "Heatmap of activity routes",
+    "explanation": "Brighter areas are places more of your activities pass through. Only you can see this heatmap, but routes you share also count in other people's.",
+    "explanationVisible": "Brighter areas are places more activities pass through: yours and the ones other people let you see. It never shows whose they are.",
     "loading": "Loading the heatmap…",
-    "fit": "Fit to my activities",
+    "fit": "Fit to activities",
     "empty": "None of your activities with a route match these filters.",
+    "emptyVisible": "No activities you can see with a route match these filters.",
     "filters": {
       "type": "Activity type",
       "allTypes": "All types",

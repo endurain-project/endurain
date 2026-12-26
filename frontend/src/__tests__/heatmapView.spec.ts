@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { defineComponent, h, onMounted, ref } from 'vue'
 
@@ -8,14 +8,15 @@ import { apiFetch, HttpError } from '@/services/http'
 import i18n from '@/i18n'
 import HeatmapView from '@/features/heatmap/views/HeatmapView.vue'
 
-const { route, fitBounds } = vi.hoisted(() => ({
+const { route, replace, fitBounds } = vi.hoisted(() => ({
   route: { query: {} as Record<string, unknown> },
+  replace: vi.fn<(to: unknown) => Promise<void>>(() => Promise.resolve()),
   fitBounds: vi.fn<(bounds: unknown) => void>(),
 }))
 
 vi.mock('vue-router', () => ({
   useRoute: () => route,
-  useRouter: () => ({ replace: vi.fn<(to: unknown) => Promise<void>>(() => Promise.resolve()) }),
+  useRouter: () => ({ replace }),
 }))
 vi.mock('@/services/http', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/http')>()),
@@ -58,6 +59,28 @@ function heatmapPaths(): string[] {
     .filter((path) => path.startsWith('/activities/heatmap'))
 }
 
+/** The query of the last heatmap read. */
+function lastSearch(): URLSearchParams {
+  const paths = heatmapPaths()
+  return new URLSearchParams(paths[paths.length - 1]!.split('?')[1])
+}
+
+/** Picks whose activities count, as a pointer does. */
+async function pickScope(wrapper: VueWrapper, scope: 'mine' | 'visible'): Promise<void> {
+  const label = i18n.global.t(`activities.heatmap.scope.${scope}`)
+  const tab = wrapper.findAll('[role="tab"]').find((candidate) => candidate.text() === label)
+  await tab!.trigger('mousedown', { button: 0 })
+  await flushPromises()
+}
+
+/** The values the type filter offers, without the one for every type. */
+function offeredTypes(wrapper: VueWrapper): string[] {
+  return wrapper
+    .findAll('#heatmap-type-filter option')
+    .map((option) => option.attributes('value') ?? '')
+    .filter((value) => value !== '')
+}
+
 /** The answer to one request too many. */
 function rateLimited(seconds: number): HttpError {
   return new HttpError(
@@ -95,6 +118,7 @@ describe('HeatmapView', () => {
     vi.useFakeTimers()
     vi.mocked(apiFetch).mockReset()
     fitBounds.mockReset()
+    replace.mockClear()
     route.query = {}
   })
 
@@ -297,6 +321,80 @@ describe('HeatmapView', () => {
     expect(search.get('type')).toBe('run')
     expect(search.has('start_date') || search.has('end_date')).toBe(false)
     expect(wrapper.text()).toContain(i18n.global.t('activities.heatmap.filters.invalidDates'))
+  })
+
+  it('shows the own activities first and reads the others too once asked', async () => {
+    answer(() => Promise.resolve(EMPTY))
+    const wrapper = await mountView()
+
+    expect(lastSearch().get('scope')).toBe('mine')
+    expect(wrapper.text()).toContain(i18n.global.t('activities.heatmap.explanation'))
+
+    await pickScope(wrapper, 'visible')
+
+    expect(lastSearch().get('scope')).toBe('visible')
+    expect(replace).toHaveBeenLastCalledWith({ query: { scope: 'visible' } })
+    expect(wrapper.text()).toContain(i18n.global.t('activities.heatmap.explanationVisible'))
+    expect(wrapper.text()).toContain(i18n.global.t('activities.heatmap.emptyVisible'))
+
+    await pickScope(wrapper, 'mine')
+
+    expect(replace).toHaveBeenLastCalledWith({ query: {} })
+    expect(wrapper.text()).toContain(i18n.global.t('activities.heatmap.empty'))
+  })
+
+  it.each([
+    ['visible', 'visible'],
+    ['following', 'mine'],
+  ])('reads the scope %s in the URL as %s', async (inUrl, scope) => {
+    route.query = { scope: inUrl }
+    answer(() => Promise.resolve(EMPTY))
+
+    await mountView()
+
+    expect(lastSearch().get('scope')).toBe(scope)
+  })
+
+  it('offers the own types, and every type but the virtual ones for the activities of others', async () => {
+    answer(() => Promise.resolve(EMPTY))
+    const wrapper = await mountView()
+
+    expect(offeredTypes(wrapper).sort()).toEqual(['ride', 'run'])
+
+    await pickScope(wrapper, 'visible')
+
+    expect(offeredTypes(wrapper)).toEqual(expect.arrayContaining(['hike', 'ride', 'run']))
+    expect(offeredTypes(wrapper)).not.toContain('virtual_ride')
+
+    // A type the user never recorded stays picked, and shown, back on their own activities.
+    await wrapper.find('#heatmap-type-filter').setValue('hike')
+    await pickScope(wrapper, 'mine')
+
+    expect(offeredTypes(wrapper).sort()).toEqual(['hike', 'ride', 'run'])
+    expect(lastSearch().get('type')).toBe('hike')
+  })
+
+  it('keeps the view when the scope changes, unless nothing was fitted yet', async () => {
+    const bounds = { south: 38.6, west: -9.2, north: 38.8, east: -9.0 }
+    let ownBounds: typeof bounds | null = bounds
+    vi.mocked(apiFetch).mockImplementation((path: string) =>
+      Promise.resolve(
+        path.startsWith('/activities/heatmap')
+          ? { ...EMPTY, bounds: path.includes('scope=mine') ? ownBounds : bounds }
+          : { run: 'Run' },
+      ),
+    )
+    const fitted = await mountView()
+    expect(fitBounds).toHaveBeenCalledTimes(1)
+    await pickScope(fitted, 'visible')
+    expect(fitBounds).toHaveBeenCalledTimes(1)
+
+    fitBounds.mockClear()
+    ownBounds = null
+    const unfitted = await mountView()
+    expect(fitBounds).not.toHaveBeenCalled()
+    await pickScope(unfitted, 'visible')
+    expect(fitBounds).toHaveBeenCalledTimes(1)
   })
 
   it('gives the map the size of the cells with the cells', async () => {

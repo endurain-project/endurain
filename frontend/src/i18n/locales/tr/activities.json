@@ -67,12 +67,19 @@
   },
   "heatmap": {
     "title": "Isı haritası",
-    "subtitle": "Etkinliklerinizin sizi en sık nereye götürdüğünü görün.",
-    "mapLabel": "Etkinlik rotalarınızın ısı haritası",
-    "explanation": "Daha parlak alanlar, etkinliklerinizin daha çok geçtiği yerlerdir. Isı haritanızı yalnızca siz görebilirsiniz.",
+    "subtitle": "Etkinliklerin en sık geçtiği yerleri görün.",
+    "scope": {
+      "label": "Kimin etkinlikleri gösterilsin",
+      "mine": "Etkinliklerim",
+      "visible": "Görebildiğim herkes"
+    },
+    "mapLabel": "Etkinlik rotalarının ısı haritası",
+    "explanation": "Daha parlak alanlar, etkinliklerinizin daha çok geçtiği yerlerdir. Bu ısı haritasını yalnızca siz görebilirsiniz, ancak paylaştığınız rotalar başkalarının haritalarında da sayılır.",
+    "explanationVisible": "Daha parlak alanlar, daha çok etkinliğin geçtiği yerlerdir: sizinkiler ve başkalarının görmenize izin verdikleri. Kime ait oldukları hiçbir zaman gösterilmez.",
     "loading": "Isı haritası yükleniyor…",
-    "fit": "Etkinliklerime sığdır",
+    "fit": "Etkinliklere sığdır",
     "empty": "Rotası olan etkinliklerinizden hiçbiri bu filtrelerle eşleşmiyor.",
+    "emptyVisible": "Görebildiğiniz, rotası olan hiçbir etkinlik bu filtrelerle eşleşmiyor.",
     "filters": {
       "type": "Etkinlik türü",
       "allTypes": "Tüm türler",

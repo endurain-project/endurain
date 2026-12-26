@@ -260,17 +260,21 @@ export interface paths {
         };
         /**
          * Read Activity Heatmap
-         * @description Aggregate the authenticated user's own activity routes into a density grid for one map viewport.
+         * @description Aggregate activity routes into a density grid for one map viewport.
          *
          *     The viewport is a Web Mercator map view: `zoom` and its edges in degrees. It is divided into square cells of
          *     `cell_size_px` screen pixels, aligned with the map tiles of that zoom, so a cell stays put when the map pans. A cell
          *     is 8 pixels wide up to zoom 16; above it the cells of zoom 16 are returned, as smaller ones would be finer than GPS
-         *     positions are. Each cell with a route through it carries its centre and `count`, the number of the caller's
-         *     activities whose route passes through it; an activity that passes a cell several times counts once. `bounds` is the
+         *     positions are. Each cell with a route through it carries its centre and `count`, the number of activities whose
+         *     route passes through it; an activity that passes a cell several times counts once. `bounds` is the
          *     box holding every matching route, whatever the viewport, and is `null` when no matching activity has one.
          *
-         *     Only the caller's own activities count, legs of multisport activities included. Hidden activities and virtual ones
-         *     (virtual run, virtual ride) never count. A `type` keeps an activity of that type and every leg of a multisport
+         *     Only the caller's own activities count unless `scope` is `visible`, which also counts the public activities of every
+         *     user and the followers-only ones of the users the caller follows. The answer never says whose activities a cell
+         *     counts. An activity of another user is left out when its map is hidden, when its start time is hidden and a date is
+         *     given, when only its owner may see it because its data is live Strava data, and when its owner is inactive or awaits
+         *     approval. Legs of multisport activities are included. Hidden activities and virtual ones (virtual run, virtual ride)
+         *     never count. A `type` keeps an activity of that type and every leg of a multisport
          *     activity of that type; `start_date` and `end_date` are evaluated in each activity's own timezone. A viewport cannot
          *     cross the antimeridian (`east` must be greater than `west`) and is `422` when it is wider or taller than 8192 pixels
          *     at its zoom.
@@ -11971,12 +11975,12 @@ export interface components {
          *     Attributes:
          *         latitude: Latitude of the cell's centre, in degrees.
          *         longitude: Longitude of the cell's centre, in degrees.
-         *         count: Number of the caller's activities whose route passes through the cell.
+         *         count: Number of activities whose route passes through the cell.
          */
         HeatmapCell: {
             /**
              * Count
-             * @description Number of the caller's activities that pass through the cell
+             * @description Number of activities that pass through the cell
              */
             count: number;
             /**
@@ -11992,7 +11996,7 @@ export interface components {
         };
         /**
          * HeatmapRead
-         * @description The caller's activity routes aggregated into a density grid for one map viewport.
+         * @description Activity routes aggregated into a density grid for one map viewport.
          *
          *     Attributes:
          *         zoom: The map zoom asked for.
@@ -12025,6 +12029,16 @@ export interface components {
              */
             zoom: number;
         };
+        /**
+         * HeatmapScope
+         * @description Whose activities a heatmap adds up.
+         *
+         *     Attributes:
+         *         MINE: The caller's own activities.
+         *         VISIBLE: The caller's own activities and every other user's whose map the caller may see.
+         * @enum {string}
+         */
+        HeatmapScope: "mine" | "visible";
         /**
          * IdentityProviderCreateRequest
          * @description The body of ``POST /identity-providers``: a new provider and the administrator's step-up.
@@ -19795,6 +19809,8 @@ export interface operations {
             query: {
                 /** @description Keep only activities of this type; repeat to keep any of several types */
                 type?: components["schemas"]["ActivityType"][] | null;
+                /** @description `mine` adds up the caller's own activities; `visible` also adds the activities of other users whose map the caller may see */
+                scope?: components["schemas"]["HeatmapScope"];
                 /** @description The map zoom of the viewport */
                 zoom: number;
                 /** @description Western edge of the viewport, in degrees */

@@ -394,6 +394,18 @@ class FeedScope(StrEnum):
     MINE = "mine"
 
 
+class HeatmapScope(StrEnum):
+    """Whose activities a heatmap adds up.
+
+    Attributes:
+        MINE: The caller's own activities.
+        VISIBLE: The caller's own activities and every other user's whose map the caller may see.
+    """
+
+    MINE = "mine"
+    VISIBLE = "visible"
+
+
 class StatsPeriod(StrEnum):
     """The periods the per-sport stats cover.
 
