@@ -78,6 +78,7 @@ export const ACTIVITY_TYPE_LABEL_KEYS: Record<ActivityType, string> = {
   indoor_climbing: 'activities.types.indoorClimbing',
   bouldering: 'activities.types.bouldering',
   mountaineering: 'activities.types.mountaineering',
+  kitesurf: 'activities.types.kitesurf',
 }
 
 /**
@@ -157,6 +158,7 @@ const WINDSURF_TYPE: ActivityType = 'windsurf'
 const SAILING_TYPE: ActivityType = 'sailing'
 const STAND_UP_PADDLING_TYPE: ActivityType = 'stand_up_paddling'
 const SURF_TYPE: ActivityType = 'surf'
+const KITESURF_TYPE: ActivityType = 'kitesurf'
 const SKATING_TYPE: ActivityType = 'inline_skating'
 const ICE_SKATING_TYPE: ActivityType = 'ice_skate'
 const JUMP_ROPE_TYPE: ActivityType = 'jump_rope'
@@ -230,6 +232,11 @@ export function activityTypeIsWindsurf(type: ActivityType): boolean {
 /** @returns Whether the type is surfing. */
 export function activityTypeIsSurf(type: ActivityType): boolean {
   return type === SURF_TYPE
+}
+
+/** @returns Whether the type is kitesurfing. */
+export function activityTypeIsKitesurf(type: ActivityType): boolean {
+  return type === KITESURF_TYPE
 }
 
 /** @returns Whether the type is snow skiing or snowshoeing. */
@@ -326,6 +333,7 @@ const GEAR_TYPES_BY_ACTIVITY_TYPE: Partial<Record<ActivityType, readonly GearTyp
   windsurf: [GEAR_TYPE.WINDSURF],
   stand_up_paddling: [GEAR_TYPE.WATER_SPORTS_BOARD],
   surf: [GEAR_TYPE.WATER_SPORTS_BOARD],
+  kitesurf: [GEAR_TYPE.WATER_SPORTS_BOARD],
 }
 
 /**
@@ -351,7 +359,7 @@ export function activityTypeIsVirtual(type: ActivityType): boolean {
  * @returns Whether knots apply.
  */
 export function activityTypeUsesKnots(type: ActivityType): boolean {
-  return activityTypeIsSailing(type) || activityTypeIsWindsurf(type)
+  return activityTypeIsSailing(type) || activityTypeIsWindsurf(type) || activityTypeIsKitesurf(type)
 }
 
 /**
@@ -457,7 +465,7 @@ export function activityTypeIcon(type: ActivityType): LucideIcon {
   if (activityTypeIsSailing(type)) {
     return Sailboat
   }
-  if (activityTypeIsWindsurf(type)) {
+  if (activityTypeIsWindsurf(type) || activityTypeIsKitesurf(type)) {
     return Wind
   }
   if (activityTypeIsSnowSkiing(type)) {

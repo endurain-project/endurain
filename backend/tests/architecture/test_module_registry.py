@@ -71,7 +71,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "migrations.thumbnail_colors",
     "migrations.training_efforts",
     "migrations.activity_heart_rate_sources",
-    "migrations.activity_climbing_types",
+    "migrations.activity_workout_types",
 }
 
 

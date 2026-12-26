@@ -7,8 +7,7 @@ import {
   activityTypeIsDistanceBased,
   activityTypeIsJumpRope,
   activityTypeIsRunning,
-  activityTypeIsSailing,
-  activityTypeIsWindsurf,
+  activityTypeUsesKnots,
   activityTypeUsesPace,
 } from './activityType'
 import {
@@ -287,7 +286,7 @@ export function buildActivityMetrics(
     pushAvgPower()
     pushElevationGain()
     pushCalories()
-  } else if (activityTypeIsWindsurf(type) || activityTypeIsSailing(type)) {
+  } else if (activityTypeUsesKnots(type)) {
     // distance, time, avg speed, avg HR, max HR, calories
     pushAvgSpeed()
     pushAvgHr()

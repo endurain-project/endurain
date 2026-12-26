@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Bike, Footprints, Mountain, Route, Sailboat, Waves } from '@lucide/vue'
+import { Bike, Footprints, Mountain, Route, Sailboat, Waves, Wind } from '@lucide/vue'
 
 import { activityBadgeClasses } from '@/components/ui/activity-type-badge'
 
@@ -35,6 +35,7 @@ describe('activityTypeGearTypes', () => {
     expect(activityTypeGearTypes('windsurf')).toEqual([GEAR_TYPE.WINDSURF])
     expect(activityTypeGearTypes('stand_up_paddling')).toEqual([GEAR_TYPE.WATER_SPORTS_BOARD])
     expect(activityTypeGearTypes('surf')).toEqual([GEAR_TYPE.WATER_SPORTS_BOARD])
+    expect(activityTypeGearTypes('kitesurf')).toEqual([GEAR_TYPE.WATER_SPORTS_BOARD])
   })
 
   it('pairs shoes with a treadmill indoors on foot and a bike with a trainer indoors on a bike', () => {
@@ -89,11 +90,13 @@ describe('activity type predicates', () => {
     expect(activityTypeUsesPace('lap_swimming')).toBe(true)
     expect(activityTypeUsesPace('rowing')).toBe(true)
     expect(activityTypeUsesPace('ride')).toBe(false)
+    expect(activityTypeUsesPace('kitesurf')).toBe(false)
   })
 
   it('uses knots for marine sports', () => {
     expect(activityTypeUsesKnots('sailing')).toBe(true)
     expect(activityTypeUsesKnots('windsurf')).toBe(true)
+    expect(activityTypeUsesKnots('kitesurf')).toBe(true)
     expect(activityTypeUsesKnots('ride')).toBe(false)
   })
 })
@@ -144,6 +147,13 @@ describe('presentActivityType', () => {
     expect(presentActivityType('ride').icon).toBe(Bike)
     expect(presentActivityType('lap_swimming').icon).toBe(Waves)
     expect(presentActivityType('sailing').icon).toBe(Sailboat)
+  })
+
+  it('gives kitesurfing the wind icon, as windsurfing', () => {
+    expect(presentActivityType('kitesurf')).toMatchObject({
+      labelKey: 'activities.types.kitesurf',
+      icon: Wind,
+    })
   })
 
   it('gives climbing and mountaineering a mountain', () => {

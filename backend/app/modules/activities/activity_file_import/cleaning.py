@@ -48,7 +48,7 @@ _MAX_TEMPERATURE = 100.0
 
 _FOOT_SPORTS = ("run", "walk", "hike")
 _PADDLE_SPORTS = ("rowing", "kayaking", "stand_up_paddling")
-_WATER_SPORTS = ("swim", "rowing", "kayaking", "stand_up_paddling", "surf", "windsurf", "sailing")
+_WATER_SPORTS = ("swim", "rowing", "kayaking", "stand_up_paddling", "surf", "windsurf", "kitesurf", "sailing")
 
 
 def is_water_sport(sport: str | None) -> bool:

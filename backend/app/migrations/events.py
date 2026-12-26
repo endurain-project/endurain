@@ -151,13 +151,13 @@ class ActivityMediaSizesRequestedPayload(VersionedPayload):
     SCHEMA_VERSION: ClassVar[int] = 1
 
 
-# Published at every API start and every hour while the activities stored before the climbing types may hold a climbing
-# session stored as a workout, to queue one pass of the walk that corrects them for a worker.
-ACTIVITY_CLIMBING_TYPES_REQUESTED = "migrations.activity_climbing_types_requested"
+# Published at every API start and every hour while the activities stored as a workout may hold a session of a sport
+# that had no type then, to queue one pass of the walk that corrects them for a worker.
+ACTIVITY_WORKOUT_TYPES_REQUESTED = "migrations.activity_workout_types_requested"
 
 
-class ActivityClimbingTypesRequestedPayload(VersionedPayload):
-    """Validated payload for the ``migrations.activity_climbing_types_requested`` event.
+class ActivityWorkoutTypesRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.activity_workout_types_requested`` event.
 
     The request names no activity: the pass walks the activities from where the walk stands.
     """

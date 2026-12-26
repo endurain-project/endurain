@@ -29,6 +29,7 @@ _TYPE = activity_constants.ActivityType
         ("Rowing", _TYPE.ROWING),
         ("Hike", _TYPE.HIKE),
         ("Rock Climb", _TYPE.ROCK_CLIMBING),
+        ("Kitesurf", _TYPE.KITESURF),
         ("  mountain   bike ride ", _TYPE.MTB_RIDE),
         ("E-BIKE RIDE", _TYPE.EBIKE_RIDE),
     ],

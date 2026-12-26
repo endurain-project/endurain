@@ -1,4 +1,4 @@
-"""The ingestion operations the reprocess, heart-rate source and climbing type data migrations need, and nothing else.
+"""The ingestion operations the reprocess, heart-rate source and workout type data migrations need, and nothing else.
 
 Imported only by ``app/migrations``. Each write is a wrapper that owns its commit, which CRUD never performs.
 """
@@ -172,12 +172,12 @@ def list_activities_with_workout_file_after(after: uuid.UUID | None, limit: int)
         return activity_integration.list_ids_with_workout_file_after(after, limit, db)
 
 
-def correct_climbing_types(
+def correct_workout_types(
     activity_id: uuid.UUID,
     storage: platform_providers.StorageProvider,
     isolation: platform_providers.IsolationProvider,
 ) -> bool:
-    """Give an activity stored as a workout the climbing type its retained file names, and store its climbs.
+    """Give an activity stored as a workout the type its retained file names, and store its climbs.
 
     Opens its own short sessions, so none is held while the file is read or parsed, and commits one transaction. It
     publishes the events an edit of the type does.
@@ -195,4 +195,4 @@ def correct_climbing_types(
         ServiceUnavailableError: When the parse could not run, which says nothing of the file.
         DomainError: When the file cannot be parsed.
     """
-    return activity_ingestion_reprocess_service.correct_climbing_types(activity_id, storage, isolation)
+    return activity_ingestion_reprocess_service.correct_workout_types(activity_id, storage, isolation)

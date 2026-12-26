@@ -535,7 +535,8 @@
     "rockClimbing": "Kaljuronimine",
     "indoorClimbing": "Siseronimine",
     "bouldering": "Boulderdamine",
-    "mountaineering": "Alpinism"
+    "mountaineering": "Alpinism",
+    "kitesurf": "Lohesurf"
   },
   "globalMap": {
     "title": "Globaalne kaart",

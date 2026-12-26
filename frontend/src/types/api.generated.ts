@@ -7460,6 +7460,7 @@ export interface components {
          *         snow_shoeing: Stats for snowshoeing activities.
          *         inline_skating: Stats for inline skating activities.
          *         climbing: Stats for rock climbing, indoor climbing and bouldering activities.
+         *         kitesurf: Stats for kitesurfing activities.
          *         other: Stats for activity types that belong to none of the sports above.
          */
         ActivityStatsRead: {
@@ -7468,6 +7469,7 @@ export interface components {
             hike?: components["schemas"]["ActivitySportStats"];
             inline_skating?: components["schemas"]["ActivitySportStats"];
             kayaking?: components["schemas"]["ActivitySportStats"];
+            kitesurf?: components["schemas"]["ActivitySportStats"];
             other?: components["schemas"]["ActivitySportStats"];
             rowing?: components["schemas"]["ActivitySportStats"];
             run?: components["schemas"]["ActivitySportStats"];
@@ -7744,7 +7746,7 @@ export interface components {
          *     ``label`` is the English name used for generated activity names and the type catalogue.
          * @enum {string}
          */
-        ActivityType: "run" | "trail_run" | "virtual_run" | "ride" | "gravel_ride" | "mtb_ride" | "virtual_ride" | "lap_swimming" | "open_water_swimming" | "workout" | "walk" | "hike" | "rowing" | "yoga" | "alpine_ski" | "nordic_ski" | "snowboard" | "transition" | "strength_training" | "crossfit" | "tennis" | "table_tennis" | "badminton" | "squash" | "racquetball" | "pickleball" | "commuting_ride" | "indoor_ride" | "mixed_surface_ride" | "windsurf" | "indoor_walk" | "stand_up_paddling" | "surf" | "track_run" | "ebike_ride" | "ebike_mountain_ride" | "ice_skate" | "soccer" | "padel" | "treadmill_run" | "cardio_training" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "hiit" | "jump_rope" | "multisport" | "rock_climbing" | "indoor_climbing" | "bouldering" | "mountaineering";
+        ActivityType: "run" | "trail_run" | "virtual_run" | "ride" | "gravel_ride" | "mtb_ride" | "virtual_ride" | "lap_swimming" | "open_water_swimming" | "workout" | "walk" | "hike" | "rowing" | "yoga" | "alpine_ski" | "nordic_ski" | "snowboard" | "transition" | "strength_training" | "crossfit" | "tennis" | "table_tennis" | "badminton" | "squash" | "racquetball" | "pickleball" | "commuting_ride" | "indoor_ride" | "mixed_surface_ride" | "windsurf" | "indoor_walk" | "stand_up_paddling" | "surf" | "track_run" | "ebike_ride" | "ebike_mountain_ride" | "ice_skate" | "soccer" | "padel" | "treadmill_run" | "cardio_training" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "hiit" | "jump_rope" | "multisport" | "rock_climbing" | "indoor_climbing" | "bouldering" | "mountaineering" | "kitesurf";
         /**
          * ActivityVisibility
          * @description Who may see an activity; ``stored`` is the integer in ``activities.visibility``.
@@ -16453,7 +16455,7 @@ export interface components {
          *     schema names them; ``tests/training/training_thresholds/test_constants.py`` keeps the two equal.
          * @enum {string}
          */
-        TrainingSport: "run" | "bike" | "swim" | "walk" | "hike" | "rowing" | "snow_ski" | "snowboard" | "windsurf" | "stand_up_paddling" | "surf" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "climbing";
+        TrainingSport: "run" | "bike" | "swim" | "walk" | "hike" | "rowing" | "snow_ski" | "snowboard" | "windsurf" | "stand_up_paddling" | "surf" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "climbing" | "kitesurf";
         /**
          * TrainingThresholdCreate
          * @description A threshold value a client records.

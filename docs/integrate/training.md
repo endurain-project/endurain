@@ -18,7 +18,7 @@ A threshold is a physiological value that marks a limit of the athlete's effort,
 | `css` | Critical swim speed, as a pace | seconds per 100 meters | `swim` only |
 
 - **Values are whole numbers.** Convert a pace given in miles to seconds per kilometer and round it to the nearest second.
-- **`sport` is one of** `run`, `bike`, `swim`, `walk`, `hike`, `rowing`, `snow_ski`, `snowboard`, `windsurf`, `stand_up_paddling`, `surf`, `kayaking`, `sailing`, `snow_shoeing`, `inline_skating` and `climbing`. `null` means all sports.
+- **`sport` is one of** `run`, `bike`, `swim`, `walk`, `hike`, `rowing`, `snow_ski`, `snowboard`, `windsurf`, `stand_up_paddling`, `surf`, `kayaking`, `sailing`, `snow_shoeing`, `inline_skating`, `climbing` and `kitesurf`. `null` means all sports.
 - **A `metric` recorded for a `sport` it does not allow is `422`.** For example `ftp` for `swim` or `rowing`, and `threshold_pace` for `bike`.
 - **A value has a start date.** `effective_from` is the first day the value applies, as a local date `YYYY-MM-DD`. It is not in the future: a date after the athlete's own today is `400`, on create and on a `PATCH` that moves it. A date before 1900 or more than a day ahead of UTC is `422`.
 - **One value per day.** An athlete has one value for each `metric`, `sport` and `effective_from`. A second one is `409`.

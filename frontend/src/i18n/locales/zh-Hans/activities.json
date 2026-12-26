@@ -535,7 +535,8 @@
     "rockClimbing": "攀岩",
     "indoorClimbing": "室内攀岩",
     "bouldering": "抱石",
-    "mountaineering": "登山"
+    "mountaineering": "登山",
+    "kitesurf": "风筝冲浪"
   },
   "globalMap": {
     "title": "全局地图",

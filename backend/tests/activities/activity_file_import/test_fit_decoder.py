@@ -576,10 +576,11 @@ class TestSportResolution:
             ("e_biking", "generic", activity_constants.ActivityType.EBIKE_RIDE),
             ("e_biking", "e_bike_mountain", activity_constants.ActivityType.EBIKE_MOUNTAIN_RIDE),
             ("racket", "table_tennis", activity_constants.ActivityType.TABLE_TENNIS),
+            ("kitesurfing", "generic", activity_constants.ActivityType.KITESURF),
         ],
     )
     def test_a_profile_name_resolves_to_its_activity_type(self, sport, sub_sport, expected):
-        """Regression for #1000."""
+        """Regression for #1000 and #1002."""
         assert activity_constants.define_activity_type(self._sport(sport, sub_sport)) == expected.stored
 
     def test_a_frame_without_sport_is_a_workout(self):

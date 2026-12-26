@@ -20,12 +20,12 @@ import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.mail as core_mail
 import core.scheduler as core_scheduler
-import migrations.activity_climbing_types as migrations_activity_climbing_types
 import migrations.activity_file_compression as migrations_activity_file_compression
 import migrations.activity_heart_rate_sources as migrations_activity_heart_rate_sources
 import migrations.activity_media_sizes as migrations_activity_media_sizes
 import migrations.activity_peaks as migrations_activity_peaks
 import migrations.activity_reprocess as migrations_activity_reprocess
+import migrations.activity_workout_types as migrations_activity_workout_types
 import migrations.threshold_detection as migrations_threshold_detection
 import migrations.thumbnail_colors as migrations_thumbnail_colors
 import migrations.track_overviews as migrations_track_overviews
@@ -746,18 +746,18 @@ MODULES: tuple[RuntimeModule, ...] = (
         shutdown=migrations_activity_heart_rate_sources.shutdown_pool,
     ),
     RuntimeModule(
-        name="migrations_activity_climbing_types",
-        register_durable=migrations_activity_climbing_types.register_durable_handlers,
-        nets=migrations_activity_climbing_types.DURABLE_SUBSCRIBER_NETS,
-        recurring_jobs=migrations_activity_climbing_types.recurring_jobs,
+        name="migrations_activity_workout_types",
+        register_durable=migrations_activity_workout_types.register_durable_handlers,
+        nets=migrations_activity_workout_types.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_workout_types.recurring_jobs,
         startup_tasks=(
             StartupTask(
-                "request_activity_climbing_types",
-                "Requesting the correction of the climbing activities stored as a workout",
-                migrations_activity_climbing_types.request_activity_climbing_types,
+                "request_activity_workout_types",
+                "Requesting the correction of the types of activities stored as a workout",
+                migrations_activity_workout_types.request_activity_workout_types,
             ),
         ),
-        shutdown=migrations_activity_climbing_types.shutdown_pool,
+        shutdown=migrations_activity_workout_types.shutdown_pool,
     ),
     RuntimeModule(
         name="migrations_activity_media_sizes",

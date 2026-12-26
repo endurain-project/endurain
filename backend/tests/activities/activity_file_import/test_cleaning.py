@@ -271,7 +271,7 @@ def test_a_gap_in_the_track_is_compared_with_the_last_kept_point_over_the_time_s
 
 @pytest.mark.parametrize(
     ("sport", "metres_per_second"),
-    [("windsurf", 25.0), ("sailing", 20.0), ("surf", 12.0), ("rowing", 7.0), ("kayaking", 7.0)],
+    [("windsurf", 25.0), ("kitesurf", 25.0), ("sailing", 20.0), ("surf", 12.0), ("rowing", 7.0), ("kayaking", 7.0)],
 )
 def test_a_water_track_at_the_speed_its_craft_reaches_keeps_every_position(sport, metres_per_second):
     step = metres_per_second / 111_195

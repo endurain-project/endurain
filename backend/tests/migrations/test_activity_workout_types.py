@@ -1,4 +1,4 @@
-"""The climbing types data migration: the walk that corrects the climbing activities stored as a workout."""
+"""The workout types data migration: the walk that corrects the activities stored as a workout for want of a type."""
 
 import dataclasses
 import uuid
@@ -18,7 +18,7 @@ import core.config as core_config
 import core.database as core_database
 import core.job_queues as core_job_queues
 import core.local_pool as core_local_pool
-import migrations.activity_climbing_types as types_job
+import migrations.activity_workout_types as types_job
 import migrations.events as migrations_events
 import migrations.models as migrations_models
 import migrations.walk as migrations_walk
@@ -170,7 +170,7 @@ def _executed(db: Session) -> bool:
 
 def _finished(caplog) -> tuple[int, int, int]:
     """Return the corrected, skipped and failed counts the walk reported at its end."""
-    [record] = [r for r in caplog.records if r.getMessage() == "Climbing type correction finished"]
+    [record] = [r for r in caplog.records if r.getMessage() == "Workout type correction finished"]
     return record.corrected, record.skipped, record.failed
 
 
@@ -202,6 +202,28 @@ class TestRunningABatch:
         assert after["updated_at"] > OLD, "a syncing client reads it again"
         assert _executed(db)
         assert _finished(caplog) == (2, 0, 0)
+
+    @pytest.mark.parametrize(
+        ("sport", "sub_sport", "expected"),
+        [
+            (12, 0, _TYPE.NORDIC_SKI),
+            (12, 42, _TYPE.NORDIC_SKI),
+            (14, 0, _TYPE.SNOWBOARD),
+            (21, 0, _TYPE.EBIKE_RIDE),
+            (33, 0, _TYPE.ICE_SKATE),
+            (44, 0, _TYPE.KITESURF),
+            (64, 97, _TYPE.TABLE_TENNIS),
+        ],
+    )
+    def test_gives_an_activity_whose_sport_had_no_name_its_type(
+        self, db, storage, isolation, state, stored_before, sport, sub_sport, expected
+    ):
+        """Regression for #1000 and #1002."""
+        activity_id = stored_before(db, _fit(sport, sub_sport))
+
+        assert types_job.run_batch(storage, isolation, state, None) is False
+
+        assert _types(db, activity_id) == [expected]
 
     def test_what_the_owner_wrote_stays(self, db, storage, isolation, state, stored_before):
         activity_id = stored_before(db, _BOULDERING)
@@ -361,9 +383,9 @@ class TestRunningABatch:
             results = [types_job.run_batch(storage, isolation, state, 0) for _ in range(3)]
 
         assert results == [True, True, False]
-        walk = [r for r in caplog.records if r.getMessage().startswith("Climbing type correction")]
-        [started] = [r for r in walk if r.getMessage() == "Climbing type correction started"]
-        progress = [r for r in walk if r.getMessage() == "Climbing type correction in progress"]
+        walk = [r for r in caplog.records if r.getMessage().startswith("Workout type correction")]
+        [started] = [r for r in walk if r.getMessage() == "Workout type correction started"]
+        progress = [r for r in walk if r.getMessage() == "Workout type correction in progress"]
         assert started.activities == 2
         assert [r.left for r in progress] == [1, 0], "one line per pass, with what is left"
         assert all(r.console is True for r in walk)
@@ -381,7 +403,7 @@ class TestRunningABatch:
         events = db.execute(
             sa.text(
                 "SELECT event_type, source FROM jasil_event_outbox "
-                "WHERE payload ->> 'activity_id' = :id AND source = 'migration:activity_climbing_types'"
+                "WHERE payload ->> 'activity_id' = :id AND source = 'migration:activity_workout_types'"
             ),
             {"id": str(activity_id)},
         ).all()
@@ -392,14 +414,14 @@ class TestRunningABatch:
 
 @pytest.fixture
 def pool(monkeypatch):
-    recorded = DrainedPool("test-climbing-types", workers=1, max_pending=2)
+    recorded = DrainedPool("test-workout-types", workers=1, max_pending=2)
     monkeypatch.setattr(types_job, "WALK", dataclasses.replace(types_job.WALK, pool=recorded))
     yield recorded
     recorded.shutdown(wait=True)
 
 
 def _module() -> module_registry.RuntimeModule:
-    [module] = [module for module in module_registry.MODULES if module.name == "migrations_activity_climbing_types"]
+    [module] = [module for module in module_registry.MODULES if module.name == "migrations_activity_workout_types"]
     return module
 
 
@@ -411,7 +433,7 @@ class TestRequestingTheWalk:
         with committed_sessions() as db:
             activity_id = stored_before(db, _BOULDERING)
 
-        types_job.request_activity_climbing_types()
+        types_job.request_activity_workout_types()
         pool.drain()
 
         with committed_sessions() as db:
@@ -423,27 +445,27 @@ class TestRequestingTheWalk:
         monkeypatch.setattr(pool, "submit", lambda *args, **kwargs: submitted.append(args))
         assert _executed(db)
 
-        types_job.request_activity_climbing_types()
+        types_job.request_activity_workout_types()
 
         assert submitted == []
 
     def test_runs_at_startup_and_every_hour_under_a_lock_of_its_own(self):
         [job] = types_job.recurring_jobs()
 
-        assert (job.func, job.minutes) == (types_job.request_activity_climbing_types, 60)
+        assert (job.func, job.minutes) == (types_job.request_activity_workout_types, 60)
         assert job.lock_name not in (None, types_job.LOCK_NAME)
         assert job in module_registry.recurring_jobs()
         tasks = {task.name: task for task in module_registry.startup_tasks()}
-        task = tasks["request_activity_climbing_types"]
-        assert (task.func, task.lock_name) == (types_job.request_activity_climbing_types, None)
+        task = tasks["request_activity_workout_types"]
+        assert (task.func, task.lock_name) == (types_job.request_activity_workout_types, None)
 
 
 class TestTheDurableHandler:
     def test_the_job_of_a_request_corrects_the_types(self, db, stored_before):
         activity_id = stored_before(db, _BOULDERING)
 
-        types_job.handle_activity_climbing_types_requested(
-            new_event(migrations_events.ACTIVITY_CLIMBING_TYPES_REQUESTED, {}, source="test")
+        types_job.handle_activity_workout_types_requested(
+            new_event(migrations_events.ACTIVITY_WORKOUT_TYPES_REQUESTED, {}, source="test")
         )
 
         assert _types(db, activity_id) == [_TYPE.BOULDERING]
@@ -454,7 +476,7 @@ class TestTheDurableHandler:
 
         types_job.register_durable_handlers(registry)
 
-        assert registry.subscribers_for(migrations_events.ACTIVITY_CLIMBING_TYPES_REQUESTED) == (
+        assert registry.subscribers_for(migrations_events.ACTIVITY_WORKOUT_TYPES_REQUESTED) == (
             types_job.TYPES_SUBSCRIBER_ID,
         )
         assert registry.queue_for(types_job.TYPES_SUBSCRIBER_ID) == core_job_queues.ENRICHMENT
@@ -467,7 +489,7 @@ class TestTheDurableHandler:
         )
 
     def test_shutdown_stops_the_walks_pool(self, monkeypatch):
-        pool = core_local_pool.BoundedPool("test-climbing-types", workers=1, max_pending=2)
+        pool = core_local_pool.BoundedPool("test-workout-types", workers=1, max_pending=2)
         monkeypatch.setattr(types_job, "WALK", dataclasses.replace(types_job.WALK, pool=pool))
 
         _module().shutdown()

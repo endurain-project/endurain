@@ -250,8 +250,8 @@ describe('currentThreshold', () => {
 })
 
 describe('TRAINING_SPORTS', () => {
-  it('lists 16 unique sports', () => {
-    expect(TRAINING_SPORTS).toHaveLength(16)
-    expect(new Set(TRAINING_SPORTS).size).toBe(16)
+  it('lists 17 unique sports', () => {
+    expect(TRAINING_SPORTS).toHaveLength(17)
+    expect(new Set(TRAINING_SPORTS).size).toBe(17)
   })
 })

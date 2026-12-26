@@ -535,7 +535,8 @@
     "rockClimbing": "Escalade en falaise",
     "indoorClimbing": "Escalade en salle",
     "bouldering": "Bloc",
-    "mountaineering": "Alpinisme"
+    "mountaineering": "Alpinisme",
+    "kitesurf": "Kitesurf"
   },
   "globalMap": {
     "title": "Carte globale",

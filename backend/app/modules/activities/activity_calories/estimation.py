@@ -88,6 +88,8 @@ MET_BY_TYPE: dict[activity_constants.ActivityType, float] = {
     _TYPE.INDOOR_CLIMBING: 5.8,
     _TYPE.BOULDERING: 5.8,
     _TYPE.MOUNTAINEERING: 8.0,
+    # The Compendium rates kitesurfing in a crossing trial only (11.0), so a session takes windsurfing's value.
+    _TYPE.KITESURF: 5.0,
 }
 
 

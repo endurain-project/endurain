@@ -16,6 +16,7 @@ import {
   activityTypeIsCycling,
   activityTypeIsFitness,
   activityTypeIsIceSkating,
+  activityTypeIsKitesurf,
   activityTypeIsMountaineering,
   activityTypeIsMultisport,
   activityTypeIsRacquet,
@@ -80,6 +81,7 @@ export const ACTIVITY_CATEGORY_FILTERS: readonly ActivityCategoryFilter[] = [
     value: 'waterSports',
     matches: (type) =>
       activityTypeIsWindsurf(type) ||
+      activityTypeIsKitesurf(type) ||
       activityTypeIsSailing(type) ||
       activityTypeIsStandUpPaddling(type) ||
       activityTypeIsSurf(type),

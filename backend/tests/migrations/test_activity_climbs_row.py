@@ -1,4 +1,4 @@
-"""The climbs revision registers the data migration that corrects the stored climbing activities.
+"""The climbs revision registers the data migration that corrects the activities stored as a workout.
 
 The migration is registered pending when a workout or a multisport activity is stored, and executed otherwise.
 """
@@ -12,20 +12,20 @@ from tests._helpers import alembic_chain
 
 _PREVIOUS_HEAD = "9b3e6d14a7c2"
 _REVISION = "3e8b5f1c9d47"
-_CLIMBING_TYPES_MIGRATION_ID = 29
+_WORKOUT_TYPES_MIGRATION_ID = 29
 
 
 def _row(engine) -> dict | None:
     with engine.connect() as connection:
         row = connection.execute(
-            sa.text("SELECT name, executed FROM migrations WHERE id = :id"), {"id": _CLIMBING_TYPES_MIGRATION_ID}
+            sa.text("SELECT name, executed FROM migrations WHERE id = :id"), {"id": _WORKOUT_TYPES_MIGRATION_ID}
         )
         found = row.mappings().one_or_none()
     return dict(found) if found is not None else None
 
 
 def _insert_activity(engine, activity_type: int) -> None:
-    """Store one activity, as it was before the climbing types."""
+    """Store one activity, as it was before the climbs revision."""
     user_id = uuid.uuid4()
     with engine.begin() as connection:
         connection.execute(

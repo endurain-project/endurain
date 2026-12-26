@@ -535,7 +535,8 @@
     "rockClimbing": "Kalliokiipeily",
     "indoorClimbing": "Sisäkiipeily",
     "bouldering": "Boulderointi",
-    "mountaineering": "Vuorikiipeily"
+    "mountaineering": "Vuorikiipeily",
+    "kitesurf": "Leijalautailu"
   },
   "globalMap": {
     "title": "Globaali kartta",

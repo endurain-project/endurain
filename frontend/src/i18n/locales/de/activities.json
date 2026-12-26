@@ -535,7 +535,8 @@
     "rockClimbing": "Felsklettern",
     "indoorClimbing": "Hallenklettern",
     "bouldering": "Bouldern",
-    "mountaineering": "Bergsteigen"
+    "mountaineering": "Bergsteigen",
+    "kitesurf": "Kitesurfen"
   },
   "globalMap": {
     "title": "Globale Karte",

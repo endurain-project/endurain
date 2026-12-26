@@ -55,13 +55,20 @@ logger = core_logger.get_logger(__name__)
 #: The only retained format whose parser reads the sensors a file names.
 _SENSOR_FILE_EXTENSION = ".fit"
 
-#: The sports a file names that were stored as a workout before each had a type.
+#: The sports a file names that were stored as a workout before each had a type, or before the name files give it was
+#: known.
 _TYPES_STORED_AS_WORKOUT = frozenset(
     {
         activity_constants.ActivityType.ROCK_CLIMBING,
         activity_constants.ActivityType.INDOOR_CLIMBING,
         activity_constants.ActivityType.BOULDERING,
         activity_constants.ActivityType.MOUNTAINEERING,
+        activity_constants.ActivityType.KITESURF,
+        activity_constants.ActivityType.NORDIC_SKI,
+        activity_constants.ActivityType.ICE_SKATE,
+        activity_constants.ActivityType.SNOWBOARD,
+        activity_constants.ActivityType.EBIKE_RIDE,
+        activity_constants.ActivityType.TABLE_TENNIS,
     }
 )
 
@@ -325,15 +332,15 @@ def _match(
     return pairs
 
 
-def correct_climbing_types(
+def correct_workout_types(
     activity_id: uuid.UUID,
     storage: platform_providers.StorageProvider,
     isolation: platform_providers.IsolationProvider,
 ) -> bool:
-    """Give an activity stored as a workout the climbing or mountaineering type its retained file names.
+    """Give an activity stored as a workout the type its file names, when that type was once stored as a workout.
 
     The activity, a multisport one with its legs without a file of their own, is also reprocessed from the file, which
-    stores its climbs and the values its type decides. One transaction writes both, and only while the activity
+    stores its climbs, if any, and the values its type decides. One transaction writes both, and only while the activity
     references the file that was read. An activity whose owner gave it another type keeps it.
 
     Args:
@@ -366,7 +373,7 @@ def correct_climbing_types(
     with core_database.SessionLocal() as db:
         activity_integration.lock_user_matching(target.user_id, db)
         corrected = activity_integration.correct_workout_types(
-            target.user_id, types, db, source="migration:activity_climbing_types"
+            target.user_id, types, db, source="migration:activity_workout_types"
         )
         if not corrected or not activity_ingestion_recompute_service.stage(work, _apply_restored, db):
             db.rollback()

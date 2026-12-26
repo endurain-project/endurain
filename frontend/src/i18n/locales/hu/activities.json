@@ -535,7 +535,8 @@
     "rockClimbing": "Sziklamászás",
     "indoorClimbing": "Teremmászás",
     "bouldering": "Boulderezés",
-    "mountaineering": "Hegymászás"
+    "mountaineering": "Hegymászás",
+    "kitesurf": "Sárkányszörfözés"
   },
   "globalMap": {
     "title": "Globális térkép",

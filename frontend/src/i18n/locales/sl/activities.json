@@ -535,7 +535,8 @@
     "rockClimbing": "Skalno plezanje",
     "indoorClimbing": "Dvoransko plezanje",
     "bouldering": "Balvansko plezanje",
-    "mountaineering": "Alpinizem"
+    "mountaineering": "Alpinizem",
+    "kitesurf": "Kajtanje"
   },
   "globalMap": {
     "title": "Globalni zemljevid",

@@ -63,6 +63,7 @@ class TrainingSport(StrEnum):
     SNOW_SHOEING = "snow_shoeing"
     INLINE_SKATING = "inline_skating"
     CLIMBING = "climbing"
+    KITESURF = "kitesurf"
 
 
 _EVERY_SPORT: Final[frozenset[TrainingSport | None]] = frozenset(TrainingSport)

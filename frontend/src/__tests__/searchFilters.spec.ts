@@ -36,12 +36,13 @@ describe('activityTypesInCategory', () => {
     ])
   })
 
-  it('groups windsurf, sailing, paddling, and surf under water sports', () => {
+  it('groups windsurf, sailing, paddling, surf, and kitesurf under water sports', () => {
     expect(activityTypesInCategory('waterSports')).toEqual([
       'windsurf',
       'stand_up_paddling',
       'surf',
       'sailing',
+      'kitesurf',
     ])
   })
 

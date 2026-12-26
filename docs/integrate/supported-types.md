@@ -57,6 +57,7 @@ The table below details the activity types supported by Endurain. `activity_type
 | Indoor climbing | `indoor_climbing` |
 | Bouldering | `bouldering` |
 | Mountaineering | `mountaineering` |
+| Kitesurf | `kitesurf` |
 
 
 ## Supported gear types
@@ -90,7 +91,7 @@ An activity carries the gear in its `gear_ids`, at most one gear of each gear ty
 | `alpine_ski`, `nordic_ski` | `ski` |
 | `snowboard` | `snowboard` |
 | `windsurf` | `windsurf` |
-| `stand_up_paddling`, `surf` | `water_sports_board` |
+| `stand_up_paddling`, `surf`, `kitesurf` | `water_sports_board` |
 
 A provider sync, an upload or an import keeps the gear its source recorded only where the activity type takes it, the first of each gear type, and leaves out gear it cannot match to one of the user's gear. A bike recorded on a run is dropped, not stored.
 

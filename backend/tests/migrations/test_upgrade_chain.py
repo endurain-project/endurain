@@ -39,7 +39,7 @@ _LEGACY_DEFAULT_GEAR_COLUMNS = (
 #: and the threshold detection executed, with no samples to read, the file compression executed, with no activity, the
 #: training efforts backfill executed, with no samples to read, the heart-rate source backfill executed, with no
 #: retained file to read, the activity text rewrite executed, with no text to rewrite, the media sizes executed, with
-#: no media to size, and the climbing types executed, with no workout to read. The v0.22 rows 16 to 18 are retired.
+#: no media to size, and the workout types executed, with no workout to read. The v0.22 rows 16 to 18 are retired.
 _HEAD_DATA_MIGRATIONS = {
     15: True,
     19: True,
