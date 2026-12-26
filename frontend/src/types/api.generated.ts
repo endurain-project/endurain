@@ -3301,8 +3301,10 @@ export interface paths {
          *     Such an account has no password to prove, so a sensitive operation asks for this instead: the browser
          *     follows ``authorization_url``, the provider signs the user in again, and the callback returns to
          *     ``redirect`` with a single-use ``step_up_ticket`` in the URL fragment. The sensitive request then sends the
-         *     ticket and the PKCE verifier of ``code_challenge`` as ``idp_reauth``. The response sets a cookie that binds
-         *     the sign-in to this browser.
+         *     ticket and the PKCE verifier of ``code_challenge`` as ``idp_reauth``. For a web client the response sets a cookie
+         *     that binds the sign-in to this browser. For a native-app ``redirect`` the app opens ``authorization_url`` in the
+         *     system browser instead: the URL is an Endurain address with a single-use ticket that lives two minutes, the browser
+         *     that opens it receives the binding cookie, and the callback returns to the app with ``step_up_ticket`` in the query.
          */
         post: operations["start_idp_step_up"];
         delete?: never;
@@ -3980,7 +3982,8 @@ export interface paths {
          *       `idp_link_code` instead, which the app completes at `/profile/identity-providers/{idp_id}/link/complete`.
          *     - Login: to `/login` with a `session_id`; the client exchanges it, with its PKCE verifier, at the `/tokens`
          *       endpoint for the JWT tokens.
-         *     - Step-up: to the page that started it, with the ticket or the error in the fragment.
+         *     - Step-up: to the page that started it, with the ticket or the error in the fragment, or to the native app that
+         *       started it, with them in the query.
          *     - Failure: to `/login` with an `error` parameter.
          */
         get: operations["handle_callback"];
@@ -4001,15 +4004,16 @@ export interface paths {
         };
         /**
          * Start Link In Browser
-         * @description Hand a link a native app started to the system browser: bind the browser, then send it to the provider.
+         * @description Hand a native app's link or step-up to the system browser: bind the browser, then send it to the provider.
          *
-         *     A native app starts a link with an authenticated request, but the provider's callback must arrive in a browser
+         *     A native app starts either flow with an authenticated request, but the provider's callback must arrive in a browser
          *     that holds the binding of the flow, and the app's HTTP client is not that browser. The start request answers with
          *     the URL of this route and a single-use ticket that lives two minutes; the app opens it in the system browser, which
          *     receives the binding cookie here and is redirected to the provider. The ticket is spent by the first request, so
-         *     a second browser that obtains the URL later gets a 400. The callback links nothing: it returns a single-use link
-         *     code that only the app, holding the PKCE verifier, can complete from the session that started the link, so a
-         *     browser that opens a ticket it did not start links nothing. Rate limit: 10 requests per minute per IP.
+         *     a second browser that obtains the URL later gets a 400. The callback changes nothing: it returns to the app a
+         *     single-use link code or step-up ticket that only the app, holding the PKCE verifier, can use from the session that
+         *     started the flow, so a browser that opens a ticket it did not start links and confirms nothing. Rate limit: 10
+         *     requests per minute per IP.
          */
         get: operations["start_link_in_browser"];
         put?: never;
@@ -15601,9 +15605,9 @@ export interface components {
          * @description Start a step-up re-authentication with a linked identity provider.
          *
          *     Attributes:
-         *         code_challenge: S256 challenge of a PKCE verifier the browser keeps until it sends the sensitive request.
+         *         code_challenge: S256 challenge of a PKCE verifier the client keeps until it sends the sensitive request.
          *         action: The sensitive operation the step-up authorises.
-         *         redirect: Relative frontend path the provider's callback returns to.
+         *         redirect: Relative frontend path or configured native-app address the provider's callback returns to.
          */
         StepUpStartRequest: {
             /** @description Sensitive operation the step-up authorises */
@@ -15615,7 +15619,7 @@ export interface components {
             code_challenge: string;
             /**
              * Redirect
-             * @description Relative path to return to
+             * @description Relative path, or native-app address listed in ALLOWED_REDIRECT_URIS, to return to
              */
             redirect: string;
         };
@@ -39694,7 +39698,7 @@ export interface operations {
     start_link_in_browser: {
         parameters: {
             query: {
-                /** @description The single-use ticket the link start answered. */
+                /** @description The single-use ticket the link or step-up start answered. */
                 ticket: string;
             };
             header?: never;

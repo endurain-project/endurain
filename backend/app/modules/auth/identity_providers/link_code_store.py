@@ -1,6 +1,6 @@
 """One-time codes that carry a native app's finished provider sign-in to the request that completes its link.
 
-The system browser that finishes a native app's link is whichever browser opened the link ticket, so the callback
+The system browser that finishes a native app's link is whichever browser opened its ticket, so the callback
 cannot tell whose provider account signed in. It links nothing: it stores what the sign-in proved under a code and
 redirects to the app, which completes the link with the code and the PKCE verifier only it holds. Codes live in the
 platform ``StateProvider`` under the digest of their value, so they hold across replicas and a dump of the state

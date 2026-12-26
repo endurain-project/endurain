@@ -1,6 +1,6 @@
-"""Single-use tickets that hand an identity-provider link from a native app to the system browser.
+"""Single-use tickets that hand an identity-provider link or step-up from a native app to the system browser.
 
-A native app starts a link with an authenticated request, but the callback requires the browser that follows the
+A native app starts either flow with an authenticated request, but the callback requires the browser that follows the
 provider URL to hold the binding cookie of the flow, and the system browser is not the app's HTTP client. The start
 request therefore answers with a ticket instead: the browser redeems it once, receives the binding cookie and is sent
 on to the provider. Tickets live in the platform ``StateProvider`` under the digest of their value, so they hold
@@ -27,11 +27,11 @@ def _ticket_key(ticket: str) -> str:
     Returns:
         The storage key.
     """
-    return core_attempt_state.key("idp_link", "ticket", core_hashing.sha256_hex(ticket))
+    return core_attempt_state.key("idp_browser", "ticket", core_hashing.sha256_hex(ticket))
 
 
-class LinkTicketStore:
-    """Link tickets backed by the platform ``StateProvider``; every outage fails closed."""
+class BrowserTicketStore:
+    """Browser tickets backed by the platform ``StateProvider``; every outage fails closed."""
 
     def __init__(self, state: StateProvider) -> None:
         """Initialize the store.
@@ -41,7 +41,7 @@ class LinkTicketStore:
         """
         self._state = state
 
-    def issue(self, ticket: idp_contracts.LinkTicket) -> str:
+    def issue(self, ticket: idp_contracts.BrowserTicket) -> str:
         """Store a ticket and return its value.
 
         Args:
@@ -58,15 +58,15 @@ class LinkTicketStore:
             for _ in range(3):
                 value = secrets.token_urlsafe(32)
                 if self._state.set_if_absent(
-                    _ticket_key(value), payload, ttl_seconds=idp_constants.LINK_TICKET_TTL_SECONDS
+                    _ticket_key(value), payload, ttl_seconds=idp_constants.BROWSER_TICKET_TTL_SECONDS
                 ):
                     return value
         except StateBackendUnavailableError as err:
-            core_attempt_state.raise_unavailable("issue_idp_link_ticket", err)
-        raise RuntimeError("Failed to generate a unique link ticket after 3 attempts")  # pragma: no cover
+            core_attempt_state.raise_unavailable("issue_idp_browser_ticket", err)
+        raise RuntimeError("Failed to generate a unique browser ticket after 3 attempts")  # pragma: no cover
 
-    def redeem(self, value: str) -> idp_contracts.LinkTicket | None:
-        """Remove a ticket atomically and return it, so it starts exactly one link.
+    def redeem(self, value: str) -> idp_contracts.BrowserTicket | None:
+        """Remove a ticket atomically and return it, so it opens in exactly one browser.
 
         Args:
             value: The ticket value.
@@ -80,10 +80,10 @@ class LinkTicketStore:
         try:
             stored = self._state.get_and_delete(_ticket_key(value))
         except StateBackendUnavailableError as err:
-            core_attempt_state.raise_unavailable("redeem_idp_link_ticket", err)
+            core_attempt_state.raise_unavailable("redeem_idp_browser_ticket", err)
         if stored is None:
             return None
         try:
-            return idp_contracts.LinkTicket.model_validate_json(stored)
+            return idp_contracts.BrowserTicket.model_validate_json(stored)
         except ValidationError:
             return None

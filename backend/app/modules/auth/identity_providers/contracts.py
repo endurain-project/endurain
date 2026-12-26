@@ -97,7 +97,7 @@ class BrowserFlowStart(BaseModel):
 
 
 class TicketedFlowStart(BaseModel):
-    """Where a native app sends the system browser to start a link, in place of a binding cookie it cannot hand over.
+    """Where a native app sends the system browser to start a link or step-up, as it cannot hand over a binding cookie.
 
     The app's own HTTP client receives the start answer, and the system browser is a different cookie jar, so the
     binding cannot travel as a cookie of the answer. The URL carries a single-use ticket instead; the browser that
@@ -112,8 +112,8 @@ class TicketedFlowStart(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 
-class LinkTicket(BaseModel):
-    """What the redemption of a link ticket needs: the browser binding to set and where to send the browser.
+class BrowserTicket(BaseModel):
+    """What the redemption of a browser ticket needs: the browser binding to set and where to send the browser.
 
     Attributes:
         authorization_url: The provider's authorization URL.
@@ -133,7 +133,7 @@ class StepUpTicket(BaseModel):
         user_id: The signed-in user the provider account is linked to.
         session_id: The session that started the step-up.
         idp_id: The provider the user signed in with again.
-        code_challenge: S256 challenge of the verifier the starting browser keeps; the redeeming request sends it.
+        code_challenge: S256 challenge of the verifier the starting client keeps; the redeeming request sends it.
         action: The sensitive operation the ticket pays for.
         security_generation: The account's security generation the step-up was started under; a ticket without one,
             or whose generation is no longer current, pays for nothing.

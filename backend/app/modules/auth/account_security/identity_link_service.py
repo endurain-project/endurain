@@ -56,7 +56,7 @@ def start_idp_link(
         token_user_id: The authenticated user's ID.
         session_id: The caller's session, kept when the completed link ends the user's other sessions.
         step_up_store: Step-up lockout store.
-        state: The platform state provider, which holds the link ticket of a native app.
+        state: The platform state provider, which holds the browser ticket of a native app.
         db: Database session.
 
     Returns:
@@ -116,17 +116,7 @@ def start_idp_link(
         "Identity provider link started for user <token_user_id>: idp_id=<idp_id> (<name>)",
         extra=core_logger.context(token_user_id=token_user_id, idp_id=idp_id, name=idp.name),
     )
-    authorization_url = identity_providers_integration.authorization_url(staged)
-    if identity_providers_integration.is_native_redirect(link.redirect):
-        return identity_providers_contracts.TicketedFlowStart(
-            authorization_url=identity_providers_integration.issue_link_ticket(
-                state, authorization_url, staged.browser_binding
-            )
-        )
-    return identity_providers_contracts.BrowserFlowStart(
-        authorization_url=authorization_url,
-        browser_binding=staged.browser_binding,
-    )
+    return _start_flow(staged, link.redirect, state)
 
 
 def complete_idp_link(
@@ -164,6 +154,33 @@ def complete_idp_link(
     )
 
 
+def _start_flow(
+    staged: identity_providers_contracts.StagedBrowserFlow, redirect: str | None, state: StateProvider
+) -> identity_providers_contracts.BrowserFlowStart | identity_providers_contracts.TicketedFlowStart:
+    """Build the provider URL of a committed link or step-up and hand it to the client that started it.
+
+    Args:
+        staged: The committed flow.
+        redirect: The validated return path or native-app address of the flow.
+        state: The platform state provider, which holds the browser ticket of a native app.
+
+    Returns:
+        For a web client, the provider URL and the browser binding the route sets as a cookie. For a native-app
+        ``redirect``, the URL of a single-use ticket that gives the system browser both.
+    """
+    authorization_url = identity_providers_integration.authorization_url(staged)
+    if identity_providers_integration.is_native_redirect(redirect):
+        return identity_providers_contracts.TicketedFlowStart(
+            authorization_url=identity_providers_integration.issue_browser_ticket(
+                state, authorization_url, staged.browser_binding
+            )
+        )
+    return identity_providers_contracts.BrowserFlowStart(
+        authorization_url=authorization_url,
+        browser_binding=staged.browser_binding,
+    )
+
+
 def start_idp_step_up(
     idp_id: uuid.UUID,
     start: identity_providers_schema.StepUpStartRequest,
@@ -171,8 +188,9 @@ def start_idp_step_up(
     token_user_id: uuid.UUID,
     session_id: uuid.UUID,
     step_up_store: account_security_step_up_store.StepUpStore,
+    state: StateProvider,
     db: Session,
-) -> identity_providers_contracts.BrowserFlowStart:
+) -> identity_providers_contracts.BrowserFlowStart | identity_providers_contracts.TicketedFlowStart:
     """Start the fresh identity-provider sign-in an account without a local password steps up with.
 
     The OAuth state is committed before the provider URL is built, because building it may run OIDC discovery,
@@ -185,10 +203,13 @@ def start_idp_step_up(
         token_user_id: The authenticated user's ID.
         session_id: The caller's session; the resulting ticket is valid only in it.
         step_up_store: Step-up lockout store.
+        state: The platform state provider, which holds the browser ticket of a native app.
         db: Database session.
 
     Returns:
-        The provider URL and the browser binding the route sets as a cookie.
+        For a web client, the provider URL and the browser binding the route sets as a cookie. For a native-app
+        ``redirect``, the URL of a single-use ticket the app opens in the system browser, which receives the binding
+        when it redeems the ticket.
 
     Raises:
         TooManyRequestsError: If the session is locked out of step-up attempts.
@@ -217,10 +238,7 @@ def start_idp_step_up(
     )
     db.commit()
     logger.debug("Identity-provider step-up state committed", extra=core_logger.context(user_id=token_user_id))
-    return identity_providers_contracts.BrowserFlowStart(
-        authorization_url=identity_providers_integration.authorization_url(staged),
-        browser_binding=staged.browser_binding,
-    )
+    return _start_flow(staged, start.redirect, state)
 
 
 def _stage_unlink(user_id: uuid.UUID, idp_id: uuid.UUID, db: Session) -> None:

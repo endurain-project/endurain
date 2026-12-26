@@ -11,13 +11,13 @@ import modules.auth.identity_provider_links.contracts as identity_links_contract
 import modules.auth.identity_provider_links.integration_service as identity_provider_links_integration
 import modules.auth.identity_provider_links.schema as identity_links_schema
 import modules.auth.identity_providers.authorization_service as identity_providers_authorization
+import modules.auth.identity_providers.browser_ticket_store as identity_providers_browser_tickets
 import modules.auth.identity_providers.callback_service as identity_providers_callbacks
 import modules.auth.identity_providers.constants as identity_providers_constants
 import modules.auth.identity_providers.contracts as identity_providers_contracts
 import modules.auth.identity_providers.crud as identity_providers_crud
 import modules.auth.identity_providers.end_session_service as identity_providers_end_session
 import modules.auth.identity_providers.link_code_store as identity_providers_link_codes
-import modules.auth.identity_providers.link_ticket_store as identity_providers_link_tickets
 import modules.auth.identity_providers.oidc_client_service as identity_providers_oidc_client
 import modules.auth.identity_providers.staged_sign_in_store as identity_providers_staged_sign_ins
 import modules.auth.identity_providers.step_up_ticket_store as identity_providers_step_up_tickets
@@ -69,8 +69,8 @@ def is_native_redirect(redirect: str | None) -> bool:
     return identity_providers_utils.is_native_redirect(redirect)
 
 
-def issue_link_ticket(state: StateProvider, authorization_url: str, browser_binding: str) -> str:
-    """Issue the single-use ticket that hands a link to the system browser, and return its URL.
+def issue_browser_ticket(state: StateProvider, authorization_url: str, browser_binding: str) -> str:
+    """Issue the single-use ticket that hands a native app's link or step-up to the system browser, and return its URL.
 
     Args:
         state: The platform state provider.
@@ -80,8 +80,8 @@ def issue_link_ticket(state: StateProvider, authorization_url: str, browser_bind
     Returns:
         The Endurain URL the app opens in the system browser.
     """
-    ticket = identity_providers_link_tickets.LinkTicketStore(state).issue(
-        identity_providers_contracts.LinkTicket(authorization_url=authorization_url, browser_binding=browser_binding)
+    ticket = identity_providers_browser_tickets.BrowserTicketStore(state).issue(
+        identity_providers_contracts.BrowserTicket(authorization_url=authorization_url, browser_binding=browser_binding)
     )
     return identity_providers_utils.append_query_params(
         f"{core_config.settings.ENDURAIN_HOST}{core_config.ROOT_PATH}/public/idp/link", {"ticket": ticket}
@@ -181,6 +181,7 @@ def stage_step_up(
         code_challenge,
         redirect,
         client_ip,
+        core_config.settings.ALLOWED_REDIRECT_URIS,
         db,
         security_generation=security_generation,
     )
