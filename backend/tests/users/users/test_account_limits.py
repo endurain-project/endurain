@@ -1,5 +1,7 @@
 """An account's limits: its own value, else the server default, and who may read or change them."""
 
+import dataclasses
+
 import pytest
 from jasil.audit.models import AuditLog
 from sqlalchemy import select
@@ -12,7 +14,7 @@ from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_admin, make_user
 
 _API = core_config.ROOT_PATH
-_LIMIT_FIELDS = ("activity_detail_days", "health_detail_days", "media_quota_bytes", "bulk_import_allowed")
+_LIMIT_FIELDS = tuple(field.name for field in dataclasses.fields(users_contracts.AccountLimits))
 _LIMITS = {
     "activity_detail_days": 30,
     "health_detail_days": 60,

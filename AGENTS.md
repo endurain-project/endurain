@@ -20,6 +20,7 @@ Deployment: Docker multi-stage image (amd64, arm64).
 | HTTP API shape (URLs, status codes, headers, bodies, client docs) | `docs/developer-guide/http-api.md` |
 | Versioned writes (`ETag`, `If-Match`) | `docs/developer-guide/optimistic-concurrency.md` |
 | Audit trail (what to record and how) | `docs/developer-guide/audit-trail.md` |
+| Account limits (what a feature must follow, adding a limit) | `docs/developer-guide/account-limits.md` |
 | Activity ingestion pipeline | `docs/developer-guide/activity-ingestion.md` |
 | Adding or changing a provider integration | `docs/developer-guide/activity-ingestion.md` (Adding a provider) |
 | Visual design | `docs/developer-guide/brand-and-ux-guidelines.md` |
@@ -99,6 +100,8 @@ npm run gen:api      # after backend API changes
   2. Simpler design: what it cuts or defers, and the debt it creates.
 
   Recommend one. Never apply the simpler option without the user's choice.
+- State with the approach which account limits the feature follows, or that none apply (`docs/developer-guide/account-limits.md`, "Which limit a new feature follows").
+  If none fits or it is unclear, ask; never add a limit on your own.
 - Scope still applies: complete means done properly, not bigger. Do not add features, options or files that were not requested.
 
 ## Backend invariants
@@ -114,6 +117,8 @@ npm run gen:api      # after backend API changes
 - A route that names another user (`{user_id}`) requires an admin scope or checks ownership against `CurrentUserId`; `users:read` and `account` belong to every user.
 - State shared across requests or replicas (rate limits, OAuth state, tickets, claims) goes through the platform `StateProvider`, never a module-level dict, lock or cache; review against `.agents/skills/endurain-backend/references/scaling-review.md`.
 - A security-relevant change or refusal (auth, credentials, admin actions, integrations, data leaving or entering, who can see data) writes an audit row as `docs/developer-guide/audit-trail.md` says; `details` never hold a value or a secret.
+- An account limit is read through `users_integration.get_account_limits` or the helpers built on it, never from the columns.
+  It applies to what is served, stored or imported, never to what is calculated, and an account without a limit sees no change (`docs/developer-guide/account-limits.md`).
 - A provider rate-limit response becomes `TooManyRequestsError` with `retry_at`, so ingestion defers the work instead of burning retries.
   A provider declares a `WindowLimit` per data kind and never writes its own range chunking, deferral redispatch, give-up rule or token-refresh claim.
   Those live in `core.sync_range` (`walk_days`, `walk_instants`), `core.sync_runner` (`ranged_pass`, `redispatch_deferred`, `deferrals_exhausted`) and `core.refresh_claim`.
@@ -128,4 +133,5 @@ npm run gen:api      # after backend API changes
 - Types come from the generated API client (`src/types/api.generated.ts`, never hand-edited).
 - Semantic Tailwind tokens and shadcn-vue primitives; no hardcoded hex values; every string through vue-i18n.
 - Never use `v-html` on user data.
+- Data an account limit leaves out is shown with `LockedPlaceholder` or a message; never blur or hide real values.
 - A write to a versioned resource sends the `ETag` it read as `If-Match` (`src/services/ifMatch.ts`), never `*`; handle 412 by refetching.
