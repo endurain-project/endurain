@@ -4,13 +4,25 @@ import { describe, expect, it } from 'vitest'
  * How the features may depend on each other. A page (a file in a feature's `views/`) is loaded by the router alone, so
  * it may combine any features. Every other file may use another feature, but the features must not depend on each other
  * in a circle, and nothing but the router loads a page.
+ *
+ * The app shell (the entry point, the router, the layout and the pages of no feature) puts the features together. All
+ * other code outside the features is shared by them, so it uses neither a feature nor the shell. Of a feature, only the
+ * pages may use the shell.
  */
 
-const sources = import.meta.glob<string>('../features/**/*.{ts,vue}', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-})
+const sources = import.meta.glob<string>(
+  ['../**/*.{ts,vue}', '!../__tests__/**', '!../types/api.generated.ts'],
+  { query: '?raw', import: 'default', eager: true },
+)
+
+/** The files and folders under `src` that make up the app shell. */
+const SHELL = ['main.ts', 'App.vue', 'router', 'views', 'components/layout']
+
+/** An import of one file under `src` by another. */
+interface SourceImport {
+  file: string
+  target: string
+}
 
 /** An import of one feature's file by another feature. */
 interface FeatureImport {
@@ -20,29 +32,32 @@ interface FeatureImport {
   to: string
 }
 
-/** The path of a file under `src/features`, e.g. `gears/types.ts`. */
-const files = Object.entries(sources).map(([path, source]) => ({
-  file: path.replace('../features/', ''),
-  source,
-}))
-
-/** Resolves what an import names to a path under `src/features`, or `null` when it is outside. */
-function resolveTarget(file: string, specifier: string): string | null {
-  if (specifier.startsWith('@/')) {
-    return specifier.startsWith('@/features/') ? specifier.slice('@/features/'.length) : null
-  }
-  const target = new URL(specifier, `file:///features/${file}`).pathname
-  return target.startsWith('/features/') ? target.slice('/features/'.length) : null
+/** Resolves what an import names to a path under `src`, e.g. `features/gears/types`. */
+function resolveTarget(file: string, specifier: string): string {
+  return specifier.startsWith('@/')
+    ? specifier.slice('@/'.length)
+    : new URL(specifier, `file:///${file}`).pathname.slice(1)
 }
 
-const imports: FeatureImport[] = files.flatMap(({ file, source }) =>
-  [...source.matchAll(/(?:from|import)\s*\(?\s*'((?:@\/|\.)[^']+)'/g)].flatMap((match) => {
-    const target = resolveTarget(file, match[1]!)
-    return target === null
-      ? []
-      : [{ file, from: file.split('/')[0]!, target, to: target.split('/')[0]! }]
-  }),
-)
+const sourceImports: SourceImport[] = Object.entries(sources).flatMap(([path, source]) => {
+  const file = path.replace('../', '')
+  return [...source.matchAll(/(?:from|import)\s*\(?\s*'((?:@\/|\.)[^']+)'/g)].map((match) => ({
+    file,
+    target: resolveTarget(file, match[1]!),
+  }))
+})
+
+const isFeature = (path: string) => path.startsWith('features/')
+const isShell = (path: string) => SHELL.some((part) => path === part || path.startsWith(`${part}/`))
+
+/** The imports of a feature's file by a feature, their paths under `src/features`, e.g. `gears/types`. */
+const imports: FeatureImport[] = sourceImports
+  .filter(({ file, target }) => isFeature(file) && isFeature(target))
+  .map((used) => {
+    const file = used.file.slice('features/'.length)
+    const target = used.target.slice('features/'.length)
+    return { file, from: file.split('/')[0]!, target, to: target.split('/')[0]! }
+  })
 
 const isPage = (path: string) => path.split('/')[1] === 'views'
 
@@ -90,5 +105,23 @@ describe('feature boundaries', () => {
       .map(({ file, target }) => `${file} -> ${target}`)
 
     expect(pages).toEqual([])
+  })
+
+  it('has no shared code that uses a feature or the app shell', () => {
+    const refused = sourceImports
+      .filter(({ file }) => !isFeature(file) && !isShell(file))
+      .filter(({ target }) => isFeature(target) || isShell(target))
+      .map(({ file, target }) => `${file} -> ${target}`)
+
+    expect(refused).toEqual([])
+  })
+
+  it('has no feature that uses the app shell outside its pages', () => {
+    const refused = sourceImports
+      .filter(({ file }) => isFeature(file) && !isPage(file.slice('features/'.length)))
+      .filter(({ target }) => isShell(target))
+      .map(({ file, target }) => `${file} -> ${target}`)
+
+    expect(refused).toEqual([])
   })
 })

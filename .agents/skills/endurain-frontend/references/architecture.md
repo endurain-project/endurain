@@ -5,7 +5,9 @@
 - `src/features/<feature>/components|composables|services|stores|views|utils` plus `types.ts`.
 - Reference implementations: `features/auth` (full module), `features/health` (TanStack CRUD with dialogs), `features/followers` (small module).
 - A page (`views/`) may combine any features; only the router loads it.
-- Every other file may use another feature, but features never depend on each other in a circle (`src/__tests__/featureBoundaries.spec.ts` fails and names the shortest one).
+- Every other file may use another feature, but features never depend on each other in a circle (`src/__tests__/featureBoundaries.spec.ts` checks these rules and names the shortest circle).
+- Shared code (`src/` outside `features/`) uses no feature; only the app shell does: `main.ts`, `App.vue`, `src/router`, `src/views` and `src/components/layout`.
+- Of a feature, only the pages may use the app shell; what the shell gives another component comes through a slot (`LocaleSwitcher` in the screens `App.vue` shows instead of the app).
 - To break a circle, move the file to the feature it is about, move what belongs to no feature to `src/components`, `src/composables`, `src/utils` or `src/types`, or give the component a slot that the page fills.
 - What several features need of the signed-in user lives in `features/auth` (`useCurrentUser`, `useProfileQuery`).
 
