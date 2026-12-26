@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   profile: null as { hasLocalPassword: boolean; mfaEnabled: boolean } | null,
 }))
 
-vi.mock('@/features/profile/composables/useProfile', () => ({
+vi.mock('@/features/auth/composables/useProfileQuery', () => ({
   useProfileQuery: () => ({ data: ref(mocks.profile) }),
 }))
 

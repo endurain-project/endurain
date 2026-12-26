@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ProfileDto, ProfileEditInput, PrivacySettings } from '@/features/profile/types'
+import type { ProfileDto, PrivacySettings } from '@/features/auth/types'
+import type { ProfileEditInput } from '@/features/profile/types'
 
+import {
+  fetchProfile,
+  mapPrivacySettings,
+  mapProfileDetails,
+} from '@/features/auth/services/profile'
 import { apiFetch } from '@/services/http'
 import {
   deleteProfilePhoto,
   fetchAccountLimits,
-  fetchProfile,
-  mapPrivacySettings,
-  mapProfileDetails,
   updatePrivacySettings,
   updateProfile,
   uploadProfilePhoto,

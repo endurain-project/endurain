@@ -41,7 +41,7 @@ vi.mock('@/features/activities/composables/useActivityDetail', async (importOrig
   }
 })
 
-vi.mock('@/features/profile/composables/useProfile', () => ({
+vi.mock('@/features/auth/composables/useProfileQuery', () => ({
   useProfileQuery: () => ({ data: profile, isPending: profilePending }),
 }))
 
