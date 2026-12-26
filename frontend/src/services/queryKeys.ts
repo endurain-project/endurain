@@ -1,4 +1,3 @@
-import type { GearType } from '@/features/gears/types'
 import type { Schemas } from '@/types'
 
 /**
@@ -320,7 +319,7 @@ export const queryKeys = {
     /** Gears grouped by type for the default-gear selectors (under the gears prefix so gear writes refresh it). */
     typeOptions: () => ['gears', 'type-options'] as const,
     /** Gears of a single type, for the per-activity gear picker. */
-    byType: (gearType: GearType) => ['gears', 'by-type', gearType] as const,
+    byType: (gearType: Schemas['GearType']) => ['gears', 'by-type', gearType] as const,
     /** Broad prefix for every gear-activities query (all gears). */
     activitiesLists: () => ['gears', 'activities'] as const,
     /**
