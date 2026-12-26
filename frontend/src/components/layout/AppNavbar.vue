@@ -19,7 +19,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { useAppConfig } from '@/features/config/composables/useAppConfig'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
-import { useNavigation, type NavLink } from '@/composables/useNavigation'
+import { useNavigation, type NavLink } from '@/components/layout/useNavigation'
 import { useSignOut } from '@/features/auth/composables/useSignOut'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import { useUpdateCheck } from '@/features/core/composables/useUpdateCheck'

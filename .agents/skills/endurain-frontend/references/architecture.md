@@ -45,7 +45,7 @@ Writes:
 - Keep tokens in HTTP-only cookies, never `localStorage` or `sessionStorage`.
 
 - Pinia setup stores for UI/client state only.
-- Shared composables: `useForm`, `useToasts`, `useTheme`, `useLocale`, `useNavigation`, `useListPagination`, `useInfiniteScroll`, `useRouteQuery`, `useSafeRedirect`, `useRealtime`.
+- Shared composables: `useForm`, `useToasts`, `useTheme`, `useLocale`, `useListPagination`, `useInfiniteScroll`, `useRouteQuery`, `useSafeRedirect`, `useRealtime`.
 - Charts and maps go through `useChartProvider` / `useMapProvider`.
 - Read deployment config from the app config or public server settings, not `import.meta.env` in views.
 
