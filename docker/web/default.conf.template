@@ -3,10 +3,11 @@
 # is made here too; frontend/e2e/serving.spec.ts checks both.
 
 # The policy of a page. The API names the exact map tile and storage origins, which come from its settings; this server
-# does not know them, so it accepts images and media from any https origin.
+# does not know them, so it accepts images and media from any https origin. The browser fetches map tiles, so connect-src
+# names the built-in tile servers (DEFAULT_ALLOWED_TILE_DOMAINS in backend/app/modules/server_settings/constants.py).
 map $sent_http_content_type $endurain_csp {
     default "";
-    ~*^text/html "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com${ENDURAIN_CSP_CONNECT_SRC}; media-src 'self' data: https:; base-uri 'self'; object-src 'none'; frame-ancestors 'none'";
+    ~*^text/html "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com https://*.openstreetmap.org https://*.stadiamaps.com${ENDURAIN_CSP_CONNECT_SRC}; media-src 'self' data: https:; base-uri 'self'; object-src 'none'; frame-ancestors 'none'";
     ~*^application/(json|.+\+json) "default-src 'none'; frame-ancestors 'none'";
 }
 
@@ -24,6 +25,7 @@ map $uri $endurain_cache_control {
 
 types {
     application/manifest+json webmanifest;
+    text/javascript mjs;
 }
 
 server {
