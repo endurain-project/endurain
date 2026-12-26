@@ -34,6 +34,8 @@ Endurain always keeps at least one active administrator. You cannot delete, deac
 
 Changing another user's access type or deactivating their account tells that user, by email and by a notification in the app (see [Security notifications](accounts-and-sign-in.md#security-notifications)). Making a user an administrator also tells every other active administrator, naming the user. Editing your own account sends neither.
 
+An administrator can also limit what one account stores, imports or sees in detail. The limits are set through the API only; see [Account limits](../getting-started/advanced-setup.md#account-limits).
+
 ## Your own account
 
 The administrative actions that change how an account is secured, resetting the password, requiring a password change, resetting MFA, unlinking an identity provider, deleting the account and changing the email, are refused for your own account (`403`). Use your own account settings instead, which ask for your current password and MFA code first. The same actions on another user's account ask for your own password and MFA code too.

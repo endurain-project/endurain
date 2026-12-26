@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 
 logger = core_logger.get_logger(__name__)
 
-#: Server-managed secrets and privileged attributes that never leave in an export.
+#: Server-managed secrets, privileged attributes and account limits that never leave in an export.
 _NON_EXPORTED_USER_FIELDS = (
     "password",
     "mfa_secret",
@@ -53,6 +53,10 @@ _NON_EXPORTED_USER_FIELDS = (
     "pending_admin_approval",
     "deletion_requested_at",
     "deletion_attempts",
+    "activity_detail_days",
+    "health_detail_days",
+    "media_quota_bytes",
+    "bulk_import_allowed",
 )
 
 
@@ -115,6 +119,29 @@ def get_profile(
             "has_local_password": credentials_integration.has_local_password(user_id, db),
             "mfa_enabled": account_security_integration.get_mfa_status(user_id, db).mfa_enabled,
         }
+    )
+
+
+def get_limits(user_id: uuid.UUID, db: Session) -> users_profile_schema.AccountLimitsRead:
+    """Return the limits that apply to the authenticated user, and the storage their activity media uses.
+
+    Args:
+        user_id: The authenticated user.
+        db: Database session.
+
+    Returns:
+        The effective limits and the use.
+
+    Raises:
+        NotFoundError: If the user does not exist.
+    """
+    limits = users_integration.get_account_limits(user_id, db)
+    return users_profile_schema.AccountLimitsRead(
+        activity_detail_days=limits.activity_detail_days,
+        health_detail_days=limits.health_detail_days,
+        media_quota_bytes=limits.media_quota_bytes,
+        media_used_bytes=users_contributor_registry.profile_readers().media_usage(user_id, db),
+        bulk_import_allowed=limits.bulk_import_allowed,
     )
 
 

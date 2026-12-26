@@ -320,6 +320,12 @@ export async function fetchActivityDetail(
       legs: completeRows(dto.legs, mapActivitySummary),
       owner: dto.owner ? mapActivityOwner(dto.owner) : null,
       originalFileFormat: dto.original_file_format ?? null,
+      detailLock: {
+        locked: dto.detail_locked,
+        days: 'detail_days' in dto ? dto.detail_days : null,
+        laps: dto.laps.detail_locked,
+        workout: dto.sets.detail_locked || dto.workout_steps.detail_locked,
+      },
     }
   } catch (error) {
     if (isProblem(error, 'not-found', 'validation-failed')) {
@@ -628,6 +634,7 @@ export function mapActivityTrack(dto: ActivityTrackDto): ActivityTrack {
       track === null ? [] : [{ activityType: activity_type, points: decodePolyline(track) }],
     ),
     legTypes: dto.legs.map((leg) => leg.activity_type),
+    detailLocked: dto.detail_locked,
   }
 }
 
@@ -655,7 +662,11 @@ export async function fetchActivityTrackSlice(
   for (;;) {
     try {
       const slice = await apiFetch<ActivityTrackPageDto>(path, { signal })
-      return { tracks: slice.items.map(mapActivityTrack), nextCursor: slice.next_cursor ?? null }
+      return {
+        tracks: slice.items.map(mapActivityTrack),
+        nextCursor: slice.next_cursor ?? null,
+        detailDays: slice.detail_days,
+      }
     } catch (error) {
       if (!isProblem(error, 'too-many-requests') || error.retryAfterSeconds === null) {
         throw error

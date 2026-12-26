@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { ChartRenderOptions } from '@/composables/useChartProvider'
+import type { ChartLockedDays, ChartRenderOptions } from '@/composables/useChartProvider'
 import type { HealthChartSeries } from '@/features/health/types'
 
 import { themeColor } from '@/lib/themeColor'
@@ -17,6 +17,8 @@ import {
 const props = defineProps<{
   /** The metric aggregated over the selected interval, oldest bucket first. */
   series: HealthChartSeries
+  /** The part of the interval that is not served, if any. */
+  locked?: ChartLockedDays
 }>()
 
 const { t, locale } = useI18n()
@@ -34,6 +36,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
     kind: 'line',
     series: [{ label: t('health.rhr.chartSeries'), data, color: RHR_COLOR }],
     labels,
+    locked: props.locked,
     valueFormat: (value) => formatRestingHeartRate(value, unitLabel),
   }
 })

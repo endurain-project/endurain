@@ -61,6 +61,8 @@ from tests._factories.ingestion import (
     staged_keys,
 )
 from tests._factories.profile import FaultyStorage
+from tests._factories.server_settings import edit_server_settings
+from tests._factories.users import limit_account
 from tests.activities.activity_file_import import fit_files
 
 _API = core_config.ROOT_PATH
@@ -1974,6 +1976,75 @@ class TestFolderImportsRacing:
         assert len(accepted) == 1
         assert sorted(response.status_code for response in responses) == [202, 409, 409, 409]
         assert len(all_jobs(committed_sessions)) == 1
+
+
+class TestAnAccountThatMayNotImportInBulk:
+    """The refusal comes before anything is received, and only for a new import."""
+
+    @pytest.fixture(autouse=True)
+    def _durable(self, durable_jobs):
+        """Nothing runs the jobs, so an accepted import stays as it was accepted."""
+
+    def _assert_refused(self, response) -> None:
+        assert response.status_code == 403
+        assert response.json()["type"] == "urn:endurain:error:bulk-import-not-allowed"
+
+    def test_has_its_archive_refused_and_audited_with_nothing_received_or_stored(
+        self, me, committed_sessions, storage, monkeypatch
+    ):
+        limit_account(committed_sessions, me.user.id, bulk_import_allowed=False)
+        received: list = []
+        monkeypatch.setattr(core_file_uploads, "save_validated_upload_sync", lambda *_a, **_k: received.append(1))
+
+        self._assert_refused(_import(me, {"a.gpx": _ride(1)}))
+
+        assert received == []
+        assert all_jobs(committed_sessions) == []
+        assert staged_keys(storage) == []
+        _refusal(committed_sessions, "denied", "not_allowed", source="archive")
+
+    def test_has_its_folder_refused_and_audited_with_the_files_left_in_place(self, me, committed_sessions):
+        folder = _drop_folder(me.user.id, {"a.gpx": _ride(1)})
+        limit_account(committed_sessions, me.user.id, bulk_import_allowed=False)
+
+        self._assert_refused(me.client.post(f"{_BULK}/folder"))
+
+        assert (folder / "a.gpx").exists()
+        assert all_jobs(committed_sessions) == []
+        _refusal(committed_sessions, "denied", "not_allowed", source="server_directory")
+
+    def test_follows_the_server_default_unless_it_has_its_own_value(self, me, make_signed_in, committed_sessions):
+        exempt = make_signed_in()
+        limit_account(committed_sessions, exempt.user.id, bulk_import_allowed=True)
+        with committed_sessions() as db:
+            edit_server_settings(db, bulk_import_allowed=False)
+            db.commit()
+
+        self._assert_refused(_import(me, {"a.gpx": _ride(1)}))
+        assert _import(exempt, {"a.gpx": _ride(1)}).status_code == 202
+
+    def test_still_gets_the_job_of_an_import_accepted_before(self, me, committed_sessions):
+        first = _import(me, {"a.gpx": _ride(1)}, key="limited")
+        limit_account(committed_sessions, me.user.id, bulk_import_allowed=False)
+
+        repeat = _import(me, {"a.gpx": _ride(1)}, key="limited")
+
+        assert (repeat.status_code, repeat.json()["id"]) == (202, first.json()["id"])
+
+    def test_can_undo_an_import_made_before(self, me, committed_sessions):
+        first = _import(me, {"a.gpx": _ride(1)})
+        _handler()(queued_events(committed_sessions)[0])
+        limit_account(committed_sessions, me.user.id, bulk_import_allowed=False)
+
+        assert me.client.post(f"{_BULK}/{first.json()['id']}/undo").status_code == 202
+
+    def test_can_upload_one_old_file(self, me, committed_sessions):
+        limit_account(committed_sessions, me.user.id, bulk_import_allowed=False)
+        old = activity_gpx(start=datetime(2015, 3, 1, 8, tzinfo=UTC), name="Old ride")
+
+        response = me.client.post(f"{_API}/activities/upload", files={"file": ("old.gpx", old)})
+
+        assert response.status_code == 202
 
 
 class TestTheAuditOfAnImport:

@@ -203,12 +203,17 @@ def render_activity_thumbnail(
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         # The exception text can carry the tile URL, which includes the API key,
         # so only its type is logged and it is not chained onto the error that
-        # callers log with a traceback.
+        # callers log with a traceback. A TileFetchError's text is logged too: it
+        # holds only HTTP statuses and error types, with their counts.
+        tiles_failed = isinstance(exc, core_route_map.TileFetchError)
         logger.warning(
             "Thumbnail generation failed",
             extra=core_logger.context(
                 activity_id=activity_id,
                 error_type=type(exc).__name__,
+                reason=str(exc) if tiles_failed else None,
             ),
         )
+        if tiles_failed:
+            raise core_exceptions.ServiceUnavailableError("The map tile server did not serve every tile") from None
         raise core_exceptions.ProcessingError() from None

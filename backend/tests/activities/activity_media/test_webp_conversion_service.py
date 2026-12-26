@@ -121,6 +121,16 @@ class TestRunPass:
         assert core_file_uploads.sniff_image_type(converted) == "image/webp"
         assert not images.has_metadata(converted)
 
+    def test_the_size_of_the_copy_is_recorded_also_past_the_accounts_quota(self, db, activity, photo, storage):
+        edit_server_settings(db, media_quota_bytes=1)
+        db.commit()
+
+        assert _run(storage) is False
+
+        row = _stored(db, photo.id)
+        assert row.media_path.endswith(".webp")
+        assert row.size_bytes == len(storage.get(_AREA, row.media_path))
+
     def test_a_photo_already_webp_is_left_alone(self, db, activity, storage):
         photo = make_stored_media(db, activity, images.webp_with_exif(), "a.webp")
 

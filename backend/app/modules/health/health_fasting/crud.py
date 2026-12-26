@@ -409,7 +409,13 @@ def fasting_overlaps(
 
 
 def list_changed(
-    user_id: uuid.UUID, after: core_sync.Position | None, until: datetime, limit: int, db: Session
+    user_id: uuid.UUID,
+    after: core_sync.Position | None,
+    until: datetime,
+    limit: int,
+    since: date | None,
+    tz_name: str,
+    db: Session,
 ) -> list[health_fasting_schema.HealthFastingRead]:
     """Retrieve a user's records changed after a position, oldest change first.
 
@@ -418,12 +424,18 @@ def list_changed(
         after: Return records strictly after this ``(updated_at, id)``; ``None`` from the first.
         until: Return only records changed before this instant.
         limit: The most records to return.
+        since: Return only fasts that ended on or after this day, or are in progress; ``None`` for all.
+        tz_name: IANA timezone the day a fast ended is resolved in.
         db: Database session.
 
     Returns:
         The records, in ``(updated_at, id)`` order.
     """
     model = health_fasting_models.HealthFasting
+    ended_on = health_computation.local_date_expression(
+        func.coalesce(model.fast_end_time, model.fast_start_time), tz_name
+    )
+    conditions = [] if since is None else [or_(model.status == _IN_PROGRESS, ended_on >= since)]
     return health_record_crud.list_changed(
-        model, model.user_id, model.id, SPEC.read_schema, user_id, after, until, limit, db
+        model, model.user_id, model.id, SPEC.read_schema, user_id, after, until, limit, db, conditions
     )

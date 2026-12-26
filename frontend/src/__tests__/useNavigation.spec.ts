@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
 
 import i18n from '@/i18n'
-import { useNavigation } from '@/composables/useNavigation'
+import { useNavigation } from '@/components/layout/useNavigation'
 
 vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({ isAuthenticated: true }) }))
 

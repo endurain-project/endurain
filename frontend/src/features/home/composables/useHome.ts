@@ -27,7 +27,7 @@ import { fetchGoalResults } from '@/features/goals/services/goals'
 import {
   floatPinnedActivities,
   refreshPinnedActivities,
-} from '@/features/upload/composables/usePinnedActivities'
+} from '@/features/activities/composables/usePinnedActivities'
 import { followIngestionJob } from '@/features/upload/composables/useUpload'
 import type { ActivityIngestionJob } from '@/features/upload/types'
 

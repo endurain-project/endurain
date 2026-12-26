@@ -9,6 +9,7 @@ import type { ActivityMedia } from '@/features/activities/types'
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Image } from '@/components/ui/image'
+import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 import { Skeleton } from '@/components/ui/skeleton'
 import ActivityMap from '@/features/activities/components/ActivityMap.vue'
 import { useToasts } from '@/composables/useToasts'
@@ -21,6 +22,11 @@ const props = withDefaults(
   defineProps<{
     /** The map of the activity; when set, the interactive map leads the slides. */
     track?: MapTrack | null
+    /**
+     * Why the map is not served. When set, a placeholder with this message leads the slides in
+     * place of the map.
+     */
+    lockedMessage?: string
     /** The activity whose photos populate the remaining slides. */
     activityId: string
     /**
@@ -48,6 +54,7 @@ const props = withDefaults(
   }>(),
   {
     track: null,
+    lockedMessage: undefined,
     thumbnailUrl: null,
     thumbnailTo: undefined,
     thumbnailPending: false,
@@ -73,13 +80,15 @@ const hasPendingThumbnail = computed(
 
 type Slide =
   | { kind: 'map'; track: MapTrack }
+  | { kind: 'locked'; message: string }
   | { kind: 'thumbnail' }
   | { kind: 'thumbnailPending' }
   | { kind: 'photo'; media: ActivityMedia }
 
-// The lead slide (interactive map or static thumbnail) comes first, then the photos.
+// The lead slide (interactive map, its placeholder or static thumbnail) comes first, then the photos.
 const slides = computed<Slide[]>(() => [
   ...(props.track ? [{ kind: 'map' as const, track: props.track }] : []),
+  ...(props.lockedMessage ? [{ kind: 'locked' as const, message: props.lockedMessage }] : []),
   ...(hasThumbnail.value ? [{ kind: 'thumbnail' as const }] : []),
   ...(hasPendingThumbnail.value ? [{ kind: 'thumbnailPending' as const }] : []),
   ...photos.value.map((item) => ({ kind: 'photo' as const, media: item })),
@@ -173,6 +182,7 @@ async function confirmDelete(): Promise<void> {
 <template>
   <div
     v-if="slides.length > 0"
+    data-testid="activity-gallery"
     class="relative overflow-hidden rounded-card border border-border bg-muted"
   >
     <!-- Every slide stays mounted (translated, never `display:none`) so the
@@ -189,6 +199,12 @@ async function confirmDelete(): Promise<void> {
         :aria-hidden="index !== current"
       >
         <ActivityMap v-if="slide.kind === 'map'" :track="slide.track" />
+        <LockedPlaceholder
+          v-else-if="slide.kind === 'locked'"
+          shape="route"
+          :message="slide.message"
+          class="size-full rounded-none"
+        />
         <component
           :is="thumbnailTo ? RouterLink : 'div'"
           v-else-if="slide.kind === 'thumbnail'"

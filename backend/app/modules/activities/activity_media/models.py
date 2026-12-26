@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, false, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database import Base
@@ -48,6 +48,10 @@ class ActivityMedia(Base):
         server_default=func.now(),
         nullable=False,
         comment="When the media record was created",
+    )
+    size_bytes: Mapped[int | None] = mapped_column(
+        BigInteger,
+        comment="Bytes of the media file as stored; NULL when not known, such as for a missing file",
     )
     webp_unsupported: Mapped[bool] = mapped_column(
         default=False,

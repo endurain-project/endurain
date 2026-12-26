@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 
 import i18n from '@/i18n'
 import ProviderIconPicker from '@/features/identityProviders/components/ProviderIconPicker.vue'
-import { UPLOADED_ICON } from '@/features/identityProviders/utils/providerIcon'
+import { UPLOADED_ICON } from '@/utils/providerIcon'
 
 function mountPicker(props: Partial<InstanceType<typeof ProviderIconPicker>['$props']> = {}) {
   return mount(ProviderIconPicker, {

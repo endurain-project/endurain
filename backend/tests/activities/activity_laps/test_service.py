@@ -140,12 +140,14 @@ class TestAuthenticatedRead:
     def test_the_laps_a_viewer_sees_with_the_activity_are_the_first_page_masked_for_them(self, db, owner, follower):
         activity = _shared(db, owner, hide_hr=True)
 
-        as_follower = laps_service.list_for_activity(activity, follower.id, db)
-        as_anonymous = laps_service.list_for_activity(activity, None, db)
+        as_follower = laps_service.list_for_activity(activity, follower.id, db, detail_locked=False)
+        as_anonymous = laps_service.list_for_activity(activity, None, db, detail_locked=False)
 
         assert as_follower.items[0].avg_heart_rate is None
         assert as_anonymous.items[0].avg_heart_rate is None
-        assert laps_service.list_for_activity(activity, owner.id, db).items[0].avg_heart_rate == 150
+        assert (
+            laps_service.list_for_activity(activity, owner.id, db, detail_locked=False).items[0].avg_heart_rate == 150
+        )
 
 
 class TestPublicRead:

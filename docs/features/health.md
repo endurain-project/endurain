@@ -114,6 +114,8 @@ Set a target for any metric under the metric's page: weight (kg or lb), daily st
 
 Every metric page lists records newest first (weight, steps, sleep, resting heart rate and water, one row per day) and filters them to the last 7, 30 or 90 days, the last year or all time. The page size is the server's **Records per page** setting.
 
+An administrator can [limit how far back](../getting-started/advanced-setup.md#account-limits) your health data is shown. The lists and the charts then start at that day, and a record you add with an earlier date is stored but not shown. Nothing is deleted, and the fasting statistics still count your whole history.
+
 ## Editing at the same time on two devices
 
 Each record carries a version. If you save a record that you opened before it changed elsewhere (another device, or a Garmin sync that updated the day), the save is refused with a message that the record changed. Reload and try again. API clients see this as `412`; see [Errors, concurrency and rate limits](../integrate/errors-and-limits.md#concurrent-edits-with-etag-and-if-match).

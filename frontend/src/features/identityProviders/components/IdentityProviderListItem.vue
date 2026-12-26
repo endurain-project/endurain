@@ -4,7 +4,7 @@ import { Pencil, Trash2 } from '@lucide/vue'
 
 import type { IdentityProvider } from '@/features/identityProviders/types'
 
-import ProviderLogo from '@/features/identityProviders/components/ProviderLogo.vue'
+import ProviderLogo from '@/components/ProviderLogo.vue'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 

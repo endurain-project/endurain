@@ -3,7 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
-import type { ProfileDetails, ProfileEditInput } from '@/features/profile/types'
+import type { ProfileDetails } from '@/features/auth/types'
+import type { ProfileEditInput } from '@/features/profile/types'
 import type { Schemas } from '@/types'
 
 import { FormDialog } from '@/components/ui/form-dialog'

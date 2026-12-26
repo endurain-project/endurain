@@ -283,7 +283,7 @@ def request_activities_sync(
 
     Raises:
         InvalidInputError: When ``end_date`` is in the future or ``start_date``
-            is before ``EARLIEST_SYNC_DATE``.
+            is before the earliest day the account may sync.
     """
     return activity_ingestion_integration.request_range_sync(
         strava_constants.PROVIDER_NAME, user_id, start_date, end_date, storage, db

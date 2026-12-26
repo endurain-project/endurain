@@ -15,14 +15,11 @@ import { ErrorState } from '@/components/ui/error-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import {
-  parseActivityTypeFilterQuery,
-  parseIsoDateQuery,
-  useRouteQueryReplacement,
-} from '@/composables/useRouteQuery'
+import { parseIsoDateQuery, useRouteQueryReplacement } from '@/composables/useRouteQuery'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useUserActivityTypesQuery } from '@/features/activities/composables/useActivities'
 import {
+  parseActivityTypeFilterQuery,
   presentActivityType,
   sortActivityTypesByLabel,
 } from '@/features/activities/utils/activityType'

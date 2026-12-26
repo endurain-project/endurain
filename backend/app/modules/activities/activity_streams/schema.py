@@ -86,6 +86,8 @@ class ActivitySamplesRead(BaseModel):
     sample has no value.
 
     Attributes:
+        detail_locked: Whether the activity is older than the days its owner's account sees in detail; every other
+            field is then as for an activity without samples.
         offsets_ms: Each sample's time in milliseconds from the activity start; empty when the activity has no
             samples.
         latitude: Latitude per sample, in degrees.
@@ -110,6 +112,10 @@ class ActivitySamplesRead(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    detail_locked: bool = Field(
+        description="Whether the activity is older than the days its owner's account sees in detail; it is then "
+        "served as one without samples"
+    )
     offsets_ms: list[int] = Field(
         description="Each sample's time in milliseconds from the activity start; empty when there are no samples"
     )
@@ -296,7 +302,7 @@ class TrackOverviewLeg(BaseModel):
     Attributes:
         activity_type: The leg's type.
         track: The leg's track simplified to within 10 metres, as an encoded polyline (Google format, five decimals);
-            ``None`` for a leg without GPS.
+            ``None`` for a leg without GPS, and for every leg when the detail is locked.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -319,7 +325,8 @@ class TrackOverviewRead(BaseModel):
         start_date: The local date the activity started on, in its own timezone.
         end_date: The local date the activity ended on, in its own timezone.
         track: The activity's own track simplified to within 10 metres, as an encoded polyline (Google format, five
-            decimals); ``None`` for an activity drawn by its legs alone.
+            decimals); ``None`` for an activity drawn by its legs alone, and when the detail is locked.
+        detail_locked: Whether the activity is older than the days the account sees in detail, so no track is sent.
         legs: Every leg of a multisport activity in start order, each with its type and its track when it has one;
             empty for any other activity.
     """
@@ -336,8 +343,20 @@ class TrackOverviewRead(BaseModel):
     start_date: date
     end_date: date
     track: str | None
+    detail_locked: bool = Field(
+        description="Whether the activity is older than the days your account sees in activity detail, so its track "
+        "and those of its legs are not served"
+    )
     legs: list[TrackOverviewLeg]
 
 
 class TrackOverviewPage(core_pagination.CursorPage[TrackOverviewRead]):
-    """A keyset slice of the caller's activity tracks, newest first."""
+    """A keyset slice of the caller's activity tracks, newest first.
+
+    Attributes:
+        detail_days: How many days back the account sees detail; ``None`` without a limit.
+    """
+
+    detail_days: int | None = Field(
+        description="How many days back your account sees activity detail; null without a limit"
+    )

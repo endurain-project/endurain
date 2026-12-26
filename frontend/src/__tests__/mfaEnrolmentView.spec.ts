@@ -27,7 +27,7 @@ const mfaStatus = ref<{ enabled: boolean } | undefined>({ enabled: false })
 vi.mock('@/features/security/composables/useSecurity', () => ({
   useMfaStatusQuery: () => ({ data: mfaStatus }),
 }))
-vi.mock('@/features/profile/composables/useProfile', () => ({
+vi.mock('@/features/auth/composables/useProfileQuery', () => ({
   useProfileQuery: () => ({
     data: ref(mocks.profileError ? undefined : { hasLocalPassword: false }),
     isPending: ref(false),

@@ -708,3 +708,20 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         if value is activity_constants.ActivityType.MULTISPORT:
             raise ValueError("The multisport type is set by the server, never by a client")
         return value
+
+
+class ActivityChildPage[ItemT](core_pagination.Page[ItemT]):
+    """One page of an activity's laps, workout sets or workout steps.
+
+    Attributes:
+        detail_locked: Whether the activity has rows that are left out because it is older than the days its owner's
+            account sees in detail; the page is then empty.
+    """
+
+    detail_locked: bool = Field(
+        default=False,
+        description=(
+            "Whether the activity has rows that are left out because it is older than the days its owner's account "
+            "sees in detail; the page is then empty"
+        ),
+    )

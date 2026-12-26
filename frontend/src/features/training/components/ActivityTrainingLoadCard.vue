@@ -7,6 +7,7 @@ import type { ActivityTrainingLoad } from '@/features/training/types'
 import type { Schemas } from '@/types'
 
 import { Card } from '@/components/ui/card'
+import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 import { MetricPill } from '@/components/ui/metric-pill'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
@@ -18,6 +19,8 @@ const props = defineProps<{
   load: ActivityTrainingLoad
   /** The viewer's measurement system, used for the threshold display. */
   units: Schemas['Units']
+  /** Why the load is not served, shown over a placeholder in its place. */
+  lockedMessage?: string
 }>()
 
 const { t } = useI18n()
@@ -25,7 +28,7 @@ const { formatMetric } = useUnitFormat()
 
 const hasLoad = computed(() => props.load.load !== null)
 const missing = computed(() => props.load.missingThresholds.length > 0)
-const isVisible = computed(() => hasLoad.value || missing.value)
+const isVisible = computed(() => hasLoad.value || missing.value || !!props.lockedMessage)
 const isEstimate = computed(() => {
   const method = props.load.method
   return method !== null && ESTIMATED_LOAD_METHODS.includes(method)
@@ -55,6 +58,7 @@ const missingList = computed(() =>
 <template>
   <Card v-if="isVisible" class="flex flex-col gap-3" data-testid="activity-training-load">
     <h2 class="text-card-heading">{{ t('training.load.activityTitle') }}</h2>
+    <LockedPlaceholder v-if="lockedMessage" shape="curve" :message="lockedMessage" class="h-28" />
     <template v-if="load.load !== null">
       <div class="flex flex-wrap gap-6">
         <MetricPill

@@ -21,7 +21,7 @@ import modules.activities.activity_media.models as media_models
 import modules.activities.activity_workout_steps.models as steps_models
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.utils as profile_utils
-from tests._factories.activities import make_activity, make_activity_children, make_activity_media
+from tests._factories.activities import make_activity, make_activity_children, make_activity_media, store_media_file
 from tests._factories.gears import make_gear
 from tests._factories.ingestion import release_staged_row_once, retain_file, retained_file
 from tests._factories.server_settings import edit_server_settings
@@ -82,7 +82,7 @@ def _seed_source(db: Session, storage: platform_providers.StorageProvider) -> tu
         make_activity_children(db, activity)
         make_activity_media(db, activity, f"{activity.id}_photo.png")
         retain_file(source.id, activity.id, support.GPX, storage, extension=".gpx")
-        media_integration.store_media_blob(activity.id, "photo", ".png", support.png(index), storage)
+        store_media_file(storage, activity.id, "photo.png", support.png(index))
     return source.id, support.export_activities(db, source.id, storage, batch_size=2).entries
 
 
@@ -627,13 +627,58 @@ class TestRestoredFiles:
         assert retained_file(activity_id, storage) is None
         assert restored.counts["activity_files"] == 0
 
-    def test_a_valid_image_is_stored_under_the_new_id(self, db: Session, storage) -> None:
-        restored, activity_id = self._import_file(
-            db, storage, f"activity_media/{_ARCHIVED_ACTIVITY}_photo.png", support.png()
+    def _import_media(
+        self, db: Session, storage, photos: dict[str, bytes], *, recorded: list[str] | None = None, **limits: Any
+    ) -> tuple[Any, uuid.UUID, uuid.UUID]:
+        """Import an activity with photo files and the media records that name them, all of them unless told which."""
+        user = make_user(db, **limits)
+        records = [
+            {
+                "activity_id": str(_ARCHIVED_ACTIVITY),
+                "media_path": f"{_ARCHIVED_ACTIVITY}_{name}",
+                "media_type": "photo",
+                "size_bytes": 1,
+            }
+            for name in (photos if recorded is None else recorded)
+        ]
+        restored = support.import_activities(
+            db,
+            user.id,
+            storage,
+            {
+                "data/activities.json": [_activity_row()],
+                "data/activity_media.json": records,
+                **{f"activity_media/{_ARCHIVED_ACTIVITY}_{name}": data for name, data in photos.items()},
+            },
         )
+        [activity] = _restored(db, user.id)
+        return restored, activity.id, user.id
+
+    def test_a_valid_image_is_stored_under_the_new_id_and_counts_with_its_own_size(self, db: Session, storage) -> None:
+        restored, activity_id, user_id = self._import_media(db, storage, {"photo.png": support.png()})
 
         assert media_integration.list_media_blobs(activity_id, storage) == [(f"{activity_id}_photo.png", support.png())]
         assert restored.counts["media"] == 1
+        assert media_integration.get_used_bytes(user_id, db) == len(support.png())
+
+    def test_an_image_no_media_record_names_is_not_stored(self, db: Session, storage) -> None:
+        restored, activity_id, _ = self._import_media(db, storage, {"photo.png": support.png()}, recorded=[])
+
+        assert media_integration.list_media_blobs(activity_id, storage) == []
+        assert restored.counts["media"] == 0
+
+    def test_the_images_past_the_accounts_quota_are_left_out_with_their_records_in_name_order(
+        self, db: Session, storage
+    ) -> None:
+        photos = {"c.png": support.png(3), "a.png": support.png(1), "b.png": support.png(2)}
+        quota = len(support.png(1)) + 1
+
+        restored, activity_id, _ = self._import_media(db, storage, photos, media_quota_bytes=quota)
+
+        kept = [f"{activity_id}_a.png", f"{activity_id}_b.png"]
+        assert sorted(key for key, _ in media_integration.list_media_blobs(activity_id, storage)) == kept
+        assert sorted(db.scalars(select(media_models.ActivityMedia.media_path))) == kept
+        assert (restored.counts["media"], restored.counts["activity_media"]) == (2, 2)
 
     def test_an_invalid_image_is_never_stored(self, db: Session, storage) -> None:
         restored, activity_id = self._import_file(

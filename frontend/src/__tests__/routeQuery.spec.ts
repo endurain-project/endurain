@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   getQueryString,
   getScalarQueryString,
-  parseActivityTypeFilterQuery,
   parseIsoDateQuery,
 } from '@/composables/useRouteQuery'
+import { parseActivityTypeFilterQuery } from '@/features/activities/utils/activityType'
 
 describe('getQueryString', () => {
   it('returns the first string from a query value array', () => {

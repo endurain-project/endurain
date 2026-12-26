@@ -72,9 +72,9 @@ class TestAuthenticatedRead:
     def test_the_steps_a_viewer_sees_with_the_activity_are_the_first_page_unless_hidden(self, db, owner, follower):
         activity = _shared(db, owner, hide_workout_sets_steps=True)
 
-        assert steps_service.list_for_activity(activity, follower.id, db).total == 0
-        assert steps_service.list_for_activity(activity, None, db).total == 0
-        assert steps_service.list_for_activity(activity, owner.id, db).total == 1
+        assert steps_service.list_for_activity(activity, follower.id, db, detail_locked=False).total == 0
+        assert steps_service.list_for_activity(activity, None, db, detail_locked=False).total == 0
+        assert steps_service.list_for_activity(activity, owner.id, db, detail_locked=False).total == 1
 
 
 class TestPublicRead:
@@ -160,7 +160,7 @@ class TestMetricFlags:
     """A step's target and duration follow the flag of the metric their types name."""
 
     def _read(self, db, activity, viewer_id):
-        return steps_service.list_for_activity(activity, viewer_id, db).items
+        return steps_service.list_for_activity(activity, viewer_id, db, detail_locked=False).items
 
     def _planned(self, db, owner, steps, **flags):
         activity = make_activity(db, owner.id, visibility=_VISIBILITY.PUBLIC, **flags)
@@ -366,8 +366,8 @@ class TestNameFollowsTheStepsPrivacy:
             "Heavy day with Bob"
         ]
         assert steps_service.list_activity_workout_steps(hidden.id, follower.id, db).items == []
-        assert steps_service.list_for_activity(hidden, follower.id, db).items == []
-        assert steps_service.list_for_activity(hidden, None, db).items == []
+        assert steps_service.list_for_activity(hidden, follower.id, db, detail_locked=False).items == []
+        assert steps_service.list_for_activity(hidden, None, db, detail_locked=False).items == []
 
     def test_a_stranger_reads_no_name_of_a_private_activity(self, db, owner):
         activity = make_activity(db, owner.id, visibility=_VISIBILITY.PRIVATE)

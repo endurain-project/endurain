@@ -5,6 +5,8 @@ import { Plus, Scale, Target } from '@lucide/vue'
 
 import type { WeightEntry, WeightInterval } from '@/features/health/types'
 
+import HealthDetailNote from '@/features/health/components/HealthDetailNote.vue'
+import HealthEmptyState from '@/features/health/components/HealthEmptyState.vue'
 import HealthWeightChart from '@/features/health/components/HealthWeightChart.vue'
 import HealthWeightFormDialog from '@/features/health/components/HealthWeightFormDialog.vue'
 import HealthWeightListItem from '@/features/health/components/HealthWeightListItem.vue'
@@ -12,7 +14,6 @@ import HealthWeightTargetDialog from '@/features/health/components/HealthWeightT
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ListPanel } from '@/components/ui/list-panel'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -29,6 +30,7 @@ import {
   useWeightDaysQuery,
   useHealthChartQuery,
 } from '@/features/health/composables/useHealth'
+import { useHealthDetailWindow } from '@/features/health/composables/useHealthDetailWindow'
 
 const { t } = useI18n()
 const toasts = useToasts()
@@ -81,6 +83,8 @@ const chartSeries = computed(() => {
   const series = chartQuery.data.value
   return chart.isAvailable && series && series.points.length > 0 ? series : null
 })
+
+const { detailDays, locked } = useHealthDetailWindow(interval)
 
 // Changing the interval changes the result set, so restart at the first page.
 watch(interval, resetPage)
@@ -173,9 +177,12 @@ function confirmDelete(): void {
       </div>
     </div>
 
+    <!-- The chart shows this in place of the days it leaves out, where a screen reader cannot read it. -->
+    <HealthDetailNote v-if="chartSeries" :detail-days="detailDays" class="sr-only" />
     <HealthWeightChart
       v-if="chartSeries"
       :series="chartSeries"
+      :locked="locked"
       :target-kg="targetKg"
       :weight-units="weightUnits"
     />
@@ -206,10 +213,10 @@ function confirmDelete(): void {
       </template>
 
       <template #empty>
-        <EmptyState
+        <HealthEmptyState
           :title="t('health.weight.empty.title')"
           :description="t('health.weight.empty.description')"
-          variant="first-time"
+          :detail-days="detailDays"
         >
           <template #icon>
             <Scale class="size-8" aria-hidden="true" />
@@ -220,7 +227,7 @@ function confirmDelete(): void {
               {{ t('health.weight.logButton') }}
             </Button>
           </template>
-        </EmptyState>
+        </HealthEmptyState>
       </template>
 
       <ul class="divide-y divide-border">
@@ -234,6 +241,7 @@ function confirmDelete(): void {
           />
         </li>
       </ul>
+      <HealthDetailNote v-if="page === totalPages" :detail-days="detailDays" class="px-4 py-3" />
     </ListPanel>
 
     <HealthWeightFormDialog

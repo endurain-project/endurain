@@ -1,4 +1,3 @@
-import type { GearType } from '@/features/gears/types'
 import type { Schemas } from '@/types'
 
 /**
@@ -213,6 +212,8 @@ export const queryKeys = {
     toggleLike: () => ['activities', 'toggle-like'] as const,
     /** The format of one activity's original file, which only its detail read carries. */
     originalFile: (id: string) => ['activities', 'detail', id, 'original-file'] as const,
+    /** Whether one activity's streams and files are served, which only its detail read carries. */
+    detailLock: (id: string) => ['activities', 'detail', id, 'detail-lock'] as const,
     /** Every activity owner's identity; prefix of {@link owner}. */
     owners: () => ['activities', 'owner'] as const,
     /** The activity's owner user (public or authenticated), keyed by user id. */
@@ -318,7 +319,7 @@ export const queryKeys = {
     /** Gears grouped by type for the default-gear selectors (under the gears prefix so gear writes refresh it). */
     typeOptions: () => ['gears', 'type-options'] as const,
     /** Gears of a single type, for the per-activity gear picker. */
-    byType: (gearType: GearType) => ['gears', 'by-type', gearType] as const,
+    byType: (gearType: Schemas['GearType']) => ['gears', 'by-type', gearType] as const,
     /** Broad prefix for every gear-activities query (all gears). */
     activitiesLists: () => ['gears', 'activities'] as const,
     /**
@@ -517,6 +518,8 @@ export const queryKeys = {
     detail: () => ['profile', 'detail'] as const,
     /** The user's per-activity default-gear assignments. */
     defaultGear: () => ['profile', 'default-gear'] as const,
+    /** The limits that apply to the user's account. */
+    limits: () => ['profile', 'limits'] as const,
   },
 
   /**

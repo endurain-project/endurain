@@ -29,7 +29,7 @@ import { useSsoLogin } from '@/features/auth/composables/useSsoLogin'
 import { useToasts } from '@/composables/useToasts'
 import type { IdentityProviderPublic } from '@/types'
 
-import { resolveProviderLogo } from '@/features/identityProviders/utils/providerIcon'
+import { resolveProviderLogo } from '@/utils/providerIcon'
 import { HttpError } from '@/services/http'
 import { isProblem, retryWaitMessage } from '@/services/problems'
 import { type LoginResult, useAuthStore } from '@/features/auth/stores/auth'

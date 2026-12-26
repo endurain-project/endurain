@@ -406,9 +406,16 @@ def request_health_sync(
 
     Raises:
         InvalidInputError: When ``end_date`` is in the future or ``start_date``
-            is before ``EARLIEST_SYNC_DATE``.
+            is before the earliest day the account may sync.
     """
-    core_sync_runner.validate_range(start_date, end_date, users_integration.local_today(user_id, db))
+    limits = users_integration.get_account_limits(user_id, db)
+    core_sync_runner.validate_range(
+        start_date,
+        end_date,
+        users_integration.local_today(user_id, db),
+        history_allowed=limits.bulk_import_allowed,
+        detail_days=limits.health_detail_days,
+    )
     return _queue(user_id, garmin_constants.SyncKind.HEALTH, start_date, end_date, states, rate_limits, db)
 
 
@@ -479,7 +486,7 @@ def request_activities_sync(
 
     Raises:
         InvalidInputError: When ``end_date`` is in the future or ``start_date``
-            is before ``EARLIEST_SYNC_DATE``.
+            is before the earliest day the account may sync.
     """
     return activity_ingestion_integration.request_range_sync(
         garmin_constants.PROVIDER_NAME, user_id, start_date, end_date, storage, db

@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
-import { useProfileQuery } from '@/features/profile/composables/useProfile'
+import { useProfileQuery } from '@/features/auth/composables/useProfileQuery'
 import { consumeIdpStepUpReturn } from '@/features/security/composables/useIdpStepUp'
 
 const { t } = useI18n()

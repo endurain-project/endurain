@@ -100,6 +100,9 @@ class GarminStatus(Protocol):
 #: ``(user_id, db)`` -> the user's Garmin Connect status for the profile.
 GarminStatusReader = Callable[[uuid.UUID, Session], GarminStatus]
 
+#: ``(user_id, db)`` -> how many bytes the user's activity media takes.
+MediaUsageReader = Callable[[uuid.UUID, Session], int]
+
 
 @dataclass(frozen=True, kw_only=True)
 class UserErasers:
@@ -141,8 +144,10 @@ class ProfileReaders:
         follow_counts: Reads the profile owner's accepted follower and following counts.
         strava_status: Reads the profile owner's Strava link status and Strava application version.
         garmin_status: Reads the profile owner's Garmin Connect link status and how it is linked.
+        media_usage: Reads how many bytes a user's activity media takes.
     """
 
     follow_counts: FollowCountsReader
     strava_status: StravaStatusReader
     garmin_status: GarminStatusReader
+    media_usage: MediaUsageReader

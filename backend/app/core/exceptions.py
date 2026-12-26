@@ -306,6 +306,39 @@ class EmailVerificationDisabledError(PermissionDeniedError):
     default_detail = "Email verification is not enabled on this server"
 
 
+class BulkImportNotAllowedError(PermissionDeniedError):
+    """The account may not import history in bulk.
+
+    Renders as ``403``. Clients branch on the ``bulk-import-not-allowed`` problem type; an upload of one activity file
+    is still accepted.
+    """
+
+    code = "bulk-import-not-allowed"
+    default_detail = "This account may not import in bulk"
+
+
+class ActivityDetailLockedError(PermissionDeniedError):
+    """The activity is older than the days the account sees in detail.
+
+    Renders as ``403``. Clients branch on the ``activity-detail-locked`` problem type; the activity itself, with its
+    totals and laps, is still served.
+    """
+
+    code = "activity-detail-locked"
+    default_detail = "The detail of this activity is not available"
+
+
+class HealthDataLockedError(PermissionDeniedError):
+    """The health record is older than the days the account sees.
+
+    Renders as ``403``. Clients branch on the ``health-data-locked`` problem type; the record is kept and can still be
+    deleted.
+    """
+
+    code = "health-data-locked"
+    default_detail = "This health record is not available"
+
+
 class PasswordRequiredError(InvalidInputError):
     """A request arrived without the password the server needs.
 
@@ -415,6 +448,16 @@ class ApiKeyLimitError(ConflictError):
 
     code = "api-key-limit"
     default_detail = "The account already has the maximum number of active API keys"
+
+
+class QuotaExceededError(ConflictError):
+    """The account's activity media has reached the most bytes the account may store.
+
+    Renders as ``409``. Clients branch on the ``quota-exceeded`` problem type to tell the user to delete media first.
+    """
+
+    code = "quota-exceeded"
+    default_detail = "The account has no storage left for activity media"
 
 
 class ComponentsOutsideGearTypeError(ConflictError):

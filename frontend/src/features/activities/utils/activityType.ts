@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from '@lucide/vue'
 
+import { getScalarQueryString } from '@/composables/useRouteQuery'
 import type { GearType } from '@/features/gears/types'
 import { GEAR_TYPE } from '@/features/gears/utils/gearType'
 
@@ -82,6 +83,17 @@ export const ACTIVITY_TYPE_LABEL_KEYS: Record<ActivityType, string> = {
  */
 export function isActivityType(value: string): value is ActivityType {
   return Object.prototype.hasOwnProperty.call(ACTIVITY_TYPE_LABEL_KEYS, value)
+}
+
+/**
+ * Parses an activity type filter query param, where the empty string represents all types.
+ *
+ * @param value - Raw route query value.
+ * @returns The activity type, or the empty string when absent or unknown.
+ */
+export function parseActivityTypeFilterQuery(value: unknown): ActivityType | '' {
+  const raw = getScalarQueryString(value)
+  return isActivityType(raw) ? raw : ''
 }
 
 const RUNNING_TYPES = new Set<ActivityType>([

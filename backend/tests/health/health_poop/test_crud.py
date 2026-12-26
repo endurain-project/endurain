@@ -259,6 +259,8 @@ class TestChanged:
         second = make_health_poop(db, user.id, date_time=_AT + timedelta(hours=1))
         make_health_poop(db, other.id)
 
-        changed = health_poop_crud.list_changed(user.id, None, datetime.now(UTC) + timedelta(days=1), 10, db)
+        changed = health_poop_crud.list_changed(
+            user.id, None, datetime.now(UTC) + timedelta(days=1), 10, None, "UTC", db
+        )
 
         assert {r.id for r in changed} == {first.id, second.id}

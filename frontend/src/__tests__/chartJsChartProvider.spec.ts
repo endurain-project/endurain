@@ -44,6 +44,45 @@ describe('buildChartConfiguration', () => {
     expect(datasets[2]?.pointRadius).toEqual([0, 0, 0, 4, 0, 0, 0, 0, 4])
   })
 
+  describe('with days the server does not send', () => {
+    const chart = (share?: number) =>
+      buildChartConfiguration({
+        kind: 'line',
+        labels: ['a', 'b', 'c', 'd'],
+        series: [
+          { label: 'Weight', data: [71, 72, 73, 74] },
+          { label: 'Target', data: [70, 70, 70, 70], dashed: true },
+        ],
+        locked: share === undefined ? undefined : { share, message: 'The last 4 days' },
+      })
+
+    it('keeps them on the same axis, before the days it draws and without a value', () => {
+      const { data, options } = chart(1 / 3)
+
+      expect(data.labels).toEqual(['', '', 'a', 'b', 'c', 'd'])
+      expect(data.datasets[0]!.data).toEqual([Number.NaN, Number.NaN, 71, 72, 73, 74])
+      expect(options?.plugins?.lockedDays).toEqual({ slots: 2, message: 'The last 4 days' })
+    })
+
+    it('draws a reference line across them', () => {
+      expect(chart(1 / 3).data.datasets[1]!.data).toEqual([70, 70, 70, 70, 70, 70])
+    })
+
+    it('gives them at most half of the width, so the days it draws stay readable', () => {
+      expect(chart(0.9).data.labels).toHaveLength(8)
+      expect(chart(1).data.labels).toHaveLength(8)
+    })
+
+    it('gives them at least a third of the width, so the message fits', () => {
+      expect(chart(0.01).data.labels).toHaveLength(6)
+    })
+
+    it('adds nothing when every day is sent', () => {
+      expect(chart().data.labels).toEqual(['a', 'b', 'c', 'd'])
+      expect(chart().options?.plugins?.lockedDays).toEqual({ slots: 0, message: '' })
+    })
+  })
+
   it('marks a point whose neighbours have no x position', () => {
     const config = buildChartConfiguration({
       kind: 'line',

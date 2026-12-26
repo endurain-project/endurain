@@ -24,6 +24,7 @@ import type { ActivitySummaryParams } from '@/features/summary/services/summary'
 import type { SummaryViewType } from '@/features/summary/types'
 
 import ActivityListItem from '@/features/activities/components/ActivityListItem.vue'
+import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import {
   ACTIVITY_METRIC_COLUMNS,
   sortByToExtraColumn,
@@ -46,7 +47,6 @@ import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPa
 import { useListPagination } from '@/composables/useListPagination'
 import {
   getScalarQueryString,
-  parseActivityTypeFilterQuery,
   parseIsoDateQuery,
   useRouteQueryReplacement,
 } from '@/composables/useRouteQuery'
@@ -57,6 +57,7 @@ import {
 import { useActivitySummaryQuery } from '@/features/summary/composables/useSummary'
 import { SUMMARY_ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
 import {
+  parseActivityTypeFilterQuery,
   presentActivityType,
   sortActivityTypesByLabel,
 } from '@/features/activities/utils/activityType'
@@ -564,12 +565,9 @@ function refetchList(): void {
 
         <ul class="divide-y divide-border">
           <li v-for="activity in activities" :key="activity.id">
-            <ActivityListItem
-              :activity="activity"
-              :current-user-id="userId"
-              :units="units"
-              :columns="visibleColumns"
-            />
+            <ActivityListItem :activity="activity" :units="units" :columns="visibleColumns">
+              <ActivitySocialBar :activity="activity" :current-user-id="userId" />
+            </ActivityListItem>
           </li>
         </ul>
       </ListPanel>

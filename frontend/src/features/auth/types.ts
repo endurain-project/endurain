@@ -69,6 +69,116 @@ export type UserProfileDto = Pick<
   | 'first_day_of_week'
 >
 
+/** Raw authenticated `/profile` payload (snake_case wire shape). */
+export type ProfileDto = Schemas['UserMe']
+
+/**
+ * Per-activity-field privacy preferences. Each `hide*` flag, when on, omits
+ * that data from activities shared beyond the owner. Mapped from the backend's
+ * nullable `hide_activity_*` columns (normalized to plain booleans).
+ *
+ * @property defaultActivityVisibility - Visibility applied to new activities.
+ * @property hideStartTime - Hide the activity start time.
+ * @property hideLocation - Hide the activity location.
+ * @property hideMap - Hide the activity map/route.
+ * @property hideHr - Hide heart-rate data.
+ * @property hidePower - Hide power data.
+ * @property hideCadence - Hide cadence data.
+ * @property hideElevation - Hide elevation data.
+ * @property hideSpeed - Hide speed data.
+ * @property hidePace - Hide pace data.
+ * @property hideLaps - Hide lap splits.
+ * @property hideWorkoutSetsSteps - Hide workout sets and steps.
+ * @property hideGear - Hide the gear used.
+ * @property hideCalories - Hide calories, which can reveal body weight.
+ * @property discoverable - Appear in other users' username search.
+ */
+export interface PrivacySettings {
+  /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
+  version: number
+  defaultActivityVisibility: Schemas['ActivityVisibility']
+  hideStartTime: boolean
+  hideLocation: boolean
+  hideMap: boolean
+  hideHr: boolean
+  hidePower: boolean
+  hideCadence: boolean
+  hideElevation: boolean
+  hideSpeed: boolean
+  hidePace: boolean
+  hideLaps: boolean
+  hideWorkoutSetsSteps: boolean
+  hideGear: boolean
+  hideCalories: boolean
+  discoverable: boolean
+}
+
+/**
+ * The clean, camel-cased self-profile model used by the profile settings zone.
+ * Carries the editable identity fields plus the read-only account context and
+ * the nested {@link PrivacySettings}. Mapped from {@link ProfileDto} at the
+ * service boundary so components never touch the raw DTO.
+ *
+ * @property id - Stable unique identifier.
+ * @property name - Display name.
+ * @property username - Login handle.
+ * @property email - Account email.
+ * @property pendingEmail - Address awaiting confirmation, or `null` when no change is pending.
+ * @property pendingEmailExpiresAt - When the pending address's confirmation link expires, or `null`.
+ * @property city - City, or `null`.
+ * @property birthdate - Birthdate (ISO date), or `null`.
+ * @property gender - Gender.
+ * @property units - Measurement system.
+ * @property weightUnits - Weight units override, or `null` to follow `units`.
+ * @property currency - Preferred currency.
+ * @property height - Height in centimetres, or `null`.
+ * @property preferredLanguage - Backend language code.
+ * @property firstDayOfWeek - First day of the week.
+ * @property timezone - IANA timezone the athlete lives in, or `null` when unset.
+ * @property accessType - Authorization tier (read-only here).
+ * @property hasLocalPassword - Whether the account has a local password (false for SSO-only).
+ * @property stravaLinked - Whether a Strava account is connected.
+ * @property stravaRevokedAt - When Strava access ended because it was revoked on Strava, or `null`.
+ * @property stravaDataDeletionAt - When Strava-synced activities and gear are deleted unless Strava is
+ *   reconnected, or `null`.
+ * @property garminLinked - Whether a Garmin Connect account is connected.
+ * @property garminLinkMethod - How Garmin Connect is linked, or `null` while it is not.
+ * @property photoPath - Backend-issued photo URL, or `null` when unset.
+ * @property avatarUrl - Servable avatar URL derived from `photoPath`, or `null`.
+ * @property privacy - The user's privacy preferences.
+ */
+export interface ProfileDetails {
+  id: string
+  /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
+  version: number
+  name: string
+  username: string
+  email: string
+  pendingEmail: string | null
+  pendingEmailExpiresAt: string | null
+  city: string | null
+  birthdate: string | null
+  gender: Schemas['Gender']
+  units: Schemas['Units']
+  weightUnits: Schemas['Units'] | null
+  currency: Schemas['Currency']
+  height: number | null
+  preferredLanguage: Schemas['Language']
+  firstDayOfWeek: Schemas['WeekDay']
+  timezone: string | null
+  accessType: Schemas['UserAccessType']
+  hasLocalPassword: boolean
+  mfaEnabled: boolean
+  stravaLinked: boolean
+  stravaRevokedAt: string | null
+  stravaDataDeletionAt: string | null
+  garminLinked: boolean
+  garminLinkMethod: NonNullable<ProfileDto['garminconnect_link_method']> | null
+  photoPath: string | null
+  avatarUrl: string | null
+  privacy: PrivacySettings
+}
+
 /**
  * Answer of `POST /auth/login`, told apart by its `next_step`: `mfa` and `password_change` ask for one more step,
  * `tokens` and `exchange` end the sign-in. Derived from the generated schemas.

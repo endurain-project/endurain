@@ -4,10 +4,11 @@ import { defineComponent, h, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
-import type { ProfileDetails } from '@/features/profile/types'
+import type { ProfileDetails } from '@/features/auth/types'
 
-import { useLocale } from '@/composables/useLocale'
-import { fetchProfile, updateProfile } from '@/features/profile/services/profile'
+import { useLocale } from '@/components/layout/useLocale'
+import { fetchProfile } from '@/features/auth/services/profile'
+import { updateProfile } from '@/features/profile/services/profile'
 import { loadLocaleMessages, setI18nLocale } from '@/i18n'
 import i18n from '@/i18n'
 
@@ -30,9 +31,12 @@ vi.mock('@/i18n', async (importOriginal) => ({
   loadLocaleMessages: vi.fn<typeof loadLocaleMessages>().mockResolvedValue(),
   setI18nLocale: vi.fn<typeof setI18nLocale>(),
 }))
+vi.mock('@/features/auth/services/profile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/auth/services/profile')>()),
+  fetchProfile: vi.fn<typeof fetchProfile>(),
+}))
 vi.mock('@/features/profile/services/profile', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/profile/services/profile')>()),
-  fetchProfile: vi.fn<typeof fetchProfile>(),
   updateProfile: vi.fn<typeof updateProfile>(),
 }))
 

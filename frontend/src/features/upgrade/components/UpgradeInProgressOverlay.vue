@@ -3,7 +3,6 @@ import { computed, watch } from 'vue'
 import { LoaderCircle } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
-import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useUpgradeStatusQuery } from '@/features/upgrade/composables/useUpgradeInProgress'
 
@@ -43,7 +42,8 @@ watch(
       <div
         class="mb-6 flex flex-wrap items-center justify-center gap-3 border-b border-border pb-5"
       >
-        <LocaleSwitcher />
+        <!-- The app shell puts its language control here. -->
+        <slot />
         <ThemeToggle />
       </div>
       <div role="status" aria-live="polite">

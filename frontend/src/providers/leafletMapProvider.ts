@@ -37,7 +37,6 @@ import type {
   MapTrack,
 } from '@/composables/useMapProvider'
 
-import { DEFAULT_MAP_CONFIG } from '@/features/config/defaults'
 import { themeColor } from '@/lib/themeColor'
 import { mountLeafletOverview } from './leafletOverviewMap'
 
@@ -47,9 +46,9 @@ export type LatLngTuple = [number, number]
 /** Tile-server configuration for the Leaflet provider. */
 export interface LeafletMapProviderConfig {
   /** Tile URL template (supports Leaflet's `{s}`, `{z}`, `{x}`, `{y}`). */
-  tileUrl?: string
+  tileUrl: string
   /** Attribution HTML shown in the map corner. */
-  attribution?: string
+  attribution: string
   /** Maximum zoom level offered by the tile server. */
   maxZoom?: number
 }
@@ -163,12 +162,11 @@ function emphasisMarker(point: GeoPoint, color: string): Layer {
 /**
  * Creates a Leaflet-backed map provider.
  *
- * @param config - Optional tile-server overrides; defaults to OpenStreetMap.
+ * @param config - The tile server the maps are drawn with.
  * @returns A {@link MapProvider} ready to register via `setMapProvider`.
  */
-export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}): MapProvider {
-  const tileUrl = config.tileUrl ?? DEFAULT_MAP_CONFIG.tileUrl
-  const attribution = config.attribution ?? DEFAULT_MAP_CONFIG.attribution
+export function createLeafletMapProvider(config: LeafletMapProviderConfig): MapProvider {
+  const { tileUrl, attribution } = config
   const maxZoom = config.maxZoom ?? DEFAULT_MAX_ZOOM
 
   /** Adds the configured tile layer to a map. */

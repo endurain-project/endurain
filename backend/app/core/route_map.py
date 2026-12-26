@@ -9,6 +9,8 @@ it enforces.
 """
 
 import re
+import threading
+from collections import Counter
 from dataclasses import dataclass
 from io import BytesIO
 from typing import Any
@@ -18,7 +20,6 @@ from staticmap import CircleMarker, Line, StaticMap
 from urllib3 import HTTPConnectionPool, HTTPSConnectionPool
 from urllib3.exceptions import ConnectTimeoutError, HTTPError
 
-import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.network as core_network
 
@@ -58,6 +59,10 @@ class RouteMapRenderRequest:
 
 class UnsafeTileServerError(ValueError):
     """Raised when a tile URL violates the shared outbound-network policy."""
+
+
+class TileFetchError(RuntimeError):
+    """Raised when the tile server did not serve every tile of a map; the message counts the failures by reason."""
 
 
 def normalise_tile_url(url: str) -> str:
@@ -179,20 +184,34 @@ class _GuardedStaticMap(StaticMap):
 
     The tile host is resolved and checked once per render; every tile request reuses those addresses, so a render
     makes one DNS lookup instead of one per tile and a name that changes its answer mid-render cannot redirect it.
+
+    StaticMap prints the URL of every tile that fails and puts it in its error, and the real one can carry the API key.
+    It is therefore given only the tile's coordinates, which ``get`` turns into the real URL.
     """
 
-    def __init__(self, *args: Any, pinned_host: str, pinned_addresses: tuple[str, ...], **kwargs: Any) -> None:
+    def __init__(
+        self, *args: Any, tile_url: str, pinned_host: str, pinned_addresses: tuple[str, ...], **kwargs: Any
+    ) -> None:
         """Build the map for tiles served by one validated host.
 
         Args:
             *args: Positional ``StaticMap`` arguments.
+            tile_url: The tile URL template, with ``{z}``, ``{x}`` and ``{y}``.
             pinned_host: The only host tile URLs may name.
             pinned_addresses: The validated addresses of ``pinned_host``, which every tile request dials in turn.
             **kwargs: Keyword ``StaticMap`` arguments.
         """
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, url_template="{z}/{x}/{y}", **kwargs)
+        self._tile_url = tile_url
         self._pinned_host = pinned_host
         self._pinned_addresses = pinned_addresses
+        self._failures: Counter[str] = Counter()
+        # StaticMap fetches tiles from several threads.
+        self._failures_lock = threading.Lock()
+
+    def _count_failure(self, reason: str) -> None:
+        with self._failures_lock:
+            self._failures[reason] += 1
 
     def get(
         self,
@@ -202,10 +221,10 @@ class _GuardedStaticMap(StaticMap):
         headers: dict[str, str] | None = None,
         **requests_options: object,
     ) -> tuple[int, bytes]:
-        """Fetch one validated tile without following redirects.
+        """Fetch one validated tile without following redirects, counting a failure by its reason.
 
         Args:
-            url: The tile URL.
+            url: What StaticMap takes for the tile's URL: its coordinates, as ``z/x/y``.
             timeout: The tile request timeout ``StaticMap`` was built with, when it has one.
             headers: The request headers ``StaticMap`` was built with.
             **requests_options: Other ``requests.get`` options the base fetch takes; the pinned fetch has none.
@@ -214,27 +233,36 @@ class _GuardedStaticMap(StaticMap):
             The status code and body of the tile response.
 
         Raises:
-            UnsafeTileServerError: When the URL names another host.
+            UnsafeTileServerError: When the tile URL names another host.
             HTTPError: When the tile server could not be reached or dropped the connection.
             OSError: When the connection failed below urllib3.
         """
-        if urlparse(url).hostname != self._pinned_host:
-            raise UnsafeTileServerError("URL names a host other than the validated tile host")
+        z, x, y = url.split("/")
+        tile_url = self._tile_url.format(z=z, x=x, y=y)
         try:
-            return _pinned_get(
-                url,
+            if urlparse(tile_url).hostname != self._pinned_host:
+                raise UnsafeTileServerError("URL names a host other than the validated tile host")
+            status, content = _pinned_get(
+                tile_url,
                 self._pinned_addresses,
                 timeout=timeout or _DEFAULT_TILE_REQUEST_TIMEOUT_SECONDS,
                 headers=headers or {},
             )
         except (HTTPError, OSError) as err:
-            # StaticMap swallows the error and retries the tile, so this is the only record of why it failed. Only the
-            # type is logged: the message can carry the tile URL, whose query can carry the API key.
+            # StaticMap swallows the error and retries the tile, so it is recorded here. Only its type is: the message
+            # can carry the tile URL, whose query can carry the API key.
+            self._count_failure(type(err).__name__)
             logger.warning(
                 "Could not fetch a map tile",
                 extra=core_logger.context(host=self._pinned_host, error_type=type(err).__name__),
             )
             raise
+        except Exception as err:
+            self._count_failure(type(err).__name__)
+            raise
+        if status != 200:
+            self._count_failure(f"HTTP {status}")
+        return status, content
 
     def _draw_base_layer(self, image: Any) -> None:
         """Draw the tiles under the map, refusing a map the tile server did not serve every tile of.
@@ -243,13 +271,16 @@ class _GuardedStaticMap(StaticMap):
             image: The Pillow map image StaticMap pastes the tiles into.
 
         Raises:
-            ServiceUnavailableError: When a tile was still not served after StaticMap's retries. It is not chained to
-                StaticMap's error, whose message lists the tile URLs, and so can carry the API key.
+            TileFetchError: When a tile was still not served after StaticMap's retries.
+            RuntimeError: When drawing failed without a failed tile.
         """
         try:
             super()._draw_base_layer(image)
         except RuntimeError:
-            raise core_exceptions.ServiceUnavailableError("The map tile server did not serve every tile") from None
+            if not self._failures:
+                raise
+            reasons = ", ".join(f"{reason} ({count} attempts)" for reason, count in self._failures.most_common())
+            raise TileFetchError(reasons) from None
 
 
 def render(request: RouteMapRenderRequest) -> bytes:
@@ -267,7 +298,7 @@ def render(request: RouteMapRenderRequest) -> bytes:
     Raises:
         ValueError: When fewer than two coordinates are supplied across the lines, or a line has none.
         UnsafeTileServerError: When the tile URL targets a non-public address.
-        ServiceUnavailableError: When the tile server did not serve every tile.
+        TileFetchError: When the tile server did not serve every tile.
     """
     if sum(len(line.coordinates) for line in request.lines) < 2:
         raise ValueError("At least two route coordinates are required")
@@ -279,7 +310,7 @@ def render(request: RouteMapRenderRequest) -> bytes:
     static_map = _GuardedStaticMap(
         request.width,
         request.height,
-        url_template=request.tile_url,
+        tile_url=request.tile_url,
         tile_request_timeout=request.request_timeout_seconds,
         background_color=request.background_color,
         headers=request.headers,

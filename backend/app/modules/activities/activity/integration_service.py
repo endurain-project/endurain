@@ -12,6 +12,7 @@ from datetime import date, datetime
 from typing import Any
 
 from jasil.providers import StateProvider
+from sqlalchemy import Select
 from sqlalchemy.orm import Session
 
 import core.job_status as core_job_status
@@ -25,6 +26,7 @@ import modules.activities.activity.child_collection_service as activity_child_co
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
+import modules.activities.activity.detail_window_service as activity_detail_window_service
 import modules.activities.activity.ingestion_service as activity_ingestion_service
 import modules.activities.activity.privacy_service as activity_privacy_service
 import modules.activities.activity.schema as activity_schema
@@ -1820,6 +1822,71 @@ def add_up_multisport_calories(
         parent_ids: Add up only these multisport activities, or every one the user has.
     """
     activity_crud.add_up_multisport_calories(user_id, db, parent_ids=parent_ids)
+
+
+def get_detail_days(user_id: uuid.UUID, db: Session) -> int | None:
+    """Return the detail window of an account, for what sends the detail of many of its activities at once.
+
+    Args:
+        user_id: The account.
+        db: Database session.
+
+    Returns:
+        How many days back the account sees detail, or ``None`` when nothing limits it.
+    """
+    return activity_detail_window_service.get_detail_days(user_id, db)
+
+
+def is_outside_detail_window(start: datetime, detail_days: int | None) -> bool:
+    """Return whether an activity's start is outside the window :func:`get_detail_days` gave.
+
+    Args:
+        start: The stored start of the activity, or of the multisport activity a leg belongs to.
+        detail_days: How many days back detail is seen, or ``None`` without a limit.
+
+    Returns:
+        True when the activity is older than the window.
+    """
+    return activity_detail_window_service.is_outside(start, detail_days)
+
+
+def get_locked_detail_days(activity_id: uuid.UUID, db: Session) -> int | None:
+    """Return the detail window an activity is outside of, for what sends detail to a user.
+
+    Args:
+        activity_id: The activity.
+        db: Database session.
+
+    Returns:
+        How many days back its owner's account sees detail when the activity is older, or ``None`` when its detail is
+        served. Only the owner may read the number: it bounds a start the owner may hide.
+    """
+    return activity_detail_window_service.get_locked_detail_days(activity_id, db)
+
+
+def is_original_file_locked(activity_id: uuid.UUID, db: Session) -> bool:
+    """Return whether the original file of an activity holds an activity outside its owner's detail window.
+
+    Args:
+        activity_id: An activity with an original file.
+        db: Database session.
+
+    Returns:
+        True when any activity of the file is outside the window.
+    """
+    return activity_detail_window_service.is_original_file_locked(activity_id, db)
+
+
+def select_activity_ids_of_user(user_id: uuid.UUID) -> Select[uuid.UUID]:
+    """Return a query for the ids of a user's activities, for a caller to filter with.
+
+    Args:
+        user_id: The owner.
+
+    Returns:
+        A select of activity ids.
+    """
+    return activity_crud.select_activity_ids_of_user(user_id)
 
 
 def list_activity_owner_ids(

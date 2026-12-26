@@ -222,7 +222,8 @@ def announce_efforts_caught_up(db: Session) -> None:
 def activity_load(user_id: uuid.UUID, activity_id: uuid.UUID, db: Session) -> training_load_contracts.ActivityLoad:
     """Compute the training load of one of a user's activities.
 
-    A multisport activity has the sum of the loads of its legs and nothing else.
+    A multisport activity has the sum of the loads of its legs and nothing else. An activity older than the days the
+    account sees in detail has nothing at all, or the days left out of the series could be added up from it.
 
     Args:
         user_id: The requester, who must own the activity.
@@ -238,6 +239,17 @@ def activity_load(user_id: uuid.UUID, activity_id: uuid.UUID, db: Session) -> tr
     activity = activity_integration.get_activity(activity_id, db)
     if activity is None or activity.user_id != user_id:
         raise core_exceptions.NotFoundError("Activity not found")
+    if activity_integration.get_locked_detail_days(activity_id, db) is not None:
+        return training_load_contracts.ActivityLoad(
+            load=None,
+            intensity=None,
+            method=None,
+            threshold_metric=None,
+            threshold_value=None,
+            threshold_source=None,
+            missing=(),
+            detail_locked=True,
+        )
     if activity.activity_type is not activity_constants.ActivityType.MULTISPORT:
         loads = _loads_of(user_id, [activity_id], db)
         if not loads:
@@ -349,7 +361,8 @@ def load_series(
 
     Fitness and fatigue are averages over the user's whole history, so a window shows the values of the full series.
     They are read from the stored daily loads, or computed from the activities for a user whose days were never
-    computed.
+    computed. The days older than the ones the account sees in detail are left out once the series is computed, so they
+    change no other day.
 
     Args:
         user_id: The athlete.
@@ -357,7 +370,8 @@ def load_series(
         db: Database session.
 
     Returns:
-        One entry per day of the window, oldest first, and whether a recompute of the stored days is pending.
+        One entry per day of the window that is served, oldest first, the last day left out when there is one, and
+        whether a recompute of the stored days is pending.
 
     Raises:
         InvalidInputError: If the window ends after the user's local today, starts after it ends, or spans more than
@@ -380,8 +394,17 @@ def load_series(
     else:
         daily, updating = training_load_crud.get_daily_loads(user_id, end, db), computation.pending
     first_day = min((day for day, load in daily.items() if load > 0), default=start)
+    days = training_load_maths.daily_series(daily, first_day, start, end)
+    detail_days = users_integration.get_account_limits(user_id, db).activity_detail_days
+    first_served = start if detail_days is None else today - timedelta(days=detail_days)
+    locked = start < first_served
     return training_load_contracts.LoadSeries(
-        days=training_load_maths.daily_series(daily, first_day, start, end), updating=updating
+        start_date=start,
+        end_date=end,
+        days=[day for day in days if day.date >= first_served],
+        updating=updating,
+        locked_through=min(end, first_served - timedelta(days=1)) if locked else None,
+        detail_days=detail_days if locked else None,
     )
 
 

@@ -24,8 +24,14 @@ const { data: currentUser } = useCurrentUser()
 const units = computed(() => currentUser.value?.units ?? 'metric')
 const firstDayOfWeek = computed(() => currentUser.value?.firstDayOfWeek ?? 'monday')
 
-const { data, isPending, isError, retry } = useActivityTracksQuery()
+const { data, detailDays, isPending, isError, retry } = useActivityTracksQuery()
 const tracks = computed(() => data.value ?? [])
+/** Why older routes are missing from the map; nothing while every route is drawn. */
+const lockedMessage = computed(() =>
+  detailDays.value !== null && tracks.value.some((track) => track.detailLocked)
+    ? t('activities.alerts.detailDays', { count: detailDays.value }, detailDays.value)
+    : undefined,
+)
 
 const {
   size,
@@ -59,14 +65,16 @@ watch([size, journeysOnly], () => canvas.value?.recenter(), { flush: 'post' })
 // Each line is drawn in the sport it was recorded in, the legs of a multisport activity in theirs, and the dot a track
 // becomes when too small to read in the activity's own.
 const mapTracks = computed<MapOverviewTrack[]>(() =>
-  visibleTracks.value.map((track) => ({
-    id: track.activityId,
-    color: trackColors[activityBadgeCategory(track.activityType)],
-    lines: track.lines.map((line) => ({
-      points: line.points,
-      color: trackColors[activityBadgeCategory(line.activityType)],
+  visibleTracks.value
+    .filter((track) => !track.detailLocked)
+    .map((track) => ({
+      id: track.activityId,
+      color: trackColors[activityBadgeCategory(track.activityType)],
+      lines: track.lines.map((line) => ({
+        points: line.points,
+        color: trackColors[activityBadgeCategory(line.activityType)],
+      })),
     })),
-  })),
 )
 
 const periodLabel = computed(() => {
@@ -119,6 +127,9 @@ const periodLabel = computed(() => {
       >
         <span>{{ t('activities.globalMap.refreshError') }}</span>
         <Button variant="outline" size="sm" @click="retry()">{{ t('app.error.retry') }}</Button>
+      </Alert>
+      <Alert v-if="lockedMessage" kind="info" data-testid="detail-locked">
+        {{ lockedMessage }}
       </Alert>
       <EmptyState
         v-if="tracks.length === 0"

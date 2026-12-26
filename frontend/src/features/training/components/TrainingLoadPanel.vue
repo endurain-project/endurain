@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import type { ChartLockedDays } from '@/composables/useChartProvider'
+
 import TrainingLoadChart from '@/features/training/components/TrainingLoadChart.vue'
 import TrainingLoadSummary from '@/features/training/components/TrainingLoadSummary.vue'
 import { Button } from '@/components/ui/button'
@@ -27,7 +29,22 @@ const today = todayIsoDate()
 const loadQuery = useTrainingLoadQuery(() => loadRangeFor(props.range, today))
 const loadDays = computed(() => loadQuery.data.value?.days ?? [])
 const lastDay = computed(() => loadDays.value[loadDays.value.length - 1] ?? null)
-const hasLoad = computed(() => loadDays.value.some((day) => day.load > 0 || day.fitness > 0))
+const lockedDays = computed(() => loadQuery.data.value?.lockedDays ?? 0)
+/** The part of the window the charts leave out, or `undefined` when the whole window is served. */
+const locked = computed<ChartLockedDays | undefined>(() => {
+  const days = loadQuery.data.value?.detailDays ?? null
+  if (days === null || lockedDays.value === 0) {
+    return undefined
+  }
+  return {
+    share: lockedDays.value / (lockedDays.value + loadDays.value.length),
+    message: t('activities.alerts.detailDays', { count: days }, days),
+  }
+})
+// Days that are left out may have a load, so their window is never called empty.
+const hasLoad = computed(
+  () => lockedDays.value > 0 || loadDays.value.some((day) => day.load > 0 || day.fitness > 0),
+)
 const updating = computed(() => loadQuery.data.value?.updating ?? false)
 </script>
 
@@ -66,8 +83,10 @@ const updating = computed(() => loadQuery.data.value?.updating ?? false)
     </Card>
     <template v-else>
       <TrainingLoadSummary v-if="lastDay" :day="lastDay" />
-      <TrainingLoadChart :days="loadDays" variant="curve" />
-      <TrainingLoadChart v-if="daily" :days="loadDays" variant="daily" />
+      <!-- The charts show this in place of the days they leave out, where a screen reader cannot read it. -->
+      <p v-if="locked" class="sr-only" data-testid="training-load-locked">{{ locked.message }}</p>
+      <TrainingLoadChart :days="loadDays" :locked="locked" variant="curve" />
+      <TrainingLoadChart v-if="daily" :days="loadDays" :locked="locked" variant="daily" />
     </template>
   </template>
 </template>

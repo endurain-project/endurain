@@ -272,13 +272,16 @@ def mark_webp_unsupported(media_id: uuid.UUID, db: Session) -> None:
     db.flush()
 
 
-def replace_media_blob(media_id: uuid.UUID, old_path: str, new_path: str, replaced_at: datetime, db: Session) -> bool:
-    """Stage a new storage key for a media record and the record of the blob it replaces.
+def replace_media_blob(
+    media_id: uuid.UUID, old_path: str, new_path: str, size_bytes: int, replaced_at: datetime, db: Session
+) -> bool:
+    """Stage a new storage key and size for a media record and the record of the blob it replaces.
 
     Args:
         media_id: The media record.
         old_path: The key the record was read with.
         new_path: The key of the blob that replaces it.
+        size_bytes: Bytes of the blob that replaces it.
         replaced_at: When the new blob replaces the old one.
         db: Database session.
 
@@ -291,7 +294,7 @@ def replace_media_blob(media_id: uuid.UUID, old_path: str, new_path: str, replac
             activity_media_models.ActivityMedia.id == media_id,
             activity_media_models.ActivityMedia.media_path == old_path,
         )
-        .values(media_path=new_path)
+        .values(media_path=new_path, size_bytes=size_bytes)
         .returning(activity_media_models.ActivityMedia.id)
     )
     if repointed is None:
@@ -299,6 +302,108 @@ def replace_media_blob(media_id: uuid.UUID, old_path: str, new_path: str, replac
     db.add(activity_media_models.ActivityMediaReplacedBlob(storage_key=old_path, replaced_at=replaced_at))
     db.flush()
     return True
+
+
+def sum_media_size(activity_ids: Select[uuid.UUID], db: Session) -> int:
+    """Add up the size of the media of the activities a query selects.
+
+    Args:
+        activity_ids: Selects the activities' ids.
+        db: Database session.
+
+    Returns:
+        The bytes; a media record without a size counts as 0.
+    """
+    media = activity_media_models.ActivityMedia
+    # Postgres sums a bigint column as numeric.
+    return int(db.scalar(select(func.sum(media.size_bytes)).where(media.activity_id.in_(activity_ids))) or 0)
+
+
+def _without_size_after(after: uuid.UUID | None) -> tuple[ColumnElement[bool], ...]:
+    """Return the conditions a media record with a blob but no size meets, after a position in id order."""
+    media = activity_media_models.ActivityMedia
+    conditions = (media.size_bytes.is_(None), media.media_path.is_not(None))
+    return conditions if after is None else (*conditions, media.id > after)
+
+
+def count_media_without_size_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the media records with a blob but no size, after a position in id order.
+
+    Args:
+        after: Count the records after this id; ``None`` from the first.
+        db: Database session.
+
+    Returns:
+        The number of such records.
+    """
+    media = activity_media_models.ActivityMedia
+    return db.scalar(select(func.count()).select_from(media).where(*_without_size_after(after))) or 0
+
+
+def list_media_without_size_after(
+    after: uuid.UUID | None, limit: int, db: Session
+) -> list[activity_media_contracts.ActivityMediaRecord]:
+    """List the media records with a blob but no size, in id order after a position.
+
+    Args:
+        after: List the records after this id; ``None`` from the first.
+        limit: The most records to return.
+        db: Database session.
+
+    Returns:
+        The media records.
+    """
+    media = activity_media_models.ActivityMedia
+    stmt = select(media).where(*_without_size_after(after)).order_by(media.id).limit(limit)
+    return [activity_media_serializers.to_read_schema(row) for row in db.scalars(stmt).all()]
+
+
+def set_missing_media_size(media_path: str, size_bytes: int, db: Session) -> bool:
+    """Stage the size of the media record that holds a storage key, unless it has one.
+
+    Args:
+        media_path: The key of the blob the size was read from; keys are unique.
+        size_bytes: Bytes of the blob.
+        db: Database session.
+
+    Returns:
+        Whether the size was set; False when no record holds the key any more, or the one that does has a size.
+    """
+    media = activity_media_models.ActivityMedia
+    updated = db.scalar(
+        update(media)
+        .where(media.media_path == media_path, media.size_bytes.is_(None))
+        .values(size_bytes=size_bytes)
+        .returning(media.id)
+    )
+    db.flush()
+    return updated is not None
+
+
+def has_media_path(media_path: str, db: Session) -> bool:
+    """Return whether a media record holds a storage key.
+
+    Args:
+        media_path: The key to look up.
+        db: Database session.
+
+    Returns:
+        True when one does.
+    """
+    media = activity_media_models.ActivityMedia
+    return db.scalar(select(media.id).where(media.media_path == media_path)) is not None
+
+
+def delete_media_by_path(media_path: str, db: Session) -> None:
+    """Stage the deletion of the media record that holds a storage key.
+
+    Args:
+        media_path: The key; nothing is deleted when no record holds it.
+        db: Database session.
+    """
+    media = activity_media_models.ActivityMedia
+    db.execute(sa_delete(media).where(media.media_path == media_path))
+    db.flush()
 
 
 def list_replaced_before(before: datetime, limit: int, db: Session) -> list[str]:
@@ -370,6 +475,7 @@ def create_activity_media(
     db: Session,
     *,
     content_hash: str | None = None,
+    size_bytes: int | None = None,
 ) -> activity_media_contracts.ActivityMediaRecord:
     """Stage a new activity media record (flushed, not committed).
 
@@ -380,6 +486,7 @@ def create_activity_media(
         content_hash: SHA-256 of the media bytes, when known. Persisted so a
             later store of the same photo for this activity can be recognised
             as a duplicate instead of creating a second row.
+        size_bytes: Bytes of the blob as stored, when known.
 
     Returns:
         The newly created media record.
@@ -394,6 +501,7 @@ def create_activity_media(
             media_path=media_key,
             media_type=activity_constants.MediaType.PHOTO.stored,
             content_hash=content_hash,
+            size_bytes=size_bytes,
             created_at=datetime.now(UTC),
         )
         db.add(db_activity_media)

@@ -343,7 +343,12 @@ def get_health_weight_chart(
 
 
 def list_changed(
-    user_id: uuid.UUID, after: core_sync.Position | None, until: datetime, limit: int, db: Session
+    user_id: uuid.UUID,
+    after: core_sync.Position | None,
+    until: datetime,
+    limit: int,
+    since: date_type | None,
+    db: Session,
 ) -> list[health_weight_schema.HealthWeightRead]:
     """Retrieve a user's records changed after a position, oldest change first.
 
@@ -352,12 +357,14 @@ def list_changed(
         after: Return records strictly after this ``(updated_at, id)``; ``None`` from the first.
         until: Return only records changed before this instant.
         limit: The most records to return.
+        since: Return only records dated on or after this day; ``None`` for all.
         db: Database session.
 
     Returns:
         The records, in ``(updated_at, id)`` order.
     """
     model = health_weight_models.HealthWeight
+    conditions = health_computation.date_bounds(model.date, since, None)
     return health_record_crud.list_changed(
-        model, model.user_id, model.id, SPEC.read_schema, user_id, after, until, limit, db
+        model, model.user_id, model.id, SPEC.read_schema, user_id, after, until, limit, db, conditions
     )

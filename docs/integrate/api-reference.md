@@ -10,6 +10,8 @@ Users have one item URL, `GET /users/{user_id}`, and one list, `GET /users`. A t
 
 `PATCH /users/{user_id}` is a partial edit: it changes only the fields the body carries and keeps the rest, so a client sends only what it changes (and `step_up` when the change needs one). `name`, `username`, `email`, `email_verified`, `access_type`, `active`, `preferred_language`, `gender`, `units`, `first_day_of_week` and `currency` can be left out but not sent as `null` (`422`). A changed `email` is applied at once only when the same body also sends `email_verified: true`; otherwise it is requested and confirmed through a link sent to the new address. An edit that sets `active` to `true` on a user who awaits approval is `409` with `urn:endurain:error:approval-pending`: approve them with `POST /users/{user_id}/approve`. A changed `email` that is applied without `email_verified: true` (because outgoing email is not configured) is stored with `email_verified` set to `false`.
 
+An administrator can limit an account; see [Account limits](#account-limits).
+
 Following a user is `POST /users/{user_id}/followers`; it always creates a `pending` request. The follow requests addressed to you are under `/profile/follow-requests`: `GET /profile/follow-requests` lists them, `POST /profile/follow-requests/{follower_id}/accept` accepts one (answers the accepted relationship) and `DELETE /profile/follow-requests/{follower_id}` declines it. Reading needs `followers:read` and the writes `followers:write`.
 
 After you decline a request, the same user cannot ask you again for 7 days: their `POST /users/{user_id}/followers` answers `429` with `Retry-After`. Your block list is `GET /profile/blocked-users` (a page of public profiles, newest block first), `PUT /profile/blocked-users/{user_id}` to block and `DELETE /profile/blocked-users/{user_id}` to unblock (`404` when that user is not blocked). Blocking answers `204` for any other user id, whether or not the account exists, and `422` for your own id. It removes every follow between you and that user, pending requests included, without notifying them. Following a user you blocked answers `409`. A blocked user's follow request answers the same `404` as a request to a user who cannot be followed. `GET /users/{user_id}/relationship` carries `is_blocked`, whether you blocked that user. A block list is not part of the profile export.
@@ -39,6 +41,45 @@ A notification's `options` depend on its `type`, and the schema names each shape
 | `idp_linked` | `idp_id`, `idp_name` (null when the provider was deleted since) |
 | `account_security_changed` | `change`, and `idp_id` and `idp_name` for an unlink, `backup_codes_remaining` for a used backup code, `access_type` for a role change |
 | `new_device_sign_in` | `browser`, `operating_system`, `ip_address` |
+
+## Account limits
+
+An administrator can limit an account with four fields, set on the user (`PATCH /users/{user_id}`) or for every account in the server settings (`PUT /server-settings`):
+
+| Field | Limits | No limit |
+| ----- | ------ | -------- |
+| `activity_detail_days` | How many days back the detail of the account's activities is served, counted from the day an activity was recorded (0 to 36500) | `0` |
+| `health_detail_days` | How many days back the account's health data is served, counted from the day of a record (0 to 36500) | `0` |
+| `media_quota_bytes` | How many bytes the account's activity media may take | `0` |
+| `bulk_import_allowed` | Whether the account may import history in bulk | `true` |
+
+On a user, `null` follows the server setting and any other value wins over it. `GET /profile/limits` answers the limits that apply to the caller, where `null` means no limit, and `media_used_bytes`, the bytes their activity media takes now.
+
+An activity whose UTC day is more than `activity_detail_days` days before the current one has `detail_locked` `true` in its detail (`GET /activities/{activity_id}/detail`) and its streams, for its owner and every other viewer. A multisport activity and its legs lock together, by the start of the multisport activity. While an activity is locked:
+
+- its [streams](health-and-streams.md#activity-streams) answer `200` as for an activity without samples;
+- its laps, workout sets and workout steps are an empty page, in the detail and on their own routes, signed-in and public. The page has `detail_locked` `true` when the activity has rows that are left out, and `false` when it has none or its owner hides them from the viewer;
+- `GET /activities/{activity_id}/file` and `GET /activities/{activity_id}/export` answer `403` with `urn:endurain:error:activity-detail-locked`, and `original_file_format` in the detail is `null`;
+- its [training load](training.md#one-activity) is `null`, with `detail_locked` `true`, and the [daily series](training.md#daily-series) leaves out the days before the limit;
+- it is listed in the [tracks](health-and-streams.md#activity-tracks) with `detail_locked` `true` and without a track;
+- `detail_days` in the owner's detail is the number of days that applies. For another viewer it is `null`, and the public detail does not have it.
+
+Everything else is served: the activity with its totals, the legs of a multisport activity, media, likes and comments, the lists, summaries and heatmap, and the profile export. An original file can hold several activities: it is refused for all of them once one is locked, so an activity that is not locked can still answer `403` there. Nothing is deleted, so a longer or lifted limit serves the detail again.
+
+The weight, steps, sleep, water, poop and fasting records older than `health_detail_days` days are not served. A record counts on its date, a bowel movement on the day it falls on and a fast on the day it ended, and the days are counted back from the current day, both in the time zone of the account. While a record is older:
+
+- the lists, `/days` and the charts start at the first day that is served, and `total` counts from there. The fasting list starts there too, by the day a fast started;
+- `GET` and `PATCH /health/{metric}/{id}` answer `403` with `urn:endurain:error:health-data-locked`. `DELETE` still works;
+- `GET /health/stats/daily` has no `weight` when the latest one is older;
+- [`GET /sync`](sync.md#limits) leaves it out, and still reports its deletion.
+
+A `POST` with an older date is stored, and is not served afterwards. A fast in progress is always served. The fasting statistics, the thresholds, the calories and the profile export use the whole history. Nothing is deleted, so a longer or lifted limit serves the records again.
+
+While `bulk_import_allowed` is `false`, `POST /activities/bulk-import`, `POST /activities/bulk-import/folder` and `POST /profile/import` answer `403` with `urn:endurain:error:bulk-import-not-allowed`, and a [provider range sync](background-operations.md#provider-refresh-and-range-sync) may start at most `activity_detail_days` days ago, or `health_detail_days` for a sync of health data, and 30 when that field sets no limit. While it is `true`, neither limits a sync. A repeat of an accepted bulk import with its `Idempotency-Key` still answers the original job. `POST /activities/upload` takes an activity file of any age.
+
+Once the media of an account has reached `media_quota_bytes`, `POST /activities/{activity_id}/media` answers `409` with `urn:endurain:error:quota-exceeded` until media is deleted. The quota is checked before each upload, not against the size of the photo sent, so an account may pass it by its last photo. A photo already stored for the activity is answered as before.
+
+## Schema
 
 For authentication, scopes, errors and rate limits see the other pages in this section. Requests cannot be sent from this page. An Endurain instance serves the schema (`/openapi.json`) and its interactive pages (`/api/v1/docs`, `/api/v1/redoc`) only when `ENVIRONMENT` is `development` or `demo`; in `production` the schema is not served and this reference holds it.
 

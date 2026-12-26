@@ -11,7 +11,7 @@ import {
   ICON_ACCEPTED_TYPES,
   UPLOADED_ICON,
   resolveProviderLogo,
-} from '@/features/identityProviders/utils/providerIcon'
+} from '@/utils/providerIcon'
 
 /** Display labels for the built-in provider icons (proper nouns, not translated). */
 const ICON_LABELS: Record<string, string> = {
