@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Chart } from 'chart.js'
 
 import { lockedDaysPlugin } from '@/providers/lockedDaysPlugin'
@@ -9,16 +9,6 @@ const record =
   (name: string) =>
   (...args: unknown[]) =>
     calls.push([name, ...args])
-
-/** jsdom has no canvas paths, so a stand-in keeps the points of one. */
-class PathStub {
-  moveTo = record('moveTo')
-  lineTo = record('lineTo')
-  quadraticCurveTo = record('quadraticCurveTo')
-}
-
-beforeEach(() => vi.stubGlobal('Path2D', PathStub))
-afterEach(() => vi.unstubAllGlobals())
 
 interface Series {
   color: string
@@ -37,9 +27,12 @@ function draw(type: 'line' | 'bar', slots: number, series: Series[]) {
     beginPath: record('beginPath'),
     rect: record('rect'),
     clip: record('clip'),
+    moveTo: record('moveTo'),
+    lineTo: record('lineTo'),
+    quadraticCurveTo: record('quadraticCurveTo'),
     fillRect: record('fillRect'),
     stroke: () => colors.push(ctx.shadowColor),
-    fill: vi.fn<() => void>(),
+    fill: record('fill'),
     shadowColor: '',
   }
   const chart = {
@@ -57,7 +50,7 @@ function draw(type: 'line' | 'bar', slots: number, series: Series[]) {
     },
     scales: {
       x: { getPixelForValue: (index: number) => index * 50 },
-      y: { getPixelForValue: (value: number) => 100 - value, getBasePixel: () => 100 },
+      y: { getPixelForValue: (value: number) => 100 - value },
     },
     isDatasetVisible: (index: number) => !series[index]!.hidden,
   }
@@ -88,6 +81,12 @@ describe('lockedDaysPlugin', () => {
 
     // Drawn one chart width to the left; only its blurred shadow falls on the chart.
     expect(calls.find(([name]) => name === 'lineTo')).toEqual(['lineTo', 100 - 200, 60])
+  })
+
+  it('shades only the days that are sent, so the made-up line is not read as data', () => {
+    const { calls } = draw('line', 2, [{ color: 'red', data: sent }])
+
+    expect(calls.filter(([name]) => name === 'fill')).toEqual([])
   })
 
   it('takes nothing but that first day from the data', () => {

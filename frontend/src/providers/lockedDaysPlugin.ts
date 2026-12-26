@@ -29,7 +29,8 @@ const BLUR = 8
 const OPACITY = 0.55
 
 /**
- * Draws a made-up line and the area under it for a series, up to the first day that is sent, so both read as one line.
+ * Draws a made-up line for a series up to the first day that is sent, so both read as one line. The area under it stays
+ * empty, which tells it from the days that are sent.
  *
  * @param chart - The chart being drawn.
  * @param index - The series, which picks the line.
@@ -38,10 +39,9 @@ const OPACITY = 0.55
 function drawLine(chart: Chart, index: number, slots: number): void {
   const { ctx, chartArea, scales } = chart
   const start = chartArea.left - chart.width
-  const width = scales.x!.getPixelForValue(slots) - chartArea.left
   // At most one bend for each day, so a line over few of them is not squeezed.
   const curve = CURVES[index % CURVES.length]!.slice(-slots)
-  const step = width / curve.length
+  const step = (scales.x!.getPixelForValue(slots) - chartArea.left) / curve.length
   const points = curve.map((share, position) => ({
     x: start + position * step,
     y: chartArea.top + share * chartArea.height,
@@ -56,32 +56,16 @@ function drawLine(chart: Chart, index: number, slots: number): void {
         : points[points.length - 1]!.y,
   }
 
-  const line = new Path2D()
-  line.moveTo(points[0]!.x, points[0]!.y)
+  ctx.beginPath()
+  ctx.moveTo(points[0]!.x, points[0]!.y)
   // Each point bends the line between the middles of its two segments, which rounds every corner.
   points.slice(1).forEach((point, position) => {
     const next = points[position + 2] ?? end
-    line.quadraticCurveTo(point.x, point.y, (point.x + next.x) / 2, (point.y + next.y) / 2)
+    ctx.quadraticCurveTo(point.x, point.y, (point.x + next.x) / 2, (point.y + next.y) / 2)
   })
-  line.lineTo(end.x, end.y)
+  ctx.lineTo(end.x, end.y)
   ctx.shadowColor = String(dataset.borderColor)
-  ctx.stroke(line)
-
-  // The area runs past both ends and is cut off there, so the blur does not fade it out next to the real one.
-  const area = new Path2D(line)
-  const base = scales.y!.getBasePixel()
-  area.lineTo(end.x + 2 * BLUR, end.y)
-  area.lineTo(end.x + 2 * BLUR, base)
-  area.lineTo(start - 2 * BLUR, base)
-  area.lineTo(start - 2 * BLUR, points[0]!.y)
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(chartArea.left, chartArea.top, width, chartArea.height)
-  ctx.clip()
-  ctx.globalAlpha = 1
-  ctx.shadowColor = String(dataset.backgroundColor)
-  ctx.fill(area)
-  ctx.restore()
+  ctx.stroke()
 }
 
 /**
