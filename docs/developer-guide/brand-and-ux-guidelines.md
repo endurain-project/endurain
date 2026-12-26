@@ -36,7 +36,7 @@ hardcode hex values, font sizes, or radii in components, reference the tokens
   The one gradient is the dark scrim over the login photo (and its preview in
   the server settings), which keeps the taglines legible over any picture.
   The one blur stands for data the server does not send: `LockedPlaceholder`
-  in place of a whole chart or map, and the first days of a chart that is
+  in place of a whole chart, map or table, and the first days of a chart that is
   served in part. Its shape is made up and the same for everyone, except that
   a line ends at the first value that is served: never blur real values,
   because whatever reaches the browser can be read there.

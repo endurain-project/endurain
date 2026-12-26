@@ -58,12 +58,13 @@ On a user, `null` follows the server setting and any other value wins over it. `
 An activity whose UTC day is more than `activity_detail_days` days before the current one has `detail_locked` `true` in its detail (`GET /activities/{activity_id}/detail`) and its streams, for its owner and every other viewer. A multisport activity and its legs lock together, by the start of the multisport activity. While an activity is locked:
 
 - its [streams](health-and-streams.md#activity-streams) answer `200` as for an activity without samples;
+- its laps, workout sets and workout steps are an empty page, in the detail and on their own routes, signed-in and public. The page has `detail_locked` `true` when the activity has rows that are left out, and `false` when it has none or its owner hides them from the viewer;
 - `GET /activities/{activity_id}/file` and `GET /activities/{activity_id}/export` answer `403` with `urn:endurain:error:activity-detail-locked`, and `original_file_format` in the detail is `null`;
 - its [training load](training.md#one-activity) is `null`, with `detail_locked` `true`, and the [daily series](training.md#daily-series) leaves out the days before the limit;
 - it is listed in the [tracks](health-and-streams.md#activity-tracks) with `detail_locked` `true` and without a track;
 - `detail_days` in the owner's detail is the number of days that applies. For another viewer it is `null`, and the public detail does not have it.
 
-Everything else is served: the activity with its totals, laps, workout sets and steps, media, likes and comments, the lists, summaries and heatmap, and the profile export. An original file can hold several activities: it is refused for all of them once one is locked, so an activity that is not locked can still answer `403` there. Nothing is deleted, so a longer or lifted limit serves the detail again.
+Everything else is served: the activity with its totals, the legs of a multisport activity, media, likes and comments, the lists, summaries and heatmap, and the profile export. An original file can hold several activities: it is refused for all of them once one is locked, so an activity that is not locked can still answer `403` there. Nothing is deleted, so a longer or lifted limit serves the detail again.
 
 The weight, steps, sleep, water, poop and fasting records older than `health_detail_days` days are not served. A record counts on its date, a bowel movement on the day it falls on and a fast on the day it ended, and the days are counted back from the current day, both in the time zone of the account. While a record is older:
 

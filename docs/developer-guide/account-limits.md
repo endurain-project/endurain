@@ -10,7 +10,7 @@ Each limit has a column on `server_settings`, the default for every account, and
 
 | Limit | Covers | Ask through |
 | ----- | ------ | ----------- |
-| `activity_detail_days` | The detail of activities: samples, route, charts, time in zones, files, training load | `activity_integration.get_locked_detail_days` for one activity, `get_detail_days` with `is_outside_detail_window` for a list, `is_original_file_locked` for the original file |
+| `activity_detail_days` | The detail of activities: samples, route, charts, time in zones, laps, workout sets and steps, files, training load | `activity_integration.get_locked_detail_days` for one activity, `ChildCollection` for a list of an activity's own rows, `get_detail_days` with `is_outside_detail_window` for a list, `is_original_file_locked` for the original file |
 | `health_detail_days` | Every health record, whole | `health/record_service.py`: `window` and `chart_window` for lists and charts, `require_open` for one record, `first_open_day` elsewhere |
 | `media_quota_bytes` | The stored size of activity photos | `activity_media/service.py`, before a photo is stored |
 | `bulk_import_allowed` | Importing history in bulk, and how far back a date-range sync reaches | `users_integration.require_bulk_import_allowed`; `core.sync_runner.validate_range` for a range |
@@ -22,7 +22,8 @@ Answer this before writing code, and state the answer with the approach, also wh
 | The feature | What to do |
 | ----------- | ---------- |
 | Shows or sends something derived from an activity's samples, route or file | Follow `activity_detail_days`. This includes values that would let a client rebuild a hidden chart, one activity or one day at a time |
-| Shows only totals, stored laps, sets, photos, comments or other summary data of an activity | Leave it open. Splits or intervals calculated from the samples are detail, not laps |
+| Breaks one activity into parts (laps, splits, intervals, workout sets or steps) | Follow `activity_detail_days`, whether the parts were recorded or calculated |
+| Shows only totals, averages, legs, photos, comments or other summary data of an activity | Leave it open |
 | Combines several activities in one answer (a comparison, an overlay) | Apply the limit to each activity on its own, by its own age and owner: leave out the detail of a locked one and mark it, and keep the rest |
 | Adds a kind of health record, or a series calculated from health records | Follow `health_detail_days` |
 | Sends data to an app or another service (sync API, provider push) | Follow the limit of the data it sends, as a read does |
@@ -44,7 +45,7 @@ Always leave open, whatever the limits say: exporting the profile, deleting data
 2. **The owner's limit counts, not the viewer's.** Followers and public links get no more than the owner does.
 3. **Age is when it was recorded**, never when it was uploaded or created. Activities count whole UTC days from the stored `start_time`, not from the one the viewer reads, which the owner may hide. A leg follows its multisport activity. Health records count local days in the user's time zone.
 4. **Only the owner learns the number of days** or the cutoff. Anyone else gets `detail_locked` alone, because the number bounds a start time the owner may hide.
-5. **Say that something was left out.** An activity answers with `detail_locked`, a training load series with `detail_days` and `locked_through`, a refused record or file with a `403` of its own problem type. Health lists and charts start at the first open day, and the client reads the number of days from `GET /profile/limits`. Never send `0` or `null` in place of a hidden value where it could be read as a real one.
+5. **Say that something was left out.** An activity answers with `detail_locked`, an empty page of its laps, sets or steps with `detail_locked` only when it has rows, a training load series with `detail_days` and `locked_through`, a refused record or file with a `403` of its own problem type. Health lists and charts start at the first open day, and the client reads the number of days from `GET /profile/limits`. Never send `0` or `null` in place of a hidden value where it could be read as a real one.
 6. **Filter in the query**, so `total`, page sizes and `has_more` describe what is served.
 7. **Check ownership and existence first**, so a refusal does not tell a stranger that something exists. Then check the limit before the expensive work: before reading samples or receiving a file.
 8. **Read the limits once per request or page**, not once per row.
@@ -56,7 +57,7 @@ An account without a limit must get the same answers as before the feature or li
 
 ## In the web app
 
-- Use `LockedPlaceholder` in place of a chart or map that is not served. When only the first days of a chart are missing, keep one chart and pass their share and the message as `locked` in its `ChartRenderOptions`: the chart draws a blurred, made-up shape with the message for them on its own axes. Repeat the message as `sr-only` text, because a screen reader cannot read it in a chart. Never blur, dim or hide real values: whatever the API sends can be read in the browser.
+- Use `LockedPlaceholder` in place of a chart, map or table that is not served. When only the first days of a chart are missing, keep one chart and pass their share and the message as `locked` in its `ChartRenderOptions`: the chart draws a blurred, made-up shape with the message for them on its own axes. Repeat the message as `sr-only` text, because a screen reader cannot read it in a chart. Never blur, dim or hide real values: whatever the API sends can be read in the browser.
 - Take the number of days from the answer that was limited, or from `GET /profile/limits` (`useAccountLimitsQuery`) when a list has nowhere to carry it. Never write a number in a component or a text.
 - Tell the owner how many days are available. Tell anyone else only that the detail is not available.
 - Do not show the "nothing here yet" empty state when a limit is why the list is empty.
