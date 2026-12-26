@@ -75,6 +75,27 @@ Statuses are `published`, `queued`, `processing`, `completed`, `failed` and `dea
 - An import that never finishes is closed by a reaper after 24 hours, and staged uploads nobody references are removed after 2 days.
 - A profile import is limited by available memory. See [Exporting and importing your data](../features/export-import.md#limits).
 
+## Every activity file is refused for its memory
+
+On a host with about 40 CPU threads or more (`nproc` prints the number), v0.22.0 to v0.22.4 cannot parse any activity file, however small. The log shows one of these:
+
+- `An activity file needed too much memory to parse`, with an `IsolationMemoryError`. Uploads are refused, and the upgrade to v0.22 keeps the old values of the activities it could not parse.
+- `Data migration stopped by an unavailable or busy dependency`, with an `IsolationCrashedError`. The upgrade to v0.22 does not finish, and Endurain stays unavailable.
+
+The cause is numpy's OpenBLAS, which reserves memory for each CPU thread until none of the parse's [memory limit](scaling-and-background-jobs.md#sizing) is left. To fix it:
+
+1. Update to v0.22.5 or later, whose Docker image has the fix, or set `OPENBLAS_NUM_THREADS=1` in the environment of Endurain and of any separate worker, and recreate the containers. On bare metal, add it to `.env` and restart the service.
+2. If the upgrade did not finish, it now resumes on its own and there is nothing else to do.
+3. If the log shows `Could not reprocess an activity: its retained file was refused`, the upgrade does not try those activities again. [Back up the database](storage-and-backups.md), then have every activity recomputed from its original file:
+
+    ```sql
+    UPDATE activities SET analysis_version = 0;
+    ```
+
+    Restart Endurain to start at once, or wait up to an hour. Reset every activity, as above, and not only the refused ones: a multisport activity is recomputed only together with its legs. Names, descriptions, notes and visibility are kept, and an activity without a stored file keeps its values.
+
+Uploads that were refused have to be uploaded again.
+
 ## Database connections
 
 Each web process keeps up to 60 database connections. If requests time out waiting for a connection, the total across processes is probably above PostgreSQL's `max_connections`. See [Sizing](scaling-and-background-jobs.md#sizing).

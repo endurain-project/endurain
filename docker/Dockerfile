@@ -80,6 +80,10 @@ RUN mkdir -p /app && chown -R ${APP_USER}:${APP_USER} /app
 
 # Define environment variables
 ENV BEHIND_PROXY=false
+# numpy's OpenBLAS reserves about 33 MB for each CPU thread it starts, and the memory limit of an activity parse
+# (activity_ingestion/pipeline_service.py) counts it: on a host with many cores nothing would be left for the file.
+# The application does no parallel linear algebra.
+ENV OPENBLAS_NUM_THREADS=1
 
 # --- Frontend ---
 WORKDIR /app/frontend

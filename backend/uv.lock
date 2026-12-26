@@ -571,7 +571,7 @@ wheels = [
 
 [[package]]
 name = "endurain"
-version = "0.22.4"
+version = "0.22.5"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
