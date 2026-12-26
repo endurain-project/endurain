@@ -12,7 +12,6 @@ import type { FormattedMetric, Units } from '@/features/activities/utils/format'
 
 import { NA_METRIC } from '@/features/activities/utils/activityListColumns'
 import { useUnitFormat } from '@/composables/useUnitFormat'
-import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import { formatZonedDateTime } from '@/utils/datetime'
 import {
   activityTypeIsDistanceBased,
@@ -36,14 +35,11 @@ import { formatNumber } from '@/utils/formatNumber'
  * calories/avg-HR column) that line up with the list's column header. Columns
  * that don't apply to a session (e.g. distance for a gym workout) render an em
  * dash so the remaining columns stay aligned. On mobile the columns collapse
- * into a single compact summary line. The like and comment counts follow when the activity carries
- * them.
+ * into a single compact summary line. The page places the likes and comments in the slot below them.
  */
 const props = defineProps<{
   /** The activity to render. */
   activity: ActivitySummary
-  /** The viewer's user id, or `null` when unauthenticated. */
-  currentUserId: string | null
   /** The viewer's unit system. */
   units: Units
   /** The columns to render, shared with the list header so they line up. */
@@ -185,6 +181,6 @@ const mobileSummary = computed(() => {
         </div>
       </div>
     </div>
-    <ActivitySocialBar :activity="activity" :current-user-id="currentUserId" />
+    <slot />
   </div>
 </template>

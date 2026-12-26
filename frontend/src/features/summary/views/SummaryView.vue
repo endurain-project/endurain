@@ -24,6 +24,7 @@ import type { ActivitySummaryParams } from '@/features/summary/services/summary'
 import type { SummaryViewType } from '@/features/summary/types'
 
 import ActivityListItem from '@/features/activities/components/ActivityListItem.vue'
+import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import {
   ACTIVITY_METRIC_COLUMNS,
   sortByToExtraColumn,
@@ -564,12 +565,9 @@ function refetchList(): void {
 
         <ul class="divide-y divide-border">
           <li v-for="activity in activities" :key="activity.id">
-            <ActivityListItem
-              :activity="activity"
-              :current-user-id="userId"
-              :units="units"
-              :columns="visibleColumns"
-            />
+            <ActivityListItem :activity="activity" :units="units" :columns="visibleColumns">
+              <ActivitySocialBar :activity="activity" :current-user-id="userId" />
+            </ActivityListItem>
           </li>
         </ul>
       </ListPanel>
