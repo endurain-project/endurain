@@ -34,10 +34,10 @@ _THUMBNAIL_METHOD = 6
 
 DEFAULT_BG_COLOR = "#dddddd"
 
-# Visual constants mirroring the frontend Leaflet map (design tokens):
+# Visual constants mirroring the frontend map (design tokens):
 # track = the sport's colour (see ``track_color``), start marker = --color-goal, finish marker = --color-hr.
 # staticmap's CircleMarker has no stroke, so the white "border" the frontend gets
-# from Leaflet is drawn as a larger white circle behind the coloured dot.
+# from the frontend map is drawn as a larger white circle behind the coloured dot.
 _LINE_WIDTH = 4
 _MARKER_OUTER_COLOR = "#ffffff"
 _MARKER_OUTER_RADIUS = 20
@@ -112,7 +112,7 @@ def render_activity_thumbnail(
     """Render an activity map thumbnail as WebP bytes.
 
     Renders map tiles with one polyline per route line, each in its sport's
-    colour, and start/end markers overlaid, matching the Leaflet map appearance
+    colour, and start/end markers overlaid, matching the frontend map appearance
     used on the activity detail page.
 
     Args:
@@ -156,18 +156,21 @@ def render_activity_thumbnail(
             for line in lines
         )
 
-        normalised_url = normalise_tile_url(tile_url)
+        # The server cannot draw a MapLibre style: the route goes on the plain background, and no key is sent.
+        normalised_url = None if core_route_map.is_map_style_url(tile_url) else normalise_tile_url(tile_url)
 
         # Build request headers; inject Authorization when an API
         # key is present (e.g. Stadia Maps requires backend auth).
         headers: dict[str, str] = {"User-Agent": user_agent}
-        if not api_key and _is_stadia_url(normalised_url):
+        if normalised_url is None:
+            pass
+        elif not api_key and _is_stadia_url(normalised_url):
             logger.warning(
                 "Skipping thumbnail render: Stadia Maps tile URL requires an API key",
                 extra=core_logger.context(activity_id=activity_id),
             )
             return None
-        if api_key and _is_stadia_url(normalised_url):
+        elif api_key and _is_stadia_url(normalised_url):
             headers["Authorization"] = f"Stadia-Auth {api_key}"
         elif api_key:
             if urlparse(normalised_url).scheme.lower() != "https":

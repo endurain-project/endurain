@@ -28,7 +28,7 @@ vi.mock('pinia', async (importOriginal) => ({
 }))
 vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({}) }))
 
-/** Stands in for the Leaflet map, which jsdom cannot draw: it reports a viewport around Lisbon once. */
+/** Stands in for the MapLibre map, which jsdom cannot draw: it reports a viewport around Lisbon once. */
 const MapStub = defineComponent({
   props: { points: { type: Array, default: () => [] }, cellSizePx: { type: Number, default: 0 } },
   emits: ['viewport-change'],

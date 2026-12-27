@@ -95,7 +95,12 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],
         // The password strength meter's zxcvbn dictionaries (~1.6 MB) are only
         // needed on screens that set a password, so they load on demand too.
-        globIgnores: ['**/assets/passwordScorer-*.js'],
+        // So does MapLibre (~1.5 MB), whose maps need the network anyway.
+        globIgnores: [
+          '**/assets/passwordScorer-*.js',
+          '**/assets/mapLibreMapProvider-*.{js,css}',
+          '**/assets/maplibre-gl-worker-*.mjs',
+        ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,

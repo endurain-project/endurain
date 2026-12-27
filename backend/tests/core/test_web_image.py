@@ -7,8 +7,10 @@ from pathlib import Path
 import pytest
 
 import core.config as core_config
+import modules.server_settings.constants as server_settings_constants
 
-HEADERS_SH = Path(__file__).resolve().parents[3] / "docker" / "web" / "15-endurain-headers.envsh"
+WEB_IMAGE = Path(__file__).resolve().parents[3] / "docker" / "web"
+HEADERS_SH = WEB_IMAGE / "15-endurain-headers.envsh"
 
 SHELL = shutil.which("sh")
 
@@ -41,6 +43,18 @@ def _exported(**env: str) -> tuple[str, str, str]:
         return values["ENDURAIN_CSP_CONNECT_SRC"], values["ENDURAIN_HSTS_PRELOAD"], stderr.decode()
 
     return asyncio.run(run())
+
+
+def test_a_page_may_fetch_from_the_built_in_tile_servers() -> None:
+    """The browser fetches map tiles, so the image allows the servers the API always allows."""
+    template = (WEB_IMAGE / "default.conf.template").read_text()
+    connect_src = template.split("connect-src ")[1].split("${")[0].split()
+
+    assert connect_src == [
+        "'self'",
+        "https://api.github.com",
+        *server_settings_constants.DEFAULT_ALLOWED_TILE_DOMAINS,
+    ]
 
 
 def test_nothing_is_added_by_default() -> None:

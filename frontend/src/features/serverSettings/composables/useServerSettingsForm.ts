@@ -12,6 +12,7 @@ import type { IdpStepUpResume } from '@/features/security/composables/useIdpStep
 import type { Validator } from '@/utils/validators'
 
 import { useForm } from '@/composables/useForm'
+import { isMapStyleUrl } from '@/lib/mapStyle'
 import { useToasts } from '@/composables/useToasts'
 import {
   isStepUpFailed,
@@ -203,7 +204,8 @@ function tileUrlValidator(requiredMessage: string, placeholderMessage: string): 
     if (!trimmed) {
       return requiredMessage
     }
-    return TILE_PLACEHOLDERS.every((placeholder) => trimmed.includes(placeholder))
+    return isMapStyleUrl(trimmed) ||
+      TILE_PLACEHOLDERS.every((placeholder) => trimmed.includes(placeholder))
       ? null
       : placeholderMessage
   }

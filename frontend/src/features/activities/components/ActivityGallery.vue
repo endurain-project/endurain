@@ -186,7 +186,7 @@ async function confirmDelete(): Promise<void> {
     class="relative overflow-hidden rounded-card border border-border bg-muted"
   >
     <!-- Every slide stays mounted (translated, never `display:none`) so the
-         Leaflet map keeps its measured size as the carousel moves. -->
+         map keeps its measured size as the carousel moves. -->
     <div
       class="flex transition-transform duration-300 ease-out"
       :style="{ transform: `translateX(-${current * 100}%)` }"
