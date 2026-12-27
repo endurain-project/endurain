@@ -473,6 +473,10 @@
       "userInfo": "Arată informațiile utilizatorului pe linkurile publice",
       "userInfoWarning": "Linkurile publice vor dezvălui numele și fotografia de profil ale proprietarului activității"
     },
+    "privacyDefaults": {
+      "title": "Confidențialitate implicită pentru conturile noi",
+      "subtitle": "Setările de confidențialitate cu care începe fiecare cont nou. Conturile existente le păstrează pe ale lor, iar fiecare utilizator le poate schimba pe ale sale."
+    },
     "maps": {
       "title": "Hărți",
       "template": "Presetare server de plăci",

@@ -473,6 +473,10 @@
       "userInfo": "Rādīt lietotāja informāciju publiskās saitēs",
       "userInfoWarning": "Publiskās saites atklās aktivitātes īpašnieka vārdu un profila fotoattēlu"
     },
+    "privacyDefaults": {
+      "title": "Jauno kontu privātuma noklusējumi",
+      "subtitle": "Privātuma iestatījumi, ar kuriem sāk katrs jauns konts. Esošie konti saglabā savus, un katrs lietotājs var mainīt savējos."
+    },
     "maps": {
       "title": "Kartes",
       "template": "Flīžu servera priekšiestatījums",

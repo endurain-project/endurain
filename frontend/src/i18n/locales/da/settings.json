@@ -473,6 +473,10 @@
       "userInfo": "Vis brugerinfo på offentlige links",
       "userInfoWarning": "Offentlige links afslører aktivitetsejerens navn og profilbillede"
     },
+    "privacyDefaults": {
+      "title": "Standardindstillinger for privatliv for nye konti",
+      "subtitle": "De privatlivsindstillinger, som hver ny konto starter med. Eksisterende konti beholder deres, og alle brugere kan ændre deres egne."
+    },
     "maps": {
       "title": "Kort",
       "template": "Forudindstilling for fliseserver",

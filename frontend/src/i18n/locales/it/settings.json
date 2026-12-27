@@ -473,6 +473,10 @@
       "userInfo": "Mostra informazioni utente nei link pubblici",
       "userInfoWarning": "I link pubblici riveleranno il nome e la foto del profilo del proprietario dell'attività"
     },
+    "privacyDefaults": {
+      "title": "Privacy predefinita per i nuovi account",
+      "subtitle": "Le impostazioni di privacy con cui inizia ogni nuovo account. Gli account esistenti mantengono le proprie e ogni utente può modificare le sue."
+    },
     "maps": {
       "title": "Mappe",
       "template": "Preset server tile",

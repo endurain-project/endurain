@@ -473,6 +473,10 @@
       "userInfo": "Afficher les informations de l'utilisateur sur les liens publics",
       "userInfoWarning": "Les liens publics révèleront le nom et la photo de profil du propriétaire de l'activité"
     },
+    "privacyDefaults": {
+      "title": "Confidentialité par défaut des nouveaux comptes",
+      "subtitle": "Les paramètres de confidentialité avec lesquels commence chaque nouveau compte. Les comptes existants gardent les leurs et chaque utilisateur peut modifier les siens."
+    },
     "maps": {
       "title": "Cartes",
       "template": "Préréglage du serveur de tuiles",

@@ -9,6 +9,7 @@ from collections.abc import Collection
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.constants as activity_constants
+import modules.server_settings.integration_service as server_settings_integration
 import modules.users.users_privacy_settings.crud as users_privacy_settings_crud
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
 
@@ -54,7 +55,7 @@ def list_user_ids_sharing_goal_completions(user_ids: Collection[uuid.UUID], db: 
 
 
 def create_privacy_settings(user_id: uuid.UUID, db: Session) -> users_privacy_settings_schema.UserPrivacySettingsRead:
-    """Stage default privacy settings for a new user.
+    """Stage the privacy settings of a new user: the defaults the administrator chose for new accounts.
 
     Args:
         user_id: The user to create settings for.
@@ -65,8 +66,28 @@ def create_privacy_settings(user_id: uuid.UUID, db: Session) -> users_privacy_se
 
     Raises:
         ConflictError: If the user already has privacy settings.
+        ServiceUnavailableError: If the server settings row does not exist.
     """
-    return users_privacy_settings_crud.create_user_privacy_settings(user_id, db)
+    defaults = server_settings_integration.get_server_settings(db)
+    privacy_settings = users_privacy_settings_schema.UserPrivacySettingsCreate(
+        default_activity_visibility=defaults.default_activity_visibility,
+        hide_activity_start_time=defaults.default_hide_activity_start_time,
+        hide_activity_location=defaults.default_hide_activity_location,
+        hide_activity_map=defaults.default_hide_activity_map,
+        hide_activity_hr=defaults.default_hide_activity_hr,
+        hide_activity_calories=defaults.default_hide_activity_calories,
+        hide_activity_power=defaults.default_hide_activity_power,
+        hide_activity_cadence=defaults.default_hide_activity_cadence,
+        hide_activity_elevation=defaults.default_hide_activity_elevation,
+        hide_activity_speed=defaults.default_hide_activity_speed,
+        hide_activity_pace=defaults.default_hide_activity_pace,
+        hide_activity_laps=defaults.default_hide_activity_laps,
+        hide_activity_workout_sets_steps=defaults.default_hide_activity_workout_sets_steps,
+        hide_activity_gear=defaults.default_hide_activity_gear,
+        discoverable=defaults.default_discoverable,
+        goal_completions_shared=defaults.default_goal_completions_shared,
+    )
+    return users_privacy_settings_crud.create_user_privacy_settings(user_id, privacy_settings, db)
 
 
 def edit_privacy_settings(

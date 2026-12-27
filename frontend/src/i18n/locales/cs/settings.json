@@ -473,6 +473,10 @@
       "userInfo": "Zobrazit informace o uživateli na veřejných odkazech",
       "userInfoWarning": "Veřejné odkazy odhalí jméno a profilovou fotografii vlastníka aktivity"
     },
+    "privacyDefaults": {
+      "title": "Výchozí soukromí pro nové účty",
+      "subtitle": "Nastavení soukromí, se kterým začíná každý nový účet. Stávající účty si ponechají své a každý uživatel si může změnit vlastní."
+    },
     "maps": {
       "title": "Mapy",
       "template": "Předvolba dlaždicového serveru",

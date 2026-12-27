@@ -473,6 +473,10 @@
       "userInfo": "Rodyti naudotojo informaciją viešose nuorodose",
       "userInfoWarning": "Viešos nuorodos atskleis veiklos savininko vardą ir profilio nuotrauką"
     },
+    "privacyDefaults": {
+      "title": "Numatytasis naujų paskyrų privatumas",
+      "subtitle": "Privatumo nustatymai, su kuriais pradeda kiekviena nauja paskyra. Esamos paskyros išlaiko savuosius, o kiekvienas naudotojas gali pakeisti savo."
+    },
     "maps": {
       "title": "Žemėlapiai",
       "template": "Plytelių serverio šablonas",

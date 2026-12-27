@@ -1,6 +1,6 @@
 # Sharing, privacy and followers
 
-Endurain is private by default: new activities are Private until you choose otherwise. There is no public profile page. Other signed-in users on your server see only your name, username, city and photo, and anonymous visitors of a [public link](#public-links) at most your name and photo, plus the activities you made visible to them, in the ways described here.
+Endurain is private by default: new activities are Private until you choose otherwise, unless your administrator chose [other defaults for new accounts](server-settings.md#privacy-defaults-for-new-accounts). There is no public profile page. Other signed-in users on your server see only your name, username, city and photo, and anonymous visitors of a [public link](#public-links) at most your name and photo, plus the activities you made visible to them, in the ways described here.
 
 ## Who can see an activity
 
@@ -12,7 +12,7 @@ Every activity has a **visibility**:
 | Followers | You and the users whose follow request you accepted. |
 | Private | Only you. |
 
-Set the default for new activities in **Settings → My profile → Privacy → Default activity visibility**. It is Private for new accounts. It applies to new activities only. To change the activities you already have, use **Existing activities visibility**, which updates every activity in your account after a confirmation. You can also change one activity from its edit dialog.
+Set the default for new activities in **Settings → My profile → Privacy → Default activity visibility**. It is Private for new accounts, unless your administrator chose another default. It applies to new activities only. To change the activities you already have, use **Existing activities visibility**, which updates every activity in your account after a confirmation. You can also change one activity from its edit dialog.
 
 ## Hiding details
 

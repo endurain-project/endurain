@@ -473,6 +473,10 @@
       "userInfo": "Pokaż informacje o użytkowniku w publicznych linkach",
       "userInfoWarning": "Publiczne linki ujawnią imię i zdjęcie profilowe właściciela aktywności"
     },
+    "privacyDefaults": {
+      "title": "Domyślna prywatność nowych kont",
+      "subtitle": "Ustawienia prywatności, z którymi zaczyna każde nowe konto. Istniejące konta zachowują swoje, a każdy użytkownik może zmienić własne."
+    },
     "maps": {
       "title": "Mapy",
       "template": "Predefiniowany serwer kafelków",

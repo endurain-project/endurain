@@ -35,7 +35,7 @@ class TestDefaults:
 
     def test_a_second_row_for_a_user_is_a_conflict(self, db, user):
         with pytest.raises(core_exceptions.ConflictError):
-            crud.create_user_privacy_settings(user.id, db)
+            crud.create_user_privacy_settings(user.id, schema.UserPrivacySettingsCreate(), db)
 
     def test_deleting_the_user_deletes_the_settings(self, db, user):
         db.execute(delete(users_models.Users).where(users_models.Users.id == user.id))

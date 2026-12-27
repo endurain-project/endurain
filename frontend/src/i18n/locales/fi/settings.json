@@ -473,6 +473,10 @@
       "userInfo": "Näytä käyttäjätiedot julkisissa linkeissä",
       "userInfoWarning": "Julkiset linkit paljastavat aktiviteetin omistajan nimen ja profiilikuvan"
     },
+    "privacyDefaults": {
+      "title": "Uusien tilien yksityisyyden oletukset",
+      "subtitle": "Yksityisyysasetukset, joilla jokainen uusi tili alkaa. Nykyiset tilit säilyttävät omansa, ja jokainen käyttäjä voi muuttaa omiaan."
+    },
     "maps": {
       "title": "Kartat",
       "template": "Karttapalvelimen esiasetus",

@@ -473,6 +473,10 @@
       "userInfo": "Felhasználói információk megjelenítése a nyilvános hivatkozásokon",
       "userInfoWarning": "A nyilvános hivatkozások felfedik a tevékenység tulajdonosának nevét és profilfényképét"
     },
+    "privacyDefaults": {
+      "title": "Új fiókok alapértelmezett adatvédelme",
+      "subtitle": "Az adatvédelmi beállítások, amelyekkel minden új fiók indul. A meglévő fiókok megtartják a sajátjukat, és minden felhasználó módosíthatja a magáét."
+    },
     "maps": {
       "title": "Térképek",
       "template": "Csempekiszolgáló-előbeállítás",

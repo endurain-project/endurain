@@ -473,6 +473,10 @@
       "userInfo": "Näita kasutaja teavet avalikel linkidel",
       "userInfoWarning": "Avalikud lingid avaldavad tegevuse omaniku nime ja profiilifoto"
     },
+    "privacyDefaults": {
+      "title": "Uute kontode privaatsuse vaikeseaded",
+      "subtitle": "Privaatsusseaded, millega iga uus konto alustab. Olemasolevad kontod säilitavad enda omad ja iga kasutaja saab enda omi muuta."
+    },
     "maps": {
       "title": "Kaardid",
       "template": "Plaadiserveri eelseadistus",

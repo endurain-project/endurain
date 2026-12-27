@@ -4,7 +4,7 @@ Administrators configure the instance in **Settings → Server settings**. The p
 
 If someone else changed the settings while you were editing, your save is refused with a message to reload, so you never overwrite their change by accident.
 
-Saving a change to a setting that decides who can sign up or sign in, whether two-step verification is required, how long a session or token lives, whether public links show who shared them, or where the server sends its own requests (the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL) asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password), so a stolen session cannot weaken them. These are the sign-up and sign-in switches (including **Allow local username and password login**, single sign-on and its auto-redirect), the two-step verification requirement, the password rules and breach check, the session and token lifetimes, the API key lifetime, showing the owner's info on public links, the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL, because the server calls those addresses with the stored API keys. Changing how long the original activity files are kept needs it too, because a shorter retention deletes files for good, and so does storing activity photos as WebP, because it cannot be undone. Changing any other setting, such as units, the geocoding rate limit, an API key or notification retention, needs no confirmation.
+Saving a change to a setting that decides who can sign up or sign in, whether two-step verification is required, how long a session or token lives, whether public links show who shared them, how private a new account starts, or where the server sends its own requests (the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL) asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password), so a stolen session cannot weaken them. These are the sign-up and sign-in switches (including **Allow local username and password login**, single sign-on and its auto-redirect), the two-step verification requirement, the password rules and breach check, the session and token lifetimes, the API key lifetime, showing the owner's info on public links, the [privacy defaults for new accounts](#privacy-defaults-for-new-accounts), the reverse geocoding service, host, path, HTTPS switch and API key header, and the tile server URL, because the server calls those addresses with the stored API keys. Changing how long the original activity files are kept needs it too, because a shorter retention deletes files for good, and so does storing activity photos as WebP, because it cannot be undone. Changing any other setting, such as units, the geocoding rate limit, an API key or notification retention, needs no confirmation.
 
 ## Sections
 
@@ -115,6 +115,19 @@ How far back activity detail and health data are served, how much activity photo
 ### Public sharing
 
 Public links and whether they show the owner. See [Sharing, privacy and followers](sharing-and-privacy.md#public-links).
+
+### Privacy defaults for new accounts
+
+The [privacy settings](sharing-and-privacy.md) each new account starts with, however it is created: by sign-up, by an administrator or by single sign-on.
+
+| Setting | Until you change it |
+| ------- | ------- |
+| Default activity visibility | Private. With **Public** or **Followers**, others see the activities of a new account from its first upload on, unless its owner changes the setting |
+| Hide from shared activities | Nothing is hidden |
+| Let others find me in search | On |
+| Show others when I complete a goal | Off |
+
+A change applies to the accounts created after it. Existing accounts keep their settings, and every user can change their own under **Settings → My profile → Privacy**. A [profile import](export-import.md) brings its own privacy settings with it.
 
 ### Maps
 

@@ -16,6 +16,26 @@ import modules.server_settings.models as server_settings_models
 from tests._factories.server_settings import edit_server_settings
 from tests.server_settings.conftest import INTERNAL_HOST, SETTINGS_URL, STEP_UP, editable_settings, put_settings
 
+#: Every privacy default of a new account, changed.
+_PRIVACY_DEFAULTS = {
+    "default_activity_visibility": "public",
+    "default_hide_activity_start_time": True,
+    "default_hide_activity_location": True,
+    "default_hide_activity_map": True,
+    "default_hide_activity_hr": True,
+    "default_hide_activity_calories": True,
+    "default_hide_activity_power": True,
+    "default_hide_activity_cadence": True,
+    "default_hide_activity_elevation": True,
+    "default_hide_activity_speed": True,
+    "default_hide_activity_pace": True,
+    "default_hide_activity_laps": True,
+    "default_hide_activity_workout_sets_steps": True,
+    "default_hide_activity_gear": True,
+    "default_discoverable": False,
+    "default_goal_completions_shared": True,
+}
+
 #: A value that differs from the seeded one, for each setting whose change needs the administrator's step-up.
 _SECURITY_CHANGES: dict[str, object] = {
     "signup_enabled": True,
@@ -52,6 +72,7 @@ _SECURITY_CHANGES: dict[str, object] = {
     "health_detail_days": 60,
     "media_quota_bytes": 5_000_000_000,
     "bulk_import_allowed": False,
+    **_PRIVACY_DEFAULTS,
 }
 
 
@@ -466,6 +487,51 @@ class TestAccountLimitDefaults:
             ("media_quota_bytes", 2**53),
             ("bulk_import_allowed", None),
             ("bulk_import_allowed", 1),
+        ],
+    )
+    def test_a_refused_value_is_a_422_and_writes_nothing(self, admin_client, committed_sessions, field, value):
+        response = put_settings(admin_client, step_up=STEP_UP, **{field: value})
+
+        assert response.status_code == 422
+        assert _stored(committed_sessions).version == 1
+
+
+class TestPrivacyDefaults:
+    def test_a_new_account_is_private_until_an_administrator_changes_the_defaults(self, admin_client):
+        body = admin_client.get(SETTINGS_URL).json()
+
+        assert body["default_activity_visibility"] == "private"
+        assert [field for field in _PRIVACY_DEFAULTS if body[field] is True] == ["default_discoverable"]
+
+    def test_the_defaults_are_stored_and_the_audit_row_names_them_without_their_values(
+        self, admin_client, committed_sessions
+    ):
+        response = put_settings(admin_client, step_up=STEP_UP, **_PRIVACY_DEFAULTS)
+
+        assert response.status_code == 200
+        assert {field: response.json()[field] for field in _PRIVACY_DEFAULTS} == _PRIVACY_DEFAULTS
+        (row,) = _audit_rows(committed_sessions, "server_settings.settings.update")
+        assert row.details == {"changed_fields": sorted(_PRIVACY_DEFAULTS)}
+
+    def test_a_body_without_the_fields_keeps_the_stored_values(self, admin_client, committed_sessions):
+        put_settings(admin_client, step_up=STEP_UP, **_PRIVACY_DEFAULTS)
+        body = editable_settings(admin_client, num_records_per_page=50)
+        for field in _PRIVACY_DEFAULTS:
+            del body[field]
+
+        response = admin_client.put(SETTINGS_URL, json=body, headers={"If-Match": '"2"'})
+
+        assert response.status_code == 200
+        stored = _stored(committed_sessions)
+        assert {field: getattr(stored, field) for field in _PRIVACY_DEFAULTS} == _PRIVACY_DEFAULTS
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("default_activity_visibility", None),
+            ("default_activity_visibility", "everyone"),
+            ("default_hide_activity_map", None),
+            ("default_discoverable", 1),
         ],
     )
     def test_a_refused_value_is_a_422_and_writes_nothing(self, admin_client, committed_sessions, field, value):

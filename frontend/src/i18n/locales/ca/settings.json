@@ -473,6 +473,10 @@
       "userInfo": "Mostra la informació de l'usuari als enllaços públics",
       "userInfoWarning": "Els enllaços públics revelaran el nom i la foto de perfil del propietari de l'activitat"
     },
+    "privacyDefaults": {
+      "title": "Privadesa predeterminada per als comptes nous",
+      "subtitle": "La configuració de privadesa amb què comença cada compte nou. Els comptes existents conserven la seva i cada usuari pot canviar la pròpia."
+    },
     "maps": {
       "title": "Mapes",
       "template": "Configuració del servidor de teseles",

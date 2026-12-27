@@ -473,6 +473,10 @@
       "userInfo": "Prikaži podatke o korisniku na javnim linkovima",
       "userInfoWarning": "Javni linkovi otkrit će ime i profilnu fotografiju vlasnika aktivnosti"
     },
+    "privacyDefaults": {
+      "title": "Zadana privatnost za nove račune",
+      "subtitle": "Postavke privatnosti s kojima počinje svaki novi račun. Postojeći računi zadržavaju svoje, a svaki korisnik može promijeniti vlastite."
+    },
     "maps": {
       "title": "Karte",
       "template": "Unaprijed postavljeni poslužitelj pločica",

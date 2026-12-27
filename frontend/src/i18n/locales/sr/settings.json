@@ -473,6 +473,10 @@
       "userInfo": "Prikaži informacije o korisniku na javnim linkovima",
       "userInfoWarning": "Javni linkovi će otkriti ime i profilnu fotografiju vlasnika aktivnosti"
     },
+    "privacyDefaults": {
+      "title": "Podrazumevana privatnost za nove naloge",
+      "subtitle": "Podešavanja privatnosti sa kojima počinje svaki novi nalog. Postojeći nalozi zadržavaju svoja, a svaki korisnik može da promeni sopstvena."
+    },
     "maps": {
       "title": "Mape",
       "template": "Unapred podešena postavka servera pločica",

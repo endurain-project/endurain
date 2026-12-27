@@ -473,6 +473,10 @@
       "userInfo": "Gebruikersinformatie tonen op openbare links",
       "userInfoWarning": "Openbare links tonen de naam en profielfoto van de activiteitseigenaar"
     },
+    "privacyDefaults": {
+      "title": "Standaardprivacy voor nieuwe accounts",
+      "subtitle": "De privacyinstellingen waarmee elk nieuw account begint. Bestaande accounts houden die van henzelf en elke gebruiker kan de eigen instellingen wijzigen."
+    },
     "maps": {
       "title": "Kaarten",
       "template": "Tegelserver-preset",

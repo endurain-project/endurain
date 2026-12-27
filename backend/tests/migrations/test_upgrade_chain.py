@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "4c9a7e2f5b81"
+_HEAD_REVISION = "b27d5e90c6a3"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -101,8 +101,8 @@ _SERVER_SETTINGS_SEED = {
     "activity_file_retention_days": 365,
 }
 #: v2027.1 adds the audit retention, the legal hold, the retention of the event log and the job history, the scan of
-#: the import folders, the path and the API key header of the geocoding service, the storage of photos as WebP and
-#: the default limits of an account.
+#: the import folders, the path and the API key header of the geocoding service, the storage of photos as WebP, the
+#: default limits of an account and the privacy settings a new account starts with.
 _HEAD_SERVER_SETTINGS_SEED = {
     **_SERVER_SETTINGS_SEED,
     "audit_retention_days": 90,
@@ -117,6 +117,22 @@ _HEAD_SERVER_SETTINGS_SEED = {
     "health_detail_days": 0,
     "media_quota_bytes": 0,
     "bulk_import_allowed": True,
+    "default_activity_visibility": "private",
+    "default_hide_activity_start_time": False,
+    "default_hide_activity_location": False,
+    "default_hide_activity_map": False,
+    "default_hide_activity_hr": False,
+    "default_hide_activity_calories": False,
+    "default_hide_activity_power": False,
+    "default_hide_activity_cadence": False,
+    "default_hide_activity_elevation": False,
+    "default_hide_activity_speed": False,
+    "default_hide_activity_pace": False,
+    "default_hide_activity_laps": False,
+    "default_hide_activity_workout_sets_steps": False,
+    "default_hide_activity_gear": False,
+    "default_discoverable": True,
+    "default_goal_completions_shared": False,
 }
 _MAIL_SETTINGS_SEED = {
     "id": 1,
@@ -300,6 +316,22 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "server_settings", "health_detail_days"),
         ("add_column", "server_settings", "media_quota_bytes"),
         ("add_column", "server_settings", "bulk_import_allowed"),
+        ("add_column", "server_settings", "default_activity_visibility"),
+        ("add_column", "server_settings", "default_hide_activity_start_time"),
+        ("add_column", "server_settings", "default_hide_activity_location"),
+        ("add_column", "server_settings", "default_hide_activity_map"),
+        ("add_column", "server_settings", "default_hide_activity_hr"),
+        ("add_column", "server_settings", "default_hide_activity_calories"),
+        ("add_column", "server_settings", "default_hide_activity_power"),
+        ("add_column", "server_settings", "default_hide_activity_cadence"),
+        ("add_column", "server_settings", "default_hide_activity_elevation"),
+        ("add_column", "server_settings", "default_hide_activity_speed"),
+        ("add_column", "server_settings", "default_hide_activity_pace"),
+        ("add_column", "server_settings", "default_hide_activity_laps"),
+        ("add_column", "server_settings", "default_hide_activity_workout_sets_steps"),
+        ("add_column", "server_settings", "default_hide_activity_gear"),
+        ("add_column", "server_settings", "default_discoverable"),
+        ("add_column", "server_settings", "default_goal_completions_shared"),
         ("add_column", "users", "activity_detail_days"),
         ("add_column", "users", "health_detail_days"),
         ("add_column", "users", "media_quota_bytes"),

@@ -69,6 +69,22 @@ class ServerSettings(Base):
             (0 - no limit).
         media_quota_bytes: Bytes an account's activity media may take, unless the account has its own (0 - no limit).
         bulk_import_allowed: Whether an account may import history in bulk, unless the account has its own.
+        default_activity_visibility: Default activity visibility a new account starts with.
+        default_hide_activity_start_time: New accounts hide the start time from others.
+        default_hide_activity_location: New accounts hide the location from others.
+        default_hide_activity_map: New accounts hide the map from others.
+        default_hide_activity_hr: New accounts hide heart rate from others.
+        default_hide_activity_calories: New accounts hide calories from others.
+        default_hide_activity_power: New accounts hide power from others.
+        default_hide_activity_cadence: New accounts hide cadence from others.
+        default_hide_activity_elevation: New accounts hide elevation from others.
+        default_hide_activity_speed: New accounts hide speed from others.
+        default_hide_activity_pace: New accounts hide pace from others.
+        default_hide_activity_laps: New accounts hide laps from others.
+        default_hide_activity_workout_sets_steps: New accounts hide workout sets, steps and climbs from others.
+        default_hide_activity_gear: New accounts hide gear from others.
+        default_discoverable: Whether a new account starts in other users' username search.
+        default_goal_completions_shared: Whether a new account shows others which activities completed a goal.
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
     """
 
@@ -355,6 +371,103 @@ class ServerSettings(Base):
         nullable=False,
         comment="Whether an account may import in bulk, unless the account has its own (true - yes, false - no)",
     )
+    default_activity_visibility: Mapped[str] = mapped_column(
+        String(20),
+        default="private",
+        server_default="private",
+        nullable=False,
+        comment="Default activity visibility a new account starts with (public, followers, private)",
+    )
+    default_hide_activity_start_time: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides the start time from others (true - yes, false - no)",
+    )
+    default_hide_activity_location: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides the location from others (true - yes, false - no)",
+    )
+    default_hide_activity_map: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides the map from others (true - yes, false - no)",
+    )
+    default_hide_activity_hr: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides heart rate from others (true - yes, false - no)",
+    )
+    default_hide_activity_calories: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides calories from others (true - yes, false - no)",
+    )
+    default_hide_activity_power: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides power from others (true - yes, false - no)",
+    )
+    default_hide_activity_cadence: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides cadence from others (true - yes, false - no)",
+    )
+    default_hide_activity_elevation: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides elevation from others (true - yes, false - no)",
+    )
+    default_hide_activity_speed: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides speed from others (true - yes, false - no)",
+    )
+    default_hide_activity_pace: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides pace from others (true - yes, false - no)",
+    )
+    default_hide_activity_laps: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides laps from others (true - yes, false - no)",
+    )
+    default_hide_activity_workout_sets_steps: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides workout sets, steps and climbs from others (true - yes, false - no)",
+    )
+    default_hide_activity_gear: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides gear from others (true - yes, false - no)",
+    )
+    default_discoverable: Mapped[bool] = mapped_column(
+        default=True,
+        server_default=true(),
+        nullable=False,
+        comment="Whether a new account starts in other users' username search (true - yes, false - no)",
+    )
+    default_goal_completions_shared: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account shows others which activities completed a goal (true - yes, false - no)",
+    )
     jobs_retention_days: Mapped[int] = mapped_column(
         default=server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
         server_default=text(str(server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS)),
@@ -401,6 +514,10 @@ class ServerSettings(Base):
         CheckConstraint("media_quota_bytes >= 0", name="media_quota_bytes_check"),
         CheckConstraint("jobs_retention_days BETWEEN 0 AND 36500", name="jobs_retention_days_check"),
         CheckConstraint("require_mfa IN ('off', 'administrators', 'everyone')", name="require_mfa_check"),
+        CheckConstraint(
+            "default_activity_visibility IN ('public', 'followers', 'private')",
+            name="default_activity_visibility_check",
+        ),
     )
 
 

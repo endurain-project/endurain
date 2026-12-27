@@ -473,6 +473,10 @@
       "userInfo": "Show user info on public links",
       "userInfoWarning": "Public links will reveal the activity owner's name and profile photo"
     },
+    "privacyDefaults": {
+      "title": "Privacy defaults for new accounts",
+      "subtitle": "The privacy settings each new account starts with. Existing accounts keep theirs, and every user can change their own."
+    },
     "maps": {
       "title": "Maps",
       "template": "Tile server preset",

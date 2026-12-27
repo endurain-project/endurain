@@ -473,6 +473,10 @@
       "userInfo": "Mostrar información do usuario en ligazóns públicas",
       "userInfoWarning": "As ligazóns públicas revelarán o nome e a foto de perfil do propietario da actividade"
     },
+    "privacyDefaults": {
+      "title": "Privacidade predeterminada para as contas novas",
+      "subtitle": "A configuración de privacidade coa que comeza cada conta nova. As contas existentes conservan a súa e cada usuario pode cambiar a propia."
+    },
     "maps": {
       "title": "Mapas",
       "template": "Preset do servidor de teselas",

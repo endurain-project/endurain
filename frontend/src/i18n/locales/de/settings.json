@@ -473,6 +473,10 @@
       "userInfo": "Benutzerinformationen auf öffentlichen Links anzeigen",
       "userInfoWarning": "Öffentliche Links zeigen den Namen und das Profilfoto des Aktivitätsinhabers"
     },
+    "privacyDefaults": {
+      "title": "Datenschutz-Standardwerte für neue Konten",
+      "subtitle": "Die Datenschutzeinstellungen, mit denen jedes neue Konto beginnt. Bestehende Konten behalten ihre, und alle können ihre eigenen ändern."
+    },
     "maps": {
       "title": "Karten",
       "template": "Kachelserver-Vorlage",

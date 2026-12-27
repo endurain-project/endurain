@@ -99,6 +99,52 @@ _PUT_OPTIONAL_FIELDS: dict[str, str] = {
     "PUT /server-settings: bulk_import_folder_scan_enabled": (
         "added in v2027.1, kept when omitted so a v0.22 client can save"
     ),
+    "PUT /server-settings: default_activity_visibility": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_start_time": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_location": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_map": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_hr": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_calories": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_power": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_cadence": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_elevation": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_speed": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_pace": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_laps": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_workout_sets_steps": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_hide_activity_gear": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
+    "PUT /server-settings: default_discoverable": ("added in v2027.1, kept when omitted so a v0.22 client can save"),
+    "PUT /server-settings: default_goal_completions_shared": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
     "PUT /server-settings: event_log_retention_days": "added in v2027.1, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: geocoding_api_key": "write-only secret, kept when omitted",
     "PUT /server-settings: geocoding_api_key_header": "added in v2027.1, kept when omitted so a v0.22 client can save",

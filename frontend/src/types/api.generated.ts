@@ -15532,6 +15532,83 @@ export interface components {
             bulk_import_folder_scan_enabled: boolean;
             /** @description Currency (euro, dollar, pound) */
             currency: components["schemas"]["Currency"];
+            /** @description Default activity visibility a new account starts with. Kept as stored when a change omits it */
+            default_activity_visibility: components["schemas"]["ActivityVisibility"];
+            /**
+             * Default Discoverable
+             * @description Does a new account start in other users' username search. Kept as stored when a change omits it
+             */
+            default_discoverable: boolean;
+            /**
+             * Default Goal Completions Shared
+             * @description Does a new account show others which activities completed a goal. Kept as stored when a change omits it
+             */
+            default_goal_completions_shared: boolean;
+            /**
+             * Default Hide Activity Cadence
+             * @description Does a new account hide cadence from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_cadence: boolean;
+            /**
+             * Default Hide Activity Calories
+             * @description Does a new account hide calories from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_calories: boolean;
+            /**
+             * Default Hide Activity Elevation
+             * @description Does a new account hide elevation from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_elevation: boolean;
+            /**
+             * Default Hide Activity Gear
+             * @description Does a new account hide gear from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_gear: boolean;
+            /**
+             * Default Hide Activity Hr
+             * @description Does a new account hide heart rate from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_hr: boolean;
+            /**
+             * Default Hide Activity Laps
+             * @description Does a new account hide laps from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_laps: boolean;
+            /**
+             * Default Hide Activity Location
+             * @description Does a new account hide the location from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_location: boolean;
+            /**
+             * Default Hide Activity Map
+             * @description Does a new account hide the map from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_map: boolean;
+            /**
+             * Default Hide Activity Pace
+             * @description Does a new account hide pace from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_pace: boolean;
+            /**
+             * Default Hide Activity Power
+             * @description Does a new account hide power from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_power: boolean;
+            /**
+             * Default Hide Activity Speed
+             * @description Does a new account hide speed from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_speed: boolean;
+            /**
+             * Default Hide Activity Start Time
+             * @description Does a new account hide the start time from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_start_time: boolean;
+            /**
+             * Default Hide Activity Workout Sets Steps
+             * @description Does a new account hide workout sets, steps and climbs from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_workout_sets_steps: boolean;
             /**
              * Event Log Retention Days
              * @description Days after which the records of the event log, kept for diagnostics, are pruned: 0 keeps everything
@@ -15787,6 +15864,83 @@ export interface components {
             bulk_import_folder_scan_enabled?: boolean;
             /** @description Currency (euro, dollar, pound) */
             currency: components["schemas"]["Currency"];
+            /** @description Default activity visibility a new account starts with. Kept as stored when a change omits it */
+            default_activity_visibility?: components["schemas"]["ActivityVisibility"];
+            /**
+             * Default Discoverable
+             * @description Does a new account start in other users' username search. Kept as stored when a change omits it
+             */
+            default_discoverable?: boolean;
+            /**
+             * Default Goal Completions Shared
+             * @description Does a new account show others which activities completed a goal. Kept as stored when a change omits it
+             */
+            default_goal_completions_shared?: boolean;
+            /**
+             * Default Hide Activity Cadence
+             * @description Does a new account hide cadence from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_cadence?: boolean;
+            /**
+             * Default Hide Activity Calories
+             * @description Does a new account hide calories from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_calories?: boolean;
+            /**
+             * Default Hide Activity Elevation
+             * @description Does a new account hide elevation from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_elevation?: boolean;
+            /**
+             * Default Hide Activity Gear
+             * @description Does a new account hide gear from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_gear?: boolean;
+            /**
+             * Default Hide Activity Hr
+             * @description Does a new account hide heart rate from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_hr?: boolean;
+            /**
+             * Default Hide Activity Laps
+             * @description Does a new account hide laps from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_laps?: boolean;
+            /**
+             * Default Hide Activity Location
+             * @description Does a new account hide the location from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_location?: boolean;
+            /**
+             * Default Hide Activity Map
+             * @description Does a new account hide the map from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_map?: boolean;
+            /**
+             * Default Hide Activity Pace
+             * @description Does a new account hide pace from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_pace?: boolean;
+            /**
+             * Default Hide Activity Power
+             * @description Does a new account hide power from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_power?: boolean;
+            /**
+             * Default Hide Activity Speed
+             * @description Does a new account hide speed from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_speed?: boolean;
+            /**
+             * Default Hide Activity Start Time
+             * @description Does a new account hide the start time from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_start_time?: boolean;
+            /**
+             * Default Hide Activity Workout Sets Steps
+             * @description Does a new account hide workout sets, steps and climbs from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_workout_sets_steps?: boolean;
             /**
              * Event Log Retention Days
              * @description Days after which the records of the event log, kept for diagnostics, are pruned: 0 keeps everything. Omit to keep the stored value

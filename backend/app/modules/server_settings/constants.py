@@ -33,10 +33,10 @@ DEFAULT_ALLOWED_TILE_DOMAINS: list[str] = [
 #: whether public links reveal their owner, where the server sends its own requests (the geocoding service and the
 #: tile server, which the server dials with the stored API keys), how long the original activity files, the audit
 #: trail and the job history, which the failed bulk-import files follow, are kept, whether the activity photos are
-#: converted to WebP, which deletes the ones it replaces, and the limits of every account without its own. Changing the
-#: stored value of any of them needs the administrator's step-up, so a stolen access token cannot weaken
-#: authentication, expose users, redirect outgoing requests, limit every account, or have users' files or the evidence
-#: in the audit trail deleted for good. The write-only API keys,
+#: converted to WebP, which deletes the ones it replaces, the limits of every account without its own, and the privacy
+#: settings a new account starts with. Changing the stored value of any of them needs the administrator's step-up, so a
+#: stolen access token cannot weaken authentication, expose users, redirect outgoing requests, limit every account, or
+#: have users' files or the evidence in the audit trail deleted for good. The write-only API keys,
 #: the geocoding rate limit, appearance, paging, the public-links switch and the retention of notifications and of the
 #: event log are not here.
 SECURITY_FIELDS: frozenset[str] = frozenset(
@@ -75,6 +75,22 @@ SECURITY_FIELDS: frozenset[str] = frozenset(
         "health_detail_days",
         "media_quota_bytes",
         "bulk_import_allowed",
+        "default_activity_visibility",
+        "default_hide_activity_start_time",
+        "default_hide_activity_location",
+        "default_hide_activity_map",
+        "default_hide_activity_hr",
+        "default_hide_activity_calories",
+        "default_hide_activity_power",
+        "default_hide_activity_cadence",
+        "default_hide_activity_elevation",
+        "default_hide_activity_speed",
+        "default_hide_activity_pace",
+        "default_hide_activity_laps",
+        "default_hide_activity_workout_sets_steps",
+        "default_hide_activity_gear",
+        "default_discoverable",
+        "default_goal_completions_shared",
     }
 )
 

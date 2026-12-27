@@ -50,6 +50,11 @@ const SECTIONS = {
   password: { id: 'section-password', tab: 'access', labelKey: 'settings.server.password.title' },
   session: { id: 'section-session', tab: 'access', labelKey: 'settings.server.session.title' },
   sharing: { id: 'section-sharing', tab: 'access', labelKey: 'settings.server.sharing.title' },
+  privacyDefaults: {
+    id: 'section-privacy-defaults',
+    tab: 'access',
+    labelKey: 'settings.server.privacyDefaults.title',
+  },
   maps: { id: 'section-maps', tab: 'maps', labelKey: 'settings.server.maps.title' },
   geocoding: {
     id: 'section-geocoding',
@@ -111,6 +116,51 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   SECTIONS.sharing,
   field('sharing', 'sharing-enabled', 'settings.server.sharing.enabled'),
   field('sharing', 'sharing-user-info', 'settings.server.sharing.userInfo'),
+  SECTIONS.privacyDefaults,
+  field(
+    'privacyDefaults',
+    'privacy-default-visibility',
+    'settings.profile.privacy.defaultVisibility',
+  ),
+  field(
+    'privacyDefaults',
+    'privacy-default-hide-start-time',
+    'settings.profile.privacy.hideStartTime',
+  ),
+  field(
+    'privacyDefaults',
+    'privacy-default-hide-location',
+    'settings.profile.privacy.hideLocation',
+  ),
+  field('privacyDefaults', 'privacy-default-hide-map', 'settings.profile.privacy.hideMap'),
+  field('privacyDefaults', 'privacy-default-hide-hr', 'settings.profile.privacy.hideHr'),
+  field('privacyDefaults', 'privacy-default-hide-power', 'settings.profile.privacy.hidePower'),
+  field('privacyDefaults', 'privacy-default-hide-cadence', 'settings.profile.privacy.hideCadence'),
+  field(
+    'privacyDefaults',
+    'privacy-default-hide-elevation',
+    'settings.profile.privacy.hideElevation',
+  ),
+  field('privacyDefaults', 'privacy-default-hide-speed', 'settings.profile.privacy.hideSpeed'),
+  field('privacyDefaults', 'privacy-default-hide-pace', 'settings.profile.privacy.hidePace'),
+  field('privacyDefaults', 'privacy-default-hide-laps', 'settings.profile.privacy.hideLaps'),
+  field(
+    'privacyDefaults',
+    'privacy-default-hide-workout-sets-steps',
+    'settings.profile.privacy.hideWorkoutSetsSteps',
+  ),
+  field('privacyDefaults', 'privacy-default-hide-gear', 'settings.profile.privacy.hideGear'),
+  field(
+    'privacyDefaults',
+    'privacy-default-hide-calories',
+    'settings.profile.privacy.hideCalories',
+  ),
+  field('privacyDefaults', 'privacy-default-discoverable', 'settings.profile.privacy.discoverable'),
+  field(
+    'privacyDefaults',
+    'privacy-default-goal-completions',
+    'settings.profile.privacy.goalCompletionsShared',
+  ),
 
   SECTIONS.maps,
   field('maps', 'maps-template', 'settings.server.maps.template'),

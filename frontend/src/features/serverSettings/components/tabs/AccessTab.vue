@@ -7,6 +7,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import PrivacyDefaultsCard from '@/features/serverSettings/components/PrivacyDefaultsCard.vue'
 import { useServerSettingsFormContext } from '@/features/serverSettings/composables/useServerSettingsForm'
 
 const { t } = useI18n()
@@ -293,5 +294,7 @@ const REQUIRE_MFA_OPTIONS = ['off', 'administrators', 'everyone'] as const
         {{ t('settings.server.sharing.userInfoWarning') }}
       </Alert>
     </Card>
+
+    <PrivacyDefaultsCard />
   </form>
 </template>

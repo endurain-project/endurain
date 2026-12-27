@@ -43,6 +43,9 @@ export type Currency = Schemas['Currency']
 export type RequireMfa = Schemas['RequireMfa']
 export type ActivityFileRetention = Schemas['ActivityFileRetention']
 
+/** Who may see an activity, mirrored from the backend enum. */
+export type ActivityVisibility = Schemas['ActivityVisibility']
+
 /** Reverse-geocoding service, mirrored from the backend enum (`nominatim` | `photon` | `geocode`). */
 export type GeocodingService = Schemas['GeocodingService']
 
@@ -94,6 +97,22 @@ export type GeocodingService = Schemas['GeocodingService']
  * @property activityFileRetentionDays - Days after which an original activity file is removed (applies to `days`).
  * @property bulkImportFolderScanEnabled - Whether new files in the users' import folders are imported every hour.
  * @property activityPhotosWebpEnabled - Whether activity photos are stored as WebP; never switched off again.
+ * @property defaultActivityVisibility - Default activity visibility a new account starts with.
+ * @property defaultHideActivityStartTime - Whether a new account starts with the start time hidden from others.
+ * @property defaultHideActivityLocation - Whether a new account starts with the location hidden from others.
+ * @property defaultHideActivityMap - Whether a new account starts with the map hidden from others.
+ * @property defaultHideActivityHr - Whether a new account starts with heart-rate data hidden from others.
+ * @property defaultHideActivityPower - Whether a new account starts with power data hidden from others.
+ * @property defaultHideActivityCadence - Whether a new account starts with cadence data hidden from others.
+ * @property defaultHideActivityElevation - Whether a new account starts with elevation data hidden from others.
+ * @property defaultHideActivitySpeed - Whether a new account starts with speed data hidden from others.
+ * @property defaultHideActivityPace - Whether a new account starts with pace data hidden from others.
+ * @property defaultHideActivityLaps - Whether a new account starts with laps hidden from others.
+ * @property defaultHideActivityWorkoutSetsSteps - Whether a new account starts with workout sets, steps and climbs hidden from others.
+ * @property defaultHideActivityGear - Whether a new account starts with the gear used hidden from others.
+ * @property defaultHideActivityCalories - Whether a new account starts with calories hidden from others.
+ * @property defaultDiscoverable - Whether a new account starts findable in other users' username search.
+ * @property defaultGoalCompletionsShared - Whether a new account starts showing others which activities completed a goal.
  * @property geocodingApiKeyHeader - Header a Nominatim or Photon service reads the API key from, or null.
  * @property geocodingApiKeySet - Whether a geocoding API key is stored (the key itself is never returned).
  * @property stepUpFields - Keys (camelCase) of the settings whose change needs the administrator's step-up.
@@ -142,6 +161,22 @@ export interface ServerSettings {
   activityFileRetentionDays: number
   bulkImportFolderScanEnabled: boolean
   activityPhotosWebpEnabled: boolean
+  defaultActivityVisibility: ActivityVisibility
+  defaultHideActivityStartTime: boolean
+  defaultHideActivityLocation: boolean
+  defaultHideActivityMap: boolean
+  defaultHideActivityHr: boolean
+  defaultHideActivityPower: boolean
+  defaultHideActivityCadence: boolean
+  defaultHideActivityElevation: boolean
+  defaultHideActivitySpeed: boolean
+  defaultHideActivityPace: boolean
+  defaultHideActivityLaps: boolean
+  defaultHideActivityWorkoutSetsSteps: boolean
+  defaultHideActivityGear: boolean
+  defaultHideActivityCalories: boolean
+  defaultDiscoverable: boolean
+  defaultGoalCompletionsShared: boolean
   geocodingApiKeySet: boolean
   stepUpFields: (keyof ServerSettings)[]
   logsViewerEnabled: boolean

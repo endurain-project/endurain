@@ -473,6 +473,10 @@
       "userInfo": "Mostrar información del usuario en enlaces públicos",
       "userInfoWarning": "Los enlaces públicos revelarán el nombre y la foto de perfil del propietario de la actividad"
     },
+    "privacyDefaults": {
+      "title": "Privacidad predeterminada para las cuentas nuevas",
+      "subtitle": "La configuración de privacidad con la que empieza cada cuenta nueva. Las cuentas existentes conservan la suya y cada usuario puede cambiar la propia."
+    },
     "maps": {
       "title": "Mapas",
       "template": "Preajuste del servidor de tiles",

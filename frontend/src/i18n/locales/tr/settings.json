@@ -473,6 +473,10 @@
       "userInfo": "Herkese açık bağlantılarda kullanıcı bilgisini göster",
       "userInfoWarning": "Herkese açık bağlantılar, etkinlik sahibinin adını ve profil fotoğrafını gösterir"
     },
+    "privacyDefaults": {
+      "title": "Yeni hesaplar için varsayılan gizlilik",
+      "subtitle": "Her yeni hesabın başladığı gizlilik ayarları. Mevcut hesaplar kendi ayarlarını korur ve her kullanıcı kendininkini değiştirebilir."
+    },
     "maps": {
       "title": "Haritalar",
       "template": "Karo sunucusu ön ayarı",

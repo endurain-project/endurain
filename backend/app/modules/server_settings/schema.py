@@ -21,6 +21,7 @@ import core.mail as core_mail
 import core.portal_links as core_portal_links
 import core.route_map as core_route_map
 import core.sanitization as core_sanitization
+import modules.activities.activity.constants as activity_constants
 import modules.auth.schema as auth_schema
 import modules.server_settings.constants as server_settings_constants
 import modules.server_settings.contracts as server_settings_contracts
@@ -494,14 +495,102 @@ class ServerSettingsRetention(BaseModel):
     jobs_retention_days: RecordRetentionDays = Field(..., description=_JOBS_RETENTION_DAYS_DESCRIPTION)
 
 
+_KEPT_WHEN_OMITTED = "Kept as stored when a change omits it"
+
+
+class ServerSettingsPrivacyDefaults(BaseModel):
+    """The privacy settings a new account starts with, kept off the public settings model.
+
+    Each is named after the privacy setting it is the default of. An account that exists keeps its own settings.
+    They have default factories, not defaults: a client written for v0.22 does not send them, a write applies only the
+    fields that were set, and the published schema must not promise a value an omitted field never gets.
+
+    Attributes:
+        default_activity_visibility: Default activity visibility.
+        default_hide_activity_start_time: Hide the start time from others.
+        default_hide_activity_location: Hide the location from others.
+        default_hide_activity_map: Hide the map from others.
+        default_hide_activity_hr: Hide heart rate from others.
+        default_hide_activity_calories: Hide calories from others.
+        default_hide_activity_power: Hide power from others.
+        default_hide_activity_cadence: Hide cadence from others.
+        default_hide_activity_elevation: Hide elevation from others.
+        default_hide_activity_speed: Hide speed from others.
+        default_hide_activity_pace: Hide pace from others.
+        default_hide_activity_laps: Hide laps from others.
+        default_hide_activity_workout_sets_steps: Hide workout sets, steps and climbs from others.
+        default_hide_activity_gear: Hide gear from others.
+        default_discoverable: Appear in other users' username search.
+        default_goal_completions_shared: Show others which activities completed a goal.
+    """
+
+    default_activity_visibility: activity_constants.ActivityVisibility = Field(
+        default_factory=lambda: activity_constants.ActivityVisibility.PRIVATE,
+        description=f"Default activity visibility a new account starts with. {_KEPT_WHEN_OMITTED}",
+    )
+    default_hide_activity_start_time: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide the start time from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_location: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide the location from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_map: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide the map from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_hr: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide heart rate from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_calories: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide calories from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_power: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide power from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_cadence: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide cadence from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_elevation: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide elevation from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_speed: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide speed from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_pace: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide pace from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_laps: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide laps from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_workout_sets_steps: StrictBool = Field(
+        default_factory=bool,
+        description=f"Does a new account hide workout sets, steps and climbs from others. {_KEPT_WHEN_OMITTED}",
+    )
+    default_hide_activity_gear: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide gear from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_discoverable: StrictBool = Field(
+        default_factory=lambda: True,
+        description=f"Does a new account start in other users' username search. {_KEPT_WHEN_OMITTED}",
+    )
+    default_goal_completions_shared: StrictBool = Field(
+        default_factory=bool,
+        description=f"Does a new account show others which activities completed a goal. {_KEPT_WHEN_OMITTED}",
+    )
+
+
 class ServerSettingsEdit(
-    ServerSettingsBase, ServerSettingsGeocoding, ServerSettingsSessionPolicy, ServerSettingsRetention
+    ServerSettingsBase,
+    ServerSettingsGeocoding,
+    ServerSettingsSessionPolicy,
+    ServerSettingsRetention,
+    ServerSettingsPrivacyDefaults,
 ):
     """Request body for editing the server settings.
 
     A full replacement: every setting is required except the API keys, which are never returned, and the audit
     retention, legal hold, event log retention, job retention, bulk-import folder scan, activity photos as WebP,
-    account limits, geocoding path and geocoding API key header, which a client written for v0.22 does not know.
+    account limits, privacy defaults, geocoding path and geocoding API key header, which a client written for v0.22 does
+    not know.
     Omitting one of those keeps its stored value, because a write applies only the fields that were set. The row id and
     the login-photo flag are not here: the id is fixed (singleton) and the flag is set only by the login-photo upload
     and delete routes, so a stale form can never reset it.
@@ -720,7 +809,11 @@ class ServerSettingsRead(ServerSettingsEdit):
 
 
 class ServerSettingsAdminRead(
-    ServerSettingsBase, ServerSettingsGeocoding, ServerSettingsSessionPolicy, ServerSettingsRetention
+    ServerSettingsBase,
+    ServerSettingsGeocoding,
+    ServerSettingsSessionPolicy,
+    ServerSettingsRetention,
+    ServerSettingsPrivacyDefaults,
 ):
     """Complete server settings response for admins; API keys are never returned.
 
@@ -746,6 +839,9 @@ class ServerSettingsAdminRead(
         admin_console_url: Admin console to link to (ADMIN_CONSOLE_URL), empty outside the distributed profile;
             read-only.
     """
+
+    # The server always sends the privacy defaults, which only a change may omit.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
     id: StrictInt = Field(..., description="Unique identifier for server settings (always 1)")
     login_photo_set: StrictBool = Field(..., description="Is login photo set (true - yes, false - no)")

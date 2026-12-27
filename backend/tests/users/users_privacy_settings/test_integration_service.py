@@ -5,6 +5,7 @@ import pytest
 import modules.activities.activity.constants as activity_constants
 import modules.users.users_privacy_settings.integration_service as privacy_integration
 import modules.users.users_privacy_settings.schema as schema
+from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 
 
@@ -26,6 +27,34 @@ class TestResolveVisibility:
     @pytest.mark.parametrize("visibility", [None, "", "everyone", "PUBLIC"])
     def test_unset_or_unrecognized_fails_closed_to_private(self, visibility):
         assert privacy_integration.resolve_visibility(visibility) is activity_constants.ActivityVisibility.PRIVATE
+
+
+#: The privacy settings of a user, and a value each new account does not start with on a fresh install.
+_CHANGED = {
+    name: not field.get_default(call_default_factory=True)
+    for name, field in schema.UserPrivacySettingsBase.model_fields.items()
+} | {"default_activity_visibility": "followers"}
+
+
+class TestCreatePrivacySettings:
+    def test_a_new_account_starts_with_every_default_the_administrator_chose(self, db):
+        edit_server_settings(
+            db,
+            **{name if name.startswith("default_") else f"default_{name}": value for name, value in _CHANGED.items()},
+        )
+
+        settings = privacy_integration.get_privacy_settings(make_user(db).id, db)
+
+        assert settings is not None
+        assert settings.model_dump(include=set(_CHANGED)) == _CHANGED
+
+    def test_an_account_that_exists_keeps_its_settings(self, db):
+        user = make_user(db)
+        before = privacy_integration.get_privacy_settings(user.id, db)
+
+        edit_server_settings(db, default_activity_visibility="public", default_discoverable=False)
+
+        assert privacy_integration.get_privacy_settings(user.id, db) == before
 
 
 class TestEditPrivacySettings:

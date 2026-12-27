@@ -473,6 +473,10 @@
       "userInfo": "Visa användarinfo på offentliga länkar",
       "userInfoWarning": "Offentliga länkar avslöjar aktivitetsägarens namn och profilbild"
     },
+    "privacyDefaults": {
+      "title": "Standardinställningar för sekretess för nya konton",
+      "subtitle": "Sekretessinställningarna som varje nytt konto börjar med. Befintliga konton behåller sina, och alla användare kan ändra sina egna."
+    },
     "maps": {
       "title": "Kartor",
       "template": "Förinställd för brickserver",
