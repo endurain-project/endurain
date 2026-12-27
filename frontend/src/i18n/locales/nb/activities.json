@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Kart er ikke tilgjengelig",
-      "description": "Denne installasjonen har ingen kartvisning."
+      "description": "Nettleseren din kunne ikke tegne kartet. Kart krever WebGL 2."
     },
     "error": {
       "title": "Kunne ikke laste inn varmekartet",

@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Mapy nejsou k dispozici",
-      "description": "Tato instalace neobsahuje vykreslování map."
+      "description": "Váš prohlížeč nedokázal vykreslit mapu. Mapy vyžadují WebGL 2."
     },
     "error": {
       "title": "Teplotní mapu se nepodařilo načíst",

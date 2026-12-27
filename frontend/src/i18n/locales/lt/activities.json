@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Žemėlapiai nepasiekiami",
-      "description": "Šiame diegime nėra žemėlapių atvaizdavimo priemonės."
+      "description": "Jūsų naršyklė negalėjo nupiešti žemėlapio. Žemėlapiams reikia WebGL 2."
     },
     "error": {
       "title": "Nepavyko įkelti šilumos žemėlapio",

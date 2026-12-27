@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Hărțile nu sunt disponibile",
-      "description": "Această instalare nu include un motor de afișare a hărților."
+      "description": "Browserul tău nu a putut desena harta. Hărțile au nevoie de WebGL 2."
     },
     "error": {
       "title": "Harta termică nu a putut fi încărcată",

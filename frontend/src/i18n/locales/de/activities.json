@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Karten sind nicht verfügbar",
-      "description": "Diese Installation enthält keine Kartendarstellung."
+      "description": "Dein Browser konnte die Karte nicht darstellen. Karten benötigen WebGL 2."
     },
     "error": {
       "title": "Heatmap konnte nicht geladen werden",

@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Zemljevidi niso na voljo",
-      "description": "Ta namestitev ne vključuje izrisa zemljevidov."
+      "description": "Tvoj brskalnik ni mogel izrisati zemljevida. Zemljevidi potrebujejo WebGL 2."
     },
     "error": {
       "title": "Toplotnega zemljevida ni bilo mogoče naložiti",

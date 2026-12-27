@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Karttoja ei ole saatavilla",
-      "description": "Tämä asennus ei sisällä karttojen piirtäjää."
+      "description": "Selaimesi ei pystynyt piirtämään karttaa. Kartat vaativat WebGL 2:n."
     },
     "error": {
       "title": "Lämpökartan lataaminen epäonnistui",

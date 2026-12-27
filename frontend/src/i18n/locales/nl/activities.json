@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Kaarten zijn niet beschikbaar",
-      "description": "Deze installatie bevat geen kaartweergave."
+      "description": "Je browser kon de kaart niet tekenen. Kaarten hebben WebGL 2 nodig."
     },
     "error": {
       "title": "Kan de heatmap niet laden",

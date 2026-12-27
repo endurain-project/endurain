@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Kartes nav pieejamas",
-      "description": "Šajā instalācijā nav karšu attēlotāja."
+      "description": "Jūsu pārlūks nevarēja uzzīmēt karti. Kartēm nepieciešams WebGL 2."
     },
     "error": {
       "title": "Neizdevās ielādēt siltuma karti",

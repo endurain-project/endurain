@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Kartor är inte tillgängliga",
-      "description": "Den här installationen saknar kartvisning."
+      "description": "Din webbläsare kunde inte rita kartan. Kartor kräver WebGL 2."
     },
     "error": {
       "title": "Det gick inte att läsa in värmekartan",

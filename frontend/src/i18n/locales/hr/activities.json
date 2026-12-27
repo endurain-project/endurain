@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Karte nisu dostupne",
-      "description": "Ova instalacija ne uključuje prikaz karata."
+      "description": "Vaš preglednik nije mogao iscrtati kartu. Karte zahtijevaju WebGL 2."
     },
     "error": {
       "title": "Toplinska karta nije se mogla učitati",

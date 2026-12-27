@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Mape nisu dostupne",
-      "description": "Ova instalacija ne uključuje prikaz mapa."
+      "description": "Vaš pregledač nije mogao da iscrta mapu. Mape zahtevaju WebGL 2."
     },
     "error": {
       "title": "Toplotna mapa nije mogla da se učita",

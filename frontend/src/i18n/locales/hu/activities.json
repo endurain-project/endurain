@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "A térképek nem érhetők el",
-      "description": "Ez a telepítés nem tartalmaz térképmegjelenítőt."
+      "description": "A böngésződ nem tudta megrajzolni a térképet. A térképekhez WebGL 2 szükséges."
     },
     "error": {
       "title": "Nem sikerült betölteni a hőtérképet",

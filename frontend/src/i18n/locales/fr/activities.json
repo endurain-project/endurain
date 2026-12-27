@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Les cartes ne sont pas disponibles",
-      "description": "Cette installation n'inclut pas de moteur de rendu de cartes."
+      "description": "Votre navigateur n'a pas pu afficher la carte. Les cartes nécessitent WebGL 2."
     },
     "error": {
       "title": "Impossible de charger la carte de chaleur",

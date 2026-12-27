@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Los mapas no están disponibles",
-      "description": "Esta instalación no incluye un renderizador de mapas."
+      "description": "Tu navegador no pudo dibujar el mapa. Los mapas necesitan WebGL 2."
     },
     "error": {
       "title": "No se pudo cargar el mapa de calor",

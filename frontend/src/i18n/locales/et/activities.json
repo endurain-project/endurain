@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Kaardid pole saadaval",
-      "description": "See paigaldus ei sisalda kaardikuvajat."
+      "description": "Sinu brauser ei suutnud kaarti joonistada. Kaardid vajavad WebGL 2 tuge."
     },
     "error": {
       "title": "Soojuskaarti ei õnnestunud laadida",

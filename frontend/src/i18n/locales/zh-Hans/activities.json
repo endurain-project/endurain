@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "地图不可用",
-      "description": "此安装未包含地图渲染器。"
+      "description": "您的浏览器无法绘制地图。地图需要 WebGL 2。"
     },
     "error": {
       "title": "无法加载热力图",

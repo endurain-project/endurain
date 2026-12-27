@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Mapy są niedostępne",
-      "description": "Ta instalacja nie zawiera modułu wyświetlania map."
+      "description": "Twoja przeglądarka nie mogła narysować mapy. Mapy wymagają WebGL 2."
     },
     "error": {
       "title": "Nie udało się wczytać mapy cieplnej",

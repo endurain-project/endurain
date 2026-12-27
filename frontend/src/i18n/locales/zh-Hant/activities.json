@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "地圖無法使用",
-      "description": "此安裝未包含地圖算繪器。"
+      "description": "您的瀏覽器無法繪製地圖。地圖需要 WebGL 2。"
     },
     "error": {
       "title": "無法載入熱力圖",

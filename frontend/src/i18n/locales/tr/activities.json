@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Haritalar kullanılamıyor",
-      "description": "Bu kurulum bir harita oluşturucu içermiyor."
+      "description": "Tarayıcınız haritayı çizemedi. Haritalar WebGL 2 gerektirir."
     },
     "error": {
       "title": "Isı haritası yüklenemedi",
