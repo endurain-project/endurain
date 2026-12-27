@@ -889,7 +889,7 @@ describe('mountMapLibreOverview', () => {
         ],
       },
     ])
-    expect(map.data.tracks?.features.map(({ properties }) => properties)).toEqual([
+    expect(map.data['endurain-tracks']?.features.map(({ properties }) => properties)).toEqual([
       { id: 'race', color: 'blue' },
       { id: 'race', color: 'green' },
     ])
@@ -902,8 +902,8 @@ describe('mountMapLibreOverview', () => {
       tiny('a', HOME),
       tiny('b', HOME),
     ])
-    expect(idsIn('tracks')).toEqual(['long'])
-    expect(idsIn('dots')).toEqual(['alone'])
+    expect(idsIn('endurain-tracks')).toEqual(['long'])
+    expect(idsIn('endurain-dots')).toEqual(['alone'])
     expect(bubblesOf(target).map((bubble) => [bubble.textContent, bubble.title])).toEqual([
       ['2', '2'],
     ])
@@ -911,14 +911,14 @@ describe('mountMapLibreOverview', () => {
 
   it('draws every track as its line when dots are off', () => {
     const { target, idsIn } = mountOverview([LONG, tiny('a', HOME), tiny('b', HOME)], false)
-    expect(idsIn('tracks')).toEqual(['long', 'a', 'b'])
+    expect(idsIn('endurain-tracks')).toEqual(['long', 'a', 'b'])
     expect(bubblesOf(target)).toEqual([])
   })
 
   it('turns dots into lines once the map is close enough', () => {
     const { target, map, idsIn } = mountOverview([LONG, tiny('a', HOME), tiny('b', HOME)])
     map.jumpTo({ center: [HOME.lng, HOME.lat], zoom: 18 })
-    expect(idsIn('tracks')).toEqual(['long', 'a', 'b'])
+    expect(idsIn('endurain-tracks')).toEqual(['long', 'a', 'b'])
     expect(bubblesOf(target)).toEqual([])
   })
 
@@ -940,7 +940,7 @@ describe('mountMapLibreOverview', () => {
 
   it('lists every track under a click once, and zooms in on a clicked dot', () => {
     const { map, onSelect } = mountOverview([LONG, tiny('alone', north(15))])
-    map.under = { tracks: ['long', 'long'], dots: ['alone'] }
+    map.under = { 'endurain-tracks': ['long', 'long'], 'endurain-dots': ['alone'] }
     const zoom = map.getZoom()
     map.fire('click')
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(['long', 'alone'])
@@ -949,7 +949,7 @@ describe('mountMapLibreOverview', () => {
 
   it('lists the tracks at its centre when Enter is pressed on it, those of a bubble too', () => {
     const { target, map, onSelect } = mountOverview([LONG, tiny('a', HOME), tiny('b', HOME)])
-    map.under = { tracks: ['long'] }
+    map.under = { 'endurain-tracks': ['long'] }
     const canvas = map.getCanvas()
     expect(canvas.getAttribute('aria-label')).toBe('Global map')
     canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
@@ -965,21 +965,36 @@ describe('mountMapLibreOverview', () => {
 
   it('emphasises the highlighted and hovered tracks and dims the rest', () => {
     const { map, options, overview, idsIn } = mountOverview([LONG, tiny('alone', north(15))])
-    const drawn = map.data.tracks
-    map.under = { tracks: ['long'] }
+    const drawn = map.data['endurain-tracks']
+    map.under = { 'endurain-tracks': ['long'] }
     map.fire('mousemove')
-    expect(idsIn('emphasised')).toEqual(['long'])
+    expect(idsIn('endurain-emphasised')).toEqual(['long'])
     expect(map.getCanvas().style.cursor).toBe('pointer')
 
     map.fire('mouseout')
-    expect(idsIn('emphasised')).toEqual([])
+    expect(idsIn('endurain-emphasised')).toEqual([])
     expect(map.getCanvas().style.cursor).toBe('')
     overview.update({ ...options, highlighted: new Set(['long', 'alone']) })
-    expect(idsIn('emphasised')).toEqual(['long'])
+    expect(idsIn('endurain-emphasised')).toEqual(['long'])
     // Every track is drawn again when its source or a filter on it changes, too much for each hover.
-    expect(map.data.tracks).toBe(drawn)
-    expect(map.paint['tracks.line-opacity']).toBe(0.25)
-    expect(map.data.dots?.features[0]?.properties).toMatchObject({ radius: 7, opacity: 1 })
+    expect(map.data['endurain-tracks']).toBe(drawn)
+    expect(map.paint['endurain-tracks.line-opacity']).toBe(0.25)
+    expect(map.data['endurain-dots']?.features[0]?.properties).toMatchObject({
+      radius: 7,
+      opacity: 1,
+    })
+  })
+
+  it('outlines the dots in the card colour of the theme in use', () => {
+    const root = document.documentElement
+    root.style.setProperty('--card', '#ffffff')
+    const { map, options, overview } = mountOverview([tiny('alone', HOME)])
+    expect(map.paint['endurain-dots.circle-stroke-color']).toBe('#ffffff')
+
+    root.style.setProperty('--card', '#1c1c1a')
+    overview.update(options)
+    expect(map.paint['endurain-dots.circle-stroke-color']).toBe('#1c1c1a')
+    root.style.removeProperty('--card')
   })
 
   it('draws and centres on a track across the 180th meridian as the short crossing it is', () => {
@@ -989,7 +1004,7 @@ describe('mountMapLibreOverview', () => {
         { lat: 0, lng: -179.9 },
       ]),
     ])
-    const [feature] = map.data.tracks!.features
+    const [feature] = map.data['endurain-tracks']!.features
     const [from, to] = (feature!.geometry as LineString).coordinates
     expect(Math.abs(to![0]! - from![0]!)).toBeCloseTo(0.2)
     expect(Math.abs(map.getCenter().lng)).toBeCloseTo(180)

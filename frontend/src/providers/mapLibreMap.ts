@@ -7,6 +7,7 @@ import {
   Map as MapLibreMap,
   NavigationControl,
   setWorkerUrl,
+  type AddProtocolAction,
   type GeoJSONSource,
   type GeoJSONSourceSpecification,
   type LayerSpecification,
@@ -31,7 +32,7 @@ export interface MapBackgroundConfig {
 }
 
 /**
- * What a map draws over its background.
+ * What a map draws over its background. The ids start with `endurain-`, so they are never those of a configured style.
  *
  * @property sources - The GeoJSON sources, by id.
  * @property layers - The layers, from bottom to top.
@@ -54,8 +55,32 @@ const MAX_TILE_ZOOM = 19
 /** Id of the raster background's source and layer. */
 const TILES = 'tiles'
 
+const pmtiles = new Protocol()
+const readPmtiles: AddProtocolAction = pmtiles.tile
+
+/**
+ * Answers MapLibre's requests for a PMTiles file and its tiles. A file a request failed for is forgotten, because
+ * pmtiles keeps the failure and would answer every later request with it.
+ *
+ * @param request - What MapLibre asks for.
+ * @param abortController - Cancels the request.
+ * @returns The answer.
+ * @throws When the file cannot be read, or the request is cancelled.
+ */
+export const requestPmtiles: AddProtocolAction = async (request, abortController) => {
+  try {
+    return await readPmtiles(request, abortController)
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'AbortError')) {
+      const [, file = ''] = /^pmtiles:\/\/(.+?)(?:\/\d+\/\d+\/\d+)?$/.exec(request.url) ?? []
+      pmtiles.tiles.delete(file)
+    }
+    throw error
+  }
+}
+
 setWorkerUrl(workerUrl)
-addProtocol('pmtiles', new Protocol().tile)
+addProtocol('pmtiles', requestPmtiles)
 
 /**
  * The tile URLs MapLibre asks for a raster template, one per `{s}` subdomain.

@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Maps are not available",
-      "description": "This installation does not include a map renderer."
+      "description": "Your browser could not draw the map. Maps need WebGL 2."
     },
     "error": {
       "title": "Couldn't load the heatmap",

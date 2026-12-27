@@ -3,8 +3,9 @@ import { ref, watch } from 'vue'
 
 import type { MapTrack } from '@/composables/useMapProvider'
 
+import MapUnavailable from '@/components/MapUnavailable.vue'
+import { useMountedMap } from '@/composables/useMountedMap'
 import MapRecenterButton from '@/features/activities/components/MapRecenterButton.vue'
-import { useMountedMap } from '@/features/activities/composables/useMountedMap'
 
 const props = withDefaults(
   defineProps<{
@@ -18,7 +19,7 @@ const props = withDefaults(
 
 const container = ref<HTMLElement | null>(null)
 
-const { instance, mountMap } = useMountedMap(container, (target, provider) =>
+const { instance, mountMap, unavailable } = useMountedMap(container, (target, provider) =>
   provider.mount(target, { track: props.track, interactive: props.interactive }),
 )
 
@@ -46,14 +47,16 @@ watch(
        markers stay contained and never paint over the
        sticky navbar (z-40), the bottom nav or the recenter control. -->
   <div class="relative isolate size-full overflow-hidden bg-muted">
+    <MapUnavailable v-if="unavailable" />
     <div
+      v-else
       ref="container"
       class="isolate size-full"
       role="img"
       :aria-label="$t('activities.map.label')"
     />
     <MapRecenterButton
-      v-if="interactive"
+      v-if="interactive && !unavailable"
       :label="$t('activities.map.recenter')"
       @click="recenter"
     />

@@ -94,7 +94,7 @@ describe('fetchHeatmap', () => {
 })
 
 describe('fetchHeatmap across the date line', () => {
-  it('reads each side and draws the far side next to the near one', async () => {
+  it('reads each side and keeps every cell on the main copy of the world', async () => {
     const bounds = { west: -179.9, south: -18.2, east: 179.9, north: -17.1 }
     vi.mocked(apiFetch)
       .mockResolvedValueOnce({
@@ -128,7 +128,7 @@ describe('fetchHeatmap across the date line', () => {
     expect(heatmap).toEqual({
       cells: [
         { lat: -17.5, lng: 179.5, count: 2 },
-        { lat: -17.6, lng: 180.5, count: 5 },
+        { lat: -17.6, lng: -179.5, count: 5 },
       ],
       cellSizePx: 8,
       maxCount: 5,
@@ -137,6 +137,25 @@ describe('fetchHeatmap across the date line', () => {
         [-17.1, 179.9],
       ],
     })
+  })
+})
+
+describe('fetchHeatmap wider than the world', () => {
+  it('counts each cell once, whatever the number of copies of the world shown', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      zoom: 1,
+      cell_size_px: 8,
+      max_count: 3,
+      bounds: null,
+      cells: [{ latitude: 38.7, longitude: -9.1, count: 3 }],
+    })
+
+    const heatmap = await fetchHeatmap(
+      { zoom: 1, south: -80, north: 80, west: -400, east: 300 },
+      NO_FILTERS,
+    )
+
+    expect(heatmap.cells).toEqual([{ lat: 38.7, lng: -9.1, count: 3 }])
   })
 })
 

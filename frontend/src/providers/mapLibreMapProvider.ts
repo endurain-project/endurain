@@ -47,8 +47,12 @@ const FIT_PADDING = 24
 const HEAT_RADIUS_CELLS = 2
 /** Brings a row of cells of full weight, as a street gives, to the top of the colour ramp. */
 const HEAT_INTENSITY = 1.5
+/** Ids of the source of a single-activity map and of the layers that draw it. */
+const TRACK = 'endurain-track'
+const LINES = 'endurain-lines'
+const MARKERS = 'endurain-markers'
 /** Id of the source and layer of a heatmap. */
-const HEAT = 'heat'
+const HEAT = 'endurain-heat'
 
 /**
  * Converts a track to GeoJSON: a line per line of two points or more, the muted ones first so the subject lies on top of them,
@@ -149,12 +153,12 @@ export function createMapLibreMapProvider(config: MapBackgroundConfig): MapProvi
         target,
         config,
         {
-          sources: { track: { type: 'geojson', data: trackFeatures(current) } },
+          sources: { [TRACK]: { type: 'geojson', data: trackFeatures(current) } },
           layers: [
             {
-              id: 'lines',
+              id: LINES,
               type: 'line',
-              source: 'track',
+              source: TRACK,
               filter: ['==', ['geometry-type'], 'LineString'],
               layout: { 'line-cap': 'round', 'line-join': 'round' },
               paint: {
@@ -164,9 +168,9 @@ export function createMapLibreMapProvider(config: MapBackgroundConfig): MapProvi
               },
             },
             {
-              id: 'markers',
+              id: MARKERS,
               type: 'circle',
-              source: 'track',
+              source: TRACK,
               filter: ['==', ['geometry-type'], 'Point'],
               paint: {
                 'circle-color': ['get', 'color'],
@@ -194,7 +198,7 @@ export function createMapLibreMapProvider(config: MapBackgroundConfig): MapProvi
       return {
         update(next: MapRenderOptions): void {
           current = next.track
-          setSourceData(map, 'track', trackFeatures(current))
+          setSourceData(map, TRACK, trackFeatures(current))
           fit(false)
         },
         recenter(): void {

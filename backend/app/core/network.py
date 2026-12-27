@@ -95,6 +95,22 @@ def _is_valid_hostname(value: str) -> bool:
     return len(value) <= 253 and _HOSTNAME_RE.match(value) is not None
 
 
+def ascii_hostname(hostname: str) -> str | None:
+    """Return a hostname in the ASCII form DNS and HTTP headers take.
+
+    Args:
+        hostname: The hostname, which can hold international characters.
+
+    Returns:
+        The hostname with its international labels in Punycode, or None when it is not a valid hostname.
+    """
+    try:
+        encoded = hostname.encode("idna").decode("ascii")
+    except UnicodeError:
+        return None
+    return encoded if _is_valid_hostname(encoded) else None
+
+
 def _resolve_hostname(hostname: str) -> list[str]:
     """Resolve a hostname to a list of IP addresses.
 

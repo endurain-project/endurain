@@ -53,9 +53,9 @@ const BUBBLE_SIZES = ['size-7', 'size-8.5', 'size-10'] as const
 const BUBBLE_CLASS =
   'flex cursor-pointer items-center justify-center rounded-full border-2 border-card bg-primary font-sans text-meta font-medium text-primary-foreground tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 /** Ids of the sources and of the layers that draw them. */
-const TRACKS = 'tracks'
-const EMPHASISED = 'emphasised'
-const DOTS = 'dots'
+const TRACKS = 'endurain-tracks'
+const EMPHASISED = 'endurain-emphasised'
+const DOTS = 'endurain-dots'
 
 /**
  * Gathers points into groups, greedily: each point not yet in a group starts one and takes every other ungrouped
@@ -247,7 +247,6 @@ export function mountMapLibreOverview(
           'circle-color': ['get', 'color'],
           'circle-radius': ['get', 'radius'],
           'circle-opacity': ['get', 'opacity'],
-          'circle-stroke-color': themeColor('--card'),
           'circle-stroke-width': 2,
           'circle-stroke-opacity': ['get', 'opacity'],
         },
@@ -298,7 +297,7 @@ export function mountMapLibreOverview(
     setSourceData(map, EMPHASISED, lineFeatures(lines.filter(({ track }) => ids.has(track.id))))
   }
 
-  /** Applies the current highlight to the lines and dots. */
+  /** Applies the current highlight and theme to the lines and dots. */
   const restyle = (): void => {
     const { highlighted } = current
     withOverlay(map, TRACKS, () =>
@@ -309,6 +308,9 @@ export function mountMapLibreOverview(
       ),
     )
     emphasise()
+    withOverlay(map, DOTS, () =>
+      map.setPaintProperty(DOTS, 'circle-stroke-color', themeColor('--card')),
+    )
     setSourceData(map, DOTS, {
       type: 'FeatureCollection',
       features: dots.map(({ track: { id, color }, bounds }) => ({

@@ -31,11 +31,13 @@ def reject_unsafe_tileserver(tile_url: str) -> None:
         tile_url: The tile URL template being saved.
 
     Raises:
-        InvalidInputError: When the template cannot be resolved to a URL, or the
-            URL is not one the server may dial.
+        InvalidInputError: When the template cannot be resolved to a URL, the
+            URL is not one the server may dial, or a style URL has no valid host.
     """
     if core_route_map.is_map_style_url(tile_url):
-        # Only browsers fetch a style; the server never dials it.
+        # Only browsers fetch a style; the server never dials it, but names its host in the Content-Security-Policy.
+        if extract_domain_from_tile_url(tile_url) is None:
+            raise core_exceptions.InvalidInputError("Tile server URL has no valid host")
         return
     try:
         # Probe the template the way the renderer will: it drops ``{r}``, pins
@@ -93,12 +95,15 @@ def extract_domain_from_tile_url(url: str) -> str | None:
     ``{s}`` subdomain placeholder, which stands for a set of sibling hosts, widens
     the source, and then only to that host's own subdomains.
 
+    The source goes into a response header, so the host is a plain address or a valid hostname, in Punycode when it is
+    an international one; anything else could add a directive of its own or be impossible to send.
+
     Args:
         url: Tile server URL template (e.g., https://tiles.example.com/map/{z}/{x}/{y}.png).
 
     Returns:
         ``scheme://host[:port]``, with ``*.`` standing in for the ``{s}`` label; or None
-        if the URL is invalid. For example ``https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png``
+        if the URL or its host is invalid. For example ``https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png``
         gives ``https://*.tile.openstreetmap.org`` and ``https://tiles.example.com/{z}/{x}/{y}.png``
         gives ``https://tiles.example.com``.
     """
@@ -112,17 +117,20 @@ def extract_domain_from_tile_url(url: str) -> str | None:
     if not parsed.scheme or not hostname:
         return None
 
+    host: str | None
     try:
-        is_ip = ipaddress.ip_address(hostname) is not None
+        address = ipaddress.ip_address(hostname)
     except ValueError:
-        is_ip = False
-
-    if is_ip:
-        host = f"[{hostname}]" if ":" in hostname else hostname
-    elif has_subdomain_placeholder and "." in hostname:
-        host = f"*.{hostname.split('.', 1)[1]}"
+        host = core_network.ascii_hostname(hostname)
+        if host is None:
+            return None
+        if has_subdomain_placeholder and "." in host:
+            host = f"*.{host.split('.', 1)[1]}"
     else:
-        host = hostname
+        # A zone id (``fe80::1%eth0``) can hold any character.
+        if isinstance(address, ipaddress.IPv6Address) and address.scope_id is not None:
+            return None
+        host = f"[{hostname}]" if ":" in hostname else hostname
     return f"{parsed.scheme}://{host}" + (f":{port}" if port else "")
 
 

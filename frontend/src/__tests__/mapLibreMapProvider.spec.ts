@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { LineString } from 'geojson'
 
 import type { MapViewport } from '@/composables/useMapProvider'
 
 import { isMapStyleUrl } from '@/lib/mapStyle'
-import { rasterTileUrls } from '@/providers/mapLibreMap'
+import { rasterTileUrls, requestPmtiles } from '@/providers/mapLibreMap'
 import { boundsOf, createMapLibreMapProvider } from '@/providers/mapLibreMapProvider'
 import { maps } from './fixtures/maplibre'
 
@@ -69,6 +69,44 @@ describe('rasterTileUrls', () => {
   })
 })
 
+/** The start of a PMTiles file for zooms 0 to 5: its header, and a root directory without entries. */
+function emptyPmtiles(): ArrayBuffer {
+  const bytes = new Uint8Array(128)
+  bytes.set(new TextEncoder().encode('PMTiles'))
+  const view = new DataView(bytes.buffer)
+  view.setUint8(7, 3)
+  view.setBigUint64(8, 127n, true)
+  view.setBigUint64(16, 1n, true)
+  // The directory is not compressed.
+  view.setUint8(97, 1)
+  view.setUint8(101, 5)
+  return bytes.buffer
+}
+
+describe('requestPmtiles', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('asks for a file again after a request for it failed', async () => {
+    const fetch = vi
+      .fn<() => Promise<Response>>()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue(new Response(emptyPmtiles(), { status: 206 }))
+    vi.stubGlobal('fetch', fetch)
+    const read = () =>
+      requestPmtiles(
+        { url: 'pmtiles://https://maps.test/region.pmtiles', type: 'json' },
+        new AbortController(),
+      )
+
+    await expect(read()).rejects.toThrow('Failed to fetch')
+    await expect(read()).resolves.toMatchObject({ data: { maxzoom: 5 } })
+    await read()
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('boundsOf', () => {
   it('returns null for an empty track', () => {
     expect(boundsOf({ lines: [] })).toBeNull()
@@ -110,7 +148,11 @@ describe('mount', () => {
 
     const { style, transformRequest, attributionControl } = maps[0]!.options
     expect(style.sources.tiles).toMatchObject({ type: 'raster', tiles: [RASTER.tileUrl] })
-    expect(style.layers.map(({ id }) => id)).toEqual(['tiles', 'lines', 'markers'])
+    expect(style.layers.map(({ id }) => id)).toEqual([
+      'tiles',
+      'endurain-lines',
+      'endurain-markers',
+    ])
     expect(attributionControl.customAttribution).toBe(RASTER.attribution)
     expect(transformRequest('https://tiles.test/1/2/3.png')).toEqual({
       url: 'https://tiles.test/1/2/3.png',
@@ -123,7 +165,7 @@ describe('mount', () => {
     createMapLibreMapProvider(STYLE).mount(document.createElement('div'), { track: TRACK })
 
     const map = maps[0]!
-    expect(Object.keys(map.options.style.sources)).toEqual(['track'])
+    expect(Object.keys(map.options.style.sources)).toEqual(['endurain-track'])
     const [url, { transformStyle }] = map.styles[0] as [
       string,
       { transformStyle: (previous: object, next: object) => FakeStyle },
@@ -132,12 +174,17 @@ describe('mount', () => {
     const merged = transformStyle(map.options.style, {
       version: 8,
       glyphs: 'https://maps.test/fonts',
-      sources: { roads: {} },
-      layers: [{ id: 'roads' }],
+      sources: { roads: {}, track: {} },
+      layers: [{ id: 'roads' }, { id: 'lines' }],
     })
     expect(merged.glyphs).toBe('https://maps.test/fonts')
-    expect(Object.keys(merged.sources)).toEqual(['roads', 'track'])
-    expect(merged.layers.map(({ id }) => id)).toEqual(['roads', 'lines', 'markers'])
+    expect(Object.keys(merged.sources)).toEqual(['roads', 'track', 'endurain-track'])
+    expect(merged.layers.map(({ id }) => id)).toEqual([
+      'roads',
+      'lines',
+      'endurain-lines',
+      'endurain-markers',
+    ])
   })
 
   it('draws the muted lines first, thinner and faded, and the markers', () => {
@@ -152,7 +199,7 @@ describe('mount', () => {
       },
     })
 
-    const { features } = maps[0]!.options.style.sources.track!.data!
+    const { features } = maps[0]!.options.style.sources['endurain-track']!.data!
     expect(features.map(({ properties }) => properties)).toEqual([
       { color: '#466e15', width: 3, opacity: 0.35 },
       { color: '#b42318', width: 4, opacity: 1 },
@@ -173,7 +220,7 @@ describe('mount', () => {
 
     instance.update({ track: TRACK })
     map.load()
-    expect(map.data.track?.features).toHaveLength(3)
+    expect(map.data['endurain-track']?.features).toHaveLength(3)
     expect(map.center.lng).toBeCloseTo(6.05)
     instance.destroy()
     expect(map.removed).toBe(true)
@@ -211,10 +258,10 @@ describe('mountHeatmap', () => {
     map.jumpTo({ center: [6, 45], zoom: 11.2 })
     heatmap.setPoints([{ lat: 45, lng: 6, weight: 0.6 }], 8)
 
-    expect(map.data.heat?.features).toMatchObject([
+    expect(map.data['endurain-heat']?.features).toMatchObject([
       { properties: { weight: 0.6 }, geometry: { coordinates: [6, 45] } },
     ])
-    expect(map.paint['heat.heatmap-radius']).toEqual([
+    expect(map.paint['endurain-heat.heatmap-radius']).toEqual([
       'interpolate',
       ['exponential', 2],
       ['zoom'],
