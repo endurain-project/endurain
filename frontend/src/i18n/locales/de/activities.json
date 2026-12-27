@@ -262,6 +262,10 @@
     },
     "more": "+{count} weiterer Wert in den Top 3 | +{count} weitere Werte in den Top 3"
   },
+  "completedGoals": {
+    "title": "Ziel erreicht",
+    "more": "+{count} weiteres Ziel | +{count} weitere Ziele"
+  },
   "records": {
     "sportLabel": "Sportart",
     "history": "Verlauf",

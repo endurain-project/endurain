@@ -379,6 +379,59 @@ def total_user_activities_in_timeframe_by_types(
     )
 
 
+def list_counted_activities(
+    activity_ids: Collection[uuid.UUID], db: Session
+) -> list[activity_contracts.CountedActivity]:
+    """Return what totals count of some activities: the stand-alone ones, and the legs in place of a multisport one.
+
+    Args:
+        activity_ids: The activities; one hidden from everyone counts for nobody.
+        db: Database session.
+
+    Returns:
+        The activities that count, in no particular order.
+    """
+    return activity_crud.list_counted_activities(activity_ids, db)
+
+
+def list_activities_reaching_totals(
+    targets: Sequence[activity_contracts.TotalTarget],
+    activity_ids: Collection[uuid.UUID],
+    requester_user_id: uuid.UUID,
+    db: Session,
+) -> list[tuple[activity_contracts.TotalTarget, uuid.UUID]]:
+    """Return which of some activities brought a running total to its target, as one viewer may see them.
+
+    Activities are added up in the order they started, so at most one reaches each target. Another viewer's totals
+    hold only the activities they may see, without those that hide their start or the measure: what the owner sees and
+    what another viewer sees can therefore differ, and nothing tells that there is more to see.
+
+    Args:
+        targets: The totals to reach.
+        activity_ids: The activities to look for.
+        requester_user_id: The authenticated viewer.
+        db: Database session.
+
+    Returns:
+        Each target one of the activities reached, with that activity.
+    """
+    own = [target for target in targets if target.user_id == requester_user_id]
+    others = [target for target in targets if target.user_id != requester_user_id]
+    reached: list[tuple[activity_contracts.TotalTarget, uuid.UUID]] = []
+    if own:
+        found = activity_crud.list_activities_reaching_totals(
+            own, activity_ids, db, user_is_owner=True, followee_ids=[]
+        )
+        reached += [(own[index], activity_id) for index, activity_id in found]
+    if others:
+        followee_ids = activity_child_access_service.list_visible_followee_ids(requester_user_id, db)
+        found = activity_crud.list_activities_reaching_totals(
+            others, activity_ids, db, user_is_owner=False, followee_ids=followee_ids
+        )
+        reached += [(others[index], activity_id) for index, activity_id in found]
+    return reached
+
+
 def get_user_profile_summary(
     user_id: uuid.UUID,
     requester_user_id: uuid.UUID,

@@ -262,6 +262,10 @@
     },
     "more": "另有 {count} 項進入前三"
   },
+  "completedGoals": {
+    "title": "目標已完成",
+    "more": "另有 {count} 個目標"
+  },
   "records": {
     "sportLabel": "運動項目",
     "history": "歷史",

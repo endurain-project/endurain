@@ -1381,6 +1381,8 @@
       "hideCalories": "卡路里",
       "discoverable": "允许他人通过搜索找到我",
       "discoverableHint": "其他用户搜索时可以通过用户名找到你。你的个人资料仍可通过直接链接访问。",
+      "goalCompletionsShared": "完成目标时向他人显示",
+      "goalCompletionsSharedHint": "能查看某项活动的人也会看到它完成了哪个目标。目标值和进度仍保持私密。",
       "save": "保存隐私设置",
       "saving": "保存中…",
       "saveSuccess": "隐私设置已更新",

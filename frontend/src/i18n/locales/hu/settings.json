@@ -1381,6 +1381,8 @@
       "hideCalories": "Kalória",
       "discoverable": "Engedem, hogy mások megtaláljanak a keresésben",
       "discoverableHint": "Más felhasználók keresés közben felhasználónév alapján megtalálhatnak. A profilod közvetlen hivatkozással továbbra is elérhető.",
+      "goalCompletionsShared": "Mások is lássák, ha teljesítek egy célt",
+      "goalCompletionsSharedHint": "Aki láthat egy tevékenységet, azt is látja, melyik cél teljesült vele. A célérték és a haladás privát marad.",
       "save": "Adatvédelem mentése",
       "saving": "Mentés…",
       "saveSuccess": "Adatvédelmi beállítások frissítve",

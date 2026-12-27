@@ -29,6 +29,7 @@ import core.timezone as core_timezone
 import core.types as core_types
 import modules.activities.activity.constants as activity_constants
 import modules.users.users.schema as users_schema
+import modules.users.users_goals.schema as user_goals_schema
 
 #: The activity type of a stored row or an ingestion producer, which hand over the stored integer. A request
 #: field is the plain enum instead, which refuses the integer.
@@ -448,6 +449,24 @@ class ActivityRecordEmbedded(RecordEffortFields):
     )
 
 
+class ActivityCompletedGoalEmbedded(BaseModel):
+    """A goal of its owner an activity completed, as embedded in a signed-in viewer's activity read.
+
+    It names the goal without its target or the total, which stay with the owner.
+
+    Attributes:
+        interval: The period of the goal.
+        activity_type: The group of activity types the goal counts.
+        goal_type: What the goal adds up.
+    """
+
+    interval: user_goals_schema.Interval = Field(..., description="Period of the goal")
+    activity_type: user_goals_schema.GoalActivityType = Field(
+        ..., description="Group of activity types the goal counts"
+    )
+    goal_type: user_goals_schema.GoalType = Field(..., description="What the goal adds up")
+
+
 class _ActivityServerFields(BaseModel):
     """The fields the **server** owns: read out of a stored row, never accepted from an ingestion producer.
 
@@ -469,6 +488,8 @@ class _ActivityServerFields(BaseModel):
             feed, the list of a user's activities, the signed-in activity read and detail and an edit; null elsewhere.
         records: The places the activity and its legs took in the owner's records, best first, set by the service layer
             where ``social`` is and empty elsewhere.
+        completed_goals: The owner's goals the activity and its legs completed, longest period first, set by the
+            service layer where ``social`` is and empty elsewhere.
     """
 
     id: uuid.UUID
@@ -492,6 +513,14 @@ class _ActivityServerFields(BaseModel):
         description="The places, 1 to 3, the activity took in its owner's records when it was done, best first and "
         "one per record, the best of its legs included; set where `social` is and empty elsewhere, and when its "
         "detail is locked",
+    )
+    completed_goals: list[ActivityCompletedGoalEmbedded] = Field(
+        default_factory=list,
+        max_length=len(user_goals_schema.Interval)
+        * len(user_goals_schema.GoalActivityType)
+        * len(user_goals_schema.GoalType),
+        description="The goals of its owner the activity completed, longest period first, the ones its legs completed "
+        "included; set where `social` is and empty elsewhere, and for another user unless the owner shares them",
     )
 
 

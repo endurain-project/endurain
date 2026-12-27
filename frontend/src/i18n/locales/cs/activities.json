@@ -262,6 +262,10 @@
     },
     "more": "+{count} další v top 3 | +{count} další v top 3 | +{count} dalších v top 3"
   },
+  "completedGoals": {
+    "title": "Cíl splněn",
+    "more": "+{count} další cíl | +{count} další cíle | +{count} dalších cílů"
+  },
   "records": {
     "sportLabel": "Sport",
     "history": "Historie",

@@ -25,6 +25,7 @@ class TestDefaults:
         assert settings is not None
         assert settings.default_activity_visibility == activity_constants.ActivityVisibility.PRIVATE
         assert settings.discoverable is True
+        assert settings.goal_completions_shared is False
         assert settings.version == 1
         hidden = [name for name, value in settings.model_dump().items() if name.startswith("hide_") and value]
         assert hidden == []
@@ -85,3 +86,14 @@ class TestListUndiscoverableUserIds:
 
         assert hidden.id in listed
         assert visible.id not in listed
+
+
+class TestListUserIdsSharingGoalCompletions:
+    def test_only_the_users_asked_for_who_share_them_are_listed(self, db):
+        sharing, private, not_asked_for = make_user(db), make_user(db), make_user(db)
+        for user in (sharing, not_asked_for):
+            crud.edit_user_privacy_settings(
+                user.id, schema.UserPrivacySettingsUpdate(goal_completions_shared=True), db, if_match="*"
+            )
+
+        assert crud.list_user_ids_sharing_goal_completions([sharing.id, private.id], db) == {sharing.id}

@@ -262,6 +262,10 @@
     },
     "more": "+{count} še med najboljšimi 3 | +{count} še med najboljšimi 3 | +{count} še med najboljšimi 3 | +{count} še med najboljšimi 3"
   },
+  "completedGoals": {
+    "title": "Cilj dosežen",
+    "more": "+{count} dodaten cilj | +{count} dodatna cilja | +{count} dodatni cilji | +{count} dodatnih ciljev"
+  },
   "records": {
     "sportLabel": "Šport",
     "history": "Zgodovina",

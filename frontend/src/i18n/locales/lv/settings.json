@@ -1381,6 +1381,8 @@
       "hideCalories": "Kalorijas",
       "discoverable": "Ļaut citiem mani atrast meklēšanā",
       "discoverableHint": "Citi lietotāji var jūs atrast pēc lietotājvārda, meklējot. Jūsu profils joprojām ir pieejams, izmantojot tiešo saiti.",
+      "goalCompletionsShared": "Rādīt citiem, kad sasniedzu mērķi",
+      "goalCompletionsSharedHint": "Kas var redzēt aktivitāti, redz arī to, kurš mērķis ar to sasniegts. Mērķa vērtība un progress paliek privāti.",
       "save": "Saglabāt privātumu",
       "saving": "Notiek saglabāšana…",
       "saveSuccess": "Privātuma iestatījumi atjaunināti",

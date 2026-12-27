@@ -262,6 +262,10 @@
     },
     "more": "+{count} dar geriausiųjų trejete | +{count} dar geriausiųjų trejete | +{count} dar geriausiųjų trejete"
   },
+  "completedGoals": {
+    "title": "Tikslas pasiektas",
+    "more": "+{count} kitas tikslas | +{count} kiti tikslai | +{count} kitų tikslų"
+  },
   "records": {
     "sportLabel": "Sporto šaka",
     "history": "Istorija",

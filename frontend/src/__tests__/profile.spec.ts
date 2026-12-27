@@ -131,11 +131,13 @@ describe('mapPrivacySettings', () => {
         default_activity_visibility: null,
         hide_activity_start_time: null,
         discoverable: null,
+        goal_completions_shared: null,
       }),
     )
     expect(privacy.defaultActivityVisibility).toBe('private')
     expect(privacy.hideStartTime).toBe(false)
     expect(privacy.discoverable).toBe(true)
+    expect(privacy.goalCompletionsShared).toBe(false)
   })
 
   it('maps an explicit discoverable opt-out', () => {
@@ -238,6 +240,7 @@ describe('profile service requests', () => {
       hideGear: true,
       hideCalories: true,
       discoverable: false,
+      goalCompletionsShared: true,
     }
 
     await updatePrivacySettings(privacy)
@@ -254,6 +257,7 @@ describe('profile service requests', () => {
     expect(parsed.hide_activity_calories).toBe(true)
     expect(parsed.hide_activity_map).toBe(false)
     expect(parsed.discoverable).toBe(false)
+    expect(parsed.goal_completions_shared).toBe(true)
   })
 
   it('uploadProfilePhoto posts the file as multipart form data', async () => {

@@ -78,6 +78,7 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     media: [],
     social: null,
     personalRecords: [],
+    completedGoals: [],
     ...overrides,
     privacy: { ...NO_PRIVACY, ...overrides.privacy },
   }

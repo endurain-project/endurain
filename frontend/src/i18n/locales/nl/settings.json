@@ -1381,6 +1381,8 @@
       "hideCalories": "Calorieën",
       "discoverable": "Laat anderen mij vinden in zoekresultaten",
       "discoverableHint": "Andere gebruikers kunnen je op gebruikersnaam vinden als ze zoeken. Je profiel blijft bereikbaar via een directe link.",
+      "goalCompletionsShared": "Laat anderen zien wanneer ik een doel bereik",
+      "goalCompletionsSharedHint": "Wie een activiteit kan zien, ziet ook welk doel ermee is bereikt. De streefwaarde en voortgang blijven privé.",
       "save": "Privacy opslaan",
       "saving": "Opslaan…",
       "saveSuccess": "Privacy-instellingen bijgewerkt",

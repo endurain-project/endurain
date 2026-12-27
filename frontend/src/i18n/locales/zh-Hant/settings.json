@@ -1381,6 +1381,8 @@
       "hideCalories": "卡路里",
       "discoverable": "允許他人透過搜尋找到我",
       "discoverableHint": "其他使用者搜尋時可以透過使用者名稱找到你。你的個人檔案仍可透過直接連結存取。",
+      "goalCompletionsShared": "完成目標時向他人顯示",
+      "goalCompletionsSharedHint": "能查看某項活動的人也會看到它完成了哪個目標。目標值和進度仍保持私密。",
       "save": "儲存隱私設定",
       "saving": "儲存中…",
       "saveSuccess": "隱私設定已更新",

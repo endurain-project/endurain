@@ -1,6 +1,7 @@
 """CRUD operations for user privacy settings."""
 
 import uuid
+from collections.abc import Collection
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -45,6 +46,23 @@ def list_undiscoverable_user_ids(db: Session) -> list[uuid.UUID]:
         users_privacy_settings_models.UsersPrivacySettings.discoverable.is_(False)
     )
     return list(db.execute(stmt).scalars().all())
+
+
+def list_user_ids_sharing_goal_completions(user_ids: Collection[uuid.UUID], db: Session) -> set[uuid.UUID]:
+    """Retrieve which of some users show others the activities that completed a goal.
+
+    Args:
+        user_ids: The users to look up.
+        db: Database session.
+
+    Returns:
+        The IDs of those whose ``goal_completions_shared`` setting is on.
+    """
+    stmt = select(users_privacy_settings_models.UsersPrivacySettings.user_id).where(
+        users_privacy_settings_models.UsersPrivacySettings.user_id.in_(user_ids),
+        users_privacy_settings_models.UsersPrivacySettings.goal_completions_shared.is_(True),
+    )
+    return set(db.execute(stmt).scalars().all())
 
 
 def create_user_privacy_settings(

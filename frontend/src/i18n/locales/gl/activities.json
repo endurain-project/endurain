@@ -262,6 +262,10 @@
     },
     "more": "+{count} máis no top 3 | +{count} máis no top 3"
   },
+  "completedGoals": {
+    "title": "Obxectivo cumprido",
+    "more": "+{count} obxectivo máis | +{count} obxectivos máis"
+  },
   "records": {
     "sportLabel": "Deporte",
     "history": "Historial",

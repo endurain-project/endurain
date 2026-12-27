@@ -143,6 +143,24 @@ class ActivityRecordsResolver(Protocol):
         """
 
 
+class ActivityCompletedGoalsResolver(Protocol):
+    """Resolve the goals of their owner several activities completed, for one viewer."""
+
+    def __call__(
+        self, activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
+    ) -> Mapping[uuid.UUID, list[activity_schema.ActivityCompletedGoalEmbedded]]:
+        """Return the goals the given activities completed in a constant number of queries.
+
+        Args:
+            activities: The activities the requester may read.
+            requester_user_id: The authenticated caller.
+            db: Database session.
+
+        Returns:
+            The goals keyed by activity ID, longest period first; an activity that completed none has no entry.
+        """
+
+
 class ActivitySocialResolver(Protocol):
     """Resolve the likes and comment summary of several activities for one viewer."""
 

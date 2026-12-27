@@ -262,6 +262,10 @@
     },
     "more": "+{count} további a legjobb 3-ban | +{count} további a legjobb 3-ban"
   },
+  "completedGoals": {
+    "title": "Cél teljesítve",
+    "more": "+{count} további cél | +{count} további cél"
+  },
   "records": {
     "sportLabel": "Sportág",
     "history": "Előzmények",

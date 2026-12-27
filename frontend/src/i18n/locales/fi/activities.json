@@ -262,6 +262,10 @@
     },
     "more": "+{count} muu kolmen parhaan joukossa | +{count} muuta kolmen parhaan joukossa"
   },
+  "completedGoals": {
+    "title": "Tavoite saavutettu",
+    "more": "+{count} muu tavoite | +{count} muuta tavoitetta"
+  },
   "records": {
     "sportLabel": "Laji",
     "history": "Historia",

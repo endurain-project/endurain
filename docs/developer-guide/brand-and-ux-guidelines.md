@@ -268,6 +268,7 @@ and a centre feed of activity cards with a scope toggle (mine or following).
 A card shows a banner between its metrics and its map when the activity took a
 place in the athlete's records: a flat `goal` tint with a trophy for a personal
 record, and a neutral one with a medal for a second or third best.
+A completed goal has a banner below it in the same `goal` tint, with a target.
 A round mark with the same icon sits on the map where the effort was, and the
 activity page marks every place. Pointing at a mark or at a row of the best
 efforts card draws that stretch over the faded route and shades it on the

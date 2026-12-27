@@ -6370,6 +6370,25 @@ export interface components {
             user_id: string;
         };
         /**
+         * ActivityCompletedGoalEmbedded
+         * @description A goal of its owner an activity completed, as embedded in a signed-in viewer's activity read.
+         *
+         *     It names the goal without its target or the total, which stay with the owner.
+         *
+         *     Attributes:
+         *         interval: The period of the goal.
+         *         activity_type: The group of activity types the goal counts.
+         *         goal_type: What the goal adds up.
+         */
+        ActivityCompletedGoalEmbedded: {
+            /** @description Group of activity types the goal counts */
+            activity_type: components["schemas"]["GoalActivityType"];
+            /** @description What the goal adds up */
+            goal_type: components["schemas"]["GoalType"];
+            /** @description Period of the goal */
+            interval: components["schemas"]["Interval-Output"];
+        };
+        /**
          * ActivityDetailRead
          * @description An activity with the first page of each child collection, as a signed-in viewer reads it.
          *
@@ -7185,6 +7204,11 @@ export interface components {
             calories_method?: components["schemas"]["CaloriesMethod"] | null;
             /** City */
             city?: string | null;
+            /**
+             * Completed Goals
+             * @description The goals of its owner the activity completed, longest period first, the ones its legs completed included; set where `social` is and empty elsewhere, and for another user unless the owner shares them
+             */
+            completed_goals?: components["schemas"]["ActivityCompletedGoalEmbedded"][];
             /** Country */
             country?: string | null;
             /** Created At */
@@ -7780,6 +7804,11 @@ export interface components {
             calories_method?: components["schemas"]["CaloriesMethod"] | null;
             /** City */
             city?: string | null;
+            /**
+             * Completed Goals
+             * @description The goals of its owner the activity completed, longest period first, the ones its legs completed included; set where `social` is and empty elsewhere, and for another user unless the owner shares them
+             */
+            completed_goals?: components["schemas"]["ActivityCompletedGoalEmbedded"][];
             /** Country */
             country?: string | null;
             /** Created At */
@@ -14008,6 +14037,11 @@ export interface components {
             calories_method?: components["schemas"]["CaloriesMethod"] | null;
             /** City */
             city?: string | null;
+            /**
+             * Completed Goals
+             * @description The goals of its owner the activity completed, longest period first, the ones its legs completed included; set where `social` is and empty elsewhere, and for another user unless the owner shares them
+             */
+            completed_goals?: components["schemas"]["ActivityCompletedGoalEmbedded"][];
             /** Country */
             country?: string | null;
             /** Created At */
@@ -18056,6 +18090,7 @@ export interface components {
          *             sets/steps.
          *         hide_activity_gear: Hide gear setting.
          *         discoverable: Whether other users can find the user in username search.
+         *         goal_completions_shared: Whether others see which activities completed a goal.
          *         has_local_password: Whether the account has a local
          *             password (False for an account with no password).
          */
@@ -18137,6 +18172,11 @@ export interface components {
              * @default unspecified
              */
             gender: components["schemas"]["Gender"];
+            /**
+             * Goal Completions Shared
+             * @description Show others which activities completed a goal
+             */
+            goal_completions_shared?: boolean | null;
             /**
              * Has Local Password
              * @description Whether the account has a local password set. False means the account has no password; its step-up proves a fresh sign-in with an identity provider instead of a password. The raw password hash is never exposed; only this derived boolean is returned.
@@ -18349,6 +18389,12 @@ export interface components {
              */
             discoverable: boolean | null;
             /**
+             * Goal Completions Shared
+             * @description Show others which activities completed a goal
+             * @default false
+             */
+            goal_completions_shared: boolean | null;
+            /**
              * Hide Activity Cadence
              * @description Hide activity cadence
              * @default false
@@ -18464,6 +18510,12 @@ export interface components {
              * @default true
              */
             discoverable: boolean | null;
+            /**
+             * Goal Completions Shared
+             * @description Show others which activities completed a goal
+             * @default false
+             */
+            goal_completions_shared: boolean | null;
             /**
              * Hide Activity Cadence
              * @description Hide activity cadence

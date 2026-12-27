@@ -262,6 +262,10 @@
     },
     "more": "İlk 3'te +{count} tane daha | İlk 3'te +{count} tane daha"
   },
+  "completedGoals": {
+    "title": "Hedef tamamlandı",
+    "more": "+{count} hedef daha | +{count} hedef daha"
+  },
   "records": {
     "sportLabel": "Spor",
     "history": "Geçmiş",

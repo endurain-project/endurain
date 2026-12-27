@@ -153,6 +153,7 @@ import modules.users.users.integration_service as users_integration
 import modules.users.users.scheduled_jobs as users_scheduled_jobs
 import modules.users.users.subscriber_registry as users_subscriber_registry
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
+import modules.users.users_goals.integration_service as users_goals_integration
 import modules.users.users_profile.audit_actions as users_profile_audit_actions
 import modules.users.users_profile.constants as users_profile_constants
 import modules.users.users_profile.contracts as users_profile_contracts
@@ -826,6 +827,9 @@ def configure_activity_contributors() -> None:
     activities_contributor_registry.register_media_resolver(activity_media_integration.media_for_activities)
     activities_contributor_registry.register_social_resolver(activity_social_integration.social_for_activities)
     activities_contributor_registry.register_records_resolver(activity_best_efforts_integration.records_for_activities)
+    activities_contributor_registry.register_completed_goals_resolver(
+        users_goals_integration.completed_goals_for_activities
+    )
     activities_contributor_registry.register_absorbed_stagers(
         activities_contributors.AbsorbedStagers(
             interactions=activity_social_integration.move_to,

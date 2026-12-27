@@ -1381,6 +1381,8 @@
       "hideCalories": "Kalorier",
       "discoverable": "La andre finne meg i søk",
       "discoverableHint": "Andre brukere kan finne deg på brukernavn når de søker. Profilen din er fortsatt tilgjengelig via en direkte lenke.",
+      "goalCompletionsShared": "Vis andre når jeg når et mål",
+      "goalCompletionsSharedHint": "De som kan se en aktivitet, ser også hvilket mål den fullførte. Målverdien og fremgangen forblir private.",
       "save": "Lagre personvern",
       "saving": "Lagrer…",
       "saveSuccess": "Personverninnstillinger oppdatert",

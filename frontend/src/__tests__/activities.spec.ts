@@ -187,6 +187,21 @@ describe('mapActivitySummary', () => {
     ])
     expect(mapActivitySummary(activityDto).personalRecords).toEqual([])
   })
+
+  it('maps the goals the activity completed, and none when the response carries none', () => {
+    const completed_goals = [
+      {
+        interval: 'weekly' as const,
+        activity_type: 'run' as const,
+        goal_type: 'distance' as const,
+      },
+    ]
+
+    expect(mapActivitySummary({ ...activityDto, completed_goals }).completedGoals).toEqual([
+      { interval: 'weekly', activityType: 'run', metric: 'distance' },
+    ])
+    expect(mapActivitySummary(activityDto).completedGoals).toEqual([])
+  })
 })
 
 const SAMPLES_DTO: ActivitySamplesDto = {

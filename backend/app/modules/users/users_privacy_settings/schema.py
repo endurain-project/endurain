@@ -41,6 +41,7 @@ class UserPrivacySettingsBase(BaseModel):
         hide_activity_gear: Hide gear information from
             activities.
         discoverable: Appear in other users' username search.
+        goal_completions_shared: Show others which activities completed a goal.
     """
 
     default_activity_visibility: activity_constants.ActivityVisibility | None = Field(
@@ -63,6 +64,9 @@ class UserPrivacySettingsBase(BaseModel):
     )
     hide_activity_gear: StrictBool | None = Field(default=False, description="Hide activity gear")
     discoverable: StrictBool | None = Field(default=True, description="Appear in other users' username search")
+    goal_completions_shared: StrictBool | None = Field(
+        default=False, description="Show others which activities completed a goal"
+    )
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -102,6 +106,7 @@ class UserPrivacySettingsUpdate(core_partial_update.NotClearable, UserPrivacySet
         "hide_activity_workout_sets_steps",
         "hide_activity_gear",
         "discoverable",
+        "goal_completions_shared",
     )
 
 

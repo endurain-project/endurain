@@ -476,6 +476,7 @@ class UserMe(UserRead):
             sets/steps.
         hide_activity_gear: Hide gear setting.
         discoverable: Whether other users can find the user in username search.
+        goal_completions_shared: Whether others see which activities completed a goal.
         has_local_password: Whether the account has a local
             password (False for an account with no password).
     """
@@ -513,6 +514,9 @@ class UserMe(UserRead):
     )
     hide_activity_gear: StrictBool | None = Field(default=None, description="Hide activity gear")
     discoverable: StrictBool | None = Field(default=None, description="Appear in other users' username search")
+    goal_completions_shared: StrictBool | None = Field(
+        default=None, description="Show others which activities completed a goal"
+    )
     has_local_password: StrictBool = Field(
         ...,
         description=(

@@ -13,7 +13,7 @@ fetched, no ORM instances returned.
 
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import ColumnElement, and_, exists, func, or_, select
+from sqlalchemy import ColumnElement, DateTime, and_, cast, exists, func, or_, select
 from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 import core.sanitization as core_sanitization
@@ -168,6 +168,30 @@ def local_start_time_expression() -> ColumnElement[datetime]:
         A SQL expression yielding each activity's local start wall clock.
     """
     return local_time_expression(activity_models.Activity.start_time)
+
+
+def local_date_between(start_date: ColumnElement[date], end_date: ColumnElement[date]) -> ColumnElement[bool]:
+    """Match the activities that started, in their own timezone, on a day of a range another table's row gives.
+
+    The counterpart of :func:`local_date_range_conditions` for a join, with the same pre-filter for the
+    ``start_time`` index.
+
+    Args:
+        start_date: The first day.
+        end_date: The last day.
+
+    Returns:
+        The condition.
+    """
+    start_time = activity_models.Activity.start_time
+    first, after = cast(start_date, DateTime), cast(end_date, DateTime) + timedelta(days=1)
+    local = local_start_time_expression()
+    return and_(
+        start_time >= func.timezone("UTC", first) - MAX_UTC_OFFSET,
+        start_time < func.timezone("UTC", after) + MAX_UTC_OFFSET,
+        local >= first,
+        local < after,
+    )
 
 
 def local_date_range_conditions(

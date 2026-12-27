@@ -144,3 +144,20 @@ def test_resolving_records_without_activities_does_not_call_the_resolver() -> No
 
     assert contributor_registry.resolve_records([], uuid.uuid4(), MagicMock()) == {}
     resolver.assert_not_called()
+
+
+def test_the_completed_goals_resolver_answers_for_the_activities_it_is_given_until_cleared() -> None:
+    """The registry hands the activities, the viewer and the session to the installed resolver."""
+    activity, viewer, db = MagicMock(id=uuid.uuid4()), uuid.uuid4(), MagicMock()
+    goal = activity_schema.ActivityCompletedGoalEmbedded(interval="weekly", activity_type="run", goal_type="distance")
+    resolver = MagicMock(return_value={activity.id: [goal]})
+
+    contributor_registry.register_completed_goals_resolver(resolver)
+
+    assert contributor_registry.resolve_completed_goals([activity], viewer, db) == {activity.id: [goal]}
+    assert contributor_registry.resolve_completed_goals([], viewer, db) == {}
+    resolver.assert_called_once_with([activity], viewer, db)
+
+    contributor_registry.clear()
+
+    assert contributor_registry.resolve_completed_goals([activity], viewer, db) == {}

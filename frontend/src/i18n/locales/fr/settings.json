@@ -1381,6 +1381,8 @@
       "hideCalories": "Calories",
       "discoverable": "Permettre aux autres de me trouver dans la recherche",
       "discoverableHint": "Les autres utilisateurs peuvent vous trouver par nom d'utilisateur lors d'une recherche. Votre profil reste accessible depuis un lien direct.",
+      "goalCompletionsShared": "Montrer aux autres quand j'atteins un objectif",
+      "goalCompletionsSharedHint": "Les personnes qui peuvent voir une activité voient aussi quel objectif elle a permis d'atteindre. La valeur de l'objectif et la progression restent privées.",
       "save": "Enregistrer la confidentialité",
       "saving": "Enregistrement…",
       "saveSuccess": "Paramètres de confidentialité mis à jour",

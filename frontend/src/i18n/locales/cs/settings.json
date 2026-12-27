@@ -1381,6 +1381,8 @@
       "hideCalories": "Kalorie",
       "discoverable": "Nechat ostatní, aby mě našli ve vyhledávání",
       "discoverableHint": "Ostatní uživatelé vás mohou při hledání najít podle uživatelského jména. Váš profil zůstává dostupný přes přímý odkaz.",
+      "goalCompletionsShared": "Ukázat ostatním, když splním cíl",
+      "goalCompletionsSharedHint": "Kdo vidí aktivitu, uvidí i to, který cíl se jí splnil. Hodnota cíle a průběh zůstávají soukromé.",
       "save": "Uložit soukromí",
       "saving": "Ukládání…",
       "saveSuccess": "Nastavení soukromí aktualizováno",

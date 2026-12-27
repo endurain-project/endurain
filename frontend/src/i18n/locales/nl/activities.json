@@ -262,6 +262,10 @@
     },
     "more": "+{count} andere in de top 3 | +{count} andere in de top 3"
   },
+  "completedGoals": {
+    "title": "Doel bereikt",
+    "more": "+{count} ander doel | +{count} andere doelen"
+  },
   "records": {
     "sportLabel": "Sport",
     "history": "Geschiedenis",

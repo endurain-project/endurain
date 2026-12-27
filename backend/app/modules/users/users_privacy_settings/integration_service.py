@@ -4,6 +4,7 @@ Writes stage; the caller owns the commit.
 """
 
 import uuid
+from collections.abc import Collection
 
 from sqlalchemy.orm import Session
 
@@ -37,6 +38,19 @@ def list_undiscoverable_user_ids(db: Session) -> list[uuid.UUID]:
         The IDs of the users whose ``discoverable`` setting is off.
     """
     return users_privacy_settings_crud.list_undiscoverable_user_ids(db)
+
+
+def list_user_ids_sharing_goal_completions(user_ids: Collection[uuid.UUID], db: Session) -> set[uuid.UUID]:
+    """Return which of some users show others the activities that completed a goal.
+
+    Args:
+        user_ids: The users to look up.
+        db: Database session.
+
+    Returns:
+        The IDs of those whose ``goal_completions_shared`` setting is on.
+    """
+    return users_privacy_settings_crud.list_user_ids_sharing_goal_completions(user_ids, db)
 
 
 def create_privacy_settings(user_id: uuid.UUID, db: Session) -> users_privacy_settings_schema.UserPrivacySettingsRead:

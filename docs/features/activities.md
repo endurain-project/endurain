@@ -109,6 +109,8 @@ When a new activity beats one of your records, you get a [notification](notifica
 
 Who else sees them is described in [Records and best efforts](sharing-and-privacy.md#records-and-best-efforts).
 
+An activity that completes one of your goals says so in the same places, below the record: see [When an activity completes a goal](goals.md#when-an-activity-completes-a-goal).
+
 ## Multisport activities
 
 A multisport .fit file (a Garmin triathlon, duathlon or brick workout, recorded as the FIT activity type `auto_multi_sport`) becomes one **multisport** activity made of its **legs**, one per sport. The transitions between sports are legs too.

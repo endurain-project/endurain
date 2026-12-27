@@ -36,6 +36,12 @@ Signed-in users can see your [records and best efforts](activities.md#records-an
 - Hiding the start time keeps the record but not its date, and leaves the activity out of the list of all efforts for a record and out of the places below.
 - The place an effort took, on the activity and in the feed, is counted for each person among the efforts they can see. A run that is your second best can be shown as your best to someone who cannot see the faster one, and nothing tells them that there is one.
 
+## Completed goals
+
+Your [goals](goals.md) are private. Switch on **Show others when I complete a goal** in your privacy settings to let signed-in users who can see an activity also see [which goal it completed](goals.md#when-an-activity-completes-a-goal). It is off by default. Others see the period, the activity group and the metric, never the target, your total or your progress. Public links never show it.
+
+Goals are counted for each person among the activities of yours that they can see, so the banner can be on a later activity for them than for you, or on none, and nothing tells them that there is more to see. Activities that hide their start time do not count for them, nor do those that hide calories or elevation towards a goal for that metric.
+
 ## The heatmap
 
 On the heatmap, any signed-in user can choose **Everyone I can see**, which adds up their own routes and the ones other people let them see. An activity of yours counts there for the people its visibility lets see it: everyone on the server for a public one, your accepted followers for a followers-only one. The map shows how many activities pass a place, never whose they are.

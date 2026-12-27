@@ -262,6 +262,10 @@
     },
     "more": "+{count} vēl labāko trijniekā | +{count} vēl labāko trijniekā | +{count} vēl labāko trijniekā"
   },
+  "completedGoals": {
+    "title": "Mērķis sasniegts",
+    "more": "+{count} citu mērķu | +{count} cits mērķis | +{count} citi mērķi"
+  },
   "records": {
     "sportLabel": "Sporta veids",
     "history": "Vēsture",

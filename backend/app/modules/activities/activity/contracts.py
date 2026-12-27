@@ -70,6 +70,56 @@ class ActivityTotals:
     elapsed_time: float = 0
 
 
+class TotalMeasure(StrEnum):
+    """What a total adds up of each activity."""
+
+    ACTIVITIES = "activities"
+    CALORIES = "calories"
+    DISTANCE = "distance"
+    ELEVATION_GAIN = "elevation_gain"
+    ELAPSED_TIME = "elapsed_time"
+
+
+@dataclass(frozen=True)
+class TotalTarget:
+    """A total to reach with a user's activities of some types in a range of days.
+
+    Attributes:
+        user_id: The user.
+        activity_types: The stored types that count.
+        measure: What is added up.
+        start_date: The first day, in each activity's own timezone.
+        end_date: The last day.
+        value: The total to reach, above zero; meters, seconds, kilocalories or a number of activities.
+    """
+
+    user_id: uuid.UUID
+    activity_types: tuple[int, ...]
+    measure: TotalMeasure
+    start_date: date
+    end_date: date
+    value: int
+
+
+@dataclass(frozen=True)
+class CountedActivity:
+    """An activity that totals count: a stand-alone one or a leg, with the day it counts on.
+
+    Attributes:
+        activity_id: The activity.
+        parent_activity_id: The multisport activity it is a leg of, or ``None``.
+        user_id: Its owner.
+        activity_type: Its stored type.
+        local_date: The day it started on, in its own timezone.
+    """
+
+    activity_id: uuid.UUID
+    parent_activity_id: uuid.UUID | None
+    user_id: uuid.UUID
+    activity_type: int
+    local_date: date
+
+
 @dataclass(frozen=True)
 class UserProfileActivitySummary:
     """Activity aggregates displayed on a user's profile.

@@ -15,6 +15,7 @@ _thumbnail_url_resolver: activities_contributors.ThumbnailUrlResolver | None = N
 _media_resolver: activities_contributors.ActivityMediaResolver | None = None
 _social_resolver: activities_contributors.ActivitySocialResolver | None = None
 _records_resolver: activities_contributors.ActivityRecordsResolver | None = None
+_completed_goals_resolver: activities_contributors.ActivityCompletedGoalsResolver | None = None
 _absorbed_stagers: activities_contributors.AbsorbedStagers | None = None
 _exercise_catalogue: activities_contributors.ExerciseCatalogue | None = None
 
@@ -220,6 +221,38 @@ def resolve_records(
     return _records_resolver(activities, requester_user_id, db)
 
 
+def register_completed_goals_resolver(resolver: activities_contributors.ActivityCompletedGoalsResolver) -> None:
+    """Install the resolver that reads the goals of their owner several activities completed.
+
+    Args:
+        resolver: Callable resolving activities and a viewer to the goals.
+    """
+    global _completed_goals_resolver
+    _completed_goals_resolver = resolver
+
+
+def resolve_completed_goals(
+    activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
+) -> Mapping[uuid.UUID, list[activity_schema.ActivityCompletedGoalEmbedded]]:
+    """Return the goals of their owner several activities completed in one batch.
+
+    The seam that keeps the root ``activity`` package from importing the goals' behaviour, which itself asks the root
+    what the activities add up to.
+
+    Args:
+        activities: The activities the requester may read.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+
+    Returns:
+        The goals keyed by activity ID, longest period first, without an entry for an activity that completed none;
+        empty when there are no activities or no installed goals subsystem.
+    """
+    if _completed_goals_resolver is None or not activities:
+        return {}
+    return _completed_goals_resolver(activities, requester_user_id, db)
+
+
 def register_absorbed_stagers(stagers: activities_contributors.AbsorbedStagers) -> None:
     """Install what a regroup or a merge stages for the activities it absorbs into another.
 
@@ -301,7 +334,7 @@ def resolve_exercise_key(category: int | None, exercise: int | None) -> str | No
 def clear() -> None:
     """Remove every installed contributor."""
     global _profile_installed, _thumbnail_url_resolver, _media_resolver, _social_resolver, _absorbed_stagers
-    global _exercise_catalogue, _records_resolver
+    global _exercise_catalogue, _records_resolver, _completed_goals_resolver
     _profile_installed = False
     _activity_ingestion.clear()
     _profile_activity.clear()
@@ -309,5 +342,6 @@ def clear() -> None:
     _media_resolver = None
     _social_resolver = None
     _records_resolver = None
+    _completed_goals_resolver = None
     _absorbed_stagers = None
     _exercise_catalogue = None

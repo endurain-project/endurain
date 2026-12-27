@@ -262,6 +262,10 @@
     },
     "more": "+{count} més al top 3 | +{count} més al top 3"
   },
+  "completedGoals": {
+    "title": "Objectiu assolit",
+    "more": "+{count} objectiu més | +{count} objectius més"
+  },
   "records": {
     "sportLabel": "Esport",
     "history": "Historial",

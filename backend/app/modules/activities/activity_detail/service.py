@@ -26,6 +26,7 @@ import modules.activities.activity_social.integration_service as activity_social
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
+import modules.users.users_goals.integration_service as users_goals_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -57,6 +58,9 @@ def get_activity_detail(
     activity.records = activity_best_efforts_integration.records_for_activities([activity], requester_user_id, db).get(
         activity.id, []
     )
+    activity.completed_goals = users_goals_integration.completed_goals_for_activities(
+        [activity], requester_user_id, db
+    ).get(activity.id, [])
     owner = (
         users_integration.list_public_profiles({activity.user_id}, db).get(activity.user_id)
         if activity.user_id

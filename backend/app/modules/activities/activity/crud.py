@@ -7,13 +7,19 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
+    Date,
+    Integer,
+    Numeric,
     Row,
     Select,
+    String,
     Uuid,
     all_,
     and_,
     any_,
     case,
+    cast,
     exists,
     func,
     literal,
@@ -22,6 +28,9 @@ from sqlalchemy import (
     true,
     tuple_,
     union_all,
+)
+from sqlalchemy import (
+    column as sa_column,
 )
 from sqlalchemy import (
     delete as sa_delete,
@@ -618,6 +627,138 @@ def sum_user_activities_per_timeframe_and_activity_types(
         elevation_gain=float(elevation_gain or 0),
         elapsed_time=float(elapsed_time),
     )
+
+
+def list_counted_activities(
+    activity_ids: Collection[uuid.UUID], db: Session
+) -> list[activity_contracts.CountedActivity]:
+    """Return what totals count of some activities: the stand-alone ones, and the legs in place of a multisport one.
+
+    Args:
+        activity_ids: The activities; one hidden from everyone counts for nobody.
+        db: Database session.
+
+    Returns:
+        The activities that count, in no particular order.
+    """
+    activity = activity_models.Activity
+    stmt = select(
+        activity.id,
+        activity.parent_activity_id,
+        activity.user_id,
+        activity.activity_type,
+        func.date(activity_query.local_start_time_expression()),
+    ).where(
+        or_(activity.id.in_(activity_ids), activity.parent_activity_id.in_(activity_ids)),
+        activity.is_hidden.is_(False),
+        activity_query.is_leaf(),
+    )
+    return [activity_contracts.CountedActivity(*row) for row in db.execute(stmt).all()]
+
+
+def list_activities_reaching_totals(
+    targets: Sequence[activity_contracts.TotalTarget],
+    activity_ids: Collection[uuid.UUID],
+    db: Session,
+    *,
+    user_is_owner: bool,
+    followee_ids: Sequence[uuid.UUID],
+) -> list[tuple[int, uuid.UUID]]:
+    """Return which of some activities brought a running total to its target, in one statement.
+
+    Activities are added up in the order they started, so at most one reaches each target. For another viewer only
+    those they may see count, without the ones that hide their start, and one that hides the measure adds nothing.
+
+    Args:
+        targets: The totals to reach.
+        activity_ids: The activities to look for.
+        db: Database session.
+        user_is_owner: Whether the viewer is the one user of the targets; False when the viewer is none of them.
+        followee_ids: The viewer's accepted-followee user ids, resolved by the caller; read for another viewer only.
+
+    Returns:
+        The position of each target one of the activities reached, with that activity.
+    """
+    activity = activity_models.Activity
+    measure = activity_contracts.TotalMeasure
+    type_sets = list(dict.fromkeys(target.activity_types for target in targets))
+    target = (
+        func.unnest(
+            literal([target.user_id for target in targets], postgresql.ARRAY(Uuid())),
+            literal([type_sets.index(target.activity_types) for target in targets], postgresql.ARRAY(Integer())),
+            literal([target.measure.value for target in targets], postgresql.ARRAY(String())),
+            literal([target.start_date for target in targets], postgresql.ARRAY(Date())),
+            literal([target.end_date for target in targets], postgresql.ARRAY(Date())),
+            literal([target.value for target in targets], postgresql.ARRAY(BigInteger())),
+        )
+        .table_valued(
+            sa_column("user_id", Uuid()),
+            sa_column("type_set", Integer()),
+            sa_column("measure", String()),
+            sa_column("start_date", Date()),
+            sa_column("end_date", Date()),
+            sa_column("value", BigInteger()),
+            with_ordinality="number",
+            name="target",
+        )
+        .render_derived()
+    )
+    counted_type = (
+        func.unnest(
+            literal([index for index, types in enumerate(type_sets) for _ in types], postgresql.ARRAY(Integer())),
+            literal([activity_type for types in type_sets for activity_type in types], postgresql.ARRAY(Integer())),
+        )
+        .table_valued(sa_column("type_set", Integer()), sa_column("activity_type", Integer()), name="counted_type")
+        .render_derived()
+    )
+    calories: ColumnElement[int | None] = activity.calories.expression
+    elevation_gain: ColumnElement[int | None] = activity.elevation_gain.expression
+    if not user_is_owner:
+        calories = case((activity_query.hides_calories(), None), else_=activity.calories)
+        elevation_gain = case((activity.hide_elevation.is_(True), None), else_=activity.elevation_gain)
+    added = func.coalesce(
+        case(
+            (target.c.measure == measure.ACTIVITIES.value, cast(1, Numeric)),
+            (target.c.measure == measure.CALORIES.value, cast(calories, Numeric)),
+            (target.c.measure == measure.DISTANCE.value, cast(activity.distance, Numeric)),
+            (target.c.measure == measure.ELEVATION_GAIN.value, cast(elevation_gain, Numeric)),
+            (target.c.measure == measure.ELAPSED_TIME.value, cast(activity.total_elapsed_time, Numeric)),
+        ),
+        0,
+    )
+    running = (
+        select(
+            target.c.number,
+            target.c.value,
+            activity.id.label("activity_id"),
+            added.label("added"),
+            func.sum(added)
+            .over(partition_by=target.c.number, order_by=(activity.start_time, activity.id))
+            .label("total"),
+        )
+        .select_from(target)
+        .join(counted_type, counted_type.c.type_set == target.c.type_set)
+        .join(
+            activity,
+            and_(
+                activity.user_id == target.c.user_id,
+                activity.activity_type == counted_type.c.activity_type,
+                activity_query.local_date_between(target.c.start_date, target.c.end_date),
+            ),
+        )
+        .where(activity.is_hidden.is_(False), activity_query.is_leaf())
+    )
+    running = _apply_activity_visibility_filter(running, user_is_owner=user_is_owner, followee_ids=followee_ids)
+    if not user_is_owner:
+        running = running.where(activity.hide_start_time.is_(False))
+    reached = running.subquery()
+    stmt = select(reached.c.number, reached.c.activity_id).where(
+        reached.c.activity_id.in_(activity_ids),
+        reached.c.total >= reached.c.value,
+        reached.c.total - reached.c.added < reached.c.value,
+    )
+    # WITH ORDINALITY counts from 1.
+    return [(number - 1, activity_id) for number, activity_id in db.execute(stmt).all()]
 
 
 def _feed_slice(

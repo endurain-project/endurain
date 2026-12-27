@@ -40,6 +40,7 @@ const privacy: PrivacySettings = {
   hideGear: false,
   hideCalories: false,
   discoverable: true,
+  goalCompletionsShared: false,
 }
 
 afterEach(() => {
@@ -47,7 +48,10 @@ afterEach(() => {
 })
 
 describe('PrivacySettingsCard', () => {
-  it('offers the search opt-out and saves the choice', async () => {
+  it.each([
+    ['the search opt-out', 'find me in search', 'discoverable', true],
+    ['sharing completed goals', 'when I complete a goal', 'goalCompletionsShared', false],
+  ])('offers %s and saves the choice', async (_name, label, field, initial) => {
     mutateAsync.mockResolvedValue(undefined)
     const wrapper = mount(PrivacySettingsCard, {
       props: { privacy },
@@ -56,17 +60,17 @@ describe('PrivacySettingsCard', () => {
 
     const toggle = wrapper
       .findAll<HTMLInputElement>('input[type="checkbox"]')
-      .find((input) => input.element.closest('label')?.textContent?.includes('find me in search'))
+      .find((input) => input.element.closest('label')?.textContent?.includes(label))
     if (!toggle) {
-      throw new Error('The discoverable switch is missing')
+      throw new Error(`The ${field} switch is missing`)
     }
-    expect(toggle.element.checked).toBe(true)
+    expect(toggle.element.checked).toBe(initial)
 
-    await toggle.setValue(false)
+    await toggle.setValue(!initial)
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ discoverable: false }))
+    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ [field]: !initial }))
     wrapper.unmount()
   })
 })

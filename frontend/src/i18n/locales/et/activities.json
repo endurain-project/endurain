@@ -262,6 +262,10 @@
     },
     "more": "+{count} veel esikolmikus | +{count} veel esikolmikus"
   },
+  "completedGoals": {
+    "title": "Eesmärk täidetud",
+    "more": "+{count} eesmärk veel | +{count} eesmärki veel"
+  },
   "records": {
     "sportLabel": "Spordiala",
     "history": "Ajalugu",

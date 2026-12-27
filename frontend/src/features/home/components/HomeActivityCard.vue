@@ -21,6 +21,7 @@ import ActivityGallery from '@/features/activities/components/ActivityGallery.vu
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
 import ActivityRecordBanner from '@/features/activities/components/ActivityRecordBanner.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
+import ActivityGoalBanner from '@/features/goals/components/ActivityGoalBanner.vue'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useActivityOwnerQuery } from '@/features/activities/composables/useActivityDetail'
@@ -236,6 +237,9 @@ const ownerRoute = computed(() =>
 
     <!-- Personal records -->
     <ActivityRecordBanner :records="activity.personalRecords" :units="units" />
+
+    <!-- Completed goals -->
+    <ActivityGoalBanner :goals="activity.completedGoals" />
 
     <!-- Media gallery: the static map thumbnail leads, then the photos. -->
     <ActivityGallery

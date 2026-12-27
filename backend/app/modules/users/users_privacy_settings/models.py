@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import ForeignKey, String, true
+from sqlalchemy import ForeignKey, String, false, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database import Base
@@ -31,6 +31,7 @@ class UsersPrivacySettings(Base):
             sets and steps.
         hide_activity_gear: Hide activity gear.
         discoverable: Appear in other users' username search.
+        goal_completions_shared: Show others which activities completed a goal.
     """
 
     __tablename__ = "users_privacy_settings"
@@ -119,6 +120,12 @@ class UsersPrivacySettings(Base):
         server_default=true(),
         nullable=False,
         comment="Appear in other users' username search",
+    )
+    goal_completions_shared: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Show others which activities completed a goal",
     )
 
     version: Mapped[int] = mapped_column(

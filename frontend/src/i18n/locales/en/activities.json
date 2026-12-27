@@ -262,6 +262,10 @@
     },
     "more": "+{count} more in the top 3 | +{count} more in the top 3"
   },
+  "completedGoals": {
+    "title": "Goal complete",
+    "more": "+{count} more goal | +{count} more goals"
+  },
   "records": {
     "sportLabel": "Sport",
     "history": "History",

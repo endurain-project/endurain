@@ -1381,6 +1381,8 @@
       "hideCalories": "Kalorit",
       "discoverable": "Anna muiden löytää minut haussa",
       "discoverableHint": "Muut käyttäjät voivat löytää sinut käyttäjänimellä hakiessaan. Profiilisi on edelleen avattavissa suoralla linkillä.",
+      "goalCompletionsShared": "Näytä muille, kun saavutan tavoitteen",
+      "goalCompletionsSharedHint": "Ne, jotka näkevät aktiviteetin, näkevät myös, mikä tavoite sillä saavutettiin. Tavoitteen arvo ja edistyminen pysyvät yksityisinä.",
       "save": "Tallenna yksityisyys",
       "saving": "Tallennetaan…",
       "saveSuccess": "Yksityisyysasetukset päivitetty",

@@ -28,6 +28,7 @@ import ActivityBestEfforts from '@/features/activities/components/ActivityBestEf
 import ActivityDetailHeader from '@/features/activities/components/ActivityDetailHeader.vue'
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityGearCard from '@/features/activities/components/ActivityGearCard.vue'
+import ActivityGoalBanner from '@/features/goals/components/ActivityGoalBanner.vue'
 import ActivityTrainingLoadCard from '@/features/training/components/ActivityTrainingLoadCard.vue'
 import ActivityLegSwitcher from '@/features/activities/components/ActivityLegSwitcher.vue'
 import ActivityLegsTable from '@/features/activities/components/ActivityLegsTable.vue'
@@ -577,6 +578,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />
         </div>
         <ActivityRecordBanner :records="activity.personalRecords" :units="units" />
+        <ActivityGoalBanner :goals="activity.completedGoals" />
         <ActivitySocialBar
           :activity="activity"
           :current-user-id="currentUserId"

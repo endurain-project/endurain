@@ -1381,6 +1381,8 @@
       "hideCalories": "Kalori",
       "discoverable": "Başkalarının beni aramada bulmasına izin ver",
       "discoverableHint": "Diğer kullanıcılar arama yaparken sizi kullanıcı adınızla bulabilir. Profiliniz doğrudan bağlantıyla erişilebilir kalır.",
+      "goalCompletionsShared": "Bir hedefi tamamladığımda başkalarına göster",
+      "goalCompletionsSharedHint": "Bir aktiviteyi görebilenler, onunla hangi hedefin tamamlandığını da görür. Hedef değeri ve ilerleme gizli kalır.",
       "save": "Gizliliği kaydet",
       "saving": "Kaydediliyor…",
       "saveSuccess": "Gizlilik ayarları güncellendi",

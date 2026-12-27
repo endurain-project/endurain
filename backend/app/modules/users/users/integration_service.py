@@ -37,6 +37,19 @@ def get_user(user_id: uuid.UUID, db: Session) -> users_schema.UserRead | None:
     return users_crud.get_user_by_id(user_id, db)
 
 
+def list_users(user_ids: Collection[uuid.UUID], db: Session) -> list[users_schema.UserRead]:
+    """Return several users in one query.
+
+    Args:
+        user_ids: The users to look up.
+        db: Database session.
+
+    Returns:
+        The users that exist, in no particular order.
+    """
+    return users_crud.get_users_by_ids(user_ids, db)
+
+
 def require_user(user_id: uuid.UUID, db: Session) -> users_schema.UserRead:
     """Return a user by id, which must exist.
 

@@ -41,7 +41,7 @@ const VISIBILITY_OPTIONS: { value: ActivityVisibility; labelKey: string }[] = [
 /** The per-field hide toggles, in display order. */
 type HideKey = Exclude<
   keyof PrivacySettings,
-  'defaultActivityVisibility' | 'version' | 'discoverable'
+  'defaultActivityVisibility' | 'version' | 'discoverable' | 'goalCompletionsShared'
 >
 const HIDE_FIELDS: { key: HideKey; labelKey: string }[] = [
   { key: 'hideStartTime', labelKey: 'settings.profile.privacy.hideStartTime' },
@@ -175,6 +175,13 @@ const { values, isSubmitting, handleSubmit } = useForm<PrivacySettings>({
         {{ t('settings.profile.privacy.discoverable') }}
       </Switch>
       <p class="text-caption">{{ t('settings.profile.privacy.discoverableHint') }}</p>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <Switch v-model="values.goalCompletionsShared" :disabled="isSubmitting">
+        {{ t('settings.profile.privacy.goalCompletionsShared') }}
+      </Switch>
+      <p class="text-caption">{{ t('settings.profile.privacy.goalCompletionsSharedHint') }}</p>
     </div>
 
     <div class="flex justify-begin">

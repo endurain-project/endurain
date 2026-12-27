@@ -31,6 +31,19 @@ export type ActivityType = Schemas['ActivityType']
 /** A record, as the backend names it. */
 export type RecordType = Schemas['RecordType']
 
+/**
+ * A goal of its owner an activity completed. The target and the total stay with the owner.
+ *
+ * @property interval - The period of the goal.
+ * @property activityType - The group of activity types the goal counts.
+ * @property metric - What the goal adds up.
+ */
+export interface CompletedGoal {
+  interval: Schemas['ActivityCompletedGoalEmbedded']['interval']
+  activityType: Schemas['ActivityCompletedGoalEmbedded']['activity_type']
+  metric: Schemas['ActivityCompletedGoalEmbedded']['goal_type']
+}
+
 /** A sport that has records, as the backend names it. */
 export type RecordSport = Schemas['RecordSport']
 
@@ -448,6 +461,12 @@ export interface ActivitySummary {
    * first. Set where {@link social} is, empty elsewhere.
    */
   personalRecords: ActivityRecord[]
+
+  /**
+   * The goals of its owner the activity and its legs completed, the longest period first. Set where
+   * {@link social} is and empty elsewhere, and for another user unless the owner shares them.
+   */
+  completedGoals: CompletedGoal[]
 
   privacy: ActivityPrivacy
 }

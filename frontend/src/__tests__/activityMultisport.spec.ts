@@ -972,4 +972,23 @@ describe('a multisport activity with no pace or speed', () => {
     expect(banner.text()).toContain('5 km')
     expect(banner.attributes('data-id')).toBe(legId)
   })
+
+  it('names the goal the activity completed on the feed card', async () => {
+    const wrapper = mount(HomeActivityCard, {
+      props: {
+        activity: makeActivitySummary({
+          completedGoals: [{ interval: 'weekly', activityType: 'run', metric: 'distance' }],
+        }),
+        units: 'metric',
+        currentUserId: OWNER.id,
+      },
+      global: {
+        plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
+        stubs: { ActivityGallery: true, ActivityActionsMenu: true },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="activity-goal-banner"]').text()).toContain('Goal complete')
+  })
 })

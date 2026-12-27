@@ -262,6 +262,10 @@
     },
     "more": "+{count} ще у топ-3 | +{count} ще у топ-3 | +{count} ще у топ-3"
   },
+  "completedGoals": {
+    "title": "Ціль досягнуто",
+    "more": "+{count} інша ціль | +{count} інші цілі | +{count} інших цілей"
+  },
   "records": {
     "sportLabel": "Вид спорту",
     "history": "Історія",

@@ -92,6 +92,7 @@ export type ProfileDto = Schemas['UserMe']
  * @property hideGear - Hide the gear used.
  * @property hideCalories - Hide calories, which can reveal body weight.
  * @property discoverable - Appear in other users' username search.
+ * @property goalCompletionsShared - Show others which activities completed a goal.
  */
 export interface PrivacySettings {
   /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
@@ -111,6 +112,7 @@ export interface PrivacySettings {
   hideGear: boolean
   hideCalories: boolean
   discoverable: boolean
+  goalCompletionsShared: boolean
 }
 
 /**

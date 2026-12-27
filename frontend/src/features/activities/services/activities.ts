@@ -157,6 +157,11 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
     media: (dto.media ?? []).map(mapActivityMedia),
     social: mapActivitySocial(dto.social),
     personalRecords: (dto.records ?? []).map(mapActivityRecord),
+    completedGoals: (dto.completed_goals ?? []).map((goal) => ({
+      interval: goal.interval,
+      activityType: goal.activity_type,
+      metric: goal.goal_type,
+    })),
 
     privacy: {
       hideStartTime: dto.hide_start_time ?? false,

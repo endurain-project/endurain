@@ -262,6 +262,10 @@
     },
     "more": "+{count} till i topp 3 | +{count} till i topp 3"
   },
+  "completedGoals": {
+    "title": "Mål uppnått",
+    "more": "+{count} mål till | +{count} mål till"
+  },
   "records": {
     "sportLabel": "Sport",
     "history": "Historik",

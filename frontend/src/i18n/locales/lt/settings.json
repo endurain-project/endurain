@@ -1381,6 +1381,8 @@
       "hideCalories": "Kalorijos",
       "discoverable": "Leisti kitiems rasti mane paieškoje",
       "discoverableHint": "Kiti naudotojai gali rasti jus pagal naudotojo vardą ieškodami. Jūsų profilis išlieka pasiekiamas tiesioginiu saitu.",
+      "goalCompletionsShared": "Rodyti kitiems, kai pasiekiu tikslą",
+      "goalCompletionsSharedHint": "Kas gali matyti veiklą, mato ir tai, kuris tikslas ja pasiektas. Tikslo reikšmė ir pažanga lieka privačios.",
       "save": "Išsaugoti privatumą",
       "saving": "Išsaugoma…",
       "saveSuccess": "Privatumo nustatymai atnaujinti",

@@ -382,6 +382,31 @@ describe('ActivityDetailView', () => {
       vi.unstubAllGlobals()
     })
 
+    it('shows the goal the activity completed', async () => {
+      const id = activityUuid(1)
+      vi.mocked(fetchActivityDetail).mockResolvedValue({
+        activity: makeActivity({
+          id,
+          completedGoals: [{ interval: 'weekly', activityType: 'run', metric: 'distance' }],
+        }),
+        laps: [],
+        sets: [],
+        climbs: [],
+        bestEfforts: [],
+        workoutSteps: [],
+        legs: null,
+        owner: null,
+        originalFileFormat: null,
+        detailLock: unlocked,
+      })
+      route.params = { id }
+
+      const wrapper = await mountView()
+
+      expect(wrapper.get('[data-testid="activity-goal-banner"]').text()).toContain('Goal complete')
+      wrapper.unmount()
+    })
+
     it('shows the place the activity took above the card', async () => {
       const id = activityUuid(1)
       vi.mocked(fetchActivityDetail).mockResolvedValue({

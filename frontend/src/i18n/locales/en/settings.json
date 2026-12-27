@@ -1381,6 +1381,8 @@
       "hideCalories": "Calories",
       "discoverable": "Let others find me in search",
       "discoverableHint": "Other users can find you by username when they search. Your profile stays reachable from a direct link.",
+      "goalCompletionsShared": "Show others when I complete a goal",
+      "goalCompletionsSharedHint": "People who can see an activity also see which goal it completed. The target and your progress stay private.",
       "save": "Save privacy",
       "saving": "Saving…",
       "saveSuccess": "Privacy settings updated",

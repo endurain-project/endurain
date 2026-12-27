@@ -76,6 +76,7 @@ export async function updatePrivacySettings(privacy: PrivacySettings): Promise<v
     hide_activity_gear: privacy.hideGear,
     hide_activity_calories: privacy.hideCalories,
     discoverable: privacy.discoverable,
+    goal_completions_shared: privacy.goalCompletionsShared,
   }
   await apiFetch('/profile/privacy', {
     method: 'PATCH',

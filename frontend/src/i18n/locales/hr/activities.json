@@ -262,6 +262,10 @@
     },
     "more": "+{count} još u prva 3 | +{count} još u prva 3 | +{count} još u prva 3"
   },
+  "completedGoals": {
+    "title": "Cilj ostvaren",
+    "more": "+{count} dodatni cilj | +{count} dodatna cilja | +{count} dodatnih ciljeva"
+  },
   "records": {
     "sportLabel": "Sport",
     "history": "Povijest",

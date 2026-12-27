@@ -50,6 +50,7 @@ export function mapPrivacySettings(dto: ProfileDto): PrivacySettings {
     hideGear: dto.hide_activity_gear ?? false,
     hideCalories: dto.hide_activity_calories ?? false,
     discoverable: dto.discoverable ?? true,
+    goalCompletionsShared: dto.goal_completions_shared ?? false,
   }
 }
 

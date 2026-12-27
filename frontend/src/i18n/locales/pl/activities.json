@@ -262,6 +262,10 @@
     },
     "more": "+{count} kolejny w top 3 | +{count} kolejne w top 3 | +{count} kolejnych w top 3"
   },
+  "completedGoals": {
+    "title": "Cel osiągnięty",
+    "more": "+{count} kolejny cel | +{count} kolejne cele | +{count} kolejnych celów"
+  },
   "records": {
     "sportLabel": "Dyscyplina",
     "history": "Historia",

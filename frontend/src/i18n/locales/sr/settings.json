@@ -1381,6 +1381,8 @@
       "hideCalories": "Kalorije",
       "discoverable": "Dozvoli drugima da me pronađu u pretrazi",
       "discoverableHint": "Drugi korisnici mogu da vas pronađu po korisničkom imenu kada pretražuju. Vaš profil ostaje dostupan preko direktne veze.",
+      "goalCompletionsShared": "Prikaži drugima kada ostvarim cilj",
+      "goalCompletionsSharedHint": "Ko može da vidi aktivnost, vidi i koji je cilj njome ostvaren. Vrednost cilja i napredak ostaju privatni.",
       "save": "Sačuvaj privatnost",
       "saving": "Čuvanje…",
       "saveSuccess": "Podešavanja privatnosti su ažurirana",
