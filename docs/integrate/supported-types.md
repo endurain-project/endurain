@@ -209,6 +209,39 @@ The table below details the windsurf component gear types supported by Endurain:
 
 
 
+## Record types
+`record_type` in a record or a best effort, and the `record_type` filter of `GET /users/{user_id}/best-efforts`, is one of the values below. `sport` is the value `GET /users/{user_id}/records` takes. A record counts only the activity types listed; a multisport activity counts through its legs, and e-bike rides count for none.
+
+| `record_type` | `sport` | What it ranks | Activity types that count |
+| ------------- | ------- | ------------- | ------------------------- |
+| `run_400m` | `run` | Fastest 400 m | `run`, `trail_run`, `track_run` |
+| `run_1k` | `run` | Fastest 1 km | `run`, `trail_run`, `track_run` |
+| `run_1mile` | `run` | Fastest mile | `run`, `trail_run`, `track_run` |
+| `run_5k` | `run` | Fastest 5 km | `run`, `trail_run`, `track_run` |
+| `run_10k` | `run` | Fastest 10 km | `run`, `trail_run`, `track_run` |
+| `run_15k` | `run` | Fastest 15 km | `run`, `trail_run`, `track_run` |
+| `run_10mile` | `run` | Fastest 10 miles | `run`, `trail_run`, `track_run` |
+| `run_half_marathon` | `run` | Fastest half marathon | `run`, `trail_run`, `track_run` |
+| `run_30k` | `run` | Fastest 30 km | `run`, `trail_run`, `track_run` |
+| `run_marathon` | `run` | Fastest marathon | `run`, `trail_run`, `track_run` |
+| `run_50k` | `run` | Fastest 50 km | `run`, `trail_run`, `track_run` |
+| `run_longest` | `run` | Longest distance | `run`, `trail_run`, `track_run`, `treadmill_run`, `virtual_run` |
+| `bike_10k` | `bike` | Fastest 10 km | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride` |
+| `bike_20k` | `bike` | Fastest 20 km | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride` |
+| `bike_40k` | `bike` | Fastest 40 km | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride` |
+| `bike_100k` | `bike` | Fastest 100 km | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride` |
+| `bike_longest` | `bike` | Longest distance | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride` |
+| `bike_most_elevation` | `bike` | Most elevation gain | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride` |
+| `bike_power_5s` | `bike` | Highest mean power over 5 s | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride`, `virtual_ride`, `indoor_ride` |
+| `bike_power_1min` | `bike` | Highest mean power over 1 min | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride`, `virtual_ride`, `indoor_ride` |
+| `bike_power_5min` | `bike` | Highest mean power over 5 min | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride`, `virtual_ride`, `indoor_ride` |
+| `bike_power_20min` | `bike` | Highest mean power over 20 min | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride`, `virtual_ride`, `indoor_ride` |
+| `bike_power_60min` | `bike` | Highest mean power over 60 min | `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride`, `virtual_ride`, `indoor_ride` |
+| `swim_pool_longest` | `swim` | Longest distance | `lap_swimming` |
+| `swim_open_water_longest` | `swim` | Longest distance | `open_water_swimming` |
+
+A time is the elapsed time over the distance, pauses included. A time is left out when its mean speed is above what is believed: 10.5 m/s over 400 m, 8.4 over 1 km, 8.0 over a mile, 7.3 over 5 km, 7.0 over 10 km to 10 miles, 6.8 over a half marathon and 30 km, 6.5 over a marathon and 50 km, and 25 m/s on a bike. A mean power above 2500 W is left out. An activity keeps one effort for each distance, so when its recorded distance jumps, a distance whose fastest time is not believed has no effort from that activity.
+
 ## Other enumerated values
 
 Every enumerated value is a string. The API refuses the number the database stores.

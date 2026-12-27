@@ -23,6 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
+import ActivityBestEfforts from '@/features/activities/components/ActivityBestEfforts.vue'
 import ActivityDetailHeader from '@/features/activities/components/ActivityDetailHeader.vue'
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityGearCard from '@/features/activities/components/ActivityGearCard.vue'
@@ -53,6 +54,7 @@ import {
   useActivityWorkoutStepsQuery,
   useDisplayUnits,
 } from '@/features/activities/composables/useActivityDetail'
+import { useActivityBestEffortsQuery } from '@/features/activities/composables/useBestEfforts'
 import { legsRouteTrack, singleRouteTrack } from '@/features/activities/utils/activityMap'
 import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
 import { isManualEntry } from '@/features/activities/utils/manualEntry'
@@ -228,6 +230,7 @@ const lockedTablesTitle = computed(() =>
     detailLock.value?.climbs && t('activities.climbs.title'),
     detailLock.value?.laps && t('activities.laps.title'),
     detailLock.value?.workout && t('activities.workout.title'),
+    detailLock.value?.bestEfforts && t('activities.bestEfforts.title'),
   ]
     .filter(Boolean)
     .join(' · '),
@@ -291,6 +294,9 @@ const showClimbs = computed(
     canViewField(activity.value, 'hideWorkoutSetsSteps', currentUserId.value) &&
     (climbs.value?.length ?? 0) > 0,
 )
+
+// Best efforts, for signed-in viewers. The server has already blanked what the owner hides.
+const { data: bestEfforts } = useActivityBestEffortsQuery(activityId, ownDataLoaded)
 
 /** The tables the activity has, each a tab when there are several; the first is the one open. */
 const tables = computed(() => [
@@ -544,6 +550,8 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
       >
         {{ detailLockMessage }}
       </Alert>
+
+      <ActivityBestEfforts v-if="bestEfforts?.length" :efforts="bestEfforts" :units="units" />
 
       <ActivityGallery
         :track="mapTrack"

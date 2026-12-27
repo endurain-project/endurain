@@ -249,6 +249,59 @@
       "yds_pm": "YDS +/-"
     }
   },
+  "bestEfforts": {
+    "title": "Meilleurs efforts",
+    "record": "Record",
+    "result": "Résultat",
+    "section": "Portion",
+    "rank": "Rang",
+    "ranks": {
+      "first": "Record personnel",
+      "second": "2e meilleur",
+      "third": "3e meilleur"
+    }
+  },
+  "records": {
+    "sportLabel": "Sport",
+    "history": "Historique",
+    "date": "Date",
+    "loadMore": "Charger plus",
+    "error": "Impossible de charger les records",
+    "historyError": "Impossible de charger l'historique",
+    "historyEmpty": "Il n'y a aucun effort que vous puissiez voir ici",
+    "empty": {
+      "ownTitle": "Aucun record pour l'instant",
+      "ownDescription": "Les records apparaissent ici dès que vos activités comportent des efforts qui comptent.",
+      "otherTitle": "Aucun record à afficher"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 mile",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 miles",
+      "run_half_marathon": "Semi-marathon",
+      "run_30k": "30 km",
+      "run_marathon": "Marathon",
+      "run_50k": "50 km",
+      "run_longest": "Plus longue course",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Plus longue sortie à vélo",
+      "bike_most_elevation": "Plus grand dénivelé positif",
+      "bike_power_5s": "Puissance sur 5 s",
+      "bike_power_1min": "Puissance sur 1 min",
+      "bike_power_5min": "Puissance sur 5 min",
+      "bike_power_20min": "Puissance sur 20 min",
+      "bike_power_60min": "Puissance sur 60 min",
+      "swim_pool_longest": "Plus longue natation en bassin",
+      "swim_open_water_longest": "Plus longue natation en eau libre"
+    }
+  },
   "gear": {
     "title": "Équipement",
     "notSet": "Aucun équipement attribué",
@@ -459,7 +512,7 @@
     }
   },
   "alerts": {
-    "hidden": "Cette activité est masquée. Seul vous pouvez la voir, et elle ne compte pas dans vos objectifs, statistiques ni charge d'entraînement.",
+    "hidden": "Cette activité est masquée. Seul vous pouvez la voir, et elle ne compte pas dans vos objectifs, statistiques, charge d'entraînement ni records personnels.",
     "privacy": "Certains détails sont masqués aux autres personnes.",
     "detailDays": "Les détails sont disponibles pour le dernier jour ({count}) | Les détails sont disponibles pour les {count} derniers jours",
     "detailUnavailable": "Les détails ne sont pas disponibles pour cette activité"

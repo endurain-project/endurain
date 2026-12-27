@@ -249,6 +249,59 @@
       "yds_pm": "YDS +/-"
     }
   },
+  "bestEfforts": {
+    "title": "Parhaat suoritukset",
+    "record": "Ennätys",
+    "result": "Tulos",
+    "section": "Jakso",
+    "rank": "Sija",
+    "ranks": {
+      "first": "Henkilökohtainen ennätys",
+      "second": "2. paras",
+      "third": "3. paras"
+    }
+  },
+  "records": {
+    "sportLabel": "Laji",
+    "history": "Historia",
+    "date": "Päivämäärä",
+    "loadMore": "Lataa lisää",
+    "error": "Ennätysten lataaminen epäonnistui",
+    "historyError": "Historian lataaminen epäonnistui",
+    "historyEmpty": "Täällä ei ole suorituksia, joita voisit nähdä",
+    "empty": {
+      "ownTitle": "Ei vielä ennätyksiä",
+      "ownDescription": "Ennätykset näkyvät täällä, kun aktiviteeteissasi on huomioon otettavia suorituksia.",
+      "otherTitle": "Ei näytettäviä ennätyksiä"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 maili",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 mailia",
+      "run_half_marathon": "Puolimaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Pisin juoksu",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Pisin pyörälenkki",
+      "bike_most_elevation": "Suurin nousu",
+      "bike_power_5s": "Teho (5 s)",
+      "bike_power_1min": "Teho (1 min)",
+      "bike_power_5min": "Teho (5 min)",
+      "bike_power_20min": "Teho (20 min)",
+      "bike_power_60min": "Teho (60 min)",
+      "swim_pool_longest": "Pisin allasuinti",
+      "swim_open_water_longest": "Pisin avovesiuinti"
+    }
+  },
   "gear": {
     "title": "Varusteet",
     "notSet": "Ei varustetta määritetty",
@@ -459,7 +512,7 @@
     }
   },
   "alerts": {
-    "hidden": "Tämä aktiviteetti on piilotettu. Vain sinä näet sen, eikä se lasketa mukaan tavoitteisiin, tilastoihin tai harjoituskuormaan.",
+    "hidden": "Tämä aktiviteetti on piilotettu. Vain sinä näet sen, eikä se lasketa mukaan tavoitteisiin, tilastoihin, harjoituskuormaan tai henkilökohtaisiin ennätyksiin.",
     "privacy": "Jotkin tiedot on piilotettu muilta.",
     "detailDays": "Tarkat tiedot ovat saatavilla viimeisen {count} päivän ajalta | Tarkat tiedot ovat saatavilla viimeisten {count} päivän ajalta",
     "detailUnavailable": "Tarkkoja tietoja ei ole saatavilla tälle aktiviteetille"

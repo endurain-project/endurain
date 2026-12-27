@@ -249,6 +249,59 @@
       "yds_pm": "YDS +/-"
     }
   },
+  "bestEfforts": {
+    "title": "Najlepšie výsledky",
+    "record": "Rekord",
+    "result": "Výsledok",
+    "section": "Úsek",
+    "rank": "Poradie",
+    "ranks": {
+      "first": "Osobný rekord",
+      "second": "2. najlepší",
+      "third": "3. najlepší"
+    }
+  },
+  "records": {
+    "sportLabel": "Šport",
+    "history": "História",
+    "date": "Dátum",
+    "loadMore": "Načítať ďalšie",
+    "error": "Rekordy sa nepodarilo načítať",
+    "historyError": "Históriu sa nepodarilo načítať",
+    "historyEmpty": "Nie sú tu žiadne výsledky, ktoré môžete vidieť",
+    "empty": {
+      "ownTitle": "Zatiaľ žiadne rekordy",
+      "ownDescription": "Rekordy sa tu zobrazia, keď vaše aktivity budú mať výsledky, ktoré sa počítajú.",
+      "otherTitle": "Žiadne rekordy na zobrazenie"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 míľa",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 míľ",
+      "run_half_marathon": "Polmaratón",
+      "run_30k": "30 km",
+      "run_marathon": "Maratón",
+      "run_50k": "50 km",
+      "run_longest": "Najdlhší beh",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Najdlhšia jazda",
+      "bike_most_elevation": "Najväčšie nastúpané prevýšenie",
+      "bike_power_5s": "Výkon za 5 s",
+      "bike_power_1min": "Výkon za 1 min",
+      "bike_power_5min": "Výkon za 5 min",
+      "bike_power_20min": "Výkon za 20 min",
+      "bike_power_60min": "Výkon za 60 min",
+      "swim_pool_longest": "Najdlhšie plávanie v bazéne",
+      "swim_open_water_longest": "Najdlhšie plávanie v otvorenej vode"
+    }
+  },
   "gear": {
     "title": "Vybavenie",
     "notSet": "Nepriradené vybavenie",
@@ -459,7 +512,7 @@
     }
   },
   "alerts": {
-    "hidden": "Táto aktivita je skrytá. Vidíte ju iba vy a nezapočítava sa do vašich cieľov, štatistík ani tréningovej záťaže.",
+    "hidden": "Táto aktivita je skrytá. Vidíte ju iba vy a nezapočítava sa do vašich cieľov, štatistík, tréningovej záťaže ani osobných rekordov.",
     "privacy": "Niektoré detaily sú skryté pred ostatnými ľuďmi.",
     "detailDays": "Podrobnosti sú dostupné za posledný {count} deň | Podrobnosti sú dostupné za posledné {count} dni | Podrobnosti sú dostupné za posledných {count} dní",
     "detailUnavailable": "Podrobnosti nie sú pre túto aktivitu dostupné"

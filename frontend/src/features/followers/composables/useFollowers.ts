@@ -178,6 +178,7 @@ function invalidateFollowGraph(client: QueryClient): void {
   void client.invalidateQueries({ queryKey: queryKeys.followers.all() })
   void client.invalidateQueries({ queryKey: queryKeys.activities.profileOverviews() })
   void client.invalidateQueries({ queryKey: queryKeys.activities.heatmaps() })
+  void client.invalidateQueries({ queryKey: queryKeys.activities.bestEfforts() })
 }
 
 /**

@@ -19,11 +19,79 @@ export type ActivityMediaDto = Schemas['ActivityMediaRead']
 export type ActivityWorkoutStepDto = Schemas['ActivityWorkoutStepsRead']
 export type ActivitySetDto = Schemas['ActivitySetsRead']
 export type ActivityClimbDto = Schemas['ActivityClimbsRead']
+export type BestEffortDto = Schemas['BestEffortRead']
+export type ActivityBestEffortDto = Schemas['ActivityBestEffortRead']
 export type ActivityTrackDto = Schemas['TrackOverviewRead']
 export type ActivityTrackPageDto = Schemas['TrackOverviewPage']
 
 /** The sport an activity records, as the backend names it. */
 export type ActivityType = Schemas['ActivityType']
+
+/** A record, as the backend names it. */
+export type RecordType = Schemas['RecordType']
+
+/** A sport that has records, as the backend names it. */
+export type RecordSport = Schemas['RecordSport']
+
+/**
+ * One activity's effort for a record. Only the values the record measures are set, and one the owner hides is `null`.
+ *
+ * @property recordType - The record.
+ * @property activityId - The activity the effort is from.
+ * @property activityStartAt - When the activity started, or `null` when the viewer is not told.
+ * @property timezone - The IANA zone it was recorded in, to show its date in; `null` when unknown or not told.
+ * @property elapsedSeconds - The time over the distance of a fastest-distance record.
+ * @property distanceMeters - The distance of a fastest-distance record, or that of the longest-distance one.
+ * @property averagePowerWatts - The mean power of a power record.
+ * @property elevationGainMeters - The elevation gain of the most-elevation record.
+ */
+export interface BestEffort {
+  recordType: RecordType
+  activityId: string
+  activityStartAt: string | null
+  timezone: string | null
+  elapsedSeconds: number | null
+  distanceMeters: number | null
+  averagePowerWatts: number | null
+  elevationGainMeters: number | null
+}
+
+/**
+ * A best effort on the page of the activity that holds it.
+ *
+ * @property startOffsetSeconds - Where in the activity the effort starts.
+ * @property endOffsetSeconds - Where in the activity it ends.
+ * @property rankWhenSet - The place (1 to 3) it took when it was set, for the owner; `null` otherwise.
+ */
+export interface ActivityBestEffort extends BestEffort {
+  startOffsetSeconds: number | null
+  endOffsetSeconds: number | null
+  rankWhenSet: number | null
+}
+
+/**
+ * One record and the efforts that hold its places.
+ *
+ * @property recordType - The record.
+ * @property efforts - At most three efforts, best first.
+ */
+export interface UserRecord {
+  recordType: RecordType
+  efforts: BestEffort[]
+}
+
+/**
+ * One keyset slice of the efforts of a record.
+ *
+ * @property items - The efforts, newest activity first.
+ * @property nextCursor - Cursor for the next slice, or `null` at the end.
+ * @property detailDays - How many days back the account sees detail, for the owner; `null` without a limit.
+ */
+export interface BestEffortHistorySlice {
+  items: BestEffort[]
+  nextCursor: string | null
+  detailDays: number | null
+}
 
 /** The scale a climb's grade is on, as the backend names it. */
 export type ClimbGradeScale = Schemas['ClimbGradeScale']
@@ -459,6 +527,7 @@ export interface ManualActivityInput {
  * @property laps - Whether the activity has laps that are left out.
  * @property workout - Whether the activity has workout sets or steps that are left out.
  * @property climbs - Whether the activity has climbs that are left out.
+ * @property bestEfforts - Whether the activity has best efforts that are left out.
  */
 export interface ActivityDetailLock {
   locked: boolean
@@ -466,6 +535,7 @@ export interface ActivityDetailLock {
   laps: boolean
   workout: boolean
   climbs: boolean
+  bestEfforts: boolean
 }
 
 /**
@@ -475,6 +545,8 @@ export interface ActivityDetailLock {
  * @property laps - Every lap, or `null` when the response held only the first page of them.
  * @property sets - Every performed workout set, or `null` when the response held only the first page.
  * @property climbs - Every climb, or `null` when the response held only the first page of them.
+ * @property bestEfforts - Every best effort, or `null` when the response held only the first page of them or, for a
+ *   signed-out viewer, none at all.
  * @property workoutSteps - Every planned workout step, or `null` when the response held only the
  *   first page.
  * @property legs - Every leg of a multisport activity, or `null` when the response held only the
@@ -488,6 +560,7 @@ export interface ActivityDetail {
   laps: ActivityLap[] | null
   sets: ActivityWorkoutSet[] | null
   climbs: ActivityClimb[] | null
+  bestEfforts: ActivityBestEffort[] | null
   workoutSteps: ActivityWorkoutStep[] | null
   legs: ActivitySummary[] | null
   owner: ActivityOwner | null

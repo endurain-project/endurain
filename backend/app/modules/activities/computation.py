@@ -229,6 +229,22 @@ def calculate_pace_from_duration(
 OFFSET_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
+def seconds_from_first(offsets_ms: Sequence[int]) -> list[float]:
+    """Return sample times in seconds counted from the first sample.
+
+    The times come from the whole milliseconds between samples, so a stretch as long as a window measures exactly
+    that long. Seconds counted from the activity start would not always add up to it in floating point, and the
+    stretch would then be too short for its window.
+
+    Args:
+        offsets_ms: Each sample's time, in milliseconds from the activity start, in order.
+
+    Returns:
+        One time per sample, the first 0; empty for no samples.
+    """
+    return [(offset - offsets_ms[0]) / 1000 for offset in offsets_ms]
+
+
 def pause_threshold_seconds(times: list[datetime]) -> float:
     """Return the gap in seconds above which a trackpoint gap is a pause.
 
@@ -254,6 +270,18 @@ def pause_threshold_seconds(times: list[datetime]) -> float:
         PAUSE_DETECTION_THRESHOLD_SECONDS,
         PAUSE_DETECTION_SAMPLING_FACTOR * statistics.median(positive_gaps),
     )
+
+
+def offsets_pause_threshold_seconds(offsets_ms: Sequence[int]) -> float:
+    """Return :func:`pause_threshold_seconds` of samples timed in milliseconds from the activity start.
+
+    Args:
+        offsets_ms: Each sample's time, in recording order.
+
+    Returns:
+        The pause threshold in seconds.
+    """
+    return pause_threshold_seconds([OFFSET_EPOCH + timedelta(milliseconds=offset) for offset in offsets_ms])
 
 
 def held_seconds(times: Sequence[float], max_gap: float) -> np.ndarray:
@@ -301,7 +329,7 @@ def held_samples(
         if value is not None
     ]
     # The channel's own sampling sets the threshold, not the samples of the other channels in between.
-    threshold = pause_threshold_seconds([OFFSET_EPOCH + timedelta(milliseconds=offset) for _, offset, _ in measured])
+    threshold = offsets_pause_threshold_seconds([offset for _, offset, _ in measured])
     # Held over every sample of the channel, dropouts included, so a dropout keeps its own time and is then left out.
     held_all = held_seconds([offset / 1000 for _, offset, _ in measured], threshold)
     kept = [
@@ -489,13 +517,47 @@ def _energy_curve(times: Sequence[float], values: Sequence[float]) -> tuple[np.n
     return elapsed, energy
 
 
-def best_window_mean(times: Sequence[float], values: Sequence[float], window_seconds: float) -> float | None:
-    """Return the highest mean of ``values`` over a window of time inside one continuous segment.
+def best_windows(
+    times: Sequence[float], values: Sequence[float], window_lengths: Sequence[float]
+) -> list[tuple[float, float] | None]:
+    """Return, for each window length, the window of time with the highest mean of ``values``.
 
     Each instant's mean holds until the next instant and the last instant holds nothing; samples sharing an instant are
     averaged. The mean over ``[s, s + W]`` is ``(energy(s + W) - energy(s)) / W``, linear in ``s`` between two
     consecutive knots of the energy curve or of the curve shifted by ``W``. So its maximum lies at one of those knots,
-    the same argument ``_mean_fourth_power_of_rolling_mean`` makes, and only those starts are evaluated.
+    the same argument ``_mean_fourth_power_of_rolling_mean`` makes, and only those starts are evaluated. The energy
+    curve is built once for all the lengths.
+
+    A value holds across any gap, so the series is one continuous segment, or a gap in it is filled by the caller.
+
+    Args:
+        times: Sample times in seconds, in recording order; sub-second values are allowed.
+        values: The value at each time, none missing.
+        window_lengths: The window lengths in seconds.
+
+    Returns:
+        One entry per length, in order: the best mean and the start of its window in seconds after the first instant,
+        the earliest of equal windows; ``None`` when the series is shorter than the window.
+    """
+    if len(times) == 0:
+        return [None] * len(window_lengths)
+    elapsed, energy = _energy_curve(times, values)
+
+    def best(window: float) -> tuple[float, float] | None:
+        if elapsed[-1] < window:
+            return None
+        starts = np.unique(np.clip(np.concatenate((elapsed, elapsed - window)), 0.0, elapsed[-1] - window))
+        means = (np.interp(starts + window, elapsed, energy) - np.interp(starts, elapsed, energy)) / window
+        highest = int(np.argmax(means))
+        return float(means[highest]), float(starts[highest])
+
+    return [best(window) for window in window_lengths]
+
+
+def best_window_mean(times: Sequence[float], values: Sequence[float], window_seconds: float) -> float | None:
+    """Return the highest mean of ``values`` over a window of time inside one continuous segment.
+
+    The window is the one :func:`best_windows` finds.
 
     Args:
         times: Sample times in seconds of one continuous segment, in recording order; sub-second values are allowed.
@@ -505,14 +567,76 @@ def best_window_mean(times: Sequence[float], values: Sequence[float], window_sec
     Returns:
         The best mean; ``None`` when the segment is shorter than the window.
     """
+    [best] = best_windows(times, values, [window_seconds])
+    return None if best is None else best[0]
+
+
+def _quickest_from_samples(times: np.ndarray, distances: np.ndarray, reach: float) -> tuple[float, float] | None:
+    """Return the shortest window that starts at a sample and covers ``reach``.
+
+    Args:
+        times: The instants in seconds, ascending.
+        distances: The distance covered at each instant, never decreasing.
+        reach: The distance to cover, above 0.
+
+    Returns:
+        The start and the end of the window, its end interpolated between the samples around it; ``None`` when no
+        sample has that much distance after it.
+    """
+    targets = distances + reach
+    ends = np.searchsorted(distances, targets, side="left")
+    starts = np.flatnonzero(ends < len(distances))
+    if not starts.size:
+        return None
+    ends = ends[starts]
+    # distances[ends - 1] < targets <= distances[ends], so no divisor is 0.
+    before = distances[ends - 1]
+    fraction = (targets[starts] - before) / (distances[ends] - before)
+    arrivals = times[ends - 1] + fraction * (times[ends] - times[ends - 1])
+    best = int(np.argmin(arrivals - times[starts]))
+    return float(times[starts[best]]), float(arrivals[best])
+
+
+def fastest_windows(
+    times: Sequence[float], distances: Sequence[float], reaches: Sequence[float]
+) -> list[tuple[float, float] | None]:
+    """Return, for each distance, the shortest window of time that covers it.
+
+    The distance is linear between samples. The time to cover ``reach`` from a point is then linear between the
+    points where the window starts or ends at a sample, so the shortest window does one or the other, and both are
+    searched: the windows that end at a sample are those that start at one with time and distance reversed.
+
+    A distance that goes back is held at the highest seen. Samples sharing an instant stand for one point with their
+    mean distance, as their values are averaged in :func:`best_windows`, so no distance is covered in no time; the
+    first and the last instant keep their first and last distance, so the whole distance stays covered.
+
+    Args:
+        times: Sample times in seconds, in recording order; sub-second values are allowed.
+        distances: The distance covered at each time, in meters, none missing.
+        reaches: The distances to cover, in meters, each above 0.
+
+    Returns:
+        One entry per reach, in order: the start and the end of the window in the time base of ``times``; ``None``
+        when the whole distance covered is shorter than the reach.
+    """
     if len(times) == 0:
-        return None
-    elapsed, energy = _energy_curve(times, values)
-    if elapsed[-1] < window_seconds:
-        return None
-    starts = np.clip(np.concatenate((elapsed, elapsed - window_seconds)), 0.0, elapsed[-1] - window_seconds)
-    means = (np.interp(starts + window_seconds, elapsed, energy) - np.interp(starts, elapsed, energy)) / window_seconds
-    return float(np.max(means))
+        return [None] * len(reaches)
+    covered = np.maximum.accumulate(np.array(distances, dtype=float))
+    covered -= covered[0]
+    instants, group = np.unique(np.array(times, dtype=float), return_inverse=True)
+    curve = np.bincount(group, weights=covered) / np.bincount(group)
+    curve[0], curve[-1] = covered[0], covered[-1]
+
+    def quickest(reach: float) -> tuple[float, float] | None:
+        found: list[tuple[float, float]] = []
+        if forward := _quickest_from_samples(instants, curve, reach):
+            found.append(forward)
+        if backward := _quickest_from_samples(-instants[::-1], -curve[::-1], reach):
+            # Reversed, a window reads (-end, -start).
+            found.append((-backward[1], -backward[0]))
+        return min(found, key=lambda window: window[1] - window[0], default=None)
+
+    return [quickest(reach) for reach in reaches]
 
 
 def best_normalized_power(times: Sequence[float], values: Sequence[float], window_seconds: int) -> float | None:

@@ -20,6 +20,7 @@ from sqlalchemy import (
     or_,
     select,
     tuple_,
+    union_all,
 )
 from sqlalchemy import (
     delete as sa_delete,
@@ -1083,6 +1084,182 @@ def select_heatmap_activity_ids(
             or_(activity.activity_type.in_(stored), parent.activity_type.in_(stored))
         )
     return stmt
+
+
+def select_record_activities(
+    owner_id: uuid.UUID,
+    *,
+    user_is_owner: bool,
+    activity_types: Collection[activity_constants.ActivityType],
+    followee_ids: Sequence[uuid.UUID],
+    hide_flags: Collection[str],
+    started_from: datetime | None,
+    started_before: tuple[datetime, uuid.UUID] | None,
+) -> Select[*tuple[Any, ...]]:
+    """Return a query for the activities that count towards a user's records.
+
+    Stand-alone activities and legs of the types count, and one hidden from everyone counts for nobody. For another
+    viewer only those they may see count, without the ones a set ``hide_*`` flag of those given withholds.
+
+    Args:
+        owner_id: The user whose records they are.
+        user_is_owner: Whether the viewer is that user.
+        activity_types: The types that count.
+        followee_ids: The viewer's accepted-followee user ids, resolved by the caller; read for another viewer only.
+        hide_flags: The ``hide_*`` flags that leave an activity out for another viewer.
+        started_from: Count only activities that started at or after this, a leg by the start of its multisport
+            activity; ``None`` counts them however old.
+        started_before: Count only activities that started before this start and id; ``None`` counts all.
+
+    Returns:
+        A select of ``activity_id``, ``start_time``, ``visible_start``, ``timezone``, ``distance`` and
+        ``elevation_gain``. ``visible_start`` is the start to answer, null when the viewer may not learn it; it also
+        orders equal values, so that a place among them does not give a hidden start away. ``timezone`` is null when
+        the activity hides its location from the viewer, as it names where it was.
+    """
+    activity = activity_models.Activity
+    visible_start: ColumnElement[datetime] = activity.start_time.expression
+    timezone: ColumnElement[str | None] = activity.timezone.expression
+    if not user_is_owner:
+        visible_start = case((activity.hide_start_time.is_(True), None), else_=activity.start_time)
+        timezone = case((activity.hide_location.is_(True), None), else_=activity.timezone)
+    stmt = select(
+        activity.id.label("activity_id"),
+        activity.start_time.label("start_time"),
+        visible_start.label("visible_start"),
+        timezone.label("timezone"),
+        activity.distance.label("distance"),
+        activity.elevation_gain.label("elevation_gain"),
+    ).where(
+        activity.user_id == owner_id,
+        activity.is_hidden.is_(False),
+        activity.activity_type.in_([activity_type.stored for activity_type in activity_types]),
+    )
+    if not user_is_owner:
+        stmt = stmt.where(
+            _visible_to_requester_condition(followee_ids),
+            *(getattr(activity, flag).is_(False) for flag in hide_flags),
+        )
+    if started_from is not None:
+        parent = aliased(activity_models.Activity)
+        stmt = stmt.outerjoin(parent, parent.id == activity.parent_activity_id).where(
+            func.coalesce(parent.start_time, activity.start_time) >= started_from
+        )
+    if started_before is not None:
+        stmt = stmt.where(tuple_(activity.start_time, activity.id) < tuple_(*started_before))
+    return stmt
+
+
+def _to_record_activity(row: Row[*tuple[Any, ...]]) -> activity_contracts.RecordActivity:
+    """Read one row of a record query.
+
+    Args:
+        row: The row, with ``activity_id``, ``start_time``, ``visible_start``, ``timezone`` and ``value``.
+
+    Returns:
+        The activity and its value.
+    """
+    return activity_contracts.RecordActivity(
+        row.activity_id, row.start_time, row.visible_start, row.timezone, row.value
+    )
+
+
+def list_top_record_activities(
+    rankings: Sequence[tuple[Select[*tuple[Any, ...]], activity_contracts.RecordMeasure]], db: Session, *, limit: int
+) -> list[list[activity_contracts.RecordActivity]]:
+    """Return the activities with the largest values of several records, in one statement.
+
+    An activity without the value, or with 0, takes no place. Equal values rank the earlier activity first.
+
+    Args:
+        rankings: For each record, at least one, its activities from :func:`select_record_activities` and the value it
+            ranks.
+        db: Database session.
+        limit: How many places each record has.
+
+    Returns:
+        The activities of each record in the order given, best first.
+    """
+    places = []
+    for index, (activities, measure) in enumerate(rankings):
+        counted = activities.subquery()
+        value = counted.c[measure.value]
+        best = (
+            select(
+                literal(index).label("ranking"),
+                counted.c.activity_id,
+                counted.c.start_time,
+                counted.c.visible_start,
+                counted.c.timezone,
+                value.label("value"),
+            )
+            .where(value > 0)
+            .order_by(value.desc(), counted.c.visible_start, counted.c.activity_id)
+            .limit(limit)
+        )
+        places.append(select(best.subquery()))
+    ranked = union_all(*places).subquery()
+    tops: list[list[activity_contracts.RecordActivity]] = [[] for _ in rankings]
+    for row in db.execute(
+        select(ranked).order_by(ranked.c.ranking, ranked.c.value.desc(), ranked.c.visible_start, ranked.c.activity_id)
+    ):
+        tops[row.ranking].append(_to_record_activity(row))
+    return tops
+
+
+def count_record_activities_reaching(
+    rankings: Sequence[tuple[Select[*tuple[Any, ...]], activity_contracts.RecordMeasure, int]], db: Session
+) -> list[int]:
+    """Count, for several records, the activities that reach a value, in one statement.
+
+    Args:
+        rankings: For each record, at least one, its activities from :func:`select_record_activities`, the value it
+            ranks and the value to reach.
+        db: Database session.
+
+    Returns:
+        The number of activities of each record, in the order given, whose value is at least the one given.
+    """
+    counts = []
+    for activities, measure, value in rankings:
+        counted = activities.subquery()
+        counts.append(select(func.count()).where(counted.c[measure.value] >= value).scalar_subquery())
+    return list(db.execute(select(*counts)).one())
+
+
+def list_record_activity_history(
+    activities: Select[*tuple[Any, ...]],
+    measure: activity_contracts.RecordMeasure,
+    db: Session,
+    *,
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+) -> list[activity_contracts.RecordActivity]:
+    """Return one keyset slice of the activities that hold a value a record ranks, newest first.
+
+    Args:
+        activities: The activities from :func:`select_record_activities`.
+        measure: The value the record ranks; an activity without it, or with 0, is left out.
+        db: Database session.
+        after: The start and id of the last activity of the slice before, or ``None`` for the first slice.
+        limit: Maximum number of activities.
+
+    Returns:
+        The activities, by start and then id, both descending.
+    """
+    counted = activities.subquery()
+    value = counted.c[measure.value]
+    stmt = select(
+        counted.c.activity_id,
+        counted.c.start_time,
+        counted.c.visible_start,
+        counted.c.timezone,
+        value.label("value"),
+    ).where(value > 0)
+    if after is not None:
+        stmt = stmt.where(tuple_(counted.c.start_time, counted.c.activity_id) < tuple_(*after))
+    stmt = stmt.order_by(counted.c.start_time.desc(), counted.c.activity_id.desc()).limit(limit)
+    return [_to_record_activity(row) for row in db.execute(stmt)]
 
 
 def get_leg_ids_by_parent(

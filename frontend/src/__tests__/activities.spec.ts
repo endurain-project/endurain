@@ -28,6 +28,7 @@ import {
   setActivityGear,
   updateUserActivitiesVisibility,
 } from '@/features/activities/services/activities'
+import { makeActivityBestEffortDto } from './fixtures/bestEfforts'
 import { activityUuid, userUuid } from './fixtures/activity'
 
 const ACTIVITY_ID = activityUuid(5)
@@ -373,6 +374,7 @@ describe('fetchActivityDetail', () => {
     ['sets', { laps: false, workout: true, climbs: false }],
     ['workout_steps', { laps: false, workout: true, climbs: false }],
     ['climbs', { laps: false, workout: false, climbs: true }],
+    ['best_efforts', { laps: false, workout: false, climbs: false, bestEfforts: true }],
   ])('maps which table is left out when the %s are locked', async (collection, tables) => {
     vi.mocked(apiFetch).mockResolvedValueOnce({
       ...detailDto,
@@ -436,6 +438,25 @@ describe('fetchActivityDetail', () => {
       parentActivityId: ACTIVITY_ID,
     })
     expect(incomplete?.legs).toBeNull()
+  })
+
+  it('maps the best efforts the signed-in detail carries, and none from the public one', async () => {
+    const best_efforts = page([makeActivityBestEffortDto()])
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...detailDto, best_efforts })
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      ...detailDto,
+      best_efforts: page([makeActivityBestEffortDto()], 2),
+    })
+    vi.mocked(apiFetch).mockResolvedValueOnce(detailDto)
+
+    const own = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+    const incomplete = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+    const shared = await fetchActivityDetail(ACTIVITY_ID, { authenticated: false })
+
+    expect(own?.bestEfforts?.[0]).toMatchObject({ recordType: 'run_5k', elapsedSeconds: 1200 })
+    expect(incomplete?.bestEfforts).toBeNull()
+    expect(shared?.bestEfforts).toBeNull()
+    expect(shared?.detailLock.bestEfforts).toBe(false)
   })
 
   it('returns null on a 404/422 response', async () => {

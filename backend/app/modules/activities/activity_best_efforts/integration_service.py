@@ -1,0 +1,32 @@
+"""Public operations on best efforts, for other modules."""
+
+import uuid
+
+from sqlalchemy.orm import Session
+
+import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_best_efforts.schema as activity_best_efforts_schema
+import modules.activities.activity_best_efforts.service as activity_best_efforts_service
+
+
+def list_for_activity(
+    activity: activity_schema.ActivityRead,
+    requester_user_id: uuid.UUID,
+    db: Session,
+    *,
+    detail_locked: bool,
+) -> activity_best_efforts_schema.ActivityBestEffortsPage:
+    """Return the first page of an activity's best efforts for a signed-in viewer who may already see the activity.
+
+    There is no anonymous form: best efforts are served to signed-in users only.
+
+    Args:
+        activity: The activity, as the viewer is allowed to see it.
+        requester_user_id: The authenticated viewer.
+        db: Database session.
+        detail_locked: Whether the activity is outside its owner's detail window.
+
+    Returns:
+        The page envelope, empty when the activity has none for this viewer or its detail is locked.
+    """
+    return activity_best_efforts_service.list_for_activity(activity, requester_user_id, db, detail_locked=detail_locked)

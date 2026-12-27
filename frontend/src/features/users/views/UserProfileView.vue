@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { Activity as ActivityIcon, Settings, UserX } from '@lucide/vue'
 
+import UserRecords from '@/features/activities/components/UserRecords.vue'
 import UserProfileHeader from '@/features/users/components/UserProfileHeader.vue'
 import BlockUserButton from '@/features/followers/components/BlockUserButton.vue'
 import FollowButton from '@/features/followers/components/FollowButton.vue'
@@ -29,7 +30,7 @@ import {
 } from '@/features/home/composables/useHome'
 import { useFollowersQuery, useFollowingQuery } from '@/features/followers/composables/useFollowers'
 
-type TabKey = 'activities' | 'following' | 'followers'
+type TabKey = 'activities' | 'records' | 'following' | 'followers'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -66,7 +67,9 @@ const goalResults = useGoalResultsQuery(() => isSelf.value)
 
 // --- Tabs ---
 const initialTab: TabKey =
-  route.query.tab === 'followers' || route.query.tab === 'following'
+  route.query.tab === 'records' ||
+  route.query.tab === 'followers' ||
+  route.query.tab === 'following'
     ? route.query.tab
     : 'activities'
 // reka-ui's Tabs model is a plain string, so keep the ref widened to `string`.
@@ -235,8 +238,9 @@ function refetchFollowers(): void {
     <!-- Content -->
     <section class="lg:col-span-9">
       <Tabs v-model="activeTab" class="flex flex-col">
-        <TabsList class="grid grid-cols-3">
+        <TabsList class="grid grid-cols-2 sm:grid-cols-4">
           <TabsTrigger value="activities">{{ t('userProfile.tabs.activities') }}</TabsTrigger>
+          <TabsTrigger value="records">{{ t('userProfile.tabs.records') }}</TabsTrigger>
           <TabsTrigger value="following">{{ t('userProfile.tabs.following') }}</TabsTrigger>
           <TabsTrigger value="followers">{{ t('userProfile.tabs.followers') }}</TabsTrigger>
         </TabsList>
@@ -326,6 +330,11 @@ function refetchFollowers(): void {
               :current-user-id="currentUserId"
             />
           </template>
+        </TabsContent>
+
+        <!-- Records: mounted, and so read, only while the tab is open. -->
+        <TabsContent value="records">
+          <UserRecords :key="user.id" :user-id="user.id" :own="isSelf" :units="units" />
         </TabsContent>
 
         <!-- Following -->

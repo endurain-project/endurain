@@ -1,6 +1,7 @@
 """Public persistence and derivation operations for activity streams."""
 
 import uuid
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, replace
 from datetime import datetime
 from typing import Any
@@ -12,6 +13,7 @@ import core.pagination as core_pagination
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.effort as activity_streams_effort
@@ -268,6 +270,79 @@ def count_activities_with_samples(db: Session, *, after_id: uuid.UUID | None = N
         How many there are.
     """
     return activity_streams_crud.count_activities_with_samples(db, after_id=after_id)
+
+
+def list_best_efforts(
+    activity_id: uuid.UUID, believable: Mapping[activity_streams_constants.EffortKind, float], db: Session
+) -> list[activity_streams_contracts.BestEffort]:
+    """Return the believable best efforts an activity holds of some kinds.
+
+    Performs no access check: whether the caller may read the activity is decided before this is reached.
+
+    Args:
+        activity_id: The activity.
+        believable: For each kind read, the fewest seconds of a distance or the most watts of a power window.
+        db: Database session.
+
+    Returns:
+        The efforts, at most one of each kind, in no particular order.
+    """
+    return activity_streams_crud.list_best_efforts(activity_id, believable, db)
+
+
+def list_top_best_efforts(
+    selections: Sequence[activity_streams_contracts.BestEffortSelection], db: Session, *, limit: int
+) -> list[activity_streams_contracts.ActivityBestEffort]:
+    """Return the best efforts of every kind of some selections, ranked in one statement.
+
+    Args:
+        selections: The activities, scoped to what the caller may see, and the kinds of each.
+        db: Database session.
+        limit: How many places each kind has.
+
+    Returns:
+        The efforts of each kind together, best first; equal values rank the earlier activity first.
+    """
+    return activity_streams_crud.list_top_best_efforts(selections, db, limit=limit)
+
+
+def count_best_efforts_reaching(
+    values: Mapping[activity_streams_constants.EffortKind, float],
+    selections: Sequence[activity_streams_contracts.BestEffortSelection],
+    db: Session,
+) -> dict[activity_streams_constants.EffortKind, int]:
+    """Count, for several kinds, the counting efforts that are at least as good as a value, in one statement.
+
+    Args:
+        values: The value to reach of each kind counted.
+        selections: The activities, scoped to what the caller may see, and the kinds of each.
+        db: Database session.
+
+    Returns:
+        The number of each kind of ``values``, 0 when none reaches it.
+    """
+    return activity_streams_crud.count_best_efforts_reaching(values, selections, db)
+
+
+def list_best_effort_history(
+    selection: activity_streams_contracts.BestEffortSelection,
+    db: Session,
+    *,
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+) -> list[activity_streams_contracts.ActivityBestEffort]:
+    """Return one keyset slice of the counting efforts of a selection, newest activity first.
+
+    Args:
+        selection: The activities, scoped to what the caller may see, and the one kind read.
+        db: Database session.
+        after: The start and id of the last activity of the slice before, or ``None`` for the first slice.
+        limit: Maximum number of efforts.
+
+    Returns:
+        The efforts, by the start of their activity and then its id, both descending.
+    """
+    return activity_streams_crud.list_best_effort_history(selection, db, after=after, limit=limit)
 
 
 def get_peaks(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, activity_streams_contracts.ActivityPeaks]:

@@ -249,6 +249,59 @@
       "yds_pm": "YDS +/-"
     }
   },
+  "bestEfforts": {
+    "title": "Najbolji rezultati",
+    "record": "Rekord",
+    "result": "Rezultat",
+    "section": "Dionica",
+    "rank": "Poredak",
+    "ranks": {
+      "first": "Osobni rekord",
+      "second": "2. najbolji",
+      "third": "3. najbolji"
+    }
+  },
+  "records": {
+    "sportLabel": "Sport",
+    "history": "Povijest",
+    "date": "Datum",
+    "loadMore": "Učitaj više",
+    "error": "Rekordi se nisu mogli učitati",
+    "historyError": "Povijest se nije mogla učitati",
+    "historyEmpty": "Ovdje nema rezultata koje možete vidjeti",
+    "empty": {
+      "ownTitle": "Još nema rekorda",
+      "ownDescription": "Rekordi se ovdje pojavljuju kad vaše aktivnosti imaju rezultate koji se računaju.",
+      "otherTitle": "Nema rekorda za prikaz"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 milja",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 milja",
+      "run_half_marathon": "Polumaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Najdulje trčanje",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Najdulja vožnja biciklom",
+      "bike_most_elevation": "Najveći uspon",
+      "bike_power_5s": "Snaga u 5 s",
+      "bike_power_1min": "Snaga u 1 min",
+      "bike_power_5min": "Snaga u 5 min",
+      "bike_power_20min": "Snaga u 20 min",
+      "bike_power_60min": "Snaga u 60 min",
+      "swim_pool_longest": "Najdulje plivanje u bazenu",
+      "swim_open_water_longest": "Najdulje plivanje na otvorenom"
+    }
+  },
   "gear": {
     "title": "Oprema",
     "notSet": "Nema dodijeljene opreme",
@@ -459,7 +512,7 @@
     }
   },
   "alerts": {
-    "hidden": "Ova je aktivnost skrivena. Samo je vi možete vidjeti i ne ulazi u vaše ciljeve, statistiku ni trenažno opterećenje.",
+    "hidden": "Ova je aktivnost skrivena. Samo je vi možete vidjeti i ne ulazi u vaše ciljeve, statistiku, trenažno opterećenje ni osobne rekorde.",
     "privacy": "Neki su detalji skriveni od drugih osoba.",
     "detailDays": "Detalji su dostupni za posljednji {count} dan | Detalji su dostupni za posljednja {count} dana | Detalji su dostupni za posljednjih {count} dana",
     "detailUnavailable": "Detalji nisu dostupni za ovu aktivnost"

@@ -249,6 +249,59 @@
       "yds_pm": "YDS +/-"
     }
   },
+  "bestEfforts": {
+    "title": "Bestwerte",
+    "record": "Rekord",
+    "result": "Ergebnis",
+    "section": "Abschnitt",
+    "rank": "Rang",
+    "ranks": {
+      "first": "Bestleistung",
+      "second": "Zweitbester Wert",
+      "third": "Drittbester Wert"
+    }
+  },
+  "records": {
+    "sportLabel": "Sportart",
+    "history": "Verlauf",
+    "date": "Datum",
+    "loadMore": "Mehr laden",
+    "error": "Die Rekorde konnten nicht geladen werden",
+    "historyError": "Der Verlauf konnte nicht geladen werden",
+    "historyEmpty": "Hier gibt es keine Werte, die du sehen kannst",
+    "empty": {
+      "ownTitle": "Noch keine Rekorde",
+      "ownDescription": "Rekorde erscheinen hier, sobald deine Aktivitäten Werte haben, die zählen.",
+      "otherTitle": "Keine Rekorde zu zeigen"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 Meile",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 Meilen",
+      "run_half_marathon": "Halbmarathon",
+      "run_30k": "30 km",
+      "run_marathon": "Marathon",
+      "run_50k": "50 km",
+      "run_longest": "Längster Lauf",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Längste Radtour",
+      "bike_most_elevation": "Größter Höhengewinn",
+      "bike_power_5s": "Leistung über 5 s",
+      "bike_power_1min": "Leistung über 1 min",
+      "bike_power_5min": "Leistung über 5 min",
+      "bike_power_20min": "Leistung über 20 min",
+      "bike_power_60min": "Leistung über 60 min",
+      "swim_pool_longest": "Längstes Bahnenschwimmen",
+      "swim_open_water_longest": "Längstes Freiwasserschwimmen"
+    }
+  },
   "gear": {
     "title": "Ausrüstung",
     "notSet": "Keine Ausrüstung zugewiesen",
@@ -459,7 +512,7 @@
     }
   },
   "alerts": {
-    "hidden": "Diese Aktivität ist versteckt. Nur du kannst sie sehen, und sie fließt nicht in deine Ziele, Statistiken oder Trainingsbelastung ein.",
+    "hidden": "Diese Aktivität ist versteckt. Nur du kannst sie sehen, und sie fließt nicht in deine Ziele, Statistiken, Trainingsbelastung oder persönlichen Bestleistungen ein.",
     "privacy": "Einige Details sind vor anderen Personen verborgen.",
     "detailDays": "Details sind für den letzten {count} Tag verfügbar | Details sind für die letzten {count} Tage verfügbar",
     "detailUnavailable": "Details sind für diese Aktivität nicht verfügbar"

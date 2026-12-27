@@ -248,7 +248,7 @@ def month_stats(
     )
 
 
-def _require_visible_owner(user_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session) -> None:
+def require_visible_owner(user_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session) -> None:
     """Refuse another user's activities when that user is inactive or awaits approval.
 
     Args:
@@ -288,7 +288,7 @@ def period_stats(
     Raises:
         NotFoundError: If another user owns the stats and is inactive or awaits approval.
     """
-    _require_visible_owner(user_id, requester_user_id, db)
+    require_visible_owner(user_id, requester_user_id, db)
     logger.debug(
         "Aggregating period stats",
         extra=core_logger.context(user_id=user_id, period=period, requester_user_id=requester_user_id, anchor=anchor),
@@ -591,7 +591,7 @@ def page_user_activities(
     Raises:
         NotFoundError: If another user owns the activities and is inactive or awaits approval.
     """
-    _require_visible_owner(user_id, requester_user_id, db)
+    require_visible_owner(user_id, requester_user_id, db)
     items = list_user_activities_paginated(
         user_id,
         requester_user_id,

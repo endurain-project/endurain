@@ -7,7 +7,7 @@ the two in the page envelope — with an unreadable parent answering the same ``
 endpoint cannot be used to probe which activities exist.
 
 A divergence between copies would be in the part that decides what a non-owner
-may see, so a child package declares only *what* it is — its hide flag, its two
+may see, so a child package declares only *what* it is — its hide flag if it has one, its two
 CRUD calls, its page type and, when its rows repeat data the parent hides field by
 field, its mask — and this owns *how* the read runs.
 """
@@ -82,7 +82,8 @@ class ChildCollection[ItemT: BaseModel, PageT: activity_schema.ActivityChildPage
     Attributes:
         name: The resource in log messages (e.g. ``"laps"``).
         hide_attr: The parent activity's boolean ``hide_*`` flag guarding this
-            child against a non-owner.
+            child against a non-owner; ``None`` when no flag hides the whole collection, so only the access gate,
+            the detail limit and the field masks apply.
         fetch: Read one page of rows for an activity.
         count: Count an activity's rows.
         build: Wrap rows plus the total in the package's own page envelope.
@@ -94,7 +95,7 @@ class ChildCollection[ItemT: BaseModel, PageT: activity_schema.ActivityChildPage
     """
 
     name: str
-    hide_attr: str
+    hide_attr: str | None
     fetch: FetchChildPage[ItemT]
     count: Callable[[uuid.UUID, Session], int]
     build: Callable[[list[ItemT], int, int, int], PageT]
@@ -221,7 +222,9 @@ class ChildCollection[ItemT: BaseModel, PageT: activity_schema.ActivityChildPage
             The page envelope, empty when the child is hidden from this viewer or locked. A locked page says so
             only when the activity has rows, and never of a child that is hidden.
         """
-        if activity_child_access_service.is_hidden_from(activity, requester_user_id, hide_attr=self.hide_attr):
+        if self.hide_attr is not None and activity_child_access_service.is_hidden_from(
+            activity, requester_user_id, hide_attr=self.hide_attr
+        ):
             logger.debug(
                 "Withheld an activity child; answering with an empty page",
                 extra=core_logger.context(activity_id=activity.id, child=self.name),

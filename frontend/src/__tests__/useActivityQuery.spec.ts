@@ -15,6 +15,11 @@ import {
 } from '@/features/activities/services/activities'
 import { fetchActivityMedia } from '@/features/activities/services/activityMedia'
 import {
+  fetchActivityBestEfforts,
+  mapActivityBestEffort,
+} from '@/features/activities/services/bestEfforts'
+import { useActivityBestEffortsQuery } from '@/features/activities/composables/useBestEfforts'
+import {
   useActivityDetailLockQuery,
   useActivityLapsQuery,
   useActivityLegsQuery,
@@ -27,6 +32,7 @@ import {
 } from '@/features/activities/composables/useActivityDetail'
 
 import { makeActivity, makeActivitySummary, activityUuid, userUuid } from './fixtures/activity'
+import { makeActivityBestEffortDto } from './fixtures/bestEfforts'
 
 const ACTIVITY_ID = activityUuid(5)
 
@@ -40,6 +46,11 @@ vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({ isAuthent
 vi.mock('@/features/activities/services/activityMedia', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/activities/services/activityMedia')>()),
   fetchActivityMedia: vi.fn<(id: string) => Promise<unknown[]>>(),
+}))
+
+vi.mock('@/features/activities/services/bestEfforts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/activities/services/bestEfforts')>()),
+  fetchActivityBestEfforts: vi.fn<(id: string) => Promise<never[]>>(),
 }))
 
 vi.mock('@/features/activities/services/activities', async (importOriginal) => ({
@@ -58,11 +69,19 @@ const detail: ActivityDetail = {
   laps: [lap],
   sets: [],
   climbs: [],
+  bestEfforts: [],
   workoutSteps: [],
   legs: [],
   owner: null,
   originalFileFormat: null,
-  detailLock: { locked: false, days: null, laps: false, workout: false, climbs: false },
+  detailLock: {
+    locked: false,
+    days: null,
+    laps: false,
+    workout: false,
+    climbs: false,
+    bestEfforts: false,
+  },
 }
 
 let wrapper: ReturnType<typeof mount> | undefined
@@ -186,7 +205,14 @@ describe('useActivityQuery', () => {
   })
 
   it('seeds whether the detail is locked, so the page makes no request for it', async () => {
-    const detailLock = { locked: true, days: 45, laps: true, workout: false, climbs: false }
+    const detailLock = {
+      locked: true,
+      days: 45,
+      laps: true,
+      workout: false,
+      climbs: false,
+      bestEfforts: false,
+    }
     vi.mocked(fetchActivityDetail).mockResolvedValue({ ...detail, detailLock })
     let lock: ReturnType<typeof useActivityDetailLockQuery> | undefined
     mountWith(new QueryClient(), () => {
@@ -232,6 +258,50 @@ describe('useActivityQuery', () => {
 
     expect(fetchActivityLaps).toHaveBeenCalledOnce()
     expect(laps?.data.value).toEqual([lap, lap])
+  })
+
+  it('seeds the best efforts it carried, so their query makes no request', async () => {
+    const effort = mapActivityBestEffort(makeActivityBestEffortDto())
+    vi.mocked(fetchActivityDetail).mockResolvedValue({ ...detail, bestEfforts: [effort] })
+    const queryClient = new QueryClient()
+    mountWith(queryClient, () => {
+      useActivityQuery(ACTIVITY_ID)
+    })
+    await flushPromises()
+    wrapper?.unmount()
+
+    let efforts: ReturnType<typeof useActivityBestEffortsQuery> | undefined
+    mountWith(queryClient, () => {
+      efforts = useActivityBestEffortsQuery(ACTIVITY_ID, true)
+    })
+    await flushPromises()
+
+    expect(efforts?.data.value).toEqual([effort])
+    expect(fetchActivityBestEfforts).not.toHaveBeenCalled()
+  })
+
+  it('leaves best efforts that did not arrive in full to their own query', async () => {
+    const effort = mapActivityBestEffort(makeActivityBestEffortDto())
+    vi.mocked(fetchActivityDetail).mockResolvedValue({ ...detail, bestEfforts: null })
+    vi.mocked(fetchActivityBestEfforts).mockResolvedValue([effort, effort])
+    const queryClient = new QueryClient()
+    mountWith(queryClient, () => {
+      useActivityQuery(ACTIVITY_ID)
+    })
+    await flushPromises()
+    expect(
+      queryClient.getQueryData(queryKeys.activities.activityBestEfforts(ACTIVITY_ID)),
+    ).toBeUndefined()
+    wrapper?.unmount()
+
+    let efforts: ReturnType<typeof useActivityBestEffortsQuery> | undefined
+    mountWith(queryClient, () => {
+      efforts = useActivityBestEffortsQuery(ACTIVITY_ID, true)
+    })
+    await flushPromises()
+
+    expect(fetchActivityBestEfforts).toHaveBeenCalledOnce()
+    expect(efforts?.data.value).toHaveLength(2)
   })
 
   it('seeds the legs it carried, so the legs query makes no request', async () => {

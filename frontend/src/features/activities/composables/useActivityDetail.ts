@@ -72,7 +72,7 @@ function resolveId(id: MaybeRefOrGetter<string | null>): string {
  * the public shareable-link endpoint otherwise, so the same route serves owners
  * and public viewers. Gated on a valid id.
  *
- * The response also carries the activity's laps, sets, climbs, workout steps and legs, its media, its
+ * The response also carries the activity's laps, sets, climbs, best efforts, workout steps and legs, its media, its
  * owner, the format of its original file and whether its detail is locked, which are seeded into the caches
  * of their own queries, so those make no request. A collection
  * that did not arrive in full is left to its own query, which reads every page. The media is
@@ -116,6 +116,12 @@ export function useActivityQuery(id: MaybeRefOrGetter<string | null>) {
       }
       if (detail.climbs) {
         client.setQueryData(queryKeys.activities.climbs(activityId), detail.climbs)
+      }
+      if (detail.bestEfforts) {
+        client.setQueryData(
+          queryKeys.activities.activityBestEfforts(activityId),
+          detail.bestEfforts,
+        )
       }
       if (detail.workoutSteps) {
         client.setQueryData(queryKeys.activities.workoutSteps(activityId), detail.workoutSteps)
@@ -519,11 +525,11 @@ export function useDeleteActivityMutation() {
     mutationFn: ({ id, version }) => deleteActivity(id, version),
     onSuccess: (_data, { id }) => {
       // Deleting a multisport activity deletes its legs; the legs query sits under the detail key.
-      for (const leg of client.getQueryData<ActivitySummary[]>(queryKeys.activities.legs(id)) ??
-        []) {
-        client.removeQueries({ queryKey: queryKeys.activities.detail(leg.id) })
+      const legs = client.getQueryData<ActivitySummary[]>(queryKeys.activities.legs(id)) ?? []
+      for (const activityId of [id, ...legs.map((leg) => leg.id)]) {
+        client.removeQueries({ queryKey: queryKeys.activities.detail(activityId) })
+        client.removeQueries({ queryKey: queryKeys.activities.activityBestEfforts(activityId) })
       }
-      client.removeQueries({ queryKey: queryKeys.activities.detail(id) })
       unpinActivity(id)
     },
     onError: (_error, { id }) => refetchActivity(client, id),

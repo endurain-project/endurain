@@ -7,7 +7,7 @@ together. Only what sends detail to a user asks here; the calculations read ever
 """
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -41,6 +41,23 @@ def is_outside(start: datetime, detail_days: int | None) -> bool:
     if detail_days is None:
         return False
     return datetime.now(UTC).date() - start.astimezone(UTC).date() > timedelta(days=detail_days)
+
+
+def first_open_instant(detail_days: int | None) -> datetime | None:
+    """Return the earliest start that is inside a detail window, for a query that filters many activities.
+
+    The rule of :func:`is_outside` as a bound on the start: an activity is inside exactly when it started at or after
+    the returned instant.
+
+    Args:
+        detail_days: How many days back detail is seen, or ``None`` without a limit.
+
+    Returns:
+        The start of the first UTC day served, or ``None`` without a limit.
+    """
+    if detail_days is None:
+        return None
+    return datetime.combine(datetime.now(UTC).date() - timedelta(days=detail_days), time.min, tzinfo=UTC)
 
 
 def _days_when_outside(user_id: uuid.UUID, start: datetime, db: Session) -> int | None:

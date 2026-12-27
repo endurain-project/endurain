@@ -20,6 +20,7 @@ import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.mail as core_mail
 import core.scheduler as core_scheduler
+import migrations.activity_best_efforts as migrations_activity_best_efforts
 import migrations.activity_file_compression as migrations_activity_file_compression
 import migrations.activity_heart_rate_sources as migrations_activity_heart_rate_sources
 import migrations.activity_media_sizes as migrations_activity_media_sizes
@@ -758,6 +759,20 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         shutdown=migrations_activity_workout_types.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_activity_best_efforts",
+        register_durable=migrations_activity_best_efforts.register_durable_handlers,
+        nets=migrations_activity_best_efforts.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_best_efforts.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_best_efforts",
+                "Requesting the best efforts of the samples stored before them",
+                migrations_activity_best_efforts.request_activity_best_efforts,
+            ),
+        ),
+        shutdown=migrations_activity_best_efforts.shutdown_pool,
     ),
     RuntimeModule(
         name="migrations_activity_media_sizes",

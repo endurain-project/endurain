@@ -72,6 +72,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "migrations.training_efforts",
     "migrations.activity_heart_rate_sources",
     "migrations.activity_workout_types",
+    "migrations.activity_best_efforts",
 }
 
 

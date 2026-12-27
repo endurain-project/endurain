@@ -10,7 +10,7 @@ Each limit has a column on `server_settings`, the default for every account, and
 
 | Limit | Covers | Ask through |
 | ----- | ------ | ----------- |
-| `activity_detail_days` | The detail of activities: samples, route, charts, time in zones, laps, climbs, workout sets and steps, files, training load | `activity_integration.get_locked_detail_days` for one activity, `ChildCollection` for a list of an activity's own rows, `get_detail_days` with `is_outside_detail_window` for a list, `is_original_file_locked` for the original file |
+| `activity_detail_days` | The detail of activities: samples, route, charts, time in zones, laps, climbs, workout sets and steps, best efforts (records and ranks are not limited), files, training load | `activity_integration.get_locked_detail_days` for one activity, `ChildCollection` for a list of an activity's own rows, `get_detail_days` with `is_outside_detail_window` for a list, `is_original_file_locked` for the original file |
 | `health_detail_days` | Every health record, whole | `health/record_service.py`: `window` and `chart_window` for lists and charts, `require_open` for one record, `first_open_day` elsewhere |
 | `media_quota_bytes` | The stored size of activity photos | `activity_media/service.py`, before a photo is stored |
 | `bulk_import_allowed` | Importing history in bulk, and how far back a date-range sync reaches | `users_integration.require_bulk_import_allowed`; `core.sync_runner.validate_range` for a range |

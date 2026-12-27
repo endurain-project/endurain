@@ -291,6 +291,7 @@ CASES: list[Case] = [
     Case(f"GET {_ACTIVITY}/legs"),
     Case(f"GET {_ACTIVITY}/sets"),
     Case(f"GET {_ACTIVITY}/climbs"),
+    Case(f"GET {_ACTIVITY}/best-efforts"),
     Case(f"GET {_ACTIVITY}/workout-steps"),
     Case(f"GET {_ACTIVITY}/streams"),
     # A file carries every stored value, so even an activity B may see is refused.
@@ -383,6 +384,8 @@ REGISTER: dict[str, str] = {
     "GET /users/{user_id}/activities": "lists only what B may see; see TestPublicUserRoutes",
     "GET /users/{user_id}/activities/stats": "totals only what B may see; see TestPublicUserRoutes",
     "GET /users/{user_id}/relationship": "reports only B's own relationship; see TestPublicUserRoutes",
+    "GET /users/{user_id}/records": "ranks only what B may see; see TestPublicUserRoutes",
+    "GET /users/{user_id}/best-efforts": "lists only what B may see; see TestPublicUserRoutes",
     "POST /users/{user_id}/followers": "any user may ask to follow any other; the request is pending",
     "PUT /profile/blocked-users/{user_id}": "the caller's own block list; the id names the user to block",
     "DELETE /profile/blocked-users/{user_id}": "the caller's own block list; the id names the user to unblock",
@@ -560,6 +563,26 @@ class TestPublicUserRoutes:
 
         assert stranger["run"]["distance"] == 10000
         assert follower["run"]["distance"] == 20000
+
+    @pytest.mark.parametrize(
+        ("viewer", "seen"),
+        [
+            ("b_client", {"public_activity_id"}),
+            ("follower_client", {"public_activity_id", "followers_activity_id"}),
+        ],
+        ids=["stranger", "follower"],
+    )
+    def test_the_records_and_best_efforts_of_a_user_hold_only_what_the_viewer_may_see(self, viewer, seen, world):
+        client = getattr(world, viewer)
+        url = f"{core_config.ROOT_PATH}/users/{world.a.id}"
+
+        records = client.get(f"{url}/records", params={"sport": "run"}).json()["records"]
+        history = client.get(f"{url}/best-efforts", params={"record_type": "run_longest"}).json()["items"]
+
+        expected = {str(world.ids[name]) for name in seen}
+        [longest] = [record for record in records if record["record_type"] == "run_longest"]
+        assert {effort["activity_id"] for effort in longest["efforts"]} == expected
+        assert {item["activity_id"] for item in history} == expected
 
     @pytest.mark.parametrize("listing", ["followers", "following"])
     def test_a_stranger_cannot_list_the_network_of_a_user_and_is_told_nothing_more_than_for_a_missing_user(

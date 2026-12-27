@@ -4,7 +4,6 @@ Pure computation over sample channels: no session, no ORM, no other module. The 
 second of heart-rate time, pauses and dropouts taken out, so they hold whatever the sampling rate of the recording.
 """
 
-import datetime
 from collections.abc import Sequence
 
 import numpy as np
@@ -172,9 +171,7 @@ def recorded_seconds(offsets_ms: Sequence[int]) -> float:
     Returns:
         The time in seconds.
     """
-    threshold = activities_computation.pause_threshold_seconds(
-        [activities_computation.OFFSET_EPOCH + datetime.timedelta(milliseconds=offset) for offset in offsets_ms]
-    )
+    threshold = activities_computation.offsets_pause_threshold_seconds(offsets_ms)
     return float(activities_computation.held_seconds([offset / 1000 for offset in offsets_ms], threshold).sum())
 
 

@@ -12,6 +12,7 @@ import { isActivityType } from '../utils/activityType'
 import { decodePolyline } from '../utils/polyline'
 import { mapActivityOwner } from './activityOwner'
 import { mapActivityMedia } from './activityMedia'
+import { mapActivityBestEffort } from './bestEfforts'
 
 /** Job handle returned by the refresh endpoint; followed with `followJob`. */
 type ActivityIngestionJob = Schemas['ActivityIngestionJobRead']
@@ -289,9 +290,9 @@ function completeRows<Dto, T>(page: ChildPage<Dto>, map: (dto: Dto) => T): T[] |
 }
 
 /**
- * Fetches an activity together with its laps, sets, climbs, workout steps and legs in one request (auth or
- * public endpoint), so the page needs neither the activity before the collections nor a request
- * for each. Returns `null` when the activity is missing or not publicly shareable.
+ * Fetches an activity together with its laps, sets, climbs, best efforts, workout steps and legs in
+ * one request (auth or public endpoint; the public one carries no best efforts), so the page needs
+ * neither the activity before the collections nor a request for each. Returns `null` when the activity is missing or not publicly shareable.
  *
  * @param id - Activity identifier.
  * @param context - Auth + cancellation context.
@@ -314,11 +315,14 @@ export async function fetchActivityDetail(
         signal: context.signal,
       },
     )
+    // Best efforts are served to signed-in viewers only.
+    const bestEfforts = 'best_efforts' in dto ? dto.best_efforts : null
     return {
       activity: mapActivity(dto.activity),
       laps: completeRows(dto.laps, mapActivityLap),
       sets: completeRows(dto.sets, mapActivitySet),
       climbs: completeRows(dto.climbs, mapActivityClimb),
+      bestEfforts: bestEfforts ? completeRows(bestEfforts, mapActivityBestEffort) : null,
       workoutSteps: completeRows(dto.workout_steps, mapActivityWorkoutStep),
       legs: completeRows(dto.legs, mapActivitySummary),
       owner: dto.owner ? mapActivityOwner(dto.owner) : null,
@@ -329,6 +333,7 @@ export async function fetchActivityDetail(
         laps: dto.laps.detail_locked,
         workout: dto.sets.detail_locked || dto.workout_steps.detail_locked,
         climbs: dto.climbs.detail_locked,
+        bestEfforts: bestEfforts?.detail_locked ?? false,
       },
     }
   } catch (error) {

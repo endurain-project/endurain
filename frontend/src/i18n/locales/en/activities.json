@@ -249,6 +249,59 @@
       "yds_pm": "YDS +/-"
     }
   },
+  "bestEfforts": {
+    "title": "Best efforts",
+    "record": "Record",
+    "result": "Result",
+    "section": "Section",
+    "rank": "Rank",
+    "ranks": {
+      "first": "PR",
+      "second": "2nd best",
+      "third": "3rd best"
+    }
+  },
+  "records": {
+    "sportLabel": "Sport",
+    "history": "History",
+    "date": "Date",
+    "loadMore": "Load more",
+    "error": "Couldn't load the records",
+    "historyError": "Couldn't load the history",
+    "historyEmpty": "There are no efforts you can see here",
+    "empty": {
+      "ownTitle": "No records yet",
+      "ownDescription": "Records appear here once your activities have efforts that count.",
+      "otherTitle": "No records to show"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 mile",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 miles",
+      "run_half_marathon": "Half marathon",
+      "run_30k": "30 km",
+      "run_marathon": "Marathon",
+      "run_50k": "50 km",
+      "run_longest": "Longest run",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Longest ride",
+      "bike_most_elevation": "Most elevation gain",
+      "bike_power_5s": "5 s power",
+      "bike_power_1min": "1 min power",
+      "bike_power_5min": "5 min power",
+      "bike_power_20min": "20 min power",
+      "bike_power_60min": "60 min power",
+      "swim_pool_longest": "Longest pool swim",
+      "swim_open_water_longest": "Longest open water swim"
+    }
+  },
   "gear": {
     "title": "Gear",
     "notSet": "No gear assigned",
@@ -459,7 +512,7 @@
     }
   },
   "alerts": {
-    "hidden": "This activity is hidden. Only you can see it, and it doesn't count in your goals, statistics or training load.",
+    "hidden": "This activity is hidden. Only you can see it, and it doesn't count in your goals, statistics, training load or records.",
     "privacy": "Some details are hidden from other people.",
     "detailDays": "Detail is available for the last {count} day | Detail is available for the last {count} days",
     "detailUnavailable": "Detail is not available for this activity"

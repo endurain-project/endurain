@@ -1,14 +1,37 @@
 """CRUD operations for activity stream data."""
 
 import uuid
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import ColumnElement, Integer, Select, column, delete, exists, func, select, text, true, update
+from sqlalchemy import (
+    ColumnElement,
+    Integer,
+    Row,
+    Select,
+    Subquery,
+    and_,
+    case,
+    column,
+    delete,
+    exists,
+    func,
+    insert,
+    or_,
+    select,
+    text,
+    true,
+    tuple_,
+    union_all,
+    update,
+)
 from sqlalchemy.orm import Session
 
 import core.database as core_database
 import core.pagination as core_pagination
+import modules.activities.activity_streams.best_efforts as activity_streams_best_efforts
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.models as activity_streams_models
@@ -22,9 +45,10 @@ def create_activity_samples(
     samples: activity_streams_contracts.ParsedSamples,
     db: Session,
 ) -> activity_streams_models.ActivitySamples:
-    """Stage the columnar samples of an activity with their track overview and peaks, and flush; the caller commits.
+    """Stage an activity's samples with their track overview, peaks and best efforts, and flush; the caller commits.
 
-    The peaks are derived from the samples here, so every writer of samples stores them with the samples.
+    The peaks and best efforts are derived from the samples here, so every writer of samples stores them with the
+    samples.
 
     Args:
         activity_id: The activity the samples belong to.
@@ -47,9 +71,10 @@ def create_activity_samples(
         **values,
     )
     db.add(row)
-    # The peaks reference the samples row, which the unit of work does not know to insert first.
+    # The peaks and best efforts reference the samples row, which the unit of work does not know to insert first.
     db.flush()
     create_peaks(activity_id, activity_streams_peaks.peaks_of(samples), db)
+    create_best_efforts(activity_id, activity_streams_best_efforts.best_efforts_of(samples), db)
     return row
 
 
@@ -96,11 +121,11 @@ def get_activities_samples(
 
 
 def delete_activity_samples(activity_id: uuid.UUID, db: Session) -> None:
-    """Delete the columnar samples of an activity and their peaks; the caller commits.
+    """Delete the columnar samples of an activity with their peaks and best efforts; the caller commits.
 
     The peaks are deleted first through the session, so a peaks row the session holds is dropped with them and the
     samples can be stored again in the same session; the foreign key alone would delete the row behind the session's
-    back.
+    back. The best efforts are inserted without entering the session, so the foreign key deletes them.
 
     Args:
         activity_id: The activity identifier.
@@ -161,9 +186,6 @@ def create_peaks(
 def lock_samples_missing_peaks(activity_id: uuid.UUID, db: Session) -> bool:
     """Lock an activity's samples row against deletion while its peaks are computed, if it needs them.
 
-    The lock is the one a foreign key takes, so readers and writers of other columns go on; a deletion waits for the
-    caller's transaction and then deletes the peaks with the samples.
-
     Args:
         activity_id: The activity.
         db: Database session; the lock is held until its transaction ends.
@@ -171,10 +193,27 @@ def lock_samples_missing_peaks(activity_id: uuid.UUID, db: Session) -> bool:
     Returns:
         Whether the samples are stored and have no peaks.
     """
+    return _lock_samples(activity_id, _missing_peaks_condition(), db)
+
+
+def _lock_samples(activity_id: uuid.UUID, condition: ColumnElement[bool], db: Session) -> bool:
+    """Lock an activity's samples row against deletion, if it meets a condition.
+
+    The lock is the one a foreign key takes, so readers and writers of other columns go on; a deletion waits for the
+    caller's transaction and then deletes with the samples what that transaction stored from them.
+
+    Args:
+        activity_id: The activity.
+        condition: The SQL condition on ``activity_samples`` the row has to meet.
+        db: Database session; the lock is held until its transaction ends.
+
+    Returns:
+        Whether the samples are stored and meet the condition.
+    """
     samples = activity_streams_models.ActivitySamples
     stmt = (
         select(samples.activity_id)
-        .where(samples.activity_id == activity_id, _missing_peaks_condition())
+        .where(samples.activity_id == activity_id, condition)
         .with_for_update(read=True, key_share=True)
     )
     return db.scalar(stmt) is not None
@@ -221,6 +260,257 @@ def list_activity_ids_missing_peaks(after: uuid.UUID | None, limit: int, db: Ses
     if after is not None:
         stmt = stmt.where(samples.activity_id > after)
     return list(db.scalars(stmt.order_by(samples.activity_id).limit(limit)))
+
+
+def create_best_efforts(
+    activity_id: uuid.UUID,
+    efforts: list[activity_streams_contracts.BestEffort],
+    db: Session,
+) -> None:
+    """Insert the best efforts derived from an activity's samples in one statement; the caller commits.
+
+    Args:
+        activity_id: The activity whose samples the efforts are derived from.
+        efforts: The efforts computed from the samples; none inserts nothing.
+        db: Database session.
+    """
+    if not efforts:
+        return
+    db.execute(
+        insert(activity_streams_models.ActivityBestEffort),
+        [{**asdict(effort), "activity_id": activity_id, "kind": effort.kind.stored} for effort in efforts],
+    )
+
+
+def _is_fastest_distance(kind: activity_streams_constants.EffortKind) -> bool:
+    """Return whether a kind's value is a time, so that less of it is better.
+
+    Args:
+        kind: What is measured.
+
+    Returns:
+        True for a distance and False for a power window.
+    """
+    return kind in activity_streams_constants.EFFORT_DISTANCE_METERS
+
+
+def _reaches(
+    value: ColumnElement[float], kind: activity_streams_constants.EffortKind, bound: float
+) -> ColumnElement[bool]:
+    """Match the values of a kind that are at least as good as a bound.
+
+    Args:
+        value: The column that holds the values.
+        kind: What is measured.
+        bound: Seconds of a distance, or watts of a power window.
+
+    Returns:
+        The condition.
+    """
+    return value <= bound if _is_fastest_distance(kind) else value >= bound
+
+
+def _believable_condition(believable: Mapping[activity_streams_constants.EffortKind, float]) -> ColumnElement[bool]:
+    """Match the stored efforts of some kinds that are believed: none better than the best believable value.
+
+    Args:
+        believable: For each kind read, the fewest seconds of a distance or the most watts of a power window.
+
+    Returns:
+        The condition; an effort of another kind does not match.
+    """
+    efforts = activity_streams_models.ActivityBestEffort
+    return or_(
+        *(
+            and_(
+                efforts.kind == kind.stored,
+                efforts.value >= best if _is_fastest_distance(kind) else efforts.value <= best,
+            )
+            for kind, best in believable.items()
+        )
+    )
+
+
+def _counting_efforts(selections: Sequence[activity_streams_contracts.BestEffortSelection]) -> Subquery:
+    """Return the efforts that count in some selections, with the activity of each.
+
+    Args:
+        selections: The activities and kinds of each; the kinds of one are not in another.
+
+    Returns:
+        A subquery of ``kind``, ``value``, ``activity_id``, ``start_time``, ``visible_start`` and ``timezone``.
+    """
+    efforts = activity_streams_models.ActivityBestEffort
+    selected = []
+    for selection in selections:
+        activities = selection.activities.subquery()
+        selected.append(
+            select(
+                efforts.kind,
+                efforts.value,
+                activities.c.activity_id,
+                activities.c.start_time,
+                activities.c.visible_start,
+                activities.c.timezone,
+            )
+            .join(activities, activities.c.activity_id == efforts.activity_id)
+            .where(_believable_condition(selection.believable))
+        )
+    return union_all(*selected).subquery()
+
+
+def _to_activity_best_effort(row: Row[*tuple[Any, ...]]) -> activity_streams_contracts.ActivityBestEffort:
+    """Read one row of the counting efforts.
+
+    Args:
+        row: The row.
+
+    Returns:
+        The effort and its activity.
+    """
+    return activity_streams_contracts.ActivityBestEffort(
+        kind=activity_streams_constants.EffortKind.from_stored(row.kind),
+        value=row.value,
+        activity_id=row.activity_id,
+        start_time=row.start_time,
+        visible_start=row.visible_start,
+        timezone=row.timezone,
+    )
+
+
+def list_best_efforts(
+    activity_id: uuid.UUID, believable: Mapping[activity_streams_constants.EffortKind, float], db: Session
+) -> list[activity_streams_contracts.BestEffort]:
+    """Return the believable best efforts an activity holds of some kinds.
+
+    Performs no access check: whether the caller may read the activity is decided before this is reached.
+
+    Args:
+        activity_id: The activity.
+        believable: For each kind read, the fewest seconds of a distance or the most watts of a power window.
+        db: Database session.
+
+    Returns:
+        The efforts, at most one of each kind, in no particular order.
+    """
+    if not believable:
+        return []
+    efforts = activity_streams_models.ActivityBestEffort
+    stmt = select(efforts).where(efforts.activity_id == activity_id, _believable_condition(believable))
+    return [
+        activity_streams_contracts.BestEffort(
+            kind=activity_streams_constants.EffortKind.from_stored(row.kind),
+            value=row.value,
+            start_offset_ms=row.start_offset_ms,
+            end_offset_ms=row.end_offset_ms,
+        )
+        for row in db.scalars(stmt)
+    ]
+
+
+def list_top_best_efforts(
+    selections: Sequence[activity_streams_contracts.BestEffortSelection], db: Session, *, limit: int
+) -> list[activity_streams_contracts.ActivityBestEffort]:
+    """Return the best efforts of every kind of some selections, ranked in one statement.
+
+    An effort that does not count is left out before the ranking. Equal values rank the earlier activity first, by the
+    ``visible_start`` of the selection and then the activity id.
+
+    Args:
+        selections: The activities and kinds of each; the kinds of one are not in another.
+        db: Database session.
+        limit: How many places each kind has.
+
+    Returns:
+        The efforts of each kind together, best first.
+    """
+    if not selections:
+        return []
+    counted = _counting_efforts(selections)
+    distances = [kind.stored for kind in activity_streams_constants.EFFORT_DISTANCE_METERS]
+    # One ascending key for both: the fewest seconds and the most watts.
+    score = case((counted.c.kind.in_(distances), counted.c.value), else_=-counted.c.value)
+    place = func.row_number().over(
+        partition_by=counted.c.kind, order_by=(score, counted.c.visible_start, counted.c.activity_id)
+    )
+    ranked = select(counted, place.label("place")).subquery()
+    stmt = select(ranked).where(ranked.c.place <= limit).order_by(ranked.c.kind, ranked.c.place)
+    return [_to_activity_best_effort(row) for row in db.execute(stmt)]
+
+
+def count_best_efforts_reaching(
+    values: Mapping[activity_streams_constants.EffortKind, float],
+    selections: Sequence[activity_streams_contracts.BestEffortSelection],
+    db: Session,
+) -> dict[activity_streams_constants.EffortKind, int]:
+    """Count, for several kinds, the counting efforts that are at least as good as a value, in one statement.
+
+    Args:
+        values: The value to reach of each kind counted.
+        selections: The activities and kinds of each; the kinds of one are not in another.
+        db: Database session.
+
+    Returns:
+        The number of each kind of ``values``, 0 when none reaches it.
+    """
+    if not values:
+        return {}
+    counted = _counting_efforts(selections)
+    stmt = (
+        select(counted.c.kind, func.count())
+        .where(
+            or_(
+                *(
+                    and_(counted.c.kind == kind.stored, _reaches(counted.c.value, kind, value))
+                    for kind, value in values.items()
+                )
+            )
+        )
+        .group_by(counted.c.kind)
+    )
+    counts = {activity_streams_constants.EffortKind.from_stored(kind): number for kind, number in db.execute(stmt)}
+    return {kind: counts.get(kind, 0) for kind in values}
+
+
+def list_best_effort_history(
+    selection: activity_streams_contracts.BestEffortSelection,
+    db: Session,
+    *,
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+) -> list[activity_streams_contracts.ActivityBestEffort]:
+    """Return one keyset slice of the counting efforts of a selection, newest activity first.
+
+    Args:
+        selection: The activities and the one kind read.
+        db: Database session.
+        after: The start and id of the last activity of the slice before, or ``None`` for the first slice.
+        limit: Maximum number of efforts.
+
+    Returns:
+        The efforts, by the start of their activity and then its id, both descending.
+    """
+    counted = _counting_efforts([selection])
+    stmt = select(counted)
+    if after is not None:
+        stmt = stmt.where(tuple_(counted.c.start_time, counted.c.activity_id) < tuple_(*after))
+    stmt = stmt.order_by(counted.c.start_time.desc(), counted.c.activity_id.desc()).limit(limit)
+    return [_to_activity_best_effort(row) for row in db.execute(stmt)]
+
+
+def lock_samples_missing_best_efforts(activity_id: uuid.UUID, db: Session) -> bool:
+    """Lock an activity's samples row against deletion while its best efforts are computed, if it has none stored.
+
+    Args:
+        activity_id: The activity.
+        db: Database session; the lock is held until its transaction ends.
+
+    Returns:
+        Whether the samples are stored and have no best efforts.
+    """
+    efforts = activity_streams_models.ActivityBestEffort
+    samples = activity_streams_models.ActivitySamples
+    return _lock_samples(activity_id, ~exists().where(efforts.activity_id == samples.activity_id), db)
 
 
 def get_activities_positions(

@@ -249,6 +249,59 @@
       "yds_pm": "YDS +/-"
     }
   },
+  "bestEfforts": {
+    "title": "Parimad sooritused",
+    "record": "Rekord",
+    "result": "Tulemus",
+    "section": "Lõik",
+    "rank": "Koht",
+    "ranks": {
+      "first": "Isiklik rekord",
+      "second": "Paremuselt 2.",
+      "third": "Paremuselt 3."
+    }
+  },
+  "records": {
+    "sportLabel": "Spordiala",
+    "history": "Ajalugu",
+    "date": "Kuupäev",
+    "loadMore": "Laadi rohkem",
+    "error": "Rekordeid ei õnnestunud laadida",
+    "historyError": "Ajalugu ei õnnestunud laadida",
+    "historyEmpty": "Siin pole sooritusi, mida saaksid näha",
+    "empty": {
+      "ownTitle": "Rekordeid veel pole",
+      "ownDescription": "Rekordid ilmuvad siia, kui sinu tegevustes on arvesse minevaid sooritusi.",
+      "otherTitle": "Rekordeid pole näidata"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 miil",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 miili",
+      "run_half_marathon": "Poolmaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Pikim jooks",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Pikim rattasõit",
+      "bike_most_elevation": "Suurim tõus",
+      "bike_power_5s": "Võimsus 5 s jooksul",
+      "bike_power_1min": "Võimsus 1 min jooksul",
+      "bike_power_5min": "Võimsus 5 min jooksul",
+      "bike_power_20min": "Võimsus 20 min jooksul",
+      "bike_power_60min": "Võimsus 60 min jooksul",
+      "swim_pool_longest": "Pikim basseiniujumine",
+      "swim_open_water_longest": "Pikim avaveeujumine"
+    }
+  },
   "gear": {
     "title": "Varustus",
     "notSet": "Varustust pole määratud",
@@ -459,7 +512,7 @@
     }
   },
   "alerts": {
-    "hidden": "See tegevus on peidetud. Ainult sina näed seda ning seda ei arvestata sinu eesmärkide, statistika ega treeningkoormuse hulka.",
+    "hidden": "See tegevus on peidetud. Ainult sina näed seda ning seda ei arvestata sinu eesmärkide, statistika, treeningkoormuse ega isiklike rekordite hulka.",
     "privacy": "Mõned üksikasjad on teiste eest peidetud.",
     "detailDays": "Üksikasjad on saadaval viimase {count} päeva kohta | Üksikasjad on saadaval viimase {count} päeva kohta",
     "detailUnavailable": "Selle tegevuse üksikasjad pole saadaval"

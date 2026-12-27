@@ -249,6 +249,59 @@
       "yds_pm": "YDS +/-"
     }
   },
+  "bestEfforts": {
+    "title": "Beste prestasjoner",
+    "record": "Rekord",
+    "result": "Resultat",
+    "section": "Intervall",
+    "rank": "Plassering",
+    "ranks": {
+      "first": "Personlig rekord",
+      "second": "2. beste",
+      "third": "3. beste"
+    }
+  },
+  "records": {
+    "sportLabel": "Idrett",
+    "history": "Historikk",
+    "date": "Dato",
+    "loadMore": "Last inn flere",
+    "error": "Kunne ikke laste rekordene",
+    "historyError": "Kunne ikke laste historikken",
+    "historyEmpty": "Det er ingen prestasjoner du kan se her",
+    "empty": {
+      "ownTitle": "Ingen rekorder ennå",
+      "ownDescription": "Rekorder vises her når aktivitetene dine har prestasjoner som teller.",
+      "otherTitle": "Ingen rekorder å vise"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 engelsk mil",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 engelske mil",
+      "run_half_marathon": "Halvmaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Lengste løpetur",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Lengste sykkeltur",
+      "bike_most_elevation": "Største stigning",
+      "bike_power_5s": "Effekt over 5 s",
+      "bike_power_1min": "Effekt over 1 min",
+      "bike_power_5min": "Effekt over 5 min",
+      "bike_power_20min": "Effekt over 20 min",
+      "bike_power_60min": "Effekt over 60 min",
+      "swim_pool_longest": "Lengste bassengsvømming",
+      "swim_open_water_longest": "Lengste svømming i åpent vann"
+    }
+  },
   "gear": {
     "title": "Utstyr",
     "notSet": "Ingen utstyr tildelt",
@@ -459,7 +512,7 @@
     }
   },
   "alerts": {
-    "hidden": "Denne aktiviteten er skjult. Bare du kan se den, og den teller ikke med i dine mål, statistikk eller treningsbelastning.",
+    "hidden": "Denne aktiviteten er skjult. Bare du kan se den, og den teller ikke med i dine mål, statistikk, treningsbelastning eller personlige rekorder.",
     "privacy": "Noen detaljer er skjult for andre personer.",
     "detailDays": "Detaljer er tilgjengelige for den siste {count} dagen | Detaljer er tilgjengelige for de siste {count} dagene",
     "detailUnavailable": "Detaljer er ikke tilgjengelige for denne aktiviteten"

@@ -249,6 +249,59 @@
       "yds_pm": "YDS +/-"
     }
   },
+  "bestEfforts": {
+    "title": "Mellores esforzos",
+    "record": "Récord",
+    "result": "Resultado",
+    "section": "Intervalo",
+    "rank": "Posto",
+    "ranks": {
+      "first": "Récord persoal",
+      "second": "2.ª mellor marca",
+      "third": "3.ª mellor marca"
+    }
+  },
+  "records": {
+    "sportLabel": "Deporte",
+    "history": "Historial",
+    "date": "Data",
+    "loadMore": "Cargar máis",
+    "error": "Non se puideron cargar os récords",
+    "historyError": "Non se puido cargar o historial",
+    "historyEmpty": "Non hai esforzos que poidas ver aquí",
+    "empty": {
+      "ownTitle": "Aínda non hai récords",
+      "ownDescription": "Os récords aparecen aquí cando as túas actividades teñen esforzos que contan.",
+      "otherTitle": "Non hai récords que mostrar"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 milla",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 millas",
+      "run_half_marathon": "Media maratón",
+      "run_30k": "30 km",
+      "run_marathon": "Maratón",
+      "run_50k": "50 km",
+      "run_longest": "Carreira máis longa",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Saída en bici máis longa",
+      "bike_most_elevation": "Maior desnivel positivo",
+      "bike_power_5s": "Potencia en 5 s",
+      "bike_power_1min": "Potencia en 1 min",
+      "bike_power_5min": "Potencia en 5 min",
+      "bike_power_20min": "Potencia en 20 min",
+      "bike_power_60min": "Potencia en 60 min",
+      "swim_pool_longest": "Natación en piscina máis longa",
+      "swim_open_water_longest": "Natación en augas abertas máis longa"
+    }
+  },
   "gear": {
     "title": "Equipamento",
     "notSet": "Sen equipamento asignado",
@@ -459,7 +512,7 @@
     }
   },
   "alerts": {
-    "hidden": "Esta actividade está oculta. Só ti podes vela, e non conta para os teus obxectivos, estatísticas nin carga de adestramento.",
+    "hidden": "Esta actividade está oculta. Só ti podes vela, e non conta para os teus obxectivos, estatísticas, carga de adestramento nin récords persoais.",
     "privacy": "Algúns detalles están ocultos a outras persoas.",
     "detailDays": "Os detalles están dispoñibles para o último {count} día | Os detalles están dispoñibles para os últimos {count} días",
     "detailUnavailable": "Os detalles non están dispoñibles para esta actividade"

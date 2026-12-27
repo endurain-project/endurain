@@ -3,6 +3,7 @@
 from pydantic import BaseModel, Field
 
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_best_efforts.schema as activity_best_efforts_schema
 import modules.activities.activity_climbs.schema as activity_climbs_schema
 import modules.activities.activity_laps.schema as activity_laps_schema
 import modules.activities.activity_sets.schema as activity_sets_schema
@@ -75,12 +76,16 @@ class ActivityDetailRead(_ActivityDetailBase):
     continues with the collection's own route.
 
     Attributes:
+        best_efforts: The activity's best efforts and the records it took a place in. Signed-in users only.
         owner: The activity owner's public profile, the projection ``GET /users/{user_id}`` returns.
             ``null`` for an owner who is inactive or awaiting approval.
         detail_days: How many days back the owner's account sees detail, for the owner of a locked activity only, as
             it bounds a start time the owner may hide.
     """
 
+    best_efforts: activity_best_efforts_schema.ActivityBestEffortsPage = Field(
+        ..., description="The first page of the activity's best efforts"
+    )
     owner: users_schema.UserPublicRead | None
     detail_days: int | None = Field(
         ...,

@@ -84,6 +84,27 @@ The edges come from your [zones](training.md#zones): the set you saved for the a
 - **Hidden details.** The zones follow the hide settings of the data they are made from. When you hide the heart rate from others, they see no heart-rate zones; the same for power. Hiding the speed or the pace hides the pace zones, since each gives the other away. You always see your own.
 - **Bounds stay private.** Other people, including anyone with a public link, see the time in each zone but not where the zone starts and ends, as the bounds would reveal your thresholds (maximum heart rate, FTP, threshold pace). You always see the bounds of your own activities.
 
+## Records and best efforts
+
+Endurain keeps your three best for each record, over all time:
+
+- **Running:** your fastest time over 400 m, 1 km, 1 mile, 5 km, 10 km, 15 km, 10 miles, half marathon, 30 km, marathon and 50 km, and your longest run.
+- **Cycling:** your fastest time over 10, 20, 40 and 100 km, your highest average power over 5 seconds and 1, 5, 20 and 60 minutes, your longest ride and your most elevation gain.
+- **Swimming:** your longest pool swim and your longest open water swim.
+
+A best effort is the fastest stretch, or the strongest window, inside an activity. Pauses inside it count in its time. For each activity you see its best efforts and, where one was in your top three when you did it, the place it took.
+
+The **Best efforts** card on an activity's page lists them. The **Records** tab on a profile shows the records of each sport, and **History** under a record lists the efforts for it over time, with a chart.
+
+- Running times come from runs, trail runs and track runs. Treadmill and virtual runs count only for the longest run.
+- Cycling times, distance and elevation come from outdoor rides. Virtual and indoor rides count for power only. E-bike rides do not count.
+- Each leg of a multisport activity counts in its own sport.
+- An activity you added by hand counts for the longest distance and the most elevation.
+- An effort that cannot be real for the sport, such as a drive saved as a run, is left out.
+- An activity you hid from everyone does not count.
+
+Who else sees them is described in [Records and best efforts](sharing-and-privacy.md#records-and-best-efforts).
+
 ## Multisport activities
 
 A multisport .fit file (a Garmin triathlon, duathlon or brick workout, recorded as the FIT activity type `auto_multi_sport`) becomes one **multisport** activity made of its **legs**, one per sport. The transitions between sports are legs too.
@@ -115,7 +136,7 @@ Open the actions menu on your own activity.
 | Type | Changing it changes how the activity counts in [goals](goals.md) and summaries |
 | Gear | The [gear](gear.md) used |
 | Visibility | Public, followers or private |
-| Hide this activity from everyone | Hides it from other people. It stays in your own lists and feed, but no longer counts in your [goals](goals.md), week and month totals, summary, [training load](training.md#training-load), [detected thresholds](training.md#detected-from-your-activities) or [heatmap](sharing-and-privacy.md#the-heatmap). Your gear totals still count it |
+| Hide this activity from everyone | Hides it from other people. It stays in your own lists and feed, but no longer counts in your [goals](goals.md), week and month totals, summary, [records](#records-and-best-efforts), [training load](training.md#training-load), [detected thresholds](training.md#detected-from-your-activities) or [heatmap](sharing-and-privacy.md#the-heatmap). Your gear totals still count it |
 | Hide from others | Hides individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets, steps and climbs, gear, calories |
 
 You can also **add a photo** (images only; an administrator can [limit how much storage your photos take](../getting-started/advanced-setup.md#account-limits)) and **delete** the activity. Deleting removes its laps, streams, photos, thumbnail, stored source file, likes and comments as well. Who can like and comment is described in [Likes and comments](sharing-and-privacy.md#likes-and-comments).

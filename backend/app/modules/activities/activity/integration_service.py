@@ -1228,6 +1228,131 @@ def resolve_public_parent(activity_id: uuid.UUID, db: Session) -> activity_schem
     return activity_child_access_service.resolve_public_parent(activity_id, db)
 
 
+def require_visible_owner(user_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session) -> None:
+    """Refuse another user's activities when that user is inactive or awaits approval.
+
+    Args:
+        user_id: The owner whose activities are requested.
+        requester_user_id: The authenticated caller; their own activities are always readable.
+        db: Database session.
+
+    Raises:
+        NotFoundError: If the owner does not exist, is inactive or awaits approval, so the caller
+            cannot tell the three apart.
+    """
+    activity_service.require_visible_owner(user_id, requester_user_id, db)
+
+
+def list_visible_followee_ids(requester_user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
+    """Return the accepted followees of a user whose activities may be shown to them.
+
+    Args:
+        requester_user_id: The authenticated caller.
+        db: Database session.
+
+    Returns:
+        The requester's accepted-followee ids whose accounts are visible.
+    """
+    return activity_child_access_service.list_visible_followee_ids(requester_user_id, db)
+
+
+def select_record_activities(
+    owner_id: uuid.UUID,
+    requester_user_id: uuid.UUID,
+    *,
+    activity_types: Collection[activity_constants.ActivityType],
+    followee_ids: Sequence[uuid.UUID],
+    hide_flags: Collection[str],
+    detail_days: int | None = None,
+    started_before: tuple[datetime, uuid.UUID] | None = None,
+) -> Select[*tuple[Any, ...]]:
+    """Return a query for the activities that count towards a user's records, as one viewer may see them.
+
+    Stand-alone activities and legs of the types count, and one hidden from everyone counts for nobody. For another
+    viewer only those they may see count, without the ones a set ``hide_*`` flag of those given withholds.
+
+    Args:
+        owner_id: The user whose records they are.
+        requester_user_id: The authenticated viewer.
+        activity_types: The types that count.
+        followee_ids: The viewer's followees from :func:`list_visible_followee_ids`; read for another viewer only.
+        hide_flags: The ``hide_*`` flags that leave an activity out for another viewer.
+        detail_days: Count only the activities inside this detail window, from :func:`get_detail_days`, a leg by the
+            start of its multisport activity; ``None`` counts them however old.
+        started_before: Count only activities that started before this start and id; ``None`` counts all.
+
+    Returns:
+        A select of ``activity_id``, ``start_time``, ``visible_start`` (null when the viewer may not learn it, and
+        what orders equal values), ``timezone`` (null when the viewer may not learn it), ``distance`` and
+        ``elevation_gain``.
+    """
+    return activity_crud.select_record_activities(
+        owner_id,
+        user_is_owner=owner_id == requester_user_id,
+        activity_types=activity_types,
+        followee_ids=followee_ids,
+        hide_flags=hide_flags,
+        started_from=activity_detail_window_service.first_open_instant(detail_days),
+        started_before=started_before,
+    )
+
+
+def list_top_record_activities(
+    rankings: Sequence[tuple[Select[*tuple[Any, ...]], activity_contracts.RecordMeasure]], db: Session, *, limit: int
+) -> list[list[activity_contracts.RecordActivity]]:
+    """Return the activities with the largest values of several records, in one statement.
+
+    Args:
+        rankings: For each record, at least one, its activities from :func:`select_record_activities` and the value it
+            ranks.
+        db: Database session.
+        limit: How many places each record has.
+
+    Returns:
+        The activities of each record in the order given, best first; equal values rank the earlier one first.
+    """
+    return activity_crud.list_top_record_activities(rankings, db, limit=limit)
+
+
+def count_record_activities_reaching(
+    rankings: Sequence[tuple[Select[*tuple[Any, ...]], activity_contracts.RecordMeasure, int]], db: Session
+) -> list[int]:
+    """Count, for several records, the activities that reach a value, in one statement.
+
+    Args:
+        rankings: For each record, at least one, its activities from :func:`select_record_activities`, the value it
+            ranks and the value to reach.
+        db: Database session.
+
+    Returns:
+        The number of activities of each record, in the order given, whose value is at least the one given.
+    """
+    return activity_crud.count_record_activities_reaching(rankings, db)
+
+
+def list_record_activity_history(
+    activities: Select[*tuple[Any, ...]],
+    measure: activity_contracts.RecordMeasure,
+    db: Session,
+    *,
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+) -> list[activity_contracts.RecordActivity]:
+    """Return one keyset slice of the activities that hold a value a record ranks, newest first.
+
+    Args:
+        activities: The activities from :func:`select_record_activities`.
+        measure: The value the record ranks.
+        db: Database session.
+        after: The start and id of the last activity of the slice before, or ``None`` for the first slice.
+        limit: Maximum number of activities.
+
+    Returns:
+        The activities, by start and then id, both descending.
+    """
+    return activity_crud.list_record_activity_history(activities, measure, db, after=after, limit=limit)
+
+
 def owns_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> bool:
     """Return whether a user owns an activity.
 

@@ -32,6 +32,7 @@ import modules.activities.activity_social.contracts as activity_social_contracts
 import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.models as activity_social_models
 import modules.activities.activity_social.schema as activity_social_schema
+import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.heatmap as activity_streams_heatmap
@@ -520,6 +521,32 @@ def make_samples(
             )
         db.flush()
     return row
+
+
+def make_best_efforts(
+    db: Session,
+    activity: activity_schema.ActivityRead,
+    values: Mapping[activity_streams_constants.EffortKind, float],
+) -> None:
+    """Stage samples without channels for an activity, and best efforts of chosen values (flushed, not committed).
+
+    Each effort starts one second into the activity; a fastest distance lasts its value and a power window its length.
+
+    Args:
+        db: Database session.
+        activity: The parent activity.
+        values: The elapsed seconds of each distance and the mean watts of each power window.
+    """
+    make_samples(db, activity, [0, 1000])
+    powers = activity_streams_constants.EFFORT_POWER_SECONDS
+    activity_streams_crud.create_best_efforts(
+        activity.id,
+        [
+            activity_streams_contracts.BestEffort(kind, value, 1000, 1000 + round(powers.get(kind, value) * 1000))
+            for kind, value in values.items()
+        ],
+        db,
+    )
 
 
 def make_stored_media(

@@ -119,12 +119,16 @@ const TRAINING: Invalidation = { queryKey: queryKeys.training.all() }
 /**
  * A like or comment on one of the viewer's activities changes its counts on the lists, feeds and
  * detail, and its likers or comments; the hint does not say which activity, so every activity's
- * data is refetched except the owners' identities and the tracks, which neither changes. Coalesced,
- * since interactions arrive in bursts.
+ * data is refetched except the owners' identities, the tracks and the best efforts, which neither
+ * changes. Coalesced, since interactions arrive in bursts.
  */
 const ACTIVITY_SOCIAL: Invalidation = {
   queryKey: queryKeys.activities.all(),
-  excludeKeys: [queryKeys.activities.owners(), queryKeys.activities.tracks()],
+  excludeKeys: [
+    queryKeys.activities.owners(),
+    queryKeys.activities.tracks(),
+    queryKeys.activities.bestEfforts(),
+  ],
   coalesceMs: 1_000,
 }
 

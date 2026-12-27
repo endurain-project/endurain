@@ -249,6 +249,59 @@
       "yds_pm": "YDS +/-"
     }
   },
+  "bestEfforts": {
+    "title": "Millors esforços",
+    "record": "Rècord",
+    "result": "Resultat",
+    "section": "Interval",
+    "rank": "Posició",
+    "ranks": {
+      "first": "Rècord personal",
+      "second": "2a millor marca",
+      "third": "3a millor marca"
+    }
+  },
+  "records": {
+    "sportLabel": "Esport",
+    "history": "Historial",
+    "date": "Data",
+    "loadMore": "Carrega'n més",
+    "error": "No s'han pogut carregar els rècords",
+    "historyError": "No s'ha pogut carregar l'historial",
+    "historyEmpty": "No hi ha esforços que puguis veure aquí",
+    "empty": {
+      "ownTitle": "Encara no hi ha rècords",
+      "ownDescription": "Els rècords apareixen aquí quan les teves activitats tenen esforços que compten.",
+      "otherTitle": "Sense rècords per mostrar"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 milla",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 milles",
+      "run_half_marathon": "Mitja marató",
+      "run_30k": "30 km",
+      "run_marathon": "Marató",
+      "run_50k": "50 km",
+      "run_longest": "Cursa més llarga",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Sortida en bici més llarga",
+      "bike_most_elevation": "Desnivell positiu màxim",
+      "bike_power_5s": "Potència en 5 s",
+      "bike_power_1min": "Potència en 1 min",
+      "bike_power_5min": "Potència en 5 min",
+      "bike_power_20min": "Potència en 20 min",
+      "bike_power_60min": "Potència en 60 min",
+      "swim_pool_longest": "Natació en piscina més llarga",
+      "swim_open_water_longest": "Natació en aigües obertes més llarga"
+    }
+  },
   "gear": {
     "title": "Equipament",
     "notSet": "Sense equipament assignat",
@@ -459,7 +512,7 @@
     }
   },
   "alerts": {
-    "hidden": "Aquesta activitat està oculta. Només tu la pots veure, i no compta per als teus objectius, estadístiques ni càrrega d'entrenament.",
+    "hidden": "Aquesta activitat està oculta. Només tu la pots veure, i no compta per als teus objectius, estadístiques, càrrega d'entrenament ni rècords personals.",
     "privacy": "Alguns detalls estan ocults a les altres persones.",
     "detailDays": "Els detalls estan disponibles per a l'últim {count} dia | Els detalls estan disponibles per als últims {count} dies",
     "detailUnavailable": "Els detalls no estan disponibles per a aquesta activitat"

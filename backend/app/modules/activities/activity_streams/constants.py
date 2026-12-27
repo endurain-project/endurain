@@ -29,6 +29,67 @@ class ActivityStreamType(StoredStrEnum):
     TEMPERATURE = ("temperature", 8)
 
 
+class EffortKind(StoredStrEnum):
+    """What a best effort measures: the fastest time over a distance, or the highest mean power over a window.
+
+    ``stored`` is the integer a stored effort keeps, so it never changes and is never reused for another kind.
+    Distances are numbered from 1 and power windows from 101.
+    """
+
+    DISTANCE_400M = ("distance_400m", 1)
+    DISTANCE_1K = ("distance_1k", 2)
+    DISTANCE_1MILE = ("distance_1mile", 3)
+    DISTANCE_5K = ("distance_5k", 4)
+    DISTANCE_10K = ("distance_10k", 5)
+    DISTANCE_15K = ("distance_15k", 6)
+    DISTANCE_10MILE = ("distance_10mile", 7)
+    DISTANCE_20K = ("distance_20k", 8)
+    DISTANCE_HALF_MARATHON = ("distance_half_marathon", 9)
+    DISTANCE_30K = ("distance_30k", 10)
+    DISTANCE_40K = ("distance_40k", 11)
+    DISTANCE_MARATHON = ("distance_marathon", 12)
+    DISTANCE_50K = ("distance_50k", 13)
+    DISTANCE_100K = ("distance_100k", 14)
+    POWER_5S = ("power_5s", 101)
+    POWER_1MIN = ("power_1min", 102)
+    POWER_5MIN = ("power_5min", 103)
+    POWER_20MIN = ("power_20min", 104)
+    POWER_60MIN = ("power_60min", 105)
+
+
+#: The distance in metres of each kind that is a fastest time.
+EFFORT_DISTANCE_METERS: dict[EffortKind, float] = {
+    EffortKind.DISTANCE_400M: 400,
+    EffortKind.DISTANCE_1K: 1000,
+    EffortKind.DISTANCE_1MILE: 1609.344,
+    EffortKind.DISTANCE_5K: 5000,
+    EffortKind.DISTANCE_10K: 10000,
+    EffortKind.DISTANCE_15K: 15000,
+    EffortKind.DISTANCE_10MILE: 16093.44,
+    EffortKind.DISTANCE_20K: 20000,
+    EffortKind.DISTANCE_HALF_MARATHON: 21097.5,
+    EffortKind.DISTANCE_30K: 30000,
+    EffortKind.DISTANCE_40K: 40000,
+    EffortKind.DISTANCE_MARATHON: 42195,
+    EffortKind.DISTANCE_50K: 50000,
+    EffortKind.DISTANCE_100K: 100000,
+}
+
+#: The window in seconds of each kind that is a mean power.
+EFFORT_POWER_SECONDS: dict[EffortKind, int] = {
+    EffortKind.POWER_5S: 5,
+    EffortKind.POWER_1MIN: 60,
+    EffortKind.POWER_5MIN: 300,
+    EffortKind.POWER_20MIN: 1200,
+    EffortKind.POWER_60MIN: 3600,
+}
+
+#: How far short of its distance, in metres, the samples of a fastest effort may end. A distance channel adds up
+#: floating-point steps and is stored as ``REAL``, so an activity of exactly the distance can end a fraction of a
+#: millimetre short of it, and a stored value differs from the computed one. It does not round a short activity up:
+#: 4,999 m is not 5 km.
+DISTANCE_TOLERANCE_METERS = 0.01
+
 STREAM_TYPE_HR: int = ActivityStreamType.HEART_RATE.stored
 STREAM_TYPE_POWER: int = ActivityStreamType.POWER.stored
 STREAM_TYPE_CADENCE: int = ActivityStreamType.CADENCE.stored

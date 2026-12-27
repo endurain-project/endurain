@@ -110,6 +110,32 @@ class CaloriesInputs:
     calories_method: activity_constants.CaloriesMethod | None
 
 
+class RecordMeasure(StrEnum):
+    """A value of an activity itself that a record ranks, named as the column that holds it."""
+
+    DISTANCE = "distance"
+    ELEVATION_GAIN = "elevation_gain"
+
+
+@dataclass(frozen=True)
+class RecordActivity:
+    """An activity that takes a place for one of its own values.
+
+    Attributes:
+        activity_id: The activity.
+        start_time: Its stored start.
+        visible_start: The start as the viewer may learn it, or ``None``.
+        timezone: The zone it was recorded in, or ``None`` when unknown or withheld from the viewer.
+        value: The distance or elevation gain in meters.
+    """
+
+    activity_id: uuid.UUID
+    start_time: datetime
+    visible_start: datetime | None
+    timezone: str | None
+    value: int
+
+
 @dataclass(frozen=True)
 class TrainingLoadInputs:
     """What the training load of a stand-alone activity or a leg reads of it.

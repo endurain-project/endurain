@@ -1,4 +1,4 @@
-"""The activity-streams operations the track overview and peaks backfill data migrations need.
+"""The activity-streams operations the track overview, peaks and best efforts backfill data migrations need.
 
 Imported only by ``app/migrations``. Each operation opens its own session, and each write owns its commit, which CRUD
 never performs.
@@ -7,6 +7,7 @@ never performs.
 import uuid
 
 import core.database as core_database
+import modules.activities.activity_streams.best_efforts as activity_streams_best_efforts
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.peaks as activity_streams_peaks
 
@@ -96,3 +97,54 @@ def count_samples_without_overview_after(after: uuid.UUID | None) -> int:
     """
     with core_database.SessionLocal() as db:
         return activity_streams_crud.count_samples_without_overview_after(after, db)
+
+
+def list_activity_ids_with_samples_after(after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
+    """List the activities that have samples, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: The most ids to return.
+
+    Returns:
+        The activity ids.
+    """
+    with core_database.SessionLocal() as db:
+        return [
+            activity_id for activity_id, _ in activity_streams_crud.list_samples_stamps(db, after_id=after, limit=limit)
+        ]
+
+
+def count_activities_with_samples_after(after: uuid.UUID | None) -> int:
+    """Count the activities that have samples, after a position in activity order.
+
+    Args:
+        after: Count the activities after this id; ``None`` counts them all.
+
+    Returns:
+        How many there are.
+    """
+    with core_database.SessionLocal() as db:
+        return activity_streams_crud.count_activities_with_samples(db, after_id=after)
+
+
+def store_missing_best_efforts(activity_id: uuid.UUID) -> bool:
+    """Compute the best efforts of an activity's samples and store them unless it has some, in one transaction.
+
+    The samples row is locked first, so samples deleted or stored again meanwhile wait for the efforts and delete them
+    with the old samples; samples deleted or being stored again before that are left to their writer.
+
+    Args:
+        activity_id: The activity.
+
+    Returns:
+        Whether efforts were stored; False when the activity has some, its samples are gone or they hold none.
+    """
+    with core_database.SessionLocal() as db:
+        if not activity_streams_crud.lock_samples_missing_best_efforts(activity_id, db):
+            return False
+        samples = activity_streams_crud.get_activities_samples([activity_id], db)[activity_id]
+        efforts = activity_streams_best_efforts.best_efforts_of(samples)
+        activity_streams_crud.create_best_efforts(activity_id, efforts, db)
+        db.commit()
+        return bool(efforts)
