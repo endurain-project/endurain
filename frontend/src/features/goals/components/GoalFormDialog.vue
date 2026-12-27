@@ -30,6 +30,7 @@ import {
   INTERVAL_LABEL_KEYS,
   distanceValueToMeters,
   elevationValueToMeters,
+  goalDistanceUnit,
   hoursMinutesToSeconds,
   metersToDistanceValue,
   metersToElevationValue,
@@ -95,6 +96,27 @@ function toIntOrNull(value: string): number | null {
 }
 
 /**
+ * Resolves the distance field into metres, or `null` when it is empty.
+ *
+ * @param values - The current form values.
+ * @returns The distance in metres, or `null`.
+ */
+function distanceMeters(values: GoalFormValues): number | null {
+  const parsed = toNumberOrNull(values.distance)
+  const stored = props.goal?.distanceMeters
+  return parsed === null
+    ? null
+    : baseValueUnlessEdited(
+        values.distance,
+        stored != null
+          ? String(metersToDistanceValue(stored, values.activityType, props.units))
+          : '',
+        stored,
+        () => distanceValueToMeters(parsed, values.activityType, props.units),
+      )
+}
+
+/**
  * Resolves the target for the currently-selected metric into the backend's base
  * unit (kcal, count, metres or seconds), or `null` when the field is empty.
  *
@@ -107,18 +129,8 @@ function targetBaseUnits(values: GoalFormValues): number | null {
       return toIntOrNull(values.calories)
     case 'activities':
       return toIntOrNull(values.activitiesNumber)
-    case 'distance': {
-      const parsed = toNumberOrNull(values.distance)
-      const stored = props.goal?.distanceMeters
-      return parsed === null
-        ? null
-        : baseValueUnlessEdited(
-            values.distance,
-            stored != null ? String(metersToDistanceValue(stored, props.units)) : '',
-            stored,
-            () => distanceValueToMeters(parsed, props.units),
-          )
-    }
+    case 'distance':
+      return distanceMeters(values)
     case 'elevation': {
       const parsed = toNumberOrNull(values.elevation)
       return parsed === null ? null : elevationValueToMeters(parsed, props.units)
@@ -235,7 +247,22 @@ const targetError = computed(() => {
   return errors.value[TARGET_KEY_BY_METRIC[values.goalType]]
 })
 
-const distanceUnit = computed(() => unitLabel(props.units === 'imperial' ? 'mi' : 'km'))
+/** The selected activity type; a change of distance unit converts the distance already entered. */
+const activityType = computed<GoalActivityType>({
+  get: () => values.activityType,
+  set: (next) => {
+    const meters =
+      goalDistanceUnit(next, props.units) === goalDistanceUnit(values.activityType, props.units)
+        ? null
+        : distanceMeters(values)
+    values.activityType = next
+    if (meters !== null) {
+      values.distance = String(metersToDistanceValue(meters, next, props.units))
+    }
+  },
+})
+
+const distanceUnit = computed(() => unitLabel(goalDistanceUnit(values.activityType, props.units)))
 const elevationUnit = computed(() => unitLabel(props.units === 'imperial' ? 'ft' : 'm'))
 const distanceLabel = computed(
   () => `${t('settings.goals.metric.distance')} (${distanceUnit.value})`,
@@ -261,7 +288,7 @@ function populate(): void {
   values.activitiesNumber = goal.activitiesNumber !== null ? String(goal.activitiesNumber) : ''
   values.distance =
     goal.distanceMeters !== null
-      ? String(metersToDistanceValue(goal.distanceMeters, props.units))
+      ? String(metersToDistanceValue(goal.distanceMeters, goal.activityType, props.units))
       : ''
   values.elevation =
     goal.elevationMeters !== null
@@ -308,7 +335,7 @@ watch(open, (isOpen) => {
 
       <FormField :label="t('settings.goals.form.activityType')" required>
         <template #default="{ fieldId }">
-          <Select :id="fieldId" v-model="values.activityType" :disabled="isSubmitting">
+          <Select :id="fieldId" v-model="activityType" :disabled="isSubmitting">
             <option v-for="value in GOAL_ACTIVITY_TYPES" :key="value" :value="value">
               {{ t(ACTIVITY_TYPE_LABEL_KEYS[value]) }}
             </option>
@@ -382,8 +409,8 @@ watch(open, (isOpen) => {
             :class="inputFieldClass"
             type="number"
             min="0"
-            step="0.1"
-            inputmode="decimal"
+            :step="values.activityType === 'swim' ? '1' : '0.1'"
+            :inputmode="values.activityType === 'swim' ? 'numeric' : 'decimal'"
             :disabled="isSubmitting"
           />
         </template>

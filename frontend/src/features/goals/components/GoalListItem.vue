@@ -13,6 +13,7 @@ import {
   ACTIVITY_TYPE_LABEL_KEYS,
   GOAL_METRIC_LABEL_KEYS,
   INTERVAL_LABEL_KEYS,
+  goalDistanceUnit,
   metersToDistanceValue,
   metersToElevationValue,
 } from '@/features/goals/utils/goalFormat'
@@ -39,9 +40,6 @@ const activityIcon = computed(() => ACTIVITY_TYPE_ICONS[props.goal.activityType]
 /** The translated activity-type name shown as the row title. */
 const activityLabel = computed(() => t(ACTIVITY_TYPE_LABEL_KEYS[props.goal.activityType]))
 
-/** The unit of a distance target. */
-const distanceUnit = computed<UnitKey>(() => (props.units === 'imperial' ? 'mi' : 'km'))
-
 /** The unit of an elevation target. */
 const elevationUnit = computed<UnitKey>(() => (props.units === 'imperial' ? 'ft' : 'm'))
 
@@ -55,8 +53,8 @@ const targetText = computed<string>(() => {
       return `${goal.activitiesNumber ?? 0}`
     case 'distance':
       return withUnit(
-        `${metersToDistanceValue(goal.distanceMeters ?? 0, props.units)}`,
-        distanceUnit.value,
+        `${metersToDistanceValue(goal.distanceMeters ?? 0, goal.activityType, props.units)}`,
+        goalDistanceUnit(goal.activityType, props.units),
       )
     case 'elevation':
       return withUnit(

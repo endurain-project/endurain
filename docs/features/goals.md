@@ -49,4 +49,4 @@ flowchart LR
 
 Both the day and the start of the week come from your profile: the **timezone** and the **first day of the week**. Weekly goals reset on that day, and daily goals roll over at your midnight, not the server's.
 
-Distance and elevation targets are entered in your units (km or miles, metres or feet) and stored in metres.
+Distance and elevation targets are entered in your units (km or miles, metres or feet) and stored in whole metres. Swim distances are entered in metres or yards instead of km or miles.
