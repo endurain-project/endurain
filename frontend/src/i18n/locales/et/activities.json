@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "See tegevus on peidetud. Ainult sina näed seda.",
+    "hidden": "See tegevus on peidetud. Ainult sina näed seda ning seda ei arvestata sinu eesmärkide, statistika ega treeningkoormuse hulka.",
     "privacy": "Mõned üksikasjad on teiste eest peidetud.",
     "detailDays": "Üksikasjad on saadaval viimase {count} päeva kohta | Üksikasjad on saadaval viimase {count} päeva kohta",
     "detailUnavailable": "Selle tegevuse üksikasjad pole saadaval"

@@ -1763,7 +1763,8 @@ def list_day_refs(
 ) -> list[activity_contracts.ActivityDayRef]:
     """Return one id-ordered page of a user's activities with the day each started on, multisport ones excepted.
 
-    Threshold detection reads which day each stand-alone activity and leg took place on.
+    Threshold detection reads which day each stand-alone activity and leg took place on. An activity hidden from
+    everyone is left out.
 
     Args:
         user_id: The owner.
@@ -1821,6 +1822,7 @@ def list_training_load_inputs(
     activity_ids: Collection[uuid.UUID] | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
+    exclude_hidden: bool = False,
 ) -> list[activity_contracts.TrainingLoadInputs]:
     """Return one id-ordered page of a user's activities with what their training load reads, multisport ones excepted.
 
@@ -1832,6 +1834,7 @@ def list_training_load_inputs(
         activity_ids: Return only these activities.
         start_date: Return only activities that started on or after this local date.
         end_date: Return only activities that started on or before this local date.
+        exclude_hidden: When True, activities hidden from everyone are left out.
 
     Returns:
         What each activity's training load reads of it.
@@ -1844,6 +1847,7 @@ def list_training_load_inputs(
         activity_ids=activity_ids,
         start_date=start_date,
         end_date=end_date,
+        exclude_hidden=exclude_hidden,
     )
 
 

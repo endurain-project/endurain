@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Den här aktiviteten är dold. Bara du kan se den.",
+    "hidden": "Den här aktiviteten är dold. Bara du kan se den, och den räknas inte med i dina mål, statistik eller träningsbelastning.",
     "privacy": "Vissa detaljer är dolda för andra.",
     "detailDays": "Detaljer är tillgängliga för den senaste {count} dagen | Detaljer är tillgängliga för de senaste {count} dagarna",
     "detailUnavailable": "Detaljer är inte tillgängliga för den här aktiviteten"

@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Ez a tevékenység rejtett. Csak te láthatod.",
+    "hidden": "Ez a tevékenység rejtett. Csak te láthatod, és nem számít bele a céljaidba, a statisztikákba vagy az edzésterhelésbe.",
     "privacy": "Néhány részlet rejtve van mások elől.",
     "detailDays": "A részletek az utolsó {count} napra érhetők el | A részletek az utolsó {count} napra érhetők el",
     "detailUnavailable": "Ehhez a tevékenységhez nem érhetők el részletek"

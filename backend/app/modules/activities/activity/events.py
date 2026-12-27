@@ -38,6 +38,11 @@ ACTIVITY_UPDATED = "activity.updated"
 # redrawn only when the sport changed, not on every edit that sends the type unchanged.
 ACTIVITY_SPORT_CHANGED = "activity.sport_changed"
 
+# Published when the user's edit hides an activity from everyone or shows it again, alongside ``activity.updated``.
+# Its own event so what reads a user's whole history without the hidden activities (threshold detection) runs only
+# when one was hidden or shown, not on every edit that sends the value unchanged.
+ACTIVITY_HIDDEN_CHANGED = "activity.hidden_changed"
+
 # Published by the delete-activity route after the activity row (and its
 # DB-cascaded children) has been removed, so each subsystem can clean up the
 # artifacts it owns — the map thumbnail today, media/search-index/... later —
@@ -141,6 +146,22 @@ class ActivitySportChangedPayload(VersionedPayload):
     activity_id: uuid.UUID
     user_id: uuid.UUID | None = None
     parent_activity_id: uuid.UUID | None = None
+
+
+class ActivityHiddenChangedPayload(VersionedPayload):
+    """Validated payload for the ``activity.hidden_changed`` event.
+
+    Attributes:
+        activity_id: The activity that was hidden or shown; the multisport activity, for one, whose legs follow it.
+        user_id: The owning user's ID.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    activity_id: uuid.UUID
+    user_id: uuid.UUID
 
 
 class VisibilityEditRequestedPayload(VersionedPayload):

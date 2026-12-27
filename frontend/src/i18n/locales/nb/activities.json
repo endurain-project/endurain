@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Denne aktiviteten er skjult. Bare du kan se den.",
+    "hidden": "Denne aktiviteten er skjult. Bare du kan se den, og den teller ikke med i dine mål, statistikk eller treningsbelastning.",
     "privacy": "Noen detaljer er skjult for andre personer.",
     "detailDays": "Detaljer er tilgjengelige for den siste {count} dagen | Detaljer er tilgjengelige for de siste {count} dagene",
     "detailUnavailable": "Detaljer er ikke tilgjengelige for denne aktiviteten"

@@ -102,6 +102,16 @@ class TestListTrainingLoadInputs:
 
         assert {row.id for row in listed} == {first_minute.id, tokyo_same_day.id}
 
+    def test_hidden_activities_are_left_out_only_when_asked(self, db, owner):
+        shown = _at(db, owner.id, _START)
+        hidden = _at(db, owner.id, _START + timedelta(days=1), is_hidden=True)
+
+        everything = activity_integration.list_training_load_inputs(owner.id, db)
+        counted = activity_integration.list_training_load_inputs(owner.id, db, exclude_hidden=True)
+
+        assert {row.id for row in everything} == {shown.id, hidden.id}
+        assert [row.id for row in counted] == [shown.id]
+
     def test_it_filters_to_the_given_ids(self, db, owner):
         first = _at(db, owner.id, _START)
         _at(db, owner.id, _START + timedelta(days=1))

@@ -282,6 +282,7 @@ def count_user_activities(
     user_is_owner: bool,
     gear_id: uuid.UUID | None = None,
     followee_ids: Sequence[uuid.UUID] | None = None,
+    exclude_hidden: bool = False,
 ) -> int:
     """Count activities owned by a user (with optional filters).
 
@@ -300,6 +301,7 @@ def count_user_activities(
         gear_id: Optional gear filter.
         followee_ids: The requester's accepted-followee user ids, resolved
             by the caller; ``None`` for an owner-only or anonymous read.
+        exclude_hidden: When True, the owner's activities hidden from everyone are left out too.
 
     Returns:
         Number of matching activities.
@@ -315,6 +317,8 @@ def count_user_activities(
         gear_id=gear_id,
         followee_ids=followee_ids,
     )
+    if exclude_hidden:
+        stmt = stmt.where(activity_models.Activity.is_hidden.is_(False))
     count = db.execute(stmt).scalar()
     return count or 0
 
@@ -517,8 +521,9 @@ def sum_user_activities_per_timeframe_by_type(
     """Add up a user's activities within a date range per activity type, in the database.
 
     Matches the activities a reader may see for the same range and visibility, without loading them; for a
-    non-owner that leaves out the activities whose start time is hidden, as the list's date filter does. The legs
-    of a multisport activity count under their own types and the multisport activity itself adds nothing.
+    non-owner that leaves out the activities whose start time is hidden, as the list's date filter does. An activity
+    hidden from everyone counts for nobody, its owner included. The legs of a multisport activity count under their
+    own types and the multisport activity itself adds nothing.
     Masking never touches distance or active time, and a non-owner's sum of calories leaves out the activities that
     hide them, so a non-owner's totals equal the sum of the matching masked rows.
 
@@ -547,6 +552,7 @@ def sum_user_activities_per_timeframe_by_type(
         )
         .where(
             activity.user_id == user_id,
+            activity.is_hidden.is_(False),
             activity_query.is_leaf(),
             *activity_query.local_date_range_conditions(start.date(), end.date(), end_exclusive=False),
         )
@@ -3134,6 +3140,7 @@ def list_training_load_inputs(
     activity_ids: Collection[uuid.UUID] | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
+    exclude_hidden: bool = False,
 ) -> list[activity_contracts.TrainingLoadInputs]:
     """Return one id-ordered page of a user's activities with what their training load reads, multisport ones excepted.
 
@@ -3145,6 +3152,7 @@ def list_training_load_inputs(
         activity_ids: Return only these activities.
         start_date: Return only activities that started on or after this local date.
         end_date: Return only activities that started on or before this local date.
+        exclude_hidden: When True, activities hidden from everyone are left out.
 
     Returns:
         What each activity's training load reads of it.
@@ -3168,6 +3176,8 @@ def list_training_load_inputs(
         stmt = stmt.where(activity.id > after_id)
     if activity_ids is not None:
         stmt = stmt.where(activity.id.in_(activity_ids))
+    if exclude_hidden:
+        stmt = stmt.where(activity.is_hidden.is_(False))
     return [
         activity_contracts.TrainingLoadInputs(
             id=row[0],
@@ -3192,6 +3202,8 @@ def list_day_refs(
 ) -> list[activity_contracts.ActivityDayRef]:
     """Return one id-ordered page of a user's activities with the day each started on, multisport ones excepted.
 
+    An activity hidden from everyone is left out.
+
     Args:
         user_id: The owner.
         db: Database session.
@@ -3209,6 +3221,7 @@ def list_day_refs(
         activity.heart_rate_source,
     ).where(
         activity.user_id == user_id,
+        activity.is_hidden.is_(False),
         activity_query.is_leaf(),
     )
     if after_id is not None:

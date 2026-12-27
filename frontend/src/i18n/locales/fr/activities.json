@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Cette activité est masquée. Seul vous pouvez la voir.",
+    "hidden": "Cette activité est masquée. Seul vous pouvez la voir, et elle ne compte pas dans vos objectifs, statistiques ni charge d'entraînement.",
     "privacy": "Certains détails sont masqués aux autres personnes.",
     "detailDays": "Les détails sont disponibles pour le dernier jour ({count}) | Les détails sont disponibles pour les {count} derniers jours",
     "detailUnavailable": "Les détails ne sont pas disponibles pour cette activité"

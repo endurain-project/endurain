@@ -24,7 +24,7 @@ Hiding speed or pace does not stop others from working them out. Distance and mo
 
 In the following feed, activities are listed newest first by start time. An activity whose start time is hidden is placed by the time it was added to Endurain instead, so the feed does not show when it started. Activities that share a position are ordered by their id.
 
-An activity can also be hidden from everyone with **Hide this activity from everyone**. You can switch it on or off in the activity's edit dialog.
+An activity can also be hidden from everyone with **Hide this activity from everyone**. You can switch it on or off in the activity's edit dialog. A hidden activity also stops counting in your own week, month and summary totals, goals, training load, detected thresholds and heatmap; see [Changing an activity](activities.md#changing-an-activity).
 
 ## The heatmap
 

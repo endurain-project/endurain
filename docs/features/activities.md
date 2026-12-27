@@ -99,7 +99,7 @@ A multisport .fit file (a Garmin triathlon, duathlon or brick workout, recorded 
 - **Home:** your week and month totals and goal progress, and a feed with two tabs: **My activities** and **Following** (what the people you follow share with you), newest first.
 - **Search:** find activities by name, and filter by activity category.
 - **Lists:** a user's page, and a gear's page, list their activities. Lists can be sorted by start time, name, type, location, distance, duration, pace, elevation, calories or average heart rate.
-- **Summary:** totals for a week, month, year or your whole history, optionally for one activity type. Weeks start on your first day of the week.
+- **Summary:** totals for a week, month, year or your whole history, optionally for one activity type. Weeks start on your first day of the week. Neither these totals nor the ones on Home count the activities you hid from everyone.
 - **Heatmap:** a map of the places activities pass through: the more activities pass a place, the brighter it is. **My activities** counts your own routes, and only you can see it. **Everyone I can see** adds the routes other people let you see: public ones, and the ones shared with followers by the people you follow. It never shows whose routes they are; see [The heatmap](sharing-and-privacy.md#the-heatmap) for what others see of yours. Filter it by activity type and dates; a multisport activity's legs count under their own sport and under the multisport type. Hidden and virtual activities (Zwift and the like) are left out.
 
 ## Changing an activity
@@ -115,7 +115,7 @@ Open the actions menu on your own activity.
 | Type | Changing it changes how the activity counts in [goals](goals.md) and summaries |
 | Gear | The [gear](gear.md) used |
 | Visibility | Public, followers or private |
-| Hide this activity from everyone | Removes it from lists, feeds and goals |
+| Hide this activity from everyone | Hides it from other people. It stays in your own lists and feed, but no longer counts in your [goals](goals.md), week and month totals, summary, [training load](training.md#training-load), [detected thresholds](training.md#detected-from-your-activities) or [heatmap](sharing-and-privacy.md#the-heatmap). Your gear totals still count it |
 | Hide from others | Hides individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets, steps and climbs, gear, calories |
 
 You can also **add a photo** (images only; an administrator can [limit how much storage your photos take](../getting-started/advanced-setup.md#account-limits)) and **delete** the activity. Deleting removes its laps, streams, photos, thumbnail, stored source file, likes and comments as well. Who can like and comment is described in [Likes and comments](sharing-and-privacy.md#likes-and-comments).

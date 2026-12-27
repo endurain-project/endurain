@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Bu etkinlik gizli. Yalnızca siz görebilirsiniz.",
+    "hidden": "Bu etkinlik gizli. Yalnızca siz görebilirsiniz ve hedeflerinize, istatistiklerinize veya antrenman yükünüze dahil edilmez.",
     "privacy": "Bazı ayrıntılar diğer kişilerden gizlenmiş.",
     "detailDays": "Ayrıntılar son {count} gün için kullanılabilir | Ayrıntılar son {count} gün için kullanılabilir",
     "detailUnavailable": "Bu etkinlik için ayrıntılar kullanılamıyor"

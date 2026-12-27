@@ -41,7 +41,7 @@ Critical swim speed (CSS) has no fallback: it stays manual only. A value you ent
 
 ### Detected from your activities
 
-Endurain reads your activities and records the values they show for these thresholds. You do not have to do anything. Each value starts on the day of its activity.
+Endurain reads your activities and records the values they show for these thresholds. You do not have to do anything. Each value starts on the day of its activity. An activity you [hid from everyone](sharing-and-privacy.md#hiding-details) does not count: a value that came from it goes away, and comes back when you show the activity again.
 
 | Threshold | Sports | Detected as |
 | --------- | ------ | ----------- |
@@ -171,6 +171,8 @@ When none of them can measure an activity, Endurain estimates its load from its 
 - **Approximate value.** Without that history, 50 per hour for running, cycling, swimming and rowing, and 20 per hour for everything else.
 
 A multisport activity has the sum of the loads of its legs.
+
+An activity you [hid from everyone](sharing-and-privacy.md#hiding-details) adds no load to its day, so it does not count in your fitness, fatigue and form, and no other activity's load is estimated from it. Its own page still shows its load.
 
 The page of each of your activities shows its load, the method and the threshold it used. When the load is an estimate, the page says so and, when the activity's data allow it, names the thresholds that would measure it. Enter them and the measured load replaces the estimate. A multisport activity shows the sum of its legs, without a method. Only an activity without active time that no method can measure has no load, and a multisport activity none of whose legs has one.
 

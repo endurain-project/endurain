@@ -4,10 +4,12 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
+from sqlalchemy import update
 
 import core.date_range as core_date_range
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.models as activity_models
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.training.training_load.constants as constants
 import modules.training.training_load.crud as crud
@@ -1062,3 +1064,69 @@ class TestLoadSeries:
         (entry,) = _series(db, user.id, _DAY, _DAY)
 
         assert entry.load == pytest.approx(100.0)
+
+
+class TestHiddenActivities:
+    """An activity its owner hid from everyone adds no load, and keeps the load shown on its own page."""
+
+    def _set_hidden(self, db, activity, hidden: bool):
+        db.execute(
+            update(activity_models.Activity).where(activity_models.Activity.id == activity.id).values(is_hidden=hidden)
+        )
+
+    def test_it_adds_nothing_to_its_day(self, db, user):
+        _ftp(db, user.id)
+        _ride(db, user.id)
+        _ride(db, user.id, hour=12, is_hidden=True)
+
+        [day] = _series(db, user.id, _DAY, _DAY)
+
+        assert day.load == pytest.approx(100.0)
+
+    def test_it_does_not_shape_the_estimate_of_another_activity(self, db, user):
+        _ftp(db, user.id)
+        for n in range(constants.USUAL_MIN_ACTIVITIES):
+            _ride(db, user.id, _DAY - timedelta(days=n + 1), power=250, is_hidden=True)
+        activity = _ride(db, user.id, power=None, distance=0)
+
+        result = service.activity_load(user.id, activity.id, db)
+        [day] = _series(db, user.id, _DAY, _DAY)
+
+        assert result.method is constants.TrainingLoadMethod.ASSUMED
+        assert day.load == pytest.approx(result.load)
+
+    def test_its_own_page_still_shows_its_load(self, db, user):
+        _ftp(db, user.id)
+        activity = _ride(db, user.id, is_hidden=True)
+
+        result = service.activity_load(user.id, activity.id, db)
+
+        assert (result.load, result.method) == (pytest.approx(100.0), constants.TrainingLoadMethod.POWER)
+
+    def test_the_page_of_a_hidden_multisport_activity_still_shows_the_sum_of_its_legs(self, db, user):
+        _ftp(db, user.id)
+        parent, _ = make_multisport(
+            db,
+            user.id,
+            start=datetime(_DAY.year, _DAY.month, _DAY.day, 8, tzinfo=UTC),
+            legs=[{"activity_type": _TYPE.RIDE.stored, "distance": 40000, "minutes": 60, "normalized_power": 250}],
+            is_hidden=True,
+        )
+
+        result = service.activity_load(user.id, parent.id, db)
+
+        assert result.load == pytest.approx(100.0)
+
+    def test_hiding_and_showing_it_again_gives_the_days_it_had(self, db, user):
+        _ftp(db, user.id)
+        _ride(db, user.id, _DAY - timedelta(days=1), power=200)
+        activity = _ride(db, user.id)
+        before = _series(db, user.id, _DAY - timedelta(days=1), _DAY)
+
+        self._set_hidden(db, activity, True)
+        hidden = _series(db, user.id, _DAY - timedelta(days=1), _DAY)
+        self._set_hidden(db, activity, False)
+        shown = _series(db, user.id, _DAY - timedelta(days=1), _DAY)
+
+        assert [day.load for day in hidden] == [pytest.approx(64.0), 0.0]
+        assert shown == before

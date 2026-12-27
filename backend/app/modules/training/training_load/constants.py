@@ -14,8 +14,8 @@ EFFORT_VERSION: Final[int] = 5
 #: Seconds one pass of the scheduled effort net settles activities for, the activity it is on finished.
 EFFORT_SWEEP_TIME_BUDGET_SECONDS: Final[float] = 600.0
 
-#: The activity columns a load reads, directly or through the local date and the leaf condition; an update that writes
-#: one of them recomputes the owner's stored daily loads.
+#: The activity columns a load reads, directly or through the local date and the leaf and hidden conditions; an update
+#: that writes one of them recomputes the owner's stored daily loads.
 ACTIVITY_LOAD_FIELDS: Final[frozenset[str]] = frozenset(
     {
         "activity_type",
@@ -27,6 +27,7 @@ ACTIVITY_LOAD_FIELDS: Final[frozenset[str]] = frozenset(
         "average_hr",
         "workout_rpe",
         "parent_activity_id",
+        "is_hidden",
         "analysis_version",
     }
 )

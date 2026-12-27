@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Ta aktywność jest ukryta. Tylko Ty możesz ją zobaczyć.",
+    "hidden": "Ta aktywność jest ukryta. Tylko Ty możesz ją zobaczyć i nie liczy się ona do Twoich celów, statystyk ani obciążenia treningowego.",
     "privacy": "Niektóre szczegóły są ukryte przed innymi osobami.",
     "detailDays": "Szczegóły są dostępne za ostatni {count} dzień | Szczegóły są dostępne za ostatnie {count} dni | Szczegóły są dostępne za ostatnie {count} dni",
     "detailUnavailable": "Szczegóły tej aktywności nie są dostępne"

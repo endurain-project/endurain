@@ -1,10 +1,10 @@
 """Settle a user's detected training thresholds: replay their activities and store the values the rules give.
 
 Settling is idempotent and reads only stored values, so every trigger runs the same work: a created activity, an
-activity that changed sport, a change to the athlete's entered values, and the daily sweep. The sweep is the
-reconciliation net that also catches a reprocess, a better source, a profile restore, a merge and a delete, which
-publish nothing the detection listens to. It also catches an effort stored after its activity was settled, until when
-the threshold pace is deduced without it.
+activity that changed sport or was hidden or shown, a change to the athlete's entered values, and the daily sweep. The
+sweep is the reconciliation net that also catches a reprocess, a better source, a profile restore, a merge and a delete,
+which publish nothing the detection listens to. It also catches an effort stored after its activity was settled, until
+when the threshold pace is deduced without it.
 """
 
 import functools
@@ -30,6 +30,8 @@ logger = core_logger.get_logger(__name__)
 
 def settle_user(user_id: uuid.UUID, db: Session) -> int:
     """Detect a user's thresholds from all their activities and store them in place of the ones stored.
+
+    An activity hidden from everyone is not one of them, so a value it set goes until it is shown again.
 
     The user's thresholds lock is taken before the activities and entered values are read, and held until the one
     commit at the end, so neither another settling of the user nor a write of their entered values can interleave

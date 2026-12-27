@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "此活動已隱藏，只有您能看見。",
+    "hidden": "此活動已隱藏，只有您能看見，且不計入您的目標、統計或訓練負荷。",
     "privacy": "部分詳情對其他人隱藏。",
     "detailDays": "僅提供最近 {count} 天的詳情",
     "detailUnavailable": "此活動的詳情無法使用"

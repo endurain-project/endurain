@@ -69,6 +69,15 @@ class TestSumPerType:
 
         assert _by_type(db, owner.id, user_is_owner=True) == {}
 
+    def test_a_hidden_activity_is_not_counted_for_the_owner_and_a_private_one_is(self, db, owner):
+        make_activity_at(db, owner.id, _DAY, distance=1000, visibility=activity_constants.ActivityVisibility.PRIVATE)
+        make_activity_at(db, owner.id, _DAY + timedelta(days=1), distance=2000, is_hidden=True)
+        make_activity_at(db, owner.id, _DAY, activity_type=_Type.RIDE.stored, is_hidden=True)
+
+        totals = _by_type(db, owner.id, user_is_owner=True)
+
+        assert {type_id: total.distance for type_id, total in totals.items()} == {_Type.RUN.stored: 1000.0}
+
     def test_a_reader_counts_what_the_visibility_lets_them_see(self, db, owner):
         make_activity_at(db, owner.id, _DAY, visibility=_Visibility.PUBLIC, distance=1000)
         make_activity_at(db, owner.id, _DAY + timedelta(days=1), visibility=_Visibility.FOLLOWERS, distance=2000)

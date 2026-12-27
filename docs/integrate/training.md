@@ -197,7 +197,8 @@ Endurain detects a value from the athlete's activities in the background and rec
 - **What every detected value shares.** There is at most one per metric, sport and day. A window never spans a pause, a heart rate of 0 is a dropout, and a value outside the bounds above is ignored. `resting_hr` and `css` are never detected.
 - **A client cannot change a detected value.** `PATCH` and `DELETE` answer `409` with `urn:endurain:error:conflict`. Record an entered value instead.
 - **An entered value resets the baseline.** The baseline of a sport is its latest value, entered or detected, or the latest entered value for all sports only when the sport has none of its own. The first value detected after an entered baseline must beat it. Every later heart rate must be above it too, and every later `threshold_pace` faster than it, until the athlete enters another for the same metric and sport. An entered value does not decline. Detection does not apply the exception [Entered wins](#which-recorded-value-applies): while an entered value for all sports is in force, a detected value for a sport can be in the list without being in force. An athlete who enters a lower value sees their progression from it detected. No detected value is recorded on the date of an entered value of the same metric and sport. Recording an entered value, or moving its `effective_from`, deletes the detected values on or after its date (for an entered value for all sports, those of every sport), and detection runs again in the background whenever the athlete records, changes or deletes an entered value, which can record detected values after it again. A list read before the change can therefore hold rows that no longer exist.
-- **Detection is asynchronous.** It runs shortly after an activity is created or a `PATCH` changes its `activity_type`, and a daily pass catches what that missed. A new detected value is not in the answer of the request that imported the activity. A new run can count towards `threshold_pace` only from the daily pass, as the detail of its samples is stored separately.
+- **A hidden activity does not count.** Detection leaves out the activities with `is_hidden`, so a value one of them set goes away after a `PATCH` hides it, and comes back after a `PATCH` shows it again.
+- **Detection is asynchronous.** It runs shortly after an activity is created or a `PATCH` changes its `activity_type` or `is_hidden`, and a daily pass catches what that missed. A new detected value is not in the answer of the request that imported the activity. A new run can count towards `threshold_pace` only from the daily pass, as the detail of its samples is stored separately.
 
 A detected value can be replaced or deleted as the activities change, so keep its `id` only for as long as it is in a list.
 
@@ -397,7 +398,7 @@ Training load measures how hard an activity was against the athlete's thresholds
 
 | Field | Meaning |
 | ----- | ------- |
-| `load` | The sum of the loads of the day's activities, by local date. 0 when there are none. |
+| `load` | The sum of the loads of the day's activities, by local date, those hidden from everyone (`is_hidden`) excepted. 0 when there are none. |
 | `fitness` | At the end of the day, an exponentially weighted average of the daily load with a 42-day time constant. |
 | `fatigue` | At the end of the day, the same with a 7-day time constant. |
 | `form` | The previous day's fitness minus its fatigue. |
@@ -444,6 +445,8 @@ For an activity whose sport has no `threshold_hr` of its own, such as a `walk` w
 When none of the four applies, the load is estimated from the timer time, by the first of `rpe`, `usual` and `assumed` that gives one. `rpe` needs the activity's perceived exertion (`workout_rpe`, 10 to 100) and reads the athlete's line of heart-rate load per hour against perceived exertion: a least-squares line over the activities of the 180 days before the activity's day, all sports together, that have a perceived exertion and a heart-rate load computed from their samples (not from their average heart rate), whatever method measured them. It needs at least 10 such activities, more than one level of perceived exertion, a rising line and a positive load per hour at the activity's perceived exertion. The line is read at that perceived exertion even outside the range of the activities that draw it. `usual` is the median load per hour of the athlete's measured activities of the same sport (of the same activity type, for a type without a sport) in the 180 days before the activity's day, times its hours; it needs at least 3 such activities. An estimated load never counts towards `rpe` or `usual`. `assumed` is 50 per hour for running, cycling, swimming and rowing and 20 per hour for anything else. Estimated loads count in the daily series. A client that shows a load should show `method` with it, as an estimate says much less than a measure.
 
 A multisport activity answers the sum of the loads of its legs as `load`, with every other member `null` and `missing_thresholds` empty. A leg answers as any activity.
+
+An activity hidden from everyone (`is_hidden`) answers its load here as any other does. The [daily series](#daily-series) leaves it out, and no `rpe` or `usual` estimate is drawn from it.
 
 - **Another athlete's activity is `404`**, even if it is public or the caller follows its owner, and so is an activity that does not exist.
 

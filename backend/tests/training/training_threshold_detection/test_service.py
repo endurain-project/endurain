@@ -195,6 +195,26 @@ class TestSettleUser:
             ),
         }
 
+    def test_hiding_the_activity_that_set_a_value_removes_it_and_showing_it_brings_it_back(self, db, user):
+        activities = {day: _run(db, user.id, day, heart_rate) for day, heart_rate in _RUNS}
+        entered = make_threshold(db, user.id, metric="ftp", sport="bike", value=250, effective_from=date(2024, 1, 1))
+        detection_service.settle_user(user.id, db)
+        setter = activities[date(2025, 11, 10)]
+
+        db.execute(
+            update(activity_models.Activity).where(activity_models.Activity.id == setter.id).values(is_hidden=True)
+        )
+        detection_service.settle_user(user.id, db)
+        while_hidden = _detected(db, user.id)
+        db.execute(
+            update(activity_models.Activity).where(activity_models.Activity.id == setter.id).values(is_hidden=False)
+        )
+        detection_service.settle_user(user.id, db)
+
+        assert while_hidden == {row for row in _FULL_HISTORY if row[3] != date(2025, 11, 10)}
+        assert _detected(db, user.id) == _FULL_HISTORY
+        assert entered.id in {row.id for row in training_thresholds_crud.list_thresholds(user.id, db)}
+
     def test_an_entered_value_cuts_detection_from_its_date(self, db, user):
         for day, heart_rate in _RUNS:
             _run(db, user.id, day, heart_rate)

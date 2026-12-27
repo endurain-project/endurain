@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Deze activiteit is verborgen. Alleen jij kunt hem zien.",
+    "hidden": "Deze activiteit is verborgen. Alleen jij kunt hem zien, en hij telt niet mee voor je doelen, statistieken of trainingsbelasting.",
     "privacy": "Sommige details zijn verborgen voor anderen.",
     "detailDays": "Details zijn beschikbaar voor de afgelopen {count} dag | Details zijn beschikbaar voor de afgelopen {count} dagen",
     "detailUnavailable": "Details zijn niet beschikbaar voor deze activiteit"

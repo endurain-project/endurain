@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Ši veikla paslėpta. Tik jūs galite ją matyti.",
+    "hidden": "Ši veikla paslėpta. Tik jūs galite ją matyti, ir ji neskaičiuojama į jūsų tikslus, statistiką ar treniruočių apkrovą.",
     "privacy": "Kai kurios detalės paslėptos nuo kitų žmonių.",
     "detailDays": "Išsami informacija prieinama už paskutinę {count} dieną | Išsami informacija prieinama už paskutines {count} dienas | Išsami informacija prieinama už paskutines {count} dienų",
     "detailUnavailable": "Šios veiklos išsami informacija neprieinama"

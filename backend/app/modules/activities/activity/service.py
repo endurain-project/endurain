@@ -81,8 +81,8 @@ def sum_activities_in_timeframe(
 ) -> list[activity_contracts.ActivityTypeTotals]:
     """Add up a user's activities in ``[start, end]`` per activity type, scoped to the requester.
 
-    The owner is counted with all of their activities; any other requester with only the ones visible
-    to them (the query applies the visibility filter).
+    The owner is counted with all of their activities but those hidden from everyone; any other requester with only
+    the ones visible to them (the query applies the visibility filter).
 
     Args:
         user_id: The owner of the activities.
@@ -327,6 +327,8 @@ def user_profile_summary(
         end_date=month_end.date(),
         user_is_owner=user_id == requester_user_id,
         followee_ids=followee_ids,
+        # As the stats beside it: a hidden activity counts for nobody.
+        exclude_hidden=True,
     )
     return activity_contracts.UserProfileActivitySummary(
         week_stats=week_stats(user_id, requester_user_id, db, anchor=anchor),
@@ -1618,6 +1620,10 @@ def edit_activity(
             if before is not None and before.activity_type != updated.activity_type:
                 activity_event_publishers.publish_activity_sport_changed(
                     activity_id, user_id, updated.parent_activity_id, db, source="api:edit_activity"
+                )
+            if before is not None and before.is_hidden != updated.is_hidden:
+                activity_event_publishers.publish_activity_hidden_changed(
+                    activity_id, user_id, db, source="api:edit_activity"
                 )
             privacy_fields = [field for field in changed_fields if field in activity_constants.PRIVACY_FIELDS]
             if privacy_fields and updated.activity_type is activity_constants.ActivityType.MULTISPORT:

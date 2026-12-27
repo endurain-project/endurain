@@ -324,6 +324,8 @@ export interface paths {
         /**
          * Read Activity Summary
          * @description Return the authenticated user's activity summary for one period.
+         *
+         *     An activity hidden from everyone (`is_hidden`) does not count.
          */
         get: operations["read_activity_summary"];
         put?: never;
@@ -5185,6 +5187,7 @@ export interface paths {
          * Read User Activity Stats
          * @description Aggregate per-sport stats for a user's current ``week`` or ``month``.
          *
+         *     An activity hidden from everyone (`is_hidden`) does not count, for its owner either.
          *     Another user's stats are answered 404 when that user does not exist, is inactive or awaits approval.
          */
         get: operations["read_user_activity_stats"];

@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Esta actividade está oculta. Só ti podes vela.",
+    "hidden": "Esta actividade está oculta. Só ti podes vela, e non conta para os teus obxectivos, estatísticas nin carga de adestramento.",
     "privacy": "Algúns detalles están ocultos a outras persoas.",
     "detailDays": "Os detalles están dispoñibles para o último {count} día | Os detalles están dispoñibles para os últimos {count} días",
     "detailUnavailable": "Os detalles non están dispoñibles para esta actividade"

@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Ta aktivnost je skrita. Vidite jo samo ti.",
+    "hidden": "Ta aktivnost je skrita. Vidiš jo samo ti in ne šteje v tvoje cilje, statistiko ali trenažno obremenitev.",
     "privacy": "Nekateri podatki so skriti pred drugimi.",
     "detailDays": "Podrobnosti so na voljo za zadnji {count} dan | Podrobnosti so na voljo za zadnja {count} dneva | Podrobnosti so na voljo za zadnje {count} dni | Podrobnosti so na voljo za zadnjih {count} dni",
     "detailUnavailable": "Podrobnosti za to aktivnost niso na voljo"

@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Táto aktivita je skrytá. Vidíte ju iba vy.",
+    "hidden": "Táto aktivita je skrytá. Vidíte ju iba vy a nezapočítava sa do vašich cieľov, štatistík ani tréningovej záťaže.",
     "privacy": "Niektoré detaily sú skryté pred ostatnými ľuďmi.",
     "detailDays": "Podrobnosti sú dostupné za posledný {count} deň | Podrobnosti sú dostupné za posledné {count} dni | Podrobnosti sú dostupné za posledných {count} dní",
     "detailUnavailable": "Podrobnosti nie sú pre túto aktivitu dostupné"

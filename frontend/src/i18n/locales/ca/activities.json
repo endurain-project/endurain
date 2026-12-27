@@ -459,7 +459,7 @@
     }
   },
   "alerts": {
-    "hidden": "Aquesta activitat està oculta. Només tu la pots veure.",
+    "hidden": "Aquesta activitat està oculta. Només tu la pots veure, i no compta per als teus objectius, estadístiques ni càrrega d'entrenament.",
     "privacy": "Alguns detalls estan ocults a les altres persones.",
     "detailDays": "Els detalls estan disponibles per a l'últim {count} dia | Els detalls estan disponibles per als últims {count} dies",
     "detailUnavailable": "Els detalls no estan disponibles per a aquesta activitat"
