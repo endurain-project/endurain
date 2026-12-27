@@ -37,6 +37,17 @@ STARTUP_SUBSCRIBERS = [
     activity_reprocess.REPROCESS_SUBSCRIBER_ID,
 ]
 
+#: The durable subscribers of ``activity.created``: the jobs each uploaded activity adds to that of its import.
+ACTIVITY_CREATED_SUBSCRIBERS = {
+    "activity.notify_created",
+    "activity_best_efforts.notify_personal_record",
+    "activity_calories.settle_created",
+    "activity_geocoding.reverse_geocode",
+    "activity_thumbnail.generate",
+    "training_load.settle_effort_created",
+    "training_threshold_detection.settle_created",
+}
+
 _STARTUP_MARKER = "Application startup complete"
 _SCHEDULER_MARKER = "Scheduler started"
 
