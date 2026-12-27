@@ -254,12 +254,12 @@
     "record": "Record",
     "result": "Résultat",
     "section": "Portion",
-    "rank": "Rang",
     "ranks": {
       "first": "Record personnel",
       "second": "2e meilleur",
       "third": "3e meilleur"
-    }
+    },
+    "more": "+{count} autre dans le top 3 | +{count} autres dans le top 3"
   },
   "records": {
     "sportLabel": "Sport",

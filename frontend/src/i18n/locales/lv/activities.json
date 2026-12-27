@@ -254,12 +254,12 @@
     "record": "Rekords",
     "result": "Rezultāts",
     "section": "Posms",
-    "rank": "Vieta",
     "ranks": {
       "first": "Personiskais rekords",
       "second": "2. labākais",
       "third": "3. labākais"
-    }
+    },
+    "more": "+{count} vēl labāko trijniekā | +{count} vēl labāko trijniekā | +{count} vēl labāko trijniekā"
   },
   "records": {
     "sportLabel": "Sporta veids",

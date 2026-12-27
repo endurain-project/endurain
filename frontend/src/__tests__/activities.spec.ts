@@ -28,7 +28,7 @@ import {
   setActivityGear,
   updateUserActivitiesVisibility,
 } from '@/features/activities/services/activities'
-import { makeActivityBestEffortDto } from './fixtures/bestEfforts'
+import { makeActivityBestEffortDto, makeActivityRecordDto } from './fixtures/bestEfforts'
 import { activityUuid, userUuid } from './fixtures/activity'
 
 const ACTIVITY_ID = activityUuid(5)
@@ -159,6 +159,23 @@ describe('mapActivitySummary', () => {
     expect(sourceKinds).toEqual([])
     expect(rest).toEqual(mapActivitySummary(dto))
     expect(mapActivity(activityDto).privateNotes).toBeNull()
+  })
+
+  it('maps the places the activity took, and none when the response carries none', () => {
+    const records = [makeActivityRecordDto({ rank_when_set: 2 })]
+
+    expect(mapActivitySummary({ ...activityDto, records }).personalRecords).toEqual([
+      {
+        recordType: 'run_5k',
+        activityId: activityUuid(1),
+        elapsedSeconds: 1200,
+        distanceMeters: 5000,
+        averagePowerWatts: null,
+        elevationGainMeters: null,
+        rankWhenSet: 2,
+      },
+    ])
+    expect(mapActivitySummary(activityDto).personalRecords).toEqual([])
   })
 })
 

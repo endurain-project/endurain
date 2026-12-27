@@ -254,12 +254,12 @@
     "record": "Rekord",
     "result": "Resultat",
     "section": "Intervall",
-    "rank": "Plassering",
     "ranks": {
       "first": "Personlig rekord",
       "second": "2. beste",
       "third": "3. beste"
-    }
+    },
+    "more": "+{count} til i topp 3 | +{count} til i topp 3"
   },
   "records": {
     "sportLabel": "Idrett",

@@ -254,12 +254,12 @@
     "record": "Rekord",
     "result": "Rezultat",
     "section": "Odsek",
-    "rank": "Uvrstitev",
     "ranks": {
       "first": "Osebni rekord",
       "second": "2. najboljši",
       "third": "3. najboljši"
-    }
+    },
+    "more": "+{count} še med najboljšimi 3 | +{count} še med najboljšimi 3 | +{count} še med najboljšimi 3 | +{count} še med najboljšimi 3"
   },
   "records": {
     "sportLabel": "Šport",

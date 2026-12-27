@@ -254,12 +254,12 @@
     "record": "Rekord",
     "result": "Ergebnis",
     "section": "Abschnitt",
-    "rank": "Rang",
     "ranks": {
       "first": "Bestleistung",
       "second": "Zweitbester Wert",
       "third": "Drittbester Wert"
-    }
+    },
+    "more": "+{count} weiterer Wert in den Top 3 | +{count} weitere Werte in den Top 3"
   },
   "records": {
     "sportLabel": "Sportart",

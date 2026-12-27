@@ -156,6 +156,23 @@ class ActivityBestEffort:
 
 
 @dataclass(frozen=True)
+class BestEffortPlace:
+    """The place a stored best effort took when it was set.
+
+    Attributes:
+        kind: What is measured.
+        value: The elapsed seconds of the distance, or the mean watts over the power window.
+        activity_id: The activity that holds it.
+        place: Its place among the efforts of the activities that started before.
+    """
+
+    kind: activity_streams_constants.EffortKind
+    value: float
+    activity_id: uuid.UUID
+    place: int
+
+
+@dataclass(frozen=True)
 class HeatmapTrackGrid:
     """The cells an activity's route passes through in the heatmap grid of one zoom, each listed once.
 

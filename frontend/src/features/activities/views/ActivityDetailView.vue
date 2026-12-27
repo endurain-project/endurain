@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, Route } from '@lucide/vue'
@@ -32,6 +32,7 @@ import ActivityLegSwitcher from '@/features/activities/components/ActivityLegSwi
 import ActivityLegsTable from '@/features/activities/components/ActivityLegsTable.vue'
 import ActivityLapsTable from '@/features/activities/components/ActivityLapsTable.vue'
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
+import ActivityRecordBanner from '@/features/activities/components/ActivityRecordBanner.vue'
 import ActivityRatingsCard from '@/features/activities/components/ActivityRatingsCard.vue'
 import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPrivacyAlerts.vue'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
@@ -70,7 +71,9 @@ import {
   chartBases,
   extractTrackPoints,
 } from '@/features/activities/utils/streams'
+import { BEST_EFFORTS_ANCHOR } from '@/features/activities/utils/records'
 import { formatPaceRange, formatWholeRange } from '@/features/activities/utils/zones'
+import { scrollBehavior } from '@/lib/motion'
 import { isUuid } from '@/utils/validation'
 import { useActivityTrainingLoadQuery } from '@/features/training/composables/useTrainingLoad'
 
@@ -297,6 +300,17 @@ const showClimbs = computed(
 
 // Best efforts, for signed-in viewers. The server has already blanked what the owner hides.
 const { data: bestEfforts } = useActivityBestEffortsQuery(activityId, ownDataLoaded)
+const bestEffortsCard = useTemplateRef('bestEffortsCard')
+// A link to the card is followed before the activity has loaded, so the router finds nothing to scroll to.
+watch(
+  bestEffortsCard,
+  (card) => {
+    if (card && route.hash === `#${BEST_EFFORTS_ANCHOR}`) {
+      card.$el.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
+    }
+  },
+  { flush: 'post' },
+)
 
 /** The tables the activity has, each a tab when there are several; the first is the one open. */
 const tables = computed(() => [
@@ -524,6 +538,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         <div class="border-t border-border pt-4">
           <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />
         </div>
+        <ActivityRecordBanner :records="activity.personalRecords" :units="units" />
         <ActivitySocialBar
           :activity="activity"
           :current-user-id="currentUserId"
@@ -551,7 +566,12 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         {{ detailLockMessage }}
       </Alert>
 
-      <ActivityBestEfforts v-if="bestEfforts?.length" :efforts="bestEfforts" :units="units" />
+      <ActivityBestEfforts
+        v-if="bestEfforts?.length"
+        ref="bestEffortsCard"
+        :efforts="bestEfforts"
+        :units="units"
+      />
 
       <ActivityGallery
         :track="mapTrack"

@@ -6046,7 +6046,7 @@ export interface components {
          *     Attributes:
          *         start_offset_seconds: Where in the activity the effort starts.
          *         end_offset_seconds: Where in the activity it ends.
-         *         rank_when_set: Its place among the owner's efforts up to then, for the owner and a place of three or better.
+         *         rank_when_set: Its place among the efforts up to then that the viewer may see, when it is three or better.
          */
         ActivityBestEffortRead: {
             /**
@@ -6092,7 +6092,7 @@ export interface components {
             end_offset_seconds?: number | null;
             /**
              * Rank When Set
-             * @description The place, 1 to 3, the effort took among your efforts for the record from this activity and the ones that started before it; `null` for a place after third, on a hidden activity and for anyone but the owner
+             * @description The place, 1 to 3, the effort took among the ones for the record you may see from this activity and the ones that started before it; `null` for a place after third, on a hidden activity and, for anyone but the owner, when the activity hides its start time or what the record measures
              */
             rank_when_set?: number | null;
             /** @description The record */
@@ -7301,6 +7301,11 @@ export interface components {
             parent_activity_id?: string | null;
             /** Private Notes */
             private_notes?: string | null;
+            /**
+             * Records
+             * @description The places, 1 to 3, the activity took in its owner's records when it was done, best first and one per record, the best of its legs included; set where `social` is and empty elsewhere, and when its detail is locked
+             */
+            records?: components["schemas"]["ActivityRecordEmbedded"][];
             /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list, the activity read and detail and an edit for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /**
@@ -7354,6 +7359,55 @@ export interface components {
              * @description Rate of perceived exertion score from 10 to 100
              */
             workout_rpe?: number | null;
+        };
+        /**
+         * ActivityRecordEmbedded
+         * @description A place an activity took in a record, as embedded in a signed-in viewer's activity read.
+         *
+         *     The best efforts package ranks the efforts; the root package declares the shape it embeds without importing it.
+         *
+         *     Attributes:
+         *         rank_when_set: The place the effort took when it was set.
+         */
+        ActivityRecordEmbedded: {
+            /**
+             * Activity Id
+             * Format: uuid
+             * @description The activity the effort is from
+             */
+            activity_id: string;
+            /**
+             * Average Power Watts
+             * @description Mean power in watts, for a best power
+             */
+            average_power_watts?: number | null;
+            /**
+             * Distance Meters
+             * @description Distance in meters, for a fastest distance and a longest distance
+             */
+            distance_meters?: number | null;
+            /**
+             * Duration Seconds
+             * @description Length of the window in seconds, for a best power
+             */
+            duration_seconds?: number | null;
+            /**
+             * Elapsed Seconds
+             * @description Elapsed time over the distance in seconds, pauses included, for a fastest distance
+             */
+            elapsed_seconds?: number | null;
+            /**
+             * Elevation Gain Meters
+             * @description Elevation gain in meters, for the most
+             */
+            elevation_gain_meters?: number | null;
+            /**
+             * Rank When Set
+             * @description The place, 1 to 3, the effort took among the ones you may see from activities that started before
+             */
+            rank_when_set: number;
+            /** @description The record */
+            record_type: components["schemas"]["RecordType"];
         };
         /**
          * ActivitySamplesRead
@@ -7822,6 +7876,11 @@ export interface components {
             pace?: number | null;
             /** Parent Activity Id */
             parent_activity_id?: string | null;
+            /**
+             * Records
+             * @description The places, 1 to 3, the activity took in its owner's records when it was done, best first and one per record, the best of its legs included; set where `social` is and empty elsewhere, and when its detail is locked
+             */
+            records?: components["schemas"]["ActivityRecordEmbedded"][];
             /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list, the activity read and detail and an edit for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /** Start Time */
@@ -8061,18 +8120,11 @@ export interface components {
         };
         /**
          * BestEffortRead
-         * @description One activity's effort for a record. Only the fields that the record measures are set.
+         * @description One activity's effort for a record.
          *
          *     Attributes:
-         *         record_type: The record.
-         *         activity_id: The activity the effort is from.
          *         activity_start_at: When the activity started, or ``None`` when its owner hides that from this viewer.
          *         timezone: The IANA zone the activity was recorded in, or ``None`` when unknown or its owner hides the location.
-         *         elapsed_seconds: The time over the distance of a fastest-distance record.
-         *         distance_meters: The distance of a fastest-distance record, or that of the longest-distance one.
-         *         average_power_watts: The mean power of a power record.
-         *         duration_seconds: The window of a power record.
-         *         elevation_gain_meters: The elevation gain of the most-elevation record.
          */
         BestEffortRead: {
             /**
@@ -14054,6 +14106,11 @@ export interface components {
             parent_activity_id?: string | null;
             /** Private Notes */
             private_notes?: string | null;
+            /**
+             * Records
+             * @description The places, 1 to 3, the activity took in its owner's records when it was done, best first and one per record, the best of its legs included; set where `social` is and empty elsewhere, and when its detail is locked
+             */
+            records?: components["schemas"]["ActivityRecordEmbedded"][];
             /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list, the activity read and detail and an edit for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /**

@@ -17,8 +17,11 @@ import {
 import { fetchComments } from '@/features/activitySocial/services/activitySocial'
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
-import { mapActivityBestEffort } from '@/features/activities/services/bestEfforts'
-import { makeActivityBestEffortDto } from './fixtures/bestEfforts'
+import {
+  mapActivityBestEffort,
+  mapActivityRecord,
+} from '@/features/activities/services/bestEfforts'
+import { makeActivityBestEffortDto, makeActivityRecordDto } from './fixtures/bestEfforts'
 import ActivityActionsMenu from '@/features/activities/components/ActivityActionsMenu.vue'
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
 import ActivityDetailView from '@/features/activities/views/ActivityDetailView.vue'
@@ -355,6 +358,54 @@ describe('ActivityDetailView', () => {
       expect(card.get('h2').text()).toBe('Best efforts')
       expect(card.get('tbody').text()).toContain('5 km')
       expect(requestedPaths().filter((path) => path.includes('best-efforts'))).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('opens at the card when reached through a link to it', async () => {
+      const scrollIntoView = vi.fn<typeof Element.prototype.scrollIntoView>()
+      vi.stubGlobal('matchMedia', () => ({ matches: true }))
+      Element.prototype.scrollIntoView = scrollIntoView
+
+      const plain = await mountEfforts([effort])
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      plain.unmount()
+      route.hash = '#best-efforts'
+      const linked = await mountEfforts([effort])
+
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+      expect(scrollIntoView.mock.instances[0]).toBe(
+        linked.get('[data-testid="activity-best-efforts"]').element,
+      )
+      linked.unmount()
+      route.hash = ''
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+      vi.unstubAllGlobals()
+    })
+
+    it('shows the place the activity took above the card', async () => {
+      const id = activityUuid(1)
+      vi.mocked(fetchActivityDetail).mockResolvedValue({
+        activity: makeActivity({
+          id,
+          personalRecords: [mapActivityRecord(makeActivityRecordDto({ activity_id: id }))],
+        }),
+        laps: [],
+        sets: [],
+        climbs: [],
+        bestEfforts: [effort],
+        workoutSteps: [],
+        legs: null,
+        owner: null,
+        originalFileFormat: null,
+        detailLock: unlocked,
+      })
+      route.params = { id }
+
+      const wrapper = await mountView()
+
+      expect(wrapper.get('[data-testid="activity-record-banner"]').text()).toContain(
+        'Personal record',
+      )
       wrapper.unmount()
     })
 

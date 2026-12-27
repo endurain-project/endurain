@@ -137,6 +137,21 @@ class RecordActivity:
 
 
 @dataclass(frozen=True)
+class RecordActivityPlace:
+    """The place an activity took for one of its own values when it was done.
+
+    Attributes:
+        activity_id: The activity.
+        value: The distance or elevation gain in meters.
+        place: Its place among the activities that started before it.
+    """
+
+    activity_id: uuid.UUID
+    value: int
+    place: int
+
+
+@dataclass(frozen=True)
 class TrainingLoadInputs:
     """What the training load of a stand-alone activity or a leg reads of it.
 

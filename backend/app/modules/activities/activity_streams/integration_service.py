@@ -1,7 +1,7 @@
 """Public persistence and derivation operations for activity streams."""
 
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import asdict, replace
 from datetime import datetime
 from typing import Any
@@ -306,22 +306,25 @@ def list_top_best_efforts(
     return activity_streams_crud.list_top_best_efforts(selections, db, limit=limit)
 
 
-def count_best_efforts_reaching(
-    values: Mapping[activity_streams_constants.EffortKind, float],
+def list_best_effort_places(
     selections: Sequence[activity_streams_contracts.BestEffortSelection],
+    activity_ids: Collection[uuid.UUID],
     db: Session,
-) -> dict[activity_streams_constants.EffortKind, int]:
-    """Count, for several kinds, the counting efforts that are at least as good as a value, in one statement.
+    *,
+    limit: int,
+) -> list[list[activity_streams_contracts.BestEffortPlace]]:
+    """Return the places the efforts of some activities took when they were set, in one statement.
 
     Args:
-        values: The value to reach of each kind counted.
         selections: The activities, scoped to what the caller may see, and the kinds of each.
+        activity_ids: The activities whose efforts to place.
         db: Database session.
+        limit: How many places each kind has.
 
     Returns:
-        The number of each kind of ``values``, 0 when none reaches it.
+        The places taken in each selection, in the order given; an earlier effort that is as good ranks ahead.
     """
-    return activity_streams_crud.count_best_efforts_reaching(values, selections, db)
+    return activity_streams_crud.list_best_effort_places(selections, activity_ids, db, limit=limit)
 
 
 def list_best_effort_history(

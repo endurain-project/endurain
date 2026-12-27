@@ -254,12 +254,12 @@
     "record": "Ennätys",
     "result": "Tulos",
     "section": "Jakso",
-    "rank": "Sija",
     "ranks": {
       "first": "Henkilökohtainen ennätys",
       "second": "2. paras",
       "third": "3. paras"
-    }
+    },
+    "more": "+{count} muu kolmen parhaan joukossa | +{count} muuta kolmen parhaan joukossa"
   },
   "records": {
     "sportLabel": "Laji",

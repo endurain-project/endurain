@@ -12,7 +12,7 @@ import { isActivityType } from '../utils/activityType'
 import { decodePolyline } from '../utils/polyline'
 import { mapActivityOwner } from './activityOwner'
 import { mapActivityMedia } from './activityMedia'
-import { mapActivityBestEffort } from './bestEfforts'
+import { mapActivityBestEffort, mapActivityRecord } from './bestEfforts'
 
 /** Job handle returned by the refresh endpoint; followed with `followJob`. */
 type ActivityIngestionJob = Schemas['ActivityIngestionJobRead']
@@ -156,6 +156,7 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
     mapThumbnailUrl: dto.map_thumbnail_url ?? null,
     media: (dto.media ?? []).map(mapActivityMedia),
     social: mapActivitySocial(dto.social),
+    personalRecords: (dto.records ?? []).map(mapActivityRecord),
 
     privacy: {
       hideStartTime: dto.hide_start_time ?? false,

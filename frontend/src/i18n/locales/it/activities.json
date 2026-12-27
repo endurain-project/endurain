@@ -254,12 +254,12 @@
     "record": "Record",
     "result": "Risultato",
     "section": "Intervallo",
-    "rank": "Posizione",
     "ranks": {
       "first": "Record personale",
       "second": "2ª migliore",
       "third": "3ª migliore"
-    }
+    },
+    "more": "+{count} altro nella top 3 | +{count} altri nella top 3"
   },
   "records": {
     "sportLabel": "Sport",

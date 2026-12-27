@@ -254,12 +254,12 @@
     "record": "Rekord",
     "result": "Výsledok",
     "section": "Úsek",
-    "rank": "Poradie",
     "ranks": {
       "first": "Osobný rekord",
       "second": "2. najlepší",
       "third": "3. najlepší"
-    }
+    },
+    "more": "+{count} ďalší v top 3 | +{count} ďalšie v top 3 | +{count} ďalších v top 3"
   },
   "records": {
     "sportLabel": "Šport",

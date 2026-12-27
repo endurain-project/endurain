@@ -254,12 +254,12 @@
     "record": "Rekord",
     "result": "Eredmény",
     "section": "Szakasz",
-    "rank": "Helyezés",
     "ranks": {
       "first": "Egyéni rekord",
       "second": "2. legjobb",
       "third": "3. legjobb"
-    }
+    },
+    "more": "+{count} további a legjobb 3-ban | +{count} további a legjobb 3-ban"
   },
   "records": {
     "sportLabel": "Sportág",

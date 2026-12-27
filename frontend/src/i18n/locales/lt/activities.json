@@ -254,12 +254,12 @@
     "record": "Rekordas",
     "result": "Rezultatas",
     "section": "Atkarpa",
-    "rank": "Vieta",
     "ranks": {
       "first": "Asmeninis rekordas",
       "second": "2-as geriausias",
       "third": "3-ias geriausias"
-    }
+    },
+    "more": "+{count} dar geriausiųjų trejete | +{count} dar geriausiųjų trejete | +{count} dar geriausiųjų trejete"
   },
   "records": {
     "sportLabel": "Sporto šaka",

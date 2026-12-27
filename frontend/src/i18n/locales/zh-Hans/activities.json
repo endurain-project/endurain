@@ -254,12 +254,12 @@
     "record": "纪录",
     "result": "结果",
     "section": "区间",
-    "rank": "名次",
     "ranks": {
       "first": "个人纪录",
       "second": "第二好成绩",
       "third": "第三好成绩"
-    }
+    },
+    "more": "另有 {count} 项进入前三"
   },
   "records": {
     "sportLabel": "运动项目",

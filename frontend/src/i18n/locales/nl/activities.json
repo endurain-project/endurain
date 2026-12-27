@@ -254,12 +254,12 @@
     "record": "Record",
     "result": "Resultaat",
     "section": "Interval",
-    "rank": "Positie",
     "ranks": {
       "first": "Persoonlijk record",
       "second": "2e beste",
       "third": "3e beste"
-    }
+    },
+    "more": "+{count} andere in de top 3 | +{count} andere in de top 3"
   },
   "records": {
     "sportLabel": "Sport",

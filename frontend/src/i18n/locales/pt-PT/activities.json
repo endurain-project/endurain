@@ -254,12 +254,12 @@
     "record": "Recorde",
     "result": "Resultado",
     "section": "Intervalo",
-    "rank": "Posição",
     "ranks": {
       "first": "Recorde pessoal",
       "second": "2.ª melhor marca",
       "third": "3.ª melhor marca"
-    }
+    },
+    "more": "+{count} no top 3 | +{count} no top 3"
   },
   "records": {
     "sportLabel": "Desporto",

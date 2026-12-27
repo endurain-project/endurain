@@ -254,12 +254,12 @@
     "record": "Rekord",
     "result": "Rezultat",
     "section": "Dionica",
-    "rank": "Poredak",
     "ranks": {
       "first": "Osobni rekord",
       "second": "2. najbolji",
       "third": "3. najbolji"
-    }
+    },
+    "more": "+{count} još u prva 3 | +{count} još u prva 3 | +{count} još u prva 3"
   },
   "records": {
     "sportLabel": "Sport",

@@ -7,8 +7,8 @@ gate, the owner's detail limit and the field masks.
 """
 
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
-from datetime import datetime
+from collections.abc import Collection, Iterable, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import Select
@@ -36,8 +36,14 @@ _SPECS = activity_best_efforts_constants.RECORD_SPECS
 #: Where an effort lies in its activity, which with the effort's length says how fast or strong it was.
 _OFFSET_FIELDS = ("start_offset_seconds", "end_offset_seconds")
 
+#: The flags that leave an activity out where its place among others would give its start away.
+_START_FLAGS = ("hide_start_time",)
+
+#: The order of an activity's places that are equally good, by what the record ranks.
+_HEADLINE_ORDER = (_Kind.FASTEST_DISTANCE, _Kind.LONGEST_DISTANCE, _Kind.MOST_ELEVATION, _Kind.BEST_POWER)
+
 #: The fields of an activity's row that each of its ``hide_*`` flags withholds from a non-owner, by the row's kind.
-#: A record of a whole activity is listed for its owner only, so nothing of it is masked.
+#: A record of a whole activity is listed only with a place, which an activity that hides the value never takes.
 _ROW_FIELDS_BY_KIND: dict[activity_best_efforts_constants.RecordKind, dict[str, tuple[str, ...]]] = {
     _Kind.FASTEST_DISTANCE: dict.fromkeys(_HIDE_FLAGS[_Kind.FASTEST_DISTANCE], ("elapsed_seconds", *_OFFSET_FIELDS)),
     _Kind.BEST_POWER: dict.fromkeys(_HIDE_FLAGS[_Kind.BEST_POWER], ("average_power_watts", *_OFFSET_FIELDS)),
@@ -167,12 +173,12 @@ def read_user_records(
     is_owner = user_id == requester_user_id
     followee_ids = [] if is_owner else activity_integration.list_visible_followee_ids(requester_user_id, db)
     specs = [spec for spec in _SPECS.values() if spec.sport is sport]
-    places: dict[activity_best_efforts_constants.RecordType, list[activity_best_efforts_schema.BestEffortRead]] = {
+    places: dict[activity_constants.RecordType, list[activity_best_efforts_schema.BestEffortRead]] = {
         spec.record_type: [] for spec in specs
     }
 
     by_effort = {spec.effort: spec for spec in specs if spec.effort is not None}
-    selections = _effort_selections(specs, user_id, requester_user_id, followee_ids=followee_ids)
+    selections, _ = _effort_selections(specs, [user_id], requester_user_id, followee_ids=followee_ids)
     for effort in activity_streams_integration.list_top_best_efforts(selections, db, limit=_PLACES):
         spec = by_effort[effort.kind]
         places[spec.record_type].append(activity_best_efforts_serializers.to_effort_read(spec, effort))
@@ -180,7 +186,7 @@ def read_user_records(
     whole = [spec for spec in specs if spec.kind in _MEASURES]
     rankings = [
         (
-            _select_activities(spec, user_id, requester_user_id, followee_ids=followee_ids),
+            _select_activities(spec, [user_id], requester_user_id, followee_ids=followee_ids),
             _MEASURES[spec.kind],
         )
         for spec in whole
@@ -204,7 +210,7 @@ def list_user_best_efforts(
     requester_user_id: uuid.UUID,
     db: Session,
     *,
-    record_type: activity_best_efforts_constants.RecordType,
+    record_type: activity_constants.RecordType,
     cursor: str | None = None,
     num_records: int = core_pagination.DEFAULT_NUM_RECORDS,
 ) -> activity_best_efforts_schema.BestEffortHistoryPage:
@@ -235,10 +241,10 @@ def list_user_best_efforts(
     spec = _SPECS[record_type]
     activities = _select_activities(
         spec,
-        user_id,
+        [user_id],
         requester_user_id,
         followee_ids=[] if is_owner else activity_integration.list_visible_followee_ids(requester_user_id, db),
-        hide_flags=(*_HIDE_FLAGS[spec.kind], "hide_start_time"),
+        also_hidden_by=_START_FLAGS,
         detail_days=detail_days,
     )
 
@@ -270,77 +276,81 @@ def list_user_best_efforts(
 
 def _select_activities(
     spec: activity_best_efforts_constants.RecordSpec,
-    owner_id: uuid.UUID,
+    owner_ids: Collection[uuid.UUID],
     requester_user_id: uuid.UUID,
     *,
     followee_ids: Sequence[uuid.UUID],
-    hide_flags: tuple[str, ...] | None = None,
+    also_hidden_by: tuple[str, ...] = (),
     detail_days: int | None = None,
-    started_before: tuple[datetime, uuid.UUID] | None = None,
 ) -> Select[*tuple[Any, ...]]:
     """Return the query for the activities that count for a record, as one viewer may see them.
 
     Args:
         spec: The record.
-        owner_id: The user whose record it is.
+        owner_ids: The users whose record it is: the viewer alone, or others only.
         requester_user_id: The authenticated viewer.
         followee_ids: The viewer's followees, for a viewer who is not the owner.
-        hide_flags: The flags that leave an activity out for another viewer; those of the record's kind when ``None``.
+        also_hidden_by: The flags that leave an activity out for another viewer, besides those of the record's kind.
         detail_days: Count only the activities inside this detail window; ``None`` counts them however old.
-        started_before: Count only activities that started before this start and id; ``None`` counts all.
 
     Returns:
         The query.
     """
     return activity_integration.select_record_activities(
-        owner_id,
+        owner_ids,
         requester_user_id,
         activity_types=spec.qualifying_types,
         followee_ids=followee_ids,
-        hide_flags=_HIDE_FLAGS[spec.kind] if hide_flags is None else hide_flags,
+        hide_flags=(*_HIDE_FLAGS[spec.kind], *also_hidden_by),
         detail_days=detail_days,
-        started_before=started_before,
     )
 
 
 def _effort_selections(
     specs: Iterable[activity_best_efforts_constants.RecordSpec],
-    owner_id: uuid.UUID,
+    owner_ids: Collection[uuid.UUID],
     requester_user_id: uuid.UUID,
     *,
     followee_ids: Sequence[uuid.UUID],
-    started_before: tuple[datetime, uuid.UUID] | None = None,
-) -> list[activity_streams_contracts.BestEffortSelection]:
+    also_hidden_by: tuple[str, ...] = (),
+) -> tuple[
+    list[activity_streams_contracts.BestEffortSelection],
+    list[dict[activity_streams_constants.EffortKind, activity_best_efforts_constants.RecordSpec]],
+]:
     """Group the records that read an effort by the activities that count for them.
 
     Args:
         specs: The records; those of a whole activity are passed over.
-        owner_id: The user whose records they are.
+        owner_ids: The users whose records they are: the viewer alone, or others only.
         requester_user_id: The authenticated viewer.
         followee_ids: The viewer's followees, for a viewer who is not the owner.
-        started_before: Count only activities that started before this start and id; ``None`` counts all.
+        also_hidden_by: The flags that leave an activity out for another viewer, besides those of the record's kind.
 
     Returns:
-        One selection for each set of qualifying types and hide flags, with the believable value of its efforts.
+        One selection for each set of qualifying types and hide flags, with the believable value of its efforts, and
+        for each selection the record that reads each of its efforts.
     """
     grouped: dict[
         tuple[frozenset[activity_constants.ActivityType], activity_best_efforts_constants.RecordKind],
-        tuple[activity_best_efforts_constants.RecordSpec, dict[activity_streams_constants.EffortKind, float]],
+        dict[activity_streams_constants.EffortKind, activity_best_efforts_constants.RecordSpec],
     ] = {}
     for spec in specs:
-        if spec.effort is None or spec.believable_value is None:
-            continue
-        _, believable = grouped.setdefault((spec.qualifying_types, spec.kind), (spec, {}))
-        believable[spec.effort] = spec.believable_value
-    return [
+        if spec.effort is not None:
+            grouped.setdefault((spec.qualifying_types, spec.kind), {})[spec.effort] = spec
+    selections = [
         activity_streams_contracts.BestEffortSelection(
             _select_activities(
-                spec, owner_id, requester_user_id, followee_ids=followee_ids, started_before=started_before
+                next(iter(by_effort.values())),
+                owner_ids,
+                requester_user_id,
+                followee_ids=followee_ids,
+                also_hidden_by=also_hidden_by,
             ),
-            believable,
+            {effort: spec.believable_value for effort, spec in by_effort.items() if spec.believable_value is not None},
         )
-        for spec, believable in grouped.values()
+        for by_effort in grouped.values()
     ]
+    return selections, list(grouped.values())
 
 
 def _activity_rows(
@@ -348,8 +358,8 @@ def _activity_rows(
 ) -> list[activity_best_efforts_schema.ActivityBestEffortRead]:
     """Build the rows of an activity's page for a viewer, before the activity's flags are applied to them.
 
-    The believable efforts of the activity are listed for every viewer. Its owner also learns the place each took when
-    it was set, and which records of a whole activity it took a place in. A hidden activity has no place in any.
+    The believable efforts of the activity are listed, with the place each took for this viewer when it was set, and
+    the records of a whole activity it took a place in.
 
     Args:
         activity: The activity, as the viewer is allowed to see it.
@@ -373,138 +383,204 @@ def _activity_rows(
             db,
         )
     }
-    ranks: dict[activity_best_efforts_constants.RecordType, int] = {}
-    wholes: dict[activity_best_efforts_constants.RecordType, int] = {}
-    # A start is only masked from a viewer who is not the owner, so the owner's is always there.
-    if activity.user_id == requester_user_id and not activity.is_hidden and activity.start_time is not None:
-        before = (activity.start_time, activity.id)
-        ranks = _effort_ranks(efforts, requester_user_id, db, before=before)
-        wholes = _whole_activity_values(specs, activity)
-        ranks |= _whole_activity_ranks(wholes, requester_user_id, db, before=before)
+    places = {place.spec.record_type: place for place in _places_of([activity], requester_user_id, db)}
 
     rows = []
     for spec in specs:
-        rank = ranks.get(spec.record_type)
-        if (effort := efforts.get(spec.record_type)) is not None:
+        effort, place = efforts.get(spec.record_type), places.get(spec.record_type)
+        value = effort.value if effort is not None else place.value if place is not None else None
+        if value is not None:
             rows.append(
                 activity_best_efforts_serializers.to_activity_effort_read(
                     spec,
-                    effort.value,
+                    value,
                     activity_id=activity.id,
                     start_time=activity.start_time,
                     timezone=activity.timezone,
-                    rank_when_set=rank,
-                    start_offset_ms=effort.start_offset_ms,
-                    end_offset_ms=effort.end_offset_ms,
-                )
-            )
-        elif spec.record_type in wholes and rank is not None:
-            rows.append(
-                activity_best_efforts_serializers.to_activity_effort_read(
-                    spec,
-                    wholes[spec.record_type],
-                    activity_id=activity.id,
-                    start_time=activity.start_time,
-                    timezone=activity.timezone,
-                    rank_when_set=rank,
+                    rank_when_set=None if place is None else place.place,
+                    start_offset_ms=None if effort is None else effort.start_offset_ms,
+                    end_offset_ms=None if effort is None else effort.end_offset_ms,
                 )
             )
     return rows
 
 
-def _place(better: int) -> int | None:
-    """Return the place behind some better ones, when it is one a record has.
+@dataclass(frozen=True, slots=True)
+class _Place:
+    """The place an activity took in a record when it was done.
 
-    Args:
-        better: How many rank ahead.
-
-    Returns:
-        The place, or ``None`` when it is after the last.
+    Attributes:
+        activity_id: The activity.
+        spec: The record.
+        value: The seconds, watts or meters ranked.
+        place: The place, from 1.
     """
-    return better + 1 if better < _PLACES else None
+
+    activity_id: uuid.UUID
+    spec: activity_best_efforts_constants.RecordSpec
+    value: float
+    place: int
 
 
-def _effort_ranks(
-    efforts: Mapping[activity_best_efforts_constants.RecordType, activity_streams_contracts.BestEffort],
-    owner_id: uuid.UUID,
-    db: Session,
-    *,
-    before: tuple[datetime, uuid.UUID],
-) -> dict[activity_best_efforts_constants.RecordType, int]:
-    """Return the places an activity's efforts took among its owner's, up to the activity.
+def records_for_activities(
+    activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
+) -> dict[uuid.UUID, list[activity_schema.ActivityRecordEmbedded]]:
+    """Return the places several activities took in their owners' records, in a constant number of queries.
 
-    An earlier effort as good as this one ranks ahead of it.
+    A multisport activity has those of its legs, the best one of each record. One whose detail is outside its owner's
+    limit has none.
 
     Args:
-        efforts: The activity's believable efforts by record.
-        owner_id: The activity's owner.
+        activities: The activities the requester may read.
+        requester_user_id: The authenticated viewer.
         db: Database session.
-        before: The activity's start and id.
 
     Returns:
-        The place of each effort that took one.
+        The places keyed by activity ID, the best first and the longest distance first among equals; an activity that
+        took none has no entry.
     """
-    specs = [_SPECS[record_type] for record_type in efforts]
-    selections = _effort_selections(specs, owner_id, owner_id, followee_ids=[], started_before=before)
-    better = activity_streams_integration.count_best_efforts_reaching(
-        {effort.kind: effort.value for effort in efforts.values()}, selections, db
-    )
-    return {
-        record_type: rank
-        for record_type, effort in efforts.items()
-        if (rank := _place(better[effort.kind])) is not None
-    }
+    parents = [
+        activity.id for activity in activities if activity.activity_type is activity_constants.ActivityType.MULTISPORT
+    ]
+    shown_on = {activity.id: activity.id for activity in activities}
+    for parent_id, leg_ids in activity_integration.get_leg_ids_by_parent(parents, db).items():
+        shown_on |= dict.fromkeys(leg_ids, parent_id)
 
-
-def _whole_activity_values(
-    specs: Iterable[activity_best_efforts_constants.RecordSpec], activity: activity_schema.ActivityRead
-) -> dict[activity_best_efforts_constants.RecordType, int]:
-    """Return the values an activity holds for the records of a whole activity.
-
-    Args:
-        specs: The records the activity qualifies for.
-        activity: The activity.
-
-    Returns:
-        The value of each record the activity has one above zero for.
-    """
-    values = {}
-    for spec in specs:
-        if spec.kind in _MEASURES:
-            value = getattr(activity, _MEASURES[spec.kind].value)
-            if value:
-                values[spec.record_type] = value
-    return values
-
-
-def _whole_activity_ranks(
-    values: Mapping[activity_best_efforts_constants.RecordType, int],
-    owner_id: uuid.UUID,
-    db: Session,
-    *,
-    before: tuple[datetime, uuid.UUID],
-) -> dict[activity_best_efforts_constants.RecordType, int]:
-    """Return the places an activity took among its owner's in the records of a whole activity, up to the activity.
-
-    Args:
-        values: The activity's value for each record.
-        owner_id: The activity's owner.
-        db: Database session.
-        before: The activity's start and id.
-
-    Returns:
-        The place of each record the activity took one in.
-    """
-    if not values:
+    found: dict[uuid.UUID, list[_Place]] = {}
+    for place in _places_of(activities, requester_user_id, db, holder_ids=shown_on):
+        found.setdefault(shown_on[place.activity_id], []).append(place)
+    if not found:
         return {}
-    rankings = []
-    for record_type, value in values.items():
-        spec = _SPECS[record_type]
-        activities = _select_activities(spec, owner_id, owner_id, followee_ids=[], started_before=before)
-        rankings.append((activities, _MEASURES[spec.kind], value))
-    better = activity_integration.count_record_activities_reaching(rankings, db)
+    locked = activity_integration.list_locked_activity_ids(found, db)
     return {
-        record_type: rank
-        for record_type, number in zip(values, better, strict=True)
-        if (rank := _place(number)) is not None
+        activity_id: [
+            activity_best_efforts_serializers.to_embedded_record(
+                place.spec, place.value, place.activity_id, place.place
+            )
+            for place in _best_of_each_record(places)
+        ]
+        for activity_id, places in found.items()
+        if activity_id not in locked
     }
+
+
+def _best_of_each_record(places: Sequence[_Place]) -> list[_Place]:
+    """Return the best place in each record, the one that says the most first.
+
+    Args:
+        places: The places of an activity, or of the legs of a multisport activity.
+
+    Returns:
+        At most one place per record.
+    """
+    best: dict[activity_constants.RecordType, _Place] = {}
+    for place in sorted(places, key=_headline_key):
+        best.setdefault(place.spec.record_type, place)
+    return list(best.values())
+
+
+def _headline_key(place: _Place) -> tuple[int, int, float, float]:
+    """Return the key that sorts an activity's places by which says the most about it.
+
+    Args:
+        place: The place.
+
+    Returns:
+        The key: the better place, then the kind of record, then the longer distance or window, then the better value:
+        a leg that beat an earlier one of its activity took the same place as it.
+    """
+    kind = place.spec.kind
+    value = place.value if kind is _Kind.FASTEST_DISTANCE else -place.value
+    return place.place, _HEADLINE_ORDER.index(kind), -(place.spec.target or 0), value
+
+
+def _places_of(
+    activities: Sequence[activity_schema.ActivityRead],
+    requester_user_id: uuid.UUID,
+    db: Session,
+    *,
+    holder_ids: Collection[uuid.UUID] | None = None,
+) -> list[_Place]:
+    """Return the places some activities took when they were done, among what the viewer may see.
+
+    Another viewer's places are counted only among the activities they may see, without those that hide what the record
+    ranks or their start: a place tells which activities came before, so a hidden start would show in it. What the
+    owner sees and what another viewer sees can therefore differ, and no place tells that there is more to see.
+
+    Args:
+        activities: The activities, as the viewer is allowed to see them.
+        requester_user_id: The authenticated viewer.
+        db: Database session.
+        holder_ids: The activities to place, when legs of ``activities`` are placed too; ``activities`` when ``None``.
+
+    Returns:
+        The places of the first three, in no particular order.
+    """
+    types = {activity.activity_type for activity in activities}
+    specs = [
+        spec
+        for spec in _SPECS.values()
+        if activity_constants.ActivityType.MULTISPORT in types or not types.isdisjoint(spec.qualifying_types)
+    ]
+    if not specs:
+        return []
+    activity_ids = [activity.id for activity in activities] if holder_ids is None else holder_ids
+    owner_ids = {activity.user_id for activity in activities if activity.user_id is not None}
+    found = []
+    if requester_user_id in owner_ids:
+        found += _places_among(specs, activity_ids, {requester_user_id}, requester_user_id, db, followee_ids=[])
+    if others := owner_ids - {requester_user_id}:
+        followee_ids = activity_integration.list_visible_followee_ids(requester_user_id, db)
+        found += _places_among(specs, activity_ids, others, requester_user_id, db, followee_ids=followee_ids)
+    return found
+
+
+def _places_among(
+    specs: Sequence[activity_best_efforts_constants.RecordSpec],
+    activity_ids: Collection[uuid.UUID],
+    owner_ids: Collection[uuid.UUID],
+    requester_user_id: uuid.UUID,
+    db: Session,
+    *,
+    followee_ids: Sequence[uuid.UUID],
+) -> list[_Place]:
+    """Return the places some activities took in some records among their owners' activities.
+
+    Args:
+        specs: The records.
+        activity_ids: The activities to place; those of another owner take none.
+        owner_ids: The owners: the viewer alone, or others only.
+        requester_user_id: The authenticated viewer.
+        db: Database session.
+        followee_ids: The viewer's followees, for a viewer who is not the owner.
+
+    Returns:
+        The places, in no particular order.
+    """
+    selections, by_effort = _effort_selections(
+        specs, owner_ids, requester_user_id, followee_ids=followee_ids, also_hidden_by=_START_FLAGS
+    )
+    efforts = activity_streams_integration.list_best_effort_places(selections, activity_ids, db, limit=_PLACES)
+    places = [
+        _Place(effort.activity_id, records[effort.kind], effort.value, effort.place)
+        for records, taken in zip(by_effort, efforts, strict=True)
+        for effort in taken
+    ]
+    whole = [spec for spec in specs if spec.kind in _MEASURES]
+    if whole:
+        rankings = [
+            (
+                _select_activities(
+                    spec, owner_ids, requester_user_id, followee_ids=followee_ids, also_hidden_by=_START_FLAGS
+                ),
+                _MEASURES[spec.kind],
+            )
+            for spec in whole
+        ]
+        measured = activity_integration.list_record_activity_places(rankings, activity_ids, db, limit=_PLACES)
+        places += [
+            _Place(activity.activity_id, spec, activity.value, activity.place)
+            for spec, taken in zip(whole, measured, strict=True)
+            for activity in taken
+        ]
+    return places

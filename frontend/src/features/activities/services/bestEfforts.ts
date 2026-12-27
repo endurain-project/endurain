@@ -1,9 +1,12 @@
 import type {
   ActivityBestEffort,
   ActivityBestEffortDto,
+  ActivityRecord,
   BestEffort,
   BestEffortDto,
   BestEffortHistorySlice,
+  RecordEffort,
+  RecordEffortDto,
   RecordSport,
   RecordType,
   UserRecord,
@@ -13,6 +16,28 @@ import type { Schemas } from '@/types'
 import { apiFetch } from '@/services/http'
 import { fetchAllPages } from '@/services/pagination'
 
+/** Maps what an effort measured, which every read of one carries. */
+function mapRecordEffort(dto: RecordEffortDto): RecordEffort {
+  return {
+    recordType: dto.record_type,
+    activityId: dto.activity_id,
+    elapsedSeconds: dto.elapsed_seconds ?? null,
+    distanceMeters: dto.distance_meters ?? null,
+    averagePowerWatts: dto.average_power_watts ?? null,
+    elevationGainMeters: dto.elevation_gain_meters ?? null,
+  }
+}
+
+/**
+ * Maps a place an activity read embeds to the domain model.
+ *
+ * @param dto - The wire payload.
+ * @returns The place.
+ */
+export function mapActivityRecord(dto: Schemas['ActivityRecordEmbedded']): ActivityRecord {
+  return { ...mapRecordEffort(dto), rankWhenSet: dto.rank_when_set }
+}
+
 /**
  * Maps a best-effort DTO to the domain model.
  *
@@ -21,14 +46,9 @@ import { fetchAllPages } from '@/services/pagination'
  */
 export function mapBestEffort(dto: BestEffortDto): BestEffort {
   return {
-    recordType: dto.record_type,
-    activityId: dto.activity_id,
+    ...mapRecordEffort(dto),
     activityStartAt: dto.activity_start_at,
     timezone: dto.timezone,
-    elapsedSeconds: dto.elapsed_seconds ?? null,
-    distanceMeters: dto.distance_meters ?? null,
-    averagePowerWatts: dto.average_power_watts ?? null,
-    elevationGainMeters: dto.elevation_gain_meters ?? null,
   }
 }
 

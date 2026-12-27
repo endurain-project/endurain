@@ -1,7 +1,7 @@
 """CRUD operations for activity stream data."""
 
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import asdict
 from datetime import datetime
 from typing import Any
@@ -19,6 +19,7 @@ from sqlalchemy import (
     exists,
     func,
     insert,
+    literal,
     or_,
     select,
     text,
@@ -338,17 +339,20 @@ def _counting_efforts(selections: Sequence[activity_streams_contracts.BestEffort
         selections: The activities and kinds of each; the kinds of one are not in another.
 
     Returns:
-        A subquery of ``kind``, ``value``, ``activity_id``, ``start_time``, ``visible_start`` and ``timezone``.
+        A subquery of ``selection`` (its place among those given), ``kind``, ``value``, ``activity_id``, ``user_id``,
+        ``start_time``, ``visible_start`` and ``timezone``.
     """
     efforts = activity_streams_models.ActivityBestEffort
     selected = []
-    for selection in selections:
+    for index, selection in enumerate(selections):
         activities = selection.activities.subquery()
         selected.append(
             select(
+                literal(index).label("selection"),
                 efforts.kind,
                 efforts.value,
                 activities.c.activity_id,
+                activities.c.user_id,
                 activities.c.start_time,
                 activities.c.visible_start,
                 activities.c.timezone,
@@ -438,38 +442,65 @@ def list_top_best_efforts(
     return [_to_activity_best_effort(row) for row in db.execute(stmt)]
 
 
-def count_best_efforts_reaching(
-    values: Mapping[activity_streams_constants.EffortKind, float],
+def list_best_effort_places(
     selections: Sequence[activity_streams_contracts.BestEffortSelection],
+    activity_ids: Collection[uuid.UUID],
     db: Session,
-) -> dict[activity_streams_constants.EffortKind, int]:
-    """Count, for several kinds, the counting efforts that are at least as good as a value, in one statement.
+    *,
+    limit: int,
+) -> list[list[activity_streams_contracts.BestEffortPlace]]:
+    """Return the places the efforts of some activities took when they were set, in one statement.
+
+    An effort is ranked among those of its kind, in its selection, from the activities of the same owner that started
+    before. One of them that is as good ranks ahead.
 
     Args:
-        values: The value to reach of each kind counted.
-        selections: The activities and kinds of each; the kinds of one are not in another.
+        selections: The activities and kinds of each.
+        activity_ids: The activities whose efforts to place.
         db: Database session.
+        limit: How many places each kind has.
 
     Returns:
-        The number of each kind of ``values``, 0 when none reaches it.
+        The places taken in each selection, in the order given.
     """
-    if not values:
-        return {}
-    counted = _counting_efforts(selections)
-    stmt = (
-        select(counted.c.kind, func.count())
+    places: list[list[activity_streams_contracts.BestEffortPlace]] = [[] for _ in selections]
+    if not selections:
+        return places
+    placed, earlier = _counting_efforts(selections), _counting_efforts(selections)
+    distances = [kind.stored for kind in activity_streams_constants.EFFORT_DISTANCE_METERS]
+    ahead = (
+        select(literal(1))
         .where(
-            or_(
-                *(
-                    and_(counted.c.kind == kind.stored, _reaches(counted.c.value, kind, value))
-                    for kind, value in values.items()
-                )
+            earlier.c.selection == placed.c.selection,
+            earlier.c.user_id == placed.c.user_id,
+            earlier.c.kind == placed.c.kind,
+            tuple_(earlier.c.start_time, earlier.c.activity_id) < tuple_(placed.c.start_time, placed.c.activity_id),
+            case(
+                (placed.c.kind.in_(distances), earlier.c.value <= placed.c.value),
+                else_=earlier.c.value >= placed.c.value,
+            ),
+        )
+        .limit(limit)
+        .correlate(placed)
+        .subquery()
+    )
+    # Lateral, so that the count is made once for both the filter and the place.
+    counted = select(func.count().label("ahead")).select_from(ahead).lateral()
+    stmt = (
+        select(placed.c.selection, placed.c.activity_id, placed.c.kind, placed.c.value, counted.c.ahead)
+        .join(counted, true())
+        .where(placed.c.activity_id.in_(activity_ids), counted.c.ahead < limit)
+    )
+    for row in db.execute(stmt):
+        places[row.selection].append(
+            activity_streams_contracts.BestEffortPlace(
+                kind=activity_streams_constants.EffortKind.from_stored(row.kind),
+                value=row.value,
+                activity_id=row.activity_id,
+                place=row.ahead + 1,
             )
         )
-        .group_by(counted.c.kind)
-    )
-    counts = {activity_streams_constants.EffortKind.from_stored(kind): number for kind, number in db.execute(stmt)}
-    return {kind: counts.get(kind, 0) for kind in values}
+    return places
 
 
 def list_best_effort_history(

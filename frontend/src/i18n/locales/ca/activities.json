@@ -254,12 +254,12 @@
     "record": "Rècord",
     "result": "Resultat",
     "section": "Interval",
-    "rank": "Posició",
     "ranks": {
       "first": "Rècord personal",
       "second": "2a millor marca",
       "third": "3a millor marca"
-    }
+    },
+    "more": "+{count} més al top 3 | +{count} més al top 3"
   },
   "records": {
     "sportLabel": "Esport",

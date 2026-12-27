@@ -1,6 +1,7 @@
 """An account's limits: its own value, else the server default, and who may read or change them."""
 
 import dataclasses
+import uuid
 
 import pytest
 from jasil.audit.models import AuditLog
@@ -74,6 +75,16 @@ class TestEffectiveLimits:
         assert users_integration.get_account_limits(user.id, db) == users_contracts.AccountLimits(
             activity_detail_days=None, health_detail_days=None, media_quota_bytes=None, bulk_import_allowed=False
         )
+
+    def test_several_accounts_have_the_limits_each_has_alone(self, db):
+        plain, own, lifted = make_user(db), make_user(db, activity_detail_days=7), make_user(db, activity_detail_days=0)
+        edit_server_settings(db, **_LIMITS)
+        ids = [plain.id, own.id, lifted.id]
+
+        limits = users_integration.list_account_limits([*ids, uuid.uuid4()], db)
+
+        assert limits == {user_id: users_integration.get_account_limits(user_id, db) for user_id in ids}
+        assert [limits[user_id].activity_detail_days for user_id in ids] == [30, 7, None]
 
 
 class TestAdministratorEdit:

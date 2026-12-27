@@ -14,7 +14,6 @@ from pydantic import ValidationError
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.serializers as activity_serializers
-import modules.activities.activity_best_efforts.constants as best_efforts_constants
 import modules.activities.activity_media.contracts as media_contracts
 import modules.gears.gear.schema as gear_schema
 import modules.gears.gear.serializers as gear_serializers
@@ -33,7 +32,7 @@ _ENUMS = [
     activity_constants.ActivityVisibility,
     activity_constants.HeartRateSource,
     activity_constants.MediaType,
-    best_efforts_constants.RecordType,
+    activity_constants.RecordType,
     ActivityStreamType,
     gear_schema.GearType,
     notifications_constants.NotificationType,

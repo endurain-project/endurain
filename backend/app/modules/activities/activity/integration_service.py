@@ -1257,43 +1257,40 @@ def list_visible_followee_ids(requester_user_id: uuid.UUID, db: Session) -> list
 
 
 def select_record_activities(
-    owner_id: uuid.UUID,
+    owner_ids: Collection[uuid.UUID],
     requester_user_id: uuid.UUID,
     *,
     activity_types: Collection[activity_constants.ActivityType],
     followee_ids: Sequence[uuid.UUID],
     hide_flags: Collection[str],
     detail_days: int | None = None,
-    started_before: tuple[datetime, uuid.UUID] | None = None,
 ) -> Select[*tuple[Any, ...]]:
-    """Return a query for the activities that count towards a user's records, as one viewer may see them.
+    """Return a query for the activities that count towards the records of some users, as one viewer may see them.
 
     Stand-alone activities and legs of the types count, and one hidden from everyone counts for nobody. For another
     viewer only those they may see count, without the ones a set ``hide_*`` flag of those given withholds.
 
     Args:
-        owner_id: The user whose records they are.
+        owner_ids: The users whose records they are: the viewer alone, or others only.
         requester_user_id: The authenticated viewer.
         activity_types: The types that count.
         followee_ids: The viewer's followees from :func:`list_visible_followee_ids`; read for another viewer only.
         hide_flags: The ``hide_*`` flags that leave an activity out for another viewer.
         detail_days: Count only the activities inside this detail window, from :func:`get_detail_days`, a leg by the
             start of its multisport activity; ``None`` counts them however old.
-        started_before: Count only activities that started before this start and id; ``None`` counts all.
 
     Returns:
-        A select of ``activity_id``, ``start_time``, ``visible_start`` (null when the viewer may not learn it, and
-        what orders equal values), ``timezone`` (null when the viewer may not learn it), ``distance`` and
-        ``elevation_gain``.
+        A select of ``activity_id``, ``user_id``, ``start_time``, ``visible_start`` (null when the viewer may not
+        learn it, and what orders equal values), ``timezone`` (null when the viewer may not learn it), ``distance``
+        and ``elevation_gain``.
     """
     return activity_crud.select_record_activities(
-        owner_id,
-        user_is_owner=owner_id == requester_user_id,
+        owner_ids,
+        user_is_owner=requester_user_id in owner_ids,
         activity_types=activity_types,
         followee_ids=followee_ids,
         hide_flags=hide_flags,
         started_from=activity_detail_window_service.first_open_instant(detail_days),
-        started_before=started_before,
     )
 
 
@@ -1314,20 +1311,26 @@ def list_top_record_activities(
     return activity_crud.list_top_record_activities(rankings, db, limit=limit)
 
 
-def count_record_activities_reaching(
-    rankings: Sequence[tuple[Select[*tuple[Any, ...]], activity_contracts.RecordMeasure, int]], db: Session
-) -> list[int]:
-    """Count, for several records, the activities that reach a value, in one statement.
+def list_record_activity_places(
+    rankings: Sequence[tuple[Select[*tuple[Any, ...]], activity_contracts.RecordMeasure]],
+    activity_ids: Collection[uuid.UUID],
+    db: Session,
+    *,
+    limit: int,
+) -> list[list[activity_contracts.RecordActivityPlace]]:
+    """Return the places some activities took in several records when they were done, in one statement.
 
     Args:
-        rankings: For each record, at least one, its activities from :func:`select_record_activities`, the value it
-            ranks and the value to reach.
+        rankings: For each record, at least one, its activities from :func:`select_record_activities` and the value it
+            ranks.
+        activity_ids: The activities to place; one that does not count for a record takes no place in it.
         db: Database session.
+        limit: How many places each record has.
 
     Returns:
-        The number of activities of each record, in the order given, whose value is at least the one given.
+        The places taken in each record, in the order given; an earlier activity with an equal value ranks ahead.
     """
-    return activity_crud.count_record_activities_reaching(rankings, db)
+    return activity_crud.list_record_activity_places(rankings, activity_ids, db, limit=limit)
 
 
 def list_record_activity_history(
@@ -2044,6 +2047,19 @@ def get_locked_detail_days(activity_id: uuid.UUID, db: Session) -> int | None:
         served. Only the owner may read the number: it bounds a start the owner may hide.
     """
     return activity_detail_window_service.get_locked_detail_days(activity_id, db)
+
+
+def list_locked_activity_ids(activity_ids: Collection[uuid.UUID], db: Session) -> set[uuid.UUID]:
+    """Return which of several activities are outside the detail window of their owner.
+
+    Args:
+        activity_ids: The activities.
+        db: Database session.
+
+    Returns:
+        The ids of those whose detail is not served.
+    """
+    return activity_detail_window_service.list_locked_activity_ids(activity_ids, db)
 
 
 def is_original_file_locked(activity_id: uuid.UUID, db: Session) -> bool:

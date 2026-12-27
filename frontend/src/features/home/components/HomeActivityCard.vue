@@ -19,6 +19,7 @@ import UserAvatar from '@/components/UserAvatar.vue'
 import ActivityActionsMenu from '@/features/activities/components/ActivityActionsMenu.vue'
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
+import ActivityRecordBanner from '@/features/activities/components/ActivityRecordBanner.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
@@ -232,6 +233,9 @@ const ownerRoute = computed(() =>
 
     <!-- Metrics -->
     <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />
+
+    <!-- Personal records -->
+    <ActivityRecordBanner :records="activity.personalRecords" :units="units" />
 
     <!-- Media gallery: the static map thumbnail leads, then the photos. -->
     <ActivityGallery

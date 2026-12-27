@@ -94,7 +94,7 @@ Endurain keeps your three best for each record, over all time:
 
 A best effort is the fastest stretch, or the strongest window, inside an activity. Pauses inside it count in its time. For each activity you see its best efforts and, where one was in your top three when you did it, the place it took.
 
-The **Best efforts** card on an activity's page lists them. The **Records** tab on a profile shows the records of each sport, and **History** under a record lists the efforts for it over time, with a chart.
+An activity that took a place in your top three says so on its card in the feed and at the top of its page, and a multisport activity does for its legs. The **Best efforts** card on an activity's page lists them all. The **Records** tab on a profile shows the records of each sport, and **History** under a record lists the efforts for it over time, with a chart.
 
 - Running times come from runs, trail runs and track runs. Treadmill and virtual runs count only for the longest run.
 - Cycling times, distance and elevation come from outdoor rides. Virtual and indoor rides count for power only. E-bike rides do not count.

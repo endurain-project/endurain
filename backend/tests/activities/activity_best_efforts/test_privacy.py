@@ -44,7 +44,7 @@ class TestOwnership:
         assert (page.status_code, detail.status_code) == (200, 200)
         assert detail.json()["best_efforts"] == page.json()
         rows = {row["record_type"]: row["rank_when_set"] for row in page.json()["items"]}
-        if viewer != "owner" or kind == "hidden":
+        if kind == "hidden":
             assert rows == {"run_10k": None}
         else:
             assert rows == {"run_10k": 1, "run_longest": 1}

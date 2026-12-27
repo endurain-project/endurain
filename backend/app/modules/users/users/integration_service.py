@@ -573,6 +573,19 @@ def get_account_limits(user_id: uuid.UUID, db: Session) -> users_contracts.Accou
     return users_service.get_account_limits(user_id, db)
 
 
+def list_account_limits(user_ids: Collection[uuid.UUID], db: Session) -> dict[uuid.UUID, users_contracts.AccountLimits]:
+    """Return the limits that apply to several accounts, in a constant number of queries.
+
+    Args:
+        user_ids: The accounts.
+        db: Database session.
+
+    Returns:
+        The effective limits by account; one that does not exist has no entry.
+    """
+    return users_service.list_account_limits(user_ids, db)
+
+
 def require_bulk_import_allowed(user_id: uuid.UUID, db: Session) -> None:
     """Refuse an account that may not import history in bulk.
 

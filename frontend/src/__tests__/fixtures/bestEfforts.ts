@@ -42,3 +42,25 @@ export function makeActivityBestEffortDto(
     ...overrides,
   }
 }
+
+/**
+ * Builds a place an activity read embeds: a personal record of 20 minutes over 5 km.
+ *
+ * @param overrides - Fields to override.
+ * @returns The wire shape of the place.
+ */
+export function makeActivityRecordDto(
+  overrides: Partial<Schemas['ActivityRecordEmbedded']> = {},
+): Schemas['ActivityRecordEmbedded'] {
+  return {
+    record_type: 'run_5k',
+    activity_id: activityUuid(1),
+    elapsed_seconds: 1200,
+    distance_meters: 5000,
+    average_power_watts: null,
+    duration_seconds: null,
+    elevation_gain_meters: null,
+    rank_when_set: 1,
+    ...overrides,
+  }
+}

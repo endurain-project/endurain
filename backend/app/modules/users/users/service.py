@@ -1383,8 +1383,35 @@ def get_account_limits(user_id: uuid.UUID, db: Session) -> users_contracts.Accou
     Raises:
         NotFoundError: If the user does not exist.
     """
-    user = require_user(user_id, db)
+    return _effective_limits(require_user(user_id, db), server_settings_integration.get_server_settings(db))
+
+
+def list_account_limits(user_ids: Collection[uuid.UUID], db: Session) -> dict[uuid.UUID, users_contracts.AccountLimits]:
+    """Return the limits that apply to several accounts, in a constant number of queries.
+
+    Args:
+        user_ids: The accounts.
+        db: Database session.
+
+    Returns:
+        The effective limits by account; one that does not exist has no entry.
+    """
     defaults = server_settings_integration.get_server_settings(db)
+    return {user.id: _effective_limits(user, defaults) for user in users_crud.get_users_by_ids(user_ids, db)}
+
+
+def _effective_limits(
+    user: users_schema.UserRead, defaults: server_settings_schema.ServerSettingsRead
+) -> users_contracts.AccountLimits:
+    """Return an account's own limits, with the server default for each it has none of.
+
+    Args:
+        user: The account.
+        defaults: The server settings.
+
+    Returns:
+        The effective limits.
+    """
     detail_days = defaults.activity_detail_days if user.activity_detail_days is None else user.activity_detail_days
     health_days = defaults.health_detail_days if user.health_detail_days is None else user.health_detail_days
     media_quota = defaults.media_quota_bytes if user.media_quota_bytes is None else user.media_quota_bytes

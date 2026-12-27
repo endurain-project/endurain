@@ -47,13 +47,13 @@ def test_the_catalogue_is_listed_in_id_order_with_its_ids():
     assert [(spec.record_type.value, spec.record_type.stored) for spec in _SPECS.values()] == [
         (name, expected[0]) for name, expected in _CATALOGUE.items()
     ]
-    assert list(_SPECS) == list(best_efforts_constants.RecordType)
+    assert list(_SPECS) == list(activity_constants.RecordType)
 
 
 @pytest.mark.parametrize("name", _CATALOGUE)
 def test_a_record_has_its_sport_target_types_and_ceiling(name):
     _, sport, target, types, ceiling = _CATALOGUE[name]
-    spec = _SPECS[best_efforts_constants.RecordType(name)]
+    spec = _SPECS[activity_constants.RecordType(name)]
 
     assert (spec.sport, spec.target, spec.ceiling) == (_Sport(sport), target, ceiling)
     assert {activity_type.stored for activity_type in spec.qualifying_types} == types
@@ -95,4 +95,4 @@ def test_a_multisport_activity_and_an_e_bike_qualify_for_nothing():
     [("run_10k", 10000 / 7.0), ("bike_10k", 10000 / 25), ("bike_power_5s", 2500), ("run_longest", None)],
 )
 def test_the_best_believable_value_is_the_fewest_seconds_or_the_most_watts(name, believable):
-    assert _SPECS[best_efforts_constants.RecordType(name)].believable_value == believable
+    assert _SPECS[activity_constants.RecordType(name)].believable_value == believable

@@ -100,6 +100,12 @@ def read(sign_in, people):
             f"{user_url(user_id or people.owner.id)}/best-efforts", params={"record_type": record_type, **params}
         )
 
+    def feed(viewer: str, scope: str = "following") -> dict[str, list[dict[str, object]]]:
+        """The records of each activity on a feed, by activity id, in the feed's order."""
+        response = client(viewer).get(f"{core_config.ROOT_PATH}/activities/feed", params={"scope": scope})
+        assert response.status_code == 200, response.text
+        return {item["id"]: item["records"] for item in response.json()["items"]}
+
     def rows(viewer: str, activity_id: uuid.UUID) -> dict[str, dict[str, object]]:
         """The rows of an activity's page, by record type."""
         response = activity(viewer, activity_id)
@@ -124,6 +130,7 @@ def read(sign_in, people):
         detail=detail,
         records=records,
         history=history,
+        feed=feed,
         rows=rows,
         top=top,
         listed=listed,

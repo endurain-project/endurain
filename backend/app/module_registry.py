@@ -36,6 +36,7 @@ import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.scheduled_jobs as activity_scheduled_jobs
 import modules.activities.activity.subscriber_registry as activity_subscriber_registry
+import modules.activities.activity_best_efforts.integration_service as activity_best_efforts_integration
 import modules.activities.activity_calories.scheduled_jobs as activity_calories_scheduled_jobs
 import modules.activities.activity_calories.subscriber_registry as activity_calories_subscriber_registry
 import modules.activities.activity_climbs.integration_service as activity_climbs_integration
@@ -824,6 +825,7 @@ def configure_activity_contributors() -> None:
     activities_contributor_registry.register_thumbnail_url_resolver(activity_thumbnail_integration.thumbnail_url)
     activities_contributor_registry.register_media_resolver(activity_media_integration.media_for_activities)
     activities_contributor_registry.register_social_resolver(activity_social_integration.social_for_activities)
+    activities_contributor_registry.register_records_resolver(activity_best_efforts_integration.records_for_activities)
     activities_contributor_registry.register_absorbed_stagers(
         activities_contributors.AbsorbedStagers(
             interactions=activity_social_integration.move_to,

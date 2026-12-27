@@ -254,12 +254,12 @@
     "record": "Rekord",
     "result": "Tulemus",
     "section": "Lõik",
-    "rank": "Koht",
     "ranks": {
       "first": "Isiklik rekord",
       "second": "Paremuselt 2.",
       "third": "Paremuselt 3."
-    }
+    },
+    "more": "+{count} veel esikolmikus | +{count} veel esikolmikus"
   },
   "records": {
     "sportLabel": "Spordiala",

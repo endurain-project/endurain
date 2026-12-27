@@ -433,15 +433,15 @@ def with_media(
     return activities
 
 
-def _with_social(
+def _with_social_and_records(
     activities: list[activity_schema.ActivityRead],
     requester_user_id: uuid.UUID,
     db: Session,
 ) -> list[activity_schema.ActivityRead]:
-    """Set the likes and comment summary of a response, in a constant number of queries for the page.
+    """Set the likes and comment summary and the records of a response, in a constant number of queries for the page.
 
-    Resolved through the registry because the social package asks this one whether an activity is readable
-    and so may not be imported from here. A leg of a multisport activity takes no likes or comments, so it
+    Resolved through the registry because the social and best efforts packages ask this one which activities are
+    readable and so may not be imported from here. A leg of a multisport activity takes no likes or comments, so it
     keeps a null ``social``.
 
     Args:
@@ -450,13 +450,16 @@ def _with_social(
         db: Database session.
 
     Returns:
-        The same activities, with ``social`` set on each one that is not a leg once a resolver is installed.
+        The same activities, with ``social`` set on each one that is not a leg and ``records`` on each that took a
+        place, once a resolver of each is installed.
     """
     summaries = activities_contributor_registry.resolve_social(
         [activity for activity in activities if activity.parent_activity_id is None], requester_user_id, db
     )
+    records = activities_contributor_registry.resolve_records(activities, requester_user_id, db)
     for activity in activities:
         activity.social = summaries.get(activity.id)
+        activity.records = records.get(activity.id, [])
     return activities
 
 
@@ -617,7 +620,9 @@ def page_user_activities(
         user_is_owner=(user_id == requester_user_id),
         followee_ids=_followees_of(requester_user_id, db),
     )
-    activities = _with_social(with_media(_with_thumbnail_urls(items), requester_user_id, db), requester_user_id, db)
+    activities = _with_social_and_records(
+        with_media(_with_thumbnail_urls(items), requester_user_id, db), requester_user_id, db
+    )
     return activity_schema.ActivityPage.build(
         _to_summaries(activities),
         total,
@@ -656,7 +661,7 @@ def scroll_feed(
     has_more = len(entries) > num_records
     page_entries = entries[:num_records]
     items = _to_summaries(
-        _with_social(
+        _with_social_and_records(
             with_media(_with_thumbnail_urls([entry.activity for entry in page_entries]), requester_user_id, db),
             requester_user_id,
             db,
@@ -767,7 +772,7 @@ def get_activity(activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Sessi
 def get_activity_with_social(
     activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session
 ) -> activity_schema.ActivityRead:
-    """Return an activity the requester owns or is permitted to see, with its likes and comment summary.
+    """Return an activity the requester owns or is permitted to see, with its likes and comment summary and its records.
 
     Args:
         activity_id: The activity to read.
@@ -775,12 +780,12 @@ def get_activity_with_social(
         db: Database session.
 
     Returns:
-        The activity, visibility-masked for a non-owner, with ``social`` set unless it is a leg.
+        The activity, visibility-masked for a non-owner, with ``records`` set, and ``social`` unless it is a leg.
 
     Raises:
         NotFoundError: When the activity does not exist or is not visible to the caller.
     """
-    return _with_social([get_activity(activity_id, requester_user_id, db)], requester_user_id, db)[0]
+    return _with_social_and_records([get_activity(activity_id, requester_user_id, db)], requester_user_id, db)[0]
 
 
 def _require_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead:
@@ -1638,7 +1643,7 @@ def edit_activity(
         "Edited an activity",
         extra=core_logger.context(activity_id=activity_id, user_id=user_id, changed_fields=sorted(changed_fields)),
     )
-    return _with_social(_with_thumbnail_urls([updated]), user_id, db)[0]
+    return _with_social_and_records(_with_thumbnail_urls([updated]), user_id, db)[0]
 
 
 def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match: str) -> None:

@@ -254,12 +254,12 @@
     "record": "Record",
     "result": "Rezultat",
     "section": "Interval",
-    "rank": "Loc",
     "ranks": {
       "first": "Record personal",
       "second": "A 2-a cea mai bună",
       "third": "A 3-a cea mai bună"
-    }
+    },
+    "more": "+{count} în plus în top 3 | +{count} în plus în top 3 | +{count} în plus în top 3"
   },
   "records": {
     "sportLabel": "Sport",

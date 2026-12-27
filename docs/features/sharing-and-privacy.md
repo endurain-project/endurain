@@ -33,8 +33,8 @@ Signed-in users can see your [records and best efforts](activities.md#records-an
 - An activity they cannot see does not count for them, and the next best takes its place. That includes an activity whose data comes only from the Strava API, which only you may see.
 - An activity hidden from everyone counts for nobody, you included.
 - Hiding speed or pace takes the activity out of the fastest times others see. Hiding power takes it out of the power records, and hiding elevation out of most elevation. On the activity's own page they still see the distance or the length of the window, without the time, the power or where in the activity it was.
-- Hiding the start time keeps the record but not its date, and leaves the activity out of the list of all efforts for a record.
-- Only you see the place an effort took, and on an activity's page whether it was among your longest or highest.
+- Hiding the start time keeps the record but not its date, and leaves the activity out of the list of all efforts for a record and out of the places below.
+- The place an effort took, on the activity and in the feed, is counted for each person among the efforts they can see. A run that is your second best can be shown as your best to someone who cannot see the faster one, and nothing tells them that there is one.
 
 ## The heatmap
 

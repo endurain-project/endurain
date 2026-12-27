@@ -1,4 +1,4 @@
-import type { ActivityType, BestEffort, RecordSport, RecordType } from '../types'
+import type { ActivityType, BestEffort, RecordEffort, RecordSport, RecordType } from '../types'
 
 import { formatZonedDateTime } from '@/utils/datetime'
 import { formatNumber } from '@/utils/formatNumber'
@@ -79,6 +79,22 @@ export function recordLabelKey(recordType: RecordType): string {
   return `activities.records.types.${recordType}`
 }
 
+/** The id of the best efforts card on an activity's page, which a link opens the page at. */
+export const BEST_EFFORTS_ANCHOR = 'best-efforts'
+
+/**
+ * The message key that names a place.
+ *
+ * @param rank - The place, 1 to 3.
+ * @returns The i18n key.
+ */
+export function rankLabelKey(rank: number): string {
+  if (rank === 1) {
+    return 'activities.bestEfforts.ranks.first'
+  }
+  return rank === 2 ? 'activities.bestEfforts.ranks.second' : 'activities.bestEfforts.ranks.third'
+}
+
 /** An effort as it is shown. */
 export interface FormattedEffort {
   /** The value the record ranks, or `null` when the viewer is not served it. */
@@ -94,7 +110,7 @@ export interface FormattedEffort {
  * @param units - The user's unit system.
  * @returns The value, and the pace or speed that goes with it.
  */
-export function formatEffort(effort: BestEffort, units: Units): FormattedEffort {
+export function formatEffort(effort: RecordEffort, units: Units): FormattedEffort {
   const { sport, kind } = RECORDS[effort.recordType]
   const type = SPORT_ACTIVITY_TYPES[sport]
   const { elapsedSeconds, distanceMeters, averagePowerWatts, elevationGainMeters } = effort

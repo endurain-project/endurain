@@ -254,12 +254,12 @@
     "record": "Rekord",
     "result": "Resultat",
     "section": "Intervall",
-    "rank": "Placering",
     "ranks": {
       "first": "Personligt rekord",
       "second": "2:a bästa",
       "third": "3:e bästa"
-    }
+    },
+    "more": "+{count} till i topp 3 | +{count} till i topp 3"
   },
   "records": {
     "sportLabel": "Sport",

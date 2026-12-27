@@ -18,6 +18,7 @@ import ActivityListItem from '@/features/activities/components/ActivityListItem.
 import HomeActivityCard from '@/features/home/components/HomeActivityCard.vue'
 import { useActivityLegsRoutes } from '@/features/activities/composables/useActivityDetail'
 import { ACTIVITY_METRIC_COLUMNS } from '@/features/activities/utils/activityListColumns'
+import { mapActivityRecord } from '@/features/activities/services/bestEfforts'
 import { labelLegs } from '@/features/activities/utils/legs'
 import { buildActivityMetrics } from '@/features/activities/utils/metrics'
 import {
@@ -25,6 +26,7 @@ import {
   presentActivityType,
 } from '@/features/activities/utils/activityType'
 import { activityUuid, makeActivity, makeActivitySummary, userUuid } from './fixtures/activity'
+import { makeActivityRecordDto } from './fixtures/bestEfforts'
 
 const { route, currentUser, auth } = vi.hoisted(() => ({
   route: { params: {} as Record<string, unknown> },
@@ -945,5 +947,29 @@ describe('a multisport activity with no pace or speed', () => {
 
     const card = wrapper.element
     expect(card.lastElementChild?.getAttribute('data-testid')).toBe('activity-social-bar')
+    expect(wrapper.find('[data-testid="activity-record-banner"]').exists()).toBe(false)
+  })
+
+  it("shows a leg's record on the feed card and opens that leg", async () => {
+    const legId = activityUuid(77)
+    const wrapper = mount(HomeActivityCard, {
+      props: {
+        activity: {
+          ...multisport,
+          personalRecords: [mapActivityRecord(makeActivityRecordDto({ activity_id: legId }))],
+        },
+        units: 'metric',
+        currentUserId: userUuid(99),
+      },
+      global: {
+        plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
+        stubs: { ActivityGallery: true, ActivityActionsMenu: true },
+      },
+    })
+    await flushPromises()
+
+    const banner = wrapper.get('[data-testid="activity-record-banner"]')
+    expect(banner.text()).toContain('5 km')
+    expect(banner.attributes('data-id')).toBe(legId)
   })
 })

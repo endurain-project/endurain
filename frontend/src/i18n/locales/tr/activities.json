@@ -254,12 +254,12 @@
     "record": "Rekor",
     "result": "Sonuç",
     "section": "Aralık",
-    "rank": "Sıralama",
     "ranks": {
       "first": "Kişisel rekor",
       "second": "En iyi 2.",
       "third": "En iyi 3."
-    }
+    },
+    "more": "İlk 3'te +{count} tane daha | İlk 3'te +{count} tane daha"
   },
   "records": {
     "sportLabel": "Spor",

@@ -125,6 +125,24 @@ class ActivityMediaResolver(Protocol):
         """
 
 
+class ActivityRecordsResolver(Protocol):
+    """Resolve the places several activities took in their owner's records, for one viewer."""
+
+    def __call__(
+        self, activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
+    ) -> Mapping[uuid.UUID, list[activity_schema.ActivityRecordEmbedded]]:
+        """Return the places of the given activities in a constant number of queries.
+
+        Args:
+            activities: The activities the requester may read.
+            requester_user_id: The authenticated caller.
+            db: Database session.
+
+        Returns:
+            The places keyed by activity ID, best first; an activity that took none has no entry.
+        """
+
+
 class ActivitySocialResolver(Protocol):
     """Resolve the likes and comment summary of several activities for one viewer."""
 

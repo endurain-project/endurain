@@ -7,6 +7,7 @@ together. Only what sends detail to a user asks here; the calculations read ever
 """
 
 import uuid
+from collections.abc import Collection
 from datetime import UTC, datetime, time, timedelta
 
 from sqlalchemy.orm import Session
@@ -87,8 +88,27 @@ def get_locked_detail_days(activity_id: uuid.UUID, db: Session) -> int | None:
         How many days back its owner's account sees detail when the activity is older, or ``None`` when its detail is
         served. Only the owner may read the number: it bounds a start the owner may hide.
     """
-    recorded = activity_crud.get_owner_and_start(activity_id, db)
+    recorded = activity_crud.list_owners_and_starts([activity_id], db).get(activity_id)
     return None if recorded is None else _days_when_outside(*recorded, db)
+
+
+def list_locked_activity_ids(activity_ids: Collection[uuid.UUID], db: Session) -> set[uuid.UUID]:
+    """Return which of several activities are outside the detail window of their owner.
+
+    Args:
+        activity_ids: The activities.
+        db: Database session.
+
+    Returns:
+        The ids of those whose detail is not served.
+    """
+    recorded = activity_crud.list_owners_and_starts(activity_ids, db)
+    limits = users_integration.list_account_limits({owner_id for owner_id, _ in recorded.values()}, db)
+    return {
+        activity_id
+        for activity_id, (owner_id, start) in recorded.items()
+        if is_outside(start, limits[owner_id].activity_detail_days)
+    }
 
 
 def is_original_file_locked(activity_id: uuid.UUID, db: Session) -> bool:

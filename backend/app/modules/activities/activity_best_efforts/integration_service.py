@@ -1,6 +1,7 @@
 """Public operations on best efforts, for other modules."""
 
 import uuid
+from collections.abc import Sequence
 
 from sqlalchemy.orm import Session
 
@@ -30,3 +31,20 @@ def list_for_activity(
         The page envelope, empty when the activity has none for this viewer or its detail is locked.
     """
     return activity_best_efforts_service.list_for_activity(activity, requester_user_id, db, detail_locked=detail_locked)
+
+
+def records_for_activities(
+    activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
+) -> dict[uuid.UUID, list[activity_schema.ActivityRecordEmbedded]]:
+    """Return the places several activities took in their owners' records, in a constant number of queries.
+
+    Args:
+        activities: The activities the requester may read.
+        requester_user_id: The authenticated viewer.
+        db: Database session.
+
+    Returns:
+        The places keyed by activity ID, best first, those of a multisport activity's legs under it; an activity that
+        took none, or whose detail is locked, has no entry.
+    """
+    return activity_best_efforts_service.records_for_activities(activities, requester_user_id, db)

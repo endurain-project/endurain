@@ -6,7 +6,6 @@ from enum import StrEnum
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_streams.constants as activity_streams_constants
-from core.stored_enum import StoredStrEnum
 
 #: How many places a record has.
 RECORD_PLACES = 3
@@ -34,39 +33,6 @@ class RecordKind(StrEnum):
     BEST_POWER = "best_power"
     LONGEST_DISTANCE = "longest_distance"
     MOST_ELEVATION = "most_elevation"
-
-
-class RecordType(StoredStrEnum):
-    """A record; ``stored`` is its place in the catalogue, stable once released and never reused.
-
-    The numbers leave room to add records to a sport.
-    """
-
-    RUN_400M = ("run_400m", 1)
-    RUN_1K = ("run_1k", 2)
-    RUN_1MILE = ("run_1mile", 3)
-    RUN_5K = ("run_5k", 4)
-    RUN_10K = ("run_10k", 5)
-    RUN_15K = ("run_15k", 6)
-    RUN_10MILE = ("run_10mile", 7)
-    RUN_HALF_MARATHON = ("run_half_marathon", 8)
-    RUN_30K = ("run_30k", 9)
-    RUN_MARATHON = ("run_marathon", 10)
-    RUN_50K = ("run_50k", 11)
-    RUN_LONGEST = ("run_longest", 12)
-    BIKE_10K = ("bike_10k", 20)
-    BIKE_20K = ("bike_20k", 21)
-    BIKE_40K = ("bike_40k", 22)
-    BIKE_100K = ("bike_100k", 23)
-    BIKE_LONGEST = ("bike_longest", 24)
-    BIKE_MOST_ELEVATION = ("bike_most_elevation", 25)
-    BIKE_POWER_5S = ("bike_power_5s", 26)
-    BIKE_POWER_1MIN = ("bike_power_1min", 27)
-    BIKE_POWER_5MIN = ("bike_power_5min", 28)
-    BIKE_POWER_20MIN = ("bike_power_20min", 29)
-    BIKE_POWER_60MIN = ("bike_power_60min", 30)
-    SWIM_POOL_LONGEST = ("swim_pool_longest", 40)
-    SWIM_OPEN_WATER_LONGEST = ("swim_open_water_longest", 41)
 
 
 #: The parent activity's flags that withhold a record of each kind from others. A time over a distance is a pace.
@@ -99,7 +65,7 @@ class RecordSpec:
             whole activity.
     """
 
-    record_type: RecordType
+    record_type: activity_constants.RecordType
     sport: RecordSport
     kind: RecordKind
     effort: activity_streams_constants.EffortKind | None
@@ -141,7 +107,7 @@ _POWER_CEILING_WATTS = 2500.0
 
 
 def _fastest(
-    record_type: RecordType,
+    record_type: activity_constants.RecordType,
     sport: RecordSport,
     effort: activity_streams_constants.EffortKind,
     types: frozenset[activity_constants.ActivityType],
@@ -163,7 +129,7 @@ def _fastest(
     return RecordSpec(record_type, sport, RecordKind.FASTEST_DISTANCE, effort, target, types, ceiling)
 
 
-def _power(record_type: RecordType, effort: activity_streams_constants.EffortKind) -> RecordSpec:
+def _power(record_type: activity_constants.RecordType, effort: activity_streams_constants.EffortKind) -> RecordSpec:
     """Describe the record of the highest mean power over a window.
 
     Args:
@@ -180,7 +146,7 @@ def _power(record_type: RecordType, effort: activity_streams_constants.EffortKin
 
 
 def _whole_activity(
-    record_type: RecordType,
+    record_type: activity_constants.RecordType,
     sport: RecordSport,
     kind: RecordKind,
     types: frozenset[activity_constants.ActivityType],
@@ -199,6 +165,7 @@ def _whole_activity(
     return RecordSpec(record_type, sport, kind, None, None, types, None)
 
 
+_Record = activity_constants.RecordType
 _Effort = activity_streams_constants.EffortKind
 _RUN = RecordSport.RUN
 _BIKE = RecordSport.BIKE
@@ -206,33 +173,50 @@ _SWIM = RecordSport.SWIM
 _LONGEST = RecordKind.LONGEST_DISTANCE
 
 #: Every record, in catalogue order.
-RECORD_SPECS: dict[RecordType, RecordSpec] = {
+RECORD_SPECS: dict[activity_constants.RecordType, RecordSpec] = {
     spec.record_type: spec
     for spec in (
-        _fastest(RecordType.RUN_400M, _RUN, _Effort.DISTANCE_400M, _RUN_DISTANCE_TYPES, 10.5),
-        _fastest(RecordType.RUN_1K, _RUN, _Effort.DISTANCE_1K, _RUN_DISTANCE_TYPES, 8.4),
-        _fastest(RecordType.RUN_1MILE, _RUN, _Effort.DISTANCE_1MILE, _RUN_DISTANCE_TYPES, 8.0),
-        _fastest(RecordType.RUN_5K, _RUN, _Effort.DISTANCE_5K, _RUN_DISTANCE_TYPES, 7.3),
-        _fastest(RecordType.RUN_10K, _RUN, _Effort.DISTANCE_10K, _RUN_DISTANCE_TYPES, 7.0),
-        _fastest(RecordType.RUN_15K, _RUN, _Effort.DISTANCE_15K, _RUN_DISTANCE_TYPES, 7.0),
-        _fastest(RecordType.RUN_10MILE, _RUN, _Effort.DISTANCE_10MILE, _RUN_DISTANCE_TYPES, 7.0),
-        _fastest(RecordType.RUN_HALF_MARATHON, _RUN, _Effort.DISTANCE_HALF_MARATHON, _RUN_DISTANCE_TYPES, 6.8),
-        _fastest(RecordType.RUN_30K, _RUN, _Effort.DISTANCE_30K, _RUN_DISTANCE_TYPES, 6.8),
-        _fastest(RecordType.RUN_MARATHON, _RUN, _Effort.DISTANCE_MARATHON, _RUN_DISTANCE_TYPES, 6.5),
-        _fastest(RecordType.RUN_50K, _RUN, _Effort.DISTANCE_50K, _RUN_DISTANCE_TYPES, 6.5),
-        _whole_activity(RecordType.RUN_LONGEST, _RUN, _LONGEST, _RUN_TYPES),
-        _fastest(RecordType.BIKE_10K, _BIKE, _Effort.DISTANCE_10K, _BIKE_DISTANCE_TYPES, _BIKE_CEILING_MPS),
-        _fastest(RecordType.BIKE_20K, _BIKE, _Effort.DISTANCE_20K, _BIKE_DISTANCE_TYPES, _BIKE_CEILING_MPS),
-        _fastest(RecordType.BIKE_40K, _BIKE, _Effort.DISTANCE_40K, _BIKE_DISTANCE_TYPES, _BIKE_CEILING_MPS),
-        _fastest(RecordType.BIKE_100K, _BIKE, _Effort.DISTANCE_100K, _BIKE_DISTANCE_TYPES, _BIKE_CEILING_MPS),
-        _whole_activity(RecordType.BIKE_LONGEST, _BIKE, _LONGEST, _BIKE_DISTANCE_TYPES),
-        _whole_activity(RecordType.BIKE_MOST_ELEVATION, _BIKE, RecordKind.MOST_ELEVATION, _BIKE_DISTANCE_TYPES),
-        _power(RecordType.BIKE_POWER_5S, _Effort.POWER_5S),
-        _power(RecordType.BIKE_POWER_1MIN, _Effort.POWER_1MIN),
-        _power(RecordType.BIKE_POWER_5MIN, _Effort.POWER_5MIN),
-        _power(RecordType.BIKE_POWER_20MIN, _Effort.POWER_20MIN),
-        _power(RecordType.BIKE_POWER_60MIN, _Effort.POWER_60MIN),
-        _whole_activity(RecordType.SWIM_POOL_LONGEST, _SWIM, _LONGEST, frozenset({_Type.LAP_SWIMMING})),
-        _whole_activity(RecordType.SWIM_OPEN_WATER_LONGEST, _SWIM, _LONGEST, frozenset({_Type.OPEN_WATER_SWIMMING})),
+        _fastest(_Record.RUN_400M, _RUN, _Effort.DISTANCE_400M, _RUN_DISTANCE_TYPES, 10.5),
+        _fastest(_Record.RUN_1K, _RUN, _Effort.DISTANCE_1K, _RUN_DISTANCE_TYPES, 8.4),
+        _fastest(_Record.RUN_1MILE, _RUN, _Effort.DISTANCE_1MILE, _RUN_DISTANCE_TYPES, 8.0),
+        _fastest(_Record.RUN_5K, _RUN, _Effort.DISTANCE_5K, _RUN_DISTANCE_TYPES, 7.3),
+        _fastest(_Record.RUN_10K, _RUN, _Effort.DISTANCE_10K, _RUN_DISTANCE_TYPES, 7.0),
+        _fastest(_Record.RUN_15K, _RUN, _Effort.DISTANCE_15K, _RUN_DISTANCE_TYPES, 7.0),
+        _fastest(_Record.RUN_10MILE, _RUN, _Effort.DISTANCE_10MILE, _RUN_DISTANCE_TYPES, 7.0),
+        _fastest(
+            _Record.RUN_HALF_MARATHON,
+            _RUN,
+            _Effort.DISTANCE_HALF_MARATHON,
+            _RUN_DISTANCE_TYPES,
+            6.8,
+        ),
+        _fastest(_Record.RUN_30K, _RUN, _Effort.DISTANCE_30K, _RUN_DISTANCE_TYPES, 6.8),
+        _fastest(_Record.RUN_MARATHON, _RUN, _Effort.DISTANCE_MARATHON, _RUN_DISTANCE_TYPES, 6.5),
+        _fastest(_Record.RUN_50K, _RUN, _Effort.DISTANCE_50K, _RUN_DISTANCE_TYPES, 6.5),
+        _whole_activity(_Record.RUN_LONGEST, _RUN, _LONGEST, _RUN_TYPES),
+        _fastest(_Record.BIKE_10K, _BIKE, _Effort.DISTANCE_10K, _BIKE_DISTANCE_TYPES, _BIKE_CEILING_MPS),
+        _fastest(_Record.BIKE_20K, _BIKE, _Effort.DISTANCE_20K, _BIKE_DISTANCE_TYPES, _BIKE_CEILING_MPS),
+        _fastest(_Record.BIKE_40K, _BIKE, _Effort.DISTANCE_40K, _BIKE_DISTANCE_TYPES, _BIKE_CEILING_MPS),
+        _fastest(
+            _Record.BIKE_100K,
+            _BIKE,
+            _Effort.DISTANCE_100K,
+            _BIKE_DISTANCE_TYPES,
+            _BIKE_CEILING_MPS,
+        ),
+        _whole_activity(_Record.BIKE_LONGEST, _BIKE, _LONGEST, _BIKE_DISTANCE_TYPES),
+        _whole_activity(_Record.BIKE_MOST_ELEVATION, _BIKE, RecordKind.MOST_ELEVATION, _BIKE_DISTANCE_TYPES),
+        _power(_Record.BIKE_POWER_5S, _Effort.POWER_5S),
+        _power(_Record.BIKE_POWER_1MIN, _Effort.POWER_1MIN),
+        _power(_Record.BIKE_POWER_5MIN, _Effort.POWER_5MIN),
+        _power(_Record.BIKE_POWER_20MIN, _Effort.POWER_20MIN),
+        _power(_Record.BIKE_POWER_60MIN, _Effort.POWER_60MIN),
+        _whole_activity(_Record.SWIM_POOL_LONGEST, _SWIM, _LONGEST, frozenset({_Type.LAP_SWIMMING})),
+        _whole_activity(
+            _Record.SWIM_OPEN_WATER_LONGEST,
+            _SWIM,
+            _LONGEST,
+            frozenset({_Type.OPEN_WATER_SWIMMING}),
+        ),
     )
 }

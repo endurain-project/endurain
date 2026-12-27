@@ -19,6 +19,7 @@ export type ActivityMediaDto = Schemas['ActivityMediaRead']
 export type ActivityWorkoutStepDto = Schemas['ActivityWorkoutStepsRead']
 export type ActivitySetDto = Schemas['ActivitySetsRead']
 export type ActivityClimbDto = Schemas['ActivityClimbsRead']
+export type RecordEffortDto = Schemas['BestEffortRead'] | Schemas['ActivityRecordEmbedded']
 export type BestEffortDto = Schemas['BestEffortRead']
 export type ActivityBestEffortDto = Schemas['ActivityBestEffortRead']
 export type ActivityTrackDto = Schemas['TrackOverviewRead']
@@ -34,22 +35,18 @@ export type RecordType = Schemas['RecordType']
 export type RecordSport = Schemas['RecordSport']
 
 /**
- * One activity's effort for a record. Only the values the record measures are set, and one the owner hides is `null`.
+ * What an effort for a record measured. Only the values the record measures are set, and one the owner hides is `null`.
  *
  * @property recordType - The record.
  * @property activityId - The activity the effort is from.
- * @property activityStartAt - When the activity started, or `null` when the viewer is not told.
- * @property timezone - The IANA zone it was recorded in, to show its date in; `null` when unknown or not told.
  * @property elapsedSeconds - The time over the distance of a fastest-distance record.
  * @property distanceMeters - The distance of a fastest-distance record, or that of the longest-distance one.
  * @property averagePowerWatts - The mean power of a power record.
  * @property elevationGainMeters - The elevation gain of the most-elevation record.
  */
-export interface BestEffort {
+export interface RecordEffort {
   recordType: RecordType
   activityId: string
-  activityStartAt: string | null
-  timezone: string | null
   elapsedSeconds: number | null
   distanceMeters: number | null
   averagePowerWatts: number | null
@@ -57,11 +54,32 @@ export interface BestEffort {
 }
 
 /**
+ * A place an activity, or a leg of it, took in its owner's records when it was done.
+ *
+ * @property rankWhenSet - The place, 1 to 3, among the efforts the viewer may see.
+ */
+export interface ActivityRecord extends RecordEffort {
+  rankWhenSet: number
+}
+
+/**
+ * One activity's effort for a record.
+ *
+ * @property activityStartAt - When the activity started, or `null` when the viewer is not told.
+ * @property timezone - The IANA zone it was recorded in, to show its date in; `null` when unknown or not told.
+ */
+export interface BestEffort extends RecordEffort {
+  activityStartAt: string | null
+  timezone: string | null
+}
+
+/**
  * A best effort on the page of the activity that holds it.
  *
  * @property startOffsetSeconds - Where in the activity the effort starts.
  * @property endOffsetSeconds - Where in the activity it ends.
- * @property rankWhenSet - The place (1 to 3) it took when it was set, for the owner; `null` otherwise.
+ * @property rankWhenSet - The place (1 to 3) it took when it was set, among the efforts the viewer may see; `null`
+ *   for a lower one or when the owner hides what it takes.
  */
 export interface ActivityBestEffort extends BestEffort {
   startOffsetSeconds: number | null
@@ -410,6 +428,12 @@ export interface ActivitySummary {
    * activity list and the signed-in detail; `null` on every other response.
    */
   social: ActivitySocial | null
+
+  /**
+   * The places the activity and its legs took in its owner's records, the one that says the most
+   * first. Set where {@link social} is, empty elsewhere.
+   */
+  personalRecords: ActivityRecord[]
 
   privacy: ActivityPrivacy
 }

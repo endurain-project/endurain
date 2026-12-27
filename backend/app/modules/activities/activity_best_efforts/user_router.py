@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query, Request, Security
 import core.dependencies as core_dependencies
 import core.pagination as core_pagination
 import core.rate_limit as core_rate_limit
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_best_efforts.constants as activity_best_efforts_constants
 import modules.activities.activity_best_efforts.schema as activity_best_efforts_schema
 import modules.activities.activity_best_efforts.service as activity_best_efforts_service
@@ -47,7 +48,7 @@ def list_user_best_efforts(
     user_id: core_dependencies.UuidId,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
-    record_type: Annotated[activity_best_efforts_constants.RecordType, Query(description="The record")],
+    record_type: Annotated[activity_constants.RecordType, Query(description="The record")],
     cursor: Annotated[str | None, Query(description="`next_cursor` of the page before")] = None,
     num_records: Annotated[
         int | None,

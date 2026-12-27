@@ -7,6 +7,7 @@ import type { Schemas } from '@/types'
 
 import ActivityBestEfforts from '@/features/activities/components/ActivityBestEfforts.vue'
 import { mapActivityBestEffort } from '@/features/activities/services/bestEfforts'
+import { BEST_EFFORTS_ANCHOR } from '@/features/activities/utils/records'
 import i18n from '@/i18n'
 import { makeActivityBestEffortDto } from './fixtures/bestEfforts'
 
@@ -36,12 +37,18 @@ const rowsOf = (wrapper: ReturnType<typeof mountCard>) =>
     .map((row) => row.findAll('th, td').map((cell) => cell.text().replace(/\s+/g, ' ')))
 
 describe('ActivityBestEfforts', () => {
-  it('shows the time, pace, section and place of a run', () => {
+  it('can be linked to', () => {
+    expect(mountCard([{}]).attributes('id')).toBe(BEST_EFFORTS_ANCHOR)
+  })
+
+  it('shows the place, time, pace and section of a run', () => {
     const wrapper = mountCard([{ rank_when_set: 1 }])
 
     expect(wrapper.get('h2').text()).toBe('Best efforts')
-    expect(headings(wrapper)).toEqual(['Record', 'Result', 'Section', 'Rank'])
-    expect(rowsOf(wrapper)).toEqual([['5 km', '20:00 4:00 min/km', '01:05 – 21:05', 'PR']])
+    expect(headings(wrapper)).toEqual(['Record', 'Result', 'Section'])
+    expect(rowsOf(wrapper)).toEqual([
+      ['5 km Personal record', '20:00 4:00 min/km', '01:05 – 21:05'],
+    ])
   })
 
   it('shows the speed of a ride and the watts of a power record', () => {
@@ -72,7 +79,7 @@ describe('ActivityBestEfforts', () => {
     expect(wrapper.get('[data-slot="badge"]').text()).toBe(label)
   })
 
-  it('has no column for a section or a place that no row has', () => {
+  it('has no column for a section that no row has', () => {
     const wrapper = mountCard([
       {
         ...NONE,
@@ -82,6 +89,7 @@ describe('ActivityBestEfforts', () => {
     ])
 
     expect(headings(wrapper)).toEqual(['Record', 'Result'])
+    expect(wrapper.find('[data-slot="badge"]').exists()).toBe(false)
     expect(rowsOf(wrapper)).toEqual([['Longest run', '12.00 km']])
   })
 

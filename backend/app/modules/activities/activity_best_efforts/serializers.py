@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any
 
 import modules.activities.activity.contracts as activity_contracts
+import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_best_efforts.constants as activity_best_efforts_constants
 import modules.activities.activity_best_efforts.schema as activity_best_efforts_schema
 import modules.activities.activity_streams.contracts as activity_streams_contracts
@@ -94,4 +95,23 @@ def to_activity_effort_read(
         start_offset_seconds=None if start_offset_ms is None else start_offset_ms / 1000,
         end_offset_seconds=None if end_offset_ms is None else end_offset_ms / 1000,
         **_measured(spec, value),
+    )
+
+
+def to_embedded_record(
+    spec: activity_best_efforts_constants.RecordSpec, value: float, activity_id: uuid.UUID, place: int
+) -> activity_schema.ActivityRecordEmbedded:
+    """Return a place an activity took in a record, as an activity read embeds it.
+
+    Args:
+        spec: The record.
+        value: The seconds, watts or meters ranked.
+        activity_id: The activity that took it.
+        place: The place.
+
+    Returns:
+        The embedded record.
+    """
+    return activity_schema.ActivityRecordEmbedded(
+        record_type=spec.record_type, activity_id=activity_id, rank_when_set=place, **_measured(spec, value)
     )

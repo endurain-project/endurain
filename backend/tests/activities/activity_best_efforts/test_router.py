@@ -88,13 +88,13 @@ class TestRows:
         assert (refused.json()["type"], refused.json()["detail"]) == (missing.json()["type"], missing.json()["detail"])
         assert read.activity("owner", "not-a-uuid").status_code == 422
 
-    def test_a_follower_gets_the_efforts_without_ranks_or_whole_activity_records(self, read, stored):
-        activity = stored({_TEN_K: 2600.0}, visibility=_Visibility.FOLLOWERS, elevation_gain=10)
+    def test_a_follower_gets_the_same_rows_and_ranks_as_the_owner(self, read, stored):
+        activity = stored({_TEN_K: 2600.0}, visibility=_Visibility.FOLLOWERS)
 
         rows = read.rows("follower", activity.id)
 
-        assert list(rows) == ["run_10k"]
-        assert (rows["run_10k"]["rank_when_set"], rows["run_10k"]["elapsed_seconds"]) == (None, 2600.0)
+        assert rows == read.rows("owner", activity.id)
+        assert {name: row["rank_when_set"] for name, row in rows.items()} == {"run_10k": 1, "run_longest": 1}
 
     @pytest.mark.parametrize("flag", ["hide_pace", "hide_speed"])
     def test_a_hidden_pace_or_speed_clears_the_time_of_a_distance_and_where_it_lies(self, read, stored, flag):
@@ -104,6 +104,7 @@ class TestRows:
         own = read.rows("owner", ride.id)
 
         distance, power = seen["bike_10k"], seen["bike_power_5s"]
+        assert (distance["rank_when_set"], power["rank_when_set"]) == (None, 1)
         assert (distance["elapsed_seconds"], distance["start_offset_seconds"], distance["end_offset_seconds"]) == (
             None,
             None,
@@ -119,6 +120,7 @@ class TestRows:
         seen = read.rows("follower", ride.id)
 
         power = seen["bike_power_5s"]
+        assert (power["rank_when_set"], seen["bike_10k"]["rank_when_set"]) == (None, 1)
         assert (power["average_power_watts"], power["start_offset_seconds"], power["end_offset_seconds"]) == (
             None,
             None,
@@ -137,7 +139,9 @@ class TestRows:
     def test_a_hidden_start_time_is_not_given_with_an_effort(self, read, stored):
         activity = stored({_TEN_K: 2600.0}, hide_start_time=True)
 
-        assert read.rows("follower", activity.id)["run_10k"]["activity_start_at"] is None
+        seen = read.rows("follower", activity.id)
+        assert list(seen) == ["run_10k"]
+        assert (seen["run_10k"]["activity_start_at"], seen["run_10k"]["rank_when_set"]) == (None, None)
         assert read.rows("owner", activity.id)["run_10k"]["activity_start_at"] == "2025-03-10T08:00:00Z"
 
 
@@ -176,7 +180,7 @@ class TestRankWhenSet:
 
 
 class TestWholeActivityRecords:
-    def test_the_owner_gets_a_row_only_with_a_rank_of_three_or_better(self, read, stored):
+    def test_there_is_a_row_only_with_a_rank_of_three_or_better(self, read, stored):
         longer = [stored(distance=20000) for _ in range(2)]
         third = stored(distance=15000)
         fourth = stored(distance=15000)
@@ -184,7 +188,13 @@ class TestWholeActivityRecords:
         assert [read.rows("owner", run.id)["run_longest"]["rank_when_set"] for run in (*longer, third)] == [1, 2, 3]
         assert read.rows("owner", fourth.id) == {}
         assert read.activity("owner", fourth.id).json()["total"] == 0
-        assert read.rows("follower", third.id) == {}
+        assert read.rows("follower", third.id) == read.rows("owner", third.id)
+
+    def test_a_hidden_elevation_is_no_row_for_others(self, read, stored):
+        ride = stored(activity_type=_Type.RIDE.stored, elevation_gain=900, hide_elevation=True)
+
+        assert list(read.rows("follower", ride.id)) == ["bike_longest"]
+        assert list(read.rows("owner", ride.id)) == ["bike_longest", "bike_most_elevation"]
 
     def test_no_distance_and_no_elevation_is_no_record(self, read, stored):
         ride = stored(activity_type=_Type.RIDE.stored, distance=0, elevation_gain=0)

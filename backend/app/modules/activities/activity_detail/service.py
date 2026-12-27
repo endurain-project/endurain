@@ -54,6 +54,9 @@ def get_activity_detail(
         activity.social = activity_social_integration.social_for_activities([activity], requester_user_id, db)[
             activity.id
         ]
+    activity.records = activity_best_efforts_integration.records_for_activities([activity], requester_user_id, db).get(
+        activity.id, []
+    )
     owner = (
         users_integration.list_public_profiles({activity.user_id}, db).get(activity.user_id)
         if activity.user_id
