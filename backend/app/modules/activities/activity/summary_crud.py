@@ -42,6 +42,18 @@ def _apply_activity_type_filter[*Ts](
     return stmt.where(activity_models.Activity.activity_type == activity_type.stored)
 
 
+def _summarised_of(user_id: uuid.UUID) -> tuple[ColumnElement[bool], ...]:
+    """Match the activities of a user that their summaries report: all but those hidden from everyone.
+
+    Args:
+        user_id: The owner.
+
+    Returns:
+        The conditions every summary statement starts from.
+    """
+    return (activity_models.Activity.user_id == user_id, activity_models.Activity.is_hidden.is_(False))
+
+
 def _measured(activity_type: activity_constants.ActivityType | None) -> ColumnElement[bool]:
     """Match the activities whose measurements a summary adds up.
 
@@ -121,7 +133,7 @@ def _get_type_breakdown(
         func.coalesce(func.sum(activity_models.Activity.elevation_gain), 0).label("total_elevation_gain"),
         func.coalesce(func.sum(activity_models.Activity.calories), 0).label("total_calories"),
         func.count(activity_models.Activity.id).label("activity_count"),
-    ).where(activity_models.Activity.user_id == user_id, _measured(activity_type))
+    ).where(*_summarised_of(user_id), _measured(activity_type))
 
     is_unbounded = start_date == date.min and end_date == date.max
     if not is_unbounded:
@@ -190,7 +202,7 @@ def get_weekly_summary(
         _measured_sum(activity_models.Activity.calories, 0, activity_type).label("total_calories"),
         _activity_count(activity_type).label("activity_count"),
     ).where(
-        activity_models.Activity.user_id == user_id,
+        *_summarised_of(user_id),
         *activity_query.local_date_range_conditions(start_of_week, end_of_week, end_exclusive=True),
     )
 
@@ -280,7 +292,7 @@ def get_monthly_summary(
         _measured_sum(activity_models.Activity.calories, 0, activity_type).label("total_calories"),
         _activity_count(activity_type).label("activity_count"),
     ).where(
-        activity_models.Activity.user_id == user_id,
+        *_summarised_of(user_id),
         *activity_query.local_date_range_conditions(start_of_month, end_of_month, end_exclusive=True),
     )
 
@@ -357,7 +369,7 @@ def get_yearly_summary(
         _measured_sum(activity_models.Activity.calories, 0, activity_type).label("total_calories"),
         _activity_count(activity_type).label("activity_count"),
     ).where(
-        activity_models.Activity.user_id == user_id,
+        *_summarised_of(user_id),
         *activity_query.local_date_range_conditions(start_of_year, end_of_year, end_exclusive=True),
     )
 
@@ -432,7 +444,7 @@ def get_lifetime_summary(
         _measured_sum(activity_models.Activity.elevation_gain, 0.0, activity_type).label("total_elevation_gain"),
         _measured_sum(activity_models.Activity.calories, 0.0, activity_type).label("total_calories"),
         _activity_count(activity_type).label("activity_count"),
-    ).where(activity_models.Activity.user_id == user_id)
+    ).where(*_summarised_of(user_id))
 
     metrics_stmt = _apply_activity_type_filter(metrics_stmt, activity_type)
 
@@ -447,7 +459,7 @@ def get_lifetime_summary(
         _measured_sum(activity_models.Activity.elevation_gain, 0.0, activity_type).label("total_elevation_gain"),
         _measured_sum(activity_models.Activity.calories, 0.0, activity_type).label("total_calories"),
         _activity_count(activity_type).label("activity_count"),
-    ).where(activity_models.Activity.user_id == user_id)
+    ).where(*_summarised_of(user_id))
 
     yearly_stmt = _apply_activity_type_filter(yearly_stmt, activity_type)
 

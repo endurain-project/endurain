@@ -222,6 +222,15 @@ class TestDays:
 
         assert locked == [_DAYS, None]
 
+    def test_the_locked_ones_of_several_activities_follow_each_owners_days(self, db, owner):
+        unlimited = make_user(db)
+        old, recent = _recorded(db, owner, _days_ago(_DAYS + 5)), _recorded(db, owner, _days_ago(1))
+        others = _recorded(db, unlimited, _days_ago(_DAYS + 5))
+
+        locked = activity_integration.list_locked_activity_ids([old.id, recent.id, others.id], db)
+
+        assert locked == {old.id}
+
 
 class TestMultisport:
     def test_the_legs_open_and_close_with_their_multisport_activity(self, db, owner):

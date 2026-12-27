@@ -11,9 +11,11 @@ import {
   withLikeAdded,
   withLikeRemoved,
 } from '@/features/activitySocial/composables/useActivitySocial'
+import { mapActivityRecord } from '@/features/activities/services/bestEfforts'
 import { queryKeys } from '@/services/queryKeys'
 
 import { activityUuid, makeActivity, makeActivitySummary } from './fixtures/activity'
+import { makeActivityRecordDto } from './fixtures/bestEfforts'
 
 const ID = activityUuid(1)
 const OTHER = activityUuid(2)
@@ -82,6 +84,16 @@ describe('updateActivitySocialInCache', () => {
     expect(
       updateActivitySocialInCache({ records: list, total: 1 }, ID, withLikeAdded('k-1')),
     ).toEqual({ records: [{ ...list[0], social: LIKED }], total: 1 })
+  })
+
+  it('takes an activity with personal records for an activity, not for a page of them', () => {
+    const record = mapActivityRecord(makeActivityRecordDto())
+    const data = makeActivity({ id: ID, social: NOT_LIKED, personalRecords: [record] })
+
+    expect(updateActivitySocialInCache(data, ID, withLikeAdded('k-1'))).toEqual({
+      ...data,
+      social: LIKED,
+    })
   })
 
   it('leaves an activity without a social summary alone', () => {

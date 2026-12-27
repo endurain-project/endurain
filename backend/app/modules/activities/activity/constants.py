@@ -393,6 +393,39 @@ def is_step_cadence_type(activity_type_id: int | None) -> bool:
     return activity_type_id in STEP_CADENCE_TYPE_IDS
 
 
+class RecordType(StoredStrEnum):
+    """A record; ``stored`` is its place in the catalogue, stable once released and never reused.
+
+    The numbers leave room to add records to a sport.
+    """
+
+    RUN_400M = ("run_400m", 1)
+    RUN_1K = ("run_1k", 2)
+    RUN_1MILE = ("run_1mile", 3)
+    RUN_5K = ("run_5k", 4)
+    RUN_10K = ("run_10k", 5)
+    RUN_15K = ("run_15k", 6)
+    RUN_10MILE = ("run_10mile", 7)
+    RUN_HALF_MARATHON = ("run_half_marathon", 8)
+    RUN_30K = ("run_30k", 9)
+    RUN_MARATHON = ("run_marathon", 10)
+    RUN_50K = ("run_50k", 11)
+    RUN_LONGEST = ("run_longest", 12)
+    BIKE_10K = ("bike_10k", 20)
+    BIKE_20K = ("bike_20k", 21)
+    BIKE_40K = ("bike_40k", 22)
+    BIKE_100K = ("bike_100k", 23)
+    BIKE_LONGEST = ("bike_longest", 24)
+    BIKE_MOST_ELEVATION = ("bike_most_elevation", 25)
+    BIKE_POWER_5S = ("bike_power_5s", 26)
+    BIKE_POWER_1MIN = ("bike_power_1min", 27)
+    BIKE_POWER_5MIN = ("bike_power_5min", 28)
+    BIKE_POWER_20MIN = ("bike_power_20min", 29)
+    BIKE_POWER_60MIN = ("bike_power_60min", 30)
+    SWIM_POOL_LONGEST = ("swim_pool_longest", 40)
+    SWIM_OPEN_WATER_LONGEST = ("swim_open_water_longest", 41)
+
+
 class FeedScope(StrEnum):
     """Whose activities the cursor feed lists.
 

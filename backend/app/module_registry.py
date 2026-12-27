@@ -20,6 +20,7 @@ import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.mail as core_mail
 import core.scheduler as core_scheduler
+import migrations.activity_best_efforts as migrations_activity_best_efforts
 import migrations.activity_file_compression as migrations_activity_file_compression
 import migrations.activity_heart_rate_sources as migrations_activity_heart_rate_sources
 import migrations.activity_media_sizes as migrations_activity_media_sizes
@@ -35,6 +36,7 @@ import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.scheduled_jobs as activity_scheduled_jobs
 import modules.activities.activity.subscriber_registry as activity_subscriber_registry
+import modules.activities.activity_best_efforts.integration_service as activity_best_efforts_integration
 import modules.activities.activity_calories.scheduled_jobs as activity_calories_scheduled_jobs
 import modules.activities.activity_calories.subscriber_registry as activity_calories_subscriber_registry
 import modules.activities.activity_climbs.integration_service as activity_climbs_integration
@@ -760,6 +762,20 @@ MODULES: tuple[RuntimeModule, ...] = (
         shutdown=migrations_activity_workout_types.shutdown_pool,
     ),
     RuntimeModule(
+        name="migrations_activity_best_efforts",
+        register_durable=migrations_activity_best_efforts.register_durable_handlers,
+        nets=migrations_activity_best_efforts.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_best_efforts.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_best_efforts",
+                "Requesting the best efforts of the samples stored before them",
+                migrations_activity_best_efforts.request_activity_best_efforts,
+            ),
+        ),
+        shutdown=migrations_activity_best_efforts.shutdown_pool,
+    ),
+    RuntimeModule(
         name="migrations_activity_media_sizes",
         register_durable=migrations_activity_media_sizes.register_durable_handlers,
         nets=migrations_activity_media_sizes.DURABLE_SUBSCRIBER_NETS,
@@ -809,6 +825,7 @@ def configure_activity_contributors() -> None:
     activities_contributor_registry.register_thumbnail_url_resolver(activity_thumbnail_integration.thumbnail_url)
     activities_contributor_registry.register_media_resolver(activity_media_integration.media_for_activities)
     activities_contributor_registry.register_social_resolver(activity_social_integration.social_for_activities)
+    activities_contributor_registry.register_records_resolver(activity_best_efforts_integration.records_for_activities)
     activities_contributor_registry.register_absorbed_stagers(
         activities_contributors.AbsorbedStagers(
             interactions=activity_social_integration.move_to,

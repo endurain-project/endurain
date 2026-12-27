@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, Route } from '@lucide/vue'
@@ -8,6 +8,7 @@ import type { MapTrack } from '@/composables/useMapProvider'
 import type {
   ActivityDownloads,
   ActivityOwner,
+  RecordType,
   StreamMetric,
   ZoneBucket,
 } from '@/features/activities/types'
@@ -23,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
+import ActivityBestEfforts from '@/features/activities/components/ActivityBestEfforts.vue'
 import ActivityDetailHeader from '@/features/activities/components/ActivityDetailHeader.vue'
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityGearCard from '@/features/activities/components/ActivityGearCard.vue'
@@ -31,6 +33,7 @@ import ActivityLegSwitcher from '@/features/activities/components/ActivityLegSwi
 import ActivityLegsTable from '@/features/activities/components/ActivityLegsTable.vue'
 import ActivityLapsTable from '@/features/activities/components/ActivityLapsTable.vue'
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
+import ActivityRecordBanner from '@/features/activities/components/ActivityRecordBanner.vue'
 import ActivityRatingsCard from '@/features/activities/components/ActivityRatingsCard.vue'
 import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPrivacyAlerts.vue'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
@@ -43,7 +46,7 @@ import {
   useActivityDetailLockQuery,
   useActivityLapsQuery,
   useActivityLegsQuery,
-  useActivityLegsRoutes,
+  useActivityLegsStreams,
   useActivityOriginalFileQuery,
   useActivityOwnerQuery,
   useActivityQuery,
@@ -53,8 +56,13 @@ import {
   useActivityWorkoutStepsQuery,
   useDisplayUnits,
 } from '@/features/activities/composables/useActivityDetail'
+import { useActivityBestEffortsQuery } from '@/features/activities/composables/useBestEfforts'
+import { useRecordSections } from '@/features/activities/composables/useRecordSections'
 import { legsRouteTrack, singleRouteTrack } from '@/features/activities/utils/activityMap'
-import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
+import {
+  activityBadgeCategory,
+  activityTypeIsMultisport,
+} from '@/features/activities/utils/activityType'
 import { isManualEntry } from '@/features/activities/utils/manualEntry'
 import {
   buildMetricVisibility,
@@ -66,9 +74,12 @@ import {
   buildStreamCharts,
   CHART_BASIS_LABEL_KEY,
   chartBases,
+  chartSection,
   extractTrackPoints,
 } from '@/features/activities/utils/streams'
+import { BEST_EFFORTS_ANCHOR } from '@/features/activities/utils/records'
 import { formatPaceRange, formatWholeRange } from '@/features/activities/utils/zones'
+import { scrollBehavior } from '@/lib/motion'
 import { isUuid } from '@/utils/validation'
 import { useActivityTrainingLoadQuery } from '@/features/training/composables/useTrainingLoad'
 
@@ -150,10 +161,11 @@ const canViewMap = computed(
 const trackColors = activityTrackColors()
 
 // The legs' routes are read on the multisport activity's page and on each leg's page, which shows the whole race.
-const legRoutes = useActivityLegsRoutes(
+const legStreams = useActivityLegsStreams(
   () => legs.value.map((leg) => leg.id),
   () => hasLegsContext.value && canViewMap.value,
 )
+const legRoutes = computed(() => legStreams.value.map(extractTrackPoints))
 const ownPoints = computed(() => extractTrackPoints(streams.value))
 
 const mapTrack = computed<MapTrack | null>(() => {
@@ -228,6 +240,7 @@ const lockedTablesTitle = computed(() =>
     detailLock.value?.climbs && t('activities.climbs.title'),
     detailLock.value?.laps && t('activities.laps.title'),
     detailLock.value?.workout && t('activities.workout.title'),
+    detailLock.value?.bestEfforts && t('activities.bestEfforts.title'),
   ]
     .filter(Boolean)
     .join(' · '),
@@ -260,6 +273,17 @@ const streamCharts = computed(() => {
   )
 })
 
+/** The samples of the activity on the page or one of its legs, and the colour its line is drawn in. */
+function routeOf(id: string) {
+  const index = legs.value.findIndex((leg) => leg.id === id)
+  const own = id === activity.value?.id
+  const type = own ? activity.value?.activityType : legs.value[index]?.activityType
+  const samples = own ? streams.value : legStreams.value[index]
+  return type && samples
+    ? { streams: samples, color: trackColors[activityBadgeCategory(type)] }
+    : null
+}
+
 const showLaps = computed(
   () =>
     !!activity.value &&
@@ -290,6 +314,40 @@ const showClimbs = computed(
     !!activity.value &&
     canViewField(activity.value, 'hideWorkoutSetsSteps', currentUserId.value) &&
     (climbs.value?.length ?? 0) > 0,
+)
+
+// Best efforts, for signed-in viewers. The server has already blanked what the owner hides.
+const { data: bestEfforts } = useActivityBestEffortsQuery(activityId, ownDataLoaded)
+const recordSections = useRecordSections({
+  activityId,
+  records: computed(() => activity.value?.personalRecords ?? []),
+  efforts: computed(() => bestEfforts.value ?? []),
+  routeOf,
+})
+const { pins: recordPins, line: recordLine, shown: shownRecord, kept: keptRecord } = recordSections
+/** The section shown on the charts, which plot the activity on the page. */
+const shownChartSection = computed(() => {
+  const section = recordSections.section.value
+  return section && activity.value && streams.value && section.activityId === activity.value.id
+    ? chartSection(
+        streams.value,
+        section,
+        chartBasis.value,
+        activity.value.activityType,
+        units.value,
+      )
+    : null
+})
+const bestEffortsCard = useTemplateRef('bestEffortsCard')
+// A link to the card is followed before the activity has loaded, so the router finds nothing to scroll to.
+watch(
+  bestEffortsCard,
+  (card) => {
+    if (card && route.hash === `#${BEST_EFFORTS_ANCHOR}`) {
+      card.$el.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
+    }
+  },
+  { flush: 'post' },
 )
 
 /** The tables the activity has, each a tab when there are several; the first is the one open. */
@@ -518,6 +576,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         <div class="border-t border-border pt-4">
           <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />
         </div>
+        <ActivityRecordBanner :records="activity.personalRecords" :units="units" />
         <ActivitySocialBar
           :activity="activity"
           :current-user-id="currentUserId"
@@ -545,11 +604,27 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         {{ detailLockMessage }}
       </Alert>
 
+      <ActivityBestEfforts
+        v-if="bestEfforts?.length"
+        ref="bestEffortsCard"
+        :efforts="bestEfforts"
+        :units="units"
+        :can-show-sections="mapTrack !== null || streamCharts.length > 0"
+        :shown="shownRecord"
+        :kept="keptRecord"
+        @hover="recordSections.hover"
+        @toggle="recordSections.toggle"
+      />
+
       <ActivityGallery
         :track="mapTrack"
+        :pins="recordPins"
+        :highlight="recordLine"
         :locked-message="hasLockedMap ? detailLockMessage : undefined"
         :activity-id="activity.id"
         :is-owner="isOwner"
+        @pin-hover="recordSections.hover($event as RecordType | null)"
+        @pin-select="recordSections.toggle($event as RecordType)"
       />
 
       <Card v-if="showLegsCard" class="flex flex-col gap-3">
@@ -610,6 +685,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
               :title="t(panel.chart.titleKey)"
               :render="panel.chart.render"
               :stats="panel.chart.stats"
+              :section="shownChartSection"
             />
             <Card v-else class="flex min-w-0 flex-col gap-3">
               <div class="flex items-center gap-2">

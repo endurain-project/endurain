@@ -95,6 +95,46 @@ def _is_stadia_url(url: str) -> bool:
     return host == "stadiamaps.com" or host.endswith(".stadiamaps.com")
 
 
+def _map_lines(lines: Sequence[activity_streams_contracts.RouteLine]) -> tuple[RouteMapLine, ...]:
+    """Return the lines of a route as the map renderer takes them.
+
+    Args:
+        lines: The route's lines, in order.
+
+    Returns:
+        The lines in ``(longitude, latitude)`` order, each in its sport's colour.
+    """
+    return tuple(
+        RouteMapLine(
+            coordinates=tuple((float(lon), float(lat)) for lat, lon in line.points),
+            color=track_color(line.activity_type),
+        )
+        for line in lines
+    )
+
+
+def locate_on_thumbnail(outline: activity_streams_contracts.RouteOutline) -> tuple[float, float]:
+    """Return where a point of a route lies on its thumbnail.
+
+    A thumbnail is drawn from the route alone, so this holds for every stored one, whenever it was drawn. Changing the
+    size of the thumbnail or of its markers moves the points, and every stored thumbnail must then be drawn again.
+
+    Args:
+        outline: The outline of the route, and the point.
+
+    Returns:
+        The share of the width from the left and of the height from the top.
+    """
+    latitude, longitude = outline.point
+    return core_route_map.locate(
+        _map_lines(outline.lines),
+        (longitude, latitude),
+        width=THUMBNAIL_WIDTH,
+        height=THUMBNAIL_HEIGHT,
+        marker_radius=_MARKER_OUTER_RADIUS,
+    )
+
+
 DEFAULT_USER_AGENT = "Endurain - StaticMap backend thumbnail generator"
 
 
@@ -147,14 +187,7 @@ def render_activity_thumbnail(
         return None
 
     try:
-        # staticmap expects (longitude, latitude) order
-        map_lines = tuple(
-            RouteMapLine(
-                coordinates=tuple((float(lon), float(lat)) for lat, lon in line.points),
-                color=track_color(line.activity_type),
-            )
-            for line in lines
-        )
+        map_lines = _map_lines(lines)
 
         # The server cannot draw a MapLibre style: the route goes on the plain background, and no key is sent.
         normalised_url = None if core_route_map.is_map_style_url(tile_url) else normalise_tile_url(tile_url)

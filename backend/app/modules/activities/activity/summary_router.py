@@ -58,7 +58,10 @@ def read_activity_summary(
     ] = None,
     activity_type: activity_dependencies.ActivityTypeFilter = None,
 ) -> activity_summary_schema.SummaryResponse:
-    """Return the authenticated user's activity summary for one period."""
+    """Return the authenticated user's activity summary for one period.
+
+    An activity hidden from everyone (`is_hidden`) does not count.
+    """
     return activity_summary_service.build_summary(
         token_user_id,
         period,

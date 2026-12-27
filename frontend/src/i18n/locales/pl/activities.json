@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Mapy są niedostępne",
-      "description": "Ta instalacja nie zawiera modułu wyświetlania map."
+      "description": "Twoja przeglądarka nie mogła narysować mapy. Mapy wymagają WebGL 2."
     },
     "error": {
       "title": "Nie udało się wczytać mapy cieplnej",
@@ -247,6 +247,60 @@
       "font": "Fontainebleau",
       "dankyu": "Dankyu",
       "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Najlepsze wyniki",
+    "record": "Rekord",
+    "result": "Wynik",
+    "section": "Odcinek",
+    "showSection": "Wyróżnij {section}",
+    "ranks": {
+      "first": "Rekord życiowy",
+      "second": "2. najlepszy",
+      "third": "3. najlepszy"
+    },
+    "more": "+{count} kolejny w top 3 | +{count} kolejne w top 3 | +{count} kolejnych w top 3"
+  },
+  "records": {
+    "sportLabel": "Dyscyplina",
+    "history": "Historia",
+    "date": "Data",
+    "loadMore": "Wczytaj więcej",
+    "error": "Nie udało się wczytać rekordów",
+    "historyError": "Nie udało się wczytać historii",
+    "historyEmpty": "Nie ma tu wyników, które możesz zobaczyć",
+    "empty": {
+      "ownTitle": "Brak rekordów",
+      "ownDescription": "Rekordy pojawią się tutaj, gdy w Twoich aktywnościach będą wyniki, które się liczą.",
+      "otherTitle": "Brak rekordów do wyświetlenia"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 mila",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 mil",
+      "run_half_marathon": "Półmaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Najdłuższy bieg",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Najdłuższa jazda na rowerze",
+      "bike_most_elevation": "Największa suma podejść",
+      "bike_power_5s": "Moc przez 5 s",
+      "bike_power_1min": "Moc przez 1 min",
+      "bike_power_5min": "Moc przez 5 min",
+      "bike_power_20min": "Moc przez 20 min",
+      "bike_power_60min": "Moc przez 60 min",
+      "swim_pool_longest": "Najdłuższe pływanie na basenie",
+      "swim_open_water_longest": "Najdłuższe pływanie na wodach otwartych"
     }
   },
   "gear": {
@@ -459,7 +513,7 @@
     }
   },
   "alerts": {
-    "hidden": "Ta aktywność jest ukryta. Tylko Ty możesz ją zobaczyć.",
+    "hidden": "Ta aktywność jest ukryta. Tylko Ty możesz ją zobaczyć i nie liczy się ona do Twoich celów, statystyk, obciążenia treningowego ani rekordów życiowych.",
     "privacy": "Niektóre szczegóły są ukryte przed innymi osobami.",
     "detailDays": "Szczegóły są dostępne za ostatni {count} dzień | Szczegóły są dostępne za ostatnie {count} dni | Szczegóły są dostępne za ostatnie {count} dni",
     "detailUnavailable": "Szczegóły tej aktywności nie są dostępne"

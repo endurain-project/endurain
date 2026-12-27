@@ -82,6 +82,7 @@ import modules.users.users_profile.service as profile_service
 from modules.health.health_weight.bmi import calculate_bmi
 from tests._factories import garmin as garmin_factories
 from tests._factories import strava as strava_factories
+from tests._factories.activities import make_activity, make_samples
 from tests._factories.health import (
     make_client_source,
     make_health_sleep,
@@ -625,6 +626,28 @@ def test_an_export_imported_into_a_fresh_account_exports_the_same_archive(commit
     for name, rows in first_data.items():
         if name != "counts.json":
             assert second_data[name] == rows, name
+
+
+def test_the_restored_samples_have_their_best_efforts(committed_sessions, storage):
+    first_user = _create_account(committed_sessions)
+    with committed_sessions() as db:
+        make_samples(db, make_activity(db, first_user), list(range(0, 11000, 1000)), power=[200.0] * 11)
+        db.commit()
+    archive = _export(committed_sessions, storage, first_user)
+
+    _wipe(committed_sessions, storage, first_user)
+    second_user = _create_account(committed_sessions)
+    _import(committed_sessions, storage, second_user, archive)
+
+    with committed_sessions() as db:
+        rows = db.execute(
+            text(
+                "SELECT e.kind, e.value FROM activity_best_efforts e JOIN activities a ON a.id = e.activity_id "
+                "WHERE a.user_id = :id"
+            ),
+            {"id": second_user},
+        ).all()
+    assert [tuple(row) for row in rows] == [(101, 200.0)]
 
 
 def test_an_archive_exported_before_v2027_1_is_refused_and_imports_nothing(committed_sessions, storage):

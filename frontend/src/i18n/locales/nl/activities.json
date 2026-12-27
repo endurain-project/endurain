@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Kaarten zijn niet beschikbaar",
-      "description": "Deze installatie bevat geen kaartweergave."
+      "description": "Je browser kon de kaart niet tekenen. Kaarten hebben WebGL 2 nodig."
     },
     "error": {
       "title": "Kan de heatmap niet laden",
@@ -247,6 +247,60 @@
       "font": "Fontainebleau",
       "dankyu": "Dankyu",
       "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Beste prestaties",
+    "record": "Record",
+    "result": "Resultaat",
+    "section": "Interval",
+    "showSection": "{section} markeren",
+    "ranks": {
+      "first": "Persoonlijk record",
+      "second": "2e beste",
+      "third": "3e beste"
+    },
+    "more": "+{count} andere in de top 3 | +{count} andere in de top 3"
+  },
+  "records": {
+    "sportLabel": "Sport",
+    "history": "Geschiedenis",
+    "date": "Datum",
+    "loadMore": "Meer laden",
+    "error": "De records konden niet worden geladen",
+    "historyError": "De geschiedenis kon niet worden geladen",
+    "historyEmpty": "Er zijn hier geen prestaties die je kunt zien",
+    "empty": {
+      "ownTitle": "Nog geen records",
+      "ownDescription": "Records verschijnen hier zodra je activiteiten prestaties hebben die meetellen.",
+      "otherTitle": "Geen records om te tonen"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 mijl",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 mijl",
+      "run_half_marathon": "Halve marathon",
+      "run_30k": "30 km",
+      "run_marathon": "Marathon",
+      "run_50k": "50 km",
+      "run_longest": "Langste hardloopsessie",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Langste fietsrit",
+      "bike_most_elevation": "Meeste hoogtestijging",
+      "bike_power_5s": "Vermogen over 5 s",
+      "bike_power_1min": "Vermogen over 1 min",
+      "bike_power_5min": "Vermogen over 5 min",
+      "bike_power_20min": "Vermogen over 20 min",
+      "bike_power_60min": "Vermogen over 60 min",
+      "swim_pool_longest": "Langste baanzwemsessie",
+      "swim_open_water_longest": "Langste openwaterzwemsessie"
     }
   },
   "gear": {
@@ -459,7 +513,7 @@
     }
   },
   "alerts": {
-    "hidden": "Deze activiteit is verborgen. Alleen jij kunt hem zien.",
+    "hidden": "Deze activiteit is verborgen. Alleen jij kunt hem zien, en hij telt niet mee voor je doelen, statistieken, trainingsbelasting of persoonlijke records.",
     "privacy": "Sommige details zijn verborgen voor anderen.",
     "detailDays": "Details zijn beschikbaar voor de afgelopen {count} dag | Details zijn beschikbaar voor de afgelopen {count} dagen",
     "detailUnavailable": "Details zijn niet beschikbaar voor deze activiteit"

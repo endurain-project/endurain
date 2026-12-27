@@ -16,8 +16,9 @@ import ActivityLegsTable from '@/features/activities/components/ActivityLegsTabl
 import ActivityActionsMenu from '@/features/activities/components/ActivityActionsMenu.vue'
 import ActivityListItem from '@/features/activities/components/ActivityListItem.vue'
 import HomeActivityCard from '@/features/home/components/HomeActivityCard.vue'
-import { useActivityLegsRoutes } from '@/features/activities/composables/useActivityDetail'
+import { useActivityLegsStreams } from '@/features/activities/composables/useActivityDetail'
 import { ACTIVITY_METRIC_COLUMNS } from '@/features/activities/utils/activityListColumns'
+import { mapActivityRecord } from '@/features/activities/services/bestEfforts'
 import { labelLegs } from '@/features/activities/utils/legs'
 import { buildActivityMetrics } from '@/features/activities/utils/metrics'
 import {
@@ -25,6 +26,7 @@ import {
   presentActivityType,
 } from '@/features/activities/utils/activityType'
 import { activityUuid, makeActivity, makeActivitySummary, userUuid } from './fixtures/activity'
+import { makeActivityRecordDto } from './fixtures/bestEfforts'
 
 const { route, currentUser, auth } = vi.hoisted(() => ({
   route: { params: {} as Record<string, unknown> },
@@ -451,13 +453,13 @@ describe('ActivityLegsTable', () => {
   })
 })
 
-describe('useActivityLegsRoutes', () => {
-  async function routesOf(ids: string[], enabled = true) {
-    let routes: ReturnType<typeof useActivityLegsRoutes> | undefined
+describe('useActivityLegsStreams', () => {
+  async function streamsOf(ids: string[], enabled = true) {
+    let streams: ReturnType<typeof useActivityLegsStreams> | undefined
     const wrapper = mount(
       defineComponent({
         setup() {
-          routes = useActivityLegsRoutes(ids, enabled)
+          streams = useActivityLegsStreams(ids, enabled)
           return () => h('div')
         },
       }),
@@ -465,7 +467,7 @@ describe('useActivityLegsRoutes', () => {
     )
     await flushPromises()
     wrapper.unmount()
-    return routes?.value
+    return streams?.value
   }
 
   beforeEach(() => {
@@ -473,26 +475,26 @@ describe('useActivityLegsRoutes', () => {
     serve()
   })
 
-  it('gives each leg its own route in leg order, empty for a leg without a track', async () => {
-    const routes = await routesOf(LEG_TYPES.map(([id]) => id))
+  it('gives each leg its own samples in leg order, without positions for a leg without a track', async () => {
+    const streams = await streamsOf(LEG_TYPES.map(([id]) => id))
 
-    expect(routes).toEqual([
+    expect(streams?.map((leg) => [leg?.latitude, leg?.longitude])).toEqual([
       [
-        { lat: 1, lng: 1 },
-        { lat: 1, lng: 2 },
+        [1, 1],
+        [1, 2],
       ],
-      [],
+      [null, null],
       [
-        { lat: 3, lng: 1 },
-        { lat: 3, lng: 2 },
+        [3, 3],
+        [1, 2],
       ],
-      [],
-      [{ lat: 5, lng: 1 }],
+      [null, null],
+      [[5], [1]],
     ])
   })
 
   it('reads nothing while disabled', async () => {
-    expect(await routesOf([SWIM_ID], false)).toEqual([[]])
+    expect(await streamsOf([SWIM_ID], false)).toEqual([null])
     expect(apiFetch).not.toHaveBeenCalled()
   })
 })
@@ -945,5 +947,29 @@ describe('a multisport activity with no pace or speed', () => {
 
     const card = wrapper.element
     expect(card.lastElementChild?.getAttribute('data-testid')).toBe('activity-social-bar')
+    expect(wrapper.find('[data-testid="activity-record-banner"]').exists()).toBe(false)
+  })
+
+  it("shows a leg's record on the feed card and opens that leg", async () => {
+    const legId = activityUuid(77)
+    const wrapper = mount(HomeActivityCard, {
+      props: {
+        activity: {
+          ...multisport,
+          personalRecords: [mapActivityRecord(makeActivityRecordDto({ activity_id: legId }))],
+        },
+        units: 'metric',
+        currentUserId: userUuid(99),
+      },
+      global: {
+        plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
+        stubs: { ActivityGallery: true, ActivityActionsMenu: true },
+      },
+    })
+    await flushPromises()
+
+    const banner = wrapper.get('[data-testid="activity-record-banner"]')
+    expect(banner.text()).toContain('5 km')
+    expect(banner.attributes('data-id')).toBe(legId)
   })
 })

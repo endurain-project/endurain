@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Haritalar kullanılamıyor",
-      "description": "Bu kurulum bir harita oluşturucu içermiyor."
+      "description": "Tarayıcınız haritayı çizemedi. Haritalar WebGL 2 gerektirir."
     },
     "error": {
       "title": "Isı haritası yüklenemedi",
@@ -247,6 +247,60 @@
       "font": "Fontainebleau",
       "dankyu": "Dankyu",
       "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "En iyi dereceler",
+    "record": "Rekor",
+    "result": "Sonuç",
+    "section": "Aralık",
+    "showSection": "{section} bölümünü vurgula",
+    "ranks": {
+      "first": "Kişisel rekor",
+      "second": "En iyi 2.",
+      "third": "En iyi 3."
+    },
+    "more": "İlk 3'te +{count} tane daha | İlk 3'te +{count} tane daha"
+  },
+  "records": {
+    "sportLabel": "Spor",
+    "history": "Geçmiş",
+    "date": "Tarih",
+    "loadMore": "Daha fazla yükle",
+    "error": "Rekorlar yüklenemedi",
+    "historyError": "Geçmiş yüklenemedi",
+    "historyEmpty": "Burada görebileceğiniz bir derece yok",
+    "empty": {
+      "ownTitle": "Henüz rekor yok",
+      "ownDescription": "Etkinliklerinizde sayılan dereceler olduğunda rekorlar burada görünür.",
+      "otherTitle": "Gösterilecek rekor yok"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 mil",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 mil",
+      "run_half_marathon": "Yarı maraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "En uzun koşu",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "En uzun sürüş",
+      "bike_most_elevation": "En fazla yükseklik kazanımı",
+      "bike_power_5s": "5 s gücü",
+      "bike_power_1min": "1 min gücü",
+      "bike_power_5min": "5 min gücü",
+      "bike_power_20min": "20 min gücü",
+      "bike_power_60min": "60 min gücü",
+      "swim_pool_longest": "En uzun havuz yüzmesi",
+      "swim_open_water_longest": "En uzun açık su yüzmesi"
     }
   },
   "gear": {
@@ -459,7 +513,7 @@
     }
   },
   "alerts": {
-    "hidden": "Bu etkinlik gizli. Yalnızca siz görebilirsiniz.",
+    "hidden": "Bu etkinlik gizli. Yalnızca siz görebilirsiniz ve hedeflerinize, istatistiklerinize, antrenman yüküne veya kişisel rekorlarınıza dahil edilmez.",
     "privacy": "Bazı ayrıntılar diğer kişilerden gizlenmiş.",
     "detailDays": "Ayrıntılar son {count} gün için kullanılabilir | Ayrıntılar son {count} gün için kullanılabilir",
     "detailUnavailable": "Bu etkinlik için ayrıntılar kullanılamıyor"

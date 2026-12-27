@@ -33,6 +33,11 @@
       "title": "Нов коментар",
       "body": "{name} ({'@'}{username}) коментира вашата активност."
     },
+    "personalRecord": {
+      "title": "Нов личен рекорд",
+      "body": "Най-доброто ви досега: {record}",
+      "bodyMore": "Най-доброто ви досега: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Нова заявка за следване",
       "body": "{name} ({'@'}{username}) иска да ви следва."

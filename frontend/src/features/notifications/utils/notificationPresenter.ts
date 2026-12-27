@@ -11,6 +11,7 @@ import {
   ThumbsUp,
   UserCheck,
   Trash2,
+  Trophy,
   Unplug,
   UserPlus,
   Watch,
@@ -20,6 +21,7 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import type { Notification } from '@/features/notifications/types'
 
+import { BEST_EFFORTS_ANCHOR, recordLabelKey } from '@/features/activities/utils/records'
 import { bulkImportFailureKey } from '@/features/import/services/failure'
 import { formatMediumDate } from '@/utils/datetime'
 
@@ -61,6 +63,7 @@ const ACCOUNT_SECURITY_CHANGE_KEY: Record<string, string> = {
  * @property titleKey - i18n key for the bold headline.
  * @property bodyKey - i18n key for the supporting line.
  * @property bodyParams - Interpolation values for `bodyKey` (e.g. a username).
+ * @property bodyParamKeys - Interpolation values for `bodyKey` that are i18n keys themselves (e.g. a record's name).
  * @property to - The intended navigation target, or `null` when the
  *   notification is not navigable. The target is emitted aspirationally even
  *   for routes that do not exist yet; the row guards it against the router so
@@ -71,6 +74,7 @@ export interface NotificationPresentation {
   titleKey: string
   bodyKey: string
   bodyParams?: Record<string, string>
+  bodyParamKeys?: Record<string, string>
   to: RouteLocationRaw | null
 }
 
@@ -165,6 +169,18 @@ export function presentNotification(
           params: { id: notification.options.activity_id },
           hash: '#comments',
         },
+      }
+    }
+    case 'personal_record': {
+      const { activity_id, record_type, record_count } = notification.options
+      return {
+        icon: Trophy,
+        titleKey: `${base}.personalRecord.title`,
+        bodyKey:
+          record_count > 1 ? `${base}.personalRecord.bodyMore` : `${base}.personalRecord.body`,
+        bodyParams: { count: String(record_count - 1) },
+        bodyParamKeys: { record: recordLabelKey(record_type) },
+        to: { name: 'activity', params: { id: activity_id }, hash: `#${BEST_EFFORTS_ANCHOR}` },
       }
     }
     case 'garmin_token_expired': {

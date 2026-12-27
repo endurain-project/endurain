@@ -32,6 +32,7 @@ _ENUMS = [
     activity_constants.ActivityVisibility,
     activity_constants.HeartRateSource,
     activity_constants.MediaType,
+    activity_constants.RecordType,
     ActivityStreamType,
     gear_schema.GearType,
     notifications_constants.NotificationType,

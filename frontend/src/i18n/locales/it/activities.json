@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Le mappe non sono disponibili",
-      "description": "Questa installazione non include un renderer di mappe."
+      "description": "Il tuo browser non è riuscito a disegnare la mappa. Le mappe richiedono WebGL 2."
     },
     "error": {
       "title": "Impossibile caricare la mappa di calore",
@@ -247,6 +247,60 @@
       "font": "Fontainebleau",
       "dankyu": "Dankyu",
       "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Migliori prestazioni",
+    "record": "Record",
+    "result": "Risultato",
+    "section": "Intervallo",
+    "showSection": "Evidenzia {section}",
+    "ranks": {
+      "first": "Record personale",
+      "second": "2ª migliore",
+      "third": "3ª migliore"
+    },
+    "more": "+{count} altro nella top 3 | +{count} altri nella top 3"
+  },
+  "records": {
+    "sportLabel": "Sport",
+    "history": "Cronologia",
+    "date": "Data",
+    "loadMore": "Carica altro",
+    "error": "Impossibile caricare i record",
+    "historyError": "Impossibile caricare la cronologia",
+    "historyEmpty": "Qui non ci sono prestazioni che puoi vedere",
+    "empty": {
+      "ownTitle": "Ancora nessun record",
+      "ownDescription": "I record compaiono qui quando le tue attività hanno prestazioni che contano.",
+      "otherTitle": "Nessun record da mostrare"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 miglio",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 miglia",
+      "run_half_marathon": "Mezza maratona",
+      "run_30k": "30 km",
+      "run_marathon": "Maratona",
+      "run_50k": "50 km",
+      "run_longest": "Corsa più lunga",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Uscita in bici più lunga",
+      "bike_most_elevation": "Maggior dislivello positivo",
+      "bike_power_5s": "Potenza su 5 s",
+      "bike_power_1min": "Potenza su 1 min",
+      "bike_power_5min": "Potenza su 5 min",
+      "bike_power_20min": "Potenza su 20 min",
+      "bike_power_60min": "Potenza su 60 min",
+      "swim_pool_longest": "Nuotata in vasca più lunga",
+      "swim_open_water_longest": "Nuotata in acque libere più lunga"
     }
   },
   "gear": {
@@ -459,7 +513,7 @@
     }
   },
   "alerts": {
-    "hidden": "Questa attività è nascosta. Solo tu puoi vederla.",
+    "hidden": "Questa attività è nascosta. Solo tu puoi vederla, e non conta per i tuoi obiettivi, le statistiche, il carico di allenamento o i record personali.",
     "privacy": "Alcuni dettagli sono nascosti agli altri.",
     "detailDays": "I dettagli sono disponibili per l'ultimo {count} giorno | I dettagli sono disponibili per gli ultimi {count} giorni",
     "detailUnavailable": "I dettagli non sono disponibili per questa attività"

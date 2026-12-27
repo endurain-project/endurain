@@ -8,7 +8,7 @@ realtime hint the recipient's browser would get.
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import jasil.runtime as platform_runtime
 import pytest
@@ -39,10 +39,12 @@ import modules.notifications.subscribers as notifications_subscribers
 import modules.users.users.events as users_events
 import modules.users.users.schema as users_schema
 import modules.websocket.keys as websocket_keys
+from modules.activities.activity_streams.constants import EffortKind
 from tests._factories.activities import (
     DEFAULT_START,
     make_activity,
     make_activity_at,
+    make_best_efforts,
     make_comment,
     make_like,
     make_parsed_activity,
@@ -479,7 +481,8 @@ def test_every_consumer_is_registered_for_both_delivery_paths(durable):
         notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID,
         notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID,
     } < registered
-    assert len(registered) == 20
+    assert notifications_subscribers.PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID in registered
+    assert len(registered) == 21
 
 
 def test_a_malformed_event_fails_the_durable_job_and_is_absorbed_on_the_bus(db, hints, durable, bus):
@@ -491,6 +494,90 @@ def test_a_malformed_event_fails_the_durable_job_and_is_absorbed_on_the_bus(db, 
 
     assert _stored(db) == []
     assert hints == []
+
+
+class TestPersonalRecord:
+    """A new activity that beats records notifies its owner once, whatever the number of records."""
+
+    @pytest.fixture
+    def owner(self, db):
+        return make_user(db)
+
+    @pytest.fixture
+    def run(self, db, owner):
+        """Return a function that stores a run of the owner with a best 5 km and 10 km, some days ago."""
+
+        def make(five_k: float, ten_k: float, *, days_ago: int = 0):
+            start = datetime.now(UTC) - timedelta(days=days_ago, hours=1)
+            activity = make_activity(db, owner.id, start_time=start, end_time=start + timedelta(minutes=50), distance=0)
+            make_best_efforts(db, activity, {EffortKind.DISTANCE_5K: five_k, EffortKind.DISTANCE_10K: ten_k})
+            return activity
+
+        return make
+
+    @staticmethod
+    def _event(activity, **payload) -> Event:
+        return new_event(
+            activity_events.ACTIVITY_CREATED,
+            {"activity_id": str(activity.id), "user_id": str(activity.user_id), **payload},
+            source="test",
+        )
+
+    @staticmethod
+    def _told(db) -> list[notifications_models.Notification]:
+        return [row for row in _stored(db) if row.type == _TYPES.PERSONAL_RECORD.stored]
+
+    def test_the_owner_is_told_of_the_first_record_and_how_many_there_are(self, db, hints, bus, owner, run):
+        run(1300.0, 2700.0, days_ago=30)
+        new = run(1200.0, 2600.0)
+
+        bus.publish(self._event(new, channel=activity_constants.SOURCE_CHANNEL_GARMIN_SYNC))
+
+        (row,) = self._told(db)
+        assert (row.user_id, row.read) == (owner.id, False)
+        assert row.options == {"activity_id": str(new.id), "record_type": "run_10k", "record_count": 2}
+        assert (
+            websocket_keys.user_key(owner.id),
+            {"message": notifications_constants.PERSONAL_RECORD_WS_MESSAGE, "notification_id": str(row.id)},
+        ) in hints
+
+    def test_a_redelivered_event_stores_and_pushes_once(self, db, hints, durable, run):
+        run(1300.0, 2700.0, days_ago=30)
+        event = self._event(run(1200.0, 2600.0))
+        handler = durable.get(notifications_subscribers.PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID)
+
+        handler(event)
+        handler(event)
+
+        assert len(self._told(db)) == len(hints) == 1
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"channel": activity_constants.SOURCE_CHANNEL_BULK_IMPORT},
+            {"parent_activity_id": "11111111-1111-4111-8111-111111111111"},
+        ],
+        ids=["bulk import", "leg"],
+    )
+    def test_a_bulk_import_and_a_leg_tell_of_no_record(self, db, hints, durable, run, payload):
+        run(1300.0, 2700.0, days_ago=30)
+
+        durable.get(notifications_subscribers.PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID)(
+            self._event(run(1200.0, 2600.0), **payload)
+        )
+
+        assert self._told(db) == []
+        assert hints == []
+
+    def test_an_activity_that_beats_no_record_tells_nothing(self, db, hints, durable, run):
+        run(1100.0, 2500.0, days_ago=30)
+
+        durable.get(notifications_subscribers.PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID)(
+            self._event(run(1200.0, 2600.0))
+        )
+
+        assert self._told(db) == []
+        assert hints == []
 
 
 class TestFollowRequestRemoved:

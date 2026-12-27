@@ -39,6 +39,7 @@ def read_user_activity_stats(
 ) -> activity_schema.ActivityStatsRead:
     """Aggregate per-sport stats for a user's current ``week`` or ``month``.
 
+    An activity hidden from everyone (`is_hidden`) does not count, for its owner either.
     Another user's stats are answered 404 when that user does not exist, is inactive or awaits approval.
     """
     return activity_service.period_stats(user_id, period, token_user_id, db, anchor=anchor_date)

@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "A térképek nem érhetők el",
-      "description": "Ez a telepítés nem tartalmaz térképmegjelenítőt."
+      "description": "A böngésződ nem tudta megrajzolni a térképet. A térképekhez WebGL 2 szükséges."
     },
     "error": {
       "title": "Nem sikerült betölteni a hőtérképet",
@@ -247,6 +247,60 @@
       "font": "Fontainebleau",
       "dankyu": "Dankyu",
       "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Legjobb eredmények",
+    "record": "Rekord",
+    "result": "Eredmény",
+    "section": "Szakasz",
+    "showSection": "{section} kiemelése",
+    "ranks": {
+      "first": "Egyéni rekord",
+      "second": "2. legjobb",
+      "third": "3. legjobb"
+    },
+    "more": "+{count} további a legjobb 3-ban | +{count} további a legjobb 3-ban"
+  },
+  "records": {
+    "sportLabel": "Sportág",
+    "history": "Előzmények",
+    "date": "Dátum",
+    "loadMore": "Több betöltése",
+    "error": "A rekordokat nem sikerült betölteni",
+    "historyError": "Az előzményeket nem sikerült betölteni",
+    "historyEmpty": "Itt nincs olyan eredmény, amelyet láthatsz",
+    "empty": {
+      "ownTitle": "Még nincsenek rekordok",
+      "ownDescription": "A rekordok itt jelennek meg, amint a tevékenységeidben beszámító eredmények lesznek.",
+      "otherTitle": "Nincs megjeleníthető rekord"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 mérföld",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 mérföld",
+      "run_half_marathon": "Félmaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Leghosszabb futás",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Leghosszabb kerékpározás",
+      "bike_most_elevation": "Legnagyobb szintemelkedés",
+      "bike_power_5s": "5 s teljesítmény",
+      "bike_power_1min": "1 min teljesítmény",
+      "bike_power_5min": "5 min teljesítmény",
+      "bike_power_20min": "20 min teljesítmény",
+      "bike_power_60min": "60 min teljesítmény",
+      "swim_pool_longest": "Leghosszabb medencés úszás",
+      "swim_open_water_longest": "Leghosszabb nyíltvízi úszás"
     }
   },
   "gear": {
@@ -459,7 +513,7 @@
     }
   },
   "alerts": {
-    "hidden": "Ez a tevékenység rejtett. Csak te láthatod.",
+    "hidden": "Ez a tevékenység rejtett. Csak te láthatod, és nem számít bele a céljaidba, a statisztikákba, az edzésterhelésbe vagy a személyes rekordokba.",
     "privacy": "Néhány részlet rejtve van mások elől.",
     "detailDays": "A részletek az utolsó {count} napra érhetők el | A részletek az utolsó {count} napra érhetők el",
     "detailUnavailable": "Ehhez a tevékenységhez nem érhetők el részletek"

@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Žemėlapiai nepasiekiami",
-      "description": "Šiame diegime nėra žemėlapių atvaizdavimo priemonės."
+      "description": "Jūsų naršyklė negalėjo nupiešti žemėlapio. Žemėlapiams reikia WebGL 2."
     },
     "error": {
       "title": "Nepavyko įkelti šilumos žemėlapio",
@@ -247,6 +247,60 @@
       "font": "Fontainebleau",
       "dankyu": "Dankyu",
       "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Geriausi rezultatai",
+    "record": "Rekordas",
+    "result": "Rezultatas",
+    "section": "Atkarpa",
+    "showSection": "Paryškinti {section}",
+    "ranks": {
+      "first": "Asmeninis rekordas",
+      "second": "2-as geriausias",
+      "third": "3-ias geriausias"
+    },
+    "more": "+{count} dar geriausiųjų trejete | +{count} dar geriausiųjų trejete | +{count} dar geriausiųjų trejete"
+  },
+  "records": {
+    "sportLabel": "Sporto šaka",
+    "history": "Istorija",
+    "date": "Data",
+    "loadMore": "Įkelti daugiau",
+    "error": "Nepavyko įkelti rekordų",
+    "historyError": "Nepavyko įkelti istorijos",
+    "historyEmpty": "Čia nėra rezultatų, kuriuos galėtumėte matyti",
+    "empty": {
+      "ownTitle": "Rekordų dar nėra",
+      "ownDescription": "Rekordai čia atsiranda, kai jūsų veiklose yra įskaitomų rezultatų.",
+      "otherTitle": "Nėra rodytinų rekordų"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 mylia",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 mylių",
+      "run_half_marathon": "Pusmaratonis",
+      "run_30k": "30 km",
+      "run_marathon": "Maratonas",
+      "run_50k": "50 km",
+      "run_longest": "Ilgiausias bėgimas",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Ilgiausias važiavimas dviračiu",
+      "bike_most_elevation": "Didžiausias aukščio prieaugis",
+      "bike_power_5s": "5 s galia",
+      "bike_power_1min": "1 min galia",
+      "bike_power_5min": "5 min galia",
+      "bike_power_20min": "20 min galia",
+      "bike_power_60min": "60 min galia",
+      "swim_pool_longest": "Ilgiausias plaukimas baseine",
+      "swim_open_water_longest": "Ilgiausias plaukimas atviruose vandenyse"
     }
   },
   "gear": {
@@ -459,7 +513,7 @@
     }
   },
   "alerts": {
-    "hidden": "Ši veikla paslėpta. Tik jūs galite ją matyti.",
+    "hidden": "Ši veikla paslėpta. Tik jūs galite ją matyti, ir ji neskaičiuojama į jūsų tikslus, statistiką, treniruočių apkrovą ar asmeninius rekordus.",
     "privacy": "Kai kurios detalės paslėptos nuo kitų žmonių.",
     "detailDays": "Išsami informacija prieinama už paskutinę {count} dieną | Išsami informacija prieinama už paskutines {count} dienas | Išsami informacija prieinama už paskutines {count} dienų",
     "detailUnavailable": "Šios veiklos išsami informacija neprieinama"

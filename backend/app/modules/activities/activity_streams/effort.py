@@ -5,7 +5,6 @@ what a training load needs of them, whatever the athlete's thresholds are: the t
 normalized moving speed adjusted for the grade and, on foot, the adjusted meters covered at each heart rate.
 """
 
-import datetime
 from collections.abc import Sequence
 from dataclasses import replace
 
@@ -174,9 +173,7 @@ def normalized_graded_speed(samples: activity_streams_contracts.ParsedSamples) -
     if not kept.size:
         return None
     offsets_ms = np.asarray(samples.offsets_ms)[kept]
-    threshold = activities_computation.pause_threshold_seconds(
-        [activities_computation.OFFSET_EPOCH + datetime.timedelta(milliseconds=int(offset)) for offset in offsets_ms]
-    )
+    threshold = activities_computation.offsets_pause_threshold_seconds(offsets_ms.tolist())
     held = activities_computation.held_seconds((offsets_ms / 1000).tolist(), threshold)
     moving_seconds = float(held.sum())
     seconds = int(np.ceil(np.round(moving_seconds, 3)))

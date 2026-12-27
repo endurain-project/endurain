@@ -1,6 +1,7 @@
 """Public persistence and derivation operations for activity streams."""
 
 import uuid
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import asdict, replace
 from datetime import datetime
 from typing import Any
@@ -12,6 +13,7 @@ import core.pagination as core_pagination
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.effort as activity_streams_effort
@@ -184,21 +186,81 @@ def get_routes_for_activities(
     Returns:
         The route lines by activity ID.
     """
+
+    def read_points(ids: list[uuid.UUID]) -> dict[uuid.UUID, list[tuple[float, float]]]:
+        """Return the points of the routes of some activities.
+
+        Args:
+            ids: IDs of the activities.
+
+        Returns:
+            The points by activity ID.
+        """
+        return {
+            activity_id: activity_streams_samples.route_of(latitudes, longitudes)
+            for activity_id, (latitudes, longitudes) in activity_streams_crud.get_activities_positions(ids, db).items()
+        }
+
+    routes = _route_lines(activity_ids, read_points, db)
+    return {activity_id: list(lines.values()) for activity_id, lines in routes.items()}
+
+
+def outline_routes(
+    moments: Mapping[uuid.UUID, tuple[uuid.UUID, int]], db: Session
+) -> dict[uuid.UUID, activity_streams_contracts.RouteOutline]:
+    """Return how far the route of several activities reaches and where their athlete was at a moment of each.
+
+    The routes are those of ``get_routes_for_activities``, reduced in the database, so no samples are read.
+
+    Args:
+        moments: For each activity, the moment to find: the activity that was recording, itself or one of its legs,
+            and the milliseconds from the start of that one.
+        db: Database session.
+
+    Returns:
+        The outlines by activity ID, with the point of the sample closest to the moment that has a position; an
+        activity without a route, or whose route leaves out the leg that was recording, is absent.
+    """
+    routes = _route_lines(list(moments), lambda ids: activity_streams_crud.get_route_reaches(ids, db), db)
+    on_route = {
+        activity_id: moments[activity_id] for activity_id, lines in routes.items() if moments[activity_id][0] in lines
+    }
+    points = activity_streams_crud.get_positions_at(dict(on_route.values()), db)
+    return {
+        activity_id: activity_streams_contracts.RouteOutline(
+            lines=tuple(routes[activity_id].values()), point=points[line_id]
+        )
+        for activity_id, (line_id, _) in on_route.items()
+    }
+
+
+def _route_lines(
+    activity_ids: list[uuid.UUID],
+    read_points: Callable[[list[uuid.UUID]], Mapping[uuid.UUID, Sequence[tuple[float, float]]]],
+    db: Session,
+) -> dict[uuid.UUID, dict[uuid.UUID, activity_streams_contracts.RouteLine]]:
+    """Return the route lines of several activities, by the activity or leg each is from.
+
+    Args:
+        activity_ids: IDs of the activities to read.
+        read_points: Reads the points of the line of several activities; one without a position has none.
+        db: Database session.
+
+    Returns:
+        For each activity with a route, its lines in the legs' start order.
+    """
     # A live Strava leg is shown to its owner only, and a multisport activity's thumbnail to whoever may see it.
     legs = activity_integration.get_leg_ids_by_parent(activity_ids, db, without_live_strava=True)
     all_ids = [*activity_ids, *(leg_id for leg_ids in legs.values() for leg_id in leg_ids)]
-    own = {
-        activity_id: activity_streams_samples.route_of(latitudes, longitudes)
-        for activity_id, (latitudes, longitudes) in activity_streams_crud.get_activities_positions(all_ids, db).items()
-    }
+    points = read_points(all_ids)
     types = activity_integration.get_types_of_activities(all_ids, db)
-    routes: dict[uuid.UUID, list[activity_streams_contracts.RouteLine]] = {}
+    routes: dict[uuid.UUID, dict[uuid.UUID, activity_streams_contracts.RouteLine]] = {}
     for activity_id in activity_ids:
-        lines = [
-            activity_streams_contracts.RouteLine(activity_type=types[line_id], points=tuple(own[line_id]))
+        lines = {
+            line_id: activity_streams_contracts.RouteLine(activity_type=types[line_id], points=tuple(points[line_id]))
             for line_id in legs.get(activity_id, [activity_id])
-            if own.get(line_id) and line_id in types
-        ]
+            if points.get(line_id) and line_id in types
+        }
         if lines:
             routes[activity_id] = lines
     return routes
@@ -268,6 +330,82 @@ def count_activities_with_samples(db: Session, *, after_id: uuid.UUID | None = N
         How many there are.
     """
     return activity_streams_crud.count_activities_with_samples(db, after_id=after_id)
+
+
+def list_best_efforts(
+    activity_id: uuid.UUID, believable: Mapping[activity_streams_constants.EffortKind, float], db: Session
+) -> list[activity_streams_contracts.BestEffort]:
+    """Return the believable best efforts an activity holds of some kinds.
+
+    Performs no access check: whether the caller may read the activity is decided before this is reached.
+
+    Args:
+        activity_id: The activity.
+        believable: For each kind read, the fewest seconds of a distance or the most watts of a power window.
+        db: Database session.
+
+    Returns:
+        The efforts, at most one of each kind, in no particular order.
+    """
+    return activity_streams_crud.list_best_efforts(activity_id, believable, db)
+
+
+def list_top_best_efforts(
+    selections: Sequence[activity_streams_contracts.BestEffortSelection], db: Session, *, limit: int
+) -> list[activity_streams_contracts.ActivityBestEffort]:
+    """Return the best efforts of every kind of some selections, ranked in one statement.
+
+    Args:
+        selections: The activities, scoped to what the caller may see, and the kinds of each.
+        db: Database session.
+        limit: How many places each kind has.
+
+    Returns:
+        The efforts of each kind together, best first; equal values rank the earlier activity first.
+    """
+    return activity_streams_crud.list_top_best_efforts(selections, db, limit=limit)
+
+
+def list_best_effort_places(
+    selections: Sequence[activity_streams_contracts.BestEffortSelection],
+    activity_ids: Collection[uuid.UUID],
+    db: Session,
+    *,
+    limit: int,
+) -> list[list[activity_streams_contracts.BestEffortPlace]]:
+    """Return the places the efforts of some activities took when they were set, in one statement.
+
+    Args:
+        selections: The activities, scoped to what the caller may see, and the kinds of each.
+        activity_ids: The activities whose efforts to place.
+        db: Database session.
+        limit: How many places each kind has.
+
+    Returns:
+        The places taken in each selection, in the order given; an earlier effort that is as good ranks ahead.
+    """
+    return activity_streams_crud.list_best_effort_places(selections, activity_ids, db, limit=limit)
+
+
+def list_best_effort_history(
+    selection: activity_streams_contracts.BestEffortSelection,
+    db: Session,
+    *,
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+) -> list[activity_streams_contracts.ActivityBestEffort]:
+    """Return one keyset slice of the counting efforts of a selection, newest activity first.
+
+    Args:
+        selection: The activities, scoped to what the caller may see, and the one kind read.
+        db: Database session.
+        after: The start and id of the last activity of the slice before, or ``None`` for the first slice.
+        limit: Maximum number of efforts.
+
+    Returns:
+        The efforts, by the start of their activity and then its id, both descending.
+    """
+    return activity_streams_crud.list_best_effort_history(selection, db, after=after, limit=limit)
 
 
 def get_peaks(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, activity_streams_contracts.ActivityPeaks]:

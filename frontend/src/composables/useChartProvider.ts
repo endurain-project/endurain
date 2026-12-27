@@ -86,10 +86,18 @@ export interface ChartRenderOptions {
   zoom?: boolean
 }
 
+/** A section of a chart's linear x-axis, between two of its x values. */
+export interface ChartSection {
+  from: number
+  to: number
+}
+
 /** Imperative handle to a mounted chart, returned by {@link ChartProvider.mount}. */
 export interface ChartInstance {
   /** Re-renders the chart with new options (e.g. after data refresh). */
   update(options: ChartRenderOptions): void
+  /** Shades a section of the x-axis, or none for `null`, and keeps the zoom. It stays through an update. */
+  highlight(section: ChartSection | null): void
   /** Tears down the chart and releases resources. */
   destroy(): void
 }
@@ -114,6 +122,7 @@ const noopChartProvider: ChartProvider = {
   mount() {
     return {
       update() {},
+      highlight() {},
       destroy() {},
     }
   },

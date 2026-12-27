@@ -9,7 +9,6 @@ import {
   useQueryClient,
 } from '@tanstack/vue-query'
 
-import type { GeoPoint } from '@/composables/useMapProvider'
 import type {
   Activity,
   ActivityDetailLock,
@@ -17,6 +16,7 @@ import type {
   ActivityExportFormat,
   ActivityMedia,
   ActivityOwner,
+  ActivityStreams,
   ActivitySummary,
   ManualActivityInput,
 } from '@/features/activities/types'
@@ -60,7 +60,6 @@ import {
   uploadActivityMedia,
 } from '@/features/activities/services/activityMedia'
 import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
-import { extractTrackPoints } from '@/features/activities/utils/streams'
 
 /** Resolves a reactive activity id to its string, or `''` when unavailable. */
 function resolveId(id: MaybeRefOrGetter<string | null>): string {
@@ -72,7 +71,7 @@ function resolveId(id: MaybeRefOrGetter<string | null>): string {
  * the public shareable-link endpoint otherwise, so the same route serves owners
  * and public viewers. Gated on a valid id.
  *
- * The response also carries the activity's laps, sets, climbs, workout steps and legs, its media, its
+ * The response also carries the activity's laps, sets, climbs, best efforts, workout steps and legs, its media, its
  * owner, the format of its original file and whether its detail is locked, which are seeded into the caches
  * of their own queries, so those make no request. A collection
  * that did not arrive in full is left to its own query, which reads every page. The media is
@@ -116,6 +115,12 @@ export function useActivityQuery(id: MaybeRefOrGetter<string | null>) {
       }
       if (detail.climbs) {
         client.setQueryData(queryKeys.activities.climbs(activityId), detail.climbs)
+      }
+      if (detail.bestEfforts) {
+        client.setQueryData(
+          queryKeys.activities.activityBestEfforts(activityId),
+          detail.bestEfforts,
+        )
       }
       if (detail.workoutSteps) {
         client.setQueryData(queryKeys.activities.workoutSteps(activityId), detail.workoutSteps)
@@ -267,15 +272,14 @@ export function useActivityLegsQuery(
 }
 
 /**
- * The routes of the legs of a multisport activity, one per leg in leg order (empty for a leg without GPS or whose map
- * the viewer may not see). Each leg's streams are read through the same query (and key) as the leg's own page, so
+ * The samples of the legs of a multisport activity, one per leg in leg order (`null` for a leg without any). Each leg's streams are read through the same query (and key) as the leg's own page, so
  * either page finds them cached.
  *
  * @param legIds - Reactive ids of the legs, in leg order.
  * @param enabled - Reactive gate (typically "there are legs to show and the viewer may see the map").
- * @returns A reactive list of each leg's track points, index-aligned with `legIds`; each empty until loaded.
+ * @returns A reactive list of each leg's samples, index-aligned with `legIds`; each `null` until loaded.
  */
-export function useActivityLegsRoutes(
+export function useActivityLegsStreams(
   legIds: MaybeRefOrGetter<string[]>,
   enabled: MaybeRefOrGetter<boolean>,
 ) {
@@ -291,7 +295,7 @@ export function useActivityLegsRoutes(
         staleTime: 5 * 60_000,
       })),
     ),
-    combine: (results): GeoPoint[][] => results.map((result) => extractTrackPoints(result.data)),
+    combine: (results): (ActivityStreams | null)[] => results.map((result) => result.data ?? null),
   })
 }
 
@@ -519,11 +523,11 @@ export function useDeleteActivityMutation() {
     mutationFn: ({ id, version }) => deleteActivity(id, version),
     onSuccess: (_data, { id }) => {
       // Deleting a multisport activity deletes its legs; the legs query sits under the detail key.
-      for (const leg of client.getQueryData<ActivitySummary[]>(queryKeys.activities.legs(id)) ??
-        []) {
-        client.removeQueries({ queryKey: queryKeys.activities.detail(leg.id) })
+      const legs = client.getQueryData<ActivitySummary[]>(queryKeys.activities.legs(id)) ?? []
+      for (const activityId of [id, ...legs.map((leg) => leg.id)]) {
+        client.removeQueries({ queryKey: queryKeys.activities.detail(activityId) })
+        client.removeQueries({ queryKey: queryKeys.activities.activityBestEfforts(activityId) })
       }
-      client.removeQueries({ queryKey: queryKeys.activities.detail(id) })
       unpinActivity(id)
     },
     onError: (_error, { id }) => refetchActivity(client, id),

@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "地图不可用",
-      "description": "此安装未包含地图渲染器。"
+      "description": "您的浏览器无法绘制地图。地图需要 WebGL 2。"
     },
     "error": {
       "title": "无法加载热力图",
@@ -247,6 +247,60 @@
       "font": "Fontainebleau",
       "dankyu": "Dankyu",
       "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "最佳成绩",
+    "record": "纪录",
+    "result": "结果",
+    "section": "区间",
+    "showSection": "突出显示 {section}",
+    "ranks": {
+      "first": "个人纪录",
+      "second": "第二好成绩",
+      "third": "第三好成绩"
+    },
+    "more": "另有 {count} 项进入前三"
+  },
+  "records": {
+    "sportLabel": "运动项目",
+    "history": "历史",
+    "date": "日期",
+    "loadMore": "加载更多",
+    "error": "无法加载纪录",
+    "historyError": "无法加载历史",
+    "historyEmpty": "此处没有您可以查看的成绩",
+    "empty": {
+      "ownTitle": "暂无纪录",
+      "ownDescription": "当您的活动中有计入的成绩时，纪录会显示在这里。",
+      "otherTitle": "暂无纪录显示"
+    },
+    "types": {
+      "run_400m": "400米",
+      "run_1k": "1公里",
+      "run_1mile": "1英里",
+      "run_5k": "5公里",
+      "run_10k": "10公里",
+      "run_15k": "15公里",
+      "run_10mile": "10英里",
+      "run_half_marathon": "半程马拉松",
+      "run_30k": "30公里",
+      "run_marathon": "马拉松",
+      "run_50k": "50公里",
+      "run_longest": "最长跑步",
+      "bike_10k": "10公里",
+      "bike_20k": "20公里",
+      "bike_40k": "40公里",
+      "bike_100k": "100公里",
+      "bike_longest": "最长骑行",
+      "bike_most_elevation": "最大累计爬升",
+      "bike_power_5s": "5秒功率",
+      "bike_power_1min": "1分钟功率",
+      "bike_power_5min": "5分钟功率",
+      "bike_power_20min": "20分钟功率",
+      "bike_power_60min": "60分钟功率",
+      "swim_pool_longest": "最长泳池游泳",
+      "swim_open_water_longest": "最长开放水域游泳"
     }
   },
   "gear": {
@@ -459,7 +513,7 @@
     }
   },
   "alerts": {
-    "hidden": "此活动已隐藏，只有您可以看到。",
+    "hidden": "此活动已隐藏，只有您可以看到，且不计入您的目标、统计数据、训练负荷或个人纪录。",
     "privacy": "部分详情对他人已隐藏。",
     "detailDays": "仅提供最近 {count} 天的详情",
     "detailUnavailable": "此活动的详情不可用"

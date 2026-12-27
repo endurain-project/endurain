@@ -257,6 +257,79 @@ def _forget_peaks(db, activity_id):
     db.execute(sa.delete(stream_models.ActivityPeaks).where(stream_models.ActivityPeaks.activity_id == activity_id))
 
 
+def _best_efforts(db, activity_id):
+    """The stored efforts of an activity as ``(kind, value, start, end)``, in kind order."""
+    efforts = stream_models.ActivityBestEffort
+    rows = db.execute(
+        sa.select(efforts.kind, efforts.value, efforts.start_offset_ms, efforts.end_offset_ms)
+        .where(efforts.activity_id == activity_id)
+        .order_by(efforts.kind)
+    )
+    return [tuple(row) for row in rows]
+
+
+#: Ten seconds that cover 400 m and hold a steady 200 W.
+_SECONDS = list(range(0, 11000, 1000))
+_SPRINT = {"distance": [index * 40.0 for index in range(11)], "power": [200.0] * 11}
+
+
+class TestBestEffortsAreStoredWithTheSamples:
+    def test_storing_samples_stores_their_best_efforts(self, db, activity):
+        make_samples(db, activity, _SECONDS, **_SPRINT)
+
+        assert _best_efforts(db, activity.id) == [
+            (stream_constants.EffortKind.DISTANCE_400M.stored, 10.0, 0, 10000),
+            (stream_constants.EffortKind.POWER_5S.stored, 200.0, 0, 5000),
+        ]
+
+    def test_samples_that_hold_no_effort_store_none(self, db, activity):
+        make_samples(db, activity, [0, 1000], elevation=[10.0, 11.0])
+
+        assert _best_efforts(db, activity.id) == []
+
+    def test_deleting_the_samples_deletes_their_best_efforts(self, db, activity):
+        other = make_activity(db, activity.user_id)
+        make_samples(db, activity, _SECONDS, **_SPRINT)
+        make_samples(db, other, _SECONDS, **_SPRINT)
+
+        streams_crud.delete_activity_samples(activity.id, db)
+
+        assert _best_efforts(db, activity.id) == []
+        assert len(_best_efforts(db, other.id)) == 2
+
+    def test_deleting_the_activity_deletes_its_best_efforts(self, db, activity):
+        make_samples(db, activity, _SECONDS, **_SPRINT)
+
+        db.execute(sa.delete(activity_models.Activity).where(activity_models.Activity.id == activity.id))
+
+        assert _best_efforts(db, activity.id) == []
+
+    def test_samples_stored_again_in_one_session_have_the_best_efforts_of_the_new_samples(self, db, activity):
+        make_samples(db, activity, _SECONDS, **_SPRINT)
+
+        streams_crud.delete_activity_samples(activity.id, db)
+        make_samples(db, activity, _SECONDS, power=[300.0] * 11)
+
+        assert _best_efforts(db, activity.id) == [(stream_constants.EffortKind.POWER_5S.stored, 300.0, 0, 5000)]
+
+    def test_samples_are_locked_for_their_best_efforts_only_while_they_have_none(self, db, activity):
+        assert streams_crud.lock_samples_missing_best_efforts(activity.id, db) is False, "no samples"
+        make_samples(db, activity, _SECONDS, **_SPRINT)
+        assert streams_crud.lock_samples_missing_best_efforts(activity.id, db) is False, "stored with the samples"
+        db.execute(sa.delete(stream_models.ActivityBestEffort))
+
+        assert streams_crud.lock_samples_missing_best_efforts(activity.id, db) is True
+
+        streams_crud.create_best_efforts(
+            activity.id,
+            [stream_contracts.BestEffort(stream_constants.EffortKind.POWER_5S, 100.0, 0, 5000)],
+            db,
+        )
+
+        assert streams_crud.lock_samples_missing_best_efforts(activity.id, db) is False
+        assert _best_efforts(db, activity.id) == [(stream_constants.EffortKind.POWER_5S.stored, 100.0, 0, 5000)]
+
+
 class TestPeaksAreStoredWithTheSamples:
     def test_storing_samples_stores_their_peaks(self, db, activity):
         make_samples(db, activity, list(range(0, 11000, 1000)), heart_rate=[100.0] * 5 + [160.0] * 6)

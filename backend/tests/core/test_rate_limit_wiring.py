@@ -45,6 +45,7 @@ import migrations.public_router as migrations_public_router
 import modules.activities.activity.public_router as activity_public_router
 import modules.activities.activity.router as activity_router
 import modules.activities.activity.summary_router as activity_summary_router
+import modules.activities.activity_best_efforts.user_router as activity_best_efforts_user_router
 import modules.activities.activity_climbs.public_router as activity_climbs_public_router
 import modules.activities.activity_detail.public_router as activity_detail_public_router
 import modules.activities.activity_export.router as activity_export_router
@@ -394,6 +395,14 @@ _TIERED_ENDPOINTS = [
     pytest.param(notifications_router.delete_notification, core_rate_limit.WRITE, id="notification-delete"),
     pytest.param(
         activity_summary_router.read_activity_summary, core_rate_limit.EXPENSIVE_READ, id="activity-summary-read"
+    ),
+    pytest.param(
+        activity_best_efforts_user_router.read_user_records, core_rate_limit.EXPENSIVE_READ, id="user-records-read"
+    ),
+    pytest.param(
+        activity_best_efforts_user_router.list_user_best_efforts,
+        core_rate_limit.EXPENSIVE_READ,
+        id="user-best-efforts-read",
     ),
     pytest.param(
         activity_streams_router.read_activity_streams, core_rate_limit.EXPENSIVE_READ, id="activity-streams-read"

@@ -3,7 +3,18 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import REAL, CheckConstraint, DateTime, Double, ForeignKey, Integer, Text, UniqueConstraint, func
+from sqlalchemy import (
+    REAL,
+    CheckConstraint,
+    DateTime,
+    Double,
+    ForeignKey,
+    Integer,
+    SmallInteger,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import (
     Mapped,
@@ -209,4 +220,44 @@ class ActivityPeaks(Base):
     )
     speed_45m: Mapped[float | None] = mapped_column(
         REAL, nullable=True, comment="Best mean speed over 45 minutes, in m/s; NULL when there is none"
+    )
+
+
+class ActivityBestEffort(Base):
+    """ORM model for the best efforts of an activity's samples, one row per distance or power window they hold.
+
+    Derived from the samples when they are stored, and deleted with them. An effort is measured in elapsed time, so a
+    pause inside it counts. A distance or window the samples are too short for has no row, so samples can have none.
+
+    Attributes:
+        id: Primary key.
+        activity_id: FK to the samples row the effort is derived from; unique with ``kind``.
+        kind: What is measured, the stored integer of an ``EffortKind``.
+        value: The elapsed seconds of the distance, or the mean watts over the power window.
+        start_offset_ms: Where the effort starts, in milliseconds from the activity start; may be negative.
+        end_offset_ms: Where it ends, after ``start_offset_ms``.
+    """
+
+    __tablename__ = "activity_best_efforts"
+    __table_args__ = (UniqueConstraint("activity_id", "kind", name="uq_activity_best_efforts_activity_id_kind"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    activity_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("activity_samples.activity_id", ondelete="CASCADE"),
+        nullable=False,
+        comment="Activity whose samples the effort is derived from",
+    )
+    kind: Mapped[int] = mapped_column(
+        SmallInteger,
+        nullable=False,
+        comment="What is measured: 1 to 14 a fastest time over a distance, 101 to 105 a highest mean power",
+    )
+    value: Mapped[float] = mapped_column(
+        Double, nullable=False, comment="Elapsed seconds of a distance, or mean watts of a power window"
+    )
+    start_offset_ms: Mapped[int] = mapped_column(
+        Integer, nullable=False, comment="Where the effort starts, in milliseconds from the activity start"
+    )
+    end_offset_ms: Mapped[int] = mapped_column(
+        Integer, nullable=False, comment="Where the effort ends, in milliseconds from the activity start"
     )

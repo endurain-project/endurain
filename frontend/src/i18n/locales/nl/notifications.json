@@ -33,6 +33,11 @@
       "title": "Nieuwe reactie",
       "body": "{name} ({'@'}{username}) heeft gereageerd op je activiteit."
     },
+    "personalRecord": {
+      "title": "Nieuw persoonlijk record",
+      "body": "Je beste prestatie tot nu toe: {record}",
+      "bodyMore": "Je beste prestatie tot nu toe: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nieuw volgverzoek",
       "body": "{name} ({'@'}{username}) wil je volgen."

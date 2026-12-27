@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Mape nisu dostupne",
-      "description": "Ova instalacija ne uključuje prikaz mapa."
+      "description": "Vaš pregledač nije mogao da iscrta mapu. Mape zahtevaju WebGL 2."
     },
     "error": {
       "title": "Toplotna mapa nije mogla da se učita",
@@ -247,6 +247,60 @@
       "font": "Fontainebleau",
       "dankyu": "Dankyu",
       "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Najbolji rezultati",
+    "record": "Rekord",
+    "result": "Rezultat",
+    "section": "Deonica",
+    "showSection": "Istakni {section}",
+    "ranks": {
+      "first": "Lični rekord",
+      "second": "2. najbolji",
+      "third": "3. najbolji"
+    },
+    "more": "+{count} još u prva 3 | +{count} još u prva 3 | +{count} još u prva 3"
+  },
+  "records": {
+    "sportLabel": "Sport",
+    "history": "Istorija",
+    "date": "Datum",
+    "loadMore": "Učitaj još",
+    "error": "Nije moguće učitati rekorde",
+    "historyError": "Nije moguće učitati istoriju",
+    "historyEmpty": "Ovde nema rezultata koje možete videti",
+    "empty": {
+      "ownTitle": "Još nema rekorda",
+      "ownDescription": "Rekordi se pojavljuju ovde kada vaše aktivnosti imaju rezultate koji se računaju.",
+      "otherTitle": "Nema rekorda za prikaz"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 milja",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 milja",
+      "run_half_marathon": "Polumaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Najduže trčanje",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Najduža vožnja biciklom",
+      "bike_most_elevation": "Najveći uspon",
+      "bike_power_5s": "Snaga za 5 s",
+      "bike_power_1min": "Snaga za 1 min",
+      "bike_power_5min": "Snaga za 5 min",
+      "bike_power_20min": "Snaga za 20 min",
+      "bike_power_60min": "Snaga za 60 min",
+      "swim_pool_longest": "Najduže plivanje u bazenu",
+      "swim_open_water_longest": "Najduže plivanje na otvorenoj vodi"
     }
   },
   "gear": {
@@ -459,7 +513,7 @@
     }
   },
   "alerts": {
-    "hidden": "Ova aktivnost je skrivena. Samo vi je možete videti.",
+    "hidden": "Ova aktivnost je skrivena. Samo vi je možete videti i ne ulazi u vaše ciljeve, statistiku, opterećenje treninga ni lične rekorde.",
     "privacy": "Neki detalji su skriveni od drugih ljudi.",
     "detailDays": "Detalji su dostupni za poslednji {count} dan | Detalji su dostupni za poslednja {count} dana | Detalji su dostupni za poslednjih {count} dana",
     "detailUnavailable": "Detalji nisu dostupni za ovu aktivnost"

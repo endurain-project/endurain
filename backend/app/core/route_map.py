@@ -8,9 +8,11 @@ call sits behind this host-owned seam next to the ``core.network`` host checks
 it enforces.
 """
 
+import math
 import re
 import threading
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from io import BytesIO
 from typing import Any
@@ -297,6 +299,65 @@ class _GuardedStaticMap(StaticMap):
                 raise
             reasons = ", ".join(f"{reason} ({count} attempts)" for reason, count in self._failures.most_common())
             raise TileFetchError(reasons) from None
+
+
+def _tile_position(longitude: float, latitude: float, zoom: int) -> tuple[float, float]:
+    """Project a coordinate the way map tiles are numbered (Web Mercator).
+
+    Args:
+        longitude: The longitude in degrees.
+        latitude: The latitude in degrees.
+        zoom: The zoom level.
+
+    Returns:
+        The tile column and row it lies in, with the fraction of the tile before it.
+    """
+    tiles = 2**zoom
+    radians = math.radians(latitude)
+    return (longitude + 180) / 360 * tiles, (1 - math.asinh(math.tan(radians)) / math.pi) / 2 * tiles
+
+
+def locate(
+    lines: Sequence[RouteMapLine],
+    coordinate: tuple[float, float],
+    *,
+    width: int,
+    height: int,
+    marker_radius: int,
+) -> tuple[float, float]:
+    """Return where a coordinate lies on the map :func:`render` draws of a route, without drawing it.
+
+    The view of a map depends only on the ends of the route and on how far each line reaches, so a line may be given as
+    its ends and two corners of the box around it.
+
+    Args:
+        lines: The lines of the route, in order.
+        coordinate: The ``(longitude, latitude)`` to find.
+        width: The width of the map in pixels.
+        height: The height of the map in pixels.
+        marker_radius: The outer radius of the start and end markers, which the map leaves room for.
+
+    Returns:
+        The share of the width from the left and of the height from the top.
+
+    Raises:
+        ValueError: When there is no line, or a line has no coordinates.
+    """
+    if not lines or any(not line.coordinates for line in lines):
+        raise ValueError("A route line has no coordinates")
+    view = StaticMap(width, height)
+    for line in lines:
+        if len(line.coordinates) >= 2:
+            view.add_line(Line(line.coordinates, line.color, 1))
+    for end in (lines[0].coordinates[0], lines[-1].coordinates[-1]):
+        view.add_marker(CircleMarker(end, lines[0].color, marker_radius))
+
+    # What ``StaticMap.render`` shows when it is given neither a zoom nor a centre.
+    zoom = view._calculate_zoom()
+    west, south, east, north = view.determine_extent(zoom=zoom)
+    centre_x, centre_y = _tile_position((west + east) / 2, (south + north) / 2, zoom)
+    x, y = _tile_position(*coordinate, zoom)
+    return (x - centre_x) * view.tile_size / width + 0.5, (y - centre_y) * view.tile_size / height + 0.5
 
 
 class _PlainStaticMap(StaticMap):

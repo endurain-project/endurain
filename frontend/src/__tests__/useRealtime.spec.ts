@@ -232,6 +232,7 @@ describe('useRealtime', () => {
       'BULK_IMPORT_FINISHED_NOTIFICATION',
       'NEW_ACTIVITY_LIKE_NOTIFICATION',
       'NEW_ACTIVITY_COMMENT_NOTIFICATION',
+      'PERSONAL_RECORD_NOTIFICATION',
     ])('refetches notifications for a %s hint', async (message) => {
       const socket = await openSocket()
       // Opening the socket refetches notifications on its own; only the hint's refetch counts here.
@@ -353,7 +354,7 @@ describe('useRealtime', () => {
     })
 
     it.each(['NEW_ACTIVITY_LIKE_NOTIFICATION', 'NEW_ACTIVITY_COMMENT_NOTIFICATION'])(
-      'refetches the activities and their likes and comments, but not their owners or tracks, for a %s hint',
+      'refetches the activities and their likes and comments, but not owners, tracks or best efforts, for a %s hint',
       async (message) => {
         vi.useFakeTimers()
         const socket = await openSocket()
@@ -372,10 +373,12 @@ describe('useRealtime', () => {
             ['activities', 'list', {}],
             ['activities', 'owner', 7],
             ['activities', 'tracks'],
+            ['activities', 'best-efforts', 'records', 7, 'run'],
           ]),
         ).toEqual([
           ['activities', 'owner', 7],
           ['activities', 'tracks'],
+          ['activities', 'best-efforts', 'records', 7, 'run'],
         ])
       },
     )

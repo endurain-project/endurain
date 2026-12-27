@@ -158,6 +158,15 @@ class TestProfileSummary:
 
         assert (summary.month_activity_count, summary.month_stats.run.distance) == (1, 10000.0)
 
+    def test_the_owners_month_leaves_a_hidden_activity_out_of_its_count_and_stats(self, db, owner):
+        _set_now(_DAY)
+        make_activity_at(db, owner.id, _DAY, distance=1000)
+        make_activity_at(db, owner.id, _DAY + timedelta(hours=3), distance=500, is_hidden=True)
+
+        summary = activity_service.user_profile_summary(owner.id, owner.id, db)
+
+        assert (summary.month_activity_count, summary.month_stats.run.distance) == (1, 1000.0)
+
     def test_the_activity_count_is_the_owners_own_with_the_filters_asked_for(self, db, owner):
         make_activity_at(db, owner.id, _DAY, name="Tempo run", activity_type=1)
         make_activity_at(db, owner.id, _DAY + timedelta(hours=3), name="Easy ride", activity_type=4)
@@ -489,6 +498,34 @@ class TestEdit:
 
         assert published[activity_events.ACTIVITY_SPORT_CHANGED] == []
         assert len(published[activity_events.ACTIVITY_UPDATED]) == 1
+
+    def test_hiding_an_activity_and_showing_it_again_each_publish_hidden_changed(self, db, owner, published):
+        activity = make_activity(db, owner.id)
+
+        hidden = self._edit(db, owner, activity, is_hidden=True)
+        self._edit(db, owner, hidden, is_hidden=False)
+
+        assert [
+            (event.source, event.payload["activity_id"], event.payload["user_id"])
+            for event in published[activity_events.ACTIVITY_HIDDEN_CHANGED]
+        ] == [("api:edit_activity", str(activity.id), str(owner.id))] * 2
+
+    def test_sending_the_same_hidden_value_publishes_no_hidden_change(self, db, owner, published):
+        activity = make_activity(db, owner.id)
+
+        self._edit(db, owner, activity, is_hidden=False, name="Renamed")
+
+        assert published[activity_events.ACTIVITY_HIDDEN_CHANGED] == []
+        assert len(published[activity_events.ACTIVITY_UPDATED]) == 1
+
+    def test_hiding_a_multisport_activity_publishes_one_hidden_changed_for_it(self, db, owner, published):
+        parent, legs = make_multisport(db, owner.id)
+
+        self._edit(db, owner, parent, is_hidden=True)
+
+        [event] = published[activity_events.ACTIVITY_HIDDEN_CHANGED]
+        assert event.payload["activity_id"] == str(parent.id)
+        assert all(db.get(activity_models.Activity, leg.id).is_hidden for leg in legs)
 
     def test_a_type_change_to_a_type_that_takes_no_gear_drops_it_all(self, db, owner):
         shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")

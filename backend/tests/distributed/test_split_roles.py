@@ -7,6 +7,7 @@ import redis
 
 import module_registry
 from tests._helpers import probes as probe_client
+from tests.distributed.cluster import ACTIVITY_CREATED_SUBSCRIBERS
 
 _RUN_MARK = "endurain:scheduler:last-run:"
 
@@ -33,7 +34,9 @@ def test_an_upload_is_relayed_by_the_scheduler_and_imported_by_the_worker(split_
 
     assert split_cluster.wait_for_uploads(job_ids)
     assert split_cluster.job_status(job_ids[0]) == "completed"
-    assert split_cluster.wait_for_durable_jobs(7), "the upload job and its six activity.created subscribers completed"
+    assert split_cluster.wait_for_durable_jobs(1 + len(ACTIVITY_CREATED_SUBSCRIBERS)), (
+        "the upload job and its activity.created subscribers completed"
+    )
     assert split_cluster.error_lines() == []
 
 

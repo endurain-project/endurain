@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 
-import type { MapTrack } from '@/composables/useMapProvider'
+import type {
+  MapOverviewLine,
+  MapPin,
+  MapRenderOptions,
+  MapTrack,
+} from '@/composables/useMapProvider'
 
 import MapUnavailable from '@/components/MapUnavailable.vue'
 import { useMountedMap } from '@/composables/useMountedMap'
@@ -13,14 +18,37 @@ const props = withDefaults(
     track: MapTrack
     /** Whether the map responds to pan/zoom. */
     interactive?: boolean
+    /** Places marked on the map, the most important first. */
+    pins?: readonly MapPin[]
+    /** Part of the track to stress; none for `null`. */
+    highlight?: MapOverviewLine | null
   }>(),
-  { interactive: true },
+  { interactive: true, pins: () => [], highlight: null },
 )
+
+const emit = defineEmits<{
+  /** The pointer entered a pin, or left it for `null`. */
+  pinHover: [id: string | null]
+  /** A pin was clicked or tapped. */
+  pinSelect: [id: string]
+}>()
 
 const container = ref<HTMLElement | null>(null)
 
+/** What the map draws now. */
+function renderOptions(): MapRenderOptions {
+  return {
+    track: props.track,
+    interactive: props.interactive,
+    pins: props.pins,
+    highlight: props.highlight,
+    onPinHover: (id) => emit('pinHover', id),
+    onPinSelect: (id) => emit('pinSelect', id),
+  }
+}
+
 const { instance, mountMap, unavailable } = useMountedMap(container, (target, provider) =>
-  provider.mount(target, { track: props.track, interactive: props.interactive }),
+  provider.mount(target, renderOptions()),
 )
 
 /** Re-fits the map to the lines that are not muted after the user has panned or zoomed. */
@@ -29,14 +57,14 @@ function recenter(): void {
 }
 
 watch(
-  () => props.track,
-  (track) => {
+  () => [props.track, props.pins, props.highlight],
+  () => {
     const map = instance()
     if (!map) {
       mountMap()
       return
     }
-    map.update({ track, interactive: props.interactive })
+    map.update(renderOptions())
   },
 )
 </script>

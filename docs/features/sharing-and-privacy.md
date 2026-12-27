@@ -24,7 +24,17 @@ Hiding speed or pace does not stop others from working them out. Distance and mo
 
 In the following feed, activities are listed newest first by start time. An activity whose start time is hidden is placed by the time it was added to Endurain instead, so the feed does not show when it started. Activities that share a position are ordered by their id.
 
-An activity can also be hidden from everyone with **Hide this activity from everyone**. You can switch it on or off in the activity's edit dialog.
+An activity can also be hidden from everyone with **Hide this activity from everyone**. You can switch it on or off in the activity's edit dialog. A hidden activity also stops counting in your own week, month and summary totals, goals, records, training load, detected thresholds and heatmap; see [Changing an activity](activities.md#changing-an-activity).
+
+## Records and best efforts
+
+Signed-in users can see your [records and best efforts](activities.md#records-and-best-efforts), taken only from the activities of yours that they can see. Public links show none of them.
+
+- An activity they cannot see does not count for them, and the next best takes its place. That includes an activity whose data comes only from the Strava API, which only you may see.
+- An activity hidden from everyone counts for nobody, you included.
+- Hiding speed or pace takes the activity out of the fastest times others see. Hiding power takes it out of the power records, and hiding elevation out of most elevation. On the activity's own page they still see the distance or the length of the window, without the time, the power or where in the activity it was. Hiding the map leaves out the marks on it.
+- Hiding the start time keeps the record but not its date, and leaves the activity out of the list of all efforts for a record and out of the places below.
+- The place an effort took, on the activity and in the feed, is counted for each person among the efforts they can see. A run that is your second best can be shown as your best to someone who cannot see the faster one, and nothing tells them that there is one.
 
 ## The heatmap
 

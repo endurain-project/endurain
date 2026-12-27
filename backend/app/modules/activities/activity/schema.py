@@ -373,6 +373,81 @@ class ActivitySocialSummary(BaseModel):
     )
 
 
+class RecordEffortFields(BaseModel):
+    """What an effort for a record measured. Only the fields that the record measures are set.
+
+    Attributes:
+        record_type: The record.
+        activity_id: The activity the effort is from.
+        elapsed_seconds: The time over the distance of a fastest-distance record.
+        distance_meters: The distance of a fastest-distance record, or that of the longest-distance one.
+        average_power_watts: The mean power of a power record.
+        duration_seconds: The window of a power record.
+        elevation_gain_meters: The elevation gain of the most-elevation record.
+    """
+
+    record_type: activity_constants.RecordType = Field(..., description="The record")
+    activity_id: uuid.UUID = Field(..., description="The activity the effort is from")
+    elapsed_seconds: float | None = Field(
+        default=None,
+        description="Elapsed time over the distance in seconds, pauses included, for a fastest distance",
+    )
+    distance_meters: float | None = Field(
+        default=None, description="Distance in meters, for a fastest distance and a longest distance"
+    )
+    average_power_watts: float | None = Field(default=None, description="Mean power in watts, for a best power")
+    duration_seconds: int | None = Field(default=None, description="Length of the window in seconds, for a best power")
+    elevation_gain_meters: int | None = Field(default=None, description="Elevation gain in meters, for the most")
+
+
+class ThumbnailPosition(BaseModel):
+    """A point of an activity's map thumbnail.
+
+    Attributes:
+        x: The share of the width from the left edge.
+        y: The share of the height from the top edge.
+    """
+
+    x: float = Field(..., description="Share of the width from the left edge, 0 to 1")
+    y: float = Field(..., description="Share of the height from the top edge, 0 to 1")
+
+
+class ActivityRecordEmbedded(RecordEffortFields):
+    """A place an activity took in a record, as embedded in a signed-in viewer's activity read.
+
+    The best efforts package ranks the efforts; the root package declares the shape it embeds without importing it.
+
+    Attributes:
+        start_offset_seconds: Where in the activity that holds the record the effort starts; ``None`` for a record of
+            the whole activity.
+        end_offset_seconds: Where in that activity it ends.
+        thumbnail_position: Where the effort ends on the map thumbnail of the activity read, for the
+            first record listed, which is the one to show there; ``None`` for the others, without a thumbnail the
+            viewer is served, or for a record of the whole activity.
+        rank_when_set: The place the effort took when it was set.
+    """
+
+    start_offset_seconds: float | None = Field(
+        default=None,
+        description="Where the effort starts, in seconds from the start of `activity_id`; `null` for a record of the "
+        "whole activity",
+    )
+    end_offset_seconds: float | None = Field(
+        default=None, description="Where the effort ends, in seconds from the start of `activity_id`"
+    )
+    thumbnail_position: ThumbnailPosition | None = Field(
+        default=None,
+        description="Where the effort ends on the image at `map_thumbnail_url`. Only the first record "
+        "listed has it, when there is an image and the record is not of the whole activity",
+    )
+    rank_when_set: int = Field(
+        ...,
+        ge=1,
+        le=3,
+        description="The place, 1 to 3, the effort took among the ones you may see from activities that started before",
+    )
+
+
 class _ActivityServerFields(BaseModel):
     """The fields the **server** owns: read out of a stored row, never accepted from an ingestion producer.
 
@@ -392,6 +467,8 @@ class _ActivityServerFields(BaseModel):
             responses for the viewer's own activities and empty otherwise.
         social: The activity's likes and comment counts and the viewer's own like, set by the service layer on the
             feed, the list of a user's activities, the signed-in activity read and detail and an edit; null elsewhere.
+        records: The places the activity and its legs took in the owner's records, best first, set by the service layer
+            where ``social`` is and empty elsewhere.
     """
 
     id: uuid.UUID
@@ -408,6 +485,13 @@ class _ActivityServerFields(BaseModel):
         default=None,
         description="Likes and comment counts and the viewer's own like; set on the feed, a user's activity "
         "list, the activity read and detail and an edit for a signed-in viewer, null elsewhere",
+    )
+    records: list[ActivityRecordEmbedded] = Field(
+        default_factory=list,
+        max_length=len(activity_constants.RecordType),
+        description="The places, 1 to 3, the activity took in its owner's records when it was done, best first and "
+        "one per record, the best of its legs included; set where `social` is and empty elsewhere, and when its "
+        "detail is locked",
     )
 
 

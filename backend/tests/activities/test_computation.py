@@ -14,9 +14,11 @@ import modules.activities.computation as activities_computation
 from modules.activities.computation import (
     best_normalized_power,
     best_window_mean,
+    best_windows,
     calculate_pace_from_duration,
     continuous_segments,
     double_step_cadence,
+    fastest_windows,
     normalized_power,
     time_weighted_mean,
 )
@@ -366,6 +368,56 @@ class TestBestWindowMean:
     def test_samples_sharing_an_instant_are_averaged(self):
         # The two samples at 0 average 200, held over [0, 10].
         assert best_window_mean([0.0, 0.0, 10.0], [100.0, 300.0, 0.0], 10.0) == pytest.approx(200.0)
+
+
+class TestBestWindows:
+    def test_returns_the_mean_and_where_each_window_starts(self):
+        # Holds 10 over [0, 0.5], 30 over [0.5, 2], 20 over [2, 3]; times that do not start at 0 count from the first.
+        result = best_windows([7.0, 7.5, 9.0, 10.0], [10.0, 30.0, 20.0, 0.0], [2.0, 3.0, 5.0])
+
+        assert result[0] == pytest.approx((27.5, 0.5))
+        assert result[1] == pytest.approx((70.0 / 3, 0.0))
+        assert result[2] is None
+
+    def test_the_earliest_of_equal_windows_is_returned(self):
+        assert best_windows([0.0, 10.0, 20.0, 30.0], [5.0, 5.0, 5.0, 5.0], [10.0]) == [(5.0, 0.0)]
+
+    def test_no_samples_have_no_window(self):
+        assert best_windows([], [], [5.0, 60.0]) == [None, None]
+
+
+class TestFastestWindows:
+    def test_searches_the_windows_that_start_at_a_sample(self):
+        [window] = fastest_windows([0.0, 30.0, 60.0], [0.0, 300.0, 450.0], [400.0])
+
+        assert window == pytest.approx((0.0, 50.0))
+
+    def test_searches_the_windows_that_end_at_a_sample(self):
+        [window] = fastest_windows([0.0, 30.0, 60.0], [0.0, 150.0, 450.0], [400.0])
+
+        assert window == pytest.approx((10.0, 60.0))
+
+    def test_answers_each_reach_in_the_order_given(self):
+        result = fastest_windows([0.0, 10.0], [100.0, 200.0], [101.0, 100.0, 50.0])
+
+        assert result[0] is None
+        assert result[1] == pytest.approx((0.0, 10.0))
+        assert result[2] == pytest.approx((0.0, 5.0))
+
+    def test_a_distance_that_goes_back_is_held(self):
+        [window] = fastest_windows([0.0, 10.0, 20.0, 30.0], [0.0, 100.0, 50.0, 150.0], [150.0])
+
+        assert window == pytest.approx((0.0, 30.0))
+
+    def test_samples_sharing_an_instant_take_its_mean_and_the_ends_their_own_value(self):
+        # The curve is (0 s, 0 m), (1 s, 15 m), (2 s, 40 m), so the 30 m ending at 2 s start 10 m into the first second.
+        [window] = fastest_windows([0.0, 0.0, 1.0, 1.0, 2.0, 2.0], [0.0, 5.0, 10.0, 20.0, 30.0, 40.0], [30.0])
+
+        assert window == pytest.approx((2 / 3, 2.0))
+
+    def test_no_time_holds_no_window(self):
+        assert fastest_windows([], [], [1.0]) == [None]
+        assert fastest_windows([3.0, 3.0], [0.0, 500.0], [1.0]) == [None]
 
 
 class TestBestNormalizedPower:

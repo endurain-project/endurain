@@ -1,4 +1,4 @@
-import type { ChartRenderOptions } from '@/composables/useChartProvider'
+import type { ChartRenderOptions, ChartSection } from '@/composables/useChartProvider'
 import type { GeoPoint } from '@/composables/useMapProvider'
 
 import type { UnitKey } from '@/i18n'
@@ -217,6 +217,37 @@ export function chartBases(streams: ActivityStreams): ChartBasis[] {
 
 /** Milliseconds per minute: the time axis counts minutes, so Chart.js picks whole-minute ticks. */
 const MS_PER_MINUTE = 60_000
+
+/** The part of an activity between two moments, in seconds from its start. */
+export interface StreamSection {
+  startSeconds: number
+  endSeconds: number
+}
+
+/**
+ * Finds the sample closest in time to a moment, the earlier of two.
+ *
+ * @param streams - The activity's samples.
+ * @param seconds - The moment, in seconds from the start.
+ * @param isUsable - Whether the sample at an index can be the one.
+ * @returns Its index, or `-1` when no sample is usable.
+ */
+function closestSample(
+  streams: ActivityStreams,
+  seconds: number,
+  isUsable: (index: number) => boolean,
+): number {
+  let closest = -1
+  let least = Infinity
+  streams.offsetsMs.forEach((offset, index) => {
+    const distance = Math.abs(offset - seconds * 1000)
+    if (distance < least && isUsable(index)) {
+      closest = index
+      least = distance
+    }
+  })
+  return closest
+}
 
 /** The x-axis of a stream chart. */
 interface ChartXAxis {
@@ -579,4 +610,64 @@ export function extractTrackPoints(streams: ActivityStreams | null | undefined):
     }
   })
   return points
+}
+
+/** The position of a sample, or `null` when it has none. */
+function pointAt(streams: ActivityStreams, index: number): GeoPoint | null {
+  const lat = streams.latitude?.[index] ?? null
+  const lng = streams.longitude?.[index] ?? null
+  return lat === null || lng === null ? null : { lat, lng }
+}
+
+/**
+ * The part of an activity's track inside a section of it.
+ *
+ * @param streams - The activity's samples.
+ * @param section - The section.
+ * @returns Ordered geo points, or an empty array when no sample in the section has a position.
+ */
+export function sectionPoints(streams: ActivityStreams, section: StreamSection): GeoPoint[] {
+  return streams.offsetsMs.flatMap((offset, index) => {
+    const inside = offset >= section.startSeconds * 1000 && offset <= section.endSeconds * 1000
+    return (inside && pointAt(streams, index)) || []
+  })
+}
+
+/**
+ * Where the activity was at the end of a section of it.
+ *
+ * @param streams - The activity's samples.
+ * @param section - The section.
+ * @returns The position of the closest sample that has one, or `null` when none does.
+ */
+export function sectionEnd(streams: ActivityStreams, section: StreamSection): GeoPoint | null {
+  return pointAt(
+    streams,
+    closestSample(streams, section.endSeconds, (index) => pointAt(streams, index) !== null),
+  )
+}
+
+/**
+ * Where a section of an activity lies on the x-axis of its charts.
+ *
+ * @param streams - The activity's samples.
+ * @param section - The section.
+ * @param basis - What the charts plot against (see {@link chartBases}).
+ * @param activityType - The activity type (swims count metres/yards).
+ * @param units - The user's unit system.
+ * @returns The x values of the samples closest to its ends, or `null` when no sample has one.
+ */
+export function chartSection(
+  streams: ActivityStreams,
+  section: StreamSection,
+  basis: ChartBasis,
+  activityType: ActivityType,
+  units: Units,
+): ChartSection | null {
+  const { values } = buildChartXAxis(streams, basis, activityType, units)
+  const valueAt = (seconds: number) =>
+    values[closestSample(streams, seconds, (index) => Number.isFinite(values[index]))]
+  const from = valueAt(section.startSeconds)
+  const to = valueAt(section.endSeconds)
+  return from === undefined || to === undefined ? null : { from, to }
 }

@@ -5,10 +5,13 @@ never reach a client. They carry parser output into generic activity ingestion.
 """
 
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 import numpy as np
+from sqlalchemy import Select
 
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_streams.constants as activity_streams_constants
@@ -100,6 +103,80 @@ class ActivityPeaks:
 
 
 @dataclass(frozen=True)
+class BestEffort:
+    """The best an activity's samples hold of one distance or power window.
+
+    Attributes:
+        kind: What is measured.
+        value: The elapsed seconds of the distance, or the mean watts over the power window.
+        start_offset_ms: Where the effort starts, in milliseconds from the activity start; may be negative.
+        end_offset_ms: Where it ends, after ``start_offset_ms``.
+    """
+
+    kind: activity_streams_constants.EffortKind
+    value: float
+    start_offset_ms: int
+    end_offset_ms: int
+
+
+@dataclass(frozen=True)
+class BestEffortSelection:
+    """The best efforts that count for some records: those of some activities that are believable.
+
+    Attributes:
+        activities: A query for the activities that count, with ``activity_id``, ``start_time``, ``visible_start`` (the
+            start as the viewer may learn it, which orders equal values) and ``timezone``.
+        believable: For each kind read, the best value that is believed: the fewest seconds of a distance, the most
+            watts of a power window.
+    """
+
+    activities: Select[*tuple[Any, ...]]
+    believable: Mapping[activity_streams_constants.EffortKind, float]
+
+
+@dataclass(frozen=True)
+class ActivityBestEffort:
+    """A stored best effort with the activity that holds it.
+
+    Attributes:
+        kind: What is measured.
+        value: The elapsed seconds of the distance, or the mean watts over the power window.
+        activity_id: The activity.
+        start_time: Its stored start.
+        visible_start: The start as the viewer may learn it, or ``None``.
+        timezone: The zone it was recorded in, or ``None`` when unknown or withheld from the viewer.
+    """
+
+    kind: activity_streams_constants.EffortKind
+    value: float
+    activity_id: uuid.UUID
+    start_time: datetime
+    visible_start: datetime | None
+    timezone: str | None
+
+
+@dataclass(frozen=True)
+class BestEffortPlace:
+    """The place a stored best effort took when it was set.
+
+    Attributes:
+        kind: What is measured.
+        value: The elapsed seconds of the distance, or the mean watts over the power window.
+        activity_id: The activity that holds it.
+        place: Its place among the efforts of the activities that started before.
+        start_offset_ms: Where the effort starts, in milliseconds from the activity start; may be negative.
+        end_offset_ms: Where it ends, after ``start_offset_ms``.
+    """
+
+    kind: activity_streams_constants.EffortKind
+    value: float
+    activity_id: uuid.UUID
+    place: int
+    start_offset_ms: int
+    end_offset_ms: int
+
+
+@dataclass(frozen=True)
 class HeatmapTrackGrid:
     """The cells an activity's route passes through in the heatmap grid of one zoom, each listed once.
 
@@ -184,6 +261,20 @@ class RouteLine:
 
     activity_type: activity_constants.ActivityType
     points: tuple[tuple[float, float], ...]
+
+
+@dataclass(frozen=True)
+class RouteOutline:
+    """How far an activity's route reaches, and one point of it.
+
+    Attributes:
+        lines: The lines of the route, in order, each reduced to its first point, two corners of the box around it and
+            its last point, or to its only point. A map drawn of them has the view and the ends of the route's own.
+        point: The ``(latitude, longitude)`` of the point.
+    """
+
+    lines: tuple[RouteLine, ...]
+    point: tuple[float, float]
 
 
 @dataclass(frozen=True)

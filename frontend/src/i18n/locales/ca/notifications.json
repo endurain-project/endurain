@@ -33,6 +33,11 @@
       "title": "Nou comentari",
       "body": "{name} ({'@'}{username}) ha comentat la teva activitat."
     },
+    "personalRecord": {
+      "title": "Nou rècord personal",
+      "body": "El teu millor fins ara: {record}",
+      "bodyMore": "El teu millor fins ara: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nova sol·licitud de seguidor",
       "body": "{name} ({'@'}{username}) vol seguir-te."

@@ -17,6 +17,7 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
+import modules.activities.activity_best_efforts.integration_service as activity_best_efforts_integration
 import modules.auth.identity_providers.integration_service as idp_integration
 import modules.notifications.constants as notifications_constants
 import modules.notifications.crud as notifications_crud
@@ -256,6 +257,40 @@ def create_activity_created_notification(
     ws_message = notifications_constants.NEW_ACTIVITY_WS_MESSAGE
     return _record_event_notification(
         user_id, notification_type, ws_message, {"activity_id": str(activity_id)}, source_event_id, db
+    )
+
+
+def create_personal_record_notification(
+    user_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    source_event_id: str,
+    db: Session,
+) -> tuple[notifications_schema.NotificationRead, str, bool] | None:
+    """Record the notification that a new activity beat personal records, one for all of them.
+
+    Args:
+        user_id: The owner to notify.
+        activity_id: The new activity.
+        source_event_id: Stable durable event identifier.
+        db: Database session.
+
+    Returns:
+        The notification, the websocket message type the caller should push, and whether this call created it, or
+        None when the activity beat no record or no longer exists.
+    """
+    beaten = activity_best_efforts_integration.list_newly_beaten_records(activity_id, db)
+    if not beaten:
+        return None
+    options = notifications_schema.PersonalRecordNotificationOptions(
+        activity_id=activity_id, record_type=beaten[0], record_count=len(beaten)
+    )
+    return _record_event_notification(
+        user_id,
+        notifications_constants.NotificationType.PERSONAL_RECORD,
+        notifications_constants.PERSONAL_RECORD_WS_MESSAGE,
+        options.model_dump(mode="json"),
+        source_event_id,
+        db,
     )
 
 

@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Kartor är inte tillgängliga",
-      "description": "Den här installationen saknar kartvisning."
+      "description": "Din webbläsare kunde inte rita kartan. Kartor kräver WebGL 2."
     },
     "error": {
       "title": "Det gick inte att läsa in värmekartan",
@@ -247,6 +247,60 @@
       "font": "Fontainebleau",
       "dankyu": "Dankyu",
       "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Bästa prestationer",
+    "record": "Rekord",
+    "result": "Resultat",
+    "section": "Intervall",
+    "showSection": "Markera {section}",
+    "ranks": {
+      "first": "Personligt rekord",
+      "second": "2:a bästa",
+      "third": "3:e bästa"
+    },
+    "more": "+{count} till i topp 3 | +{count} till i topp 3"
+  },
+  "records": {
+    "sportLabel": "Sport",
+    "history": "Historik",
+    "date": "Datum",
+    "loadMore": "Läs in fler",
+    "error": "Det gick inte att läsa in rekorden",
+    "historyError": "Det gick inte att läsa in historiken",
+    "historyEmpty": "Det finns inga prestationer som du kan se här",
+    "empty": {
+      "ownTitle": "Inga rekord än",
+      "ownDescription": "Rekord visas här när dina aktiviteter har prestationer som räknas.",
+      "otherTitle": "Inga rekord att visa"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 engelsk mil",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 engelska mil",
+      "run_half_marathon": "Halvmaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Längsta löprundan",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Längsta cykelturen",
+      "bike_most_elevation": "Största höjdvinsten",
+      "bike_power_5s": "Effekt under 5 s",
+      "bike_power_1min": "Effekt under 1 min",
+      "bike_power_5min": "Effekt under 5 min",
+      "bike_power_20min": "Effekt under 20 min",
+      "bike_power_60min": "Effekt under 60 min",
+      "swim_pool_longest": "Längsta bansimningen",
+      "swim_open_water_longest": "Längsta simningen i öppet vatten"
     }
   },
   "gear": {
@@ -459,7 +513,7 @@
     }
   },
   "alerts": {
-    "hidden": "Den här aktiviteten är dold. Bara du kan se den.",
+    "hidden": "Den här aktiviteten är dold. Bara du kan se den, och den räknas inte med i dina mål, statistik, träningsbelastning eller personliga rekord.",
     "privacy": "Vissa detaljer är dolda för andra.",
     "detailDays": "Detaljer är tillgängliga för den senaste {count} dagen | Detaljer är tillgängliga för de senaste {count} dagarna",
     "detailUnavailable": "Detaljer är inte tillgängliga för den här aktiviteten"

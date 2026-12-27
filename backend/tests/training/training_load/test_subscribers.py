@@ -169,7 +169,9 @@ class TestDailyLoads:
         assert set(_days(db, user.id)) == {activity.start_time.date()}
         assert not _pending(db, user.id)
 
-    @pytest.mark.parametrize("changed_field", ["distance", "start_time", "workout_rpe", "analysis_version"])
+    @pytest.mark.parametrize(
+        "changed_field", ["distance", "start_time", "workout_rpe", "analysis_version", "is_hidden"]
+    )
     def test_an_update_of_what_a_load_reads_recomputes_the_owners_days(self, db, user, activity, changed_field):
         _stale(db, user.id)
 

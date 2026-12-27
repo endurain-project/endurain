@@ -324,6 +324,8 @@ export interface paths {
         /**
          * Read Activity Summary
          * @description Return the authenticated user's activity summary for one period.
+         *
+         *     An activity hidden from everyone (`is_hidden`) does not count.
          */
         get: operations["read_activity_summary"];
         put?: never;
@@ -469,6 +471,31 @@ export interface paths {
         patch: operations["edit_activity"];
         trace?: never;
     };
+    "/api/v1/activities/{activity_id}/best-efforts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Activity Best Efforts
+         * @description Return one page of the activity's best efforts, with the matching total.
+         *
+         *     A best effort is the fastest time over a distance or the highest mean power over a window within the activity; its
+         *     owner also gets the longest-distance and most-elevation records the activity took a place in, and the place each
+         *     row took when it was set. An activity older than the days its owner's account sees in detail answers an empty page,
+         *     with `detail_locked` true when it has any.
+         */
+        get: operations["list_activity_best_efforts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{activity_id}/climbs": {
         parameters: {
             query?: never;
@@ -556,13 +583,13 @@ export interface paths {
         };
         /**
          * Read Activity Detail
-         * @description Return an activity with its laps, sets, workout steps and legs in one read.
+         * @description Return an activity with its laps, sets, workout steps, best efforts and legs in one read.
          *
          *     Equivalent to reading the activity and each collection separately, with the access decision made once. The
          *     activity carries its ``media`` when the caller owns it, and ``owner`` is the owner's public profile. Streams
-         *     stay on their own route; ``detail_locked`` says that they, the laps, sets and workout steps, and the activity's
-         *     files are not served because the activity is older than the days its owner's account sees in detail. The ``ETag``
-         *     is the activity's, to echo in ``If-Match`` when saving it.
+         *     stay on their own route; ``detail_locked`` says that they, the laps, sets, workout steps and best efforts, and the
+         *     activity's files are not served because the activity is older than the days its owner's account sees in detail.
+         *     The ``ETag`` is the activity's, to echo in ``If-Match`` when saving it.
          */
         get: operations["read_activity_detail"];
         put?: never;
@@ -5185,6 +5212,7 @@ export interface paths {
          * Read User Activity Stats
          * @description Aggregate per-sport stats for a user's current ``week`` or ``month``.
          *
+         *     An activity hidden from everyone (`is_hidden`) does not count, for its owner either.
          *     Another user's stats are answered 404 when that user does not exist, is inactive or awaits approval.
          */
         get: operations["read_user_activity_stats"];
@@ -5322,6 +5350,30 @@ export interface paths {
          *     while sign-up requires verification, is refused with 409.
          */
         post: operations["approve_user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/best-efforts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List User Best Efforts
+         * @description Return every effort of a user for one record, newest activity first, a page at a time.
+         *
+         *     Activities older than the days the user's account sees in activity detail are left out, for every caller. For
+         *     another user, only the activities you may see are listed, without the ones that hide what the record ranks or
+         *     their start time.
+         */
+        get: operations["list_user_best_efforts"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5594,6 +5646,29 @@ export interface paths {
          * @description Delete user profile photo.
          */
         delete: operations["delete_user_photo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read User Records
+         * @description Return a user's records for one sport: the three best efforts of each record, best first.
+         *
+         *     Only the activities you may see count, and one hidden from everyone counts for nobody. For another user, an
+         *     activity that hides what a record ranks is left out of that record. Records are over all time.
+         */
+        get: operations["read_user_records"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5965,6 +6040,75 @@ export interface components {
             status: components["schemas"]["JobState"];
         };
         /**
+         * ActivityBestEffortRead
+         * @description A best effort on the page of the activity that holds it.
+         *
+         *     Attributes:
+         *         start_offset_seconds: Where in the activity the effort starts.
+         *         end_offset_seconds: Where in the activity it ends.
+         *         rank_when_set: Its place among the efforts up to then that the viewer may see, when it is three or better.
+         */
+        ActivityBestEffortRead: {
+            /**
+             * Activity Id
+             * Format: uuid
+             * @description The activity the effort is from
+             */
+            activity_id: string;
+            /**
+             * Activity Start At
+             * @description When the activity started; `null` when it hides its start time from you
+             */
+            activity_start_at: string | null;
+            /**
+             * Average Power Watts
+             * @description Mean power in watts, for a best power
+             */
+            average_power_watts?: number | null;
+            /**
+             * Distance Meters
+             * @description Distance in meters, for a fastest distance and a longest distance
+             */
+            distance_meters?: number | null;
+            /**
+             * Duration Seconds
+             * @description Length of the window in seconds, for a best power
+             */
+            duration_seconds?: number | null;
+            /**
+             * Elapsed Seconds
+             * @description Elapsed time over the distance in seconds, pauses included, for a fastest distance
+             */
+            elapsed_seconds?: number | null;
+            /**
+             * Elevation Gain Meters
+             * @description Elevation gain in meters, for the most
+             */
+            elevation_gain_meters?: number | null;
+            /**
+             * End Offset Seconds
+             * @description Where the effort ends, in seconds from the start of the activity
+             */
+            end_offset_seconds?: number | null;
+            /**
+             * Rank When Set
+             * @description The place, 1 to 3, the effort took among the ones for the record you may see from this activity and the ones that started before it; `null` for a place after third, on a hidden activity and, for anyone but the owner, when the activity hides its start time or what the record measures
+             */
+            rank_when_set?: number | null;
+            /** @description The record */
+            record_type: components["schemas"]["RecordType"];
+            /**
+             * Start Offset Seconds
+             * @description Where the effort starts, in seconds from the start of the activity
+             */
+            start_offset_seconds?: number | null;
+            /**
+             * Timezone
+             * @description IANA timezone the activity was recorded in, to show its date in; `null` when unknown or when it hides its location from you
+             */
+            timezone: string | null;
+        };
+        /**
          * ActivityChange
          * @description A changed or deleted activity.
          */
@@ -5988,6 +6132,25 @@ export interface components {
              * @enum {string}
              */
             type: "activity";
+        };
+        /** ActivityChildPage[ActivityBestEffortRead] */
+        ActivityChildPage_ActivityBestEffortRead_: {
+            /**
+             * Detail Locked
+             * @description Whether the activity has rows that are left out because it is older than the days its owner's account sees in detail; the page is then empty
+             * @default false
+             */
+            detail_locked: boolean;
+            /** Items */
+            items: components["schemas"]["ActivityBestEffortRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
         };
         /** ActivityChildPage[ActivityClimbsRead] */
         ActivityChildPage_ActivityClimbsRead_: {
@@ -6214,6 +6377,7 @@ export interface components {
          *     continues with the collection's own route.
          *
          *     Attributes:
+         *         best_efforts: The activity's best efforts and the records it took a place in. Signed-in users only.
          *         owner: The activity owner's public profile, the projection ``GET /users/{user_id}`` returns.
          *             ``null`` for an owner who is inactive or awaiting approval.
          *         detail_days: How many days back the owner's account sees detail, for the owner of a locked activity only, as
@@ -6222,6 +6386,8 @@ export interface components {
         ActivityDetailRead: {
             /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
             activity: components["schemas"]["ActivityRead"];
+            /** @description The first page of the activity's best efforts */
+            best_efforts: components["schemas"]["ActivityChildPage_ActivityBestEffortRead_"];
             /** @description The first page of the climbs of a climbing activity */
             climbs: components["schemas"]["ActivityChildPage_ActivityClimbsRead_"];
             /**
@@ -7135,6 +7301,11 @@ export interface components {
             parent_activity_id?: string | null;
             /** Private Notes */
             private_notes?: string | null;
+            /**
+             * Records
+             * @description The places, 1 to 3, the activity took in its owner's records when it was done, best first and one per record, the best of its legs included; set where `social` is and empty elsewhere, and when its detail is locked
+             */
+            records?: components["schemas"]["ActivityRecordEmbedded"][];
             /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list, the activity read and detail and an edit for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /**
@@ -7188,6 +7359,73 @@ export interface components {
              * @description Rate of perceived exertion score from 10 to 100
              */
             workout_rpe?: number | null;
+        };
+        /**
+         * ActivityRecordEmbedded
+         * @description A place an activity took in a record, as embedded in a signed-in viewer's activity read.
+         *
+         *     The best efforts package ranks the efforts; the root package declares the shape it embeds without importing it.
+         *
+         *     Attributes:
+         *         start_offset_seconds: Where in the activity that holds the record the effort starts; ``None`` for a record of
+         *             the whole activity.
+         *         end_offset_seconds: Where in that activity it ends.
+         *         thumbnail_position: Where the effort ends on the map thumbnail of the activity read, for the
+         *             first record listed, which is the one to show there; ``None`` for the others, without a thumbnail the
+         *             viewer is served, or for a record of the whole activity.
+         *         rank_when_set: The place the effort took when it was set.
+         */
+        ActivityRecordEmbedded: {
+            /**
+             * Activity Id
+             * Format: uuid
+             * @description The activity the effort is from
+             */
+            activity_id: string;
+            /**
+             * Average Power Watts
+             * @description Mean power in watts, for a best power
+             */
+            average_power_watts?: number | null;
+            /**
+             * Distance Meters
+             * @description Distance in meters, for a fastest distance and a longest distance
+             */
+            distance_meters?: number | null;
+            /**
+             * Duration Seconds
+             * @description Length of the window in seconds, for a best power
+             */
+            duration_seconds?: number | null;
+            /**
+             * Elapsed Seconds
+             * @description Elapsed time over the distance in seconds, pauses included, for a fastest distance
+             */
+            elapsed_seconds?: number | null;
+            /**
+             * Elevation Gain Meters
+             * @description Elevation gain in meters, for the most
+             */
+            elevation_gain_meters?: number | null;
+            /**
+             * End Offset Seconds
+             * @description Where the effort ends, in seconds from the start of `activity_id`
+             */
+            end_offset_seconds?: number | null;
+            /**
+             * Rank When Set
+             * @description The place, 1 to 3, the effort took among the ones you may see from activities that started before
+             */
+            rank_when_set: number;
+            /** @description The record */
+            record_type: components["schemas"]["RecordType"];
+            /**
+             * Start Offset Seconds
+             * @description Where the effort starts, in seconds from the start of `activity_id`; `null` for a record of the whole activity
+             */
+            start_offset_seconds?: number | null;
+            /** @description Where the effort ends on the image at `map_thumbnail_url`. Only the first record listed has it, when there is an image and the record is not of the whole activity */
+            thumbnail_position?: components["schemas"]["ThumbnailPosition"] | null;
         };
         /**
          * ActivitySamplesRead
@@ -7656,6 +7894,11 @@ export interface components {
             pace?: number | null;
             /** Parent Activity Id */
             parent_activity_id?: string | null;
+            /**
+             * Records
+             * @description The places, 1 to 3, the activity took in its owner's records when it was done, best first and one per record, the best of its legs included; set where `social` is and empty elsewhere, and when its detail is locked
+             */
+            records?: components["schemas"]["ActivityRecordEmbedded"][];
             /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list, the activity read and detail and an edit for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /** Start Time */
@@ -7872,6 +8115,79 @@ export interface components {
             is_set: boolean;
             /** @description Kind of backend in use */
             kind: components["schemas"]["BackendKind"];
+        };
+        /**
+         * BestEffortHistoryPage
+         * @description A keyset slice of the efforts of one record, newest activity first.
+         *
+         *     Attributes:
+         *         detail_days: How many days back the account sees detail, for its owner; ``None`` without a limit.
+         */
+        BestEffortHistoryPage: {
+            /**
+             * Detail Days
+             * @description How many days back your account sees activity detail, on your own history; `null` without a limit and for anyone else
+             */
+            detail_days: number | null;
+            /** Items */
+            items: components["schemas"]["BestEffortRead"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Num Records */
+            num_records: number;
+        };
+        /**
+         * BestEffortRead
+         * @description One activity's effort for a record.
+         *
+         *     Attributes:
+         *         activity_start_at: When the activity started, or ``None`` when its owner hides that from this viewer.
+         *         timezone: The IANA zone the activity was recorded in, or ``None`` when unknown or its owner hides the location.
+         */
+        BestEffortRead: {
+            /**
+             * Activity Id
+             * Format: uuid
+             * @description The activity the effort is from
+             */
+            activity_id: string;
+            /**
+             * Activity Start At
+             * @description When the activity started; `null` when it hides its start time from you
+             */
+            activity_start_at: string | null;
+            /**
+             * Average Power Watts
+             * @description Mean power in watts, for a best power
+             */
+            average_power_watts?: number | null;
+            /**
+             * Distance Meters
+             * @description Distance in meters, for a fastest distance and a longest distance
+             */
+            distance_meters?: number | null;
+            /**
+             * Duration Seconds
+             * @description Length of the window in seconds, for a best power
+             */
+            duration_seconds?: number | null;
+            /**
+             * Elapsed Seconds
+             * @description Elapsed time over the distance in seconds, pauses included, for a fastest distance
+             */
+            elapsed_seconds?: number | null;
+            /**
+             * Elevation Gain Meters
+             * @description Elevation gain in meters, for the most
+             */
+            elevation_gain_meters?: number | null;
+            /** @description The record */
+            record_type: components["schemas"]["RecordType"];
+            /**
+             * Timezone
+             * @description IANA timezone the activity was recorded in, to show its date in; `null` when unknown or when it hides its location from you
+             */
+            timezone: string | null;
         };
         /** Body_backchannel_logout */
         Body_backchannel_logout: {
@@ -13808,6 +14124,11 @@ export interface components {
             parent_activity_id?: string | null;
             /** Private Notes */
             private_notes?: string | null;
+            /**
+             * Records
+             * @description The places, 1 to 3, the activity took in its owner's records when it was done, best first and one per record, the best of its legs included; set where `social` is and empty elsewhere, and when its detail is locked
+             */
+            records?: components["schemas"]["ActivityRecordEmbedded"][];
             /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list, the activity read and detail and an edit for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /**
@@ -14063,7 +14384,7 @@ export interface components {
          */
         NotificationPage: {
             /** Items */
-            items: (components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["GarminTokenExpiredNotificationRead"] | components["schemas"]["ProviderSyncFinishedNotificationRead"] | components["schemas"]["BulkImportFinishedNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"])[];
+            items: (components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["PersonalRecordNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["GarminTokenExpiredNotificationRead"] | components["schemas"]["ProviderSyncFinishedNotificationRead"] | components["schemas"]["BulkImportFinishedNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"])[];
             /** Next Cursor */
             next_cursor?: string | null;
             /** Num Records */
@@ -14619,6 +14940,68 @@ export interface components {
             token: string;
         };
         /**
+         * PersonalRecordNotificationOptions
+         * @description Options of the notification that a new activity beat a personal record.
+         *
+         *     The effort itself is not kept: it can change when the activity is edited, and goes when the activity is deleted.
+         *
+         *     Attributes:
+         *         activity_id: The new activity.
+         *         record_type: The record it beat, the one that says the most when it beat several.
+         *         record_count: How many records it beat.
+         */
+        PersonalRecordNotificationOptions: {
+            /**
+             * Activity Id
+             * Format: uuid
+             * @description ID of the activity that beat the record
+             */
+            activity_id: string;
+            /**
+             * Record Count
+             * @description Number of records the activity beat
+             */
+            record_count: number;
+            /** @description The record it beat, the one that says the most when it beat several */
+            record_type: components["schemas"]["RecordType"];
+        };
+        /**
+         * PersonalRecordNotificationRead
+         * @description A personal-record notification.
+         */
+        PersonalRecordNotificationRead: {
+            /**
+             * Created At
+             * Format: date-time
+             * @description Timestamp of creation
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             * @description Unique notification ID
+             */
+            readonly id: string;
+            options: components["schemas"]["PersonalRecordNotificationOptions"];
+            /**
+             * Read
+             * @description Whether notification is read
+             * @default false
+             */
+            read: boolean;
+            /**
+             * @description Type of the notification (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "personal_record";
+            /**
+             * User Id
+             * Format: uuid
+             * @description FK to user
+             */
+            user_id: string;
+        };
+        /**
          * ProbeResponse
          * @description The answer of a probe that passes.
          *
@@ -14960,6 +15343,37 @@ export interface components {
             /** @description The first page of the activity's planned workout steps */
             workout_steps: components["schemas"]["ActivityChildPage_ActivityWorkoutStepsRead_"];
         };
+        /**
+         * RecordRead
+         * @description One record and the efforts that hold its places.
+         *
+         *     Attributes:
+         *         record_type: The record.
+         *         efforts: At most three efforts, best first.
+         */
+        RecordRead: {
+            /**
+             * Efforts
+             * @description At most three efforts, best first
+             */
+            efforts: components["schemas"]["BestEffortRead"][];
+            /** @description The record */
+            record_type: components["schemas"]["RecordType"];
+        };
+        /**
+         * RecordSport
+         * @description A sport that has records; the value is its key in ``ACTIVITY_TYPES_BY_SPORT``.
+         * @enum {string}
+         */
+        RecordSport: "run" | "bike" | "swim";
+        /**
+         * RecordType
+         * @description A record; ``stored`` is its place in the catalogue, stable once released and never reused.
+         *
+         *     The numbers leave room to add records to a sport.
+         * @enum {string}
+         */
+        RecordType: "run_400m" | "run_1k" | "run_1mile" | "run_5k" | "run_10k" | "run_15k" | "run_10mile" | "run_half_marathon" | "run_30k" | "run_marathon" | "run_50k" | "run_longest" | "bike_10k" | "bike_20k" | "bike_40k" | "bike_100k" | "bike_longest" | "bike_most_elevation" | "bike_power_5s" | "bike_power_1min" | "bike_power_5min" | "bike_power_20min" | "bike_power_60min" | "swim_pool_longest" | "swim_open_water_longest";
         /**
          * RefreshTokenRequest
          * @description Request body that carries a mobile client's refresh token.
@@ -16094,6 +16508,26 @@ export interface components {
          * @enum {string}
          */
         ThresholdSource: "entered" | "detected" | "measured" | "estimated";
+        /**
+         * ThumbnailPosition
+         * @description A point of an activity's map thumbnail.
+         *
+         *     Attributes:
+         *         x: The share of the width from the left edge.
+         *         y: The share of the height from the top edge.
+         */
+        ThumbnailPosition: {
+            /**
+             * X
+             * @description Share of the width from the left edge, 0 to 1
+             */
+            x: number;
+            /**
+             * Y
+             * @description Share of the height from the top edge, 0 to 1
+             */
+            y: number;
+        };
         /**
          * TileMapsTemplate
          * @description Schema representing available tile map templates.
@@ -18340,6 +18774,20 @@ export interface components {
             readonly version: number;
             /** @description Weight units override (metric - kg, imperial - lb), follows 'units' when null */
             weight_units?: components["schemas"]["Units"] | null;
+        };
+        /**
+         * UserRecordsRead
+         * @description The records of one sport.
+         *
+         *     Attributes:
+         *         records: Every record of the sport, in catalogue order.
+         */
+        UserRecordsRead: {
+            /**
+             * Records
+             * @description Every record of the sport, always in the same order
+             */
+            records: components["schemas"]["RecordRead"][];
         };
         /**
          * UserReferenceNotificationOptions
@@ -20898,6 +21346,104 @@ export interface operations {
             };
             /** @description The `If-Match` header is missing. */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_activity_best_efforts: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityBestEffortRead_"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -33418,7 +33964,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["GarminTokenExpiredNotificationRead"] | components["schemas"]["ProviderSyncFinishedNotificationRead"] | components["schemas"]["BulkImportFinishedNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"];
+                    "application/json": components["schemas"]["ActivityNotificationRead"] | components["schemas"]["UserReferenceNotificationRead"] | components["schemas"]["ActivityInteractionNotificationRead"] | components["schemas"]["PersonalRecordNotificationRead"] | components["schemas"]["AccountNoticeNotificationRead"] | components["schemas"]["GarminTokenExpiredNotificationRead"] | components["schemas"]["ProviderSyncFinishedNotificationRead"] | components["schemas"]["BulkImportFinishedNotificationRead"] | components["schemas"]["StravaTokenExpiredNotificationRead"] | components["schemas"]["IdpLinkedNotificationRead"] | components["schemas"]["AccountSecurityChangedNotificationRead"] | components["schemas"]["NewDeviceSignInNotificationRead"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -46436,6 +46982,108 @@ export interface operations {
             };
         };
     };
+    list_user_best_efforts: {
+        parameters: {
+            query: {
+                /** @description The record */
+                record_type: components["schemas"]["RecordType"];
+                /** @description `next_cursor` of the page before */
+                cursor?: string | null;
+                /** @description Number of efforts per page */
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BestEffortHistoryPage"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     delete_user: {
         parameters: {
             query?: never;
@@ -47924,6 +48572,104 @@ export interface operations {
             };
             /** @description The request conflicts with the current state. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_user_records: {
+        parameters: {
+            query: {
+                /** @description The sport of the records */
+                sport: components["schemas"]["RecordSport"];
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRecordsRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -162,6 +162,17 @@ class TestASyncedWindow:
         (lap,) = _laps_of(activity.id)
         assert (lap.avg_heart_rate, lap.max_heart_rate) == (140, 150)
 
+    def test_the_best_efforts_of_the_streams_are_stored(self, db, strava, rate_limits):
+        user = _linked(db)
+        _list(strava, 1001)
+        _activity(strava, 1001)
+
+        _sync(user, rate_limits)
+
+        (activity,) = _stored(user.id)
+        # Thirty seconds of streams without a distance: the speed covers 85 m, so only a power window fits.
+        assert _best_efforts_of(activity.id) == [(activity_streams_constants.EffortKind.POWER_5S.stored, 220.0)]
+
     def test_an_activity_that_is_already_stored_is_not_fetched_again(self, db, strava, rate_limits):
         user = _linked(db)
         _list(strava, 1001)
@@ -334,6 +345,13 @@ class TestAnActivityThatIsIncomplete:
 def _samples_of(activity_id):
     with core_database.SessionLocal() as db:
         return db.get(activity_streams_models.ActivitySamples, activity_id)
+
+
+def _best_efforts_of(activity_id):
+    efforts = activity_streams_models.ActivityBestEffort
+    with core_database.SessionLocal() as db:
+        rows = db.execute(select(efforts.kind, efforts.value).where(efforts.activity_id == activity_id))
+        return [tuple(row) for row in rows]
 
 
 def _real(value):

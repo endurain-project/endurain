@@ -155,6 +155,11 @@ class TestSums:
         assert sum(total.distance for total in totals.values()) == _LEG_DISTANCE
         assert sum(total.time for total in totals.values()) == _LEG_SECONDS
 
+    def test_a_hidden_multisport_activity_takes_its_legs_out_of_the_stats(self, db, owner):
+        make_multisport(db, owner.id, start=_START, is_hidden=True)
+
+        assert activity_service.sum_activities_in_timeframe(owner.id, *_WINDOW, owner.id, db) == []
+
     def test_the_stats_of_another_user_add_up_the_legs_of_a_visible_triathlon(self, db, owner, viewer):
         make_follow(db, viewer.id, owner.id, accepted=True)
         make_multisport(db, owner.id, start=_START, visibility=_Visibility.FOLLOWERS)

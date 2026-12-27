@@ -10,6 +10,7 @@ import type {
 } from '@/features/activities/utils/activityListColumns'
 import type { FormattedMetric, Units } from '@/features/activities/utils/format'
 
+import RecordIcon from '@/features/activities/components/RecordIcon.vue'
 import { NA_METRIC } from '@/features/activities/utils/activityListColumns'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { formatZonedDateTime } from '@/utils/datetime'
@@ -26,6 +27,7 @@ import {
   formatSpeed,
 } from '@/features/activities/utils/format'
 import { formatCalories } from '@/features/activities/utils/metrics'
+import { rankLabelKey, recordLabelKey } from '@/features/activities/utils/records'
 import { formatNumber } from '@/utils/formatNumber'
 
 /**
@@ -46,7 +48,7 @@ const props = defineProps<{
   columns: readonly ActivityMetricColumn[]
 }>()
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const { unitLabel, formatMetric } = useUnitFormat()
 
 const presentation = computed(() => presentActivityType(props.activity.activityType))
@@ -60,6 +62,14 @@ const dateLabel = computed(
       dateStyle: 'medium',
     }) || null,
 )
+
+/** The place the activity took that says the most, or `null` when it took none. */
+const recordLabel = computed(() => {
+  const record = props.activity.personalRecords[0]
+  return record
+    ? `${t(rankLabelKey(record.rankWhenSet))} · ${t(recordLabelKey(record.recordType))}`
+    : null
+})
 
 /** "City, Country" (whichever parts are present), or `null`. */
 const locationLabel = computed(() => {
@@ -145,12 +155,18 @@ const mobileSummary = computed(() => {
           <component :is="presentation.icon" class="size-6" aria-hidden="true" />
         </span>
         <div class="min-w-0 flex-1">
-          <RouterLink
-            :to="{ name: 'activity', params: { id: activity.id } }"
-            class="block truncate font-medium text-foreground hover:underline"
-          >
-            {{ activity.name }}
-          </RouterLink>
+          <div class="flex items-center gap-1.5">
+            <RouterLink
+              :to="{ name: 'activity', params: { id: activity.id } }"
+              class="truncate font-medium text-foreground hover:underline"
+            >
+              {{ activity.name }}
+            </RouterLink>
+            <span v-if="recordLabel" :title="recordLabel" class="shrink-0">
+              <RecordIcon :rank="activity.personalRecords[0]!.rankWhenSet" class="size-4" />
+              <span class="sr-only">{{ recordLabel }}</span>
+            </span>
+          </div>
           <p v-if="dateLabel || locationLabel" class="truncate text-hint">
             <span v-if="dateLabel">{{ dateLabel }}</span>
             <span v-if="dateLabel && locationLabel"> · </span>

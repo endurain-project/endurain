@@ -157,3 +157,22 @@ class TestLines:
                 core_route_map.RouteMapLine(coordinates=((-9.12, 38.72),), color="#466e15"),
             )
         ]
+
+
+class TestLocate:
+    def test_a_point_of_the_route_is_found_where_the_thumbnail_draws_it(self, tile_server):
+        # The thumbnail marks the start of the route, so its marker shows where the renderer put that point.
+        with Image.open(io.BytesIO(_render(tile_server.url()))) as image:
+            pixels = image.convert("RGB")
+            green = [
+                (x, y)
+                for x in range(pixels.width)
+                for y in range(pixels.height)
+                if (pixel := pixels.getpixel((x, y)))[1] > pixel[0] + 30 and pixel[1] > pixel[2] + 60
+            ]
+        drawn = (sum(x for x, _ in green) / len(green), sum(y for _, y in green) / len(green))
+
+        outline = activity_streams_contracts.RouteOutline(lines=tuple(_ROUTE), point=(38.70, -9.10))
+        x, y = thumbnail_render.locate_on_thumbnail(outline)
+
+        assert (x * 1200, y * 400) == pytest.approx(drawn, abs=1.5)

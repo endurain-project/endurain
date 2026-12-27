@@ -11,6 +11,8 @@ import modules.activities.activity.public_router as activity_public_router
 import modules.activities.activity.router as activity_router
 import modules.activities.activity.summary_router as activity_summary_router
 import modules.activities.activity.user_router as activity_user_router
+import modules.activities.activity_best_efforts.router as activity_best_efforts_router
+import modules.activities.activity_best_efforts.user_router as activity_best_efforts_user_router
 import modules.activities.activity_climbs.public_router as activity_climbs_public_router
 import modules.activities.activity_climbs.router as activity_climbs_router
 import modules.activities.activity_detail.public_router as activity_detail_public_router
@@ -100,6 +102,7 @@ OPENAPI_SERVERS = [{"url": "/", "description": "This server. Every path starts w
 #: What each tag groups, as the OpenAPI document and the API reference show it.
 OPENAPI_TAGS = [
     {"name": "activities", "description": "Activities: list, read, edit, delete, import and upload."},
+    {"name": "activity_best_efforts", "description": "Records of a user and the best efforts of an activity."},
     {"name": "activity_climbs", "description": "Climbs of a climbing activity, with their grades and results."},
     {
         "name": "activity_detail",
@@ -258,6 +261,14 @@ router.include_router(
     activity_social_router.router,
     prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
     tags=["activity_social"],
+    dependencies=[
+        Depends(auth_dependencies.authenticate),
+    ],
+)
+router.include_router(
+    activity_best_efforts_router.router,
+    prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
+    tags=["activity_best_efforts"],
     dependencies=[
         Depends(auth_dependencies.authenticate),
     ],
@@ -554,6 +565,12 @@ router.include_router(
     activity_user_router.router,
     prefix=core_config.ROOT_PATH + "/users",
     tags=["activities"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    activity_best_efforts_user_router.router,
+    prefix=core_config.ROOT_PATH + "/users",
+    tags=["activity_best_efforts"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(

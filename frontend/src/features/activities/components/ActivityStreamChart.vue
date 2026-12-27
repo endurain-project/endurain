@@ -2,7 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { ChartInstance, ChartRenderOptions } from '@/composables/useChartProvider'
+import type {
+  ChartInstance,
+  ChartRenderOptions,
+  ChartSection,
+} from '@/composables/useChartProvider'
 import type { StreamStat } from '@/features/activities/utils/streams'
 
 import { Card } from '@/components/ui/card'
@@ -18,8 +22,10 @@ const props = withDefaults(
     render: ChartRenderOptions
     /** Summary stats shown beneath the chart. */
     stats?: StreamStat[]
+    /** The section of the x-axis to shade; none for `null`. */
+    section?: ChartSection | null
   }>(),
-  { stats: () => [] },
+  { stats: () => [], section: null },
 )
 
 const { t } = useI18n()
@@ -57,6 +63,9 @@ function mountChart(): void {
   }
   const { provider } = useChartProvider()
   instance = provider.mount(container.value, chartRender.value)
+  if (props.section) {
+    instance.highlight(props.section)
+  }
 }
 
 onMounted(mountChart)
@@ -68,6 +77,10 @@ watch(chartRender, (render) => {
   }
   instance.update(render)
 })
+watch(
+  () => props.section,
+  (section) => instance?.highlight(section),
+)
 
 onBeforeUnmount(() => {
   instance?.destroy()

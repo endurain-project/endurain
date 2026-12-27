@@ -257,7 +257,7 @@ date range). Each row shows its core stats inline (no "expand to see stats");
 selecting a row opens the detail view.
 
 **Activity detail**, a summary card at the top (title, athlete, the metric
-grid and the likes and comments bar), then the map and gallery, the legs of a
+grid, the personal record banner and the likes and comments bar), then the map and gallery, the legs of a
 multisport activity, the gear card (for the owner, not on a multisport
 activity), the stream charts in a two-column grid with the HR zones beside the
 HR chart, the climbs/laps/sets table and the comments. Each block is hidden when the
@@ -265,6 +265,13 @@ activity's privacy settings hide it from the viewer.
 
 **Home**, a profile card and week and month distance stats in a side column,
 and a centre feed of activity cards with a scope toggle (mine or following).
+A card shows a banner between its metrics and its map when the activity took a
+place in the athlete's records: a flat `goal` tint with a trophy for a personal
+record, and a neutral one with a medal for a second or third best.
+A round mark with the same icon sits on the map where the effort was, and the
+activity page marks every place. Pointing at a mark or at a row of the best
+efforts card draws that stretch over the faded route and shades it on the
+charts; the section in the row is a button, so the keyboard reaches it too.
 The feed loads more cards with infinite scroll and a "load more" button as the
 accessible fallback. It is not a draggable widget grid.
 

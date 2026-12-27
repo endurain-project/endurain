@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Hărțile nu sunt disponibile",
-      "description": "Această instalare nu include un motor de afișare a hărților."
+      "description": "Browserul tău nu a putut desena harta. Hărțile au nevoie de WebGL 2."
     },
     "error": {
       "title": "Harta termică nu a putut fi încărcată",
@@ -247,6 +247,60 @@
       "font": "Fontainebleau",
       "dankyu": "Dankyu",
       "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Cele mai bune performanțe",
+    "record": "Record",
+    "result": "Rezultat",
+    "section": "Interval",
+    "showSection": "Evidențiază {section}",
+    "ranks": {
+      "first": "Record personal",
+      "second": "A 2-a cea mai bună",
+      "third": "A 3-a cea mai bună"
+    },
+    "more": "+{count} în plus în top 3 | +{count} în plus în top 3 | +{count} în plus în top 3"
+  },
+  "records": {
+    "sportLabel": "Sport",
+    "history": "Istoric",
+    "date": "Dată",
+    "loadMore": "Încarcă mai multe",
+    "error": "Recordurile nu au putut fi încărcate",
+    "historyError": "Istoricul nu a putut fi încărcat",
+    "historyEmpty": "Nu există aici performanțe pe care le poți vedea",
+    "empty": {
+      "ownTitle": "Încă niciun record",
+      "ownDescription": "Recordurile apar aici odată ce activitățile tale au performanțe care contează.",
+      "otherTitle": "Niciun record de afișat"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 milă",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 mile",
+      "run_half_marathon": "Semimaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Cea mai lungă alergare",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Cea mai lungă tură cu bicicleta",
+      "bike_most_elevation": "Cea mai mare urcare cumulată",
+      "bike_power_5s": "Putere pe 5 s",
+      "bike_power_1min": "Putere pe 1 min",
+      "bike_power_5min": "Putere pe 5 min",
+      "bike_power_20min": "Putere pe 20 min",
+      "bike_power_60min": "Putere pe 60 min",
+      "swim_pool_longest": "Cel mai lung înot în bazin",
+      "swim_open_water_longest": "Cel mai lung înot în ape deschise"
     }
   },
   "gear": {
@@ -459,7 +513,7 @@
     }
   },
   "alerts": {
-    "hidden": "Această activitate este ascunsă. Doar tu o poți vedea.",
+    "hidden": "Această activitate este ascunsă. Doar tu o poți vedea și nu se contorizează în obiectivele, statisticile, încărcarea de antrenament sau recordurile tale personale.",
     "privacy": "Unele detalii sunt ascunse de celelalte persoane.",
     "detailDays": "Detaliile sunt disponibile pentru ultima {count} zi | Detaliile sunt disponibile pentru ultimele {count} zile | Detaliile sunt disponibile pentru ultimele {count} de zile",
     "detailUnavailable": "Detaliile nu sunt disponibile pentru această activitate"

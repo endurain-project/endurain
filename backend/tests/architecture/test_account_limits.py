@@ -61,6 +61,8 @@ _IMPORT_STATE = "the state of an import that was accepted"
 #: Routes and the limits they follow.
 _LIMITED_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
     ("activities/activity_detail/public_router.py", "read_public_activity_detail"): (_ACTIVITY,),
+    ("activities/activity_best_efforts/router.py", "list_activity_best_efforts"): (_ACTIVITY,),
+    ("activities/activity_best_efforts/user_router.py", "list_user_best_efforts"): (_ACTIVITY,),
     ("activities/activity_detail/router.py", "read_activity_detail"): (_ACTIVITY,),
     ("activities/activity_export/router.py", "download_activity_file"): (_ACTIVITY,),
     ("activities/activity_export/router.py", "export_activity_file"): (_ACTIVITY,),
@@ -134,6 +136,7 @@ _OPEN_ROUTES: dict[tuple[str, str], str] = {
     ("activities/activity/summary_router.py", "read_activity_summary"): _SUMMARY,
     ("activities/activity/user_router.py", "list_user_activities"): _SUMMARY,
     ("activities/activity/user_router.py", "read_user_activity_stats"): _SUMMARY,
+    ("activities/activity_best_efforts/user_router.py", "read_user_records"): _CALCULATED,
     ("activities/activity_detail/public_router.py", "read_public_activity_owner_photo"): _ACCOUNT,
     ("activities/activity_ingestion/router.py", "create_activity_with_uploaded_file"): _CREATE,
     ("activities/activity_ingestion/router.py", "create_manual_activity"): _CREATE,

@@ -3,7 +3,6 @@
 Pure computation over samples: no session, no ORM, no other module.
 """
 
-import datetime
 import functools
 from collections.abc import Callable, Sequence
 
@@ -18,18 +17,14 @@ type _Segment = tuple[list[float], list[float]]
 def _segment(measured: list[tuple[int, float]]) -> _Segment:
     """Return a stretch's sample times in seconds from its first sample, and its values.
 
-    The times come from the whole milliseconds between samples, so a stretch as long as a window measures exactly
-    that long. Seconds counted from the activity start would not always add up to it in floating point, and the
-    stretch would then be too short for its window.
-
     Args:
         measured: The stretch's samples as ``(milliseconds from the activity start, value)``, in order.
 
     Returns:
         The times and the values.
     """
-    first = measured[0][0]
-    return [(offset - first) / 1000 for offset, _ in measured], [value for _, value in measured]
+    times = activities_computation.seconds_from_first([offset for offset, _ in measured])
+    return times, [value for _, value in measured]
 
 
 def _segments_of(offsets_ms: Sequence[int], channel: Sequence[float | None] | None, *, dropout: bool) -> list[_Segment]:
@@ -51,9 +46,7 @@ def _segments_of(offsets_ms: Sequence[int], channel: Sequence[float | None] | No
     if channel is None:
         return []
     measured = [(offset, value) for offset, value in zip(offsets_ms, channel, strict=True) if value is not None]
-    threshold = activities_computation.pause_threshold_seconds(
-        [activities_computation.OFFSET_EPOCH + datetime.timedelta(milliseconds=offset) for offset, _ in measured]
-    )
+    threshold = activities_computation.offsets_pause_threshold_seconds([offset for offset, _ in measured])
     times = [offset / 1000 for offset, _ in measured]
     segments: list[_Segment] = []
     for span in activities_computation.continuous_segments(times, threshold):

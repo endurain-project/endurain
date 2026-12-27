@@ -116,3 +116,31 @@ def test_clear_removes_the_social_resolver() -> None:
     contributor_registry.clear()
 
     assert contributor_registry.resolve_social([MagicMock(id=uuid.uuid4())], uuid.uuid4(), MagicMock()) == {}
+
+
+def _record(activity_id: uuid.UUID) -> activity_schema.ActivityRecordEmbedded:
+    return activity_schema.ActivityRecordEmbedded(record_type="run_5k", activity_id=activity_id, rank_when_set=1)
+
+
+def test_the_records_resolver_answers_for_the_activities_it_is_given_until_cleared() -> None:
+    """The registry hands the activities, the viewer and the session to the installed resolver."""
+    activity, viewer, db = MagicMock(id=uuid.uuid4()), uuid.uuid4(), MagicMock()
+    resolver = MagicMock(return_value={activity.id: [_record(activity.id)]})
+
+    contributor_registry.register_records_resolver(resolver)
+
+    assert contributor_registry.resolve_records([activity], viewer, db) == {activity.id: [_record(activity.id)]}
+    resolver.assert_called_once_with([activity], viewer, db)
+
+    contributor_registry.clear()
+
+    assert contributor_registry.resolve_records([activity], viewer, db) == {}
+
+
+def test_resolving_records_without_activities_does_not_call_the_resolver() -> None:
+    """An empty page needs no places, so the resolver is not asked."""
+    resolver = MagicMock()
+    contributor_registry.register_records_resolver(resolver)
+
+    assert contributor_registry.resolve_records([], uuid.uuid4(), MagicMock()) == {}
+    resolver.assert_not_called()

@@ -17,12 +17,18 @@ import {
 import { fetchComments } from '@/features/activitySocial/services/activitySocial'
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
+import {
+  mapActivityBestEffort,
+  mapActivityRecord,
+} from '@/features/activities/services/bestEfforts'
+import { makeActivityBestEffortDto, makeActivityRecordDto } from './fixtures/bestEfforts'
 import ActivityActionsMenu from '@/features/activities/components/ActivityActionsMenu.vue'
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
 import ActivityDetailView from '@/features/activities/views/ActivityDetailView.vue'
 
-const { route } = vi.hoisted(() => ({
+const { route, session } = vi.hoisted(() => ({
   route: { params: {} as Record<string, unknown>, hash: '' },
+  session: { isAuthenticated: true },
 }))
 
 vi.mock('vue-router', () => ({
@@ -45,9 +51,9 @@ vi.mock('@/features/activitySocial/services/activitySocial', async (importOrigin
 }))
 vi.mock('pinia', async (importOriginal) => ({
   ...(await importOriginal<typeof import('pinia')>()),
-  storeToRefs: () => ({ isAuthenticated: ref(true) }),
+  storeToRefs: () => ({ isAuthenticated: ref(session.isAuthenticated) }),
 }))
-vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({}) }))
+vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => session }))
 const { currentUser } = vi.hoisted(() => ({
   currentUser: { value: null as { id: string } | null },
 }))
@@ -61,6 +67,15 @@ async function mountView() {
   })
   await flushPromises()
   return wrapper
+}
+
+const unlocked: ActivityDetail['detailLock'] = {
+  locked: false,
+  days: null,
+  laps: false,
+  workout: false,
+  climbs: false,
+  bestEfforts: false,
 }
 
 describe('ActivityDetailView', () => {
@@ -95,11 +110,19 @@ describe('ActivityDetailView', () => {
         laps: [],
         sets: [],
         climbs: [],
+        bestEfforts: [],
         workoutSteps: [],
         legs: id === parentId ? legs : null,
         owner: null,
         originalFileFormat: null,
-        detailLock: { locked: false, days: null, laps: false, workout: false, climbs: false },
+        detailLock: {
+          locked: false,
+          days: null,
+          laps: false,
+          workout: false,
+          climbs: false,
+          bestEfforts: false,
+        },
       }
       return detail
     })
@@ -126,11 +149,19 @@ describe('ActivityDetailView', () => {
         laps: [],
         sets: [],
         climbs: [],
+        bestEfforts: [],
         workoutSteps: [],
         legs: null,
         owner: null,
         originalFileFormat: null,
-        detailLock: { locked: false, days: null, laps: false, workout: false, climbs: false },
+        detailLock: {
+          locked: false,
+          days: null,
+          laps: false,
+          workout: false,
+          climbs: false,
+          bestEfforts: false,
+        },
       })
       // The owner also asks for the training load, which this card has nothing to do with: it has none.
       vi.mocked(apiFetch).mockImplementation((async (path: string) =>
@@ -246,11 +277,19 @@ describe('ActivityDetailView', () => {
         laps: [],
         sets: [],
         climbs: [],
+        bestEfforts: [],
         workoutSteps: [],
         legs: null,
         owner: null,
         originalFileFormat: null,
-        detailLock: { locked: false, days: null, laps: false, workout: false, climbs: false },
+        detailLock: {
+          locked: false,
+          days: null,
+          laps: false,
+          workout: false,
+          climbs: false,
+          bestEfforts: false,
+        },
         ...tables,
       })
       vi.mocked(apiFetch).mockResolvedValue([])
@@ -288,11 +327,119 @@ describe('ActivityDetailView', () => {
     })
   })
 
+  describe('best efforts', () => {
+    const effort = mapActivityBestEffort(makeActivityBestEffortDto({ rank_when_set: 1 }))
+
+    async function mountEfforts(bestEfforts: ActivityDetail['bestEfforts']) {
+      const id = activityUuid(1)
+      vi.mocked(fetchActivityDetail).mockResolvedValue({
+        activity: makeActivity({ id }),
+        laps: [],
+        sets: [],
+        climbs: [],
+        bestEfforts,
+        workoutSteps: [],
+        legs: null,
+        owner: null,
+        originalFileFormat: null,
+        detailLock: unlocked,
+      })
+      vi.mocked(apiFetch).mockResolvedValue([])
+      route.params = { id }
+      return mountView()
+    }
+
+    const requestedPaths = () => vi.mocked(apiFetch).mock.calls.map(([path]) => String(path))
+
+    it('shows the ones the detail carries, without requesting them', async () => {
+      const wrapper = await mountEfforts([effort])
+
+      const card = wrapper.get('[data-testid="activity-best-efforts"]')
+      expect(card.get('h2').text()).toBe('Best efforts')
+      expect(card.get('tbody').text()).toContain('5 km')
+      expect(requestedPaths().filter((path) => path.includes('best-efforts'))).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('opens at the card when reached through a link to it', async () => {
+      const scrollIntoView = vi.fn<typeof Element.prototype.scrollIntoView>()
+      vi.stubGlobal('matchMedia', () => ({ matches: true }))
+      Element.prototype.scrollIntoView = scrollIntoView
+
+      const plain = await mountEfforts([effort])
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      plain.unmount()
+      route.hash = '#best-efforts'
+      const linked = await mountEfforts([effort])
+
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+      expect(scrollIntoView.mock.instances[0]).toBe(
+        linked.get('[data-testid="activity-best-efforts"]').element,
+      )
+      linked.unmount()
+      route.hash = ''
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+      vi.unstubAllGlobals()
+    })
+
+    it('shows the place the activity took above the card', async () => {
+      const id = activityUuid(1)
+      vi.mocked(fetchActivityDetail).mockResolvedValue({
+        activity: makeActivity({
+          id,
+          personalRecords: [mapActivityRecord(makeActivityRecordDto({ activity_id: id }))],
+        }),
+        laps: [],
+        sets: [],
+        climbs: [],
+        bestEfforts: [effort],
+        workoutSteps: [],
+        legs: null,
+        owner: null,
+        originalFileFormat: null,
+        detailLock: unlocked,
+      })
+      route.params = { id }
+
+      const wrapper = await mountView()
+
+      expect(wrapper.get('[data-testid="activity-record-banner"]').text()).toContain(
+        'Personal record',
+      )
+      wrapper.unmount()
+    })
+
+    it('has no card for an activity without any', async () => {
+      const wrapper = await mountEfforts([])
+
+      expect(wrapper.find('[data-testid="activity-best-efforts"]').exists()).toBe(false)
+      wrapper.unmount()
+    })
+
+    // The public detail carries none, and nothing is asked for in its place.
+    it('has no card and makes no request for a signed-out viewer', async () => {
+      session.isAuthenticated = false
+      const wrapper = await mountEfforts(null)
+
+      expect(wrapper.find('[data-testid="activity-best-efforts"]').exists()).toBe(false)
+      expect(requestedPaths().filter((path) => path.includes('best-efforts'))).toEqual([])
+      wrapper.unmount()
+      session.isAuthenticated = true
+    })
+  })
+
   describe('locked detail', () => {
     const owner = { id: userUuid(7) }
     const follower = { id: userUuid(8) }
     const thumbnail = '/media/thumbnail.webp'
-    const forOwner = { locked: true, days: 45, laps: false, workout: false, climbs: false }
+    const forOwner = {
+      locked: true,
+      days: 45,
+      laps: false,
+      workout: false,
+      climbs: false,
+      bestEfforts: false,
+    }
     const forOthers = { ...forOwner, days: null }
     const loadPath = '/training/load/activities/'
 
@@ -308,6 +455,7 @@ describe('ActivityDetailView', () => {
         laps: [],
         sets: [],
         climbs: [],
+        bestEfforts: [],
         workoutSteps: [],
         legs: null,
         owner: null,
@@ -418,6 +566,8 @@ describe('ActivityDetailView', () => {
       [{ climbs: true }, 'Climbs'],
       [{ laps: true, workout: true }, 'Laps · Workout'],
       [{ climbs: true, laps: true }, 'Climbs · Laps'],
+      [{ bestEfforts: true }, 'Best efforts'],
+      [{ laps: true, bestEfforts: true }, 'Laps · Best efforts'],
     ])('keeps the card of the tables %o has, with a placeholder in it', async (tables, title) => {
       const wrapper = await mountLocked({ ...forOwner, ...tables }, owner)
 
@@ -427,6 +577,18 @@ describe('ActivityDetailView', () => {
         'Detail is available for the last 45 days',
       )
       expect(wrapper.find('table').exists()).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('tells anyone else that the best efforts are not available, without the number of days', async () => {
+      const wrapper = await mountLocked({ ...forOthers, bestEfforts: true }, follower)
+
+      const card = wrapper.get('[data-testid="locked-tables"]')
+      expect(card.get('h2').text()).toBe('Best efforts')
+      expect(card.get('[data-testid="detail-locked"]').text()).toBe(
+        'Detail is not available for this activity',
+      )
+      expect(wrapper.find('[data-testid="activity-best-efforts"]').exists()).toBe(false)
       wrapper.unmount()
     })
 
@@ -449,7 +611,14 @@ describe('ActivityDetailView', () => {
 
     it('says nothing and offers the files while the detail is served', async () => {
       const wrapper = await mountLocked(
-        { locked: false, days: null, laps: false, workout: false, climbs: false },
+        {
+          locked: false,
+          days: null,
+          laps: false,
+          workout: false,
+          climbs: false,
+          bestEfforts: false,
+        },
         owner,
         {
           mapThumbnailUrl: thumbnail,
@@ -496,11 +665,19 @@ describe('ActivityDetailView', () => {
         laps: [],
         sets: [],
         climbs: [],
+        bestEfforts: [],
         workoutSteps: [],
         legs: null,
         owner: null,
         originalFileFormat: null,
-        detailLock: { locked: false, days: null, laps: false, workout: false, climbs: false },
+        detailLock: {
+          locked: false,
+          days: null,
+          laps: false,
+          workout: false,
+          climbs: false,
+          bestEfforts: false,
+        },
       })
       vi.mocked(apiFetch).mockImplementation((async (path: string) =>
         path.split('?')[0]?.endsWith('/streams') ? streams(distance) : []) as never)
@@ -573,11 +750,19 @@ describe('ActivityDetailView', () => {
         laps: [],
         sets: [],
         climbs: [],
+        bestEfforts: [],
         workoutSteps: [],
         legs: null,
         owner: null,
         originalFileFormat: null,
-        detailLock: { locked: false, days: null, laps: false, workout: false, climbs: false },
+        detailLock: {
+          locked: false,
+          days: null,
+          laps: false,
+          workout: false,
+          climbs: false,
+          bestEfforts: false,
+        },
       })
       vi.mocked(apiFetch).mockImplementation((async (path: string) =>
         path.split('?')[0]?.endsWith('/streams') ? streams : []) as never)
@@ -710,11 +895,19 @@ describe('ActivityDetailView', () => {
         laps: [],
         sets: [],
         climbs: [],
+        bestEfforts: [],
         workoutSteps: [],
         legs: null,
         owner: null,
         originalFileFormat: null,
-        detailLock: { locked: false, days: null, laps: false, workout: false, climbs: false },
+        detailLock: {
+          locked: false,
+          days: null,
+          laps: false,
+          workout: false,
+          climbs: false,
+          bestEfforts: false,
+        },
       })
       vi.mocked(fetchComments).mockResolvedValue({ items: [], nextCursor: null, users: new Map() })
       route.params = { id }

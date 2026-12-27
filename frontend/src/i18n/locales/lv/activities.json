@@ -89,7 +89,7 @@
     },
     "unavailable": {
       "title": "Kartes nav pieejamas",
-      "description": "Šajā instalācijā nav karšu attēlotāja."
+      "description": "Jūsu pārlūks nevarēja uzzīmēt karti. Kartēm nepieciešams WebGL 2."
     },
     "error": {
       "title": "Neizdevās ielādēt siltuma karti",
@@ -247,6 +247,60 @@
       "font": "Fontainebleau",
       "dankyu": "Dankyu",
       "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Labākie rezultāti",
+    "record": "Rekords",
+    "result": "Rezultāts",
+    "section": "Posms",
+    "showSection": "Izcelt {section}",
+    "ranks": {
+      "first": "Personiskais rekords",
+      "second": "2. labākais",
+      "third": "3. labākais"
+    },
+    "more": "+{count} vēl labāko trijniekā | +{count} vēl labāko trijniekā | +{count} vēl labāko trijniekā"
+  },
+  "records": {
+    "sportLabel": "Sporta veids",
+    "history": "Vēsture",
+    "date": "Datums",
+    "loadMore": "Ielādēt vairāk",
+    "error": "Neizdevās ielādēt rekordus",
+    "historyError": "Neizdevās ielādēt vēsturi",
+    "historyEmpty": "Šeit nav rezultātu, ko jūs varat redzēt",
+    "empty": {
+      "ownTitle": "Rekordu vēl nav",
+      "ownDescription": "Rekordi parādās šeit, tiklīdz jūsu aktivitātēs ir ieskaitāmi rezultāti.",
+      "otherTitle": "Nav rekordu, ko rādīt"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 jūdze",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 jūdzes",
+      "run_half_marathon": "Pusmaratons",
+      "run_30k": "30 km",
+      "run_marathon": "Maratons",
+      "run_50k": "50 km",
+      "run_longest": "Garākais skrējiens",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Garākais brauciens",
+      "bike_most_elevation": "Lielākais augstuma ieguvums",
+      "bike_power_5s": "5 s jauda",
+      "bike_power_1min": "1 min jauda",
+      "bike_power_5min": "5 min jauda",
+      "bike_power_20min": "20 min jauda",
+      "bike_power_60min": "60 min jauda",
+      "swim_pool_longest": "Garākais peldējums baseinā",
+      "swim_open_water_longest": "Garākais peldējums atklātā ūdenī"
     }
   },
   "gear": {
@@ -459,7 +513,7 @@
     }
   },
   "alerts": {
-    "hidden": "Šī aktivitāte ir slēpta. Tikai jūs to varat redzēt.",
+    "hidden": "Šī aktivitāte ir slēpta. Tikai jūs to varat redzēt, un tā netiek ieskaitīta jūsu mērķos, statistikā, treniņa slodzē vai personiskajos rekordos.",
     "privacy": "Daži dati ir slēpti no citiem cilvēkiem.",
     "detailDays": "Detalizēti dati ir pieejami par pēdējām {count} dienām | Detalizēti dati ir pieejami par pēdējo {count} dienu | Detalizēti dati ir pieejami par pēdējām {count} dienām",
     "detailUnavailable": "Šai aktivitātei detalizēti dati nav pieejami"

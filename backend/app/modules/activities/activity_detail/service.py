@@ -15,6 +15,7 @@ import core.exceptions as core_exceptions
 import core.logger as core_logger
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_best_efforts.integration_service as activity_best_efforts_integration
 import modules.activities.activity_climbs.integration_service as activity_climbs_integration
 import modules.activities.activity_detail.schema as activity_detail_schema
 import modules.activities.activity_detail.signing as activity_detail_signing
@@ -40,8 +41,8 @@ def get_activity_detail(
         db: Database session.
 
     Returns:
-        The activity, the first page of each child collection, whether its detail is locked, and for its owner the
-        format of its original file and the days of detail their account sees.
+        The activity, the first page of each child collection and of its best efforts, whether its detail is locked,
+        and for its owner the format of its original file and the days of detail their account sees.
 
     Raises:
         NotFoundError: When the activity does not exist or is not visible to the caller.
@@ -53,6 +54,9 @@ def get_activity_detail(
         activity.social = activity_social_integration.social_for_activities([activity], requester_user_id, db)[
             activity.id
         ]
+    activity.records = activity_best_efforts_integration.records_for_activities([activity], requester_user_id, db).get(
+        activity.id, []
+    )
     owner = (
         users_integration.list_public_profiles({activity.user_id}, db).get(activity.user_id)
         if activity.user_id
@@ -66,6 +70,9 @@ def get_activity_detail(
         original_file_format = None if original is None else original.extension.removeprefix(".")
     return activity_detail_schema.ActivityDetailRead(
         **_children(activity, requester_user_id, db, detail_locked=locked_days is not None),
+        best_efforts=activity_best_efforts_integration.list_for_activity(
+            activity, requester_user_id, db, detail_locked=locked_days is not None
+        ),
         owner=owner,
         original_file_format=original_file_format,
         detail_locked=locked_days is not None,

@@ -33,6 +33,11 @@
       "title": "Nový komentár",
       "body": "{name} ({'@'}{username}) okomentoval(a) vašu aktivitu."
     },
+    "personalRecord": {
+      "title": "Nový osobný rekord",
+      "body": "Vaše doterajšie maximum: {record}",
+      "bodyMore": "Vaše doterajšie maximum: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nová žiadosť o sledovanie",
       "body": "{name} ({'@'}{username}) vás chce sledovať."

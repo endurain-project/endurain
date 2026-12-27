@@ -7,9 +7,12 @@ import {
   buildStreamChart,
   buildStreamCharts,
   chartBases,
+  chartSection,
   extractTrackPoints,
   isMetricRelevantForType,
   METRIC_PRIVACY_FIELD,
+  sectionEnd,
+  sectionPoints,
 } from '@/features/activities/utils/streams'
 
 import { makeActivity } from './fixtures/activity'
@@ -460,5 +463,37 @@ describe('METRIC_PRIVACY_FIELD', () => {
     expect(METRIC_PRIVACY_FIELD.hr).toBe('hideHr')
     expect(METRIC_PRIVACY_FIELD.velocity).toBe('hideSpeed')
     expect(METRIC_PRIVACY_FIELD.temperature).toBeNull()
+  })
+})
+
+describe('a section of the samples', () => {
+  /** Six samples, one second apart; the third has no position and no distance. */
+  const streams = samples({
+    latitude: [0, 1, null, 3, 4, 5],
+    longitude: [0, 0, null, 0, 0, 0],
+    distance: [0, 10, null, 30, 40, 50],
+  })
+  const section = (startSeconds: number, endSeconds: number) => ({ startSeconds, endSeconds })
+
+  it('holds the positions between its ends', () => {
+    expect(sectionPoints(streams, section(0.5, 4)).map((point) => point.lat)).toEqual([1, 3, 4])
+    expect(sectionPoints(samples({ heartRate: [1, 2] }), section(0, 1))).toEqual([])
+  })
+
+  it('ends at the sample closest to its end that has a position', () => {
+    expect(sectionEnd(streams, section(1, 4.2))).toEqual({ lat: 4, lng: 0 })
+    // Two seconds has no position, and the samples around it are as close: the earlier is taken.
+    expect(sectionEnd(streams, section(0, 2))).toEqual({ lat: 1, lng: 0 })
+    expect(sectionEnd(samples({ heartRate: [1, 2] }), section(0, 1))).toBeNull()
+  })
+
+  it('lies on the axis the charts are plotted on', () => {
+    const on = (basis: 'distance' | 'time', units: 'metric' | 'imperial' = 'metric') =>
+      chartSection(streams, section(1, 4.2), basis, 'run', units)
+
+    expect(on('time')).toEqual({ from: 1 / 60, to: 4 / 60 })
+    expect(on('distance')).toEqual({ from: 0.01, to: 0.04 })
+    expect(on('distance', 'imperial')?.to).toBeCloseTo(0.0249, 4)
+    expect(chartSection(samples({}), section(0, 1), 'time', 'run', 'metric')).toBeNull()
   })
 })

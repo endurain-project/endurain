@@ -7,6 +7,7 @@ Notifications tell you that something happened that you did not do yourself on t
 | Notification | Who gets it | When |
 | ------------ | ----------- | ---- |
 | New activity | The activity's owner | An activity has been imported, uploaded or synced and stored |
+| New personal record | The activity's owner | An activity you uploaded, synced or added beat one of your [records](activities.md#records-and-best-efforts). One notification covers all the records it beat. Your first effort for a record sends none, nor does an activity done more than 7 days ago or one from a bulk import |
 | New follower request | The user being followed | Someone asked to follow you |
 | Follower request accepted | The user who asked | Someone accepted your request |
 | Garmin Connect disconnected | The account owner | Garmin Connect rejected your stored login or personal API key during a sync, for example because the key expired or was deleted. Endurain unlinked the account, and you must [connect it again](integrations.md#garmin-connect) |

@@ -33,6 +33,11 @@
       "title": "Új hozzászólás",
       "body": "{name} ({'@'}{username}) hozzászólt a tevékenységedhez."
     },
+    "personalRecord": {
+      "title": "Új egyéni rekord",
+      "body": "Az eddigi legjobbad: {record}",
+      "bodyMore": "Az eddigi legjobbad: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Új követési kérelem",
       "body": "{name} ({'@'}{username}) szeretne követni téged."

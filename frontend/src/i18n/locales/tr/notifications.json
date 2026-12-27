@@ -33,6 +33,11 @@
       "title": "Yeni yorum",
       "body": "{name} ({'@'}{username}) etkinliğinize yorum yaptı."
     },
+    "personalRecord": {
+      "title": "Yeni kişisel rekor",
+      "body": "Şimdiye kadarki en iyi dereceniz: {record}",
+      "bodyMore": "Şimdiye kadarki en iyi dereceniz: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Yeni takip isteği",
       "body": "{name} ({'@'}{username}) sizi takip etmek istiyor."

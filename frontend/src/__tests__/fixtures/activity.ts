@@ -77,6 +77,7 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     mapThumbnailUrl: null,
     media: [],
     social: null,
+    personalRecords: [],
     ...overrides,
     privacy: { ...NO_PRIVACY, ...overrides.privacy },
   }

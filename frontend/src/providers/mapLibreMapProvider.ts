@@ -5,7 +5,8 @@
  * The pure helpers are exported so the seam to GeoJSON translation can be unit-tested without a real map. The overview
  * map of many tracks lives in `mapLibreOverviewMap.ts`.
  */
-import { LngLatBounds } from 'maplibre-gl'
+import { LngLatBounds, Marker, type Point } from 'maplibre-gl'
+import { render } from 'vue'
 
 import type {
   GeoPoint,
@@ -14,12 +15,14 @@ import type {
   HeatPoint,
   MapInstance,
   MapOverviewInstance,
+  MapOverviewLine,
   MapOverviewOptions,
   MapProvider,
   MapRenderOptions,
   MapTrack,
 } from '@/composables/useMapProvider'
 
+import { MAP_PIN_SIZE_PX } from '@/composables/useMapProvider'
 import { themeColor } from '@/lib/themeColor'
 import {
   createBaseMap,
@@ -41,6 +44,9 @@ const TRACK_WEIGHT = 4
 const MUTED_TRACK_WEIGHT = 3
 /** Opacity of a muted line. */
 const MUTED_TRACK_OPACITY = 0.35
+/** Line weight of the highlighted part of a track, and of the outline that sets it off the map. */
+const HIGHLIGHT_WEIGHT = 6
+const HIGHLIGHT_OUTLINE_WEIGHT = 10
 /** The margin kept around what a map is fitted to, in pixels. */
 const FIT_PADDING = 24
 /** Radius of a heatmap dot, in cells: neighbouring cells blend and the ones beyond them do not. */
@@ -56,16 +62,30 @@ const HEAT = 'endurain-heat'
 
 /**
  * Converts a track to GeoJSON: a line per line of two points or more, the muted ones first so the subject lies on top of them,
- * and a point per start/finish marker.
+ * and a point per start/finish marker. A highlighted part lies over the lines, which are all faded then.
  *
  * @param track - The track to convert.
+ * @param highlight - The part of it to stress, if any.
  * @returns The features, with the colour, weight and opacity each is drawn with.
  */
-export function trackFeatures(track: MapTrack): MapData {
+export function trackFeatures(track: MapTrack, highlight?: MapOverviewLine | null): MapData {
   const lines = [
     ...track.lines.filter((line) => line.muted),
     ...track.lines.filter((line) => !line.muted),
   ].filter((line) => line.points.length > 1)
+  const drawn = lines.map(({ points, color, muted }) => ({
+    points,
+    color,
+    width: muted ? MUTED_TRACK_WEIGHT : TRACK_WEIGHT,
+    opacity: muted || highlight ? MUTED_TRACK_OPACITY : 1,
+  }))
+  if (highlight) {
+    const { points, color } = highlight
+    drawn.push(
+      { points, color: themeColor('--card'), width: HIGHLIGHT_OUTLINE_WEIGHT, opacity: 1 },
+      { points, color, width: HIGHLIGHT_WEIGHT, opacity: 1 },
+    )
+  }
   const markers: [GeoPoint | undefined, string][] = [
     [track.start, START_MARKER_COLOR],
     [track.finish, FINISH_MARKER_COLOR],
@@ -73,16 +93,12 @@ export function trackFeatures(track: MapTrack): MapData {
   return {
     type: 'FeatureCollection',
     features: [
-      ...lines.map((line) => ({
+      ...drawn.map(({ points, ...properties }) => ({
         type: 'Feature' as const,
-        properties: {
-          color: line.color,
-          width: line.muted ? MUTED_TRACK_WEIGHT : TRACK_WEIGHT,
-          opacity: line.muted ? MUTED_TRACK_OPACITY : 1,
-        },
+        properties,
         geometry: {
           type: 'LineString' as const,
-          coordinates: line.points.map(({ lat, lng }) => [lng, lat]),
+          coordinates: points.map(({ lat, lng }) => [lng, lat]),
         },
       })),
       ...markers.flatMap(([point, color]) =>
@@ -148,12 +164,15 @@ export function createMapLibreMapProvider(config: MapBackgroundConfig): MapProvi
   return {
     name: 'maplibre',
     mount(target: HTMLElement, options: MapRenderOptions): MapInstance {
-      let current = options.track
+      let current = options
+      let pins: Marker[] = []
       const map = createBaseMap(
         target,
         config,
         {
-          sources: { [TRACK]: { type: 'geojson', data: trackFeatures(current) } },
+          sources: {
+            [TRACK]: { type: 'geojson', data: trackFeatures(current.track, current.highlight) },
+          },
           layers: [
             {
               id: LINES,
@@ -186,20 +205,57 @@ export function createMapLibreMapProvider(config: MapBackgroundConfig): MapProvi
 
       /** Fits the viewport to the current track, or shows the world when it is empty. */
       const fit = (animate: boolean): void => {
-        const bounds = boundsOf(current)
+        const bounds = boundsOf(current.track)
         if (bounds) {
           map.fitBounds(bounds, { padding: FIT_PADDING, linear: true, animate })
         } else {
           map.jumpTo({ center: [0, 0], zoom: 2 - ZOOM_OFFSET })
         }
       }
+
+      /** Draws the pins that do not cover an earlier one at the current zoom. */
+      const drawPins = (): void => {
+        for (const pin of pins) {
+          pin.remove()
+        }
+        pins = []
+        const taken: Point[] = []
+        for (const { id, point, label, content } of current.pins ?? []) {
+          const at = map.project(point)
+          if (taken.some((other) => Math.hypot(other.x - at.x, other.y - at.y) < MAP_PIN_SIZE_PX)) {
+            continue
+          }
+          taken.push(at)
+          // What a pin does can be done from outside the map, so it adds no stop for the keyboard.
+          const element = document.createElement('div')
+          element.className = 'cursor-pointer'
+          element.title = label
+          render(content(), element)
+          element.addEventListener('mouseenter', () => current.onPinHover?.(id))
+          element.addEventListener('mouseleave', () => current.onPinHover?.(null))
+          element.addEventListener('click', () => current.onPinSelect?.(id))
+          pins.push(new Marker({ element }).setLngLat(point).addTo(map))
+        }
+      }
+
       fit(false)
+      drawPins()
+      map.on('zoomend', drawPins)
 
       return {
         update(next: MapRenderOptions): void {
-          current = next.track
-          setSourceData(map, TRACK, trackFeatures(current))
-          fit(false)
+          const previous = current
+          current = next
+          const trackChanged = next.track !== previous.track
+          if (trackChanged || next.highlight !== previous.highlight) {
+            setSourceData(map, TRACK, trackFeatures(next.track, next.highlight))
+          }
+          if (trackChanged) {
+            fit(false)
+          }
+          if (trackChanged || next.pins !== previous.pins) {
+            drawPins()
+          }
         },
         recenter(): void {
           fit(true)

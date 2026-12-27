@@ -615,8 +615,8 @@ def _loads_of(
 ) -> list[training_load_contracts.ActivityLoad]:
     """Compute the loads of stand-alone activities or legs.
 
-    The history of the ``USUAL_WINDOW_DAYS`` days before them is read only when one of them is not measured and has
-    active time to estimate a load from.
+    One hidden from everyone has its load too, as its own page shows it. The history of the ``USUAL_WINDOW_DAYS``
+    days before them is read only when one of them is not measured and has active time to estimate a load from.
 
     Args:
         user_id: The owner.
@@ -656,6 +656,8 @@ def _measure_each(
 ) -> Iterator[_Measurement]:
     """Measure every stand-alone activity and leg of a user between two local dates, both included, page by page.
 
+    These are the activities the daily loads and the estimates are made from, so one hidden from everyone is left out.
+
     Args:
         user_id: The owner.
         first_day: The first date, or ``None`` for the whole history up to ``last_day``.
@@ -671,7 +673,7 @@ def _measure_each(
     """
     for page in core_pagination.iter_keyset_pages(
         lambda after_id: activity_integration.list_training_load_inputs(
-            user_id, db, after_id=after_id, start_date=first_day, end_date=last_day
+            user_id, db, after_id=after_id, start_date=first_day, end_date=last_day, exclude_hidden=True
         ),
         lambda inputs: inputs.id,
         page_size=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,

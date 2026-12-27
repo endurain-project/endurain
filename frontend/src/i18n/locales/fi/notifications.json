@@ -33,6 +33,11 @@
       "title": "Uusi kommentti",
       "body": "{name} ({'@'}{username}) kommentoi aktiviteettiasi."
     },
+    "personalRecord": {
+      "title": "Uusi henkilökohtainen ennätys",
+      "body": "Tähän asti paras tuloksesi: {record}",
+      "bodyMore": "Tähän asti paras tuloksesi: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Uusi seurauspyyntö",
       "body": "{name} ({'@'}{username}) haluaa seurata sinua."

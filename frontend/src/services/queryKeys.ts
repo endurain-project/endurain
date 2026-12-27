@@ -209,6 +209,27 @@ export const queryKeys = {
     sets: (id: string) => ['activities', 'detail', id, 'sets'] as const,
     /** Climbs for one activity. */
     climbs: (id: string) => ['activities', 'detail', id, 'climbs'] as const,
+    /**
+     * Prefix of every best-effort read. They are kept apart from {@link details}: an edit, a delete or a new activity
+     * can change the records and places of any activity, so a change of activity rows refreshes them all.
+     */
+    bestEfforts: () => ['activities', 'best-efforts'] as const,
+    /** The best efforts of one activity. */
+    activityBestEfforts: (id: string) => ['activities', 'best-efforts', 'activity', id] as const,
+    /**
+     * @param userId - The user whose records they are.
+     * @param sport - The sport.
+     * @returns A key for the records of one sport of a user.
+     */
+    userRecords: (userId: string, sport: Schemas['RecordSport']) =>
+      ['activities', 'best-efforts', 'records', userId, sport] as const,
+    /**
+     * @param userId - The user whose efforts they are.
+     * @param recordType - The record.
+     * @returns A key for a user's efforts for one record, read as an infinite list.
+     */
+    bestEffortHistory: (userId: string, recordType: Schemas['RecordType']) =>
+      ['activities', 'best-efforts', 'history', userId, recordType] as const,
     /** Media (photos) attached to one activity. */
     media: (id: string) => ['activities', 'detail', id, 'media'] as const,
     /** The likers of one activity, read as an infinite list. */
