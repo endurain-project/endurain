@@ -5,8 +5,10 @@ import { Crosshair } from '@lucide/vue'
 
 import type { MapOverviewOptions, MapOverviewTrack } from '@/composables/useMapProvider'
 
+import MapUnavailable from '@/components/MapUnavailable.vue'
+import { useMountedMap } from '@/composables/useMountedMap'
+import { useTheme } from '@/composables/useTheme'
 import MapRecenterButton from '@/features/activities/components/MapRecenterButton.vue'
-import { useMountedMap } from '@/features/activities/composables/useMountedMap'
 
 const props = defineProps<{
   /** The tracks to draw. */
@@ -23,6 +25,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { theme } = useTheme()
 const hintId = useId()
 const container = ref<HTMLElement | null>(null)
 
@@ -37,11 +40,12 @@ function options(): MapOverviewOptions {
   }
 }
 
-const { instance } = useMountedMap(container, (target, provider) =>
+const { instance, unavailable } = useMountedMap(container, (target, provider) =>
   provider.mountOverview(target, options()),
 )
+// The map draws in the colours of the theme, which CSS does not change on a canvas.
 watch(
-  () => [props.tracks, props.highlighted, props.dots],
+  () => [props.tracks, props.highlighted, props.dots, theme.value],
   () => instance()?.update(options()),
 )
 
@@ -54,27 +58,29 @@ defineExpose({ recenter })
 </script>
 
 <template>
-  <!-- `isolate` keeps Leaflet's panes and controls (z-index up to 1000) under the sticky navbar and the controls
-       drawn over the map. -->
+  <!-- `isolate` keeps MapLibre's controls and markers under the sticky navbar and the controls drawn over the map. -->
   <div class="relative isolate size-full overflow-hidden bg-muted">
-    <div
-      ref="container"
-      class="peer isolate size-full outline-none"
-      role="application"
-      :aria-label="t('activities.globalMap.label')"
-      :aria-describedby="hintId"
-    />
-    <p :id="hintId" class="sr-only">{{ t('activities.globalMap.keyboardHint') }}</p>
-    <!-- While the map has keyboard focus: a ring drawn over its tiles, and a mark at its centre, where Enter picks the
-         tracks. -->
-    <span
-      class="pointer-events-none absolute inset-0 z-10 hidden ring-3 ring-ring/50 ring-inset peer-focus-visible:block"
-      aria-hidden="true"
-    />
-    <Crosshair
-      class="pointer-events-none absolute top-1/2 left-1/2 z-10 hidden size-6 -translate-x-1/2 -translate-y-1/2 text-foreground peer-focus-visible:block"
-      aria-hidden="true"
-    />
-    <MapRecenterButton :label="t('activities.globalMap.recenter')" @click="recenter" />
+    <MapUnavailable v-if="unavailable" />
+    <template v-else>
+      <div
+        ref="container"
+        class="peer isolate size-full [&_canvas]:outline-none"
+        role="application"
+        :aria-label="t('activities.globalMap.label')"
+        :aria-describedby="hintId"
+      />
+      <p :id="hintId" class="sr-only">{{ t('activities.globalMap.keyboardHint') }}</p>
+      <!-- While the map has keyboard focus: a ring drawn over its tiles, and a mark at its centre, where Enter picks the
+           tracks. -->
+      <span
+        class="pointer-events-none absolute inset-0 z-10 hidden ring-3 ring-ring/50 ring-inset peer-has-[canvas:focus-visible]:block"
+        aria-hidden="true"
+      />
+      <Crosshair
+        class="pointer-events-none absolute top-1/2 left-1/2 z-10 hidden size-6 -translate-x-1/2 -translate-y-1/2 text-foreground peer-has-[canvas:focus-visible]:block"
+        aria-hidden="true"
+      />
+      <MapRecenterButton :label="t('activities.globalMap.recenter')" @click="recenter" />
+    </template>
   </div>
 </template>

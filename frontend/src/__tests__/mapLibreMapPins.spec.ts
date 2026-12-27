@@ -1,10 +1,20 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { h } from 'vue'
 
 import type { MapPin, MapRenderOptions } from '@/composables/useMapProvider'
 
-import { createLeafletMapProvider } from '@/providers/leafletMapProvider'
+import { createMapLibreMapProvider } from '@/providers/mapLibreMapProvider'
+import { maps } from './fixtures/maplibre'
+
+vi.mock('maplibre-gl', async (importOriginal) => {
+  const { FakeMap, FakeMarker } = await import('./fixtures/maplibre')
+  return {
+    ...(await importOriginal<typeof import('maplibre-gl')>()),
+    Map: FakeMap,
+    Marker: FakeMarker,
+  }
+})
 
 const SOUTH = { lat: 38.7, lng: -9.1 }
 const NORTH = { lat: 38.8, lng: -9.1 }
@@ -23,28 +33,28 @@ const pin = (id: string, point = MIDDLE): MapPin => ({
   content: () => h('b', id),
 })
 
-describe('pins and the highlight of a Leaflet map', () => {
+describe('pins and the highlight of a MapLibre map', () => {
   let target: HTMLElement
 
   beforeEach(() => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+    maps.length = 0
     target = document.createElement('div')
   })
 
-  afterEach(() => vi.restoreAllMocks())
-
-  const mount = (options: Partial<MapRenderOptions> = {}) =>
-    createLeafletMapProvider({
+  const mount = (options: Partial<MapRenderOptions> = {}) => {
+    const map = createMapLibreMapProvider({
       tileUrl: 'https://tiles.test/{z}/{x}/{y}.png',
       attribution: '',
     }).mount(target, { track: TRACK, ...options })
-  const icons = () => [...target.querySelectorAll<HTMLElement>('.leaflet-marker-icon')]
-  /** The stroke, width and opacity of each line, bottom first; the end markers are filled. */
+    maps[0]!.load()
+    return map
+  }
+  const icons = () => [...target.querySelectorAll<HTMLElement>('[title]')]
+  /** The colour, width and opacity of each line, bottom first. */
   const lines = () =>
-    [...target.querySelectorAll('path[fill="none"]')].map((path) =>
-      ['stroke', 'stroke-width', 'stroke-opacity'].map((name) => path.getAttribute(name)),
-    )
+    maps[0]!.data['endurain-track']!.features.filter(
+      ({ geometry }) => geometry.type === 'LineString',
+    ).map(({ properties }) => [properties!.color, properties!.width, properties!.opacity])
 
   it('draws the content of a pin with its label as the tooltip, out of the way of the keyboard', () => {
     mount({ pins: [pin('5k')] })
@@ -61,6 +71,25 @@ describe('pins and the highlight of a Leaflet map', () => {
     expect(icons().map((icon) => icon.textContent)).toEqual(['5k', '10k'])
   })
 
+  it('brings a left-out pin back once the map is close enough', () => {
+    mount({ pins: [pin('5k'), pin('1k', { ...MIDDLE, lat: MIDDLE.lat + 1e-3 })] })
+    expect(icons().map((icon) => icon.textContent)).toEqual(['5k'])
+
+    maps[0]!.jumpTo({ center: MIDDLE, zoom: 17 })
+
+    expect(icons().map((icon) => icon.textContent)).toEqual(['5k', '1k'])
+  })
+
+  it('keeps the view where the user moved it when only the highlight changes', () => {
+    const map = mount()
+    maps[0]!.jumpTo({ center: NORTH, zoom: 15 })
+
+    map.update({ track: TRACK, highlight: { points: [SOUTH, MIDDLE], color: '#b42318' } })
+
+    expect(maps[0]!.center.lat).toBe(NORTH.lat)
+    expect(maps[0]!.zoom).toBe(15)
+  })
+
   it('reports the pin that is pointed at, left and clicked to the current handlers', () => {
     const first = vi.fn<(id: string | null) => void>()
     const hover = vi.fn<(id: string | null) => void>()
@@ -69,8 +98,8 @@ describe('pins and the highlight of a Leaflet map', () => {
     const map = mount({ pins, onPinHover: first })
     map.update({ track: TRACK, pins, onPinHover: hover, onPinSelect: select })
 
-    for (const type of ['mouseover', 'mouseout', 'click']) {
-      icons()[0]!.dispatchEvent(new MouseEvent(type, { bubbles: true }))
+    for (const type of ['mouseenter', 'mouseleave', 'click']) {
+      icons()[0]!.dispatchEvent(new MouseEvent(type))
     }
 
     expect(first).not.toHaveBeenCalled()
@@ -79,28 +108,24 @@ describe('pins and the highlight of a Leaflet map', () => {
   })
 
   it('draws the highlighted part over the faded track, and brings the track back', () => {
-    document.documentElement.style.setProperty('--card', '#ffffff')
     const pins = [pin('5k')]
     const map = mount({ pins })
     const [icon] = icons()
-    expect(lines()).toEqual([['#b42318', '4', '1']])
+    expect(lines()).toEqual([['#b42318', 4, 1]])
 
     map.update({ track: TRACK, pins, highlight: { points: [SOUTH, MIDDLE], color: '#b42318' } })
 
     expect(lines()).toEqual([
-      ['#b42318', '4', '0.35'],
-      ['#ffffff', '10', '1'],
-      ['#b42318', '6', '1'],
+      ['#b42318', 4, 0.35],
+      ['#ffffff', 10, 1],
+      ['#b42318', 6, 1],
     ])
-    // The end markers stay on top, and the pin under the pointer is not built again.
-    const paths = [...target.querySelectorAll('path')]
-    expect(paths.slice(-2).every((path) => path.getAttribute('fill') !== 'none')).toBe(true)
+    // The pin under the pointer is not built again.
     expect(icons()[0]).toBe(icon)
 
     map.update({ track: TRACK, pins, highlight: null })
 
-    expect(lines()).toEqual([['#b42318', '4', '1']])
-    document.documentElement.style.removeProperty('--card')
+    expect(lines()).toEqual([['#b42318', 4, 1]])
   })
 
   it('keeps the lines of the other legs faded when a highlight ends', () => {
@@ -112,8 +137,8 @@ describe('pins and the highlight of a Leaflet map', () => {
     map.update({ track, highlight: null })
 
     expect(lines()).toEqual([
-      ['#185fa5', '3', '0.35'],
-      ['#b42318', '4', '1'],
+      ['#185fa5', 3, 0.35],
+      ['#b42318', 4, 1],
     ])
   })
 })

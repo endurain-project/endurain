@@ -11,7 +11,7 @@ defineProps<{
 </script>
 
 <template>
-  <!-- The map's container isolates Leaflet's panes and controls, so any z-index keeps this above them. -->
+  <!-- The map's container isolates MapLibre's controls, so any z-index keeps this above them. -->
   <Button
     variant="ghost"
     size="icon"

@@ -1,7 +1,7 @@
 /**
  * Map provider seam. Activity, Home and global map surfaces render GPS tracks,
  * and the heatmap renders the density of the user's routes, through this
- * abstraction so the concrete mapping library (Leaflet, MapLibre, MapTiler, …)
+ * abstraction so the concrete mapping library (MapLibre by default)
  * can be swapped — or omitted entirely on minimal builds — without touching any
  * view. Self-hosted instances run the default no-op until a provider is
  * registered during bootstrap.

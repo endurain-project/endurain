@@ -42,7 +42,8 @@ for (const path of ['/', '/activity/1']) {
       'default-src': "'self'",
       'style-src': "'self'",
       'script-src': "'self'",
-      'connect-src': "'self' https://api.github.com",
+      'connect-src':
+        "'self' https://api.github.com https://*.openstreetmap.org https://*.stadiamaps.com",
       'base-uri': "'self'",
       'object-src': "'none'",
       'frame-ancestors': "'none'",

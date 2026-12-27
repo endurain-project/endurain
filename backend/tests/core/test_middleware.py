@@ -484,7 +484,10 @@ class TestSecurityHeadersMiddleware:
         response = client.get("/html")
 
         csp = response.headers["Content-Security-Policy"]
-        assert "https://*.custom-tiles.example.com" in csp
+        directives = {d.split()[0]: d.split() for d in csp.split("; ")}
+        # Raster tiles are images; a MapLibre style and its tiles are fetched.
+        assert "https://*.custom-tiles.example.com" in directives["img-src"]
+        assert "https://*.custom-tiles.example.com" in directives["connect-src"]
 
     def test_connect_src_default_when_not_set(self):
         from fastapi import FastAPI

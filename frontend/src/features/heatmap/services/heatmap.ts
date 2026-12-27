@@ -70,9 +70,9 @@ export function heatmapSearch(area: HeatmapArea, filters: HeatmapFilters): strin
 /**
  * Fetches the route heatmap of an area.
  *
- * An area across the date line, or onto a copy of the world beside the main
- * one, is read one side at a time, and each side's cells are moved to the copy
- * where the map shows them.
+ * An area across the date line is read one side at a time. Every cell is
+ * returned once, between -180 and 180 degrees of longitude: the map repeats it
+ * on the copies of the world it shows.
  *
  * @param area - The area to aggregate; its longitudes may pass -180 or 180.
  * @param filters - The scope, type and date filters.
@@ -86,17 +86,13 @@ export async function fetchHeatmap(
   signal?: AbortSignal,
 ): Promise<HeatmapData> {
   const answers = await Promise.all(
-    splitAtDateLine(area).map(async (part) => {
-      const heatmap = mapHeatmap(
-        await apiFetch<HeatmapReadDto>(`/activities/heatmap?${heatmapSearch(part.area, filters)}`, {
+    splitAtDateLine(area).map(async (part) =>
+      mapHeatmap(
+        await apiFetch<HeatmapReadDto>(`/activities/heatmap?${heatmapSearch(part, filters)}`, {
           signal,
         }),
-      )
-      const cells = part.shifts.flatMap((shift) =>
-        heatmap.cells.map((cell) => ({ ...cell, lng: cell.lng + shift })),
-      )
-      return { ...heatmap, cells }
-    }),
+      ),
+    ),
   )
   // The parts share the zoom and filters, so the cell size and the extent of every matching route too.
   return answers.reduce((merged, next) => ({

@@ -120,26 +120,23 @@ describe('splitAtDateLine', () => {
   it('leaves an area on the main copy of the world whole', () => {
     const area = { ...ROWS, west: 170, east: 179 }
 
-    expect(splitAtDateLine(area)).toEqual([{ area, shifts: [0] }])
+    expect(splitAtDateLine(area)).toEqual([area])
   })
 
   it('splits an area across the date line into its two sides', () => {
     expect(splitAtDateLine({ ...ROWS, west: 170, east: 190 })).toEqual([
-      { area: { ...ROWS, west: 170, east: 180 }, shifts: [0] },
-      { area: { ...ROWS, west: -180, east: -170 }, shifts: [360] },
+      { ...ROWS, west: 170, east: 180 },
+      { ...ROWS, west: -180, east: -170 },
     ])
     expect(splitAtDateLine({ ...ROWS, west: -190, east: -170 })).toEqual([
-      { area: { ...ROWS, west: 170, east: 180 }, shifts: [-360] },
-      { area: { ...ROWS, west: -180, east: -170 }, shifts: [0] },
+      { ...ROWS, west: 170, east: 180 },
+      { ...ROWS, west: -180, east: -170 },
     ])
   })
 
-  it('reads the world once for an area wider than it, and draws it on every copy shown', () => {
+  it('reads the world once for an area wider than it', () => {
     expect(splitAtDateLine({ zoom: 1, south: -80, north: 80, west: -400, east: 300 })).toEqual([
-      {
-        area: { zoom: 1, south: -80, north: 80, west: -180, east: 180 },
-        shifts: [-360, 0, 360],
-      },
+      { zoom: 1, south: -80, north: 80, west: -180, east: 180 },
     ])
   })
 })

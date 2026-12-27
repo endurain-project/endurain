@@ -185,6 +185,8 @@ The image sends the security headers the API sends with the web app, and tells b
 
 One header is wider than the API's. The API names the exact map tile server and storage origin in its `Content-Security-Policy`. The image does not know them, so it allows images and media from any `https` address.
 
+The browser fetches map tiles, and the image allows only the OpenStreetMap and Stadia Maps servers for that. With a custom tile server or MapLibre style, add its origin to `CSP_ADDITIONAL_CONNECT_SRC`, for example `https://maps.example.com`. Without it the map shows only the tracks.
+
 ### With a CDN or your own web server
 
 Each release has the built web app as `endurain-web-<version>.tar.gz`, with a `.sha256` file to check it. The files are the same for every install, so nothing in them needs editing. Set `SERVE_FRONTEND=false` on the API and configure the server to:
@@ -193,6 +195,7 @@ Each release has the built web app as `endurain-web-<version>.tar.gz`, with a `.
 - Answer a path that has no file and no file extension, such as `/activity/1`, with `index.html` and status `200`.
 - Answer a missing file, such as `/assets/old.js`, with `404` and not with `index.html`.
 - Send `Cache-Control: public, max-age=31536000, immutable` for `/assets/*`, and `Cache-Control: no-cache` for every other file.
+- Serve `.mjs` files as `text/javascript`. Maps do not load otherwise.
 - Send the security headers. Copy them from [the configuration of the image](https://github.com/endurain-project/endurain/blob/master/docker/web/default.conf.template). The files themselves carry only a fallback policy, which cannot stop another site from framing the page.
 
 A CDN in front of the API is a proxy too: add its addresses to `TRUSTED_PROXIES`.
