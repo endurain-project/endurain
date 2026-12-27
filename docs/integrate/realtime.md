@@ -52,6 +52,7 @@ The server sends JSON text frames. The client sends nothing: a text or binary fr
 | `NEW_FOLLOWER_REQUEST_ACCEPTED_NOTIFICATION` | Someone accepted your follow request |
 | `NEW_ACTIVITY_LIKE_NOTIFICATION` | Someone liked an activity of yours. Not sent again while you have an unread one from the same person about the same activity |
 | `NEW_ACTIVITY_COMMENT_NOTIFICATION` | Someone commented on an activity of yours. Not sent again while you have an unread one from the same person about the same activity |
+| `PERSONAL_RECORD_NOTIFICATION` | A new activity of yours beat one of your personal records |
 | `GARMIN_TOKEN_EXPIRED_NOTIFICATION` | Garmin Connect was unlinked because its login or personal API key was rejected |
 | `PROVIDER_SYNC_FINISHED_NOTIFICATION` | A date-range sync you started (Garmin Connect or Strava activities, or Garmin Connect health data) ended, `succeeded` or `failed` |
 | `BULK_IMPORT_FINISHED_NOTIFICATION` | A bulk import of yours ended, `succeeded` or `failed`. What it brought in sends no hint of its own, so refresh your activities, gear and health data too |

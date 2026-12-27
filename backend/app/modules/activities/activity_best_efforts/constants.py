@@ -1,6 +1,7 @@
 """The catalogue of records: what each one measures, which activities count for it and what is believed."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 from enum import StrEnum
 
 import modules.activities.activity.constants as activity_constants
@@ -9,6 +10,9 @@ import modules.activities.activity_streams.constants as activity_streams_constan
 
 #: How many places a record has.
 RECORD_PLACES = 3
+
+#: How long after it was done an activity that arrives still sets a new record, rather than an old one that was missing.
+NEW_RECORD_AGE = timedelta(days=7)
 
 
 class RecordSport(StrEnum):

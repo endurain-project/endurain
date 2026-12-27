@@ -448,6 +448,7 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `activity_media.webp_enabled` | `server_settings.activity_photos_webp_enabled` | Bus | Hourly photo conversion | Net fills the gap |
 | `activity_media.webp_conversion` | `activity_media.webp_conversion_requested` | Bus | Hourly photo conversion | Net fills the gap |
 | `activity.notify_created` | `activity.created` | Bus | Nothing, by design | Nothing |
+| `activity_best_efforts.notify_personal_record` | `activity.created` | Bus | Nothing, by design | Nothing |
 | `followers.notify_requested` | `follower.requested` | Bus | Nothing, by design | Nothing |
 | `followers.notify_accepted` | `follower.accepted` | Bus | Nothing, by design | Nothing |
 | `followers.clear_request_notification` | `follower.request_removed` | Bus | Nothing, by design | Nothing |

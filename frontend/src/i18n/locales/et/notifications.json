@@ -33,6 +33,11 @@
       "title": "Uus kommentaar",
       "body": "{name} ({'@'}{username}) kommenteeris sinu tegevust."
     },
+    "personalRecord": {
+      "title": "Uus isiklik rekord",
+      "body": "Sinu seni parim: {record}",
+      "bodyMore": "Sinu seni parim: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Uus jälgimistaotlus",
       "body": "{name} ({'@'}{username}) soovib sind jälgida."

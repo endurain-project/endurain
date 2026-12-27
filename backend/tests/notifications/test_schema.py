@@ -242,6 +242,43 @@ class TestTypedOptions:
             self._read("nope", {})
 
 
+class TestPersonalRecordNotificationRead:
+    """A personal record names the activity, the record and how many there were, and never the effort itself."""
+
+    @staticmethod
+    def _read(**options):
+        return notifications_schema.NOTIFICATION_READ_ADAPTER.validate_python(
+            {
+                "id": uuid.UUID(int=1),
+                "user_id": str(_ID_1),
+                "type": "personal_record",
+                "options": {
+                    "activity_id": str(uuid.UUID(int=7)),
+                    "record_type": "run_5k",
+                    "record_count": 2,
+                    **options,
+                },
+                "read": False,
+                "created_at": datetime(2026, 7, 16, tzinfo=UTC),
+            }
+        )
+
+    def test_it_validates_through_the_union(self):
+        notification = self._read()
+
+        assert isinstance(notification, notifications_schema.PersonalRecordNotificationRead)
+        assert notification.model_dump(mode="json")["options"] == {
+            "activity_id": str(uuid.UUID(int=7)),
+            "record_type": "run_5k",
+            "record_count": 2,
+        }
+
+    @pytest.mark.parametrize("options", [{"record_type": "nope"}, {"record_count": 0}])
+    def test_an_unknown_record_and_a_count_of_none_are_refused(self, options):
+        with pytest.raises(ValidationError):
+            self._read(**options)
+
+
 class TestActivityInteractionNotificationRead:
     """Likes and comment notifications read back with the actor and the activity."""
 

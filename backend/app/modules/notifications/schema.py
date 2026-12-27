@@ -17,6 +17,7 @@ from pydantic import (
 
 import core.pagination as core_pagination
 import core.timezone as core_timezone
+import modules.activities.activity.constants as activity_constants
 import modules.notifications.constants as notifications_constants
 
 #: The most notifications one request may mark as read.
@@ -117,6 +118,24 @@ class ActivityInteractionNotificationOptions(NotificationOptions):
     user_name: StrictStr = Field(..., description="Name of that user when the notification was created")
     user_username: StrictStr = Field(..., description="Username of that user when the notification was created")
     activity_id: uuid.UUID = Field(..., description="ID of the activity the interaction is on")
+
+
+class PersonalRecordNotificationOptions(NotificationOptions):
+    """Options of the notification that a new activity beat a personal record.
+
+    The effort itself is not kept: it can change when the activity is edited, and goes when the activity is deleted.
+
+    Attributes:
+        activity_id: The new activity.
+        record_type: The record it beat, the one that says the most when it beat several.
+        record_count: How many records it beat.
+    """
+
+    activity_id: uuid.UUID = Field(..., description="ID of the activity that beat the record")
+    record_type: activity_constants.RecordType = Field(
+        ..., description="The record it beat, the one that says the most when it beat several"
+    )
+    record_count: StrictInt = Field(..., ge=1, description="Number of records the activity beat")
 
 
 class StravaTokenExpiredNotificationOptions(NotificationOptions):
@@ -301,6 +320,13 @@ class ActivityInteractionNotificationRead(_NotificationReadBase):
     options: ActivityInteractionNotificationOptions
 
 
+class PersonalRecordNotificationRead(_NotificationReadBase):
+    """A personal-record notification."""
+
+    type: Literal[_Type.PERSONAL_RECORD] = Field(..., description="Type of the notification")
+    options: PersonalRecordNotificationOptions
+
+
 class AccountNoticeNotificationRead(_NotificationReadBase):
     """A Strava-data-deleted notification, which carries no options."""
 
@@ -362,6 +388,7 @@ NotificationRead = Annotated[
     ActivityNotificationRead
     | UserReferenceNotificationRead
     | ActivityInteractionNotificationRead
+    | PersonalRecordNotificationRead
     | AccountNoticeNotificationRead
     | GarminTokenExpiredNotificationRead
     | ProviderSyncFinishedNotificationRead

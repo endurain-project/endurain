@@ -33,6 +33,11 @@
       "title": "Ny kommentar",
       "body": "{name} ({'@'}{username}) kommenterede din aktivitet."
     },
+    "personalRecord": {
+      "title": "Ny personlig rekord",
+      "body": "Dit bedste indtil nu: {record}",
+      "bodyMore": "Dit bedste indtil nu: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Ny følgeanmodning",
       "body": "{name} ({'@'}{username}) vil gerne følge dig."

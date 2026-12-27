@@ -42,6 +42,7 @@ A notification's `options` depend on its `type`, and the schema names each shape
 | `new_activity` | `activity_id` |
 | `new_follower_request`, `new_follower_request_accepted`, `admin_new_sign_up_approval_request`, `admin_user_promoted` | `user_id` (a UUID string), `user_name`, `user_username` |
 | `activity_like`, `activity_comment` | `user_id` (a UUID string), `user_name`, `user_username`, `activity_id` |
+| `personal_record` | `activity_id`, the activity that beat the record; `record_type`, the [record](supported-types.md#record-types) it beat, or the one that says the most when it beat several; `record_count`, how many it beat |
 | `strava_data_deleted` | none (an empty object) |
 | `garmin_token_expired` | `method`: `password` or `personal_api_key`, how the account was linked; `null` on a notification created before the method was kept |
 | `provider_sync_finished` | `provider`: `garminconnect` or `strava`, as the activity refresh job names it; `data`: `activities` or `health`; `start_date` and `end_date` (dates), the range synced; `outcome`: `succeeded` or `failed`; `error_code`, the reason when it failed, otherwise `null` |

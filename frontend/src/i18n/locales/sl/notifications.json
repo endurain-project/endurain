@@ -33,6 +33,11 @@
       "title": "Nov komentar",
       "body": "{name} ({'@'}{username}) je komentiral(a) vašo aktivnost."
     },
+    "personalRecord": {
+      "title": "Nov osebni rekord",
+      "body": "Tvoj najboljši rezultat doslej: {record}",
+      "bodyMore": "Tvoj najboljši rezultat doslej: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nova zahteva za sledenje",
       "body": "{name} ({'@'}{username}) te želi slediti."

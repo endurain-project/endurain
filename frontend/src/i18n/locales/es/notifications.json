@@ -33,6 +33,11 @@
       "title": "Nuevo comentario",
       "body": "{name} ({'@'}{username}) ha comentado tu actividad."
     },
+    "personalRecord": {
+      "title": "Nuevo récord personal",
+      "body": "Tu mejor marca hasta ahora: {record}",
+      "bodyMore": "Tu mejor marca hasta ahora: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nueva solicitud de seguidor",
       "body": "{name} ({'@'}{username}) quiere seguirte."

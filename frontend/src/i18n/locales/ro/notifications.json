@@ -33,6 +33,11 @@
       "title": "Comentariu nou",
       "body": "{name} ({'@'}{username}) a comentat activitatea ta."
     },
+    "personalRecord": {
+      "title": "Record personal nou",
+      "body": "Cel mai bun rezultat al tău de până acum: {record}",
+      "bodyMore": "Cel mai bun rezultat al tău de până acum: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Cerere nouă de urmărire",
       "body": "{name} ({'@'}{username}) dorește să te urmărească."

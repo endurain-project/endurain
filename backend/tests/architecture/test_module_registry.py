@@ -29,6 +29,7 @@ _EXPECTED_CREATED_SUBSCRIBERS = {
     "training_threshold_detection.settle_created",
     "activity_thumbnail.generate",
     "activity.notify_created",
+    "activity_best_efforts.notify_personal_record",
     "activity_geocoding.reverse_geocode",
     "training_load.settle_effort_created",
 }
@@ -181,7 +182,7 @@ class TestRuntimeModuleRegistry:
         events = MagicMock()
         runtime_module_registry.register_bus_subscribers(events)
         event_types = [call.args[0] for call in events.subscribe.call_args_list]
-        assert event_types.count(activity_events.ACTIVITY_CREATED) == 6
+        assert event_types.count(activity_events.ACTIVITY_CREATED) == 7
         assert event_types.count(activity_events.ACTIVITY_DELETED) == 4
 
     def test_registers_every_activity_durable_handler(self):
@@ -217,7 +218,7 @@ class TestRuntimeModuleRegistry:
             "activity_geocoding.reverse_geocode",
             "training_load.settle_effort_created",
         }
-        assert exempt == {"activity.notify_created"}
+        assert exempt == {"activity.notify_created", "activity_best_efforts.notify_personal_record"}
 
     def test_all_registered_handlers_resolve(self):
         registry = _register_durable_handlers()

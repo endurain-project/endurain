@@ -18,6 +18,7 @@ export type NotificationDto =
   | Schemas['AccountSecurityChangedNotificationRead']
   | Schemas['NewDeviceSignInNotificationRead']
   | Schemas['ActivityInteractionNotificationRead']
+  | Schemas['PersonalRecordNotificationRead']
 
 /** What a notification is about, as the backend names it. */
 export type NotificationType = NotificationDto['type']

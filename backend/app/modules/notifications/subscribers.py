@@ -36,6 +36,7 @@ import modules.websocket.integration_service as websocket_integration
 logger = core_logger.get_logger(__name__)
 
 ACTIVITY_NOTIFICATION_SUBSCRIBER_ID = "activity.notify_created"
+PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID = "activity_best_efforts.notify_personal_record"
 FOLLOWER_REQUESTED_NOTIFICATION_SUBSCRIBER_ID = "followers.notify_requested"
 FOLLOWER_ACCEPTED_NOTIFICATION_SUBSCRIBER_ID = "followers.notify_accepted"
 FOLLOWER_REQUEST_REMOVED_NOTIFICATION_SUBSCRIBER_ID = "followers.clear_request_notification"
@@ -124,6 +125,28 @@ def notify_activity_created_for_event(event: Event) -> None:
     if created:
         logger.debug(
             "Created new-activity notification",
+            extra=core_logger.context(activity_id=payload.activity_id, user_id=payload.user_id),
+        )
+
+
+def notify_personal_record_for_event(event: Event) -> None:
+    """Notify the owner of a newly stored activity that it beat one of their records.
+
+    A leg of a multisport activity is told with its parent, and a bulk import, which stores a history, tells of none.
+    """
+    payload = platform_event_versioning.parse_payload(activity_events.ActivityCreatedPayload, event)
+    if payload.parent_activity_id is not None or payload.channel == activity_constants.SOURCE_CHANNEL_BULK_IMPORT:
+        return
+    created = _notify_and_push(
+        event,
+        payload.user_id,
+        lambda db: notifications_service.create_personal_record_notification(
+            payload.user_id, payload.activity_id, event.event_id, db
+        ),
+    )
+    if created:
+        logger.debug(
+            "Created personal-record notification",
             extra=core_logger.context(activity_id=payload.activity_id, user_id=payload.user_id),
         )
 
@@ -515,6 +538,7 @@ def clear_follower_request_notification_for_event(event: Event) -> None:
 
 
 on_activity_created_notify = best_effort(notify_activity_created_for_event)
+on_activity_created_notify_personal_record = best_effort(notify_personal_record_for_event)
 on_follower_requested_notify = best_effort(notify_follower_requested_for_event)
 on_follower_accepted_notify = best_effort(notify_follower_accepted_for_event)
 on_follower_request_removed_clear = best_effort(clear_follower_request_notification_for_event)
@@ -539,6 +563,7 @@ on_bulk_import_finished_notify = best_effort(notify_bulk_import_finished_for_eve
 def register_bus_subscribers(events: EventBusProvider) -> None:
     """Register every notification event consumer on the running bus."""
     events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_notify)
+    events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_notify_personal_record)
     events.subscribe(followers_events.FOLLOWER_REQUESTED, on_follower_requested_notify)
     events.subscribe(followers_events.FOLLOWER_ACCEPTED, on_follower_accepted_notify)
     events.subscribe(followers_events.FOLLOWER_REQUEST_REMOVED, on_follower_request_removed_clear)
@@ -566,6 +591,11 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         activity_events.ACTIVITY_CREATED,
         ACTIVITY_NOTIFICATION_SUBSCRIBER_ID,
         notify_activity_created_for_event,
+    )
+    registry.register(
+        activity_events.ACTIVITY_CREATED,
+        PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID,
+        notify_personal_record_for_event,
     )
     registry.register(
         followers_events.FOLLOWER_REQUESTED,

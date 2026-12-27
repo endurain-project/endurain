@@ -33,6 +33,11 @@
       "title": "Naujas komentaras",
       "body": "{name} ({'@'}{username}) pakomentavo jūsų veiklą."
     },
+    "personalRecord": {
+      "title": "Naujas asmeninis rekordas",
+      "body": "Geriausias jūsų rezultatas iki šiol: {record}",
+      "bodyMore": "Geriausias jūsų rezultatas iki šiol: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nauja sekimo užklausa",
       "body": "{name} ({'@'}{username}) nori jus sekti."

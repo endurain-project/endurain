@@ -9,6 +9,7 @@ gate, the owner's detail limit and the field masks.
 import uuid
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import Select
@@ -473,6 +474,40 @@ def records_for_activities(
         ]
         for activity_id, places in best.items()
     }
+
+
+def list_newly_beaten_records(activity_id: uuid.UUID, db: Session) -> list[activity_constants.RecordType]:
+    """Return the records of its owner that an activity stored just now beat.
+
+    The first effort for a record beats nothing. An activity done longer ago than ``NEW_RECORD_AGE`` has no new record:
+    a sync that fetches a history would otherwise announce one for many of its activities.
+
+    Args:
+        activity_id: The activity; a multisport activity beat the records its legs did.
+        db: Database session.
+
+    Returns:
+        The records the activity holds and another activity held or would hold, the one that says the most first.
+    """
+    activity = activity_integration.get_activity(activity_id, db)
+    if (
+        activity is None
+        or activity.user_id is None
+        or activity.start_time is None
+        or activity.start_time < datetime.now(UTC) - activity_best_efforts_constants.NEW_RECORD_AGE
+    ):
+        return []
+    taken = records_for_activities([activity], activity.user_id, db).get(activity_id, [])
+    own_ids = {activity_id, *activity_integration.get_leg_ids_by_parent([activity_id], db).get(activity_id, ())}
+    beaten = {
+        record.record_type
+        for sport in {_SPECS[record.record_type].sport for record in taken}
+        for record in read_user_records(activity.user_id, activity.user_id, db, sport=sport).records
+        if record.efforts
+        and record.efforts[0].activity_id in own_ids
+        and any(effort.activity_id not in own_ids for effort in record.efforts)
+    }
+    return [record.record_type for record in taken if record.record_type in beaten]
 
 
 def _thumbnail_positions(

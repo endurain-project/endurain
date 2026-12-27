@@ -232,6 +232,7 @@ describe('useRealtime', () => {
       'BULK_IMPORT_FINISHED_NOTIFICATION',
       'NEW_ACTIVITY_LIKE_NOTIFICATION',
       'NEW_ACTIVITY_COMMENT_NOTIFICATION',
+      'PERSONAL_RECORD_NOTIFICATION',
     ])('refetches notifications for a %s hint', async (message) => {
       const socket = await openSocket()
       // Opening the socket refetches notifications on its own; only the hint's refetch counts here.

@@ -7,12 +7,13 @@ import type { Schemas } from '@/types'
 
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityListItem from '@/features/activities/components/ActivityListItem.vue'
+import NotificationItem from '@/features/notifications/components/NotificationItem.vue'
 import { mapActivityRecord } from '@/features/activities/services/bestEfforts'
 import { ACTIVITY_METRIC_COLUMNS } from '@/features/activities/utils/activityListColumns'
 import { thumbnailOffsets } from '@/features/activities/utils/records'
 import i18n from '@/i18n'
 import { apiFetch } from '@/services/http'
-import { activityUuid, makeActivitySummary } from './fixtures/activity'
+import { activityUuid, makeActivitySummary, userUuid } from './fixtures/activity'
 import { makeActivityRecordDto } from './fixtures/bestEfforts'
 
 vi.mock('vue-router', async (importOriginal) => ({
@@ -94,5 +95,34 @@ describe('the mark in an activity list', () => {
 
   it('is left out of an activity that took no place', () => {
     expect(mountRow([]).find('.lucide-trophy, .lucide-medal').exists()).toBe(false)
+  })
+})
+
+describe('the notification of a new record', () => {
+  it.each([
+    [1, 'Your best so far: 5 km'],
+    [3, 'Your best so far: 5 km (+2)'],
+  ])('names the record, and how many more of %i there are', (record_count, body) => {
+    const wrapper = mount(NotificationItem, {
+      props: {
+        notification: {
+          id: 'notification',
+          userId: userUuid(1),
+          read: false,
+          createdAt: '2026-03-05T12:00:00Z',
+          type: 'personal_record',
+          options: { activity_id: activityUuid(1), record_type: 'run_5k', record_count },
+        },
+      },
+      global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
+    })
+
+    expect(wrapper.text()).toContain('New personal record')
+    expect(wrapper.get('.text-body').text()).toBe(body)
+    expect(wrapper.getComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'activity',
+      params: { id: activityUuid(1) },
+      hash: '#best-efforts',
+    })
   })
 })

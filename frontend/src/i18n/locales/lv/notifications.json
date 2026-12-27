@@ -33,6 +33,11 @@
       "title": "Jauns komentārs",
       "body": "{name} ({'@'}{username}) komentēja jūsu aktivitāti."
     },
+    "personalRecord": {
+      "title": "Jauns personiskais rekords",
+      "body": "Jūsu līdz šim labākais rezultāts: {record}",
+      "bodyMore": "Jūsu līdz šim labākais rezultāts: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Jauns sekošanas pieprasījums",
       "body": "{name} ({'@'}{username}) vēlas jums sekot."

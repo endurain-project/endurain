@@ -33,6 +33,11 @@
       "title": "新的评论",
       "body": "{name}（{'@'}{username}）评论了您的活动。"
     },
+    "personalRecord": {
+      "title": "新的个人纪录",
+      "body": "您目前的最佳成绩：{record}",
+      "bodyMore": "您目前的最佳成绩：{record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "新的关注请求",
       "body": "{name}（{'@'}{username}）想要关注您。"

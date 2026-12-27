@@ -21,6 +21,7 @@ class NotificationType(StoredStrEnum):
         NEW_DEVICE_SIGN_IN: The account was signed in to from a new device.
         ACTIVITY_LIKE: Someone liked the user's activity.
         ACTIVITY_COMMENT: Someone commented on the user's activity.
+        PERSONAL_RECORD: A new activity of the user beat one of their records.
         ADMIN_NEW_SIGN_UP_APPROVAL_REQUEST: Admin sign-up approval request
             notification.
         ADMIN_USER_PROMOTED: A user was given administrator access; sent to the other active administrators.
@@ -39,6 +40,7 @@ class NotificationType(StoredStrEnum):
     NEW_DEVICE_SIGN_IN = ("new_device_sign_in", 33)
     ACTIVITY_LIKE = ("activity_like", 41)
     ACTIVITY_COMMENT = ("activity_comment", 42)
+    PERSONAL_RECORD = ("personal_record", 43)
     ADMIN_NEW_SIGN_UP_APPROVAL_REQUEST = ("admin_new_sign_up_approval_request", 101)
     ADMIN_USER_PROMOTED = ("admin_user_promoted", 102)
 
@@ -58,5 +60,6 @@ ACCOUNT_SECURITY_CHANGED_WS_MESSAGE = "ACCOUNT_SECURITY_CHANGED_NOTIFICATION"
 NEW_DEVICE_SIGN_IN_WS_MESSAGE = "NEW_DEVICE_SIGN_IN_NOTIFICATION"
 ACTIVITY_LIKE_WS_MESSAGE = "NEW_ACTIVITY_LIKE_NOTIFICATION"
 ACTIVITY_COMMENT_WS_MESSAGE = "NEW_ACTIVITY_COMMENT_NOTIFICATION"
+PERSONAL_RECORD_WS_MESSAGE = "PERSONAL_RECORD_NOTIFICATION"
 ADMIN_NEW_SIGN_UP_APPROVAL_REQUEST_WS_MESSAGE = "ADMIN_NEW_SIGN_UP_APPROVAL_REQUEST_NOTIFICATION"
 ADMIN_USER_PROMOTED_WS_MESSAGE = "ADMIN_USER_PROMOTED_NOTIFICATION"

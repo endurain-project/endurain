@@ -5,6 +5,7 @@ from collections.abc import Sequence
 
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_best_efforts.schema as activity_best_efforts_schema
 import modules.activities.activity_best_efforts.service as activity_best_efforts_service
@@ -48,3 +49,16 @@ def records_for_activities(
         took none, or whose detail is locked, has no entry.
     """
     return activity_best_efforts_service.records_for_activities(activities, requester_user_id, db)
+
+
+def list_newly_beaten_records(activity_id: uuid.UUID, db: Session) -> list[activity_constants.RecordType]:
+    """Return the records of its owner that an activity stored just now beat.
+
+    Args:
+        activity_id: The activity; a multisport activity beat the records its legs did.
+        db: Database session.
+
+    Returns:
+        The records, the one that says the most first; none for a first effort or an activity done some time ago.
+    """
+    return activity_best_efforts_service.list_newly_beaten_records(activity_id, db)

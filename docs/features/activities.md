@@ -98,6 +98,8 @@ An activity that took a place in your top three says so on its card in the feed 
 
 The trophy or medal also marks where the effort ended on the map: on the card in the feed for the place its banner names, and on the activity's page for each place in your top three. Point at a mark, or at a row of the **Best efforts** card, to highlight that part of the route and shade it on the charts. Select the mark or the section in the row to keep it highlighted, and select it again to stop. The longest distance and the most elevation are of the whole activity, so they have no mark.
 
+When a new activity beats one of your records, you get a [notification](notifications.md#what-you-are-notified-about).
+
 - Running times come from runs, trail runs and track runs. Treadmill and virtual runs count only for the longest run.
 - Cycling times, distance and elevation come from outdoor rides. Virtual and indoor rides count for power only. E-bike rides do not count.
 - Each leg of a multisport activity counts in its own sport.

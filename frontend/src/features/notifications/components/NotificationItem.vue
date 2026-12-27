@@ -53,7 +53,11 @@ const resolvedTo = computed<RouteLocationRaw | null>(() => {
 })
 
 const title = computed(() => t(presentation.value.titleKey))
-const body = computed(() => t(presentation.value.bodyKey, presentation.value.bodyParams ?? {}))
+const body = computed(() => {
+  const { bodyKey, bodyParams, bodyParamKeys = {} } = presentation.value
+  const named = Object.entries(bodyParamKeys).map(([param, key]) => [param, t(key)])
+  return t(bodyKey, { ...bodyParams, ...Object.fromEntries(named) })
+})
 const relativeTime = computed(() =>
   formatRelativeTime(props.notification.createdAt, new Date(), locale.value),
 )

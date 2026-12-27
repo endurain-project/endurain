@@ -33,6 +33,11 @@
       "title": "Nouveau commentaire",
       "body": "{name} ({'@'}{username}) a commenté votre activité."
     },
+    "personalRecord": {
+      "title": "Nouveau record personnel",
+      "body": "Votre meilleure performance à ce jour : {record}",
+      "bodyMore": "Votre meilleure performance à ce jour : {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nouvelle demande d'abonnement",
       "body": "{name} ({'@'}{username}) souhaite vous suivre."
