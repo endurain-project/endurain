@@ -254,6 +254,7 @@
     "record": "Рекорд",
     "result": "Резултат",
     "section": "Отсечка",
+    "showSection": "Открояване на {section}",
     "ranks": {
       "first": "Личен рекорд",
       "second": "2-ро най-добро",

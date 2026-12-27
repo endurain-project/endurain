@@ -254,6 +254,7 @@
     "record": "Rekord",
     "result": "Rezultat",
     "section": "Deonica",
+    "showSection": "Istakni {section}",
     "ranks": {
       "first": "Lični rekord",
       "second": "2. najbolji",

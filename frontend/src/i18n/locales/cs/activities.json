@@ -254,6 +254,7 @@
     "record": "Rekord",
     "result": "Výsledek",
     "section": "Úsek",
+    "showSection": "Zvýraznit {section}",
     "ranks": {
       "first": "Osobní rekord",
       "second": "2. nejlepší",

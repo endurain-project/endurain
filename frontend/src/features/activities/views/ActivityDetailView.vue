@@ -8,6 +8,7 @@ import type { MapTrack } from '@/composables/useMapProvider'
 import type {
   ActivityDownloads,
   ActivityOwner,
+  RecordType,
   StreamMetric,
   ZoneBucket,
 } from '@/features/activities/types'
@@ -45,7 +46,7 @@ import {
   useActivityDetailLockQuery,
   useActivityLapsQuery,
   useActivityLegsQuery,
-  useActivityLegsRoutes,
+  useActivityLegsStreams,
   useActivityOriginalFileQuery,
   useActivityOwnerQuery,
   useActivityQuery,
@@ -56,8 +57,12 @@ import {
   useDisplayUnits,
 } from '@/features/activities/composables/useActivityDetail'
 import { useActivityBestEffortsQuery } from '@/features/activities/composables/useBestEfforts'
+import { useRecordSections } from '@/features/activities/composables/useRecordSections'
 import { legsRouteTrack, singleRouteTrack } from '@/features/activities/utils/activityMap'
-import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
+import {
+  activityBadgeCategory,
+  activityTypeIsMultisport,
+} from '@/features/activities/utils/activityType'
 import { isManualEntry } from '@/features/activities/utils/manualEntry'
 import {
   buildMetricVisibility,
@@ -69,6 +74,7 @@ import {
   buildStreamCharts,
   CHART_BASIS_LABEL_KEY,
   chartBases,
+  chartSection,
   extractTrackPoints,
 } from '@/features/activities/utils/streams'
 import { BEST_EFFORTS_ANCHOR } from '@/features/activities/utils/records'
@@ -155,10 +161,11 @@ const canViewMap = computed(
 const trackColors = activityTrackColors()
 
 // The legs' routes are read on the multisport activity's page and on each leg's page, which shows the whole race.
-const legRoutes = useActivityLegsRoutes(
+const legStreams = useActivityLegsStreams(
   () => legs.value.map((leg) => leg.id),
   () => hasLegsContext.value && canViewMap.value,
 )
+const legRoutes = computed(() => legStreams.value.map(extractTrackPoints))
 const ownPoints = computed(() => extractTrackPoints(streams.value))
 
 const mapTrack = computed<MapTrack | null>(() => {
@@ -266,6 +273,17 @@ const streamCharts = computed(() => {
   )
 })
 
+/** The samples of the activity on the page or one of its legs, and the colour its line is drawn in. */
+function routeOf(id: string) {
+  const index = legs.value.findIndex((leg) => leg.id === id)
+  const own = id === activity.value?.id
+  const type = own ? activity.value?.activityType : legs.value[index]?.activityType
+  const samples = own ? streams.value : legStreams.value[index]
+  return type && samples
+    ? { streams: samples, color: trackColors[activityBadgeCategory(type)] }
+    : null
+}
+
 const showLaps = computed(
   () =>
     !!activity.value &&
@@ -300,6 +318,26 @@ const showClimbs = computed(
 
 // Best efforts, for signed-in viewers. The server has already blanked what the owner hides.
 const { data: bestEfforts } = useActivityBestEffortsQuery(activityId, ownDataLoaded)
+const recordSections = useRecordSections({
+  activityId,
+  records: computed(() => activity.value?.personalRecords ?? []),
+  efforts: computed(() => bestEfforts.value ?? []),
+  routeOf,
+})
+const { pins: recordPins, line: recordLine, shown: shownRecord, kept: keptRecord } = recordSections
+/** The section shown on the charts, which plot the activity on the page. */
+const shownChartSection = computed(() => {
+  const section = recordSections.section.value
+  return section && activity.value && streams.value && section.activityId === activity.value.id
+    ? chartSection(
+        streams.value,
+        section,
+        chartBasis.value,
+        activity.value.activityType,
+        units.value,
+      )
+    : null
+})
 const bestEffortsCard = useTemplateRef('bestEffortsCard')
 // A link to the card is followed before the activity has loaded, so the router finds nothing to scroll to.
 watch(
@@ -571,13 +609,22 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         ref="bestEffortsCard"
         :efforts="bestEfforts"
         :units="units"
+        :can-show-sections="mapTrack !== null || streamCharts.length > 0"
+        :shown="shownRecord"
+        :kept="keptRecord"
+        @hover="recordSections.hover"
+        @toggle="recordSections.toggle"
       />
 
       <ActivityGallery
         :track="mapTrack"
+        :pins="recordPins"
+        :highlight="recordLine"
         :locked-message="hasLockedMap ? detailLockMessage : undefined"
         :activity-id="activity.id"
         :is-owner="isOwner"
+        @pin-hover="recordSections.hover($event as RecordType | null)"
+        @pin-select="recordSections.toggle($event as RecordType)"
       />
 
       <Card v-if="showLegsCard" class="flex flex-col gap-3">
@@ -638,6 +685,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
               :title="t(panel.chart.titleKey)"
               :render="panel.chart.render"
               :stats="panel.chart.stats"
+              :section="shownChartSection"
             />
             <Card v-else class="flex min-w-0 flex-col gap-3">
               <div class="flex items-center gap-2">

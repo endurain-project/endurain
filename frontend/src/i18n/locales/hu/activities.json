@@ -254,6 +254,7 @@
     "record": "Rekord",
     "result": "Eredmény",
     "section": "Szakasz",
+    "showSection": "{section} kiemelése",
     "ranks": {
       "first": "Egyéni rekord",
       "second": "2. legjobb",

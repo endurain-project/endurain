@@ -254,6 +254,7 @@
     "record": "纪录",
     "result": "结果",
     "section": "区间",
+    "showSection": "突出显示 {section}",
     "ranks": {
       "first": "个人纪录",
       "second": "第二好成绩",

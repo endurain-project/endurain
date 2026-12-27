@@ -254,6 +254,7 @@
     "record": "Record",
     "result": "Risultato",
     "section": "Intervallo",
+    "showSection": "Evidenzia {section}",
     "ranks": {
       "first": "Record personale",
       "second": "2ª migliore",

@@ -254,6 +254,7 @@
     "record": "Record",
     "result": "Résultat",
     "section": "Portion",
+    "showSection": "Mettre en évidence {section}",
     "ranks": {
       "first": "Record personnel",
       "second": "2e meilleur",

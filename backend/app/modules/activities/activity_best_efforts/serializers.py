@@ -38,6 +38,11 @@ def _measured(spec: activity_best_efforts_constants.RecordSpec, value: float) ->
             return {"elevation_gain_meters": value}
 
 
+def _seconds(milliseconds: int | None) -> float | None:
+    """Return milliseconds as seconds, ``None`` as it is."""
+    return None if milliseconds is None else milliseconds / 1000
+
+
 def to_effort_read(
     spec: activity_best_efforts_constants.RecordSpec,
     effort: activity_streams_contracts.ActivityBestEffort | activity_contracts.RecordActivity,
@@ -92,14 +97,20 @@ def to_activity_effort_read(
         activity_start_at=start_time,
         timezone=timezone,
         rank_when_set=rank_when_set,
-        start_offset_seconds=None if start_offset_ms is None else start_offset_ms / 1000,
-        end_offset_seconds=None if end_offset_ms is None else end_offset_ms / 1000,
+        start_offset_seconds=_seconds(start_offset_ms),
+        end_offset_seconds=_seconds(end_offset_ms),
         **_measured(spec, value),
     )
 
 
 def to_embedded_record(
-    spec: activity_best_efforts_constants.RecordSpec, value: float, activity_id: uuid.UUID, place: int
+    spec: activity_best_efforts_constants.RecordSpec,
+    value: float,
+    activity_id: uuid.UUID,
+    place: int,
+    *,
+    section_ms: tuple[int, int] | None,
+    thumbnail_position: tuple[float, float] | None,
 ) -> activity_schema.ActivityRecordEmbedded:
     """Return a place an activity took in a record, as an activity read embeds it.
 
@@ -108,10 +119,23 @@ def to_embedded_record(
         value: The seconds, watts or meters ranked.
         activity_id: The activity that took it.
         place: The place.
+        section_ms: Where the effort starts and ends in the activity, or ``None`` for a record of the whole activity.
+        thumbnail_position: Where the effort ends on the thumbnail, or ``None`` when it is not on one.
 
     Returns:
         The embedded record.
     """
+    start_ms, end_ms = section_ms or (None, None)
     return activity_schema.ActivityRecordEmbedded(
-        record_type=spec.record_type, activity_id=activity_id, rank_when_set=place, **_measured(spec, value)
+        record_type=spec.record_type,
+        activity_id=activity_id,
+        rank_when_set=place,
+        start_offset_seconds=_seconds(start_ms),
+        end_offset_seconds=_seconds(end_ms),
+        thumbnail_position=(
+            None
+            if thumbnail_position is None
+            else activity_schema.ThumbnailPosition(x=thumbnail_position[0], y=thumbnail_position[1])
+        ),
+        **_measured(spec, value),
     )

@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { ChevronRight, Medal, Trophy } from '@lucide/vue'
+import { ChevronRight } from '@lucide/vue'
 
 import type { ActivityRecord } from '@/features/activities/types'
 import type { Units } from '@/features/activities/utils/format'
 
 import RecordEffortValue from '@/features/activities/components/RecordEffortValue.vue'
+import RecordIcon from '@/features/activities/components/RecordIcon.vue'
 import {
   BEST_EFFORTS_ANCHOR,
   rankLabelKey,
@@ -48,11 +49,7 @@ const route = computed(() => ({
     "
     data-testid="activity-record-banner"
   >
-    <component
-      :is="isBest ? Trophy : Medal"
-      :class="cn('size-6 shrink-0', isBest ? 'text-goal' : 'text-muted-foreground')"
-      aria-hidden="true"
-    />
+    <RecordIcon :rank="headline.rankWhenSet" class="size-6 shrink-0" />
     <span class="flex min-w-0 flex-1 flex-col">
       <span class="text-hint">{{ t(rankLabelKey(headline.rankWhenSet)) }}</span>
       <span class="flex flex-wrap items-baseline gap-x-2 text-item-title">

@@ -35,7 +35,13 @@ function mapRecordEffort(dto: RecordEffortDto): RecordEffort {
  * @returns The place.
  */
 export function mapActivityRecord(dto: Schemas['ActivityRecordEmbedded']): ActivityRecord {
-  return { ...mapRecordEffort(dto), rankWhenSet: dto.rank_when_set }
+  return {
+    ...mapRecordEffort(dto),
+    rankWhenSet: dto.rank_when_set,
+    startOffsetSeconds: dto.start_offset_seconds ?? null,
+    endOffsetSeconds: dto.end_offset_seconds ?? null,
+    thumbnailPosition: dto.thumbnail_position ?? null,
+  }
 }
 
 /**

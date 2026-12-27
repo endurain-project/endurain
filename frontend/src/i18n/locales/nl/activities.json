@@ -254,6 +254,7 @@
     "record": "Record",
     "result": "Resultaat",
     "section": "Interval",
+    "showSection": "{section} markeren",
     "ranks": {
       "first": "Persoonlijk record",
       "second": "2e beste",

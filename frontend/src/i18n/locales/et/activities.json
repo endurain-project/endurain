@@ -254,6 +254,7 @@
     "record": "Rekord",
     "result": "Tulemus",
     "section": "Lõik",
+    "showSection": "Tõsta esile {section}",
     "ranks": {
       "first": "Isiklik rekord",
       "second": "Paremuselt 2.",

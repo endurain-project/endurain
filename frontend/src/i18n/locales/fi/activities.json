@@ -254,6 +254,7 @@
     "record": "Ennätys",
     "result": "Tulos",
     "section": "Jakso",
+    "showSection": "Korosta {section}",
     "ranks": {
       "first": "Henkilökohtainen ennätys",
       "second": "2. paras",

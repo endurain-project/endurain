@@ -162,7 +162,14 @@ describe('mapActivitySummary', () => {
   })
 
   it('maps the places the activity took, and none when the response carries none', () => {
-    const records = [makeActivityRecordDto({ rank_when_set: 2 })]
+    const records = [
+      makeActivityRecordDto({
+        rank_when_set: 2,
+        start_offset_seconds: 65,
+        end_offset_seconds: 1265,
+        thumbnail_position: { x: 0.25, y: 0.5 },
+      }),
+    ]
 
     expect(mapActivitySummary({ ...activityDto, records }).personalRecords).toEqual([
       {
@@ -173,6 +180,9 @@ describe('mapActivitySummary', () => {
         averagePowerWatts: null,
         elevationGainMeters: null,
         rankWhenSet: 2,
+        startOffsetSeconds: 65,
+        endOffsetSeconds: 1265,
+        thumbnailPosition: { x: 0.25, y: 0.5 },
       },
     ])
     expect(mapActivitySummary(activityDto).personalRecords).toEqual([])

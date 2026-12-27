@@ -254,6 +254,7 @@
     "record": "Ρεκόρ",
     "result": "Αποτέλεσμα",
     "section": "Διάστημα",
+    "showSection": "Επισήμανση {section}",
     "ranks": {
       "first": "Προσωπικό ρεκόρ",
       "second": "2η καλύτερη",

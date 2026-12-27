@@ -1,7 +1,7 @@
 """Public persistence and derivation operations for activity streams."""
 
 import uuid
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import asdict, replace
 from datetime import datetime
 from typing import Any
@@ -186,21 +186,81 @@ def get_routes_for_activities(
     Returns:
         The route lines by activity ID.
     """
+
+    def read_points(ids: list[uuid.UUID]) -> dict[uuid.UUID, list[tuple[float, float]]]:
+        """Return the points of the routes of some activities.
+
+        Args:
+            ids: IDs of the activities.
+
+        Returns:
+            The points by activity ID.
+        """
+        return {
+            activity_id: activity_streams_samples.route_of(latitudes, longitudes)
+            for activity_id, (latitudes, longitudes) in activity_streams_crud.get_activities_positions(ids, db).items()
+        }
+
+    routes = _route_lines(activity_ids, read_points, db)
+    return {activity_id: list(lines.values()) for activity_id, lines in routes.items()}
+
+
+def outline_routes(
+    moments: Mapping[uuid.UUID, tuple[uuid.UUID, int]], db: Session
+) -> dict[uuid.UUID, activity_streams_contracts.RouteOutline]:
+    """Return how far the route of several activities reaches and where their athlete was at a moment of each.
+
+    The routes are those of ``get_routes_for_activities``, reduced in the database, so no samples are read.
+
+    Args:
+        moments: For each activity, the moment to find: the activity that was recording, itself or one of its legs,
+            and the milliseconds from the start of that one.
+        db: Database session.
+
+    Returns:
+        The outlines by activity ID, with the point of the sample closest to the moment that has a position; an
+        activity without a route, or whose route leaves out the leg that was recording, is absent.
+    """
+    routes = _route_lines(list(moments), lambda ids: activity_streams_crud.get_route_reaches(ids, db), db)
+    on_route = {
+        activity_id: moments[activity_id] for activity_id, lines in routes.items() if moments[activity_id][0] in lines
+    }
+    points = activity_streams_crud.get_positions_at(dict(on_route.values()), db)
+    return {
+        activity_id: activity_streams_contracts.RouteOutline(
+            lines=tuple(routes[activity_id].values()), point=points[line_id]
+        )
+        for activity_id, (line_id, _) in on_route.items()
+    }
+
+
+def _route_lines(
+    activity_ids: list[uuid.UUID],
+    read_points: Callable[[list[uuid.UUID]], Mapping[uuid.UUID, Sequence[tuple[float, float]]]],
+    db: Session,
+) -> dict[uuid.UUID, dict[uuid.UUID, activity_streams_contracts.RouteLine]]:
+    """Return the route lines of several activities, by the activity or leg each is from.
+
+    Args:
+        activity_ids: IDs of the activities to read.
+        read_points: Reads the points of the line of several activities; one without a position has none.
+        db: Database session.
+
+    Returns:
+        For each activity with a route, its lines in the legs' start order.
+    """
     # A live Strava leg is shown to its owner only, and a multisport activity's thumbnail to whoever may see it.
     legs = activity_integration.get_leg_ids_by_parent(activity_ids, db, without_live_strava=True)
     all_ids = [*activity_ids, *(leg_id for leg_ids in legs.values() for leg_id in leg_ids)]
-    own = {
-        activity_id: activity_streams_samples.route_of(latitudes, longitudes)
-        for activity_id, (latitudes, longitudes) in activity_streams_crud.get_activities_positions(all_ids, db).items()
-    }
+    points = read_points(all_ids)
     types = activity_integration.get_types_of_activities(all_ids, db)
-    routes: dict[uuid.UUID, list[activity_streams_contracts.RouteLine]] = {}
+    routes: dict[uuid.UUID, dict[uuid.UUID, activity_streams_contracts.RouteLine]] = {}
     for activity_id in activity_ids:
-        lines = [
-            activity_streams_contracts.RouteLine(activity_type=types[line_id], points=tuple(own[line_id]))
+        lines = {
+            line_id: activity_streams_contracts.RouteLine(activity_type=types[line_id], points=tuple(points[line_id]))
             for line_id in legs.get(activity_id, [activity_id])
-            if own.get(line_id) and line_id in types
-        ]
+            if points.get(line_id) and line_id in types
+        }
         if lines:
             routes[activity_id] = lines
     return routes

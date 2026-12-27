@@ -16,6 +16,7 @@ describe('useChartProvider', () => {
     const instance = provider.mount(document.createElement('div'), { kind: 'line', series: [] })
     expect(() => {
       instance.update({ kind: 'bar', series: [] })
+      instance.highlight({ from: 0, to: 1 })
       instance.destroy()
     }).not.toThrow()
   })
@@ -23,7 +24,7 @@ describe('useChartProvider', () => {
   it('registers a concrete provider and reports available', () => {
     const fake: ChartProvider = {
       name: 'fake-chart',
-      mount: () => ({ update: () => {}, destroy: () => {} }),
+      mount: () => ({ update: () => {}, highlight: () => {}, destroy: () => {} }),
     }
     setChartProvider(fake)
     const { provider, isAvailable } = useChartProvider()

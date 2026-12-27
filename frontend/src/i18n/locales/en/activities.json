@@ -254,6 +254,7 @@
     "record": "Record",
     "result": "Result",
     "section": "Section",
+    "showSection": "Highlight {section}",
     "ranks": {
       "first": "Personal record",
       "second": "2nd best",

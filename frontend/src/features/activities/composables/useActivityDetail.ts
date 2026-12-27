@@ -9,7 +9,6 @@ import {
   useQueryClient,
 } from '@tanstack/vue-query'
 
-import type { GeoPoint } from '@/composables/useMapProvider'
 import type {
   Activity,
   ActivityDetailLock,
@@ -17,6 +16,7 @@ import type {
   ActivityExportFormat,
   ActivityMedia,
   ActivityOwner,
+  ActivityStreams,
   ActivitySummary,
   ManualActivityInput,
 } from '@/features/activities/types'
@@ -60,7 +60,6 @@ import {
   uploadActivityMedia,
 } from '@/features/activities/services/activityMedia'
 import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
-import { extractTrackPoints } from '@/features/activities/utils/streams'
 
 /** Resolves a reactive activity id to its string, or `''` when unavailable. */
 function resolveId(id: MaybeRefOrGetter<string | null>): string {
@@ -273,15 +272,14 @@ export function useActivityLegsQuery(
 }
 
 /**
- * The routes of the legs of a multisport activity, one per leg in leg order (empty for a leg without GPS or whose map
- * the viewer may not see). Each leg's streams are read through the same query (and key) as the leg's own page, so
+ * The samples of the legs of a multisport activity, one per leg in leg order (`null` for a leg without any). Each leg's streams are read through the same query (and key) as the leg's own page, so
  * either page finds them cached.
  *
  * @param legIds - Reactive ids of the legs, in leg order.
  * @param enabled - Reactive gate (typically "there are legs to show and the viewer may see the map").
- * @returns A reactive list of each leg's track points, index-aligned with `legIds`; each empty until loaded.
+ * @returns A reactive list of each leg's samples, index-aligned with `legIds`; each `null` until loaded.
  */
-export function useActivityLegsRoutes(
+export function useActivityLegsStreams(
   legIds: MaybeRefOrGetter<string[]>,
   enabled: MaybeRefOrGetter<boolean>,
 ) {
@@ -297,7 +295,7 @@ export function useActivityLegsRoutes(
         staleTime: 5 * 60_000,
       })),
     ),
-    combine: (results): GeoPoint[][] => results.map((result) => extractTrackPoints(result.data)),
+    combine: (results): (ActivityStreams | null)[] => results.map((result) => result.data ?? null),
   })
 }
 

@@ -254,6 +254,7 @@
     "record": "Rekord",
     "result": "Rezultat",
     "section": "Dionica",
+    "showSection": "Istakni {section}",
     "ranks": {
       "first": "Osobni rekord",
       "second": "2. najbolji",

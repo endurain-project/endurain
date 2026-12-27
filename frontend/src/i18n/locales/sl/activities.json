@@ -254,6 +254,7 @@
     "record": "Rekord",
     "result": "Rezultat",
     "section": "Odsek",
+    "showSection": "Označi {section}",
     "ranks": {
       "first": "Osebni rekord",
       "second": "2. najboljši",

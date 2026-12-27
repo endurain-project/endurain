@@ -254,6 +254,7 @@
     "record": "Rekord",
     "result": "Ergebnis",
     "section": "Abschnitt",
+    "showSection": "{section} hervorheben",
     "ranks": {
       "first": "Bestleistung",
       "second": "Zweitbester Wert",

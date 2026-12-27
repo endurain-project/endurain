@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 from staticmap import StaticMap
+from staticmap.staticmap import _lat_to_y, _lon_to_x
 from urllib3.exceptions import NewConnectionError, ReadTimeoutError
 
 import core.route_map as core_route_map
@@ -17,6 +18,7 @@ from core.route_map import (
     TileFetchError,
     UnsafeTileServerError,
     _GuardedStaticMap,
+    locate,
     render,
 )
 
@@ -249,6 +251,56 @@ class TestRenderRouteMap:
             ((-9.3, 38.3), "#ffffff"),
             ((-9.3, 38.3), "#ff0000"),
         ]
+
+
+def _outline(line: tuple[tuple[float, float], ...]) -> tuple[tuple[float, float], ...]:
+    """Reduce a line to its ends and two corners of the box around it."""
+    if len(line) < 2:
+        return line
+    longitudes, latitudes = zip(*line, strict=True)
+    return (line[0], (min(longitudes), min(latitudes)), (max(longitudes), max(latitudes)), line[-1])
+
+
+class TestLocate:
+    @pytest.mark.parametrize(
+        "lines",
+        [
+            [((-9.0, 38.0), (-9.2, 38.05), (-9.1, 38.1))],
+            [((-9.0, 38.0), (-9.1, 38.1)), ((-9.1, 38.1),), ((-9.3, 38.3), (-9.2, 38.2))],
+            [((12.0, 78.0),), ((12.4, 78.3), (12.1, 78.1))],
+            [((-9.0, 38.0), (-9.0, 38.0))],
+        ],
+        ids=["bent", "several lines", "a lone first point", "standing still"],
+    )
+    def test_each_point_lies_where_the_renderer_draws_it(self, dns, tile_server, monkeypatch, lines):
+        dns(_PUBLIC_ADDRESS)
+        views = []
+        draw_features = StaticMap._draw_features
+        monkeypatch.setattr(
+            StaticMap, "_draw_features", lambda map_, image: (views.append(map_), draw_features(map_, image))
+        )
+        route = [RouteMapLine(coordinates=line, color="#00aa00") for line in lines]
+        render(_request(*route))
+        [view] = views
+        points = [point for line in lines for point in line]
+        drawn = [
+            (view._x_to_px(_lon_to_x(lon, view.zoom)) / 1200, view._y_to_px(_lat_to_y(lat, view.zoom)) / 400)
+            for lon, lat in points
+        ]
+
+        outlines = [RouteMapLine(coordinates=_outline(line), color="#00aa00") for line in lines]
+
+        for given in (route, outlines):
+            found = [locate(given, point, width=1200, height=400, marker_radius=20) for point in points]
+
+            # The renderer rounds to whole pixels.
+            assert [x for x, _ in found] == pytest.approx([x for x, _ in drawn], abs=1 / 1200)
+            assert [y for _, y in found] == pytest.approx([y for _, y in drawn], abs=1 / 400)
+
+    @pytest.mark.parametrize("lines", [[], [RouteMapLine(coordinates=(), color="#00aa00")]])
+    def test_a_route_that_is_not_drawn_is_refused(self, lines):
+        with pytest.raises(ValueError, match="no coordinates"):
+            locate(lines, (-9.0, 38.0), width=1200, height=400, marker_radius=20)
 
 
 class TestGuardedStaticMap:

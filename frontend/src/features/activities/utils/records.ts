@@ -1,4 +1,11 @@
-import type { ActivityType, BestEffort, RecordEffort, RecordSport, RecordType } from '../types'
+import type {
+  ActivityType,
+  BestEffort,
+  RecordEffort,
+  RecordSport,
+  RecordType,
+  ThumbnailPosition,
+} from '../types'
 
 import { formatZonedDateTime } from '@/utils/datetime'
 import { formatNumber } from '@/utils/formatNumber'
@@ -93,6 +100,25 @@ export function rankLabelKey(rank: number): string {
     return 'activities.bestEfforts.ranks.first'
   }
   return rank === 2 ? 'activities.bestEfforts.ranks.second' : 'activities.bestEfforts.ranks.third'
+}
+
+/** The width of a map thumbnail as a multiple of its height. */
+const THUMBNAIL_ASPECT = 3
+
+/**
+ * Where a point of a map thumbnail lies in a box the thumbnail covers, centred and cropped to it (`object-cover`).
+ * The box must be a size container.
+ *
+ * @param position - The point.
+ * @returns The CSS offsets of the point from the left and top edges of the box.
+ */
+export function thumbnailOffsets({ x, y }: ThumbnailPosition): { left: string; top: string } {
+  const width = `max(100cqw, ${THUMBNAIL_ASPECT * 100}cqh)`
+  const height = `max(100cqh, calc(100cqw / ${THUMBNAIL_ASPECT}))`
+  return {
+    left: `calc(50% + ${x - 0.5} * ${width})`,
+    top: `calc(50% + ${y - 0.5} * ${height})`,
+  }
 }
 
 /** An effort as it is shown. */

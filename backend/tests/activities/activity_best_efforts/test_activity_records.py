@@ -7,9 +7,12 @@ from sqlalchemy import event
 
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_best_efforts.integration_service as activity_best_efforts_integration
+import modules.activities.activity_streams.contracts as activity_streams_contracts
+import modules.activities.activity_streams.crud as activity_streams_crud
 from modules.activities.activity_streams.constants import EffortKind
-from tests._factories.activities import make_activity, make_best_efforts, make_multisport
+from tests._factories.activities import make_activity, make_best_efforts, make_multisport, make_samples
 from tests._factories.followers import make_follow
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import limit_account, make_user
@@ -49,8 +52,12 @@ class TestPlaces:
             "average_power_watts": None,
             "duration_seconds": None,
             "elevation_gain_meters": None,
+            "start_offset_seconds": 1.0,
+            "end_offset_seconds": 2301.0,
+            "thumbnail_position": None,
             "rank_when_set": 1,
         }
+        assert (records[-1]["start_offset_seconds"], records[-1]["end_offset_seconds"]) == (None, None)
 
     def test_a_ride_lists_its_power_after_its_distances_and_elevation(self, read, stored):
         ride = stored(
@@ -175,6 +182,52 @@ class TestAnotherViewer:
 
         assert list(_ranks(read.feed("follower")[str(ride.id)])) == ["bike_10k", "bike_longest"]
         assert len(read.feed("owner", "mine")[str(ride.id)]) == 4
+
+
+class TestThumbnailPosition:
+    """The mark is on the thumbnail a viewer is served, at the end of the effort."""
+
+    @pytest.fixture
+    def run(self, committed_sessions, people):
+        """A public run with a thumbnail that goes east for 20 s, its best kilometre set as from 4 s to 16 s."""
+
+        def make(**overrides):
+            with committed_sessions() as db:
+                run = make_activity(db, people.owner.id, visibility=_Visibility.PUBLIC, **overrides)
+                offsets = list(range(0, 21_000, 1000))
+                make_samples(
+                    db, run, offsets, latitude=[38.70] * 21, longitude=[-9.10 + i / 100_000 for i in range(21)]
+                )
+                activity_streams_crud.create_best_efforts(
+                    run.id, [activity_streams_contracts.BestEffort(_ONE_K, 200.0, 4000, 16_000)], db
+                )
+                activity_integration.set_thumbnail_key(run.id, f"{run.id}.webp", db)
+                db.commit()
+            return run
+
+        return make
+
+    def test_the_first_record_has_it_at_the_end_of_the_effort_and_the_others_have_none(self, read, run):
+        activity = run()
+
+        for viewer, scope in (("owner", "mine"), ("follower", "following")):
+            first, *others = read.feed(viewer, scope)[str(activity.id)]
+
+            assert first["record_type"] == "run_1k"
+            # 16 s of 20 s along a level line that is centred on the image.
+            assert 0.5 < first["thumbnail_position"]["x"] < 1
+            assert first["thumbnail_position"]["y"] == pytest.approx(0.5)
+            assert [other["record_type"] for other in others if other["thumbnail_position"] is None] == ["run_longest"]
+
+    def test_a_viewer_from_whom_the_map_is_hidden_has_none_and_the_owner_has_it(self, read, run):
+        activity = run(hide_map=True)
+
+        theirs = read.feed("follower")[str(activity.id)][0]
+        own = read.feed("owner", "mine")[str(activity.id)][0]
+
+        assert theirs["record_type"] == own["record_type"] == "run_1k"
+        assert theirs["thumbnail_position"] is None
+        assert own["thumbnail_position"] is not None
 
 
 def test_an_activity_hidden_from_everyone_has_none_and_takes_none(read, stored):

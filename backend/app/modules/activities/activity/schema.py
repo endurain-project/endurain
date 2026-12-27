@@ -400,15 +400,46 @@ class RecordEffortFields(BaseModel):
     elevation_gain_meters: int | None = Field(default=None, description="Elevation gain in meters, for the most")
 
 
+class ThumbnailPosition(BaseModel):
+    """A point of an activity's map thumbnail.
+
+    Attributes:
+        x: The share of the width from the left edge.
+        y: The share of the height from the top edge.
+    """
+
+    x: float = Field(..., description="Share of the width from the left edge, 0 to 1")
+    y: float = Field(..., description="Share of the height from the top edge, 0 to 1")
+
+
 class ActivityRecordEmbedded(RecordEffortFields):
     """A place an activity took in a record, as embedded in a signed-in viewer's activity read.
 
     The best efforts package ranks the efforts; the root package declares the shape it embeds without importing it.
 
     Attributes:
+        start_offset_seconds: Where in the activity that holds the record the effort starts; ``None`` for a record of
+            the whole activity.
+        end_offset_seconds: Where in that activity it ends.
+        thumbnail_position: Where the effort ends on the map thumbnail of the activity read, for the
+            first record listed, which is the one to show there; ``None`` for the others, without a thumbnail the
+            viewer is served, or for a record of the whole activity.
         rank_when_set: The place the effort took when it was set.
     """
 
+    start_offset_seconds: float | None = Field(
+        default=None,
+        description="Where the effort starts, in seconds from the start of `activity_id`; `null` for a record of the "
+        "whole activity",
+    )
+    end_offset_seconds: float | None = Field(
+        default=None, description="Where the effort ends, in seconds from the start of `activity_id`"
+    )
+    thumbnail_position: ThumbnailPosition | None = Field(
+        default=None,
+        description="Where the effort ends on the image at `map_thumbnail_url`. Only the first record "
+        "listed has it, when there is an image and the record is not of the whole activity",
+    )
     rank_when_set: int = Field(
         ...,
         ge=1,

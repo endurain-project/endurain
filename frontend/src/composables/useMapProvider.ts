@@ -9,6 +9,8 @@
  * This module intentionally ships no mapping dependency; it defines only the
  * contract and registration seam.
  */
+import type { VNode } from 'vue'
+
 import { createProviderSeam } from '@/composables/createProviderSeam'
 
 /** A single geographic coordinate in decimal degrees. */
@@ -46,17 +48,40 @@ export interface MapTrack {
   finish?: GeoPoint
 }
 
+/** A place marked on a single-activity map with content of the caller's. */
+export interface MapPin {
+  /** Stable identifier, reported back when the pin is pointed at. */
+  id: string
+  /** Where it is centred. */
+  point: GeoPoint
+  /** What it marks, shown as its tooltip. */
+  label: string
+  /** Renders its content, at most {@link MAP_PIN_SIZE_PX} wide and high. */
+  content: () => VNode
+}
+
+/** The side of the square a {@link MapPin} is drawn in, in pixels. */
+export const MAP_PIN_SIZE_PX = 28
+
 /** Options controlling a single map render. */
 export interface MapRenderOptions {
   /** The track to display. */
   track: MapTrack
+  /** Places marked on it, the most important first: one that would cover an earlier one is left out at that zoom. */
+  pins?: readonly MapPin[]
+  /** Part of the track to stress, over the rest of it faded; none for `null`. */
+  highlight?: MapOverviewLine | null
+  /** Called with the pin the pointer enters, and with `null` when it leaves. */
+  onPinHover?: (id: string | null) => void
+  /** Called with a pin that is clicked or tapped. */
+  onPinSelect?: (id: string) => void
   /** Whether the map responds to pan/zoom. Defaults to provider preference. */
   interactive?: boolean
 }
 
 /** Imperative handle to a mounted map, returned by {@link MapProvider.mount}. */
 export interface MapInstance {
-  /** Re-renders the map with new options (e.g. after data refresh). */
+  /** Redraws what changed; a new track is also fitted to. */
   update(options: MapRenderOptions): void
   /** Re-fits the viewport to the track's lines that are not muted (e.g. after the user panned). */
   recenter(): void

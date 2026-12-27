@@ -254,6 +254,7 @@
     "record": "紀錄",
     "result": "結果",
     "section": "區間",
+    "showSection": "醒目顯示 {section}",
     "ranks": {
       "first": "個人紀錄",
       "second": "第二佳成績",

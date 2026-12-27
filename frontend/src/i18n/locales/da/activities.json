@@ -254,6 +254,7 @@
     "record": "Rekord",
     "result": "Resultat",
     "section": "Interval",
+    "showSection": "Fremhæv {section}",
     "ranks": {
       "first": "Personlig rekord",
       "second": "2. bedste",

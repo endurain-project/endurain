@@ -7367,6 +7367,12 @@ export interface components {
          *     The best efforts package ranks the efforts; the root package declares the shape it embeds without importing it.
          *
          *     Attributes:
+         *         start_offset_seconds: Where in the activity that holds the record the effort starts; ``None`` for a record of
+         *             the whole activity.
+         *         end_offset_seconds: Where in that activity it ends.
+         *         thumbnail_position: Where the effort ends on the map thumbnail of the activity read, for the
+         *             first record listed, which is the one to show there; ``None`` for the others, without a thumbnail the
+         *             viewer is served, or for a record of the whole activity.
          *         rank_when_set: The place the effort took when it was set.
          */
         ActivityRecordEmbedded: {
@@ -7402,12 +7408,24 @@ export interface components {
              */
             elevation_gain_meters?: number | null;
             /**
+             * End Offset Seconds
+             * @description Where the effort ends, in seconds from the start of `activity_id`
+             */
+            end_offset_seconds?: number | null;
+            /**
              * Rank When Set
              * @description The place, 1 to 3, the effort took among the ones you may see from activities that started before
              */
             rank_when_set: number;
             /** @description The record */
             record_type: components["schemas"]["RecordType"];
+            /**
+             * Start Offset Seconds
+             * @description Where the effort starts, in seconds from the start of `activity_id`; `null` for a record of the whole activity
+             */
+            start_offset_seconds?: number | null;
+            /** @description Where the effort ends on the image at `map_thumbnail_url`. Only the first record listed has it, when there is an image and the record is not of the whole activity */
+            thumbnail_position?: components["schemas"]["ThumbnailPosition"] | null;
         };
         /**
          * ActivitySamplesRead
@@ -16428,6 +16446,26 @@ export interface components {
          * @enum {string}
          */
         ThresholdSource: "entered" | "detected" | "measured" | "estimated";
+        /**
+         * ThumbnailPosition
+         * @description A point of an activity's map thumbnail.
+         *
+         *     Attributes:
+         *         x: The share of the width from the left edge.
+         *         y: The share of the height from the top edge.
+         */
+        ThumbnailPosition: {
+            /**
+             * X
+             * @description Share of the width from the left edge, 0 to 1
+             */
+            x: number;
+            /**
+             * Y
+             * @description Share of the height from the top edge, 0 to 1
+             */
+            y: number;
+        };
         /**
          * TileMapsTemplate
          * @description Schema representing available tile map templates.

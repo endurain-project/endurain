@@ -14,7 +14,7 @@ Sessions are opened by the entry point (``integration_service``) and passed down
 import functools
 import time
 import uuid
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
@@ -294,6 +294,26 @@ def render_thumbnail(
         background_color=background_color,
         api_key=api_key,
     )
+
+
+def locate_on_thumbnails(
+    moments: Mapping[uuid.UUID, tuple[uuid.UUID, int]], db: Session
+) -> dict[uuid.UUID, tuple[float, float]]:
+    """Return where on the thumbnail of several activities their athlete was at a moment of each.
+
+    Args:
+        moments: For each activity with a thumbnail, the moment to find: the activity that was recording, itself or
+            one of its legs, and the milliseconds from the start of that one.
+        db: Database session.
+
+    Returns:
+        The share of the width from the left and of the height from the top, by activity; one whose thumbnail does not
+        draw the leg that was recording is absent.
+    """
+    return {
+        activity_id: activity_thumbnail_render.locate_on_thumbnail(outline)
+        for activity_id, outline in activity_streams_integration.outline_routes(moments, db).items()
+    }
 
 
 def read_activity_thumbnail(activity_id: uuid.UUID, token: str, storage: platform_providers.StorageProvider) -> bytes:

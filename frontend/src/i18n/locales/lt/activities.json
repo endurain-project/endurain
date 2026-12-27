@@ -254,6 +254,7 @@
     "record": "Rekordas",
     "result": "Rezultatas",
     "section": "Atkarpa",
+    "showSection": "Paryškinti {section}",
     "ranks": {
       "first": "Asmeninis rekordas",
       "second": "2-as geriausias",

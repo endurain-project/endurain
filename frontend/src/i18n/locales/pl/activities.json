@@ -254,6 +254,7 @@
     "record": "Rekord",
     "result": "Wynik",
     "section": "Odcinek",
+    "showSection": "Wyróżnij {section}",
     "ranks": {
       "first": "Rekord życiowy",
       "second": "2. najlepszy",

@@ -10,19 +10,25 @@
  */
 import leaflet, {
   circleMarker,
+  divIcon,
+  layerGroup,
   map as createMap,
+  marker,
   polyline,
   tileLayer,
   Util,
   type HeatLatLngTuple,
   type HeatLayer,
-  type Layer,
   type Map as LeafletMap,
+  type Path,
+  type Point,
+  type Polyline,
 } from 'leaflet'
 // Leaflet.heat attaches `heatLayer` to the global `L` that Leaflet's bundle defines, so it is imported after Leaflet
 // and called through Leaflet's default export, the same live object.
 import 'leaflet.heat'
 import 'leaflet/dist/leaflet.css'
+import { render } from 'vue'
 
 import type {
   GeoPoint,
@@ -31,12 +37,15 @@ import type {
   HeatPoint,
   MapInstance,
   MapOverviewInstance,
+  MapOverviewLine,
   MapOverviewOptions,
+  MapPin,
   MapProvider,
   MapRenderOptions,
   MapTrack,
 } from '@/composables/useMapProvider'
 
+import { MAP_PIN_SIZE_PX } from '@/composables/useMapProvider'
 import { themeColor } from '@/lib/themeColor'
 import { mountLeafletOverview } from './leafletOverviewMap'
 
@@ -64,6 +73,9 @@ const TRACK_WEIGHT = 4
 const MUTED_TRACK_WEIGHT = 3
 /** Opacity of a muted line. */
 const MUTED_TRACK_OPACITY = 0.35
+/** Line weight of the highlighted part of a track, and of the outline that sets it off the map. */
+const HIGHLIGHT_WEIGHT = 6
+const HIGHLIGHT_OUTLINE_WEIGHT = 10
 /** Heatmap colour ramp, from rarely to most visited, built from the design tokens. */
 const HEAT_GRADIENT = {
   0.2: themeColor('--color-info'),
@@ -149,7 +161,7 @@ export function toHeatLatLngs(points: readonly HeatPoint[]): HeatLatLngTuple[] {
  * @param color - The fill colour.
  * @returns A Leaflet circle-marker layer.
  */
-function emphasisMarker(point: GeoPoint, color: string): Layer {
+function emphasisMarker(point: GeoPoint, color: string): Path {
   return circleMarker([point.lat, point.lng], {
     radius: 7,
     color: themeColor('--card'),
@@ -204,8 +216,11 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig): MapP
       const interactive = options.interactive ?? true
       const map = baseMap(target, interactive)
 
-      let overlays: Layer[] = []
-      let currentTrack: MapTrack = options.track
+      let current = options
+      let lines: Polyline[] = []
+      let ends: Path[] = []
+      const highlight = layerGroup().addTo(map)
+      const pins = layerGroup().addTo(map)
 
       /** Re-fits the viewport to a track's bounds (or the world when empty). */
       const fit = (track: MapTrack): void => {
@@ -217,12 +232,12 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig): MapP
         }
       }
 
-      const draw = (track: MapTrack): void => {
-        currentTrack = track
-        for (const layer of overlays) {
+      const drawTrack = ({ track }: MapRenderOptions): void => {
+        for (const layer of [...lines, ...ends]) {
           map.removeLayer(layer)
         }
-        overlays = []
+        lines = []
+        ends = []
 
         // The muted lines are drawn first, so the subject lies on top of them.
         const ordered = [
@@ -234,7 +249,7 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig): MapP
           if (linePoints.length === 0) {
             continue
           }
-          overlays.push(
+          lines.push(
             polyline(linePoints, {
               color: line.color,
               weight: line.muted ? MUTED_TRACK_WEIGHT : TRACK_WEIGHT,
@@ -243,23 +258,96 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig): MapP
           )
         }
         if (track.start) {
-          overlays.push(emphasisMarker(track.start, START_MARKER_COLOR).addTo(map))
+          ends.push(emphasisMarker(track.start, START_MARKER_COLOR).addTo(map))
         }
         if (track.finish) {
-          overlays.push(emphasisMarker(track.finish, FINISH_MARKER_COLOR).addTo(map))
+          ends.push(emphasisMarker(track.finish, FINISH_MARKER_COLOR).addTo(map))
         }
 
         fit(track)
       }
 
-      draw(options.track)
+      /** Fades the track and draws the highlighted part over it, under the start and finish markers. */
+      const drawHighlight = (part: MapOverviewLine | null): void => {
+        highlight.clearLayers()
+        for (const line of lines) {
+          const faded = part !== null || line.options.weight === MUTED_TRACK_WEIGHT
+          line.setStyle({ opacity: faded ? MUTED_TRACK_OPACITY : 1 })
+        }
+        if (!part) {
+          return
+        }
+        const points = toLatLngs(part.points)
+        const shared = { interactive: false }
+        highlight.addLayer(
+          polyline(points, {
+            ...shared,
+            color: themeColor('--card'),
+            weight: HIGHLIGHT_OUTLINE_WEIGHT,
+          }),
+        )
+        highlight.addLayer(
+          polyline(points, { ...shared, color: part.color, weight: HIGHLIGHT_WEIGHT }),
+        )
+        for (const end of ends) {
+          end.bringToFront()
+        }
+      }
+
+      /** Draws the pins that do not cover an earlier one at the current zoom. */
+      const drawPins = (wanted: readonly MapPin[]): void => {
+        pins.clearLayers()
+        const zoom = map.getZoom()
+        const taken: Point[] = []
+        wanted.forEach((pin, index) => {
+          const at = map.project([pin.point.lat, pin.point.lng], zoom)
+          if (taken.some((other) => other.distanceTo(at) < MAP_PIN_SIZE_PX)) {
+            return
+          }
+          taken.push(at)
+          const content = document.createElement('div')
+          render(pin.content(), content)
+          pins.addLayer(
+            marker([pin.point.lat, pin.point.lng], {
+              icon: divIcon({
+                html: content,
+                className: '',
+                iconSize: [MAP_PIN_SIZE_PX, MAP_PIN_SIZE_PX],
+              }),
+              title: pin.label,
+              // What a pin does can be done from outside the map, so it adds no stop for the keyboard.
+              keyboard: false,
+              zIndexOffset: -index,
+            })
+              .on('mouseover', () => current.onPinHover?.(pin.id))
+              .on('mouseout', () => current.onPinHover?.(null))
+              .on('click', () => current.onPinSelect?.(pin.id)),
+          )
+        })
+      }
+
+      drawTrack(options)
+      drawHighlight(options.highlight ?? null)
+      drawPins(options.pins ?? [])
+      map.on('zoomend', () => drawPins(current.pins ?? []))
 
       return {
         update(next: MapRenderOptions): void {
-          draw(next.track)
+          const previous = current
+          current = next
+          const trackChanged = next.track !== previous.track
+          if (trackChanged) {
+            drawTrack(next)
+          }
+          if (trackChanged || next.highlight !== previous.highlight) {
+            drawHighlight(next.highlight ?? null)
+          }
+          if (trackChanged || next.pins !== previous.pins) {
+            drawPins(next.pins ?? [])
+          }
         },
         recenter(): void {
-          fit(currentTrack)
+          fit(current.track)
         },
         destroy(): void {
           map.remove()

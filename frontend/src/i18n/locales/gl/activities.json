@@ -254,6 +254,7 @@
     "record": "Récord",
     "result": "Resultado",
     "section": "Intervalo",
+    "showSection": "Resaltar {section}",
     "ranks": {
       "first": "Récord persoal",
       "second": "2.ª mellor marca",

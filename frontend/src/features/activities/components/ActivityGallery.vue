@@ -4,24 +4,30 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { ChevronLeft, ChevronRight, Trash2, X } from '@lucide/vue'
 
-import type { MapTrack } from '@/composables/useMapProvider'
-import type { ActivityMedia } from '@/features/activities/types'
+import type { MapOverviewLine, MapPin, MapTrack } from '@/composables/useMapProvider'
+import type { ActivityMedia, ActivityRecord } from '@/features/activities/types'
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Image } from '@/components/ui/image'
 import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 import { Skeleton } from '@/components/ui/skeleton'
 import ActivityMap from '@/features/activities/components/ActivityMap.vue'
+import RecordPin from '@/features/activities/components/RecordPin.vue'
 import { useToasts } from '@/composables/useToasts'
 import {
   useActivityMediaQuery,
   useDeleteActivityMediaMutation,
 } from '@/features/activities/composables/useActivityDetail'
+import { thumbnailOffsets } from '@/features/activities/utils/records'
 
 const props = withDefaults(
   defineProps<{
     /** The map of the activity; when set, the interactive map leads the slides. */
     track?: MapTrack | null
+    /** Places marked on that map, the most important first. */
+    pins?: readonly MapPin[]
+    /** Part of that map's track to stress; none for `null`. */
+    highlight?: MapOverviewLine | null
     /**
      * Why the map is not served. When set, a placeholder with this message leads the slides in
      * place of the map.
@@ -35,6 +41,8 @@ const props = withDefaults(
      * `track` is set.
      */
     thumbnailUrl?: string | null
+    /** The record marked on the thumbnail, where the thumbnail shows the place it was set at. */
+    thumbnailRecord?: ActivityRecord
     /** Optional route that turns the thumbnail slide into a link to the activity. */
     thumbnailTo?: RouteLocationRaw
     /**
@@ -54,14 +62,24 @@ const props = withDefaults(
   }>(),
   {
     track: null,
+    pins: () => [],
+    highlight: null,
     lockedMessage: undefined,
     thumbnailUrl: null,
+    thumbnailRecord: undefined,
     thumbnailTo: undefined,
     thumbnailPending: false,
     heightClass: 'h-72 lg:h-150',
     isOwner: false,
   },
 )
+
+const emit = defineEmits<{
+  /** The pointer entered a pin of the map, or left it for `null`. */
+  pinHover: [id: string | null]
+  /** A pin of the map was clicked or tapped. */
+  pinSelect: [id: string]
+}>()
 
 const { t } = useI18n()
 const toasts = useToasts()
@@ -198,7 +216,14 @@ async function confirmDelete(): Promise<void> {
         :class="heightClass"
         :aria-hidden="index !== current"
       >
-        <ActivityMap v-if="slide.kind === 'map'" :track="slide.track" />
+        <ActivityMap
+          v-if="slide.kind === 'map'"
+          :track="slide.track"
+          :pins="pins"
+          :highlight="highlight"
+          @pin-hover="emit('pinHover', $event)"
+          @pin-select="emit('pinSelect', $event)"
+        />
         <LockedPlaceholder
           v-else-if="slide.kind === 'locked'"
           shape="route"
@@ -209,9 +234,15 @@ async function confirmDelete(): Promise<void> {
           :is="thumbnailTo ? RouterLink : 'div'"
           v-else-if="slide.kind === 'thumbnail'"
           :to="thumbnailTo"
-          class="block size-full"
+          class="relative block [container-type:size] size-full overflow-hidden"
         >
           <img :src="thumbnailUrl ?? ''" alt="" loading="lazy" class="size-full object-cover" />
+          <RecordPin
+            v-if="thumbnailRecord?.thumbnailPosition"
+            :rank="thumbnailRecord.rankWhenSet"
+            :style="thumbnailOffsets(thumbnailRecord.thumbnailPosition)"
+            class="absolute -translate-1/2"
+          />
         </component>
         <div
           v-else-if="slide.kind === 'thumbnailPending'"

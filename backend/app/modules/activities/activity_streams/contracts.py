@@ -164,12 +164,16 @@ class BestEffortPlace:
         value: The elapsed seconds of the distance, or the mean watts over the power window.
         activity_id: The activity that holds it.
         place: Its place among the efforts of the activities that started before.
+        start_offset_ms: Where the effort starts, in milliseconds from the activity start; may be negative.
+        end_offset_ms: Where it ends, after ``start_offset_ms``.
     """
 
     kind: activity_streams_constants.EffortKind
     value: float
     activity_id: uuid.UUID
     place: int
+    start_offset_ms: int
+    end_offset_ms: int
 
 
 @dataclass(frozen=True)
@@ -257,6 +261,20 @@ class RouteLine:
 
     activity_type: activity_constants.ActivityType
     points: tuple[tuple[float, float], ...]
+
+
+@dataclass(frozen=True)
+class RouteOutline:
+    """How far an activity's route reaches, and one point of it.
+
+    Attributes:
+        lines: The lines of the route, in order, each reduced to its first point, two corners of the box around it and
+            its last point, or to its only point. A map drawn of them has the view and the ends of the route's own.
+        point: The ``(latitude, longitude)`` of the point.
+    """
+
+    lines: tuple[RouteLine, ...]
+    point: tuple[float, float]
 
 
 @dataclass(frozen=True)

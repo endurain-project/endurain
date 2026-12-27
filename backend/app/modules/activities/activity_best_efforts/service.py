@@ -7,7 +7,7 @@ gate, the owner's detail limit and the field masks.
 """
 
 import uuid
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -26,6 +26,7 @@ import modules.activities.activity_best_efforts.serializers as activity_best_eff
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.integration_service as activity_streams_integration
+import modules.activities.activity_thumbnail.integration_service as activity_thumbnail_integration
 
 _Kind = activity_best_efforts_constants.RecordKind
 _PLACES = activity_best_efforts_constants.RECORD_PLACES
@@ -414,12 +415,14 @@ class _Place:
         spec: The record.
         value: The seconds, watts or meters ranked.
         place: The place, from 1.
+        section_ms: Where the effort starts and ends in the activity; ``None`` for a record of the whole activity.
     """
 
     activity_id: uuid.UUID
     spec: activity_best_efforts_constants.RecordSpec
     value: float
     place: int
+    section_ms: tuple[int, int] | None = None
 
 
 def records_for_activities(
@@ -452,16 +455,48 @@ def records_for_activities(
     if not found:
         return {}
     locked = activity_integration.list_locked_activity_ids(found, db)
+    best = {
+        activity_id: _best_of_each_record(places) for activity_id, places in found.items() if activity_id not in locked
+    }
+    positions = _thumbnail_positions(activities, best, db)
     return {
         activity_id: [
             activity_best_efforts_serializers.to_embedded_record(
-                place.spec, place.value, place.activity_id, place.place
+                place.spec,
+                place.value,
+                place.activity_id,
+                place.place,
+                section_ms=place.section_ms,
+                thumbnail_position=positions.get(place),
             )
-            for place in _best_of_each_record(places)
+            for place in places
         ]
-        for activity_id, places in found.items()
-        if activity_id not in locked
+        for activity_id, places in best.items()
     }
+
+
+def _thumbnail_positions(
+    activities: Sequence[activity_schema.ActivityRead], places: Mapping[uuid.UUID, Sequence[_Place]], db: Session
+) -> dict[_Place, tuple[float, float]]:
+    """Return where the first place of each activity ends on the thumbnail the viewer is served of it.
+
+    Args:
+        activities: The activities, as the viewer is allowed to see them: a hidden map has no thumbnail.
+        places: The places of each activity, or of its legs, the one to show first.
+        db: Database session.
+
+    Returns:
+        The positions by place; a place of a whole activity or that is not on the thumbnail is absent.
+    """
+    shown = {activity.id for activity in activities if activity.map_thumbnail_path is not None}
+    firsts = {activity_id: found[0] for activity_id, found in places.items() if activity_id in shown}
+    moments = {
+        activity_id: (place.activity_id, place.section_ms[1])
+        for activity_id, place in firsts.items()
+        if place.section_ms is not None
+    }
+    located = activity_thumbnail_integration.locate_on_thumbnails(moments, db)
+    return {firsts[activity_id]: position for activity_id, position in located.items()}
 
 
 def _best_of_each_record(places: Sequence[_Place]) -> list[_Place]:
@@ -562,7 +597,13 @@ def _places_among(
     )
     efforts = activity_streams_integration.list_best_effort_places(selections, activity_ids, db, limit=_PLACES)
     places = [
-        _Place(effort.activity_id, records[effort.kind], effort.value, effort.place)
+        _Place(
+            effort.activity_id,
+            records[effort.kind],
+            effort.value,
+            effort.place,
+            (effort.start_offset_ms, effort.end_offset_ms),
+        )
         for records, taken in zip(by_effort, efforts, strict=True)
         for effort in taken
     ]

@@ -13,12 +13,14 @@ import type {
   ChartInstance,
   ChartProvider,
   ChartRenderOptions,
+  ChartSection,
 } from '@/composables/useChartProvider'
 import { numberLocale } from '@/utils/formatNumber'
 
 import { lockedDaysPlugin } from './lockedDaysPlugin'
+import { sectionPlugin, shadeSection } from './sectionPlugin'
 
-Chart.register(...registerables, zoomPlugin, lockedDaysPlugin)
+Chart.register(...registerables, zoomPlugin, lockedDaysPlugin, sectionPlugin)
 
 /** Design-token-aligned series palette, brand teal first. */
 export const DEFAULT_CHART_PALETTE: readonly string[] = [
@@ -305,6 +307,9 @@ export function createChartJsChartProvider(config: ChartJsChartProviderConfig = 
           // All of them, not only the locale: the formatters live in the options too.
           chart.options = nextConfig.options ?? {}
           chart.update()
+        },
+        highlight(section: ChartSection | null): void {
+          shadeSection(chart, section)
         },
         destroy(): void {
           chart.destroy()

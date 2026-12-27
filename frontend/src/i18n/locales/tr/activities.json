@@ -254,6 +254,7 @@
     "record": "Rekor",
     "result": "Sonuç",
     "section": "Aralık",
+    "showSection": "{section} bölümünü vurgula",
     "ranks": {
       "first": "Kişisel rekor",
       "second": "En iyi 2.",

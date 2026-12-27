@@ -57,9 +57,23 @@ export interface RecordEffort {
  * A place an activity, or a leg of it, took in its owner's records when it was done.
  *
  * @property rankWhenSet - The place, 1 to 3, among the efforts the viewer may see.
+ * @property startOffsetSeconds - Where in the activity that holds it the effort starts; `null` for a record of the
+ *   whole activity.
+ * @property endOffsetSeconds - Where in that activity it ends.
+ * @property thumbnailPosition - Where the effort ends on the map thumbnail; only on the first place of an
+ *   activity, and `null` when the viewer is not served a thumbnail that shows it.
  */
 export interface ActivityRecord extends RecordEffort {
   rankWhenSet: number
+  startOffsetSeconds: number | null
+  endOffsetSeconds: number | null
+  thumbnailPosition: ThumbnailPosition | null
+}
+
+/** A point of an activity's map thumbnail, as shares of its width from the left and of its height from the top. */
+export interface ThumbnailPosition {
+  x: number
+  y: number
 }
 
 /**

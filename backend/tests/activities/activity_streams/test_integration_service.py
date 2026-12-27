@@ -355,3 +355,65 @@ class TestGetPeaks:
 
     def test_no_activities_give_no_peaks(self, db):
         assert streams_integration.get_peaks([], db) == {}
+
+
+class TestOutlineRoutes:
+    """How far a route reaches and where one moment of it was, read without the samples."""
+
+    def test_a_route_is_reduced_to_its_ends_and_the_box_around_it(self, db, activity):
+        make_samples(
+            db,
+            activity,
+            [0, 1000, 2000, 3000, 4000],
+            latitude=[None, 1.0, 5.0, 2.0, None],
+            longitude=[None, 3.0, 4.0, -7.0, None],
+        )
+
+        found = streams_integration.outline_routes({activity.id: (activity.id, 2000)}, db)
+
+        assert found == {
+            activity.id: stream_contracts.RouteOutline(
+                lines=(_line(_TYPE.RUN, (1.0, 3.0), (1.0, -7.0), (5.0, 4.0), (2.0, -7.0)),), point=(5.0, 4.0)
+            )
+        }
+
+    @pytest.mark.parametrize(
+        ("offset_ms", "latitude"), [(-500, 1.0), (0, 1.0), (1400, 2.0), (4900, 2.0), (5100, 3.0), (90_000, 3.0)]
+    )
+    def test_the_point_is_the_closest_sample_that_has_a_position(self, db, activity, offset_ms, latitude):
+        make_samples(
+            db, activity, [0, 1000, 5000, 9000], latitude=[1.0, 2.0, None, 3.0], longitude=[1.0, 2.0, None, 3.0]
+        )
+
+        found = streams_integration.outline_routes({activity.id: (activity.id, offset_ms)}, db)
+
+        assert found[activity.id].point == (latitude, latitude)
+
+    def test_the_moment_of_a_leg_is_outlined_on_the_whole_multisport_route(self, db, activity):
+        parent, legs = make_multisport(db, activity.user_id)
+        make_samples(db, legs[0], [0], latitude=[1.0], longitude=[1.0])
+        make_samples(db, legs[2], [0, 1000], latitude=[3.0, 4.0], longitude=[3.0, 4.0])
+
+        found = streams_integration.outline_routes({parent.id: (legs[2].id, 1000)}, db)
+
+        assert found == {
+            parent.id: stream_contracts.RouteOutline(
+                lines=(
+                    _line(_TYPE.OPEN_WATER_SWIMMING, (1.0, 1.0)),
+                    _line(_TYPE.RIDE, (3.0, 3.0), (3.0, 3.0), (4.0, 4.0), (4.0, 4.0)),
+                ),
+                point=(4.0, 4.0),
+            )
+        }
+
+    def test_a_leg_the_route_leaves_out_and_an_activity_without_positions_are_absent(self, db, activity):
+        legs_with_strava = [*TRIATHLON_LEGS[:2], {**TRIATHLON_LEGS[2], "strava_activity_id": 987654321}]
+        parent, legs = make_multisport(db, activity.user_id, legs=legs_with_strava)
+        make_samples(db, legs[0], [0], latitude=[1.0], longitude=[1.0])
+        make_samples(db, legs[2], [0], latitude=[3.0], longitude=[3.0])
+        make_samples(db, activity, [0], heart_rate=[120.0])
+
+        moments = {parent.id: (legs[2].id, 0), activity.id: (activity.id, 0)}
+
+        assert streams_integration.outline_routes(moments, db) == {}
+        assert streams_integration.outline_routes({}, db) == {}

@@ -254,6 +254,7 @@
     "record": "Rekord",
     "result": "Resultat",
     "section": "Intervall",
+    "showSection": "Fremhev {section}",
     "ranks": {
       "first": "Personlig rekord",
       "second": "2. beste",

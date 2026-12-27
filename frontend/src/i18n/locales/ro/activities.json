@@ -254,6 +254,7 @@
     "record": "Record",
     "result": "Rezultat",
     "section": "Interval",
+    "showSection": "Evidențiază {section}",
     "ranks": {
       "first": "Record personal",
       "second": "A 2-a cea mai bună",

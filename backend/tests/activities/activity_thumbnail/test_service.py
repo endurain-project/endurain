@@ -20,7 +20,10 @@ import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_streams.contracts as activity_streams_contracts
+import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.activities.activity_thumbnail.constants as thumbnail_constants
+import modules.activities.activity_thumbnail.render as thumbnail_render
 import modules.activities.activity_thumbnail.service as thumbnail_service
 import modules.activities.activity_thumbnail.signing as thumbnail_signing
 import modules.server_settings.constants as server_settings_constants
@@ -288,6 +291,19 @@ class TestAMultisportActivity:
         assert renders.routes[legs[0].id] == [(_TYPE.OPEN_WATER_SWIMMING, _SWIM)]
         assert renders.routes[legs[2].id] == [(_TYPE.RIDE, _RIDE)]
         assert legs[1].id not in renders.routes
+
+
+class TestLocateOnThumbnails:
+    def test_a_moment_is_found_where_the_route_the_thumbnail_draws_passes(self, db, owner):
+        run, without = make_activity(db, owner.id), make_activity(db, owner.id)
+        route = [(38.70, -9.10), (38.74, -9.11), (38.72, -9.14)]
+        make_samples(db, run, [0, 1000, 2000], latitude=[p[0] for p in route], longitude=[p[1] for p in route])
+        [line] = activity_streams_integration.get_routes_for_activities([run.id], db)[run.id]
+
+        found = thumbnail_service.locate_on_thumbnails({run.id: (run.id, 1000), without.id: (without.id, 0)}, db)
+
+        outline = activity_streams_contracts.RouteOutline(lines=(line,), point=route[1])
+        assert found == {run.id: pytest.approx(thumbnail_render.locate_on_thumbnail(outline))}
 
 
 class TestReadAndDelete:

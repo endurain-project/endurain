@@ -254,6 +254,7 @@
     "record": "Rekords",
     "result": "Rezultāts",
     "section": "Posms",
+    "showSection": "Izcelt {section}",
     "ranks": {
       "first": "Personiskais rekords",
       "second": "2. labākais",

@@ -7,11 +7,14 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    ARRAY,
     ColumnElement,
+    Float,
     Integer,
     Row,
     Select,
     Subquery,
+    Uuid,
     and_,
     case,
     column,
@@ -339,8 +342,8 @@ def _counting_efforts(selections: Sequence[activity_streams_contracts.BestEffort
         selections: The activities and kinds of each; the kinds of one are not in another.
 
     Returns:
-        A subquery of ``selection`` (its place among those given), ``kind``, ``value``, ``activity_id``, ``user_id``,
-        ``start_time``, ``visible_start`` and ``timezone``.
+        A subquery of ``selection`` (its place among those given), ``kind``, ``value``, ``start_offset_ms``,
+        ``end_offset_ms``, ``activity_id``, ``user_id``, ``start_time``, ``visible_start`` and ``timezone``.
     """
     efforts = activity_streams_models.ActivityBestEffort
     selected = []
@@ -351,6 +354,8 @@ def _counting_efforts(selections: Sequence[activity_streams_contracts.BestEffort
                 literal(index).label("selection"),
                 efforts.kind,
                 efforts.value,
+                efforts.start_offset_ms,
+                efforts.end_offset_ms,
                 activities.c.activity_id,
                 activities.c.user_id,
                 activities.c.start_time,
@@ -487,7 +492,7 @@ def list_best_effort_places(
     # Lateral, so that the count is made once for both the filter and the place.
     counted = select(func.count().label("ahead")).select_from(ahead).lateral()
     stmt = (
-        select(placed.c.selection, placed.c.activity_id, placed.c.kind, placed.c.value, counted.c.ahead)
+        select(placed, counted.c.ahead)
         .join(counted, true())
         .where(placed.c.activity_id.in_(activity_ids), counted.c.ahead < limit)
     )
@@ -498,6 +503,8 @@ def list_best_effort_places(
                 value=row.value,
                 activity_id=row.activity_id,
                 place=row.ahead + 1,
+                start_offset_ms=row.start_offset_ms,
+                end_offset_ms=row.end_offset_ms,
             )
         )
     return places
@@ -564,6 +571,110 @@ def get_activities_positions(
     model = activity_streams_models.ActivitySamples
     stmt = select(model.activity_id, model.latitude, model.longitude).where(
         model.activity_id.in_(activity_ids), model.latitude.is_not(None)
+    )
+    return {row.activity_id: (row.latitude, row.longitude) for row in db.execute(stmt)}
+
+
+def get_route_reaches(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, tuple[tuple[float, float], ...]]:
+    """Get how far the positions of several activities' samples reach, in one query that returns no samples.
+
+    Performs no access check: which activities the caller may read is decided before this is reached.
+
+    Args:
+        activity_ids: The activities to read, already scoped to the caller.
+        db: Database session.
+
+    Returns:
+        By activity identifier, the ``(latitude, longitude)`` of the first positioned sample, of the south-west and
+        the north-east corner of the box around them all, and of the last one; of the only one when there is one. An
+        activity without positioned samples is absent.
+    """
+    if not activity_ids:
+        return {}
+    model = activity_streams_models.ActivitySamples
+    sample = (
+        func.unnest(model.latitude, model.longitude)
+        .table_valued(column("latitude", Float), column("longitude", Float), with_ordinality="position")
+        .render_derived(name="sample")
+    )
+    reach = (
+        select(
+            func.min(sample.c.latitude).label("south"),
+            func.min(sample.c.longitude).label("west"),
+            func.max(sample.c.latitude).label("north"),
+            func.max(sample.c.longitude).label("east"),
+            func.min(sample.c.position).label("first"),
+            func.max(sample.c.position).label("last"),
+        )
+        .where(sample.c.latitude.is_not(None), sample.c.longitude.is_not(None))
+        .lateral()
+    )
+    stmt = (
+        select(
+            model.activity_id,
+            reach,
+            model.latitude[reach.c.first].label("first_latitude"),
+            model.longitude[reach.c.first].label("first_longitude"),
+            model.latitude[reach.c.last].label("last_latitude"),
+            model.longitude[reach.c.last].label("last_longitude"),
+        )
+        .join(reach, true())
+        .where(model.activity_id.in_(activity_ids), reach.c.first.is_not(None))
+    )
+    reaches: dict[uuid.UUID, tuple[tuple[float, float], ...]] = {}
+    for row in db.execute(stmt):
+        first = (row.first_latitude, row.first_longitude)
+        reaches[row.activity_id] = (
+            (first,)
+            if row.first == row.last
+            else (first, (row.south, row.west), (row.north, row.east), (row.last_latitude, row.last_longitude))
+        )
+    return reaches
+
+
+def get_positions_at(offsets_ms: Mapping[uuid.UUID, int], db: Session) -> dict[uuid.UUID, tuple[float, float]]:
+    """Get where several activities were at a moment of each, in one query that returns no samples.
+
+    Performs no access check: which activities the caller may read is decided before this is reached.
+
+    Args:
+        offsets_ms: The moment of each activity to read, in milliseconds from its start.
+        db: Database session.
+
+    Returns:
+        By activity identifier, the ``(latitude, longitude)`` of the positioned sample closest in time, the earlier
+        of two; an activity without positioned samples is absent.
+    """
+    if not offsets_ms:
+        return {}
+    model = activity_streams_models.ActivitySamples
+    moment = (
+        func.unnest(
+            literal(list(offsets_ms), ARRAY(Uuid)),
+            literal(list(offsets_ms.values()), ARRAY(Integer)),
+        )
+        .table_valued(column("activity_id", Uuid), column("offset_ms", Integer))
+        .render_derived(name="moment")
+    )
+    sample = (
+        func.unnest(model.offsets_ms, model.latitude, model.longitude)
+        .table_valued(
+            column("offset_ms", Integer),
+            column("latitude", Float),
+            column("longitude", Float),
+            with_ordinality="position",
+        )
+        .render_derived(name="sample")
+    )
+    closest = (
+        select(sample.c.latitude, sample.c.longitude)
+        .where(sample.c.latitude.is_not(None), sample.c.longitude.is_not(None))
+        .order_by(func.abs(sample.c.offset_ms - moment.c.offset_ms), sample.c.position)
+        .limit(1)
+        .lateral()
+    )
+    stmt = (
+        select(model.activity_id, closest).join(moment, moment.c.activity_id == model.activity_id).join(closest, true())
     )
     return {row.activity_id: (row.latitude, row.longitude) for row in db.execute(stmt)}
 
