@@ -22,6 +22,7 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.job_status as core_job_status
 import core.local_pool as core_local_pool
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.bulk_import_service as bulk
 import modules.activities.activity_ingestion.constants as ingestion_constants
@@ -119,7 +120,9 @@ class TestWhatACreatedJobRecords:
         user = make_user(db)
         job = stage_job(db, user.id, staged_key="a.gpx")
 
-        assert ingestion_crud.get_job_work_item(job.id, db) == (user.id, "a.gpx")
+        assert ingestion_crud.get_job_work_item(job.id, db) == ingestion_contracts.UploadWorkItem(
+            user.id, "a.gpx", activity_contracts.SourceApp()
+        )
 
     def test_a_consumed_or_unknown_job_has_no_work_item(self, db):
         user = make_user(db)

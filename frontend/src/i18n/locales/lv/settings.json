@@ -981,6 +981,7 @@
       "empty": "Jums vēl nav neviena API atslēgas.",
       "name": "Nosaukums",
       "namePlaceholder": "piem., Garmin augšupielādes skripts",
+      "nameHint": "Tiek rādīts pie aktivitātēm, kas augšupielādētas ar šo atslēgu.",
       "scopes": "Atļaujas",
       "scopesHint": "Izvēlieties, ko šī atslēga drīkst darīt. Nepieciešama vismaz viena.",
       "scopeGroups": {

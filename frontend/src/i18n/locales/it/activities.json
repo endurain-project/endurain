@@ -3,6 +3,8 @@
   "athlete": "Atleta",
   "virtual": "Virtuale",
   "manualEntry": "Inserimento manuale",
+  "uploadedWith": "Caricata con {app}",
+  "originViaApp": "{origin} tramite {app}",
   "hidden": "Nascosta",
   "privateNotes": "Note private",
   "openInStrava": "Apri in Strava",

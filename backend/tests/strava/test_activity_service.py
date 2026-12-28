@@ -142,6 +142,7 @@ class TestASyncedWindow:
             0,
             "strava_sync",
         )
+        assert (source.app_id, source.app_name, source.origin_app, source.origin_name) == (None, None, None, None)
         assert activity.activity_type == activity_constants.ActivityType.RUN.stored
         assert (activity.average_hr, activity.max_hr, activity.calories) == (145, 175, 500)
         assert activity.elevation_gain == 50, "Strava's own total wins over the one computed from the stream"

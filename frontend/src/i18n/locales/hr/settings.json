@@ -981,6 +981,7 @@
       "empty": "Još nemate nijedan API ključ.",
       "name": "Naziv",
       "namePlaceholder": "npr. skripta za učitavanje s Garmina",
+      "nameHint": "Prikazuje se na aktivnostima prenesenima ovim ključem.",
       "scopes": "Dozvole",
       "scopesHint": "Odaberite što ovaj ključ smije raditi. Potrebna je najmanje jedna.",
       "scopeGroups": {

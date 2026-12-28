@@ -412,7 +412,11 @@ export interface paths {
          *
          *     Send an ``Idempotency-Key`` to make a retry safe: a client that never saw
          *     the 202 has no job id to poll, so replaying the upload is its only recovery,
-         *     and without a key that replay would import the file a second time.
+         *     and without a key that replay would import the file a second time. The same
+         *     key with another file or another origin is ``422``.
+         *
+         *     The activity records the app that sent it, from the credential. A client that
+         *     relays a recording for another app names it with ``origin_app`` and ``origin_name``.
          *
          *     A user may have at most 10 uploads open (pending, processing or deferred) at once; the next one is
          *     refused with ``409`` before the file is stored, until one of them finishes. A replay under a key that
@@ -7672,9 +7676,24 @@ export interface components {
          *         external_id: The provider's activity id, for a ``garmin`` or ``strava`` source.
          *         channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync`` or
          *             ``garmin_sync``; null when it is not known.
+         *         is_primary: Whether the activity's data comes from this source; true for one of the activity's sources.
+         *         app_id: Reverse-domain name of the app that sent it, as the app claims it.
+         *         app_name: The name the app gave itself; without an ``app_id``, the name of the API key.
+         *         origin_app: Package name or bundle id of the app that recorded it, as the sender claims it.
+         *         origin_name: Its readable name.
          *         received_at: When the source reached the activity.
          */
         ActivitySourceRead: {
+            /**
+             * App Id
+             * @description Reverse-domain name of the app that sent the activity, as the app claims it; null when it is not known, and for an API key
+             */
+            app_id?: string | null;
+            /**
+             * App Name
+             * @description Name the app gave itself, unverified; without an `app_id`, the name of the API key that sent it
+             */
+            app_name?: string | null;
             /**
              * Channel
              * @description How the source reached the activity; null when it is not known
@@ -7686,11 +7705,27 @@ export interface components {
              */
             external_id?: string | null;
             /**
+             * Is Primary
+             * @description Whether the activity's data comes from this source; true for exactly one
+             * @default false
+             */
+            is_primary: boolean;
+            /**
              * Kind
              * @description What the source is: an imported file, a Garmin or Strava activity, or unknown
              * @enum {string}
              */
             kind: "file" | "garmin" | "strava" | "unknown" | "manual";
+            /**
+             * Origin App
+             * @description Package name or bundle id of the app that recorded the activity, when the sender relayed it
+             */
+            origin_app?: string | null;
+            /**
+             * Origin Name
+             * @description Readable name of the app that recorded the activity, as the sender gave it
+             */
+            origin_name?: string | null;
             /**
              * Received At
              * Format: date-time
@@ -21115,7 +21150,12 @@ export interface operations {
     };
     create_activity_with_uploaded_file: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Package name or bundle id of the app that recorded the activity, when the client relays it for another app, such as `com.sec.android.app.shealth`. */
+                origin_app?: string | null;
+                /** @description Readable name of the app that recorded the activity. Only with `origin_app`. */
+                origin_name?: string | null;
+            };
             header?: {
                 /** @description Optional client-generated key, a quoted string of 1 to 255 printable ASCII characters (`"8e03978e"`). A repeat of the same request with the same key is answered with the first outcome instead of being done twice; the same key with another request is refused. */
                 "Idempotency-Key"?: string | null;

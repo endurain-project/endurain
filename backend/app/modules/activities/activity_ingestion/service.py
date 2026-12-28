@@ -31,12 +31,14 @@ from sqlalchemy.orm import Session
 import core.blob_sweep as core_blob_sweep
 import core.database as core_database
 import core.exceptions as core_exceptions
+import core.hashing as core_hashing
 import core.job_status as core_job_status
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.pagination as core_pagination
 import core.sync_range as core_sync_range
 import core.sync_runner as core_sync_runner
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_ingestion.audit_actions as activity_ingestion_audit_actions
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
@@ -116,6 +118,25 @@ def require_same_request(stored_fingerprint: str | None, fingerprint: str | None
         raise core_exceptions.IdempotencyKeyReusedError
 
 
+def _upload_fingerprint(file_sha256: str | None, app: activity_contracts.SourceApp) -> str | None:
+    """Fingerprint an upload: the file's bytes, and the origin when the request names one.
+
+    The origin comes from the request's query, so a key reused with another one is another request. The app that sends
+    it is not part of the request. Each part is written with its length, so no two origins read alike.
+
+    Args:
+        file_sha256: Hex SHA-256 of the file, or ``None`` when the request carries no key.
+        app: The app that sends the file and the origin it names.
+
+    Returns:
+        A hex SHA-256 digest, the file's own without an origin; ``None`` without a key.
+    """
+    if file_sha256 is None or app.origin_app is None:
+        return file_sha256
+    parts = (file_sha256, app.origin_app, app.origin_name or "")
+    return core_hashing.sha256_hex("".join(f"{len(part)}:{part}" for part in parts))
+
+
 def accept_upload(
     token_user_id: uuid.UUID,
     filename: str | None,
@@ -125,6 +146,7 @@ def accept_upload(
     db: Session,
     *,
     idempotency_key: str | None = None,
+    app: activity_contracts.SourceApp = activity_contracts.SourceApp(),
 ) -> activity_ingestion_schema.ActivityIngestionJobRead:
     """Stage an uploaded file and queue it for background import.
 
@@ -157,6 +179,7 @@ def accept_upload(
         isolation: The isolation provider the upload is parsed on.
         db: Database session.
         idempotency_key: Client-supplied key identifying this request.
+        app: The app that sends the file, and the app it relays the recording for.
 
     Returns:
         The accepted upload job, in the pending state — or the job the same key
@@ -178,6 +201,7 @@ def accept_upload(
     received = activity_ingestion_upload_entry_service.receive_upload(
         filename, save_upload, fingerprint=idempotency_key is not None
     )
+    request_fingerprint = _upload_fingerprint(received.fingerprint, app)
 
     release_staged = False
     if idempotency_key:
@@ -189,7 +213,7 @@ def accept_upload(
                 idempotency_key, token_user_id, activity_ingestion_constants.IngestionJobKind.UPLOAD, db
             )
             if prior is not None:
-                require_same_request(prior[1], received.fingerprint)
+                require_same_request(prior[1], request_fingerprint)
                 if _created_activities_are_gone(prior[0], db):
                     # Staged here and committed with the new job below, so the key
                     # is never left free without a job holding it.
@@ -246,7 +270,8 @@ def accept_upload(
                 filename=str(filename),
                 staged_key=staged_key,
                 idempotency_key=idempotency_key,
-                request_fingerprint=received.fingerprint,
+                request_fingerprint=request_fingerprint,
+                app=app,
             )
             # Durable profile: staged in the transactional outbox on this session
             # and committed with the job row, then relayed into a retryable
@@ -274,7 +299,7 @@ def accept_upload(
         if prior is None:
             raise
         replayed, fingerprint = prior
-        require_same_request(fingerprint, received.fingerprint)
+        require_same_request(fingerprint, request_fingerprint)
         return replayed
     except Exception:
         # The row is gone (or never committed), so nothing will consume the staged bytes. The rollback
@@ -287,7 +312,7 @@ def accept_upload(
         db.rollback()
         activity_ingestion_upload_entry_service.discard_staged_upload(staged_key, storage)
         replayed, fingerprint = raced
-        require_same_request(fingerprint, received.fingerprint)
+        require_same_request(fingerprint, request_fingerprint)
         return replayed
 
     # No durable worker drains the queue on the local profile, so the parse runs
@@ -937,7 +962,7 @@ def run_upload_job(
                 extra=core_logger.context(job_id=job_id),
             )
             return
-        user_id, staged_key = work_item
+        user_id, staged_key = work_item.user_id, work_item.staged_key
         claim_token = claim_job(job_id, db)
         if claim_token is None:
             logger.debug(
@@ -950,7 +975,7 @@ def run_upload_job(
     with stop_on_lost_claim(job_id), core_database.SessionLocal() as db:
         try:
             created = activity_ingestion_upload_entry_service.process_staged_upload(
-                user_id, staged_key, storage, isolation, db
+                user_id, staged_key, storage, isolation, db, app=work_item.app
             )
         except (
             core_exceptions.UnsupportedFormatError,
@@ -1364,7 +1389,7 @@ def fail_ingestion_job(
         with core_database.SessionLocal() as db:
             if staged_key is None:
                 work_item = activity_ingestion_crud.get_job_work_item(job_id, db)
-                staged_key = work_item[1] if work_item else None
+                staged_key = work_item.staged_key if work_item else None
             failed = activity_ingestion_crud.mark_failed(job_id, error_code, db, claim_token=claim_token)
             if failed is not None:
                 _stage_failed_bulk_import(job_id, error_code, db)

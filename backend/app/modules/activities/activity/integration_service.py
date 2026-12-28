@@ -889,6 +889,8 @@ def store_parsed_activity(
 def store_manual_activity(
     parsed: activity_contracts.ParsedActivity,
     db: Session,
+    *,
+    app: activity_contracts.SourceApp = activity_contracts.SourceApp(),
 ) -> activity_schema.ActivityRead:
     """Stage an activity the athlete entered by hand through the ingestion seam.
 
@@ -898,6 +900,7 @@ def store_manual_activity(
     Args:
         parsed: The canonical parsed activity, with no recording source and no components.
         db: Database session.
+        app: The app it was entered with.
 
     Returns:
         The stored activity.
@@ -906,7 +909,7 @@ def store_manual_activity(
         SameEffortExistsError: When the owner has an activity of the same effort; it names that activity.
         ProcessingError: When the activity could not be created.
     """
-    return activity_ingestion_service.ingest_manual(parsed, db)
+    return activity_ingestion_service.ingest_manual(parsed, db, app=app)
 
 
 def ingest_unrecorded_activity(

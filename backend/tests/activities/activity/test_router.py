@@ -376,10 +376,32 @@ class TestRead:
 
         body = me.client.get(f"{_URL}/{activity.id}").json()
 
+        no_app = {"app_id": None, "app_name": None, "origin_app": None, "origin_name": None}
         assert body["sources"] == [
-            {"kind": "garmin", "external_id": "9", "channel": "garmin_sync", "received_at": "2026-01-01T08:00:00Z"},
-            {"kind": "strava", "external_id": "7", "channel": "strava_sync", "received_at": "2026-01-02T08:00:00Z"},
-            {"kind": "file", "external_id": None, "channel": "bulk_import", "received_at": "2026-01-03T08:00:00Z"},
+            {
+                "kind": "garmin",
+                "external_id": "9",
+                "channel": "garmin_sync",
+                "received_at": "2026-01-01T08:00:00Z",
+                "is_primary": True,
+                **no_app,
+            },
+            {
+                "kind": "strava",
+                "external_id": "7",
+                "channel": "strava_sync",
+                "received_at": "2026-01-02T08:00:00Z",
+                "is_primary": False,
+                **no_app,
+            },
+            {
+                "kind": "file",
+                "external_id": None,
+                "channel": "bulk_import",
+                "received_at": "2026-01-03T08:00:00Z",
+                "is_primary": False,
+                **no_app,
+            },
         ]
         assert "import_info" not in body
         assert body["strava_activity_id"] == 7

@@ -27,7 +27,11 @@ logger = core_logger.get_logger(__name__)
 
 
 def create_manual_activity(
-    user_id: uuid.UUID, body: activity_ingestion_schema.ManualActivityCreate, db: Session
+    user_id: uuid.UUID,
+    body: activity_ingestion_schema.ManualActivityCreate,
+    db: Session,
+    *,
+    app: activity_contracts.SourceApp = activity_contracts.SourceApp(),
 ) -> activity_schema.ActivityRead:
     """Store an activity the athlete entered by hand and commit it.
 
@@ -35,6 +39,7 @@ def create_manual_activity(
         user_id: The owner.
         body: What the athlete entered.
         db: Database session.
+        app: The app it was entered with.
 
     Returns:
         The stored activity, with its likes and comment summary as the read route answers it.
@@ -80,7 +85,9 @@ def create_manual_activity(
         activity_integration.require_gear_fits(user_id, body.activity_type, body.gear_ids, db)
         activity.gear_ids = body.gear_ids
 
-    stored = activity_integration.store_manual_activity(activity_contracts.ParsedActivity(activity=activity), db)
+    stored = activity_integration.store_manual_activity(
+        activity_contracts.ParsedActivity(activity=activity), db, app=app
+    )
     # Read in the transaction, under the matching lock: the answer is the activity as created, with its one manual
     # source, before a recording of the effort can reach it.
     created = activity_integration.get_activity_with_social(stored.id, user_id, db)

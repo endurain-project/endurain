@@ -3,6 +3,8 @@
   "athlete": "Sportlane",
   "virtual": "Virtuaalne",
   "manualEntry": "Käsitsi sisestus",
+  "uploadedWith": "Üles laaditud rakendusega {app}",
+  "originViaApp": "{origin} rakenduse {app} kaudu",
   "hidden": "Peidetud",
   "privateNotes": "Privaatsed märkmed",
   "openInStrava": "Ava Stravas",

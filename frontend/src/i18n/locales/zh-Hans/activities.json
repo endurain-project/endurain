@@ -3,6 +3,8 @@
   "athlete": "运动员",
   "virtual": "虚拟",
   "manualEntry": "手动录入",
+  "uploadedWith": "通过 {app} 上传",
+  "originViaApp": "{origin}（通过 {app}）",
   "hidden": "已隐藏",
   "privateNotes": "私人备注",
   "openInStrava": "在 Strava 中打开",

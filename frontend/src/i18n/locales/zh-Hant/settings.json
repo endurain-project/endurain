@@ -981,6 +981,7 @@
       "empty": "您目前沒有任何 API 金鑰。",
       "name": "名稱",
       "namePlaceholder": "例如：Garmin 上傳指令碼",
+      "nameHint": "顯示在使用此金鑰上傳的活動中。",
       "scopes": "權限",
       "scopesHint": "選擇此金鑰被允許執行的操作，至少需選擇一項。",
       "scopeGroups": {

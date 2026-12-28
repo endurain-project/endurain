@@ -1,5 +1,6 @@
 """The activity sources in a profile archive: written on export, restored on import, derived for an older archive."""
 
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -7,7 +8,7 @@ from typing import Any
 import jasil.providers as platform_providers
 import pydantic
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.constants as activity_constants
@@ -15,6 +16,7 @@ import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.service as activity_service
+import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.activity_ingestion.manual_entry_service as manual_entry_service
 import modules.activities.activity_ingestion.schema as ingestion_schema
 from tests._factories.activities import DEFAULT_START, make_activity, make_activity_at, make_source
@@ -180,6 +182,52 @@ class TestImport:
 
         [activity] = activity_integration.list_user_activities_page(target.id, db, page_number=1, num_records=10)
         assert (activity.strava_activity_id, activity.garminconnect_activity_id) == (7, 8)
+
+
+_APP = {
+    "app_id": "org.example.app",
+    "app_name": "An app",
+    "origin_app": "com.sec.android.app.shealth",
+    "origin_name": "Samsung Health",
+}
+
+
+class TestTheApp:
+    def _apps_of(self, db: Session, user_id: uuid.UUID) -> list[dict[str, str | None]]:
+        db.expire_all()
+        source = activity_models.ActivitySource
+        rows = db.scalars(select(source).where(source.user_id == user_id))
+        return [{name: getattr(row, name) for name in _APP} for row in rows]
+
+    @pytest.mark.parametrize("kind", ["file", "unknown"])
+    def test_an_export_and_import_keep_the_app_and_the_origin(self, db: Session, storage, kind) -> None:
+        source_user = make_user(db)
+        activity = make_activity(db, source_user.id)
+        if kind == "file":
+            activity_source_crud.delete_unknown_source(activity.id, db)
+            make_source(db, activity, kind="file", file_sha256=_SHA, session_start=DEFAULT_START, channel="upload")
+        db.execute(
+            update(activity_models.ActivitySource)
+            .where(activity_models.ActivitySource.activity_id == activity.id)
+            .values(**_APP)
+        )
+        entries = support.export_activities(db, source_user.id, storage).entries
+        target = make_user(db)
+
+        support.import_activities(db, target.id, storage, entries)
+
+        assert self._apps_of(db, target.id) == [_APP]
+
+    def test_an_archive_without_them_restores_as_unknown(self, db: Session, storage) -> None:
+        source_user = make_user(db)
+        make_activity(db, source_user.id)
+        exported = support.export_activities(db, source_user.id, storage)
+        records = [{k: v for k, v in record.items() if k not in _APP} for record in exported.json(_PATH)]
+        target = make_user(db)
+
+        support.import_activities(db, target.id, storage, {**exported.entries, _PATH: json.dumps(records).encode()})
+
+        assert self._apps_of(db, target.id) == [dict.fromkeys(_APP)]
 
 
 class TestAManualActivity:

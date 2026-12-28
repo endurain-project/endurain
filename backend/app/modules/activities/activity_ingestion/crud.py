@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 import core.database as core_database
 import core.exceptions as core_exceptions
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.models as activity_ingestion_models
@@ -79,6 +80,7 @@ def create_ingestion_job(
     window_end: datetime | None = None,
     import_source: str | None = None,
     files_total: int | None = None,
+    app: activity_contracts.SourceApp = activity_contracts.SourceApp(),
 ) -> activity_ingestion_schema.ActivityIngestionJobRead:
     """Stage an accepted ingestion request in the pending state (not committed).
 
@@ -92,13 +94,14 @@ def create_ingestion_job(
             only.
         idempotency_key: Client-supplied ``Idempotency-Key``, unique per user
             and kind.
-        request_fingerprint: SHA-256 of the uploaded bytes, stored so a reused
+        request_fingerprint: SHA-256 of what the request sent, stored so a reused
             key carrying different content can be rejected.
         provider: The provider a refresh syncs; ``None`` for every linked one.
         window_start: Start of the window a refresh fetches; refresh only.
         window_end: End of the window a refresh fetches; refresh only.
         import_source: The archive format a bulk import reads; bulk import only.
         files_total: Importable files in a bulk import's archive; bulk import only.
+        app: The app that sent the file; uploads only.
 
     Returns:
         The created ingestion job.
@@ -128,6 +131,7 @@ def create_ingestion_job(
         status=activity_ingestion_constants.IngestionJobStatus.PENDING.value,
         created_at=now,
         updated_at=now,
+        **dataclasses.asdict(app),
     )
     db.add(new_job)
     db.flush()
@@ -192,8 +196,8 @@ def list_ingestion_jobs(
     return [activity_ingestion_serializers.to_read_schema(orm_job) for orm_job in db.scalars(stmt)]
 
 
-def get_job_work_item(job_id: uuid.UUID, db: Session) -> tuple[uuid.UUID, str] | None:
-    """Read the owner and staged key of a job, for the background executor.
+def get_job_work_item(job_id: uuid.UUID, db: Session) -> activity_ingestion_contracts.UploadWorkItem | None:
+    """Read the owner, staged key and sending app of a job, for the background executor.
 
     Not user-scoped, unlike :func:`get_ingestion_job`: the caller here is the
     worker acting on an event it was handed, not an HTTP client naming a job.
@@ -205,13 +209,17 @@ def get_job_work_item(job_id: uuid.UUID, db: Session) -> tuple[uuid.UUID, str] |
         db: Database session.
 
     Returns:
-        A ``(user_id, staged_key)`` pair, or None if the job is unknown or its
-        upload was already consumed.
+        The work item, or None if the job is unknown or its upload was already
+        consumed.
     """
     orm_job = db.get(activity_ingestion_models.ActivityIngestionJob, job_id)
     if orm_job is None or orm_job.staged_key is None:
         return None
-    return orm_job.user_id, orm_job.staged_key
+    return activity_ingestion_contracts.UploadWorkItem(
+        orm_job.user_id,
+        orm_job.staged_key,
+        activity_contracts.SourceApp(orm_job.app_id, orm_job.app_name, orm_job.origin_app, orm_job.origin_name),
+    )
 
 
 def get_job_for_idempotency(

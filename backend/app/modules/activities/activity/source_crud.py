@@ -5,6 +5,7 @@ on a file hash (per recording start). They are what settles two imports of the s
 activity has at least one source; one nothing identifies has a single ``unknown`` source, which has no identity.
 """
 
+import dataclasses
 import uuid
 from collections.abc import Collection, Sequence
 from datetime import datetime
@@ -52,6 +53,7 @@ def to_orm(user_id: uuid.UUID, source: activity_contracts.NewSource) -> activity
         session_start=source.session_start,
         precedence=source.precedence,
         channel=_channel(source),
+        **dataclasses.asdict(source.app),
     )
 
 
@@ -166,12 +168,15 @@ def delete_unknown_source(activity_id: uuid.UUID, db: Session) -> None:
     db.flush()
 
 
-def set_unknown_source_channel(activity_id: uuid.UUID, channel: str | None, db: Session) -> None:
-    """Stage the channel of an activity's unknown source, as a restored archive records it.
+def restore_unknown_source(
+    activity_id: uuid.UUID, channel: str | None, app: activity_contracts.SourceApp, db: Session
+) -> None:
+    """Stage how an activity's unknown source arrived and which app sent it, as a restored archive records them.
 
     Args:
         activity_id: The activity.
         channel: How the source reached the activity, or ``None`` when it is not known.
+        app: The app that sent it.
         db: Database session; the caller commits.
     """
     db.execute(
@@ -180,7 +185,7 @@ def set_unknown_source_channel(activity_id: uuid.UUID, channel: str | None, db: 
             activity_models.ActivitySource.activity_id == activity_id,
             activity_models.ActivitySource.kind == activity_constants.SOURCE_KIND_UNKNOWN,
         )
-        .values(channel=channel)
+        .values(channel=channel, **dataclasses.asdict(app))
     )
     db.flush()
 
@@ -212,6 +217,7 @@ def add_source_if_absent(
             session_start=source.session_start,
             precedence=source.precedence,
             channel=_channel(source),
+            **dataclasses.asdict(source.app),
         )
         .on_conflict_do_nothing()
         .returning(activity_models.ActivitySource.id)
@@ -321,6 +327,7 @@ def list_for_activities(activity_ids: Sequence[uuid.UUID], db: Session) -> list[
             session_start=row.session_start,
             precedence=row.precedence,
             channel=row.channel,
+            app=activity_contracts.SourceApp(row.app_id, row.app_name, row.origin_app, row.origin_name),
             received_at=row.received_at,
         )
         for row in rows

@@ -105,6 +105,15 @@ Reading an upload job needs the `activities:upload` scope. Starting a bulk impor
 
 `POST /activities/upload`, a multipart form with the file in `file`. It needs the `activities:upload` scope and accepts a bearer token or an [API key](api-keys.md). The file is stored and queued, then the route answers `202` with the job. Cheap refusals come back at once as errors instead of a job: an unsupported extension or a file whose content is not that type is `415`, a file over the limit is `413`, and a file that is empty or fails the other content checks is `400`.
 
+The activity records the app that sent it, which the server reads from the [session](authentication.md#naming-your-app) or the [API key](api-keys.md#name), never from the request. An app that relays a recording another app made, for example from Health Connect or HealthKit, names that app in the query:
+
+| Parameter | Value |
+| --------- | ----- |
+| `origin_app` | The package name or bundle ID of the app that recorded the activity, in its own case, such as `com.sec.android.app.shealth`; at least two parts separated by dots, up to 255 characters |
+| `origin_name` | Its readable name, such as `Samsung Health`, 1 to 100 characters. Only with `origin_app` |
+
+Both are optional and a malformed one is `422`. They come back in the activity's [`sources`](data-conventions.md). Uploading a file the account already has does not change which app is recorded.
+
 A FIT file the device recorded as one multisport activity (a triathlon) gives one `multisport` activity with its legs, not one activity per session. The job's `activity_ids` names the multisport activity only, the legs are listed under it by `parent_activity_id`, and the file is kept once, with the multisport activity. A file already imported leg by leg, before multisport activities existed, answers with those legs. See [Multisport activities](data-conventions.md#multisport-activities).
 
 A user may have at most 10 uploads open at once, counting those pending, processing or deferred. The 11th is `409` with `urn:endurain:error:conflict` and a `detail` that names the limit. It is refused before the file is stored, and no job is created. Poll your open uploads until one finishes, then upload again. A replay with an `Idempotency-Key` that already has a job answers with that job even at the limit.
@@ -112,7 +121,7 @@ A user may have at most 10 uploads open at once, counting those pending, process
 Send an [`Idempotency-Key`](idempotency.md) header, a quoted string of up to 255 characters, to make a retry safe. A client that never saw the `202` has no job id to poll, and a replay without a key would import the file twice.
 
 - **A replay with the same key and the same file** answers `202` with the original job, in whatever state it has now, and does not import again.
-- **The same key with a different file** is `422` with `urn:endurain:error:idempotency-key-reused`.
+- **The same key with a different file**, or with another `origin_app` or `origin_name`, is `422` with `urn:endurain:error:idempotency-key-reused`.
 - **A key is scoped to the user** and to uploads. The same key may also be used on a bulk import.
 - **A key is released** only when the job succeeded, recorded activities and every one of them has since been deleted. The same file can then be uploaded again under that key. A job that failed, is still running or created no activities keeps its key.
 

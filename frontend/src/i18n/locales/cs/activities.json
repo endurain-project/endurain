@@ -3,6 +3,8 @@
   "athlete": "Sportovec",
   "virtual": "Virtuální",
   "manualEntry": "Ruční zadání",
+  "uploadedWith": "Nahráno přes {app}",
+  "originViaApp": "{origin} přes {app}",
   "hidden": "Skrytá",
   "privateNotes": "Soukromé poznámky",
   "openInStrava": "Otevřít ve službě Strava",

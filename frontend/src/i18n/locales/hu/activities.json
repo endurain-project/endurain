@@ -3,6 +3,8 @@
   "athlete": "Sportoló",
   "virtual": "Virtuális",
   "manualEntry": "Kézi rögzítés",
+  "uploadedWith": "Feltöltve ezzel: {app}",
+  "originViaApp": "{origin}, továbbította: {app}",
   "hidden": "Rejtett",
   "privateNotes": "Privát jegyzetek",
   "openInStrava": "Megnyitás a Strava oldalon",

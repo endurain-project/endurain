@@ -51,7 +51,7 @@ class ActivityIngestionJob(Base):
             the job is ``completed``, recorded activity IDs and every one of
             those activities has been deleted; failed, unfinished and
             no-activity jobs keep it.
-        request_fingerprint: SHA-256 of the bytes the key was first used with,
+        request_fingerprint: SHA-256 of the bytes, and of the origin app if one was named, the key was first used with,
             so reusing a key for different content is rejected rather than
             silently answering with the wrong job.
         filename: Original client-supplied filename for an upload, or the dropped
@@ -59,6 +59,10 @@ class ActivityIngestionJob(Base):
             to build a filesystem path. Null for a refresh and for a bulk import of the user's server folder.
         staged_key: Storage key of the uploaded blob awaiting parsing, cleared
             once consumed. Null for a refresh.
+        app_id: Reverse-domain name of the app that sent the activity, as the app claims it.
+        app_name: The name the app gave itself; without an ``app_id``, the name of the API key.
+        origin_app: Package name or bundle id of the app that recorded the activity, as the sender claims it.
+        origin_name: Its readable name.
         import_source: For a bulk import, the archive format it reads
             (``generic`` or a provider export such as ``strava``).
         files_total: For a bulk import, how many importable files its archive holds.
@@ -166,6 +170,24 @@ class ActivityIngestionJob(Base):
         String(500),
         nullable=True,
         comment="Storage key of the staged upload; cleared once consumed",
+    )
+    app_id: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Reverse-domain name of the app that sent the activity, as the app claims it",
+    )
+    app_name: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, comment="Name the app gave itself; without an app_id, the name of the API key"
+    )
+    origin_app: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Package name or bundle id of the app that recorded the activity, as the sender claims it",
+    )
+    origin_name: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+        comment="Readable name of the app that recorded the activity, as the sender claims it",
     )
     import_source: Mapped[str | None] = mapped_column(
         String(50),

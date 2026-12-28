@@ -1277,6 +1277,7 @@ def export_sources(activity_ids: Collection[uuid.UUID], db: Session) -> list[act
                 "session_start": source.session_start,
                 "precedence": source.precedence,
                 "channel": source.channel,
+                **dataclasses.asdict(source.app),
             }
         )
         for source in activity_source_crud.list_for_activities(list(activity_ids), db)
@@ -1289,8 +1290,8 @@ def stage_restored_sources(
     """Stage the archived sources of a restored activity, leaving out any identity the user already holds.
 
     The activity was restored with an unknown source. It keeps it when the archive carries one for it (the activity's
-    recording was unknown when a Strava activity was attached to it, say), with the channel the archive records, or
-    when no archived source could be stored; any other stored source replaces it.
+    recording was unknown when a Strava activity was attached to it, say), with the channel and the app the archive
+    records, or when no archived source could be stored; any other stored source replaces it.
 
     Args:
         records: The archived sources of the activity.
@@ -1305,7 +1306,7 @@ def stage_restored_sources(
     stored = 0
     for record in records:
         if record.kind == activity_constants.SOURCE_KIND_UNKNOWN:
-            activity_source_crud.set_unknown_source_channel(activity.id, record.channel, db)
+            activity_source_crud.restore_unknown_source(activity.id, record.channel, record.app, db)
             continue
         source = activity_contracts.NewSource(
             record.kind,
@@ -1314,6 +1315,7 @@ def stage_restored_sources(
             record.session_start,
             record.precedence,
             record.channel,
+            record.app,
         )
         if activity_source_crud.add_source_if_absent(activity.id, activity.user_id, source, db):
             stored += 1

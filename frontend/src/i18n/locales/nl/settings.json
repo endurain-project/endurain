@@ -981,6 +981,7 @@
       "empty": "Je hebt nog geen API-sleutels.",
       "name": "Naam",
       "namePlaceholder": "bijv. Garmin upload-script",
+      "nameHint": "Wordt getoond bij de activiteiten die met deze sleutel zijn geüpload.",
       "scopes": "Machtigingen",
       "scopesHint": "Kies wat deze sleutel mag doen. Minimaal één is verplicht.",
       "scopeGroups": {

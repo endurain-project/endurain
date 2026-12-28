@@ -14,7 +14,7 @@ subclass rather than another branch in here.
 
 import uuid
 from collections.abc import Callable, Collection, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import NamedTuple
 
@@ -170,8 +170,25 @@ class UploadSource:
 
     #: Optional override for the parsed activity's name.
     activity_name: str | None = None
+    #: The app that sent the file, as the job recorded it.
+    app: activity_contracts.SourceApp = field(default_factory=activity_contracts.SourceApp)
 
     channel = activity_constants.SOURCE_CHANNEL_UPLOAD
+
+
+@dataclass(frozen=True)
+class UploadWorkItem:
+    """What the worker needs of an upload's job.
+
+    Attributes:
+        user_id: The uploader.
+        staged_key: Storage key of the staged upload.
+        app: The app that sent the file.
+    """
+
+    user_id: uuid.UUID
+    staged_key: str
+    app: activity_contracts.SourceApp
 
 
 @dataclass(frozen=True)

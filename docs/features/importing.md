@@ -302,7 +302,7 @@ Activity uploads use server-generated filenames and `UploadKind.ACTIVITY` or `Up
 
 ### Bulk import
 
-Each activity records where its data came from as sources: an imported file, a Garmin Connect or Strava activity, or an unknown origin. A source says how it arrived (`upload`, `bulk_import`, `strava_sync` or `garmin_sync`) and when. A file from a bulk import has a source that arrived by `bulk_import`.
+Each activity records where its data came from as sources: an imported file, a Garmin Connect or Strava activity, or an unknown origin. A source says how it arrived (`upload`, `bulk_import`, `strava_sync` or `garmin_sync`) and when, and an uploaded file also says which app sent it. A file from a bulk import has a source that arrived by `bulk_import`.
 
 A Strava export import also keeps the Strava activity id the export lists the file under, as a Strava source of the activity beside its file source. The activity is not linked to Strava as a service: the file keeps it yours, and unlinking Strava keeps it. Its Strava id lets you open it on Strava, and a later Strava sync recognises the activity by that id and does not store it again.
 

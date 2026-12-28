@@ -981,6 +981,7 @@
       "empty": "Du har ingen API-nøkler ennå.",
       "name": "Navn",
       "namePlaceholder": "f.eks. Garmin-opplastingsskript",
+      "nameHint": "Vises på aktivitetene som lastes opp med denne nøkkelen.",
       "scopes": "Tillatelser",
       "scopesHint": "Velg hva denne nøkkelen har lov til å gjøre. Minst én er påkrevd.",
       "scopeGroups": {

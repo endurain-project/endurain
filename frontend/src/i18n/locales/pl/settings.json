@@ -981,6 +981,7 @@
       "empty": "Nie masz jeszcze żadnych kluczy API.",
       "name": "Nazwa",
       "namePlaceholder": "np. Skrypt przesyłania Garmin",
+      "nameHint": "Wyświetlana przy aktywnościach przesłanych tym kluczem.",
       "scopes": "Uprawnienia",
       "scopesHint": "Wybierz, co ten klucz może robić. Wymagane jest co najmniej jedno.",
       "scopeGroups": {

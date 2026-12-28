@@ -10,7 +10,7 @@ Export asks you to confirm your identity first: enter your password (or sign in 
 
 - your profile, privacy settings, goals, default gear and integration settings
 - gear and gear components
-- activities with their laps, sets, streams, workout steps and other detail
+- activities with their laps, sets, streams, workout steps and other detail, and the app each was uploaded with
 - the original activity files that are still kept (an administrator can remove them after a number of days or not keep them, see [Data retention](server-settings.md#data-retention)) and activity media
 - weight, sleep, steps, water, fasting and bowel movement records, and health targets
 - the [sources of your health data](health.md#data-sources) with their names, but not their API keys or their order

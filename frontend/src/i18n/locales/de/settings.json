@@ -981,6 +981,7 @@
       "empty": "Du hast noch keine API-Schlüssel.",
       "name": "Name",
       "namePlaceholder": "z.B. Garmin-Upload-Skript",
+      "nameHint": "Wird bei den Aktivitäten angezeigt, die mit diesem Schlüssel hochgeladen werden.",
       "scopes": "Berechtigungen",
       "scopesHint": "Wähle, was dieser Schlüssel tun darf. Mindestens eine ist erforderlich.",
       "scopeGroups": {

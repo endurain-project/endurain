@@ -3,6 +3,8 @@
   "athlete": "Sportininkas",
   "virtual": "Virtuali",
   "manualEntry": "Rankinis įvedimas",
+  "uploadedWith": "Įkelta naudojant {app}",
+  "originViaApp": "{origin} per {app}",
   "hidden": "Paslėpta",
   "privateNotes": "Privačios pastabos",
   "openInStrava": "Atidaryti Strava",

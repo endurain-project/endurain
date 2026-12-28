@@ -31,7 +31,7 @@ These values are open: a release can add one. Handle a value you do not know as 
 | `access_type` of a user | `regular`, `admin` | Treat the user as a regular user and rely on the scopes of the token for what it may do. |
 | `security` of the mail settings | `starttls`, `ssl`, `none` | Show the value as it is and do not assume how the connection is secured. |
 | The `kind` of a backend and the `external_copy` of the audit checkpoints in `GET /server-settings/deployment` | `memory`, `redis`, `local`, `s3`, `file`, `noop`, `postgres-advisory`, `none` | Show the value as it is. |
-| `app_id` of a session | Any [reverse-domain name](authentication.md#naming-your-app) an app chose, or `null`. The server keeps no list of them | Show the `app_name` that comes with it next to the id, or the id alone. |
+| `app_id` of a session or an activity source, and `origin_app` of a source | Any [reverse-domain name](authentication.md#naming-your-app) an app chose, or `null`. The server keeps no list of them | Show the `app_name` or `origin_name` that comes with it next to the id, or the id alone. |
 | The `X-Client-Type` header | `web`, `mobile` | Send one of the documented values. A value the server does not know is refused with `422`. |
 
 The `action` a step-up request body names is a request value, and a release can add an operation to it.
@@ -52,7 +52,7 @@ A new way to authenticate, such as passkeys, arrives as new optional request fie
 
 Access tokens, refresh tokens, MFA and password-change challenges, tickets and API keys are opaque strings. Do not parse them, read their claims or assume a length or format: they can change in any release. Read lifetimes from the response fields (`expires_in`, `refresh_token_expires_in`), not from the token.
 
-The access and refresh tokens are JWTs, but a client must not depend on that. The claim that names the kind of client is `client_type` (`web` or `mobile`). The tokens carry no `client_id`: that name is reserved for the registered application of a future OAuth client, and the values `endurain-web` and `endurain-mobile` are reserved for Endurain's own apps. An application that uses the first-party sign-in routes is a `mobile` or `web` client. It may name itself with an [`app_id`](authentication.md#naming-your-app), which labels its session. An `app_id` is not a `client_id`: it is not registered, the server does not verify it, and it grants nothing.
+The access and refresh tokens are JWTs, but a client must not depend on that. The claim that names the kind of client is `client_type` (`web` or `mobile`). The tokens carry no `client_id`: that name is reserved for the registered application of a future OAuth client, and the values `endurain-web` and `endurain-mobile` are reserved for Endurain's own apps. An application that uses the first-party sign-in routes is a `mobile` or `web` client. It may name itself with an [`app_id`](authentication.md#naming-your-app), which labels its session and what it uploads. An `app_id` is not a `client_id`: it is not registered, the server does not verify it, and it grants nothing.
 
 Every response that carries a token or another secret is sent with `Cache-Control: no-store` and `Pragma: no-cache`, so no browser or proxy cache keeps it. The list is in [Responses that carry a secret](account-security.md#responses-that-carry-a-secret).
 

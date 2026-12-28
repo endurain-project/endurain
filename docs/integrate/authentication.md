@@ -94,10 +94,11 @@ Every answer of `POST /auth/login`, `POST /auth/mfa/verify`, `POST /auth/passwor
 
 #### Naming your app
 
-An app can say which app it is, so the user sees its name in the list of sessions. No registration is needed and the server keeps no list of apps: a new app works without a change to Endurain.
+An app can say which app it is, so the user sees its name in the list of sessions and on the activities it uploads. No registration is needed and the server keeps no list of apps: a new app works without a change to Endurain.
 
 - **Password sign-in:** a mobile client sends `app_id`, and optionally `app_name`, as form fields of `POST /auth/login`. The later steps carry neither; the sign-in keeps what the password step sent. A web client sends neither, and its sessions are always `com.endurain.web`. A malformed value, an `app_name` without an `app_id`, or either from a web client is `422`.
 - **SSO sign-in:** the app sends nothing. The server reads the id from the [redirect address](oauth-sso-pkce.md#redirect-schemes) the administrator allowed: the scheme of a custom-scheme address, or the reversed host of an `https` one (`app.example.com` is `com.example.app`).
+- **API key:** the server has no `app_id` for a key. What the key uploads carries the key's name as `app_name`.
 
 | Field | Format |
 | ----- | ------ |

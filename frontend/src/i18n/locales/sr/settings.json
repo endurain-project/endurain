@@ -981,6 +981,7 @@
       "empty": "Još nemate nijedan API ključ.",
       "name": "Naziv",
       "namePlaceholder": "npr. Garmin skripta za otpremanje",
+      "nameHint": "Prikazuje se na aktivnostima otpremljenim ovim ključem.",
       "scopes": "Dozvole",
       "scopesHint": "Izaberite šta je ovom ključu dozvoljeno da radi. Potrebna je najmanje jedna.",
       "scopeGroups": {

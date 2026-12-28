@@ -19,6 +19,10 @@ endurain_<43-character-base64url-random-string>
 
 The raw key is shown **once** at creation time and is never stored by the server (only the SHA-256 hash is stored). If lost, the key must be deleted and a new one created.
 
+## Name
+
+The name you give a key labels what it writes: an activity uploaded with the key carries the name as the `app_name` of its [source](data-conventions.md). The name is copied, so it stays on the activity after the key is deleted. Only you can read it, with any session or key of yours that holds `activities:read`, although listing the keys themselves needs `account:security`. Do not put anything secret in a name.
+
 ## Scopes
 
 API keys are granted one or more scopes at creation time, from the list below: the account's own data. A key never holds `account:security`, `account:export`, `account:integrations` or an administrator scope, even when its owner is an administrator. So a key never reaches the password, email, MFA, session, API key or identity provider routes, cannot export or import the account or link a Garmin Connect or Strava account, and administers nothing.

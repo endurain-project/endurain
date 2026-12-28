@@ -550,6 +550,10 @@ class ActivitySource(Base):
             Strava API, -1 a manual entry.
         channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync``, ``garmin_sync`` or
             ``manual``; ``None`` when it is not known.
+        app_id: Reverse-domain name of the app that sent the activity, as the app claims it.
+        app_name: The name the app gave itself; without an ``app_id``, the name of the API key.
+        origin_app: Package name or bundle id of the app that recorded the activity, as the sender claims it.
+        origin_name: Its readable name.
         received_at: When the source reached the activity.
     """
 
@@ -638,6 +642,24 @@ class ActivitySource(Base):
             "How the source reached the activity: upload, bulk_import, strava_sync, garmin_sync or manual; "
             "null when not known"
         ),
+    )
+    app_id: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Reverse-domain name of the app that sent the activity, as the app claims it",
+    )
+    app_name: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, comment="Name the app gave itself; without an app_id, the name of the API key"
+    )
+    origin_app: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Package name or bundle id of the app that recorded the activity, as the sender claims it",
+    )
+    origin_name: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+        comment="Readable name of the app that recorded the activity, as the sender claims it",
     )
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

@@ -3,6 +3,8 @@
   "athlete": "Sportists",
   "virtual": "Virtuāls",
   "manualEntry": "Manuāla ievade",
+  "uploadedWith": "Augšupielādēts ar {app}",
+  "originViaApp": "{origin}, izmantojot {app}",
   "hidden": "Slēpts",
   "privateNotes": "Privātās piezīmes",
   "openInStrava": "Atvērt Strava",

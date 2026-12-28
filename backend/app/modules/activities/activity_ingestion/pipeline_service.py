@@ -390,6 +390,9 @@ def store_activities_from_file(
         channel=source.channel,
         content_hash=None if garmin_source else file_sha256,
         precedence=activity_constants.file_source_precedence(file_extension),
+        app=source.app
+        if isinstance(source, activity_ingestion_contracts.UploadSource)
+        else activity_contracts.SourceApp(),
     )
     retained = _RetainedFile(token_user_id, file_path, file_extension, file_sha256, storage, keep=keeps_files)
     garmin_activity_id = garmin_source.activity_id if garmin_source else None

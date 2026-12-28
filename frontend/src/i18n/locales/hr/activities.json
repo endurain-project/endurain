@@ -3,6 +3,8 @@
   "athlete": "Sportaš",
   "virtual": "Virtualno",
   "manualEntry": "Ručni unos",
+  "uploadedWith": "Preneseno putem {app}",
+  "originViaApp": "{origin} putem {app}",
   "hidden": "Skriveno",
   "privateNotes": "Privatne bilješke",
   "openInStrava": "Otvori u Strava",

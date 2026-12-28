@@ -3,6 +3,8 @@
   "athlete": "Idrottare",
   "virtual": "Virtuell",
   "manualEntry": "Manuell registrering",
+  "uploadedWith": "Uppladdad med {app}",
+  "originViaApp": "{origin} via {app}",
   "hidden": "Dold",
   "privateNotes": "Privata anteckningar",
   "openInStrava": "Öppna i Strava",

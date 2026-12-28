@@ -3,6 +3,8 @@
   "athlete": "Αθλητής",
   "virtual": "Εικονική",
   "manualEntry": "Χειροκίνητη καταχώριση",
+  "uploadedWith": "Μεταφορτώθηκε με {app}",
+  "originViaApp": "{origin} μέσω {app}",
   "hidden": "Κρυφή",
   "privateNotes": "Ιδιωτικές σημειώσεις",
   "openInStrava": "Άνοιγμα στο Strava",

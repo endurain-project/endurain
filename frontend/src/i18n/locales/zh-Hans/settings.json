@@ -981,6 +981,7 @@
       "empty": "您还没有 API 密钥。",
       "name": "名称",
       "namePlaceholder": "例如：Garmin 上传脚本",
+      "nameHint": "显示在使用此密钥上传的活动中。",
       "scopes": "权限",
       "scopesHint": "选择此密钥允许执行的操作，至少选择一项。",
       "scopeGroups": {

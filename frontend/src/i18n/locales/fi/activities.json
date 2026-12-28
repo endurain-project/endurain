@@ -3,6 +3,8 @@
   "athlete": "Urheilija",
   "virtual": "Virtuaalinen",
   "manualEntry": "Manuaalinen merkintä",
+  "uploadedWith": "Ladattu sovelluksella {app}",
+  "originViaApp": "{origin} sovelluksen {app} kautta",
   "hidden": "Piilotettu",
   "privateNotes": "Yksityiset muistiinpanot",
   "openInStrava": "Avaa Stravassa",

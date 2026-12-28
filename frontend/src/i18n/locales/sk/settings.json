@@ -981,6 +981,7 @@
       "empty": "Zatiaľ nemáte žiadne API kľúče.",
       "name": "Názov",
       "namePlaceholder": "napr. Garmin skript na nahrávanie",
+      "nameHint": "Zobrazuje sa pri aktivitách nahraných týmto kľúčom.",
       "scopes": "Oprávnenia",
       "scopesHint": "Vyberte, čo tento kľúč smie robiť. Vyžaduje sa aspoň jedno.",
       "scopeGroups": {

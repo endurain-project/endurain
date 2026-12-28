@@ -3,6 +3,8 @@
   "athlete": "Спортсмен",
   "virtual": "Віртуальна",
   "manualEntry": "Ручне введення",
+  "uploadedWith": "Завантажено через {app}",
+  "originViaApp": "{origin} через {app}",
   "hidden": "Прихована",
   "privateNotes": "Приватні нотатки",
   "openInStrava": "Відкрити у Strava",

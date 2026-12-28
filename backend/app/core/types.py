@@ -214,6 +214,9 @@ def _without_control_characters(value: str) -> str:
     return value
 
 
+#: The package name or bundle id of the app a client relayed data for: a dotted identifier in the case it was given.
+OriginApp = Annotated[StrictStr, Field(max_length=255, pattern=r"^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$")]
+
 #: The name an app gives itself: 1 to 100 characters on one line, checked like a ``DisplayName``.
 AppName = Annotated[
     StrictStr,

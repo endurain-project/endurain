@@ -981,6 +981,7 @@
       "empty": "Még nincs egyetlen API-kulcsod sem.",
       "name": "Név",
       "namePlaceholder": "pl. Garmin feltöltő szkript",
+      "nameHint": "Az ezzel a kulccsal feltöltött tevékenységeknél jelenik meg.",
       "scopes": "Jogosultságok",
       "scopesHint": "Válaszd ki, mit tehet ez a kulcs. Legalább egy szükséges.",
       "scopeGroups": {

@@ -981,6 +981,7 @@
       "empty": "Henüz hiç API anahtarınız yok.",
       "name": "Ad",
       "namePlaceholder": "örn. Garmin yükleme komut dosyası",
+      "nameHint": "Bu anahtarla yüklenen aktivitelerde gösterilir.",
       "scopes": "İzinler",
       "scopesHint": "Bu anahtarın neler yapabileceğini seçin. En az bir tane zorunludur.",
       "scopeGroups": {

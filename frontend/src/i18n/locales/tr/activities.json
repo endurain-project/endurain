@@ -3,6 +3,8 @@
   "athlete": "Sporcu",
   "virtual": "Sanal",
   "manualEntry": "Elle giriş",
+  "uploadedWith": "{app} ile yüklendi",
+  "originViaApp": "{app} üzerinden {origin}",
   "hidden": "Gizli",
   "privateNotes": "Özel notlar",
   "openInStrava": "Strava'da aç",

@@ -981,6 +981,7 @@
       "empty": "Sinulla ei ole vielä yhtään API-avainta.",
       "name": "Nimi",
       "namePlaceholder": "esim. Garmin-latausskripti",
+      "nameHint": "Näytetään tällä avaimella ladatuissa aktiviteeteissa.",
       "scopes": "Käyttöoikeudet",
       "scopesHint": "Valitse, mitä tämä avain saa tehdä. Vähintään yksi vaaditaan.",
       "scopeGroups": {
