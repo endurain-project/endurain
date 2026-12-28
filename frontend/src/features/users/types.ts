@@ -1,4 +1,5 @@
 import type { Schemas } from '@/types'
+import type { ClientApp } from '@/utils/clientApp'
 
 /** Raw `UserRead` payload as returned by the backend (snake_case wire shape). */
 export type UserDto = Schemas['UserRead']
@@ -216,6 +217,7 @@ export type UserSessionDto = Schemas['UserSessionsRead']
  * @property createdAt - Session creation timestamp (ISO string).
  * @property lastActivityAt - Last activity timestamp (ISO string).
  * @property expiresAt - Expiry timestamp (ISO string).
+ * @property app - The app the session was signed in with, as the app names itself.
  * @property appRedirectUri - Redirect address of the native app the session was signed in through, or null.
  * @property isCurrent - Whether this is the caller's own session.
  */
@@ -230,6 +232,7 @@ export interface UserSession {
   createdAt: string
   lastActivityAt: string
   expiresAt: string
+  app: ClientApp
   appRedirectUri: string | null
   isCurrent: boolean
 }

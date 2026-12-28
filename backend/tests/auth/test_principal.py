@@ -13,6 +13,7 @@ from modules.auth.contracts import (
     AccessTokenCred,
     AnyCredential,
     ApiKeyCred,
+    ClientApp,
     OAuthCred,
     PasswordCred,
     Principal,
@@ -81,7 +82,7 @@ class TestCredentialVariants:
 
     def test_api_key_cred_stores_id_and_prefix(self):
         """ApiKeyCred preserves api_key_id and key_prefix."""
-        cred = ApiKeyCred(api_key_id=_KEY_ID, key_prefix="endurain")
+        cred = ApiKeyCred(api_key_id=_KEY_ID, key_prefix="endurain", name="My script")
         assert cred.api_key_id == _KEY_ID
         assert cred.key_prefix == "endurain"
 
@@ -153,7 +154,7 @@ class TestIsApiKey:
 
     def test_returns_true_for_api_key_cred(self):
         """is_api_key() returns True when credential is ApiKeyCred."""
-        cred = ApiKeyCred(api_key_id=_KEY_ID, key_prefix="abc")
+        cred = ApiKeyCred(api_key_id=_KEY_ID, key_prefix="abc", name="My script")
         p = _make_principal(cred)
         assert p.is_api_key() is True
 
@@ -179,6 +180,33 @@ class TestIsApiKey:
 
 
 # ---------------------------------------------------------------------------
+# client_app helper
+# ---------------------------------------------------------------------------
+
+
+class TestClientApp:
+    """Tests for Principal.client_app()."""
+
+    def test_a_session_gives_the_app_it_was_signed_in_with(self):
+        """client_app() returns the id and the name the session holds."""
+        cred = AccessTokenCred(session_id=_SESSION_ID, client_app=ClientApp("org.example.app", "An app"))
+        assert _make_principal(cred).client_app() == ClientApp("org.example.app", "An app")
+
+    def test_a_session_of_an_app_that_did_not_name_itself_gives_no_app(self):
+        """client_app() is empty for a session without an app."""
+        assert _make_principal(AccessTokenCred(session_id=_SESSION_ID)).client_app() == ClientApp()
+
+    def test_an_api_key_gives_its_name_and_no_id(self):
+        """client_app() labels an API key with the key's name."""
+        cred = ApiKeyCred(api_key_id=_KEY_ID, key_prefix="abc", name="My script")
+        assert _make_principal(cred).client_app() == ClientApp(None, "My script")
+
+    def test_any_other_credential_gives_no_app(self):
+        """client_app() is empty for a password credential."""
+        assert _make_principal(PasswordCred(username="u")).client_app() == ClientApp()
+
+
+# ---------------------------------------------------------------------------
 # credential_id helper
 # ---------------------------------------------------------------------------
 
@@ -198,7 +226,7 @@ class TestCredentialId:
 
     def test_api_key_cred_returns_the_key_id_as_text(self):
         """credential_id() returns api_key_id as text for ApiKeyCred."""
-        p = _make_principal(ApiKeyCred(api_key_id=_KEY_ID, key_prefix="pre"))
+        p = _make_principal(ApiKeyCred(api_key_id=_KEY_ID, key_prefix="pre", name="My script"))
         result = p.credential_id()
         assert result == str(_KEY_ID)
         assert isinstance(result, str)
@@ -227,7 +255,7 @@ class TestCredentialType:
         [
             (AccessTokenCred(session_id=_SESSION_ID), "access_token"),
             (SessionCookieCred(session_id=_SESSION_ID), "session_cookie"),
-            (ApiKeyCred(api_key_id=_KEY_ID, key_prefix="pre"), "api_key"),
+            (ApiKeyCred(api_key_id=_KEY_ID, key_prefix="pre", name="My script"), "api_key"),
             (OAuthCred(provider="google", external_id="uid-001"), "oauth"),
             (PasswordCred(username="alice"), "password"),
         ],

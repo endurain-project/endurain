@@ -441,7 +441,7 @@ Any app on a device can register a custom scheme (RFC 8252 section 8.6), so an a
 
 #### The app a session belongs to
 
-When the SSO callback creates a session for a native-app `redirect`, the session records that address. `GET /profile/sessions` and the administrator's `GET /users/{user_id}/sessions` return it as `app_redirect_uri`, a read-only string that is `null` for a web session, and for a mobile session signed in with a password. A refresh keeps the value for the life of the session. No request accepts the field; the server sets it. The user and an administrator can use it to tell apart the sessions held by different apps.
+When the SSO callback creates a session for a native-app `redirect`, the session records that address. `GET /profile/sessions` and the administrator's `GET /users/{user_id}/sessions` return it as `app_redirect_uri`, a read-only string that is `null` for a web session, and for a mobile session signed in with a password. A refresh keeps the value for the life of the session. The same reads carry `app_id`, which the server takes from that address (see [Naming your app](authentication.md#naming-your-app)), or from what the app named itself in a password sign-in. No SSO request accepts either field; the server sets them. The user and an administrator can use them to tell apart the sessions held by different apps.
 
 #### Redirect URL Validation Rules
 

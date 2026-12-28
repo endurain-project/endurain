@@ -17,6 +17,8 @@ Auth consumes users data through `modules.users.users.integration_service`. User
 
 The credential is a discriminated union of `PasswordCred`, `AccessTokenCred`, `ApiKeyCred`, `SessionCookieCred`, and `OAuthCred`. Each variant contains only fields relevant to that method. Prefer `Principal` helpers such as `is_api_key()` and `credential_id()` over matching on credential internals.
 
+`Principal.client_app()` returns the `ClientApp` a request came from: the app its session was signed in with, or the name of its API key. It is what the app claims about itself. Use it to label what the request writes, never to decide what the request may do, and never put it in audit `details`, which hold no text a client chose.
+
 `modules.auth.authentication.principal_service` resolves access tokens and API keys. Request dependencies call the published `authentication.integration_service` and cache the resolved principal for the request.
 
 ## Ownership map
@@ -27,6 +29,7 @@ The credential is a discriminated union of `PasswordCred`, `AccessTokenCred`, `A
 | `api_keys` | API-key persistence, scopes, hashing and serialization |
 | `authentication` | Login, MFA login, refresh/logout, principal resolution and failed-login state |
 | `account_security` | Password changes, session management, step-up, MFA workflows, API-key routes and IdP link management |
+| `client_apps` | The id and name an app gives itself: their format, and the id an SSO redirect address stands for |
 | `credentials` | Local password hashes and password policy |
 | `identity_provider_links` | User-to-provider link persistence |
 | `identity_providers` | Provider configuration, OIDC flows, callbacks and provider tokens |

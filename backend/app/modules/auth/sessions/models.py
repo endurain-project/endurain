@@ -43,6 +43,9 @@ class UsersSessions(Base):
         auth_time: When the owner signed in; refresh and step-up leave it unchanged.
         app_redirect_uri: The native-app redirect address an SSO sign-in handed the session to; null for a web
             session and for a sign-in that carried no redirect.
+        app_id: Reverse-domain name of the app the session was signed in with, as the app claims it; null when it
+            did not name itself.
+        app_name: The name the app gave itself at the sign-in.
         device_hash: SHA-256 hex digest of the known-device id the session signed in from (as ``known_devices``
             stores it); null for a session created before the column existed, which forgetting a device does not end.
         amr: How the owner proved themselves (RFC 8176 values); a session awaiting its SSO token exchange has
@@ -158,6 +161,16 @@ class UsersSessions(Base):
         String(500),
         nullable=True,
         comment="Native-app redirect address an SSO sign-in handed the session to",
+    )
+    app_id: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Reverse-domain name of the app the session was signed in with, as the app claims it",
+    )
+    app_name: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+        comment="Name the app gave itself at the sign-in",
     )
     device_hash: Mapped[str | None] = mapped_column(
         String(64),

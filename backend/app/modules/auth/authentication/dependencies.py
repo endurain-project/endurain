@@ -15,13 +15,17 @@ import core.cache_control as core_cache_control
 import core.config as core_config
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import core.types as core_types
 import modules.auth.access_tokens.integration_service as access_tokens_integration
 import modules.auth.authentication.constants as authentication_constants
 import modules.auth.authentication.pending_password_change_store as pending_password_change_store
 import modules.auth.authentication.principal_service as principal_service
 import modules.auth.authentication.schema as auth_schema
+import modules.auth.client_apps.constants as client_apps_constants
+import modules.auth.client_apps.contracts as client_apps_contracts
 import modules.auth.computation as auth_computation
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.credentials.contracts as credentials_contracts
 import modules.auth.known_devices.dependencies as known_devices_dependencies
 
@@ -82,12 +86,14 @@ class LoginFormData:
         password: The password exactly as sent.
         code_challenge: The PKCE challenge of a mobile sign-in; ``None`` for a web sign-in.
         code_challenge_method: The PKCE method of a mobile sign-in (``S256``); ``None`` for a web sign-in.
+        client_app: The app a mobile client named; empty when it named none and for a web sign-in.
     """
 
     username: str
     password: str
     code_challenge: str | None
     code_challenge_method: str | None
+    client_app: auth_contracts.ClientApp
 
 
 def _pkce_errors(
@@ -126,6 +132,32 @@ def _pkce_errors(
     return errors
 
 
+def _client_app_errors(
+    client_type: auth_constants.ClientType, app_id: str | None, app_name: str | None
+) -> list[dict[str, Any]]:
+    """Return the validation errors of the app fields of a sign-in: optional for mobile, refused for web.
+
+    Args:
+        client_type: The client type of the sign-in.
+        app_id: The ``app_id`` form field, if sent.
+        app_name: The ``app_name`` form field, if sent.
+
+    Returns:
+        One entry per refused field.
+    """
+    if client_type == auth_constants.ClientType.WEB:
+        return [
+            {"type": "extra_forbidden", "loc": ("body", name), "msg": "Not accepted from a web client"}
+            for name, value in (("app_id", app_id), ("app_name", app_name))
+            if value is not None
+        ]
+    if app_id == client_apps_constants.WEB_APP_ID:
+        return [{"type": "value_error", "loc": ("body", "app_id"), "msg": "Reserved for Endurain's web app"}]
+    if app_name is not None and app_id is None:
+        return [{"type": "value_error", "loc": ("body", "app_name"), "msg": "Accepted only with app_id"}]
+    return []
+
+
 #: Longest username or password the login form accepts. It is the longest password any request accepts, so every
 #: valid credential fits; anything longer never reaches Argon2.
 LOGIN_FIELD_MAX_LENGTH = credentials_contracts.PASSWORD_MAX_LENGTH
@@ -146,8 +178,19 @@ def reject_nul_in_login_form(
         str | None,
         Form(description="PKCE method, always `S256`. Required from a mobile client; not accepted from a web client."),
     ] = None,
+    app_id: Annotated[
+        client_apps_contracts.AppId | None,
+        Form(
+            description="Reverse-domain name of the app that signs in, in lower case (`org.example.app`). It labels "
+            "the session and grants nothing. Optional for a mobile client; not accepted from a web client."
+        ),
+    ] = None,
+    app_name: Annotated[
+        core_types.AppName | None,
+        Form(description="Name of the app, shown to the user next to its `app_id`. Only with `app_id`."),
+    ] = None,
 ) -> LoginFormData:
-    """Check the login form: no NUL character in any field, a short enough username and password, the PKCE fields.
+    """Check the login form: no NUL character, a short enough username and password, the PKCE and app fields.
 
     The username and the password are at most ``LOGIN_FIELD_MAX_LENGTH`` characters, so no oversized password
     reaches the hash.
@@ -156,7 +199,8 @@ def reject_nul_in_login_form(
     multipart ones streaming, and FastAPI parses this form from multipart too, so the fields are checked here.
 
     A mobile client must send ``code_challenge`` and ``code_challenge_method`` (``S256``) and a web client must
-    send neither, so a sign-in is valid or refused before the password is looked at.
+    send neither, so a sign-in is valid or refused before the password is looked at. A mobile client may also name
+    its app; the types of those two fields refuse a NUL.
 
     Other form fields, such as an OAuth ``grant_type``, are not declared and are ignored.
 
@@ -168,13 +212,15 @@ def reject_nul_in_login_form(
         client_type: The ``X-Client-Type`` header.
         code_challenge: The PKCE code challenge form field.
         code_challenge_method: The PKCE method form field.
+        app_id: The app id form field.
+        app_name: The app name form field.
 
     Returns:
-        The username, the password and the PKCE values.
+        The username, the password, the PKCE values and the app.
 
     Raises:
-        RequestValidationError: When a field holds a NUL, the username or password is too long, or the PKCE fields do
-            not fit the client type (422).
+        RequestValidationError: When a field holds a NUL, the username or password is too long, or the PKCE or
+            app fields do not fit the client type (422).
     """
     errors = [
         {"type": "value_error", "loc": ("body", name), "msg": "NUL characters are not allowed"}
@@ -192,9 +238,12 @@ def reject_nul_in_login_form(
         if len(value) > LOGIN_FIELD_MAX_LENGTH
     ]
     errors += _pkce_errors(client_type, code_challenge, code_challenge_method)
+    errors += _client_app_errors(client_type, app_id, app_name)
     if errors:
         raise RequestValidationError(errors)
-    return LoginFormData(username.strip(), password, code_challenge, code_challenge_method)
+    return LoginFormData(
+        username.strip(), password, code_challenge, code_challenge_method, auth_contracts.ClientApp(app_id, app_name)
+    )
 
 
 #: The login form, with NUL characters refused, the username trimmed and the PKCE fields checked.

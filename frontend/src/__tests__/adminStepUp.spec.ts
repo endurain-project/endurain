@@ -279,6 +279,7 @@ describe('UserSessionsList revoke', () => {
       createdAt: '2026-06-01T10:00:00Z',
       lastActivityAt: '2026-06-02T11:00:00Z',
       expiresAt: '2026-06-08T10:00:00Z',
+      app: { appId: null, appName: null },
       appRedirectUri,
       isCurrent: false,
     }

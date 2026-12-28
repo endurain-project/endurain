@@ -1,5 +1,6 @@
 """Annotated types for values a client sends, shared by the request schemas and routes, and the keyset sentinels."""
 
+import unicodedata
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -194,3 +195,29 @@ def _plain_name(value: str, info: ValidationInfo) -> str:
 #: A name a client sends for a person, activity or similar: 1 to 250 characters, not blank, with no direction control
 #: characters.
 DisplayName = Annotated[StrictStr, Field(min_length=1, max_length=250), AfterValidator(_plain_name)]
+
+
+def _without_control_characters(value: str) -> str:
+    """Refuse a text that holds a control character, such as NUL or a line break.
+
+    Args:
+        value: The submitted text.
+
+    Returns:
+        The text, unchanged.
+
+    Raises:
+        ValueError: When the text holds a control character.
+    """
+    if any(unicodedata.category(char) == "Cc" for char in value):
+        raise ValueError("Name must not contain control characters")
+    return value
+
+
+#: The name an app gives itself: 1 to 100 characters on one line, checked like a ``DisplayName``.
+AppName = Annotated[
+    StrictStr,
+    Field(min_length=1, max_length=100),
+    AfterValidator(_plain_name),
+    AfterValidator(_without_control_characters),
+]

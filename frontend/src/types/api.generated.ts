@@ -972,6 +972,10 @@ export interface paths {
          *       neither (422)
          *     - A mobile sign-in never returns tokens: it returns a session_id to exchange for tokens at
          *       /auth/sessions/{session_id}/tokens with the PKCE verifier
+         *
+         *     App (mobile):
+         *     - A mobile client may name itself with app_id and app_name, which label its session and grant nothing; a web client
+         *       sends neither (422)
          */
         post: operations["login_for_access_token"];
         delete?: never;
@@ -8276,6 +8280,16 @@ export interface components {
         };
         /** Body_login_for_access_token */
         Body_login_for_access_token: {
+            /**
+             * App Id
+             * @description Reverse-domain name of the app that signs in, in lower case (`org.example.app`). It labels the session and grants nothing. Optional for a mobile client; not accepted from a web client.
+             */
+            app_id?: string | null;
+            /**
+             * App Name
+             * @description Name of the app, shown to the user next to its `app_id`. Only with `app_id`.
+             */
+            app_name?: string | null;
             /**
              * Code Challenge
              * @description PKCE code challenge (base64url SHA-256 of the verifier). Required from a mobile client; not accepted from a web client.
@@ -19070,6 +19084,16 @@ export interface components {
          *         is_current: Whether the session is the caller's own.
          */
         UserSessionsRead: {
+            /**
+             * App Id
+             * @description Reverse-domain name of the app the session was signed in with, as the app claims it; null when it did not name itself
+             */
+            app_id?: string | null;
+            /**
+             * App Name
+             * @description Name the app gave itself at the sign-in, or null; unverified text
+             */
+            app_name?: string | null;
             /**
              * App Redirect Uri
              * @description Redirect address of the native app the session was signed in through, or null

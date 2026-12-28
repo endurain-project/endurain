@@ -179,6 +179,7 @@ def make_sso_session(
     idp_id: uuid.UUID | None = None,
     staged: identity_provider_contracts.StagedSignIn | None = None,
     token_response: dict[str, object] | None = None,
+    redirect: str | None = None,
 ) -> uuid.UUID:
     """Create the session an identity-provider callback leaves for a client, through the callback's own step.
 
@@ -192,6 +193,7 @@ def make_sso_session(
         idp_id: The provider, or None for a new one the user is linked to.
         staged: What the sign-in applies to the account when it completes, or None.
         token_response: The provider's token response the session is stored with (for example its ``id_token``).
+        redirect: The address the sign-in returns to, as ``validate_redirect_url`` accepted it.
 
     Returns:
         The session's id.
@@ -218,6 +220,7 @@ def make_sso_session(
             "127.0.0.1",
             db,
             idp_id=idp_id,
+            redirect_path=redirect,
             code_challenge=CHALLENGE,
             code_challenge_method="S256",
             purpose=oauth_state_constants.OAuthStatePurpose.LOGIN,

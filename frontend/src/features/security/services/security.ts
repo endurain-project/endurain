@@ -160,6 +160,7 @@ export function mapSecuritySession(dto: SecuritySessionDto): SecuritySession {
     createdAt: dto.created_at,
     lastActivityAt: dto.last_activity_at,
     expiresAt: dto.expires_at,
+    app: { appId: dto.app_id ?? null, appName: dto.app_name ?? null },
     appRedirectUri: dto.app_redirect_uri ?? null,
     isCurrent: dto.is_current,
   }

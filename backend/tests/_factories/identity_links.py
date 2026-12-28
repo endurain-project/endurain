@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.orm import Session
 
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.identity_provider_links.contracts as identity_link_contracts
 import modules.auth.identity_provider_links.crud as identity_links_crud
 import modules.auth.identity_providers.constants as identity_providers_constants
@@ -127,6 +128,7 @@ def make_idp_session(
         db,
         amr=["fed"],
         device_hash=None,
+        client_app=auth_contracts.ClientApp(),
     )
     token_response: dict[str, object] = {"access_token": "at", "expires_in": 3600}
     if issues_refresh_token:

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 import core.pagination as core_pagination
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.oauth_state.schema as oauth_state_schema
 import modules.auth.sessions.contracts as sessions_contracts
 import modules.auth.sessions.crud as sessions_crud
@@ -74,6 +75,7 @@ def create_session(
     *,
     amr: Sequence[str],
     device_hash: str | None,
+    client_app: auth_contracts.ClientApp,
     app_redirect_uri: str | None = None,
 ) -> sessions_contracts.SessionRead:
     """Stage a session, tied to the known device its sign-in recorded when ``device_hash`` names one."""
@@ -89,6 +91,7 @@ def create_session(
         oauth_state_id,
         amr=amr,
         device_hash=device_hash,
+        client_app=client_app,
         app_redirect_uri=app_redirect_uri,
     )
 

@@ -24,8 +24,10 @@ import modules.auth.authentication.refresh_service as authentication_refresh_ser
 import modules.auth.authentication.refusal_audit as authentication_refusal_audit
 import modules.auth.authentication.schema as auth_schema
 import modules.auth.authentication.token_service as authentication_token_service
+import modules.auth.client_apps.constants as client_apps_constants
 import modules.auth.computation as auth_computation
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.credentials.integration_service as credentials_integration
 import modules.auth.identity_providers.integration_service as identity_providers_integration
 import modules.auth.known_devices.events as known_devices_events
@@ -265,6 +267,7 @@ def complete_login(
         db,
         amr=password_amr(mfa=mfa),
         device_hash=device_hash,
+        client_app=auth_contracts.ClientApp(client_apps_constants.WEB_APP_ID),
     )
     db.commit()
     logger.info("Login completed for user <user_id>", extra=core_logger.context(user_id=str(user.id)))
@@ -290,6 +293,7 @@ def create_mobile_pkce_session_response(
     security_generation: int | None,
     mfa: bool,
     device_hash: str | None,
+    client_app: auth_contracts.ClientApp,
 ) -> auth_schema.MobileSessionRead:
     """Create the session of a mobile sign-in, which the client exchanges for tokens with its PKCE verifier.
 
@@ -308,6 +312,7 @@ def create_mobile_pkce_session_response(
         mfa: Whether a second factor was verified for this sign-in.
         device_hash: Digest of the known-device id the sign-in recorded, stored on the session so that forgetting the
             device ends it.
+        client_app: The app the sign-in named, recorded on the session.
 
     Returns:
         auth_schema.MobileSessionRead: Contains the session_id to exchange for tokens
@@ -350,6 +355,7 @@ def create_mobile_pkce_session_response(
         oauth_state_id=state_id,
         amr=password_amr(mfa=mfa),
         device_hash=device_hash,
+        client_app=client_app,
     )
     db.commit()
     logger.debug("Mobile sign-in session created", extra=core_logger.context(user_id=str(user.id)))
@@ -768,6 +774,7 @@ def finish_login(
     mfa: bool,
     device_id: str | None,
     security_generation: int | None,
+    client_app: auth_contracts.ClientApp,
 ) -> auth_schema.AuthOutcome[auth_schema.FinishedLoginRead]:
     """Complete a verified login: a web client gets tokens, a mobile client a session to exchange.
 
@@ -788,6 +795,7 @@ def finish_login(
         security_generation: The generation the sign-in's session must still find, which a web client's
             :func:`complete_login` checks and a mobile client's exchange checks; see
             :func:`create_mobile_pkce_session_response`.
+        client_app: The app a mobile sign-in named; a web client is always the web app.
 
     Returns:
         The outcome of :func:`complete_login` with the device id a web browser keeps in its cookie, or for a mobile
@@ -823,6 +831,7 @@ def finish_login(
             security_generation=security_generation,
             mfa=mfa,
             device_hash=device_hash,
+            client_app=client_app,
         )
         return auth_schema.AuthOutcome(session.model_copy(update={"device_id": sign_in.device_id}))
 
@@ -850,6 +859,7 @@ def _require_password_change(
     *,
     mfa: bool,
     security_generation: int | None,
+    client_app: auth_contracts.ClientApp,
 ) -> auth_schema.PasswordChangeRequiredRead:
     """Answer a verified sign-in with the step that makes the owner choose a new password; no session is created.
 
@@ -863,6 +873,7 @@ def _require_password_change(
         mfa: Whether a second factor was verified for this sign-in.
         security_generation: The generation the challenge is stamped with; read before the credential was verified,
             or the one the sign-in's MFA challenge carries.
+        client_app: The app the sign-in named.
 
     Returns:
         The body that carries the challenge the password-change step must send back.
@@ -877,6 +888,7 @@ def _require_password_change(
         code_challenge_method=code_challenge_method,
         mfa=mfa,
         security_generation=security_generation,
+        client_app=client_app,
     )
     try:
         challenge = store.add(pending)
@@ -907,6 +919,7 @@ def login_for_access_token(
     code_challenge_method: str | None,
     password_change_store: pending_password_change_store.PendingPasswordChangeStore,
     device_id: str | None,
+    client_app: auth_contracts.ClientApp,
 ) -> auth_schema.AuthOutcome[auth_schema.LoginRead]:
     """Handles user login and access token generation, including Multi-Factor Authentication (MFA) flow.
 
@@ -953,6 +966,7 @@ def login_for_access_token(
         password_change_store: Store for pending password changes
         device_id: Device id from the browser's device cookie or the mobile app's X-Device-Id header, or None when
             the client sent no valid one
+        client_app: The app a mobile client named in the form; empty for a web client
 
     Returns:
         The outcome whose body is:
@@ -1050,6 +1064,7 @@ def login_for_access_token(
                     code_challenge_method=code_challenge_method,
                     client_network=core_network.client_network(ip_address),
                     security_generation=security_generation,
+                    client_app=client_app,
                 ),
                 pending_mfa_store,
                 db,
@@ -1074,6 +1089,7 @@ def login_for_access_token(
                 db,
                 mfa=False,
                 security_generation=security_generation,
+                client_app=client_app,
             )
         )
 
@@ -1089,6 +1105,7 @@ def login_for_access_token(
         mfa=False,
         device_id=device_id,
         security_generation=security_generation,
+        client_app=client_app,
     )
     return auth_schema.AuthOutcome(finished.body, finished.refresh_cookie, finished.device_id)
 
@@ -1272,6 +1289,7 @@ def verify_mfa_and_login(
                 db,
                 mfa=True,
                 security_generation=pending.security_generation,
+                client_app=pending.client_app,
             )
         )
 
@@ -1287,6 +1305,7 @@ def verify_mfa_and_login(
         mfa=True,
         device_id=device_id,
         security_generation=pending.security_generation,
+        client_app=pending.client_app,
     )
     return auth_schema.AuthOutcome(finished.body, finished.refresh_cookie, finished.device_id)
 

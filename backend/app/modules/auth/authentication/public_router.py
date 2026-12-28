@@ -87,6 +87,10 @@ def login_for_access_token(
       neither (422)
     - A mobile sign-in never returns tokens: it returns a session_id to exchange for tokens at
       /auth/sessions/{session_id}/tokens with the PKCE verifier
+
+    App (mobile):
+    - A mobile client may name itself with app_id and app_name, which label its session and grant nothing; a web client
+      sends neither (422)
     """
     outcome = auth_service.login_for_access_token(
         core_network.get_ip_address(request),
@@ -101,6 +105,7 @@ def login_for_access_token(
         db,
         code_challenge=form_data.code_challenge,
         code_challenge_method=form_data.code_challenge_method,
+        client_app=form_data.client_app,
         password_change_store=password_change_store,
         device_id=device_id,
     )

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 import modules.auth.access_tokens.integration_service as access_tokens_integration
 import modules.auth.authentication.service as authentication_service
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.security_generation.integration_service as security_generation_integration
 import modules.auth.sessions.contracts as sessions_contracts
 import modules.auth.sessions.crud as sessions_crud
@@ -123,6 +124,7 @@ def make_session(
         oauth_state_id,
         amr=["pwd"],
         device_hash=device_hash,
+        client_app=auth_contracts.ClientApp(),
     )
     rewrites = {
         name: value

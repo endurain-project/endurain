@@ -565,7 +565,7 @@ def complete_password_change(
     The pending change is looked up first and claimed only after the new password passed the account's policy, so a
     rejected password leaves the challenge usable. The new password, its audit row and event, and the session are one
     transaction. The sign-in then continues as the verified sign-in that started the change did: the recorded client
-    type, PKCE values and MFA outcome decide the answer.
+    type, PKCE values, app and MFA outcome decide the answer.
 
     Args:
         ip_address: Client address, recorded on the session.
@@ -648,6 +648,7 @@ def complete_password_change(
         # Read after the password change bumped the generation, under the lock the redeem holds, so the sign-in's
         # proof matches the generation the change produced.
         security_generation=security_generation_integration.current_generation(user.id, db),
+        client_app=pending.client_app,
     )
 
 

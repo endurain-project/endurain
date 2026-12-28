@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
+import { clientAppLabel } from '@/utils/clientApp'
 import { formatMediumDateTime } from '@/utils/datetime'
 import {
   useRevokeOtherSessionsMutation,
@@ -146,6 +147,9 @@ function confirmSignOutEverywhere(): void {
         <div class="flex min-w-0 items-center gap-3">
           <Monitor class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div class="min-w-0">
+            <p v-if="clientAppLabel(session.app)" class="break-words text-item-title">
+              {{ clientAppLabel(session.app) }}
+            </p>
             <div class="flex min-w-0 items-center gap-2">
               <p class="text-body">{{ sessionLabel(session) }}</p>
               <Badge v-if="session.isCurrent" variant="secondary" class="shrink-0">

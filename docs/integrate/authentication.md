@@ -92,6 +92,22 @@ Every answer of `POST /auth/login`, `POST /auth/mfa/verify`, `POST /auth/passwor
 !!! warning "Treat an unknown `next_step` as \"update the app\""
     The set of steps can grow. A client that receives a `next_step` it does not know cannot continue the sign-in: it must stop, keep no partial state and tell the user that the app needs an update. Do not guess from the other members of the body.
 
+#### Naming your app
+
+An app can say which app it is, so the user sees its name in the list of sessions. No registration is needed and the server keeps no list of apps: a new app works without a change to Endurain.
+
+- **Password sign-in:** a mobile client sends `app_id`, and optionally `app_name`, as form fields of `POST /auth/login`. The later steps carry neither; the sign-in keeps what the password step sent. A web client sends neither, and its sessions are always `com.endurain.web`. A malformed value, an `app_name` without an `app_id`, or either from a web client is `422`.
+- **SSO sign-in:** the app sends nothing. The server reads the id from the [redirect address](oauth-sso-pkce.md#redirect-schemes) the administrator allowed: the scheme of a custom-scheme address, or the reversed host of an `https` one (`app.example.com` is `com.example.app`).
+
+| Field | Format |
+| ----- | ------ |
+| `app_id` | A reverse-domain name in lower case, based on a domain you control, such as `org.example.app`: letters, digits and hyphens in at least two parts separated by dots, starting with a letter, up to 255 characters. Use the application ID or bundle ID of your app, and keep it the same in every release |
+| `app_name` | A readable name of 1 to 100 characters, without control or text direction characters |
+
+Both are what the app says about itself, not a proof of who it is. They are labels only: they change no scope and no answer of the server. When you show an `app_name` you do not know, show its `app_id` next to it.
+
+An app of your own should use an [API key](api-keys.md) rather than a password sign-in: with a password sign-in the app sees the user's password and its session holds every scope of the user.
+
 #### Password change at sign-in
 
 `password` is optional in the body of `POST /users`. Without it the account is created active with no password, and the server emails its owner an invitation, in the owner's language, that says an administrator created the account and carries a 24-hour link. The link opens `/signup/confirm#token=…` on the frontend, which posts the token and the password the owner chose to `POST /public/sign-up/confirm` (see [Confirming a link](public-endpoints.md#confirming-a-link)); that also marks the address verified, and it works while sign-up is turned off. Until then the account cannot sign in with a password, like an account that only signs in through an identity provider. A request without a `password` is `400` with `urn:endurain:error:password-required` when the server has no mail configured to send the invitation, and `422` when `active` is `false`, because the invitation cannot activate an account. The `users.user.create` audit entry carries `invited`, `true` for such an account.
@@ -233,7 +249,7 @@ The API is reachable under `/api/v1`. Below are the authentication-related endpo
 
 | What | Url | Expected Information | Rate Limit |
 | ---- | --- | -------------------- | ---------- |
-| **Authorize** | `/auth/login` | Header: `X-Client-Type: mobile`; `FORM` with fields: `username`, `password`, `code_challenge`, `code_challenge_method` (`S256`); all four are required. HTTPS highly recommended | 10 requests/min |
+| **Authorize** | `/auth/login` | Header: `X-Client-Type: mobile`; `FORM` with fields: `username`, `password`, `code_challenge`, `code_challenge_method` (`S256`); all four are required, and `app_id` and `app_name` are optional ([Naming your app](#naming-your-app)). HTTPS highly recommended | 10 requests/min |
 | **Refresh Token** | `/auth/refresh` | Header: `X-Client-Type: mobile`; JSON body: `{'refresh_token': <Refresh Token>}` | 30 requests/min |
 | **Verify MFA** | `/auth/mfa/verify` | Header: `X-Client-Type: mobile`; JSON body: `{'mfa_challenge': <mfa_challenge from /auth/login or the token exchange>, 'mfa_code': '123456'}`. No PKCE values: the challenge of the password step is kept with the MFA challenge, and the token exchange of an SSO session has already checked its verifier | 10 requests/min |
 | **Change Password** | `/auth/password-change` | Header: `X-Client-Type: mobile`; JSON `{'password_change_challenge': <password_change_challenge from /auth/login or /auth/mfa/verify>, 'password': '<new password>'}`. The PKCE values of the sign-in are kept with the challenge | 10 requests/min |
@@ -274,7 +290,7 @@ The reverse also holds: signing out at a provider that supports back-channel log
 
 | What | Url | Expected Information |
 | ---- | --- | -------------------- |
-| **Get Own Sessions** | `/profile/sessions` | Header: `Authorization: Bearer <Access Token>`; requires `account:security` scope. Paged like the admin list. Each session carries `app_redirect_uri`: the native-app redirect address an SSO sign-in handed it to, or `null`, and `is_current`, true for the session the request is made from (always false when an API key calls) |
+| **Get Own Sessions** | `/profile/sessions` | Header: `Authorization: Bearer <Access Token>`; requires `account:security` scope. Paged like the admin list. Each session carries `app_id` and `app_name`, the app [as it named itself](#naming-your-app), `app_redirect_uri`: the native-app redirect address an SSO sign-in handed it to, or `null`, and `is_current`, true for the session the request is made from (always false when an API key calls) |
 | **Delete Own Session** | `/profile/sessions/{session_id}` | Same headers and scope |
 | **Sign Out Everywhere** | `/profile/sessions/revoke` (`POST`) | Same headers and scope, no body and no step-up; optional query `keep_current` (default `false`). Without it, ends every session of the caller, the current one included, and clears the refresh-token cookie, so the client discards its tokens and shows the login page. With `keep_current=true`, ends every session except the current one and leaves the cookie alone. Answers `204`; records one `auth.session.revoke` audit row |
 | **Get User Sessions (admin)** | `/users/{user_id}/sessions` | Header: `Authorization: Bearer <Access Token>`; requires `sessions:read` scope. Paged: optional `page_number` (default 1) and `num_records` (default 25, maximum 200); the response is `{items, total, page, num_records, next}`. Each session has `is_current`, true only for the caller's own session, so it is false for every item unless the administrator lists their own sessions |
