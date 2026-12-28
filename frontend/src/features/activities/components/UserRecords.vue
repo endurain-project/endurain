@@ -16,11 +16,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import BestEffortHistory from '@/features/activities/components/BestEffortHistory.vue'
 import RecordEffortValue from '@/features/activities/components/RecordEffortValue.vue'
 import { useUserRecordsQuery } from '@/features/activities/composables/useBestEfforts'
-import {
-  formatEffortDate,
-  RECORD_SPORTS,
-  recordLabelKey,
-} from '@/features/activities/utils/records'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
+import { RECORD_SPORTS, recordLabelKey } from '@/features/activities/utils/records'
 import { cn } from '@/lib/utils'
 
 const props = defineProps<{
@@ -31,7 +28,8 @@ const props = defineProps<{
   units: Units
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const historyId = useId()
 
 const sport = ref<RecordSport>('run')
@@ -154,7 +152,7 @@ function toggle(recordType: RecordType): void {
                   class="text-muted-foreground"
                   data-testid="record-date"
                 >
-                  {{ formatEffortDate(effort, locale) }}
+                  {{ formatDate(effort.activityStartAt, effort.timezone) }}
                 </span>
               </RouterLink>
             </li>

@@ -139,6 +139,9 @@
         "pound": "Lliura"
       },
       "firstDayOfWeek": "Primer dia de la setmana",
+      "dateFormat": "Format de data",
+      "timeFormat": "Format d'hora",
+      "formatAutomatic": "Segueix l'idioma",
       "timezone": "Fus horari",
       "timezoneNotSet": "Sense definir",
       "timezoneUseBrowser": "Utilitza el fus horari del meu navegador ({timezone})",

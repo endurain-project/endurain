@@ -139,6 +139,9 @@
         "pound": "Sterlina"
       },
       "firstDayOfWeek": "Primo giorno della settimana",
+      "dateFormat": "Formato data",
+      "timeFormat": "Formato ora",
+      "formatAutomatic": "Segui la lingua",
       "timezone": "Fuso orario",
       "timezoneNotSet": "Non impostato",
       "timezoneUseBrowser": "Usa il fuso orario del mio browser ({timezone})",

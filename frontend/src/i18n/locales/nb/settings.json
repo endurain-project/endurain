@@ -139,6 +139,9 @@
         "pound": "Pund"
       },
       "firstDayOfWeek": "Første dag i uken",
+      "dateFormat": "Datoformat",
+      "timeFormat": "Tidsformat",
+      "formatAutomatic": "Følg språk",
       "timezone": "Tidssone",
       "timezoneNotSet": "Ikke angitt",
       "timezoneUseBrowser": "Bruk nettleserens tidssone ({timezone})",

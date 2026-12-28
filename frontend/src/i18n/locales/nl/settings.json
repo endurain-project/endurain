@@ -139,6 +139,9 @@
         "pound": "Pond"
       },
       "firstDayOfWeek": "Eerste dag van de week",
+      "dateFormat": "Datumnotatie",
+      "timeFormat": "Tijdnotatie",
+      "formatAutomatic": "Taal volgen",
       "timezone": "Tijdzone",
       "timezoneNotSet": "Niet ingesteld",
       "timezoneUseBrowser": "Tijdzone van mijn browser gebruiken ({timezone})",

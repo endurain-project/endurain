@@ -139,6 +139,9 @@
         "pound": "Libra"
       },
       "firstDayOfWeek": "Primeiro día da semana",
+      "dateFormat": "Formato de data",
+      "timeFormat": "Formato de hora",
+      "formatAutomatic": "Seguir idioma",
       "timezone": "Fuso horario",
       "timezoneNotSet": "Sen definir",
       "timezoneUseBrowser": "Usar o fuso horario do meu navegador ({timezone})",

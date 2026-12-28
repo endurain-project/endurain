@@ -139,6 +139,9 @@
         "pound": "英鎊"
       },
       "firstDayOfWeek": "每週第一天",
+      "dateFormat": "日期格式",
+      "timeFormat": "時間格式",
+      "formatAutomatic": "跟隨語言",
       "timezone": "時區",
       "timezoneNotSet": "未設定",
       "timezoneUseBrowser": "使用我的瀏覽器時區（{timezone}）",

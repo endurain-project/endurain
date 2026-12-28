@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "b3d8f60a271e"
+_HEAD_REVISION = "6f1c3a9e7d24"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -352,6 +352,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "users", "health_detail_days"),
         ("add_column", "users", "media_quota_bytes"),
         ("add_column", "users", "bulk_import_allowed"),
+        ("add_column", "users", "date_format"),
+        ("add_column", "users", "time_format"),
         ("add_column", "users_privacy_settings", "goal_completions_shared"),
         ("add_column", "health_steps", "data_source_id"),
         ("add_column", "health_weight", "data_source_id"),

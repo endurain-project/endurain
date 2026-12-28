@@ -5,11 +5,11 @@ import { useI18n } from 'vue-i18n'
 import type { ChartLockedDays, ChartRenderOptions } from '@/composables/useChartProvider'
 import type { BestEffort, RecordType } from '@/features/activities/types'
 import type { Units } from '@/features/activities/utils/format'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 import { useMetricChart } from '@/composables/useMetricChart'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import {
-  formatEffortDate,
   recordChartScale,
   recordKind,
   recordLabelKey,
@@ -26,7 +26,8 @@ const props = defineProps<{
   locked?: ChartLockedDays
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { formatMetric } = useUnitFormat()
 
 /** The line's colour token, as the activity's charts colour the same kind of value. */
@@ -49,7 +50,7 @@ const chartRender = computed<ChartRenderOptions>(() => {
         color: themeColor(COLOR_TOKENS[recordKind(props.recordType)]),
       },
     ],
-    labels: props.efforts.map((effort) => formatEffortDate(effort, locale.value)),
+    labels: props.efforts.map((effort) => formatDate(effort.activityStartAt, effort.timezone)),
     locked: props.locked,
     valueFormat: scale.format,
   }

@@ -50,6 +50,12 @@ While an activity is only a manual entry you can also change its distance, start
 | Gear | The gear used, linking to its page |
 | Photos | The activity's gallery |
 
+### Date and time format
+
+Dates and times follow your language until you choose a format under **Settings → My profile → Edit profile**. **Date format** writes dates in numbers, the same in every language: `28/12/2026`, `12/28/2026` or `2026-12-28`. **Time format** sets a 12-hour or 24-hour clock. The two are independent, and **Follow language** goes back to the language's own way.
+
+Month names, such as "December 2026", always follow the language. A visitor who is not signed in sees every date the way the language writes it. Date and time fields in forms follow your browser.
+
 ### How the numbers are computed
 
 What the device recorded wins: distance, timer time, ascent and descent, average and maximum speed, heart rate, power, cadence and laps come from the file when it holds them. Endurain computes a value only when the file lacks it, with the same rules for .fit, .gpx and .tcx files. Strava sync keeps Strava's own totals and computes what Strava does not send (the elevation chart and loss, normalized power, average cadence and lap power) with the same rules.

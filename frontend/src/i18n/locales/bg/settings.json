@@ -139,6 +139,9 @@
         "pound": "Лира"
       },
       "firstDayOfWeek": "Първи ден от седмицата",
+      "dateFormat": "Формат на датата",
+      "timeFormat": "Формат на часа",
+      "formatAutomatic": "Според езика",
       "timezone": "Часова зона",
       "timezoneNotSet": "Не е зададено",
       "timezoneUseBrowser": "Използвай часовата зона на моя браузър ({timezone})",

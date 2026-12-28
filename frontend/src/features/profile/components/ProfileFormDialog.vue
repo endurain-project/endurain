@@ -20,15 +20,18 @@ import { cmToFeetInches } from '@/utils/units'
 import { compose, maxLength, required } from '@/utils/validators'
 import {
   CURRENCY_OPTIONS,
+  DATE_FORMAT_OPTIONS,
   GENDER_OPTIONS,
   heightCmValidator,
   numberRange,
   resolveHeightCm,
   sortLanguageCodes,
   TEXT_MAX,
+  TIME_FORMAT_OPTIONS,
   WEEKDAY_OPTIONS,
 } from '@/features/users/utils/userFieldOptions'
 import { useUpdateProfileMutation } from '@/features/profile/composables/useProfile'
+import { dateFormatExample, timeFormatExample } from '@/features/profile/utils/formatExamples'
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -64,6 +67,8 @@ interface ProfileFormValues {
   heightInches: number | null
   preferredLanguage: Schemas['Language']
   firstDayOfWeek: Schemas['WeekDay']
+  dateFormat: 'automatic' | Schemas['DateFormat']
+  timeFormat: 'automatic' | Schemas['TimeFormat']
   timezone: string
 }
 
@@ -125,6 +130,8 @@ async function submitForm(values: ProfileFormValues): Promise<void> {
     // cleared field can't parse as a finite number.
     preferredLanguage: values.preferredLanguage,
     firstDayOfWeek: values.firstDayOfWeek,
+    dateFormat: values.dateFormat === 'automatic' ? null : values.dateFormat,
+    timeFormat: values.timeFormat === 'automatic' ? null : values.timeFormat,
     timezone: values.timezone || null,
   }
   try {
@@ -181,6 +188,8 @@ const {
     heightInches: null,
     preferredLanguage: 'en',
     firstDayOfWeek: 'monday',
+    dateFormat: 'automatic',
+    timeFormat: 'automatic',
     timezone: '',
   },
   validators: {
@@ -234,6 +243,8 @@ function populate(): void {
   values.heightCm = profile.height
   values.preferredLanguage = profile.preferredLanguage
   values.firstDayOfWeek = profile.firstDayOfWeek
+  values.dateFormat = profile.dateFormat ?? 'automatic'
+  values.timeFormat = profile.timeFormat ?? 'automatic'
   // An unset timezone stays empty so saving the form keeps it unset.
   values.timezone = profile.timezone ?? ''
   if (profile.height !== null) {
@@ -359,6 +370,28 @@ watch(open, (isOpen) => {
           <Select :id="fieldId" v-model="values.firstDayOfWeek" :disabled="isSubmitting">
             <option v-for="day in WEEKDAY_OPTIONS" :key="day" :value="day">
               {{ t(`settings.users.form.weekdays.${day}`) }}
+            </option>
+          </Select>
+        </template>
+      </FormField>
+
+      <FormField :label="t('settings.users.form.dateFormat')">
+        <template #default="{ fieldId }">
+          <Select :id="fieldId" v-model="values.dateFormat" :disabled="isSubmitting">
+            <option value="automatic">{{ t('settings.users.form.formatAutomatic') }}</option>
+            <option v-for="value in DATE_FORMAT_OPTIONS" :key="value" :value="value">
+              {{ dateFormatExample(value, locale) }}
+            </option>
+          </Select>
+        </template>
+      </FormField>
+
+      <FormField :label="t('settings.users.form.timeFormat')">
+        <template #default="{ fieldId }">
+          <Select :id="fieldId" v-model="values.timeFormat" :disabled="isSubmitting">
+            <option value="automatic">{{ t('settings.users.form.formatAutomatic') }}</option>
+            <option v-for="value in TIME_FORMAT_OPTIONS" :key="value" :value="value">
+              {{ timeFormatExample(value, locale) }}
             </option>
           </Select>
         </template>

@@ -139,6 +139,9 @@
         "pound": "Punta"
       },
       "firstDayOfWeek": "Viikon ensimmäinen päivä",
+      "dateFormat": "Päivämäärän muoto",
+      "timeFormat": "Kellonajan muoto",
+      "formatAutomatic": "Seuraa kieltä",
       "timezone": "Aikavyöhyke",
       "timezoneNotSet": "Ei asetettu",
       "timezoneUseBrowser": "Käytä selaimeni aikavyöhykettä ({timezone})",

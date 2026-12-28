@@ -7,7 +7,6 @@ import type {
   ThumbnailPosition,
 } from '../types'
 
-import { formatZonedDateTime } from '@/utils/datetime'
 import { formatNumber } from '@/utils/formatNumber'
 
 import { activityTypeUsesPace } from './activityType'
@@ -157,19 +156,6 @@ export function formatEffort(effort: RecordEffort, units: Units): FormattedEffor
     value = formatElevation(elevationGainMeters, units)
   }
   return { value, tempo }
-}
-
-/**
- * Formats the date of an effort in the zone its activity was recorded in.
- *
- * @param effort - The effort.
- * @param locale - BCP-47 locale tag controlling the output language.
- * @returns The date, or an empty string when the viewer is not told the start.
- */
-export function formatEffortDate(effort: BestEffort, locale: string): string {
-  return formatZonedDateTime(effort.activityStartAt, effort.timezone, locale, {
-    dateStyle: 'medium',
-  })
 }
 
 /** How the values of one record are plotted. */

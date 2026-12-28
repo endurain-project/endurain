@@ -178,6 +178,8 @@ const user: ManagedUser = {
 
 const profile: ProfileDetails = {
   ...user,
+  dateFormat: null,
+  timeFormat: null,
   timezone: 'UTC',
   hasLocalPassword: true,
   stravaLinked: false,

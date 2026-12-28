@@ -48,6 +48,16 @@ export const LANGUAGE_CODES: ReadonlyArray<Schemas['Language']> = [
   'et',
 ]
 
+/** Date formats a user can choose. */
+export const DATE_FORMAT_OPTIONS: ReadonlyArray<Schemas['DateFormat']> = [
+  'day_first',
+  'month_first',
+  'iso',
+]
+
+/** Time formats a user can choose. */
+export const TIME_FORMAT_OPTIONS: ReadonlyArray<Schemas['TimeFormat']> = ['12_hour', '24_hour']
+
 /**
  * Sorts the language codes alphabetically by their localized display label.
  *

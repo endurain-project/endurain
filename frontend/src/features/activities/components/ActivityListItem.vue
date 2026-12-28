@@ -13,7 +13,7 @@ import type { FormattedMetric, Units } from '@/features/activities/utils/format'
 import RecordIcon from '@/features/activities/components/RecordIcon.vue'
 import { NA_METRIC } from '@/features/activities/utils/activityListColumns'
 import { useUnitFormat } from '@/composables/useUnitFormat'
-import { formatZonedDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 import {
   activityTypeIsDistanceBased,
   activityTypeUsesPace,
@@ -48,7 +48,8 @@ const props = defineProps<{
   columns: readonly ActivityMetricColumn[]
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { unitLabel, formatMetric } = useUnitFormat()
 
 const presentation = computed(() => presentActivityType(props.activity.activityType))
@@ -57,10 +58,7 @@ const usesPace = computed(() => activityTypeUsesPace(props.activity.activityType
 
 /** The localized start date, or `null` when the activity has no/invalid time. */
 const dateLabel = computed(
-  () =>
-    formatZonedDateTime(props.activity.startTime, props.activity.timezone, locale.value, {
-      dateStyle: 'medium',
-    }) || null,
+  () => formatDate(props.activity.startTime, props.activity.timezone) || null,
 )
 
 /** The place the activity took that says the most, or `null` when it took none. */

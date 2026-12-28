@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { toValue } from 'vue'
+import { toValue, ref } from 'vue'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
@@ -16,6 +16,10 @@ import { apiFetch } from '@/services/http'
 import { activityUuid, userUuid } from './fixtures/activity'
 import { authedPinia } from './fixtures/authedPinia'
 import { makeBestEffortDto } from './fixtures/bestEfforts'
+
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 
 vi.mock('@/services/http', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/http')>()),

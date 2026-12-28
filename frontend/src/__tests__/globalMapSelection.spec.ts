@@ -1,11 +1,16 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 
 import type { ActivityTrack, Outing } from '@/features/activities/types'
 
 import i18n from '@/i18n'
 import GlobalMapSelection from '@/features/activities/components/GlobalMapSelection.vue'
 import { activityUuid } from './fixtures/activity'
+
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 
 /** An activity of the global map, a 10 km run on 1 July 2026 unless `overrides` say otherwise. */
 function activity(n: number, overrides: Partial<ActivityTrack> = {}): ActivityTrack {

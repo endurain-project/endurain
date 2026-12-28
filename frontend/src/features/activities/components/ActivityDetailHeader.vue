@@ -24,7 +24,7 @@ import {
 import { isManualEntry } from '@/features/activities/utils/manualEntry'
 import { canViewField, isActivityOwner } from '@/features/activities/utils/privacy'
 import { clientAppLabel } from '@/utils/clientApp'
-import { formatZonedDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   activity: Activity
@@ -37,7 +37,8 @@ const props = defineProps<{
   downloads?: ActivityDownloads
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate, formatDateTime } = useDateTimeFormat()
 
 const presentation = computed(() => presentActivityType(props.activity.activityType))
 const isVirtual = computed(() => activityTypeIsVirtual(props.activity.activityType))
@@ -62,13 +63,10 @@ const canSeeLocation = computed(() =>
   canViewField(props.activity, 'hideLocation', props.currentUserId),
 )
 
-const dateTimeLabel = computed(
-  () =>
-    formatZonedDateTime(props.activity.startTime, props.activity.timezone, locale.value, {
-      dateStyle: 'medium',
-      timeStyle: canSeeStartTime.value ? 'short' : undefined,
-    }) || null,
-)
+const dateTimeLabel = computed(() => {
+  const format = canSeeStartTime.value ? formatDateTime : formatDate
+  return format(props.activity.startTime, props.activity.timezone) || null
+})
 
 const locationLabel = computed(() => {
   if (!canSeeLocation.value) {

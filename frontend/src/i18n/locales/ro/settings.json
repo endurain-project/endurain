@@ -139,6 +139,9 @@
         "pound": "Liră"
       },
       "firstDayOfWeek": "Prima zi a săptămânii",
+      "dateFormat": "Formatul datei",
+      "timeFormat": "Formatul orei",
+      "formatAutomatic": "Urmează limba",
       "timezone": "Fus orar",
       "timezoneNotSet": "Nesetat",
       "timezoneUseBrowser": "Folosește fusul orar al browserului meu ({timezone})",

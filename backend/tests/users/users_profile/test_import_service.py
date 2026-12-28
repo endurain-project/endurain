@@ -83,6 +83,8 @@ class TestWhatTheArchiveWrites:
             "city": "Lisbon",
             "height": 181,
             "weight_units": "imperial",
+            "date_format": "iso",
+            "time_format": "24_hour",
         }
 
         counts = _import(committed_sessions, storage, owner.id, archive_of({**RELEASE_ENTRY, "data/user.json": [row]}))
@@ -91,7 +93,7 @@ class TestWhatTheArchiveWrites:
             stored = users_integration.require_user(owner.id, db)
         assert counts["user"] == 1
         assert (stored.city, stored.height) == ("Lisbon", 181)
-        assert stored.weight_units == "imperial"
+        assert (stored.weight_units, stored.date_format, stored.time_format) == ("imperial", "iso", "24_hour")
         assert (stored.username, stored.email) == (owner.username, owner.email)
 
     def test_profile_fields_the_archive_changes_are_audited_by_name_only(self, committed_sessions, storage, owner):

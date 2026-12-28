@@ -778,6 +778,15 @@ class TestAdministrativeEdit:
 
         assert _stored(db, subject.id).weight_units == "imperial"
 
+    def test_an_edit_of_the_date_and_time_formats_is_stored_and_can_be_cleared(self, db, step_up_store, actor, subject):
+        _edit(db, step_up_store, actor, subject, date_format="day_first", time_format="24_hour")
+        stored = _stored(db, subject.id)
+        assert (stored.date_format, stored.time_format) == ("day_first", "24_hour")
+
+        _edit(db, step_up_store, actor, subject, date_format=None, time_format=None)
+        stored = _stored(db, subject.id)
+        assert (stored.date_format, stored.time_format) == (None, None)
+
 
 class TestEmailChangeByAdministrator:
     def test_an_address_not_marked_verified_is_requested_and_the_stored_one_is_kept(

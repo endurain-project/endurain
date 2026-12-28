@@ -139,6 +139,9 @@
         "pound": "Libra"
       },
       "firstDayOfWeek": "Prvý deň týždňa",
+      "dateFormat": "Formát dátumu",
+      "timeFormat": "Formát času",
+      "formatAutomatic": "Podľa jazyka",
       "timezone": "Časové pásmo",
       "timezoneNotSet": "Nenastavené",
       "timezoneUseBrowser": "Použiť časové pásmo môjho prehliadača ({timezone})",
