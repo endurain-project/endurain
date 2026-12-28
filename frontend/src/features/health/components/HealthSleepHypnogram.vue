@@ -6,6 +6,7 @@ import type { SleepStage } from '@/features/health/types'
 
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { formatHoursMinutes } from '@/features/health/utils/healthFormat'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The night's stage segments, in any order. */
@@ -22,6 +23,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { timeFormat, formatTime } = useDateTimeFormat()
 const { duration } = useUnitFormat()
 
 /**
@@ -39,7 +41,8 @@ const LANES = [
 // SVG layout, in a fixed coordinate space scaled responsively by the viewBox.
 const VIEW_W = 1000
 const LANE_LABEL_W = 64
-const RIGHT_PAD = 12
+// Room for half of the last time label, which is widest on a 12-hour clock.
+const RIGHT_PAD = 30
 const TOP_PAD = 4
 const LANE_H = 26
 const LANE_GAP = 6
@@ -105,8 +108,13 @@ function xFor(ms: number): number {
   return PLOT_LEFT + frac * PLOT_W
 }
 
-/** Formats an epoch ms as a locale-aware `HH:mm` clock label in the sleeper's zone. */
+/** Formats an epoch ms as a clock label in the sleeper's zone. */
 const clockLabel = computed(() => {
+  const offsetMs = (props.offsetMinutes ?? 0) * 60000
+  if (timeFormat.value !== null) {
+    return (ms: number) => formatTime(new Date(ms + offsetMs).toISOString(), 'UTC')
+  }
+  // Without a chosen time format the axis stays on a 24-hour clock in every language.
   const formatter = new Intl.DateTimeFormat(locale.value, {
     hour: '2-digit',
     minute: '2-digit',
@@ -115,7 +123,6 @@ const clockLabel = computed(() => {
     // label is the wall clock the sleeper saw rather than the viewer's.
     timeZone: 'UTC',
   })
-  const offsetMs = (props.offsetMinutes ?? 0) * 60000
   return (ms: number) => formatter.format(new Date(ms + offsetMs))
 })
 

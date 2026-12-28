@@ -26,6 +26,9 @@ import type {
 import { presentNotification } from '@/features/notifications/utils/notificationPresenter'
 import { activityUuid, userUuid } from './fixtures/activity'
 
+/** Stands in for the viewer's date format and shows the zone it was asked for. */
+const formatDate = (date: string, timeZone: string) => `${date} in ${timeZone}`
+
 /**
  * Builds a notification with sensible defaults so each test only states the
  * fields it cares about. The caller states the options of the type it names.
@@ -228,7 +231,7 @@ describe('presentNotification', () => {
           end_date: '2024-03-31',
           error_code: null,
         }),
-        { locale: 'en' },
+        { formatDate },
       )
 
       expect(result.icon).toBe(icon)
@@ -236,8 +239,8 @@ describe('presentNotification', () => {
       expect(result.bodyKey).toBe(`notifications.types.providerSyncFinished.${key}.body`)
       expect(result.bodyParams).toEqual({
         provider: providerName,
-        start: 'Jan 1, 2024',
-        end: 'Mar 31, 2024',
+        start: '2024-01-01 in UTC',
+        end: '2024-03-31 in UTC',
       })
       expect(result.to).toEqual({ name: 'settings', query: { tab: 'integrations' } })
       expect(i18n.global.t(result.bodyKey, result.bodyParams ?? {})).not.toBe(result.bodyKey)
@@ -246,12 +249,12 @@ describe('presentNotification', () => {
 
   it('names the day the Strava data is deleted when access was revoked on Strava', () => {
     const result = presentNotification(make('strava_token_expired', { delete_on: '2026-11-12' }), {
-      locale: 'en',
+      formatDate,
     })
 
     expect(result.titleKey).toBe('notifications.types.stravaTokenExpired.title')
     expect(result.bodyKey).toBe('notifications.types.stravaTokenExpired.bodyRevoked')
-    expect(result.bodyParams).toEqual({ date: 'Nov 12, 2026' })
+    expect(result.bodyParams).toEqual({ date: '2026-11-12 in UTC' })
     expect(result.to).toEqual({ name: 'settings', query: { tab: 'integrations' } })
   })
 

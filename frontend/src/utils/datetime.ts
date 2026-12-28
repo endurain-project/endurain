@@ -438,40 +438,6 @@ export function pastWeekRange(
   return { start, end: weekEnd(start, firstDayOfWeek) }
 }
 
-/**
- * Formats an ISO timestamp as a localized medium-style date (e.g. "Jun 25,
- * 2026"), or an empty string when the value cannot be parsed. Shared by list
- * rows that show a creation, link, or last-used date without a time component.
- *
- * @param iso - The timestamp to format, as an ISO 8601 string.
- * @param locale - BCP-47 locale tag controlling the output language.
- * @param timeZone - IANA time zone to read the date in; pass `'UTC'` for a date-only value
- *   (`yyyy-mm-dd`) so the day never shifts. Defaults to the viewer's zone.
- * @returns The localized date, or an empty string when `iso` is not a valid date.
- */
-export function formatMediumDate(iso: string, locale = 'en', timeZone?: string): string {
-  const date = new Date(iso)
-  return Number.isNaN(date.getTime())
-    ? ''
-    : new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone }).format(date)
-}
-
-/**
- * Formats an ISO timestamp as a localized medium-style date with a short time
- * (e.g. "Jun 25, 2026, 2:30 PM"), or an empty string when the value cannot be
- * parsed. Shared by session/device rows that show a precise last-seen instant.
- *
- * @param iso - The timestamp to format, as an ISO 8601 string.
- * @param locale - BCP-47 locale tag controlling the output language.
- * @returns The localized date-time, or an empty string when `iso` is not a valid date.
- */
-export function formatMediumDateTime(iso: string, locale = 'en'): string {
-  const date = new Date(iso)
-  return Number.isNaN(date.getTime())
-    ? ''
-    : new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
-}
-
 /** An hours/minutes breakdown of a duration. */
 export interface HoursMinutes {
   hours: number

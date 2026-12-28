@@ -14,6 +14,9 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn<(message: string) => void>(),
 }))
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('@/composables/useToasts', () => ({
   useToasts: () => ({
     success: vi.fn<(message: string) => void>(),

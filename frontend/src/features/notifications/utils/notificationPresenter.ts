@@ -24,7 +24,6 @@ import type { Notification } from '@/features/notifications/types'
 import { providerLabel } from '@/constants/providerBrands'
 import { BEST_EFFORTS_ANCHOR, recordLabelKey } from '@/features/activities/utils/records'
 import { bulkImportFailureKey } from '@/features/import/services/failure'
-import { formatMediumDate } from '@/utils/datetime'
 
 /**
  * i18n key segment of each account-security change the backend reports in the
@@ -83,8 +82,8 @@ export interface NotificationPresentation {
 export interface NotificationPresenterContext {
   /** The viewing user's id, used to deep-link follower requests to their list. */
   currentUserId?: string | null
-  /** The viewer's locale, used to format dates a notification names. */
-  locale?: string
+  /** Writes a date a notification names in the viewer's format, given its time zone. */
+  formatDate?: (date: string, timeZone: string) => string
   /** Tells whether a message exists (vue-i18n's `te`), used to name why an import failed. */
   hasMessage?: (key: string) => boolean
 }
@@ -104,6 +103,7 @@ export function presentNotification(
   context: NotificationPresenterContext = {},
 ): NotificationPresentation {
   const base = 'notifications.types'
+  const formatDate = context.formatDate ?? ((date: string) => date)
 
   switch (notification.type) {
     case 'new_activity': {
@@ -206,8 +206,8 @@ export function presentNotification(
         bodyParams: {
           provider: providerLabel(provider),
           // A date-only value, so it is read in UTC to never shift a day.
-          start: formatMediumDate(start_date, context.locale, 'UTC'),
-          end: formatMediumDate(end_date, context.locale, 'UTC'),
+          start: formatDate(start_date, 'UTC'),
+          end: formatDate(end_date, 'UTC'),
         },
         to: { name: 'settings', query: { tab: 'integrations' } },
       }
@@ -258,7 +258,7 @@ export function presentNotification(
           ? `${base}.stravaTokenExpired.bodyRevoked`
           : `${base}.stravaTokenExpired.body`,
         ...(deleteOn && {
-          bodyParams: { date: formatMediumDate(deleteOn, context.locale, 'UTC') },
+          bodyParams: { date: formatDate(deleteOn, 'UTC') },
         }),
         to: { name: 'settings', query: { tab: 'integrations' } },
       }

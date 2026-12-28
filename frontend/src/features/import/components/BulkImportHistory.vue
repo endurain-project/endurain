@@ -11,9 +11,10 @@ import BulkImportDetails from '@/features/import/components/BulkImportDetails.vu
 import { useBulkImportsQuery } from '@/features/import/composables/useImportHistory'
 import { type ActivityIngestionJob, isTerminalIngestionJob } from '@/features/upload/types'
 import { cn } from '@/lib/utils'
-import { formatMediumDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
-const { t, te, locale } = useI18n()
+const { t, te } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 
 const query = useBulkImportsQuery()
 const imports = computed(() => query.data.value?.pages.flatMap((slice) => slice.items) ?? [])
@@ -64,9 +65,7 @@ function sourceLabel(job: ActivityIngestionJob): string {
           >
             <span class="min-w-0">
               <span class="block text-item-title">{{ sourceLabel(job) }}</span>
-              <span class="block text-hint">{{
-                formatMediumDateTime(job.created_at, locale)
-              }}</span>
+              <span class="block text-hint">{{ formatDateTime(job.created_at) }}</span>
             </span>
             <span class="flex shrink-0 items-center gap-2">
               <Badge v-if="job.status === 'failed'" variant="destructive">

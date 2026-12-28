@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 
 import { mount } from '@vue/test-utils'
 
@@ -7,6 +8,10 @@ import type { FastingEntry } from '@/features/health/types'
 import i18n from '@/i18n'
 import HealthFastingActiveCard from '@/features/health/components/HealthFastingActiveCard.vue'
 import HealthFastingListItem from '@/features/health/components/HealthFastingListItem.vue'
+
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 
 const entry = {
   id: '00000000-0000-4000-8000-000000000001',

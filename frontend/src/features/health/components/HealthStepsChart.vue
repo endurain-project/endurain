@@ -9,6 +9,7 @@ import { themeColor } from '@/lib/themeColor'
 import HealthChartCard from '@/features/health/components/HealthChartCard.vue'
 import { useMetricChart } from '@/composables/useMetricChart'
 import { formatHealthChartLabel, formatSteps } from '@/features/health/utils/healthFormat'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The metric aggregated over the selected interval, oldest bucket first. */
@@ -20,6 +21,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { formatDate } = useDateTimeFormat()
 
 const STEPS_COLOR = themeColor('--color-brand-mid')
 const TARGET_COLOR = themeColor('--color-goal')
@@ -27,7 +29,7 @@ const TARGET_COLOR = themeColor('--color-goal')
 /** Render options for the chart provider: a steps line plus an optional target line. */
 const chartRender = computed<ChartRenderOptions>(() => {
   const labels = props.series.points.map((point) =>
-    formatHealthChartLabel(point.date, props.series.bucket, locale.value),
+    formatHealthChartLabel(point.date, props.series.bucket, locale.value, formatDate),
   )
   const data = props.series.points.map((point) => Math.round(point.value))
   const series: ChartRenderOptions['series'] = [

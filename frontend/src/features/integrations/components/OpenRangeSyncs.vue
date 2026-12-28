@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { useOpenRangeSyncs } from '@/features/integrations/composables/useIntegrations'
 import { rateLimitedUntil } from '@/services/jobStatus'
-import { formatMediumDate, formatMediumDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The provider whose open date-range syncs are shown. */
@@ -17,7 +17,8 @@ const props = defineProps<{
   health: boolean
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate, formatDateTime } = useDateTimeFormat()
 
 const { activities, health } = useOpenRangeSyncs(props.provider, {
   enabled: () => props.linked,
@@ -29,7 +30,7 @@ const lines = computed(() => {
   const waiting = (retryAfter: string) =>
     t('settings.integrations.rangeSyncRateLimited', {
       provider: props.providerName,
-      time: formatMediumDateTime(retryAfter, locale.value),
+      time: formatDateTime(retryAfter),
     })
   const activityLines = (activities.data.value ?? []).map((job) => {
     const until = rateLimitedUntil(job)
@@ -40,8 +41,8 @@ const lines = computed(() => {
           ? waiting(until)
           : t('settings.integrations.rangeSyncActivities', {
               // The window is built in UTC, so a date-only read must not shift into the viewer's zone.
-              start: formatMediumDate(job.window_start ?? '', locale.value, 'UTC'),
-              end: formatMediumDate(job.window_end ?? '', locale.value, 'UTC'),
+              start: formatDate(job.window_start ?? '', 'UTC'),
+              end: formatDate(job.window_end ?? '', 'UTC'),
             }),
     }
   })
@@ -54,8 +55,8 @@ const lines = computed(() => {
           ? waiting(until)
           : t('settings.integrations.rangeSyncHealth', {
               // A health range is plain ISO dates; read as UTC so they do not shift into the viewer's zone.
-              start: formatMediumDate(job.start_date ?? '', locale.value, 'UTC'),
-              end: formatMediumDate(job.end_date ?? '', locale.value, 'UTC'),
+              start: formatDate(job.start_date ?? '', 'UTC'),
+              end: formatDate(job.end_date ?? '', 'UTC'),
             }),
     }
   })

@@ -12,7 +12,7 @@ import { useNow } from '@/composables/useNow'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { fastingTypeLabel } from '@/features/health/utils/fastingType'
 import { formatElapsedClock, formatHoursMinutes } from '@/features/health/utils/healthFormat'
-import { formatMediumDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The in-progress fasting session to display. */
@@ -23,7 +23,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ complete: [status: FastingStatus] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const { duration, percent } = useUnitFormat()
 
 // The card only renders while a fast is in progress, so the clock ticks every second.
@@ -65,7 +66,7 @@ const canComplete = computed(
 )
 
 const startedLabel = computed(() =>
-  props.entry.fastStartTime ? formatMediumDateTime(props.entry.fastStartTime, locale.value) : '',
+  props.entry.fastStartTime ? formatDateTime(props.entry.fastStartTime) : '',
 )
 const targetLabel = computed(() =>
   hasTarget.value

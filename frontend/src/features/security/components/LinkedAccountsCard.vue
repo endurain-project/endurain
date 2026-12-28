@@ -20,7 +20,6 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useToasts } from '@/composables/useToasts'
-import { formatMediumDate } from '@/utils/datetime'
 import { queryKeys } from '@/services/queryKeys'
 import { HttpError } from '@/services/http'
 import { isProblem } from '@/services/problems'
@@ -36,6 +35,7 @@ import {
   useLinkedProvidersQuery,
   useUnlinkProviderMutation,
 } from '@/features/security/composables/useLinkedAccounts'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** Whether the account has a local password (gates the step-up password field). */
@@ -46,7 +46,8 @@ const props = defineProps<{
   resume: IdpStepUpResume | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const handleIdpChallenge = useIdpReauthChallenge()
 const toasts = useToasts()
 const route = useRoute()
@@ -279,7 +280,7 @@ onMounted(() => {
               <p class="text-hint">
                 {{
                   t('settings.security.linked.linkedOn', {
-                    date: formatMediumDate(item.linkedAt, locale),
+                    date: formatDate(item.linkedAt),
                   })
                 }}
               </p>

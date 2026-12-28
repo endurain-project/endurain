@@ -31,7 +31,6 @@ import {
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import { useToasts } from '@/composables/useToasts'
 import { runningJobId } from '@/services/jobStatus'
-import { formatMediumDate, formatMediumDateTime } from '@/utils/datetime'
 import {
   useRetrievalOutcome,
   useRetrieveStravaActivitiesMutation,
@@ -40,6 +39,7 @@ import {
   useUnlinkStravaMutation,
 } from '@/features/integrations/composables/useIntegrations'
 import { buildStravaAuthUrl, beginStravaState } from '@/features/integrations/services/strava'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** Whether a Strava account is currently connected. */
@@ -52,7 +52,8 @@ const props = defineProps<{
   resume: IdpStepUpResume | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate, formatDateTime } = useDateTimeFormat()
 const toasts = useToasts()
 const retrieval = useRetrievalOutcome('Strava')
 
@@ -159,7 +160,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
       } else {
         toasts.info(
           t('settings.integrations.strava.unlinkRateLimited', {
-            time: formatMediumDateTime(waitsUntil, locale.value),
+            time: formatDateTime(waitsUntil),
           }),
         )
       }
@@ -238,8 +239,8 @@ function confirmUnlink(stepUp: StepUpInput): void {
     >
       {{
         t('settings.integrations.strava.revokedNotice', {
-          revokedAt: formatMediumDate(props.revokedAt, locale),
-          deletionAt: formatMediumDate(props.dataDeletionAt, locale),
+          revokedAt: formatDate(props.revokedAt),
+          deletionAt: formatDate(props.dataDeletionAt),
         })
       }}
     </Alert>

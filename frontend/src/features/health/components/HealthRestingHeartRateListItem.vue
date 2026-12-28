@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { RestingHeartRateEntry } from '@/features/health/types'
 
 import HealthSourceLabel from '@/features/health/components/HealthSourceLabel.vue'
 import { useUnitFormat } from '@/composables/useUnitFormat'
-import { formatHealthEntryDate, formatRestingHeartRate } from '@/features/health/utils/healthFormat'
+import { formatRestingHeartRate } from '@/features/health/utils/healthFormat'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The resting-heart-rate entry to render. */
@@ -15,7 +15,7 @@ const props = defineProps<{
   labelOf: (dataSourceId: string) => string
 }>()
 
-const { locale } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { unitLabel } = useUnitFormat()
 
 /** Primary heart-rate string, or an em dash when the entry carries no value. */
@@ -25,7 +25,7 @@ const rhrLabel = computed(() =>
     : formatRestingHeartRate(props.entry.restingHeartRate, unitLabel),
 )
 
-const dateLabel = computed(() => formatHealthEntryDate(props.entry.date, locale.value))
+const dateLabel = computed(() => formatDate(props.entry.date, 'UTC'))
 </script>
 
 <template>

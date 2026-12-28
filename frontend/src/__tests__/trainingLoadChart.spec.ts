@@ -1,4 +1,4 @@
-import { computed, toValue } from 'vue'
+import { computed, toValue, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,6 +8,9 @@ import type { TrainingLoadDay } from '@/features/training/types'
 import TrainingLoadChart from '@/features/training/components/TrainingLoadChart.vue'
 import { useMetricChart } from '@/composables/useMetricChart'
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key, locale: computed(() => 'en') }),

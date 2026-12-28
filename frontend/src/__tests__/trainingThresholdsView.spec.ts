@@ -6,7 +6,6 @@ import { ref } from 'vue'
 
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
-import { formatMediumDate } from '@/utils/datetime'
 import TrainingThresholdsView from '@/features/training/views/TrainingThresholdsView.vue'
 
 vi.mock('@/services/http', async (importOriginal) => ({
@@ -205,7 +204,7 @@ describe('TrainingThresholdsView', () => {
       { max_hr: { value: 188, source: 'detected', as_of: '2026-03-05' } },
     )
     const wrapper = await mountView()
-    const date = formatMediumDate('2026-03-05', 'en')
+    const date = 'Mar 5, 2026'
 
     expect(wrapper.text()).toContain(i18n.global.t('training.card.detectedSince', { date }))
     await wrapper.get('[aria-label^="Show history"]').trigger('click')
@@ -225,7 +224,7 @@ describe('TrainingThresholdsView', () => {
       wrapper.find(`[aria-label="${i18n.global.t('training.card.delete', { date })}"]`).exists(),
     ).toBe(false)
 
-    const enteredDate = formatMediumDate('2026-01-01', 'en')
+    const enteredDate = 'Jan 1, 2026'
     expect(
       wrapper
         .find(`[aria-label="${i18n.global.t('training.card.edit', { date: enteredDate })}"]`)

@@ -7,6 +7,7 @@ import { Check, X } from '@lucide/vue'
 import type { Notification } from '@/features/notifications/types'
 
 import { Button } from '@/components/ui/button'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 import { formatRelativeTime } from '@/utils/datetime'
 import { presentNotification } from '@/features/notifications/utils/notificationPresenter'
 
@@ -25,12 +26,13 @@ const emit = defineEmits<{
 }>()
 
 const { t, te, locale } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const router = useRouter()
 
 const presentation = computed(() =>
   presentNotification(props.notification, {
     currentUserId: props.currentUserId,
-    locale: locale.value,
+    formatDate,
     hasMessage: (key) => te(key),
   }),
 )

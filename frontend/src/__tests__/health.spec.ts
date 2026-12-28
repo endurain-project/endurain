@@ -51,7 +51,7 @@ import {
   updateWeightEntry,
   updateWeightTarget,
 } from '@/features/health/services/health'
-import { formatBodyMass, formatHealthEntryDate } from '@/features/health/utils/healthFormat'
+import { formatBodyMass } from '@/features/health/utils/healthFormat'
 import type { UnitKey } from '@/i18n'
 import { kgToLbs, lbsToKg } from '@/utils/units'
 
@@ -153,22 +153,6 @@ describe('weight unit conversion', () => {
 
   it('lbsToKg converts a known value', () => {
     expect(lbsToKg(220.462)).toBeCloseTo(100, 3)
-  })
-})
-
-describe('formatHealthEntryDate', () => {
-  it('formats a yyyy-mm-dd date keeping the calendar day (no timezone shift)', () => {
-    const formatted = formatHealthEntryDate('2026-06-25', 'en')
-    expect(formatted).toContain('25')
-    expect(formatted).toContain('2026')
-  })
-
-  it('returns an empty string for a missing date', () => {
-    expect(formatHealthEntryDate(null)).toBe('')
-  })
-
-  it('returns an empty string for a malformed date', () => {
-    expect(formatHealthEntryDate('not-a-date')).toBe('')
   })
 })
 

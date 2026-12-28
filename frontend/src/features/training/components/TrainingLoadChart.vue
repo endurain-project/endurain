@@ -8,8 +8,8 @@ import type { TrainingLoadDay } from '@/features/training/types'
 import { Card } from '@/components/ui/card'
 import { themeColor } from '@/lib/themeColor'
 import { useMetricChart } from '@/composables/useMetricChart'
-import { formatMediumDate } from '@/utils/datetime'
 import { formatNumber } from '@/utils/formatNumber'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The days to plot, oldest first. */
@@ -20,7 +20,8 @@ const props = defineProps<{
   variant: 'curve' | 'daily'
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 
 const FITNESS_COLOR = themeColor('--color-brand-mid')
 const FATIGUE_COLOR = themeColor('--color-hr')
@@ -31,7 +32,7 @@ const oneDecimal = { maximumFractionDigits: 1 }
 
 /** Render options for the chart provider: the curve lines, or the daily load bars. */
 const chartRender = computed<ChartRenderOptions>(() => {
-  const labels = props.days.map((day) => formatMediumDate(day.date, locale.value, 'UTC'))
+  const labels = props.days.map((day) => formatDate(day.date, 'UTC'))
   const valueFormat = (value: number) => formatNumber(value, oneDecimal)
   if (props.variant === 'daily') {
     return {

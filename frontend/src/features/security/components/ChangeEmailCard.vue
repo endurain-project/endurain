@@ -28,8 +28,8 @@ import {
   useChangeEmailMutation,
   useResendEmailChangeMutation,
 } from '@/features/security/composables/useSecurity'
-import { formatMediumDateTime } from '@/utils/datetime'
 import { isValidEmail } from '@/utils/validation'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The account's current email address. */
@@ -46,7 +46,8 @@ const props = defineProps<{
   resume: IdpStepUpResume | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const toasts = useToasts()
 const changeMutation = useChangeEmailMutation()
 const resendMutation = useResendEmailChangeMutation()
@@ -202,7 +203,7 @@ function submit(): void {
       <p v-if="props.pendingEmailExpiresAt" class="text-hint">
         {{
           t('settings.security.email.pendingExpires', {
-            date: formatMediumDateTime(props.pendingEmailExpiresAt, locale),
+            date: formatDateTime(props.pendingEmailExpiresAt),
           })
         }}
       </p>

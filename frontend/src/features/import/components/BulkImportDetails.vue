@@ -19,14 +19,15 @@ import {
 import type { BulkImportItem, BulkImportItemCounts } from '@/features/import/services/import'
 import { type ActivityIngestionJob, isTerminalIngestionJob } from '@/features/upload/types'
 import { runningJobId } from '@/services/jobStatus'
-import { formatMediumDate, formatMediumDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The bulk import to show. */
   job: ActivityIngestionJob
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate, formatDateTime } = useDateTimeFormat()
 const toasts = useToasts()
 
 const summaryQuery = useBulkImportQuery(() => props.job.id)
@@ -75,10 +76,10 @@ const confirmation = computed(() => {
 /** The line under an item's name: when an activity started, a health record's day, or what else the item is. */
 function itemHint(item: BulkImportItem): string {
   if (item.date) {
-    return formatMediumDate(item.date, locale.value, 'UTC')
+    return formatDate(item.date, 'UTC')
   }
   return item.kind === 'activity' && item.start_time
-    ? formatMediumDateTime(item.start_time, locale.value)
+    ? formatDateTime(item.start_time)
     : t(`settings.import.history.kind.${item.kind}`)
 }
 
@@ -159,7 +160,7 @@ function confirmUndo(): void {
         <p class="text-hint">
           <template v-if="deletesNothing">{{ t('settings.import.undo.nothing') }}</template>
           <template v-else-if="summary.undo_until">{{
-            t('settings.import.undo.until', { date: formatMediumDate(summary.undo_until, locale) })
+            t('settings.import.undo.until', { date: formatDate(summary.undo_until) })
           }}</template>
         </p>
         <Button

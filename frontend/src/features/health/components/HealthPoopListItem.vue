@@ -8,7 +8,7 @@ import { bristolNumber } from '@/features/health/utils/bristol'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { formatMediumDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The poop entry to render. */
@@ -16,7 +16,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ edit: [entry: PoopEntry]; delete: [entry: PoopEntry] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 
 /** Swatch colour per stool colour, used for the small dot in the colour badge. */
 const COLOR_SWATCHES: Record<PoopColor, string> = {
@@ -31,7 +32,7 @@ const COLOR_SWATCHES: Record<PoopColor, string> = {
 }
 
 const dateTimeLabel = computed(() =>
-  props.entry.dateTime ? formatMediumDateTime(props.entry.dateTime, locale.value) : '',
+  props.entry.dateTime ? formatDateTime(props.entry.dateTime) : '',
 )
 const swatch = computed(() => (props.entry.color ? COLOR_SWATCHES[props.entry.color] : undefined))
 const hasDetails = computed(() => props.entry.bristolType !== null || props.entry.color !== null)

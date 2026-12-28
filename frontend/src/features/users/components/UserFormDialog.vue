@@ -37,14 +37,17 @@ import { cmToFeetInches } from '@/utils/units'
 import { compose, email, maxLength, pattern, required } from '@/utils/validators'
 import {
   CURRENCY_OPTIONS,
+  DATE_FORMAT_OPTIONS,
   GENDER_OPTIONS,
   heightCmValidator,
   numberRange,
   resolveHeightCm,
   sortLanguageCodes,
   TEXT_MAX,
+  TIME_FORMAT_OPTIONS,
   WEEKDAY_OPTIONS,
 } from '@/features/users/utils/userFieldOptions'
+import { dateFormatExample, timeFormatExample } from '@/features/users/utils/formatExamples'
 import { useCreateUserMutation, useUpdateUserMutation } from '@/features/users/composables/useUsers'
 import { useMailSettingsQuery } from '@/features/serverSettings/composables/useServerSettings'
 
@@ -104,6 +107,8 @@ interface UserFormValues {
   weightUnits: 'default' | Schemas['Units']
   currency: Schemas['Currency']
   firstDayOfWeek: Schemas['WeekDay']
+  dateFormat: 'automatic' | Schemas['DateFormat']
+  timeFormat: 'automatic' | Schemas['TimeFormat']
   city: string
   birthdate: string
   heightCm: number | null
@@ -132,6 +137,8 @@ function defaultValues(): UserFormValues {
     weightUnits: 'default',
     currency: 'euro',
     firstDayOfWeek: 'monday',
+    dateFormat: 'automatic',
+    timeFormat: 'automatic',
     city: '',
     birthdate: '',
     heightCm: null,
@@ -169,6 +176,8 @@ async function submitForm(
   // `v-model.number` leaves a stale '' in place instead of `null` when a
   // cleared field can't parse as a finite number.
   const weightUnits = formValues.weightUnits === 'default' ? null : formValues.weightUnits
+  const dateFormat = formValues.dateFormat === 'automatic' ? null : formValues.dateFormat
+  const timeFormat = formValues.timeFormat === 'automatic' ? null : formValues.timeFormat
   try {
     if (props.user) {
       await updateMutation.mutateAsync({
@@ -187,6 +196,8 @@ async function submitForm(
           weightUnits,
           currency: formValues.currency,
           firstDayOfWeek: formValues.firstDayOfWeek,
+          dateFormat,
+          timeFormat,
           city,
           birthdate,
           height,
@@ -210,6 +221,8 @@ async function submitForm(
           weightUnits,
           currency: formValues.currency,
           firstDayOfWeek: formValues.firstDayOfWeek,
+          dateFormat,
+          timeFormat,
           city,
           birthdate,
           height,
@@ -491,6 +504,8 @@ function populate(): void {
   values.weightUnits = user.weightUnits ?? 'default'
   values.currency = user.currency
   values.firstDayOfWeek = user.firstDayOfWeek
+  values.dateFormat = user.dateFormat ?? 'automatic'
+  values.timeFormat = user.timeFormat ?? 'automatic'
   values.city = user.city ?? ''
   values.birthdate = user.birthdate ?? ''
   values.heightCm = user.height
@@ -872,6 +887,28 @@ watch(
           <Select :id="fieldId" v-model="values.firstDayOfWeek" :disabled="isSubmitting">
             <option v-for="value in WEEKDAY_OPTIONS" :key="value" :value="value">
               {{ t(`settings.users.form.weekdays.${value}`) }}
+            </option>
+          </Select>
+        </template>
+      </FormField>
+
+      <FormField :label="t('settings.users.form.dateFormat')">
+        <template #default="{ fieldId }">
+          <Select :id="fieldId" v-model="values.dateFormat" :disabled="isSubmitting">
+            <option value="automatic">{{ t('settings.users.form.formatAutomatic') }}</option>
+            <option v-for="value in DATE_FORMAT_OPTIONS" :key="value" :value="value">
+              {{ dateFormatExample(value, locale) }}
+            </option>
+          </Select>
+        </template>
+      </FormField>
+
+      <FormField :label="t('settings.users.form.timeFormat')">
+        <template #default="{ fieldId }">
+          <Select :id="fieldId" v-model="values.timeFormat" :disabled="isSubmitting">
+            <option value="automatic">{{ t('settings.users.form.formatAutomatic') }}</option>
+            <option v-for="value in TIME_FORMAT_OPTIONS" :key="value" :value="value">
+              {{ timeFormatExample(value, locale) }}
             </option>
           </Select>
         </template>

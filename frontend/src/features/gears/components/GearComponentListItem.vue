@@ -20,6 +20,7 @@ import {
   humanizeComponentType,
   isTimeBasedGear,
 } from '@/features/gears/utils/gearComponentType'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The component to render. */
@@ -34,7 +35,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ edit: [component: GearComponent]; delete: [component: GearComponent] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { withUnit, duration, percent } = useUnitFormat()
 
 const title = computed(() => `${props.component.brand} ${props.component.model}`.trim())
@@ -90,15 +92,9 @@ const barClass = computed(() => ((wearPercent.value ?? 0) >= 100 ? 'bg-destructi
 /** Optional "Purchased {date} · {symbol}{value}" meta line. */
 const metaLabel = computed(() => {
   const parts: string[] = []
-  if (props.component.purchaseDate) {
-    const date = new Date(props.component.purchaseDate)
-    if (!Number.isNaN(date.getTime())) {
-      const formatted = new Intl.DateTimeFormat(locale.value, {
-        dateStyle: 'medium',
-        timeZone: 'UTC',
-      }).format(date)
-      parts.push(t('gears.components.purchasedOn', { date: formatted }))
-    }
+  const purchaseDate = formatDate(props.component.purchaseDate, 'UTC')
+  if (purchaseDate) {
+    parts.push(t('gears.components.purchasedOn', { date: purchaseDate }))
   }
   if (props.component.purchaseValue !== null) {
     parts.push(`${currencySymbol(props.currency)}${props.component.purchaseValue}`)

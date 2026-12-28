@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/services/http'
 import { fetchActivitySummary } from '@/features/summary/services/summary'
-import { formatPeriodDate, monthNameLabel, weekdayLabel } from '@/features/summary/utils/period'
+import { monthNameLabel, weekdayLabel } from '@/features/summary/utils/period'
 import {
   monthEnd,
   monthLabel,
@@ -177,8 +177,7 @@ describe('period boundaries', () => {
 })
 
 describe('period labels', () => {
-  it('formats dates in UTC so the day never drifts with the timezone', () => {
-    expect(formatPeriodDate('2024-06-10', 'en')).toBe('Jun 10, 2024')
+  it('formats months in UTC so the month never drifts with the timezone', () => {
     expect(monthLabel('2024-06-01', 'en')).toBe('June 2024')
   })
 

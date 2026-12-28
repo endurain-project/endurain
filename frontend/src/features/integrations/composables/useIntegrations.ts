@@ -29,7 +29,6 @@ import {
   type JobOf,
 } from '@/services/jobStatus'
 import { queryKeys } from '@/services/queryKeys'
-import { formatMediumDateTime } from '@/utils/datetime'
 import {
   linkGarmin,
   linkGarminApiKey,
@@ -44,6 +43,7 @@ import {
   retrieveStravaGear,
   unlinkStrava,
 } from '@/features/integrations/services/strava'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * Returns a callback that invalidates the self-profile so the integration link
@@ -69,7 +69,8 @@ function useProfileInvalidation(): () => void {
  *   following the job.
  */
 export function useRetrievalOutcome(provider: string) {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
+  const { formatDateTime } = useDateTimeFormat()
   const toasts = useToasts()
 
   async function follow(jobId: string): Promise<void> {
@@ -80,7 +81,7 @@ export function useRetrievalOutcome(provider: string) {
         toasts.info(
           t('settings.integrations.retrieveRateLimited', {
             provider,
-            time: formatMediumDateTime(until, locale.value),
+            time: formatDateTime(until),
           }),
         )
       } else if (job.status === 'succeeded') {

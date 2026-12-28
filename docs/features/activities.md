@@ -52,9 +52,9 @@ While an activity is only a manual entry you can also change its distance, start
 
 ### Date and time format
 
-Dates and times follow your language until you choose a format under **Settings → My profile → Edit profile**. **Date format** writes dates in numbers, the same in every language: `28/12/2026`, `12/28/2026` or `2026-12-28`. **Time format** sets a 12-hour or 24-hour clock. The two are independent, and **Follow language** goes back to the language's own way.
+Dates and times follow your language until you choose a format under **Settings → My profile → Edit profile**. **Date format** writes dates in numbers, the same in every language: `28/12/2026`, `12/28/2026` or `2026-12-28`. **Time format** sets a 12-hour or 24-hour clock. The two are independent, and **Follow language** goes back to the language's own way. An administrator can set both for another user in the user's edit form.
 
-Month names, such as "December 2026", always follow the language. A visitor who is not signed in sees every date the way the language writes it. Date and time fields in forms follow your browser.
+Month names, such as "December 2026", always follow the language. A visitor who is not signed in sees every date the way the language writes it. The time axis of the sleep stages stays on a 24-hour clock until you choose a time format. Date and time fields in forms follow your browser.
 
 ### How the numbers are computed
 
