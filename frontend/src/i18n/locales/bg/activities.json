@@ -121,6 +121,7 @@
     "jumps": "Скокове"
   },
   "streams": {
+    "title": "Графики",
     "heartRate": "Пулс",
     "power": "Мощност",
     "cadence": "Каданс",

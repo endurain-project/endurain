@@ -121,6 +121,7 @@
     "jumps": "Salti"
   },
   "streams": {
+    "title": "Grafici",
     "heartRate": "Frequenza cardiaca",
     "power": "Potenza",
     "cadence": "Cadenza",

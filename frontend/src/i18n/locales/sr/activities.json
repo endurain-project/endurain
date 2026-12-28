@@ -121,6 +121,7 @@
     "jumps": "Skokovi"
   },
   "streams": {
+    "title": "Grafikoni",
     "heartRate": "Puls",
     "power": "Snaga",
     "cadence": "Kadenca",

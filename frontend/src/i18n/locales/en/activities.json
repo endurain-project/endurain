@@ -121,6 +121,7 @@
     "jumps": "Jumps"
   },
   "streams": {
+    "title": "Charts",
     "heartRate": "Heart rate",
     "power": "Power",
     "cadence": "Cadence",

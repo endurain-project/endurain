@@ -121,6 +121,7 @@
     "jumps": "跳数"
   },
   "streams": {
+    "title": "图表",
     "heartRate": "心率",
     "power": "功率",
     "cadence": "踏频",

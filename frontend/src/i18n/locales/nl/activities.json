@@ -121,6 +121,7 @@
     "jumps": "Sprongen"
   },
   "streams": {
+    "title": "Grafieken",
     "heartRate": "Hartslag",
     "power": "Vermogen",
     "cadence": "Cadans",

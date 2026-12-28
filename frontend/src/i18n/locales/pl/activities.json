@@ -121,6 +121,7 @@
     "jumps": "Skoki"
   },
   "streams": {
+    "title": "Wykresy",
     "heartRate": "Tętno",
     "power": "Moc",
     "cadence": "Kadencja",

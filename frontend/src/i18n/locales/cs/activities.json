@@ -121,6 +121,7 @@
     "jumps": "Skoky"
   },
   "streams": {
+    "title": "Grafy",
     "heartRate": "Tepová frekvence",
     "power": "Výkon",
     "cadence": "Kadence",

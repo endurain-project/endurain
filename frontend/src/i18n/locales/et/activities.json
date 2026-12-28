@@ -121,6 +121,7 @@
     "jumps": "Hüpped"
   },
   "streams": {
+    "title": "Graafikud",
     "heartRate": "Pulss",
     "power": "Võimsus",
     "cadence": "Kadents",

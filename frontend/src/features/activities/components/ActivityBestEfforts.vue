@@ -7,6 +7,7 @@ import type { Units } from '@/features/activities/utils/format'
 
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
+import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 import RecordEffortValue from '@/features/activities/components/RecordEffortValue.vue'
 import RecordIcon from '@/features/activities/components/RecordIcon.vue'
 import { formatHmsDuration } from '@/features/activities/utils/format'
@@ -28,8 +29,10 @@ const props = withDefaults(
     shown?: RecordType | null
     /** The effort whose section stays shown until it is chosen again. */
     kept?: RecordType | null
+    /** Why the efforts are not served, shown over a placeholder in their place. */
+    lockedMessage?: string
   }>(),
-  { canShowSections: false, shown: null, kept: null },
+  { canShowSections: false, shown: null, kept: null, lockedMessage: undefined },
 )
 
 const emit = defineEmits<{
@@ -65,7 +68,8 @@ const showSection = computed(() => rows.value.some((row) => row.section !== null
 <template>
   <Card :id="BEST_EFFORTS_ANCHOR" class="flex flex-col gap-3" data-testid="activity-best-efforts">
     <h2 class="text-card-heading">{{ t('activities.bestEfforts.title') }}</h2>
-    <div class="overflow-x-auto">
+    <LockedPlaceholder v-if="lockedMessage" shape="rows" :message="lockedMessage" class="h-56" />
+    <div v-else class="overflow-x-auto">
       <table class="w-full min-w-[20rem] border-collapse text-meta">
         <thead>
           <tr class="text-caption border-b border-border text-left">

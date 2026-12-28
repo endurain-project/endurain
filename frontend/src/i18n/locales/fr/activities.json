@@ -121,6 +121,7 @@
     "jumps": "Sauts"
   },
   "streams": {
+    "title": "Graphiques",
     "heartRate": "Fréquence cardiaque",
     "power": "Puissance",
     "cadence": "Cadence",

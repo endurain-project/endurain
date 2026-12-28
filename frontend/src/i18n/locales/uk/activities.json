@@ -121,6 +121,7 @@
     "jumps": "Стрибки"
   },
   "streams": {
+    "title": "Графіки",
     "heartRate": "Пульс",
     "power": "Потужність",
     "cadence": "Каденс",

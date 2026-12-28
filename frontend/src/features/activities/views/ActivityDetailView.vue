@@ -235,13 +235,12 @@ const hasLockedCharts = computed(
     !isMultisport.value &&
     (isOwner.value ? !isManualEntry(activity.value) : !!activity.value.mapThumbnailUrl),
 )
-/** The titles of the tables a locked activity has and is not served with; empty when there is none. */
+/** The titles of the tables a locked activity has below its charts and is not served with; empty when there is none. */
 const lockedTablesTitle = computed(() =>
   [
     detailLock.value?.climbs && t('activities.climbs.title'),
     detailLock.value?.laps && t('activities.laps.title'),
     detailLock.value?.workout && t('activities.workout.title'),
-    detailLock.value?.bestEfforts && t('activities.bestEfforts.title'),
   ]
     .filter(Boolean)
     .join(' · '),
@@ -599,7 +598,13 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
 
       <!-- No area of the page to say it in: the activity may never have had a map, charts or tables. -->
       <Alert
-        v-if="detailLockMessage && !hasLockedMap && !hasLockedCharts && !lockedTablesTitle"
+        v-if="
+          detailLockMessage &&
+          !hasLockedMap &&
+          !hasLockedCharts &&
+          !lockedTablesTitle &&
+          !detailLock?.bestEfforts
+        "
         kind="info"
         data-testid="detail-locked"
       >
@@ -607,13 +612,14 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
       </Alert>
 
       <ActivityBestEfforts
-        v-if="bestEfforts?.length"
+        v-if="bestEfforts?.length || detailLock?.bestEfforts"
         ref="bestEffortsCard"
-        :efforts="bestEfforts"
+        :efforts="bestEfforts ?? []"
         :units="units"
         :can-show-sections="mapTrack !== null || streamCharts.length > 0"
         :shown="shownRecord"
         :kept="keptRecord"
+        :locked-message="detailLock?.bestEfforts ? detailLockMessage : undefined"
         @hover="recordSections.hover"
         @toggle="recordSections.toggle"
       />
@@ -662,7 +668,8 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         :locked-message="detailLockMessage"
       />
 
-      <Card v-if="hasLockedCharts" data-testid="locked-charts">
+      <Card v-if="hasLockedCharts" class="flex flex-col gap-3" data-testid="locked-charts">
+        <h2 class="text-card-heading">{{ t('activities.streams.title') }}</h2>
         <LockedPlaceholder shape="curve" :message="detailLockMessage" class="h-56" />
       </Card>
 

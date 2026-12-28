@@ -121,6 +121,7 @@
     "jumps": "Sprünge"
   },
   "streams": {
+    "title": "Diagramme",
     "heartRate": "Herzfrequenz",
     "power": "Leistung",
     "cadence": "Kadenz",

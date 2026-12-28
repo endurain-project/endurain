@@ -121,6 +121,7 @@
     "jumps": "Hop"
   },
   "streams": {
+    "title": "Grafer",
     "heartRate": "Puls",
     "power": "Effekt",
     "cadence": "Kadence",

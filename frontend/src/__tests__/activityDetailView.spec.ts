@@ -503,6 +503,7 @@ describe('ActivityDetailView', () => {
         wrapper.find(`${selector} [data-slot="locked-placeholder"]`).exists()
       return {
         map: has('[data-testid="activity-gallery"]'),
+        bestEfforts: has('[data-testid="activity-best-efforts"]'),
         load: has('[data-testid="activity-training-load"]'),
         charts: has('[data-testid="locked-charts"]'),
         tables: has('[data-testid="locked-tables"]'),
@@ -526,6 +527,7 @@ describe('ActivityDetailView', () => {
 
       expect(shown(wrapper)).toEqual({
         map: true,
+        bestEfforts: false,
         load: true,
         charts: true,
         tables: false,
@@ -547,6 +549,7 @@ describe('ActivityDetailView', () => {
 
       expect(shown(wrapper)).toEqual({
         map: false,
+        bestEfforts: false,
         load: true,
         charts: false,
         tables: false,
@@ -560,6 +563,7 @@ describe('ActivityDetailView', () => {
 
       expect(shown(wrapper)).toEqual({
         map: true,
+        bestEfforts: false,
         load: false,
         charts: true,
         tables: false,
@@ -576,6 +580,7 @@ describe('ActivityDetailView', () => {
 
         expect(shown(wrapper)).toEqual({
           map: false,
+          bestEfforts: false,
           load: false,
           charts: false,
           tables: false,
@@ -591,8 +596,6 @@ describe('ActivityDetailView', () => {
       [{ climbs: true }, 'Climbs'],
       [{ laps: true, workout: true }, 'Laps · Workout'],
       [{ climbs: true, laps: true }, 'Climbs · Laps'],
-      [{ bestEfforts: true }, 'Best efforts'],
-      [{ laps: true, bestEfforts: true }, 'Laps · Best efforts'],
     ])('keeps the card of the tables %o has, with a placeholder in it', async (tables, title) => {
       const wrapper = await mountLocked({ ...forOwner, ...tables }, owner)
 
@@ -605,15 +608,39 @@ describe('ActivityDetailView', () => {
       wrapper.unmount()
     })
 
-    it('tells anyone else that the best efforts are not available, without the number of days', async () => {
+    it.each([
+      ['the owner', forOwner, owner, 'Detail is available for the last 45 days'],
+      ['anyone else', forOthers, follower, 'Detail is not available for this activity'],
+    ])(
+      'keeps the best efforts card in its place above the map for %s',
+      async (_, lock, viewer, text) => {
+        const wrapper = await mountLocked({ ...lock, laps: true, bestEfforts: true }, viewer, {
+          mapThumbnailUrl: thumbnail,
+        })
+
+        const card = wrapper.get('[data-testid="activity-best-efforts"]')
+        expect(card.get('h2').text()).toBe('Best efforts')
+        expect(card.get('[data-testid="detail-locked"]').text()).toBe(text)
+        expect(card.find('table').exists()).toBe(false)
+        const map = wrapper.get('[data-testid="activity-gallery"]').element
+        expect(card.element.compareDocumentPosition(map)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+        expect(wrapper.get('[data-testid="locked-tables"] h2').text()).toBe('Laps')
+        wrapper.unmount()
+      },
+    )
+
+    it('says the message once when the best efforts are all the activity is known to have', async () => {
       const wrapper = await mountLocked({ ...forOthers, bestEfforts: true }, follower)
 
-      const card = wrapper.get('[data-testid="locked-tables"]')
-      expect(card.get('h2').text()).toBe('Best efforts')
-      expect(card.get('[data-testid="detail-locked"]').text()).toBe(
-        'Detail is not available for this activity',
-      )
-      expect(wrapper.find('[data-testid="activity-best-efforts"]').exists()).toBe(false)
+      expect(shown(wrapper)).toMatchObject({ bestEfforts: true, charts: false, tables: false })
+      expect(wrapper.findAll('[data-testid="detail-locked"]')).toHaveLength(1)
+      wrapper.unmount()
+    })
+
+    it('titles the card that stands in for the charts', async () => {
+      const wrapper = await mountLocked(forOwner, owner)
+
+      expect(wrapper.get('[data-testid="locked-charts"] h2').text()).toBe('Charts')
       wrapper.unmount()
     })
 
@@ -624,6 +651,7 @@ describe('ActivityDetailView', () => {
 
         expect(shown(wrapper)).toEqual({
           map: false,
+          bestEfforts: false,
           load: false,
           charts: false,
           tables: true,
@@ -652,6 +680,7 @@ describe('ActivityDetailView', () => {
 
       expect(shown(wrapper)).toEqual({
         map: false,
+        bestEfforts: false,
         load: false,
         charts: false,
         tables: false,

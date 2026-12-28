@@ -121,6 +121,7 @@
     "jumps": "Atlamalar"
   },
   "streams": {
+    "title": "Grafikler",
     "heartRate": "Kalp atış hızı",
     "power": "Güç",
     "cadence": "Kadans",

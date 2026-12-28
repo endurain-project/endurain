@@ -121,6 +121,7 @@
     "jumps": "Salts"
   },
   "streams": {
+    "title": "Gràfics",
     "heartRate": "Freqüència cardíaca",
     "power": "Potència",
     "cadence": "Cadència",

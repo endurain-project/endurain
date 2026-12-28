@@ -121,6 +121,7 @@
     "jumps": "Hopp"
   },
   "streams": {
+    "title": "Diagram",
     "heartRate": "Hjärtfrekvens",
     "power": "Effekt",
     "cadence": "Kadens",

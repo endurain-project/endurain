@@ -121,6 +121,7 @@
     "jumps": "Lēcieni"
   },
   "streams": {
+    "title": "Diagrammas",
     "heartRate": "Sirdsdarbība",
     "power": "Jauda",
     "cadence": "Kadence",
