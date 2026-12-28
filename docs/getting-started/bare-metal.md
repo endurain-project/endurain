@@ -83,7 +83,10 @@ BACKEND_DIR="/path/to/endurain/backend/app"
 FRONTEND_DIR="/path/to/endurain/frontend/dist"
 DATA_DIR="/path/to/endurain_data/data"
 LOGS_DIR="/path/to/endurain_data/logs"
+OPENBLAS_NUM_THREADS=1
 ```
+
+Keep `OPENBLAS_NUM_THREADS=1`, which the Docker image sets for you. Without it, activity imports fail on a host with many CPU threads. See [Troubleshooting](troubleshooting.md#every-activity-file-is-refused-for-its-memory).
 
 ## 5. Build the Frontend
 
