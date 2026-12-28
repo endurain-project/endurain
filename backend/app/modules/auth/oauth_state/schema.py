@@ -91,6 +91,8 @@ class OAuthStateBase(BaseModel):
     security_generation: StrictInt | None = Field(
         None, description="Account security generation the flow was started under; null when none was recorded"
     )
+    app_id: StrictStr | None = Field(None, description="App id a browser login named; null when it named none")
+    app_name: StrictStr | None = Field(None, description="App name a browser login named, only with an app id")
 
 
 class OAuthStateRead(OAuthStateBase):

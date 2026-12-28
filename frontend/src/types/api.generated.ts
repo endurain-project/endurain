@@ -4138,6 +4138,9 @@ export interface paths {
          *     The client type comes from the redirect alone: a native-app redirect starts a mobile flow, anything else
          *     a web flow. The request needs no `X-Client-Type` header and ignores one.
          *
+         *     A web app other than Endurain's own names itself with `app_id` and, optionally, `app_name`. They label its session
+         *     and grant nothing. A native app sends neither: its redirect address names it.
+         *
          *     Rate Limit: 10 requests per minute per IP
          */
         get: operations["initiate_login"];
@@ -8317,7 +8320,7 @@ export interface components {
         Body_login_for_access_token: {
             /**
              * App Id
-             * @description Reverse-domain name of the app that signs in, in lower case (`org.example.app`). It labels the session and grants nothing. Optional for a mobile client; not accepted from a web client.
+             * @description Reverse-domain name of the app that signs in, in lower case (`org.example.app`). It labels the session and grants nothing. Optional; a web client that sends none is Endurain's own web app.
              */
             app_id?: string | null;
             /**
@@ -41006,6 +41009,10 @@ export interface operations {
                 code_challenge_method: string;
                 /** @description Frontend redirect path after successful login */
                 redirect?: string | null;
+                /** @description Reverse-domain name of the web app that signs in, in lower case (`org.example.app`). It labels the session and grants nothing. Without it the session is Endurain's own web app. Not accepted with a native-app redirect, which names the app itself. */
+                app_id?: string | null;
+                /** @description Name of the app, shown to the user next to its `app_id`. Only with `app_id`. */
+                app_name?: string | null;
             };
             header?: never;
             path: {
@@ -41022,7 +41029,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The PKCE challenge is missing or malformed, the redirect is not allowed, or the provider's authorization endpoint is not a public address. */
+            /** @description The PKCE challenge is missing or malformed, the redirect is not allowed, a native-app redirect came with an `app_id`, or the provider's authorization endpoint is not a public address. */
             400: {
                 headers: {
                     [name: string]: unknown;

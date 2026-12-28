@@ -64,6 +64,7 @@ def sign_in(app: FastAPI, db: Session, user: users_schema.UserRead) -> SignedIn:
         mfa=False,
         security_generation=security_generation_integration.current_generation(user.id, db),
         device_hash=None,
+        client_app=auth_contracts.ClientApp(),
     )
     assert outcome.refresh_cookie is not None
     headers = {

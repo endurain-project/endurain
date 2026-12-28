@@ -93,9 +93,12 @@ class Browser:
         self.client = client
         self.provider = provider
 
-    def start_login(self, slug: str, *, redirect: str | None = None, verifier: str = VERIFIER) -> Started:
-        """Start a login at the application and return what the provider is sent."""
-        params = {"code_challenge": pkce_challenge(verifier), "code_challenge_method": "S256"}
+    def start_login(
+        self, slug: str, *, redirect: str | None = None, verifier: str = VERIFIER, app: dict[str, str] | None = None
+    ) -> Started:
+        """Start a login at the application, naming the app when ``app`` has its fields, and return what the
+        provider is sent."""
+        params = {"code_challenge": pkce_challenge(verifier), "code_challenge_method": "S256", **(app or {})}
         if redirect is not None:
             params["redirect"] = redirect
         response = self.client.get(f"{API}/public/idp/login/{slug}", params=params, follow_redirects=False)

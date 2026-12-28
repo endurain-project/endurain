@@ -34,13 +34,14 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v2027_1_activity_source_app_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["6e8b30f2c9d7"]
+def test_the_head_is_the_v2027_1_oauth_state_app_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["a3f81c6e4d27"]
 
 
-def test_the_history_is_the_v0_22_baseline_and_the_fifty_v2027_1_revisions() -> None:
+def test_the_history_is_the_v0_22_baseline_and_the_fifty_one_v2027_1_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "a3f81c6e4d27",
         "6e8b30f2c9d7",
         "d41c7a9e5f20",
         "b27d5e90c6a3",
@@ -339,12 +340,18 @@ def test_the_activity_source_app_revision_follows_the_session_app_revision() -> 
     assert script.get_revision("6e8b30f2c9d7").down_revision == "d41c7a9e5f20"
 
 
+def test_the_oauth_state_app_revision_follows_the_activity_source_app_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("a3f81c6e4d27").down_revision == "6e8b30f2c9d7"
+
+
 def test_every_revision_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {revision.revision: Path(revision.path).parent.name for revision in script.walk_revisions()}
     assert directories.pop(alembic_chain.V0_22_HEAD) == "v0_22_0"
     assert set(directories.values()) == {"v2027_1_0"}
     assert [revision for revision, directory in directories.items() if directory == "v2027_1_0"] == [
+        "a3f81c6e4d27",
         "6e8b30f2c9d7",
         "d41c7a9e5f20",
         "b27d5e90c6a3",

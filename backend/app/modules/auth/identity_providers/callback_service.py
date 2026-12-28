@@ -19,7 +19,6 @@ import core.exceptions as core_exceptions
 import core.hashing as core_hashing
 import core.logger as core_logger
 import core.timezone as core_timezone
-import modules.auth.client_apps.constants as client_apps_constants
 import modules.auth.client_apps.integration_service as client_apps_integration
 import modules.auth.computation as auth_computation
 import modules.auth.constants as auth_constants
@@ -994,10 +993,10 @@ class CallbackService:
             oauth_state.redirect_path if identity_provider_utils.is_native_redirect(oauth_state.redirect_path) else None
         )
         # The address was allowed when the sign-in started, so an app cannot name an id its address does not hold.
-        app_id = (
-            client_apps_constants.WEB_APP_ID
+        client_app = (
+            client_apps_integration.web_client_app(auth_contracts.ClientApp(oauth_state.app_id, oauth_state.app_name))
             if app_redirect_uri is None
-            else client_apps_integration.app_id_for_redirect(app_redirect_uri)
+            else auth_contracts.ClientApp(client_apps_integration.app_id_for_redirect(app_redirect_uri))
         )
         sessions_integration.create_session(
             session_id,
@@ -1011,7 +1010,7 @@ class CallbackService:
             oauth_state_id=oauth_state.id,
             amr=[auth_constants.AuthMethod.FEDERATED],
             device_hash=None,
-            client_app=auth_contracts.ClientApp(app_id),
+            client_app=client_app,
             app_redirect_uri=app_redirect_uri,
         )
         self._tokens.store_session_tokens(session_id, user_read.id, idp_id, token_response, db, idp_sid=idp_sid)

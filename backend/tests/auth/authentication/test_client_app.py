@@ -63,10 +63,15 @@ class TestPasswordSignIn:
 
         assert _app_of_the_session(committed_sessions, account) == (None, None)
 
-    def test_a_web_sign_in_is_the_web_app(self, client, committed_sessions, account):
+    def test_a_web_sign_in_that_names_no_app_is_endurains_web_app(self, client, committed_sessions, account):
         login(client, account)
 
         assert _app_of_the_session(committed_sessions, account) == (_WEB_APP, None)
+
+    def test_another_web_app_is_recorded_as_it_names_itself(self, client, committed_sessions, account):
+        assert login(client, account, WEB, **_APP).status_code == 200
+
+        assert _app_of_the_session(committed_sessions, account) == _STORED
 
     def test_the_app_stays_on_the_session_through_the_exchange_and_a_refresh(self, client, committed_sessions, account):
         session_id = login(client, account, MOBILE, **PKCE, **_APP).json()["session_id"]
@@ -104,7 +109,6 @@ class TestFormChecks:
             ({"app_id": "org.example app"}, "app_id"),
             ({"app_id": "https://example.org"}, "app_id"),
             ({"app_id": "org." + "a" * 252}, "app_id"),
-            ({"app_id": _WEB_APP}, "app_id"),
             ({"app_name": "An app"}, "app_name"),
             ({"app_id": "org.example.app", "app_name": " "}, "app_name"),
             ({"app_id": "org.example.app", "app_name": "a" * 101}, "app_name"),
@@ -112,8 +116,11 @@ class TestFormChecks:
             ({"app_id": "org.example.app", "app_name": "a\u202eb"}, "app_name"),
         ],
     )
-    def test_a_mobile_client_must_name_a_well_formed_app(self, client, account, fields, refused):
-        response = login(client, account, MOBILE, **PKCE, **fields)
+    @pytest.mark.parametrize("client_fields", [(MOBILE, PKCE), (WEB, {})], ids=["mobile", "web"])
+    def test_a_client_must_name_a_well_formed_app(self, client, account, client_fields, fields, refused):
+        headers, pkce = client_fields
+
+        response = login(client, account, headers, **pkce, **fields)
 
         assert response.status_code == 422
         assert [error["field"] for error in response.json()["errors"]] == [f"body.{refused}"]
@@ -127,11 +134,11 @@ class TestFormChecks:
         assert response.status_code == 422
         assert response.json()["errors"][0]["field"] == f"body.{field}"
 
-    def test_a_web_client_must_not_name_an_app(self, client, account):
-        response = login(client, account, WEB, **_APP)
+    def test_a_mobile_client_is_not_endurains_web_app(self, client, account):
+        response = login(client, account, MOBILE, **PKCE, app_id=_WEB_APP)
 
         assert response.status_code == 422
-        assert {error["field"] for error in response.json()["errors"]} == {"body.app_id", "body.app_name"}
+        assert [error["field"] for error in response.json()["errors"]] == ["body.app_id"]
 
 
 class TestLaterSteps:
@@ -160,12 +167,15 @@ class TestLaterSteps:
 
         assert _app_of_the_session(committed_sessions, account) == _STORED
 
-    def test_a_web_sign_in_with_mfa_is_the_web_app(self, client, committed_sessions, mfa_account):
-        challenge = login(client, mfa_account).json()["mfa_challenge"]
+    @pytest.mark.parametrize(("named", "stored"), [({}, (_WEB_APP, None)), (_APP, _STORED)], ids=["none", "named"])
+    def test_a_web_sign_in_keeps_its_app_through_the_mfa_step(
+        self, client, committed_sessions, mfa_account, named, stored
+    ):
+        challenge = login(client, mfa_account, WEB, **named).json()["mfa_challenge"]
 
         verify(client, challenge, mfa_account.backup_code)
 
-        assert _app_of_the_session(committed_sessions, mfa_account) == (_WEB_APP, None)
+        assert _app_of_the_session(committed_sessions, mfa_account) == stored
 
     def test_a_pending_sign_in_stored_without_an_app_still_reads(self, mfa_account):
         stored = pending_login_store.PendingLogin(

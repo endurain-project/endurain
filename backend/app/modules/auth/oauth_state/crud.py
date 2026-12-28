@@ -53,6 +53,8 @@ def create_oauth_state(
     action: str | None = None,
     ends_other_sessions: bool = False,
     security_generation: int | None = None,
+    app_id: str | None = None,
+    app_name: str | None = None,
 ) -> oauth_state_schema.OAuthStateRead:
     """Stage a new OAuth state with its fixed ten-minute expiry."""
     row = oauth_state_models.OAuthState(
@@ -72,6 +74,8 @@ def create_oauth_state(
         action=action,
         ends_other_sessions=ends_other_sessions,
         security_generation=security_generation,
+        app_id=app_id,
+        app_name=app_name,
         expires_at=datetime.now(UTC) + timedelta(seconds=oauth_state_constants.STATE_TTL_SECONDS),
         used=False,
     )

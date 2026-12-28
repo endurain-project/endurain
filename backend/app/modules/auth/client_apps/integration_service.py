@@ -5,8 +5,21 @@ from urllib.parse import urlsplit
 
 import core.redirect_schemes as core_redirect_schemes
 import modules.auth.client_apps.constants as client_apps_constants
+import modules.auth.contracts as auth_contracts
 
 _APP_ID = re.compile(client_apps_constants.APP_ID_PATTERN)
+
+
+def web_client_app(named: auth_contracts.ClientApp) -> auth_contracts.ClientApp:
+    """Return the app a browser sign-in is recorded under.
+
+    Args:
+        named: The app the sign-in named, empty when it named none.
+
+    Returns:
+        That app, or Endurain's own web app when the sign-in named none.
+    """
+    return named if named.app_id is not None else auth_contracts.ClientApp(client_apps_constants.WEB_APP_ID)
 
 
 def app_id_for_redirect(address: str) -> str | None:

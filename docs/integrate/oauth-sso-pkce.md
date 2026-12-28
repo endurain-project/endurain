@@ -323,6 +323,7 @@ The route answers `307` to the identity provider and sets an httpOnly cookie (`e
 | `code_challenge` | Yes (PKCE) | Base64url-encoded SHA256 hash of code_verifier |
 | `code_challenge_method` | Yes (PKCE) | Must be `S256` |
 | `redirect` | Yes for mobile | The app's callback address, a custom-scheme URL such as `org.endurain.app://callback` or a claimed `https` address. The administrator must list it exactly (see [Redirect schemes](#redirect-schemes)) |
+| `app_id`, `app_name` | No | Name a web app other than Endurain's own ([Naming your app](authentication.md#naming-your-app)). `app_id` is `400` with a native-app `redirect`, which names the app itself |
 
 !!! note "What marks the flow as mobile"
     A browser cannot attach custom headers, so Endurain decides the client type from the `redirect` alone and never reads `X-Client-Type` on this route: a validated redirect with a scheme (custom scheme or claimed `https`) records the flow as `mobile`, and any other redirect, or none, records `web`.
@@ -441,7 +442,7 @@ Any app on a device can register a custom scheme (RFC 8252 section 8.6), so an a
 
 #### The app a session belongs to
 
-When the SSO callback creates a session for a native-app `redirect`, the session records that address. `GET /profile/sessions` and the administrator's `GET /users/{user_id}/sessions` return it as `app_redirect_uri`, a read-only string that is `null` for a web session, and for a mobile session signed in with a password. A refresh keeps the value for the life of the session. The same reads carry `app_id`, which the server takes from that address (see [Naming your app](authentication.md#naming-your-app)), or from what the app named itself in a password sign-in. No SSO request accepts either field; the server sets them. The user and an administrator can use them to tell apart the sessions held by different apps.
+When the SSO callback creates a session for a native-app `redirect`, the session records that address. `GET /profile/sessions` and the administrator's `GET /users/{user_id}/sessions` return it as `app_redirect_uri`, a read-only string that is `null` for a web session, and for a mobile session signed in with a password. A refresh keeps the value for the life of the session. The same reads carry `app_id`, which the server takes from that address (see [Naming your app](authentication.md#naming-your-app)), or from what the app named itself in a password or a web sign-in. A native-app sign-in cannot choose either field; the server sets them. The user and an administrator can use them to tell apart the sessions held by different apps.
 
 #### Redirect URL Validation Rules
 

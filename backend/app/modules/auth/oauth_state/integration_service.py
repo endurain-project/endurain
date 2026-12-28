@@ -30,6 +30,8 @@ def create_oauth_state(
     action: str | None = None,
     ends_other_sessions: bool = False,
     security_generation: int | None = None,
+    app_id: str | None = None,
+    app_name: str | None = None,
 ) -> oauth_state_schema.OAuthStateRead:
     """Stage an OAuth-state row, its nonce and PKCE verifier stored encrypted."""
     return oauth_state_service.create_oauth_state(
@@ -50,6 +52,8 @@ def create_oauth_state(
         action=action,
         ends_other_sessions=ends_other_sessions,
         security_generation=security_generation,
+        app_id=app_id,
+        app_name=app_name,
     )
 
 

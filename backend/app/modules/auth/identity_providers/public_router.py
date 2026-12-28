@@ -49,8 +49,8 @@ def get_enabled_identity_providers(
     response_class=RedirectResponse,
     responses={
         400: {
-            "description": "The PKCE challenge is missing or malformed, the redirect is not allowed, or the "
-            "provider's authorization endpoint is not a public address."
+            "description": "The PKCE challenge is missing or malformed, the redirect is not allowed, a native-app "
+            "redirect came with an `app_id`, or the provider's authorization endpoint is not a public address."
         },
         502: {"description": "The provider's authorization endpoint could not be resolved."},
     },
@@ -61,6 +61,7 @@ def initiate_login(
     request: Request,
     db: core_dependencies.DbSession,
     service: idp_dependencies.AuthorizationService,
+    client_app: idp_dependencies.LoginApp,
     code_challenge: Annotated[
         str,
         Query(
@@ -90,6 +91,9 @@ def initiate_login(
     The client type comes from the redirect alone: a native-app redirect starts a mobile flow, anything else
     a web flow. The request needs no `X-Client-Type` header and ignores one.
 
+    A web app other than Endurain's own names itself with `app_id` and, optionally, `app_name`. They label its session
+    and grant nothing. A native app sends neither: its redirect address names it.
+
     Rate Limit: 10 requests per minute per IP
     """
     start = service.begin_login(
@@ -100,6 +104,7 @@ def initiate_login(
         core_network.get_ip_address(request),
         core_config.settings.ALLOWED_REDIRECT_URIS,
         db,
+        client_app=client_app,
     )
     response = RedirectResponse(url=start.authorization_url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
     idp_dependencies.set_browser_binding_cookie(response, start.browser_binding)

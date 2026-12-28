@@ -135,7 +135,7 @@ def _pkce_errors(
 def _client_app_errors(
     client_type: auth_constants.ClientType, app_id: str | None, app_name: str | None
 ) -> list[dict[str, Any]]:
-    """Return the validation errors of the app fields of a sign-in: optional for mobile, refused for web.
+    """Return the validation errors of the app fields of a sign-in, which are optional.
 
     Args:
         client_type: The client type of the sign-in.
@@ -145,13 +145,7 @@ def _client_app_errors(
     Returns:
         One entry per refused field.
     """
-    if client_type == auth_constants.ClientType.WEB:
-        return [
-            {"type": "extra_forbidden", "loc": ("body", name), "msg": "Not accepted from a web client"}
-            for name, value in (("app_id", app_id), ("app_name", app_name))
-            if value is not None
-        ]
-    if app_id == client_apps_constants.WEB_APP_ID:
+    if client_type == auth_constants.ClientType.MOBILE and app_id == client_apps_constants.WEB_APP_ID:
         return [{"type": "value_error", "loc": ("body", "app_id"), "msg": "Reserved for Endurain's web app"}]
     if app_name is not None and app_id is None:
         return [{"type": "value_error", "loc": ("body", "app_name"), "msg": "Accepted only with app_id"}]
@@ -182,7 +176,7 @@ def reject_nul_in_login_form(
         client_apps_contracts.AppId | None,
         Form(
             description="Reverse-domain name of the app that signs in, in lower case (`org.example.app`). It labels "
-            "the session and grants nothing. Optional for a mobile client; not accepted from a web client."
+            "the session and grants nothing. Optional; a web client that sends none is Endurain's own web app."
         ),
     ] = None,
     app_name: Annotated[
@@ -199,8 +193,8 @@ def reject_nul_in_login_form(
     multipart ones streaming, and FastAPI parses this form from multipart too, so the fields are checked here.
 
     A mobile client must send ``code_challenge`` and ``code_challenge_method`` (``S256``) and a web client must
-    send neither, so a sign-in is valid or refused before the password is looked at. A mobile client may also name
-    its app; the types of those two fields refuse a NUL.
+    send neither, so a sign-in is valid or refused before the password is looked at. Either may also name its app;
+    the types of those two fields refuse a NUL.
 
     Other form fields, such as an OAuth ``grant_type``, are not declared and are ignored.
 

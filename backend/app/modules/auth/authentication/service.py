@@ -24,7 +24,7 @@ import modules.auth.authentication.refresh_service as authentication_refresh_ser
 import modules.auth.authentication.refusal_audit as authentication_refusal_audit
 import modules.auth.authentication.schema as auth_schema
 import modules.auth.authentication.token_service as authentication_token_service
-import modules.auth.client_apps.constants as client_apps_constants
+import modules.auth.client_apps.integration_service as client_apps_integration
 import modules.auth.computation as auth_computation
 import modules.auth.constants as auth_constants
 import modules.auth.contracts as auth_contracts
@@ -213,6 +213,7 @@ def complete_login(
     mfa: bool,
     security_generation: int | None,
     device_hash: str | None,
+    client_app: auth_contracts.ClientApp,
 ) -> auth_schema.AuthOutcome[auth_schema.TokenWebRead]:
     """Complete the password sign-in of a web client: create its session and tokens.
 
@@ -235,6 +236,7 @@ def complete_login(
             verified, or the one the sign-in's MFA or password-change challenge carries.
         device_hash (str | None): Digest of the known-device id the sign-in recorded, stored on the session so that
             forgetting the device ends it.
+        client_app (auth_contracts.ClientApp): The app the sign-in named; one that named none is Endurain's web app.
 
     Returns:
         The token body (session_id, access_token, token_type, expires_in, refresh_token_expires_in) and
@@ -267,7 +269,7 @@ def complete_login(
         db,
         amr=password_amr(mfa=mfa),
         device_hash=device_hash,
-        client_app=auth_contracts.ClientApp(client_apps_constants.WEB_APP_ID),
+        client_app=client_apps_integration.web_client_app(client_app),
     )
     db.commit()
     logger.info("Login completed for user <user_id>", extra=core_logger.context(user_id=str(user.id)))
@@ -795,7 +797,7 @@ def finish_login(
         security_generation: The generation the sign-in's session must still find, which a web client's
             :func:`complete_login` checks and a mobile client's exchange checks; see
             :func:`create_mobile_pkce_session_response`.
-        client_app: The app a mobile sign-in named; a web client is always the web app.
+        client_app: The app the sign-in named, recorded on the session.
 
     Returns:
         The outcome of :func:`complete_login` with the device id a web browser keeps in its cookie, or for a mobile
@@ -845,6 +847,7 @@ def finish_login(
         mfa=mfa,
         security_generation=security_generation,
         device_hash=device_hash,
+        client_app=client_app,
     )
     return auth_schema.AuthOutcome(outcome.body, outcome.refresh_cookie, device_id=sign_in.device_id)
 
@@ -966,7 +969,7 @@ def login_for_access_token(
         password_change_store: Store for pending password changes
         device_id: Device id from the browser's device cookie or the mobile app's X-Device-Id header, or None when
             the client sent no valid one
-        client_app: The app a mobile client named in the form; empty for a web client
+        client_app: The app the client named in the form; empty when it named none
 
     Returns:
         The outcome whose body is:

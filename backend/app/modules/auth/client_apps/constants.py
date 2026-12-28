@@ -7,5 +7,5 @@ APP_ID_MAX_LENGTH = 255
 #: same id whether its redirect address or its sign-in form names it.
 APP_ID_PATTERN = r"^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$"
 
-#: Endurain's own web app, which only a web client's session holds.
+#: Endurain's own web app: the app of a browser session that names no other. A mobile client may not claim it.
 WEB_APP_ID = "com.endurain.web"

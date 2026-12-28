@@ -2,12 +2,15 @@
 
 from typing import Annotated
 
-from fastapi import Cookie, Depends, Form, Response
+from fastapi import Cookie, Depends, Form, Query, Response
 from fastapi.exceptions import RequestValidationError
 
 import core.config as core_config
 import core.dependencies as core_dependencies
+import core.types as core_types
+import modules.auth.client_apps.contracts as client_apps_contracts
 import modules.auth.computation as auth_computation
+import modules.auth.contracts as auth_contracts
 import modules.auth.identity_providers.authorization_service as authorization_service
 import modules.auth.identity_providers.backchannel_logout_service as backchannel_logout_service
 import modules.auth.identity_providers.callback_service as callback_service
@@ -105,6 +108,43 @@ def read_logout_token(
 
 #: The ``logout_token`` form field, with NUL characters refused.
 LogoutToken = Annotated[str, Depends(read_logout_token)]
+
+
+def read_login_app(
+    app_id: Annotated[
+        client_apps_contracts.AppId | None,
+        Query(
+            description="Reverse-domain name of the web app that signs in, in lower case (`org.example.app`). It "
+            "labels the session and grants nothing. Without it the session is Endurain's own web app. Not accepted "
+            "with a native-app redirect, which names the app itself."
+        ),
+    ] = None,
+    app_name: Annotated[
+        core_types.AppName | None,
+        Query(description="Name of the app, shown to the user next to its `app_id`. Only with `app_id`."),
+    ] = None,
+) -> auth_contracts.ClientApp:
+    """Read the web app a browser login names.
+
+    Args:
+        app_id: The ``app_id`` query parameter.
+        app_name: The ``app_name`` query parameter.
+
+    Returns:
+        The app, empty when the login names none.
+
+    Raises:
+        RequestValidationError: When a name comes without an id (422).
+    """
+    if app_name is not None and app_id is None:
+        raise RequestValidationError(
+            [{"type": "value_error", "loc": ("query", "app_name"), "msg": "Accepted only with app_id"}]
+        )
+    return auth_contracts.ClientApp(app_id, app_name)
+
+
+#: The web app a browser login names, empty when it names none.
+LoginApp = Annotated[auth_contracts.ClientApp, Depends(read_login_app)]
 
 BrowserBinding = Annotated[str | None, Cookie(alias=BINDING_COOKIE_NAME, include_in_schema=False)]
 
