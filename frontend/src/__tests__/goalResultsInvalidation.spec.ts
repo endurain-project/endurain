@@ -161,6 +161,38 @@ describe('goal results follow activity changes', () => {
     expect(fetchMedia).toHaveBeenCalledTimes(1)
   })
 
+  it('a provider sync marks the detail of existing activities stale, as it can recompute one', async () => {
+    const client = seededClient()
+    client.setQueryData(queryKeys.activities.streams(activityUuid(1)), [])
+    client.setQueryData(queryKeys.activities.owner(userUuid(1)), {})
+    vi.mocked(refreshActivities).mockResolvedValue(completedJob)
+    const mutation = mountHook(client, useRefreshActivitiesMutation)
+
+    await mutation.mutateAsync()
+    await flushPromises()
+
+    expect(client.getQueryState(queryKeys.activities.streams(activityUuid(1)))?.isInvalidated).toBe(
+      true,
+    )
+    expect(client.getQueryState(queryKeys.activities.owner(userUuid(1)))?.isInvalidated).toBe(false)
+  })
+
+  it('an activity upload leaves the photos and owners of other activities alone', async () => {
+    const client = seededClient()
+    client.setQueryData(queryKeys.activities.media(activityUuid(1)), [])
+    client.setQueryData(queryKeys.activities.owner(userUuid(1)), {})
+    vi.mocked(uploadActivityFile).mockResolvedValue(completedJob)
+    const mutation = mountHook(client, useUploadActivityFileMutation)
+
+    await mutation.mutateAsync(new File(['x'], 'a.fit'))
+    await flushPromises()
+
+    expect(client.getQueryState(queryKeys.activities.media(activityUuid(1)))?.isInvalidated).toBe(
+      false,
+    )
+    expect(client.getQueryState(queryKeys.activities.owner(userUuid(1)))?.isInvalidated).toBe(false)
+  })
+
   it('an activity upload refreshes goal results', async () => {
     const client = seededClient()
     vi.mocked(uploadActivityFile).mockResolvedValue(completedJob)

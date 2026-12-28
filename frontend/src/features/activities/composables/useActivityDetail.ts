@@ -444,11 +444,11 @@ export function useDeleteActivityMutation() {
     mutationFn: ({ id, version }) => deleteActivity(id, version),
     onSuccess: (_data, { id }) => {
       // Deleting a multisport activity deletes its legs; the legs query sits under the detail key.
-      for (const leg of client.getQueryData<ActivitySummary[]>(queryKeys.activities.legs(id)) ??
-        []) {
-        client.removeQueries({ queryKey: queryKeys.activities.detail(leg.id) })
+      const legs = client.getQueryData<ActivitySummary[]>(queryKeys.activities.legs(id)) ?? []
+      for (const deletedId of [id, ...legs.map((leg) => leg.id)]) {
+        client.removeQueries({ queryKey: queryKeys.activities.detail(deletedId) })
+        client.removeQueries({ queryKey: queryKeys.activities.media(deletedId) })
       }
-      client.removeQueries({ queryKey: queryKeys.activities.detail(id) })
       unpinActivity(id)
     },
     onError: (_error, { id }) => refetchActivity(client, id),

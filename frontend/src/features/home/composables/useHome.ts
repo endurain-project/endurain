@@ -14,7 +14,7 @@ import type { Schemas } from '@/types'
 import type { GoalProgress } from '@/features/goals/types'
 
 import { invalidateActivityData } from '@/composables/useInvalidatingMutation'
-import { ACTIVITY_ROW_INDEPENDENT_KEYS, queryKeys } from '@/services/queryKeys'
+import { ACTIVITY_FEED_SEEDED_KEYS, queryKeys } from '@/services/queryKeys'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import {
   type ActivityStatsTimeframe,
@@ -254,9 +254,9 @@ export function useRefreshActivitiesMutation() {
       return followIngestionJob(job.id)
     },
     onSettled: () => {
-      // Feed responses already include media and owners. Keep the mounted cards from
-      // issuing a separate request per gallery while the feed reloads.
-      void invalidateActivityData(client, ACTIVITY_ROW_INDEPENDENT_KEYS)
+      // The details are included: a sync can recompute an existing activity from a better source.
+      // The feed's own refetch brings the photos and owners of its cards.
+      void invalidateActivityData(client, ACTIVITY_FEED_SEEDED_KEYS)
     },
   })
 }
