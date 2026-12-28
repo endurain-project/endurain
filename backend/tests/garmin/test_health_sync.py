@@ -86,6 +86,26 @@ class TestSleep:
             (3, None),
         ]
 
+    def test_a_night_garmin_could_not_score_is_stored_without_scores_and_the_next_night_follows(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload(
+            "2026-09-29",
+            id=100,
+            sleepScores={"overall": {"qualifierKey": "INVALID"}, "totalDuration": {"qualifierKey": "INVALID"}},
+        )
+        account.sleep["2026-09-30"] = garmin_factories.sleep_payload("2026-09-30", id=101)
+
+        assert _sync(linked, rate_limits, end=_START + timedelta(days=1)) is True
+
+        nights = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert [night.date for night in nights] == [_DAY, _DAY + timedelta(days=1)]
+        assert (nights[0].total_sleep_seconds, nights[0].sleep_score_quality, nights[0].sleep_score_duration) == (
+            28800,
+            None,
+            None,
+        )
+
     @pytest.mark.parametrize("payload", [{"dailySleepDTO": {"id": None}}, {}, None])
     def test_a_day_without_sleep_is_skipped(self, account, linked, rate_limits, committed_sessions, payload):
         account.sleep["2026-09-29"] = payload
