@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { defineComponent, h, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
-import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { QueryClient, useQuery, VueQueryPlugin } from '@tanstack/vue-query'
 
+import type { ActivityFeedSlice, ActivityMedia } from '@/features/activities/types'
 import type { ActivityIngestionJob } from '@/features/upload/types'
 
 import { invalidateActivityData } from '@/composables/useInvalidatingMutation'
@@ -123,6 +124,41 @@ describe('goal results follow activity changes', () => {
     await flushPromises()
 
     expect(goalResultsStale(client)).toBe(true)
+  })
+
+  it('refreshes the feed without refetching every mounted gallery after a provider sync', async () => {
+    const client = seededClient()
+    vi.mocked(refreshActivities).mockResolvedValue(completedJob)
+    const fetchMedia = vi.fn<() => Promise<ActivityMedia[]>>().mockResolvedValue([])
+    const fetchFeed = vi.fn<() => Promise<ActivityFeedSlice>>().mockResolvedValue({
+      items: [],
+      nextCursor: null,
+      owners: new Map(),
+    })
+    const mediaKeys = Array.from({ length: 360 }, (_, i) =>
+      queryKeys.activities.media(activityUuid(i + 1)),
+    )
+    for (const key of mediaKeys) client.setQueryData(key, [])
+
+    const mutation = mountHook(client, () => {
+      useQuery({ queryKey: queryKeys.activities.userFeed(userUuid(1), 25), queryFn: fetchFeed })
+      for (const queryKey of mediaKeys) {
+        useQuery({ queryKey, queryFn: fetchMedia, staleTime: 300_000 })
+      }
+      return useRefreshActivitiesMutation()
+    })
+    await flushPromises()
+    expect(fetchFeed).toHaveBeenCalledTimes(1)
+    expect(fetchMedia).not.toHaveBeenCalled()
+
+    await mutation.mutateAsync()
+    await flushPromises()
+    expect(fetchFeed).toHaveBeenCalledTimes(2)
+    expect(fetchMedia).toHaveBeenCalledTimes(0)
+
+    await client.invalidateQueries({ queryKey: queryKeys.activities.media(activityUuid(1)) })
+    await flushPromises()
+    expect(fetchMedia).toHaveBeenCalledTimes(1)
   })
 
   it('an activity upload refreshes goal results', async () => {
