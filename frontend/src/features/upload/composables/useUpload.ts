@@ -20,7 +20,7 @@ import type { ActivityIngestionJob } from '@/features/upload/types'
 import { invalidateActivityData } from '@/composables/useInvalidatingMutation'
 import { isProblem, retryWaitMessage } from '@/services/problems'
 import { followJob, JobTimeoutError } from '@/services/jobStatus'
-import { queryKeys } from '@/services/queryKeys'
+import { ACTIVITY_FEED_SEEDED_KEYS, queryKeys } from '@/services/queryKeys'
 
 /** Key prefixes of the home feeds, which an upload updates by hand. */
 const HOME_FEED_KEYS = [
@@ -356,8 +356,9 @@ export function useUploadActivityFileMutation() {
     onSettled: () => {
       // Refresh every activities query except the home feeds, which were just
       // updated by hand; refetching them would drop the new activity from the
-      // top before the viewer sees it (a reload restores server ordering).
-      void invalidateActivityData(queryClient, HOME_FEED_KEYS)
+      // top before the viewer sees it (a reload restores server ordering). An upload
+      // changes no other activity's photos and no owner.
+      void invalidateActivityData(queryClient, [...HOME_FEED_KEYS, ...ACTIVITY_FEED_SEEDED_KEYS])
     },
   })
 }

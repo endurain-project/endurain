@@ -287,14 +287,18 @@ describe('useRealtime', () => {
       expect(
         keptAlone(activityCalls[0], [
           ['activities', 'detail', 5, 'streams'],
+          ['activities', 'media', 5],
           ['activities', 'list', {}],
           ['activities', 'stats', 7, 'week'],
         ]),
-      ).toEqual([['activities', 'detail', 5, 'streams']])
+      ).toEqual([
+        ['activities', 'detail', 5, 'streams'],
+        ['activities', 'media', 5],
+      ])
     })
 
     it.each(['NEW_ACTIVITY_LIKE_NOTIFICATION', 'NEW_ACTIVITY_COMMENT_NOTIFICATION'])(
-      'refetches the activities and their likes and comments, but not their owners, for a %s hint',
+      'refetches the activities and their likes and comments, but not their photos or owners, for a %s hint',
       async (message) => {
         vi.useFakeTimers()
         const socket = await openSocket()
@@ -311,9 +315,13 @@ describe('useRealtime', () => {
             ['activities', 'detail', 5, 'likes'],
             ['activities', 'detail', 5, 'comments'],
             ['activities', 'list', {}],
+            ['activities', 'media', 5],
             ['activities', 'owner', 7],
           ]),
-        ).toEqual([['activities', 'owner', 7]])
+        ).toEqual([
+          ['activities', 'media', 5],
+          ['activities', 'owner', 7],
+        ])
       },
     )
 
