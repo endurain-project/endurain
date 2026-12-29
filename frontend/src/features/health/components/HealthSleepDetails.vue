@@ -26,6 +26,8 @@ import HealthSleepHypnogram from './HealthSleepHypnogram.vue'
 const props = defineProps<{
   /** The sleep row whose details to render. */
   entry: SleepListEntry
+  /** The name of the data source the night came from. */
+  sourceLabel: string
 }>()
 
 const { t } = useI18n()
@@ -65,6 +67,15 @@ const stageBreakdown = computed(() =>
     { key: 'rem', seconds: props.entry.remSleepSeconds, score: props.entry.remPercentageScore },
     { key: 'awake', seconds: props.entry.awakeSleepSeconds, score: props.entry.awakeCountScore },
   ].filter((row) => row.seconds !== null || row.score !== null),
+)
+
+/** Whose the scores are: the night's source or Endurain, or `null` for a night without one. */
+const scoreAuthor = computed(() =>
+  props.entry.sleepScoreOrigin === 'endurain'
+    ? 'Endurain'
+    : props.entry.sleepScoreOrigin === 'provider'
+      ? props.sourceLabel
+      : null,
 )
 
 /** Whether the Score tab has anything to show. */
@@ -146,8 +157,8 @@ const hasHypnogram = computed(() => props.entry.hasSleepStages)
  * Minutes between the sleeper's wall clock and GMT for this night.
  *
  * Stage times are true GMT instants, while `sleepStartTimeLocal` holds the
- * sleeper's wall clock (Garmin's already offset-shifted epoch, surfaced as a
- * UTC-labelled value). Their difference is the recording offset — the only zone
+ * sleeper's wall clock without an offset, read as if it were UTC so the
+ * viewer's zone plays no part. Their difference is the recording offset — the only zone
  * signal a sleep entry carries — used to label the hypnogram axis in the
  * timezone the night was actually slept in rather than the viewer's.
  *
@@ -163,7 +174,7 @@ const recordingOffsetMinutes = computed(() => {
   if (!local || !earliestStageGmt) {
     return 0
   }
-  const localMs = new Date(local).getTime()
+  const localMs = new Date(`${local}Z`).getTime()
   const gmtMs = new Date(earliestStageGmt).getTime()
   if (Number.isNaN(localMs) || Number.isNaN(gmtMs)) {
     return 0
@@ -190,6 +201,10 @@ const hrvLabel = computed(() => hrvStatusLabel(props.entry.hrvStatus))
               <div v-if="entry.sleepScoreOverall !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.score') }}</dt>
                 <dd class="text-hint">{{ entry.sleepScoreOverall }}</dd>
+              </div>
+              <div v-if="scoreAuthor">
+                <dt class="text-caption">{{ t('health.sleep.detail.scoredBy') }}</dt>
+                <dd class="text-hint">{{ scoreAuthor }}</dd>
               </div>
               <div v-if="scoreText(entry.sleepScoreQuality)">
                 <dt class="text-caption">{{ t('health.sleep.detail.quality') }}</dt>
@@ -284,7 +299,9 @@ const hrvLabel = computed(() => hrvStatusLabel(props.entry.hrvStatus))
             <dl class="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
               <div v-if="entry.avgSpo2 !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.avg') }}</dt>
-                <dd class="text-hint">{{ percent(entry.avgSpo2) }}</dd>
+                <dd class="text-hint">
+                  {{ percent(entry.avgSpo2, Number.isInteger(entry.avgSpo2) ? 0 : 1) }}
+                </dd>
               </div>
               <div v-if="entry.lowestSpo2 !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.min') }}</dt>

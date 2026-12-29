@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Nomodā",
       "score": "Miega vērtējums",
+      "scoredBy": "Novērtēja",
       "quality": "Kvalitāte",
       "duration": "Ilgums",
       "restingHeartRate": "Miera SD",
@@ -583,7 +584,6 @@
     "subtitle": "Sāciet badošanos, izsekojiet savu progresu un pārskatiet savu vēsturi",
     "startButton": "Sākt badošanos",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "active": {
       "title": "Notiek badošanās",
       "started": "Sākta",
@@ -718,7 +718,6 @@
     "dateTaken": "Jums jau ir ieraksts par šo dienu. Rediģējiet to ierakstu.",
     "label": {
       "manual": "Ievadīts Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "API atslēga {prefix}",
       "unnamed": "Avots bez nosaukuma"
     },
@@ -728,12 +727,14 @@
       "description": "Piešķiriet šim avotam nosaukumu, ko atpazīstat.",
       "name": "Nosaukums",
       "hint": "Atstājiet tukšu, lai rādītu API atslēgu.",
+      "hintApp": "Atstājiet tukšu, lai rādītu lietotnes nosaukumu.",
       "success": "Datu avots pārdēvēts."
     },
     "changeKey": {
       "button": "Mainīt atslēgu",
       "title": "Mainīt API atslēgu",
       "description": "Ieraksti, kas veikti ar izvēlēto atslēgu, turpmāk pieder šim avotam. Atslēga, ko izmanto cits avots, tiek pārvietota uz šo.",
+      "descriptionOrigin": "Ar izvēlēto atslēgu rakstītie {origin} ieraksti turpmāk piederēs šim avotam. Atslēga, ko izmanto cits {origin} avots, tiek pārvietota uz šo.",
       "key": "API atslēga",
       "success": "API atslēga nomainīta."
     },

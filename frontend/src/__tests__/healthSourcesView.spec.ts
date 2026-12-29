@@ -44,8 +44,12 @@ function source(
   return {
     id: MANUAL,
     kind: 'manual',
+    provider: null,
     name: null,
     api_key_id: null,
+    app_id: null,
+    origin_app: null,
+    origin_name: null,
     version: 1,
     created_at: '2026-10-05T12:00:00Z',
     updated_at: '2026-10-05T12:00:00Z',
@@ -145,7 +149,7 @@ describe('HealthSourcesView', () => {
     vi.clearAllMocks()
     sources = [
       source({}),
-      source({ id: GARMIN, kind: 'garmin' }),
+      source({ id: GARMIN, kind: 'provider', provider: 'garmin' }),
       source({ id: WATCH, kind: 'client', name: 'My watch', api_key_id: WATCH_KEY, version: 4 }),
       source({ id: SCALE, kind: 'client', api_key_id: OTHER_KEY }),
     ]
@@ -196,6 +200,72 @@ describe('HealthSourcesView', () => {
 
     expect(sourceRow(wrapper, 'My watch').text()).toContain('No key')
     expect(sourceRow(wrapper, 'Unnamed source').text()).toContain('No key')
+  })
+
+  it('names an app by its label and shows its id, with no key to change', async () => {
+    sources = [
+      source({ id: WATCH, kind: 'client', name: 'My band', app_id: 'org.example.band' }),
+      source({ id: SCALE, kind: 'client', app_id: 'com.example.scale' }),
+    ]
+    const wrapper = await mountView()
+
+    const [band, scale] = wrapper.findAll('ul > li')
+    expect(band!.get('span.truncate').text()).toBe('My band (org.example.band)')
+    expect(band!.text()).toContain('org.example.band')
+    expect(band!.text()).not.toContain('No key')
+    expect(band!.findAll('button').map((item) => item.text())).toEqual(['Rename'])
+    expect(scale!.get('span.truncate').text()).toBe('com.example.scale')
+
+    await band!.get('button').trigger('click')
+    expect(wrapper.get('form').text()).toContain("Leave empty to show the app's name instead.")
+  })
+
+  it('names the app a source relays the data of', async () => {
+    sources = [
+      source({
+        id: WATCH,
+        kind: 'client',
+        name: 'My watch',
+        api_key_id: WATCH_KEY,
+        origin_app: 'com.example.ring',
+        origin_name: 'Ring',
+      }),
+      source({ id: SCALE, kind: 'client', api_key_id: OTHER_KEY, origin_app: 'com.example.scale' }),
+    ]
+    const wrapper = await mountView()
+
+    const [ring, scale] = wrapper.findAll('ul > li')
+    expect(ring!.get('span.truncate').text()).toBe('Ring via My watch')
+    expect(scale!.get('span.truncate').text()).toBe('com.example.scale via API key end_scale')
+
+    await ring!.findAll('button')[1]!.trigger('click')
+    expect(wrapper.get('form').element.parentElement!.textContent).toContain('Records from Ring')
+  })
+
+  it('shows a provider it does not know by the name the server gives', async () => {
+    sources = [source({ id: GARMIN, kind: 'provider', provider: 'acme' })]
+    const wrapper = await mountView()
+
+    const row = wrapper.get('ul > li')
+    expect(row.get('span.truncate').text()).toBe('acme')
+    expect(row.find('img').exists()).toBe(false)
+    expect(row.text()).not.toContain('Rename')
+  })
+
+  it('sends no more sources in an order than the server takes', async () => {
+    sources = Array.from({ length: 52 }, (_, index) =>
+      source({ id: `source-${index}`, kind: 'client', name: `Source ${index}` }),
+    )
+    priority = { ...priority, data_source_ids: sources.map(({ id }) => id) }
+    const wrapper = await mountView()
+
+    await button(wrapper, 'Move Source 1 up').trigger('click')
+    await button(wrapper, 'Save').trigger('click')
+    await flushPromises()
+
+    const sent = writes()[0]![3].data_source_ids
+    expect(sent).toHaveLength(50)
+    expect(sent.slice(0, 3)).toEqual(['source-1', 'source-0', 'source-2'])
   })
 
   it('renames a source at the version it was read at', async () => {

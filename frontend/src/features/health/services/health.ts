@@ -770,6 +770,7 @@ function mapSleepFields(
     sleepScoreOverall: dto.sleep_score_overall ?? null,
     sleepScoreDuration: dto.sleep_score_duration ?? null,
     sleepScoreQuality: dto.sleep_score_quality ?? null,
+    sleepScoreOrigin: dto.sleep_score_origin ?? null,
     deepPercentageScore: dto.deep_percentage_score ?? null,
     lightPercentageScore: dto.light_percentage_score ?? null,
     remPercentageScore: dto.rem_percentage_score ?? null,
@@ -888,8 +889,11 @@ function mapDataSource(dto: HealthDataSourceDto): HealthDataSource {
     id: dto.id,
     version: rowVersion(dto.version),
     kind: dto.kind,
+    provider: dto.provider,
     name: dto.name,
     apiKeyId: dto.api_key_id,
+    appId: dto.app_id,
+    origin: dto.origin_name ?? dto.origin_app,
     createdAt: dto.created_at,
   }
 }

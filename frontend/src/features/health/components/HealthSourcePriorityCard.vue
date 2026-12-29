@@ -12,6 +12,9 @@ import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
 import { useReplaceSourcePriorityMutation } from '@/features/health/composables/useHealth'
 
+/** The most sources the server takes in an order; it places the ones left out after them. */
+const MAX_ORDERED_SOURCES = 50
+
 const props = defineProps<{
   /** The card's heading, naming the metric. */
   title: string
@@ -74,7 +77,7 @@ function save(): void {
   replaceMutation.mutate(
     {
       metric: props.priority.metric,
-      dataSourceIds: order.value,
+      dataSourceIds: order.value.slice(0, MAX_ORDERED_SOURCES),
       version: props.priority.version,
     },
     {
@@ -98,7 +101,7 @@ function save(): void {
       >
         <div class="flex min-w-0 items-center gap-2 text-body">
           <span aria-hidden="true">{{ index + 1 }}</span>
-          <HealthSourceLabel :kind="source.kind" :label="sourceLabel(source)" />
+          <HealthSourceLabel :provider="source.provider" :label="sourceLabel(source)" />
         </div>
         <div class="flex shrink-0 items-center gap-1">
           <Button

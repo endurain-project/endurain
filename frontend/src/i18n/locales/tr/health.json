@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Uyanık",
       "score": "Uyku puanı",
+      "scoredBy": "Puanlayan",
       "quality": "Kalite",
       "duration": "Süre",
       "restingHeartRate": "Dinlenme KAH",
@@ -583,7 +584,6 @@
     "subtitle": "Bir oruç başlatın, ilerlemenizi takip edin ve geçmişinizi inceleyin",
     "startButton": "Oruca başla",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "active": {
       "title": "Oruç devam ediyor",
       "started": "Başladı",
@@ -718,7 +718,6 @@
     "dateTaken": "Bu gün için zaten bir kaydınız var. Bunun yerine o kaydı düzenleyin.",
     "label": {
       "manual": "Endurain'de girildi",
-      "garmin": "Garmin Connect",
       "apiKey": "API anahtarı {prefix}",
       "unnamed": "Adsız kaynak"
     },
@@ -728,12 +727,14 @@
       "description": "Bu kaynağa tanıyacağınız bir ad verin.",
       "name": "Ad",
       "hint": "Bunun yerine API anahtarını göstermek için boş bırakın.",
+      "hintApp": "Bunun yerine uygulamanın adını göstermek için boş bırakın.",
       "success": "Veri kaynağı yeniden adlandırıldı."
     },
     "changeKey": {
       "button": "Anahtarı değiştir",
       "title": "API anahtarını değiştir",
       "description": "Seçtiğiniz anahtarla yazılan kayıtlar bundan sonra bu kaynağa ait olur. Başka bir kaynağın kullandığı anahtar bu kaynağa taşınır.",
+      "descriptionOrigin": "Seçtiğiniz anahtarla yazılan {origin} kayıtları artık bu kaynağa ait olur. Başka bir {origin} kaynağının kullandığı anahtar bu kaynağa taşınır.",
       "key": "API anahtarı",
       "success": "API anahtarı değiştirildi."
     },

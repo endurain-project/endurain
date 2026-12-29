@@ -4,6 +4,7 @@ import type {
   GarminApiKeyLinkDto,
   GarminApiKeyLinkInput,
   GarminSyncStatus,
+  HealthSyncStatus,
   GarminLinkStatus,
   GarminLoginDto,
   GarminLoginInput,
@@ -106,8 +107,8 @@ export async function retrieveGarminGear(): Promise<GarminSyncStatus> {
  * @returns The queued sync job.
  * @throws {HttpError} When the request fails, including 409 while a health sync is running.
  */
-export async function retrieveGarminHealth(range: DateRange): Promise<GarminSyncStatus> {
-  return apiFetch<GarminSyncStatus>(
+export async function retrieveGarminHealth(range: DateRange): Promise<HealthSyncStatus> {
+  return apiFetch<HealthSyncStatus>(
     `/garmin/health?start_date=${encodeURIComponent(range.startDate)}&end_date=${encodeURIComponent(range.endDate)}`,
     { method: 'POST' },
   )

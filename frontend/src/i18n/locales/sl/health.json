@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Budno",
       "score": "Ocena spanja",
+      "scoredBy": "Ocenil",
       "quality": "Kakovost",
       "duration": "Trajanje",
       "restingHeartRate": "Srčni utrip v mir.",
@@ -583,7 +584,6 @@
     "subtitle": "Začni post, sledi napredku in pregledaj zgodovino",
     "startButton": "Začni post",
     "targetButton": "Nastavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "active": {
       "title": "Post v teku",
       "started": "Začeto",
@@ -718,7 +718,6 @@
     "dateTaken": "Za ta dan že imaš vnos. Raje uredi tisti vnos.",
     "label": {
       "manual": "Vneseno v Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "API ključ {prefix}",
       "unnamed": "Neimenovan vir"
     },
@@ -728,12 +727,14 @@
       "description": "Daj temu viru ime, ki ga prepoznaš.",
       "name": "Ime",
       "hint": "Pusti prazno, da se namesto imena prikaže API ključ.",
+      "hintApp": "Pustite prazno, da se prikaže ime aplikacije.",
       "success": "Vir podatkov preimenovan."
     },
     "changeKey": {
       "button": "Spremeni ključ",
       "title": "Spremeni API ključ",
       "description": "Vnosi, zapisani z izbranim ključem, odslej pripadajo temu viru. Ključ, ki ga uporablja drug vir, se premakne k temu.",
+      "descriptionOrigin": "Zapisi iz {origin}, narejeni z izbranim ključem, od zdaj pripadajo temu viru. Ključ, ki ga uporablja drug vir {origin}, se prenese k temu.",
       "key": "API ključ",
       "success": "API ključ spremenjen."
     },

@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Czuwanie",
       "score": "Wynik snu",
+      "scoredBy": "Ocena od",
       "quality": "Jakość",
       "duration": "Czas trwania",
       "restingHeartRate": "Tętno spocz.",
@@ -583,7 +584,6 @@
     "subtitle": "Rozpocznij post, śledź postępy i przeglądaj historię",
     "startButton": "Rozpocznij post",
     "targetButton": "Ustaw cel",
-    "sourceGarmin": "Z Garmin Connect",
     "active": {
       "title": "Post w toku",
       "started": "Rozpoczęto",
@@ -718,7 +718,6 @@
     "dateTaken": "Masz już wpis dla tego dnia. Edytuj tamten wpis.",
     "label": {
       "manual": "Wpisane w Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "Klucz API {prefix}",
       "unnamed": "Źródło bez nazwy"
     },
@@ -728,12 +727,14 @@
       "description": "Nadaj temu źródłu nazwę, którą rozpoznasz.",
       "name": "Nazwa",
       "hint": "Pozostaw puste, aby zamiast nazwy pokazywać klucz API.",
+      "hintApp": "Pozostaw puste, aby wyświetlać nazwę aplikacji.",
       "success": "Zmieniono nazwę źródła danych."
     },
     "changeKey": {
       "button": "Zmień klucz",
       "title": "Zmień klucz API",
       "description": "Wpisy zapisane wybranym kluczem należą odtąd do tego źródła. Klucz używany przez inne źródło zostanie przeniesiony do tego.",
+      "descriptionOrigin": "Wpisy z {origin} zapisane wybranym kluczem należą odtąd do tego źródła. Klucz używany przez inne źródło {origin} przechodzi do tego.",
       "key": "Klucz API",
       "success": "Zmieniono klucz API."
     },

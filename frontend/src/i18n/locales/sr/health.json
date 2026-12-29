@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Budan",
       "score": "Rezultat sna",
+      "scoredBy": "Ocenio",
       "quality": "Kvalitet",
       "duration": "Trajanje",
       "restingHeartRate": "Puls u mirovanju",
@@ -583,7 +584,6 @@
     "subtitle": "Započnite post, pratite svoj napredak i pregledajte svoju istoriju",
     "startButton": "Započni post",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "active": {
       "title": "Post u toku",
       "started": "Započet",
@@ -718,7 +718,6 @@
     "dateTaken": "Već imate unos za ovaj dan. Umesto toga izmenite taj unos.",
     "label": {
       "manual": "Uneto u Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "API ključ {prefix}",
       "unnamed": "Izvor bez naziva"
     },
@@ -728,12 +727,14 @@
       "description": "Dajte ovom izvoru naziv koji prepoznajete.",
       "name": "Naziv",
       "hint": "Ostavite prazno da se umesto naziva prikaže API ključ.",
+      "hintApp": "Ostavite prazno da bi se prikazao naziv aplikacije.",
       "success": "Izvor podataka je preimenovan."
     },
     "changeKey": {
       "button": "Promeni ključ",
       "title": "Promeni API ključ",
       "description": "Unosi zapisani izabranim ključem od sada pripadaju ovom izvoru. Ključ koji koristi drugi izvor premešta se na ovaj.",
+      "descriptionOrigin": "Zapisi iz {origin} upisani izabranim ključem od sada pripadaju ovom izvoru. Ključ koji koristi drugi izvor {origin} prelazi na ovaj.",
       "key": "API ključ",
       "success": "API ključ je promenjen."
     },

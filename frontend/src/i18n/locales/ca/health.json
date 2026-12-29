@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Despertat",
       "score": "Puntuació del son",
+      "scoredBy": "Puntuat per",
       "quality": "Qualitat",
       "duration": "Durada",
       "restingHeartRate": "FC en repòs",
@@ -583,7 +584,6 @@
     "subtitle": "Inicia un dejuni, segueix el teu progrés i revisa el teu historial",
     "startButton": "Inicia el dejuni",
     "targetButton": "Estableix objectiu",
-    "sourceGarmin": "De Garmin Connect",
     "active": {
       "title": "Dejuni en curs",
       "started": "Iniciat",
@@ -718,7 +718,6 @@
     "dateTaken": "Ja tens una entrada per a aquest dia. Edita aquella entrada.",
     "label": {
       "manual": "Introduït a Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "Clau API {prefix}",
       "unnamed": "Font sense nom"
     },
@@ -728,12 +727,14 @@
       "description": "Posa a aquesta font un nom que reconeguis.",
       "name": "Nom",
       "hint": "Deixa-ho buit per mostrar la clau API.",
+      "hintApp": "Deixa-ho buit per mostrar el nom de l'aplicació.",
       "success": "S'ha canviat el nom de la font de dades."
     },
     "changeKey": {
       "button": "Canvia la clau",
       "title": "Canvia la clau API",
       "description": "Els registres escrits amb la clau que triïs pertanyen a aquesta font a partir d'ara. Una clau que fa servir una altra font passa a aquesta.",
+      "descriptionOrigin": "Els registres de {origin} escrits amb la clau que triïs pertanyeran a aquesta font a partir d'ara. Una clau que fa servir una altra font de {origin} passa a aquesta.",
       "key": "Clau API",
       "success": "S'ha canviat la clau API."
     },

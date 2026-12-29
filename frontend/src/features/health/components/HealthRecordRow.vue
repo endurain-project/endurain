@@ -44,7 +44,7 @@ const expanded = ref(false)
         <HealthSourceLabel
           v-if="sourceLabel !== null"
           class="text-hint"
-          :kind="record.source"
+          :provider="record.source"
           :label="sourceLabel"
         />
       </div>

@@ -1273,6 +1273,7 @@ describe('sleep service requests', () => {
       sleepScoreOverall: 82,
       sleepScoreDuration: 'GOOD',
       sleepScoreQuality: 'EXCELLENT',
+      sleepScoreOrigin: null,
       deepPercentageScore: 'GOOD',
       lightPercentageScore: 'FAIR',
       remPercentageScore: 'EXCELLENT',

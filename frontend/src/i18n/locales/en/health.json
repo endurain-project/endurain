@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Awake",
       "score": "Sleep score",
+      "scoredBy": "Scored by",
       "quality": "Quality",
       "duration": "Duration",
       "restingHeartRate": "Resting HR",
@@ -583,7 +584,6 @@
     "subtitle": "Start a fast, track your progress, and review your history",
     "startButton": "Start fasting",
     "targetButton": "Set target",
-    "sourceGarmin": "From Garmin Connect",
     "active": {
       "title": "Fast in progress",
       "started": "Started",
@@ -718,7 +718,6 @@
     "dateTaken": "You already have an entry for this day. Edit that entry instead.",
     "label": {
       "manual": "Entered in Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "API key {prefix}",
       "unnamed": "Unnamed source"
     },
@@ -728,12 +727,14 @@
       "description": "Give this source a name you recognize.",
       "name": "Name",
       "hint": "Leave empty to show the API key instead.",
+      "hintApp": "Leave empty to show the app's name instead.",
       "success": "Data source renamed."
     },
     "changeKey": {
       "button": "Change key",
       "title": "Change API key",
       "description": "Records written with the key you choose belong to this source from now on. A key that another source uses moves to this one.",
+      "descriptionOrigin": "Records from {origin} written with the key you choose belong to this source from now on. A key that another {origin} source uses moves to this one.",
       "key": "API key",
       "success": "API key changed."
     },

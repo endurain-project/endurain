@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "清醒",
       "score": "睡眠分數",
+      "scoredBy": "評分來源",
       "quality": "品質",
       "duration": "時長",
       "restingHeartRate": "靜止心率",
@@ -583,7 +584,6 @@
     "subtitle": "開始斷食、追蹤進度並回顧記錄",
     "startButton": "開始斷食",
     "targetButton": "設定目標",
-    "sourceGarmin": "來自 Garmin Connect",
     "active": {
       "title": "斷食進行中",
       "started": "開始時間",
@@ -718,7 +718,6 @@
     "dateTaken": "您當天已有記錄。請改為編輯該記錄。",
     "label": {
       "manual": "在 Endurain 中輸入",
-      "garmin": "Garmin Connect",
       "apiKey": "API 金鑰 {prefix}",
       "unnamed": "未命名來源"
     },
@@ -728,12 +727,14 @@
       "description": "為此來源取一個您能辨識的名稱。",
       "name": "名稱",
       "hint": "留空則顯示 API 金鑰。",
+      "hintApp": "留空則顯示應用程式名稱。",
       "success": "資料來源已重新命名。"
     },
     "changeKey": {
       "button": "更換金鑰",
       "title": "更換 API 金鑰",
       "description": "使用所選金鑰寫入的記錄從現在起屬於此來源。其他來源正在使用的金鑰會移至此來源。",
+      "descriptionOrigin": "使用所選金鑰寫入的 {origin} 記錄今後將屬於此來源。其他 {origin} 來源正在使用的金鑰會移至此來源。",
       "key": "API 金鑰",
       "success": "API 金鑰已更換。"
     },

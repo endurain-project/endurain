@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Wach",
       "score": "Schlafwert",
+      "scoredBy": "Bewertet von",
       "quality": "Qualität",
       "duration": "Dauer",
       "restingHeartRate": "Ruhe-HF",
@@ -583,7 +584,6 @@
     "subtitle": "Starte ein Fasten, verfolge deinen Fortschritt und überprüfe deine Geschichte",
     "startButton": "Fasten starten",
     "targetButton": "Ziel setzen",
-    "sourceGarmin": "Von Garmin Connect",
     "active": {
       "title": "Fasten läuft",
       "started": "Gestartet",
@@ -718,7 +718,6 @@
     "dateTaken": "Du hast für diesen Tag bereits einen Eintrag. Bearbeite stattdessen diesen Eintrag.",
     "label": {
       "manual": "In Endurain eingetragen",
-      "garmin": "Garmin Connect",
       "apiKey": "API-Schlüssel {prefix}",
       "unnamed": "Unbenannte Quelle"
     },
@@ -728,12 +727,14 @@
       "description": "Gib dieser Quelle einen Namen, den du wiedererkennst.",
       "name": "Name",
       "hint": "Leer lassen, um stattdessen den API-Schlüssel anzuzeigen.",
+      "hintApp": "Leer lassen, um stattdessen den Namen der App anzuzeigen.",
       "success": "Datenquelle umbenannt."
     },
     "changeKey": {
       "button": "Schlüssel ändern",
       "title": "API-Schlüssel ändern",
       "description": "Einträge, die mit dem gewählten Schlüssel geschrieben werden, gehören ab jetzt zu dieser Quelle. Ein Schlüssel, den eine andere Quelle verwendet, wechselt zu dieser.",
+      "descriptionOrigin": "Einträge von {origin}, die mit dem gewählten Schlüssel geschrieben werden, gehören ab jetzt zu dieser Quelle. Ein Schlüssel, den eine andere Quelle für {origin} verwendet, wechselt zu dieser.",
       "key": "API-Schlüssel",
       "success": "API-Schlüssel geändert."
     },

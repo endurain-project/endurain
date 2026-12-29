@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Ébren",
       "score": "Alváspontszám",
+      "scoredBy": "Pontozta",
       "quality": "Minőség",
       "duration": "Időtartam",
       "restingHeartRate": "Nyugalmi pulzus",
@@ -583,7 +584,6 @@
     "subtitle": "Indíts böjtöt, kövesd nyomon a haladásodat, és tekintsd át az előzményeidet",
     "startButton": "Böjt indítása",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "active": {
       "title": "Folyamatban lévő böjt",
       "started": "Elkezdődött",
@@ -718,7 +718,6 @@
     "dateTaken": "Erre a napra már van bejegyzésed. Inkább azt a bejegyzést szerkeszd.",
     "label": {
       "manual": "Az Endurainben rögzítve",
-      "garmin": "Garmin Connect",
       "apiKey": "API-kulcs: {prefix}",
       "unnamed": "Névtelen forrás"
     },
@@ -728,12 +727,14 @@
       "description": "Adj a forrásnak egy nevet, amelyet felismersz.",
       "name": "Név",
       "hint": "Hagyd üresen, ha inkább az API-kulcsot szeretnéd látni.",
+      "hintApp": "Hagyd üresen, ha inkább az alkalmazás nevét szeretnéd látni.",
       "success": "Adatforrás átnevezve."
     },
     "changeKey": {
       "button": "Kulcs módosítása",
       "title": "API-kulcs módosítása",
       "description": "A kiválasztott kulccsal írt bejegyzések mostantól ehhez a forráshoz tartoznak. A más forrás által használt kulcs átkerül ide.",
+      "descriptionOrigin": "A választott kulccsal írt, {origin} alkalmazásból származó bejegyzések mostantól ehhez a forráshoz tartoznak. Ha a kulcsot egy másik {origin}-forrás használja, átkerül ehhez.",
       "key": "API-kulcs",
       "success": "API-kulcs módosítva."
     },

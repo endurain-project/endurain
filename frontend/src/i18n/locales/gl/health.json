@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Esperto",
       "score": "Puntuación do sono",
+      "scoredBy": "Puntuado por",
       "quality": "Calidade",
       "duration": "Duración",
       "restingHeartRate": "FC en repouso",
@@ -583,7 +584,6 @@
     "subtitle": "Inicia un xaxún, rexistra o teu progreso e revisa o teu historial",
     "startButton": "Iniciar xaxún",
     "targetButton": "Establecer obxectivo",
-    "sourceGarmin": "De Garmin Connect",
     "active": {
       "title": "Xaxún en progreso",
       "started": "Iniciado",
@@ -718,7 +718,6 @@
     "dateTaken": "Xa tes unha entrada para este día. Edita esa entrada no seu lugar.",
     "label": {
       "manual": "Introducido en Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "Clave de API {prefix}",
       "unnamed": "Fonte sen nome"
     },
@@ -728,12 +727,14 @@
       "description": "Ponlle a esta fonte un nome que recoñezas.",
       "name": "Nome",
       "hint": "Déixao baleiro para amosar a clave de API.",
+      "hintApp": "Déixao baleiro para amosar o nome da aplicación.",
       "success": "Cambiouse o nome da fonte de datos."
     },
     "changeKey": {
       "button": "Cambiar a clave",
       "title": "Cambiar a clave de API",
       "description": "Os rexistros escritos coa clave que elixas pertencen a esta fonte a partir de agora. Unha clave que usa outra fonte pasa a esta.",
+      "descriptionOrigin": "Os rexistros de {origin} escritos coa clave que elixas pertencerán a esta fonte a partir de agora. Unha clave que usa outra fonte de {origin} pasa a esta.",
       "key": "Clave de API",
       "success": "Clave de API cambiada."
     },

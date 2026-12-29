@@ -7,7 +7,7 @@ import type { FastingEntry, FastingStatus } from '@/features/health/types'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
+import { PROVIDER_BRANDS } from '@/constants/providerBrands'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { fastingTypeLabel } from '@/features/health/utils/fastingType'
 import { formatHoursMinutes } from '@/features/health/utils/healthFormat'
@@ -55,7 +55,8 @@ const rangeLabel = computed(() => {
   return start || end || ''
 })
 
-const fromGarmin = computed(() => props.entry.source === 'garmin')
+/** The provider the fast was synced from, or `undefined` for one it was not. */
+const brand = computed(() => PROVIDER_BRANDS.get(props.entry.source ?? ''))
 </script>
 
 <template>
@@ -78,10 +79,10 @@ const fromGarmin = computed(() => props.entry.source === 'garmin')
       </div>
       <div class="flex shrink-0 items-center gap-1">
         <img
-          v-if="fromGarmin"
-          :src="INTEGRATION_LOGOS.garminApp"
-          :alt="t('health.fasting.sourceGarmin')"
-          :title="t('health.fasting.sourceGarmin')"
+          v-if="brand"
+          :src="brand.logo"
+          :alt="brand.name"
+          :title="brand.name"
           class="size-4 shrink-0"
         />
         <Button

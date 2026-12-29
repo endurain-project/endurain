@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Wakker",
       "score": "Slaapscore",
+      "scoredBy": "Score van",
       "quality": "Kwaliteit",
       "duration": "Duur",
       "restingHeartRate": "Rusthartslag",
@@ -583,7 +584,6 @@
     "subtitle": "Start een vasten, volg je voortgang en bekijk je geschiedenis",
     "startButton": "Vasten starten",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "active": {
       "title": "Vasten bezig",
       "started": "Gestart",
@@ -718,7 +718,6 @@
     "dateTaken": "Je hebt al een vermelding voor deze dag. Bewerk die vermelding.",
     "label": {
       "manual": "Ingevoerd in Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "API-sleutel {prefix}",
       "unnamed": "Naamloze bron"
     },
@@ -728,12 +727,14 @@
       "description": "Geef deze bron een naam die je herkent.",
       "name": "Naam",
       "hint": "Laat leeg om in plaats daarvan de API-sleutel te tonen.",
+      "hintApp": "Laat leeg om in plaats daarvan de naam van de app te tonen.",
       "success": "Naam van gegevensbron gewijzigd."
     },
     "changeKey": {
       "button": "Sleutel wijzigen",
       "title": "API-sleutel wijzigen",
       "description": "Vermeldingen die met de gekozen sleutel worden geschreven, horen vanaf nu bij deze bron. Een sleutel die een andere bron gebruikt, verhuist naar deze.",
+      "descriptionOrigin": "Gegevens van {origin} die met de gekozen sleutel worden geschreven, horen vanaf nu bij deze bron. Een sleutel die een andere bron voor {origin} gebruikt, gaat naar deze.",
       "key": "API-sleutel",
       "success": "API-sleutel gewijzigd."
     },

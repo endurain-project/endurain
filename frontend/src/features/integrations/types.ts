@@ -26,6 +26,9 @@ export type GarminLinkStatus = Schemas['GarminLinkStatus']
 /** Where a queued Garmin Connect gear or health sync is, as the status endpoint reports it. */
 export type GarminSyncStatus = Schemas['GarminSyncStatus']
 
+/** Where a health sync of a provider is. */
+export type HealthSyncStatus = Schemas['HealthSyncStatus']
+
 /** A queued activity sync of a date range (`activity_refresh`), as `POST /garmin/activities` and `POST /strava/activities` answer it. */
 export type ActivityRefreshJob = Schemas['ActivityIngestionJobRead']
 

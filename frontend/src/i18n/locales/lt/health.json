@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Budrumas",
       "score": "Miego įvertis",
+      "scoredBy": "Įvertino",
       "quality": "Kokybė",
       "duration": "Trukmė",
       "restingHeartRate": "Ramybės pulsas",
@@ -583,7 +584,6 @@
     "subtitle": "Pradėkite badavimą, stebėkite savo pažangą ir peržiūrėkite istoriją",
     "startButton": "Pradėti badavimą",
     "targetButton": "Nustatyti tikslą",
-    "sourceGarmin": "Iš Garmin Connect",
     "active": {
       "title": "Vyksta badavimas",
       "started": "Pradėta",
@@ -718,7 +718,6 @@
     "dateTaken": "Šiai dienai jau turite įrašą. Redaguokite tą įrašą.",
     "label": {
       "manual": "Įvesta „Endurain“",
-      "garmin": "Garmin Connect",
       "apiKey": "API raktas {prefix}",
       "unnamed": "Šaltinis be pavadinimo"
     },
@@ -728,12 +727,14 @@
       "description": "Suteikite šiam šaltiniui atpažįstamą pavadinimą.",
       "name": "Pavadinimas",
       "hint": "Palikite tuščią, jei norite matyti API raktą.",
+      "hintApp": "Palikite tuščią, kad būtų rodomas programėlės pavadinimas.",
       "success": "Duomenų šaltinis pervadintas."
     },
     "changeKey": {
       "button": "Keisti raktą",
       "title": "Keisti API raktą",
       "description": "Įrašai, sukurti pasirinktu raktu, nuo šiol priklauso šiam šaltiniui. Kito šaltinio naudojamas raktas perkeliamas į šį.",
+      "descriptionOrigin": "Pasirinktu raktu įrašyti {origin} įrašai nuo šiol priklausys šiam šaltiniui. Raktas, kurį naudoja kitas {origin} šaltinis, perkeliamas šiam.",
       "key": "API raktas",
       "success": "API raktas pakeistas."
     },

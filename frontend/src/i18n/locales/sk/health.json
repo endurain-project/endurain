@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Bdenie",
       "score": "Skóre spánku",
+      "scoredBy": "Hodnotil",
       "quality": "Kvalita",
       "duration": "Trvanie",
       "restingHeartRate": "Pokojová TF",
@@ -583,7 +584,6 @@
     "subtitle": "Začnite pôst, sledujte svoj pokrok a prezrite si svoju históriu",
     "startButton": "Začať pôst",
     "targetButton": "Nastaviť cieľ",
-    "sourceGarmin": "Z Garmin Connect",
     "active": {
       "title": "Prebieha pôst",
       "started": "Začaté",
@@ -718,7 +718,6 @@
     "dateTaken": "Pre tento deň už záznam máte. Upravte radšej daný záznam.",
     "label": {
       "manual": "Zadané v Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "API kľúč {prefix}",
       "unnamed": "Nepomenovaný zdroj"
     },
@@ -728,12 +727,14 @@
       "description": "Dajte tomuto zdroju názov, ktorý spoznáte.",
       "name": "Názov",
       "hint": "Nechajte prázdne, ak sa má namiesto názvu zobraziť API kľúč.",
+      "hintApp": "Nechajte prázdne, aby sa zobrazil názov aplikácie.",
       "success": "Zdroj údajov premenovaný."
     },
     "changeKey": {
       "button": "Zmeniť kľúč",
       "title": "Zmeniť API kľúč",
       "description": "Záznamy zapísané vybraným kľúčom odteraz patria tomuto zdroju. Kľúč, ktorý používa iný zdroj, sa presunie k tomuto.",
+      "descriptionOrigin": "Záznamy z {origin} zapísané zvoleným kľúčom budú odteraz patriť tomuto zdroju. Kľúč, ktorý používa iný zdroj {origin}, sa presunie k tomuto.",
       "key": "API kľúč",
       "success": "API kľúč zmenený."
     },

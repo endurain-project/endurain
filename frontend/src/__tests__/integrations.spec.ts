@@ -351,7 +351,8 @@ describe('garmin service', () => {
   it('retrieveGarminHealth POSTs the health path with the window and returns the queued job', async () => {
     const job = {
       id: '00000000-0000-4000-8000-0000000000a7',
-      kind: 'garmin_sync_health',
+      kind: 'health_sync',
+      provider: 'garmin',
       status: 'queued',
     }
     vi.mocked(apiFetch).mockResolvedValueOnce(job)

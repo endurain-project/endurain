@@ -300,6 +300,7 @@
       "rem": "REM",
       "awake": "Acordado",
       "score": "Pontuação do sono",
+      "scoredBy": "Pontuado por",
       "quality": "Qualidade",
       "duration": "Duração",
       "restingHeartRate": "FC em repouso",
@@ -583,7 +584,6 @@
     "subtitle": "Inicia um jejum, acompanha o progresso e revê o histórico",
     "startButton": "Iniciar jejum",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "active": {
       "title": "Jejum em curso",
       "started": "Início",
@@ -718,7 +718,6 @@
     "dateTaken": "Já tens uma entrada para este dia. Edita antes essa entrada.",
     "label": {
       "manual": "Introduzido no Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "Chave de API {prefix}",
       "unnamed": "Fonte sem nome"
     },
@@ -728,12 +727,14 @@
       "description": "Dá a esta fonte um nome que reconheças.",
       "name": "Nome",
       "hint": "Deixa vazio para mostrar a chave de API.",
+      "hintApp": "Deixa vazio para mostrar o nome da aplicação.",
       "success": "Nome da fonte de dados alterado."
     },
     "changeKey": {
       "button": "Mudar a chave",
       "title": "Mudar a chave de API",
       "description": "Os registos escritos com a chave que escolheres pertencem a esta fonte a partir de agora. Uma chave usada por outra fonte passa para esta.",
+      "descriptionOrigin": "Os registos de {origin} escritos com a chave que escolheres passam a pertencer a esta fonte. Uma chave usada por outra fonte de {origin} passa para esta.",
       "key": "Chave de API",
       "success": "Chave de API alterada."
     },

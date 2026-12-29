@@ -76,7 +76,7 @@ function detailsLabelOf(record: SleepListEntry): string | null {
       </span>
     </template>
     <template #details="{ record }">
-      <HealthSleepDetails :entry="record" />
+      <HealthSleepDetails :entry="record" :source-label="labelOf(record.dataSourceId)" />
     </template>
   </HealthDayListItem>
 </template>

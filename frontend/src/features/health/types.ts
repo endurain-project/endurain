@@ -113,8 +113,8 @@ export interface HealthSourcedEntry {
   id: string
   /** The data source the record belongs to. */
   dataSourceId: string
-  /** What kind of source supplied the record; only a `manual` one can be edited here. */
-  source: Schemas['DataSourceKind']
+  /** Who supplied the record: `manual`, `client` or a provider's name; only a `manual` one can be edited here. */
+  source: string
 }
 
 /**
@@ -189,7 +189,7 @@ export interface HealthDay<Entry> {
   records: Entry[]
 }
 
-/** Where health records come from: the user, a provider, or an app writing with an API key. */
+/** Where health records come from: the user, a provider, an app or an API key. */
 export interface HealthDataSource {
   /** The data source id. */
   id: string
@@ -197,10 +197,16 @@ export interface HealthDataSource {
   version: number
   /** What kind of source it is; only a `client` one can be changed. */
   kind: Schemas['DataSourceKind']
-  /** The user's label for a client source, or `null`. */
+  /** The provider's name for a source a provider's sync writes with, or `null`. */
+  provider: string | null
+  /** The label of a client source, which the user can change, or `null`. */
   name: string | null
   /** The API key that writes with a client source, or `null`. */
   apiKeyId: string | null
+  /** The reverse-domain name of the app that writes with a client source, or `null`. */
+  appId: string | null
+  /** The app a client source relays the data of, or `null` for the writer's own data. */
+  origin: string | null
   /** When the source was created, as an ISO 8601 timestamp. */
   createdAt: string
 }
@@ -442,6 +448,8 @@ export interface SleepListEntry extends HealthSourcedEntry {
   sleepScoreDuration: string | null
   /** Sleep-quality sub-score, or `null`. */
   sleepScoreQuality: string | null
+  /** Whose the scores are: the `provider` that wrote the night, or `endurain`; `null` without a score. */
+  sleepScoreOrigin: Schemas['SleepScoreOrigin'] | null
   /** Deep-sleep percentage sub-score, or `null`. */
   deepPercentageScore: string | null
   /** Light-sleep percentage sub-score, or `null`. */
