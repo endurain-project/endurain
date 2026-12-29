@@ -70,6 +70,21 @@ describe('admin user writes', () => {
     expect(queryClient.getQueryState(queryKeys.profile.detail())?.isInvalidated).toBe(true)
   })
 
+  it('an admin edit of a user refreshes the signed-in user, who may be the one edited', async () => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(queryKeys.currentUser(), { id: USER_ID })
+    vi.mocked(updateUser).mockResolvedValue({ id: USER_ID } as ManagedUser)
+    const mutation = mountMutation(queryClient, useUpdateUserMutation)
+
+    await mutation.mutateAsync({
+      user: { id: USER_ID } as ManagedUser,
+      edits: {} as EditUserFields,
+    })
+    await flushPromises()
+
+    expect(queryClient.getQueryState(queryKeys.currentUser())?.isInvalidated).toBe(true)
+  })
+
   it('an admin photo upload refreshes the profile', async () => {
     const queryClient = clientWithProfile()
     vi.mocked(uploadUserPhoto).mockResolvedValue(null)

@@ -91,8 +91,8 @@ export function useCreateUserMutation() {
 }
 
 /**
- * Update mutation. Invalidates the users domain on settle, and the health data
- * when the signed-in user's own height changed, since BMI derives from it.
+ * Update mutation. Invalidates the users domain on settle, the signed-in user, who may be the one
+ * edited, and the health data when their own height changed, since BMI derives from it.
  *
  * @returns The TanStack Query mutation for updating a user.
  */
@@ -108,7 +108,7 @@ export function useUpdateUserMutation() {
     }
   >({
     mutationKey: queryKeys.users.all(),
-    alsoInvalidate: [queryKeys.profile.all()],
+    alsoInvalidate: [queryKeys.profile.all(), queryKeys.currentUser()],
     mutationFn: async ({ user, edits, stepUp }) => {
       const profile = client.getQueryData<ProfileDetails>(queryKeys.profile.detail())
       const updated = await updateUser(user, edits, stepUp)
