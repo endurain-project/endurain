@@ -26,6 +26,7 @@ import modules.auth.mfa_backup_codes.events as backup_codes_events
 import modules.auth.password_reset_tokens.events as password_reset_events
 import modules.auth.sign_up_tokens.events as sign_up_events
 import modules.followers.events as followers_events
+import modules.followers.integration_service as followers_integration
 import modules.notifications.constants as notifications_constants
 import modules.notifications.integration_service as notifications_integration
 import modules.notifications.schema as notifications_schema
@@ -152,18 +153,22 @@ def notify_personal_record_for_event(event: Event) -> None:
 
 
 def notify_follower_requested_for_event(event: Event) -> None:
-    """Notify the target user of a new follow request."""
+    """Notify the target user of a new follow request.
+
+    The request is read and locked in the handler's own session, so one that was withdrawn, answered or removed by a
+    block before delivery notifies nobody. The lock lasts to the commit, so a removal that comes after waits and then
+    finds the notification to take back.
+    """
     payload = platform_event_versioning.parse_payload(followers_events.FollowerRequestedPayload, event)
-    created = _notify_and_push(
-        event,
-        payload.target_user_id,
-        lambda db: notifications_service.create_follow_request_notification(
-            payload.requester_user_id,
-            payload.target_user_id,
-            event.event_id,
-            db,
-        ),
-    )
+
+    def create(db: Session) -> tuple[notifications_schema.NotificationRead, str, bool] | None:
+        if not followers_integration.lock_pending_request(payload.requester_user_id, payload.target_user_id, db):
+            return None
+        return notifications_service.create_follow_request_notification(
+            payload.requester_user_id, payload.target_user_id, event.event_id, db
+        )
+
+    created = _notify_and_push(event, payload.target_user_id, create)
     if created:
         logger.debug(
             "Created follow-request notification",
