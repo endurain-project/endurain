@@ -126,7 +126,7 @@ export const useAuthStore = defineStore('auth', () => {
    * @returns Authenticated result containing the current user.
    */
   async function completeTokenLogin(response: AuthTokenResponse): Promise<AuthCompletedResult> {
-    setAuthTokens(response.access_token)
+    setAuthTokens(response.access_token, response.session_id)
     sessionId.value = response.session_id
     let nextUser: User
     try {

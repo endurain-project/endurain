@@ -3,13 +3,16 @@ import type { AuthTokenResponse, Schemas } from '@/types'
 import {
   clearAuthTokens,
   getAccessToken,
+  getSessionId,
   isWebTokenAnswer,
+  SessionReplacedError,
   setAuthTokens,
   UnsupportedTokenAnswerError,
 } from './authTokens'
 import { emitMfaEnrolmentRequired } from './mfaEnrolment'
 import { getApiBaseUrl } from './runtime'
 import { emitSessionExpired } from './sessionExpiry'
+import { emitSessionReplaced } from './sessionReplaced'
 import { emitUpgradeInProgress } from './upgradeInProgress'
 
 const REFRESH_PATH = '/auth/refresh'
@@ -274,7 +277,12 @@ let refreshPromise: Promise<AuthTokenResponse> | null = null
  * is re-thrown unchanged and leaves the tokens in place, so a transient outage
  * does not log the user out.
  *
+ * An answer for another session than this page holds is refused: someone signed in elsewhere in this browser, and
+ * the tabs share one refresh cookie. The page's own session stays recorded, so every later refresh is refused too
+ * and nothing is sent as the other account until the page is loaded again.
+ *
  * @returns The refreshed auth token response.
+ * @throws {SessionReplacedError} When the refresh answers tokens of another session.
  * @throws {unknown} The refresh failure. An {@link HttpError} for a non-2xx response,
  *   or the fetch rejection (TypeError, timeout or abort DOMException) otherwise.
  */
@@ -287,11 +295,17 @@ async function refreshAuthTokens(): Promise<AuthTokenResponse> {
       if (!isWebTokenAnswer(response)) {
         throw new UnsupportedTokenAnswerError()
       }
-      setAuthTokens(response.access_token)
+      const heldSessionId = getSessionId()
+      if (heldSessionId !== null && response.session_id !== heldSessionId) {
+        throw new SessionReplacedError()
+      }
+      setAuthTokens(response.access_token, response.session_id)
       return response
     })
     .catch((error: unknown) => {
-      if (
+      if (error instanceof SessionReplacedError) {
+        emitSessionReplaced()
+      } else if (
         error instanceof UnsupportedTokenAnswerError ||
         (error instanceof HttpError && error.type === SESSION_ENDED_PROBLEM)
       ) {
