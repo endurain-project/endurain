@@ -460,6 +460,52 @@ class TestRegroupingLegs:
         assert again.id == parent.id
 
 
+def _primary(db, activity_id: uuid.UUID) -> list[str]:
+    return [source.kind for source in activity_crud.get_activity_by_id(activity_id, db).sources if source.is_primary]
+
+
+class TestThePrimarySource:
+    def test_a_strava_activity_attached_to_one_entered_by_hand_does_not_become_it(self, db, owner):
+        mine = make_activity_at(
+            db, owner.id, DEFAULT_START, activity_type=_Run.stored, source=activity_contracts.MANUAL_SOURCE
+        )
+        strava = activity_contracts.NewSource("strava", "777", None, None, activity_constants.SOURCE_PRECEDENCE_API)
+
+        assert ingestion_service.attach_if_same_effort(
+            owner.id, strava, _Run.stored, DEFAULT_START, DEFAULT_START + timedelta(hours=1), db
+        )
+
+        assert _kinds(db, mine.id) == [("manual", -1), ("strava", 0)]
+        assert _primary(db, mine.id) == ["manual"]
+
+    def test_a_source_that_supplies_the_data_replaces_it(self, db, owner):
+        activity = make_activity(db, owner.id, garminconnect_activity_id=8)
+        source = activity_contracts.NewSource("file", None, _SHA, None, activity_constants.SOURCE_PRECEDENCE_API)
+
+        read = activity_integration.attach_source(activity.id, owner.id, source, db, is_primary=True)
+
+        assert [entry.kind for entry in read.sources if entry.is_primary] == ["file"]
+        assert _primary(db, activity.id) == ["file"]
+
+    def test_unlinking_strava_hands_it_to_the_best_source_left(self, db, owner):
+        activity = make_activity(db, owner.id, strava_activity_id=42)
+        make_source(db, activity, kind="file", file_sha256=_SHA, precedence=1)
+        make_source(db, activity, kind="garmin", external_id="8")
+        assert _primary(db, activity.id) == ["strava"]
+
+        activity_service.delete_all_strava_activities(owner.id, db, source="test", limit=10)
+
+        assert _primary(db, activity.id) == ["garmin"]
+
+    def test_an_activity_has_at_most_one(self, db, owner):
+        activity = make_activity(db, owner.id, strava_activity_id=42)
+        source = make_source(db, activity, kind="file", file_sha256=_SHA)
+        source.is_primary = True
+
+        with pytest.raises(sa_exc.IntegrityError):
+            db.flush()
+
+
 class TestLeavingTheOwnerOnlyRule:
     def test_a_file_joining_a_strava_only_activity_is_audited(self, db, owner):
         activity = make_activity(db, owner.id, visibility=_Visibility.PUBLIC, strava_activity_id=42)

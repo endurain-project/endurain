@@ -43,12 +43,8 @@ def to_read_schema(
         An Activity schema.
     """
     read = activity_schema.ActivityRead.model_validate(activity)
-    # The data is the best source's; only a strictly better one replaces it, so of equals the oldest holds it.
-    primary = min(
-        activity.sources, key=lambda source: (-source.precedence, source.received_at, source.id), default=None
-    )
     read.sources = [
-        activity_schema.ActivitySourceRead.model_validate(source).model_copy(update={"is_primary": source is primary})
+        activity_schema.ActivitySourceRead.model_validate(source)
         for source in sorted(activity.sources, key=lambda source: (source.received_at, source.id))
     ]
     return read

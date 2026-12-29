@@ -511,6 +511,7 @@ class SourceRead:
         channel: How the source reached the activity, or ``None`` when it is not known.
         app: The app that sent it.
         received_at: When the source reached the activity.
+        is_primary: Whether the activity's data comes from it.
     """
 
     activity_id: uuid.UUID
@@ -522,6 +523,7 @@ class SourceRead:
     channel: str | None
     app: SourceApp
     received_at: datetime
+    is_primary: bool
 
 
 class IngestOutcome(StrEnum):
@@ -626,6 +628,7 @@ class SourceArchiveRecord(BaseModel):
         app_name: The name the app gave itself, or the name of the API key.
         origin_app: Package name or bundle id of the app that recorded it.
         origin_name: Its readable name.
+        is_primary: Whether the activity's data comes from it; false when the archive does not say.
     """
 
     activity_id: uuid.UUID
@@ -641,6 +644,7 @@ class SourceArchiveRecord(BaseModel):
     app_name: str | None = Field(default=None, max_length=100)
     origin_app: core_types.OriginApp | None = None
     origin_name: core_types.AppName | None = None
+    is_primary: bool = False
 
     @property
     def app(self) -> SourceApp:

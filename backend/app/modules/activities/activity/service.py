@@ -1277,6 +1277,7 @@ def export_sources(activity_ids: Collection[uuid.UUID], db: Session) -> list[act
                 "session_start": source.session_start,
                 "precedence": source.precedence,
                 "channel": source.channel,
+                "is_primary": source.is_primary,
                 **dataclasses.asdict(source.app),
             }
         )
@@ -1291,7 +1292,8 @@ def stage_restored_sources(
 
     The activity was restored with an unknown source. It keeps it when the archive carries one for it (the activity's
     recording was unknown when a Strava activity was attached to it, say), with the channel and the app the archive
-    records, or when no archived source could be stored; any other stored source replaces it.
+    records, or when no archived source could be stored; any other stored source replaces it. The data comes from the
+    source the archive says, or from the best one when it says none or that one was left out.
 
     Args:
         records: The archived sources of the activity.
@@ -1304,9 +1306,12 @@ def stage_restored_sources(
     if activity.id is None or activity.user_id is None:
         return 0
     stored = 0
+    activity_source_crud.clear_primary(activity.id, db)
     for record in records:
         if record.kind == activity_constants.SOURCE_KIND_UNKNOWN:
-            activity_source_crud.restore_unknown_source(activity.id, record.channel, record.app, db)
+            activity_source_crud.restore_unknown_source(
+                activity.id, record.channel, record.app, db, is_primary=record.is_primary
+            )
             continue
         source = activity_contracts.NewSource(
             record.kind,
@@ -1317,10 +1322,13 @@ def stage_restored_sources(
             record.channel,
             record.app,
         )
-        if activity_source_crud.add_source_if_absent(activity.id, activity.user_id, source, db):
+        if activity_source_crud.add_source_if_absent(
+            activity.id, activity.user_id, source, db, is_primary=record.is_primary
+        ):
             stored += 1
     if stored and all(record.kind != activity_constants.SOURCE_KIND_UNKNOWN for record in records):
         activity_source_crud.delete_unknown_source(activity.id, db)
+    activity_source_crud.mark_missing_primary(activity.id, db)
     return stored
 
 

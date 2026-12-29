@@ -120,7 +120,12 @@ def adopt_legs(
 
 
 def attach_source(
-    activity_id: uuid.UUID, user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID,
+    source: activity_contracts.NewSource,
+    db: Session,
+    *,
+    is_primary: bool = False,
 ) -> activity_schema.ActivityRead:
     """Stage a source on an activity, with the audit row when it ends the activity being its owner's alone.
 
@@ -132,12 +137,13 @@ def attach_source(
         user_id: The owner.
         source: The source to add.
         db: Database session; the caller commits.
+        is_primary: Whether the activity's data comes from it from now on.
 
     Returns:
         The activity as it reads now.
     """
     was_owner_only = activity_crud.is_live_strava_activity(activity_id, db)
-    activity = activity_crud.attach_source(activity_id, user_id, source, db)
+    activity = activity_crud.attach_source(activity_id, user_id, source, db, is_primary=is_primary)
     if was_owner_only and not activity_crud.is_live_strava_activity(activity_id, db):
         jasil_audit.stage(
             db,

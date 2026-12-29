@@ -14,6 +14,7 @@ from sqlalchemy import (
     Index,
     SmallInteger,
     String,
+    false,
     func,
     text,
 )
@@ -555,6 +556,7 @@ class ActivitySource(Base):
         origin_app: Package name or bundle id of the app that recorded the activity, as the sender claims it.
         origin_name: Its readable name.
         received_at: When the source reached the activity.
+        is_primary: Whether the activity's data comes from this source, as it does from one of its sources.
     """
 
     __tablename__ = "activity_sources"
@@ -595,6 +597,7 @@ class ActivitySource(Base):
             unique=True,
             postgresql_where=text("kind = 'manual'"),
         ),
+        Index("uq_activity_sources_primary", "activity_id", unique=True, postgresql_where=text("is_primary")),
         Index("ix_activity_sources_activity_id_kind", "activity_id", "kind"),
         CheckConstraint(f"kind IN {activity_constants.SOURCE_KINDS}", name="ck_activity_sources_kind"),
         CheckConstraint(
@@ -666,4 +669,10 @@ class ActivitySource(Base):
         server_default=func.now(),
         nullable=False,
         comment="When the source reached the activity",
+    )
+    is_primary: Mapped[bool] = mapped_column(
+        nullable=False,
+        server_default=false(),
+        default=False,
+        comment="Whether the activity's data comes from this source",
     )

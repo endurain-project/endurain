@@ -493,7 +493,12 @@ def ingest_parsed_group(
 
 
 def attach_source(
-    activity_id: uuid.UUID, user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID,
+    source: activity_contracts.NewSource,
+    db: Session,
+    *,
+    is_primary: bool = False,
 ) -> activity_schema.ActivityRead:
     """Stage a source on an activity a recording of the same effort came from; the caller commits.
 
@@ -502,11 +507,12 @@ def attach_source(
         user_id: The owner.
         source: The source to add.
         db: Database session.
+        is_primary: Whether the activity's data comes from it from now on.
 
     Returns:
         The activity as it reads now.
     """
-    return activity_privacy_service.attach_source(activity_id, user_id, source, db)
+    return activity_privacy_service.attach_source(activity_id, user_id, source, db, is_primary=is_primary)
 
 
 def attach_if_same_effort(

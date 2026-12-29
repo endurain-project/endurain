@@ -230,6 +230,44 @@ class TestTheApp:
         assert self._apps_of(db, target.id) == [dict.fromkeys(_APP)]
 
 
+class TestThePrimarySource:
+    def _primary_of(self, db: Session, user_id: uuid.UUID) -> list[str]:
+        db.expire_all()
+        source = activity_models.ActivitySource
+        return list(db.scalars(select(source.kind).where(source.user_id == user_id, source.is_primary)))
+
+    def _exported(self, db: Session, storage) -> support.Exported:
+        """Export an activity whose data is Strava's, though a better source is attached."""
+        user = make_user(db)
+        activity = make_activity(db, user.id, strava_activity_id=7)
+        make_source(db, activity, kind="file", file_sha256=_SHA, session_start=DEFAULT_START)
+        return support.export_activities(db, user.id, storage)
+
+    def test_an_export_and_import_keep_it(self, db: Session, storage) -> None:
+        exported = self._exported(db, storage)
+        target = make_user(db)
+
+        support.import_activities(db, target.id, storage, exported.entries)
+
+        assert self._primary_of(db, target.id) == ["strava"]
+
+    def test_an_archive_that_does_not_say_restores_the_best_source_as_it(self, db: Session, storage) -> None:
+        exported = self._exported(db, storage)
+        records = [{k: v for k, v in record.items() if k != "is_primary"} for record in exported.json(_PATH)]
+        target = make_user(db)
+
+        support.import_activities(db, target.id, storage, {**exported.entries, _PATH: json.dumps(records).encode()})
+
+        assert self._primary_of(db, target.id) == ["file"]
+
+    def test_an_activity_restored_with_no_source_has_its_unknown_one(self, db: Session, storage) -> None:
+        target = make_user(db)
+
+        support.import_activities(db, target.id, storage, {"data/activities.json": [_row()]})
+
+        assert self._primary_of(db, target.id) == ["unknown"]
+
+
 class TestAManualActivity:
     def _entered(self, db: Session, user_id: uuid.UUID):
         return manual_entry_service.create_manual_activity(

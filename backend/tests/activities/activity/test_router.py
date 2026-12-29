@@ -383,7 +383,7 @@ class TestRead:
                 "external_id": "9",
                 "channel": "garmin_sync",
                 "received_at": "2026-01-01T08:00:00Z",
-                "is_primary": True,
+                "is_primary": False,
                 **no_app,
             },
             {
@@ -391,7 +391,7 @@ class TestRead:
                 "external_id": "7",
                 "channel": "strava_sync",
                 "received_at": "2026-01-02T08:00:00Z",
-                "is_primary": False,
+                "is_primary": True,
                 **no_app,
             },
             {

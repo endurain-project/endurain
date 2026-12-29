@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "7a1c4e9d52b8"
+_HEAD_REVISION = "b3d8f60a271e"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -259,6 +259,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_activity_media_replaced_blobs_replaced_at"),
         # v2027.1 adds the manual activity sources.
         ("add_index", "uq_activity_sources_manual"),
+        ("add_index", "uq_activity_sources_primary"),
         # v2027.1 drops the waypoint streams, the legacy idempotency key and the legacy provider id columns.
         ("remove_index", "ix_activities_streams_activity_id"),
         ("remove_index", "uq_activities_user_dedup_key"),
@@ -302,6 +303,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
             for table in ("activity_sources", "activity_ingestion_jobs")
             for column in ("app_id", "app_name", "origin_app", "origin_name")
         ),
+        ("add_column", "activity_sources", "is_primary"),
         ("add_column", "oauth_states", "app_id"),
         ("add_column", "oauth_states", "app_name"),
         ("add_column", "activity_ingestion_jobs", "files_skipped"),

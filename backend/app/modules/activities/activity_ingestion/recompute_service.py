@@ -263,7 +263,7 @@ def stage_recompute(
     - the components are cleared and stored again, and a thumbnail whose route changed is cleared;
     - an activity whose only sources are Strava's also takes the source's name and description, and its ``version``
       moves, so a client mid-edit is refused; otherwise ``version`` stays;
-    - the source is added.
+    - the source is added, as the one the activity's data comes from.
 
     Everything the owner, a provider or geocoding owns stays.
 
@@ -315,7 +315,7 @@ def stage_recompute(
 
     if not stage(work, apply, db):
         raise core_exceptions.ProcessingError("Error recomputing an activity")
-    activity_integration.attach_source(activity_id, user_id, source, db)
+    activity_integration.attach_source(activity_id, user_id, source, db, is_primary=True)
     logger.debug(
         "Staged the recompute of an activity from a better source",
         extra=core_logger.context(activity_id=activity_id, user_id=user_id, text_taken=take_text),
