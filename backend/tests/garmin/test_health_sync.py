@@ -27,7 +27,13 @@ import modules.health.health_steps.models as steps_models
 import modules.health.health_weight.integration_service as weight_integration
 import modules.health.health_weight.models as weight_models
 from tests._factories import garmin as garmin_factories
-from tests._factories.health import make_health_sleep, make_health_steps, make_health_weight
+from tests._factories.health import (
+    make_client_source,
+    make_health_sleep,
+    make_health_steps,
+    make_health_weight,
+    store_synced,
+)
 from tests.garmin.conftest import notifications_of, stored_token
 
 _DAY = date(2026, 9, 29)
@@ -151,7 +157,15 @@ class TestSleep:
             (3, None),
         ]
 
-    @pytest.mark.parametrize("payload", [{"dailySleepDTO": {"id": None}}, {}, None])
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"dailySleepDTO": {"id": None}},
+            {"dailySleepDTO": {"calendarDate": "2026-09-29", "sleepScores": None}},
+            {},
+            None,
+        ],
+    )
     def test_a_day_without_sleep_is_skipped(self, account, linked, rate_limits, committed_sessions, payload):
         account.sleep["2026-09-29"] = payload
 
@@ -159,17 +173,59 @@ class TestSleep:
 
         assert _rows(committed_sessions, sleep_models.HealthSleep, linked) == []
 
-    @pytest.mark.parametrize(("resting", "stored"), [(None, []), (48, [(None, 48)])])
-    def test_a_night_without_a_duration_is_stored_only_for_its_resting_heart_rate(
-        self, account, linked, rate_limits, committed_sessions, resting, stored
+    def test_a_day_with_only_a_resting_heart_rate_does_not_hide_the_night_of_another_source(
+        self, account, linked, rate_limits, committed_sessions
     ):
+        with committed_sessions() as db:
+            source = make_client_source(db, linked.id)
+            store_synced(db, linked.id, "sleep", data_source=source, date=_DAY, total_sleep_seconds=27000)
+            db.commit()
         payload = garmin_factories.sleep_payload("2026-09-29", sleepTimeSeconds=None)
-        account.sleep["2026-09-29"] = {**payload, "restingHeartRate": resting}
+        account.sleep["2026-09-29"] = {**payload, "restingHeartRate": 48}
 
         _sync(linked, rate_limits)
 
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.source, night.total_sleep_seconds) == ("client", 27000)
+
+    def test_a_night_without_scores_is_stored(self, account, linked, rate_limits, committed_sessions):
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29", sleepScores=None)
+        account.sleep["2026-09-30"] = garmin_factories.sleep_payload(
+            "2026-09-30", sleepScores={"overall": None, "totalDuration": None}
+        )
+
+        assert _sync(linked, rate_limits, end=_START + timedelta(days=1)) is Outcome.SYNCED
+
+        assert len(_rows(committed_sessions, sleep_models.HealthSleep, linked)) == 2
+
+    def test_a_reading_endurain_does_not_take_is_left_out_of_its_night(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.sleep["2026-09-29"] = {
+            **garmin_factories.sleep_payload("2026-09-29", lowestSpO2Value=65, averageSpO2Value=94.0),
+            "restingHeartRate": 0,
+        }
+
+        assert _sync(linked, rate_limits) is Outcome.SYNCED
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.lowest_spo2_percent, night.resting_heart_rate) == (None, None)
+        assert (night.avg_spo2_percent, night.total_sleep_seconds) == (94, 28800)
+
+    def test_a_night_that_ends_before_it_starts_costs_nothing_else(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload(
+            "2026-09-29", sleepStartTimestampGMT=1759200000000, sleepEndTimestampGMT=1759100000000
+        )
+        account.sleep["2026-09-30"] = garmin_factories.sleep_payload("2026-09-30")
+        account.daily_steps = [garmin_factories.steps_entry("2026-09-29", 9000)]
+
+        assert _sync(linked, rate_limits, end=_START + timedelta(days=1)) is Outcome.SYNCED
+
         nights = _rows(committed_sessions, sleep_models.HealthSleep, linked)
-        assert [(night.total_sleep_seconds, night.resting_heart_rate) for night in nights] == stored
+        assert [night.date for night in nights] == [_DAY + timedelta(days=1)]
+        assert [row.steps for row in _rows(committed_sessions, steps_models.HealthSteps, linked)] == [9000]
 
     def test_every_day_of_the_window_is_asked_for_once(self, account, linked, rate_limits, committed_sessions):
         for offset in range(3):
@@ -580,8 +636,11 @@ class TestTheSync:
         account.fail(method, garminconnect.GarminConnectTooManyRequestsError("429"))
         before = datetime.now(UTC)
 
-        with pytest.raises(core_exceptions.TooManyRequestsError) as raised:
-            garmin_health_service.fetch_window(linked.id, _DAY, _DAY, rate_limits)
+        with (
+            pytest.raises(core_exceptions.TooManyRequestsError) as raised,
+            garmin_health_service.open_account(linked.id, rate_limits) as fetch_window,
+        ):
+            list(fetch_window(_DAY, _DAY))
 
         assert raised.value.scope == core_exceptions.TooManyRequestsScope.PROVIDER
         assert raised.value.retry_at is not None and raised.value.retry_at > before
@@ -598,6 +657,19 @@ class TestTheSync:
             _sync(linked, rate_limits)
 
         assert stored_token(committed_sessions, linked.id) is not None
+
+    def test_a_failing_sleep_call_keeps_the_steps_and_the_weight(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.body_composition = [garmin_factories.body_composition_entry("2026-09-29")]
+        account.daily_steps = [garmin_factories.steps_entry("2026-09-29", 9000)]
+        account.fail("get_sleep_data", RuntimeError("garmin 500"))
+
+        with pytest.raises(RuntimeError, match="garmin 500"):
+            _sync(linked, rate_limits)
+
+        assert len(_rows(committed_sessions, weight_models.HealthWeight, linked)) == 1
+        assert [row.steps for row in _rows(committed_sessions, steps_models.HealthSteps, linked)] == [9000]
 
     def test_garmin_is_called_with_no_database_connection_checked_out(self, account, linked, rate_limits):
         account.daily_steps = [garmin_factories.steps_entry("2026-09-29", 100)]

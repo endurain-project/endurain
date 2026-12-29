@@ -3,6 +3,7 @@
 The provider is registered only here, so these tests are the proof that a new one adds nothing to ``health``.
 """
 
+import dataclasses
 import threading
 import uuid
 from datetime import date, timedelta
@@ -30,6 +31,7 @@ import modules.health.health_ingestion.constants as constants
 import modules.health.health_ingestion.contracts as contracts
 import modules.health.health_ingestion.event_publishers as event_publishers
 import modules.health.health_ingestion.events as events
+import modules.health.health_ingestion.provider_registry as health_ingestion_provider_registry
 import modules.health.health_ingestion.subscribers as subscribers
 import modules.health.health_ingestion.sync_service as sync_service
 import modules.health.health_ingestion.sync_state_store as sync_state_store
@@ -326,6 +328,23 @@ class TestStorage:
 
         with committed_sessions() as db:
             assert [row.version for row in db.scalars(select(steps_models.HealthSteps))] == [1, 1, 1]
+
+    def test_what_was_fetched_before_a_failure_is_kept(self, provider, linked, states, committed_sessions):
+        provider.batches[_day(0)] = contracts.HealthBatch(
+            weight=[weight_contracts.HealthWeightImport(date=_day(0), weight_kg=75.0)]
+        )
+        provider.failures[_day(0)] = RuntimeError("boom")
+
+        with pytest.raises(RuntimeError, match="boom"):
+            sync_service.run_sync(_range_job(states, linked), states)
+
+        with committed_sessions() as db:
+            assert db.scalars(select(weight_models.HealthWeight.weight_kg)).all() == [75]
+
+    def test_the_account_is_opened_once_for_all_the_windows_of_a_pass(self, provider, linked, states):
+        sync_service.run_sync(_range_job(states, linked), states)
+
+        assert (provider.opened, len(provider.windows)) == (1, 3)
 
     def test_a_window_without_a_record_gives_the_user_no_source(self, provider, linked, states, committed_sessions):
         provider.batches = {_day(offset): contracts.HealthBatch() for offset in (0, 28, 56)}
@@ -765,3 +784,16 @@ class TestRecentPull:
         assert states.get(first.id, RECENT).status == Status.FAILED
         assert states.get(second.id, RECENT).status == Status.SUCCEEDED
         assert "Error queueing a user's recent health pull" in caplog.text
+
+    def test_one_provider_failing_does_not_stop_the_rest(self, provider, linked, states, durable, monkeypatch, caplog):
+        def unreadable(after_id, limit):
+            raise OperationalError("select", {}, Exception("gone"))
+
+        working = dict(health_ingestion_provider_registry._providers)
+        broken = dataclasses.replace(working[PROVIDER], name="broken", linked_user_ids=unreadable)
+        monkeypatch.setattr(health_ingestion_provider_registry, "_providers", {"broken": broken, **working})
+
+        sync_service.sync_recent(states)
+
+        assert [event.payload["user_id"] for event in durable] == [str(linked.id)]
+        assert "Error reading the users linked to a health provider" in caplog.text

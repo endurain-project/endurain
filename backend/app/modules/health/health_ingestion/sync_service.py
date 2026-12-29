@@ -48,10 +48,6 @@ _Payload = health_ingestion_events.HealthSyncRequestedPayload
 _States = health_ingestion_sync_state_store.HealthSyncStateStore
 
 
-class _AccountUnavailableError(Exception):
-    """The provider's account is not linked, or the provider rejected it."""
-
-
 def shutdown_sync_pool(*, wait: bool = False) -> None:
     """Stop accepting syncs and release the pool threads.
 
@@ -117,41 +113,41 @@ def _on_finished(payload: _Payload, states: _States) -> core_sync_runner.OnFinis
 
 
 def _sync_window(
-    provider: health_ingestion_contracts.HealthProvider, user_id: uuid.UUID, first_day: date, last_day: date
+    provider: health_ingestion_contracts.HealthProvider,
+    fetch_window: health_ingestion_contracts.FetchWindow,
+    user_id: uuid.UUID,
+    first_day: date,
+    last_day: date,
 ) -> None:
-    """Fetch one window from a provider and store it in one short transaction.
+    """Fetch one window from a provider and store each batch of it in a short transaction of its own.
 
     No database session is open while the provider is being called.
 
     Args:
         provider: The provider.
+        fetch_window: Fetches a window from the user's open account.
         user_id: The records' owner.
         first_day: First day of the window.
         last_day: Last day of the window, inclusive.
 
     Raises:
-        _AccountUnavailableError: When the account is not linked or was rejected.
+        HealthAccountUnavailableError: When the provider rejects the account.
         TooManyRequestsError: When the provider rate limits the account.
     """
-    batch = provider.fetch_window(user_id, first_day, last_day)
-    if batch is None:
-        raise _AccountUnavailableError
-    if not batch.is_empty():
+    counts = dict.fromkeys(("sleep", "steps", "weight", "water"), 0)
+    for batch in fetch_window(first_day, last_day):
+        if batch.is_empty():
+            continue
         with core_database.SessionLocal() as db:
             data_source = health_data_sources_integration.ensure_provider_source(user_id, provider.name, db)
             health_ingestion_service.store_batch(user_id, data_source, batch, db, fill=False)
             db.commit()
+        for kind in counts:
+            counts[kind] += len(getattr(batch, kind))
     logger.info(
         "Health window synced",
         extra=core_logger.context(
-            user_id=user_id,
-            provider=provider.name,
-            start_date=first_day,
-            end_date=last_day,
-            sleep=len(batch.sleep),
-            steps=len(batch.steps),
-            weight=len(batch.weight),
-            water=len(batch.water),
+            counts, user_id=user_id, provider=provider.name, start_date=first_day, end_date=last_day
         ),
     )
 
@@ -165,7 +161,7 @@ def _sync_days(
     deadline: float | None,
     on_chunk: Callable[[date, bool], None] | None = None,
 ) -> core_sync_runner.SyncOutcome:
-    """Fetch and store a user's health data for whole days, one window of the provider at a time.
+    """Fetch and store a user's health data for whole days, one window of the provider at a time, from one open account.
 
     Args:
         provider: The provider.
@@ -183,15 +179,16 @@ def _sync_days(
         TooManyRequestsError: When the provider rate limits the account, carrying when the limit clears.
     """
     try:
-        resume_at = core_sync_range.walk_days(
-            first_day,
-            last_day,
-            provider.window,
-            lambda chunk_first, chunk_last: _sync_window(provider, user_id, chunk_first, chunk_last),
-            on_chunk=on_chunk,
-            deadline=deadline,
-        )
-    except _AccountUnavailableError:
+        with provider.open_account(user_id) as fetch_window:
+            resume_at = core_sync_range.walk_days(
+                first_day,
+                last_day,
+                provider.window,
+                lambda chunk_first, chunk_last: _sync_window(provider, fetch_window, user_id, chunk_first, chunk_last),
+                on_chunk=on_chunk,
+                deadline=deadline,
+            )
+    except health_ingestion_contracts.HealthAccountUnavailableError:
         return core_sync_runner.SyncOutcome.NOTHING
     return core_sync_runner.SyncOutcome.SYNCED if resume_at is None else core_sync_runner.SyncOutcome.MORE_LEFT
 
@@ -547,32 +544,55 @@ def sync_recent(states: _States) -> None:
     """Queue the recent days of every user linked to a registered provider.
 
     Each user's sync is queued, for a worker with durable jobs or for the in-process pool without them, so users are
-    isolated and never run on this thread. Linked users are read a page at a time in short sessions, and one user
-    failing does not stop the rest. Without durable jobs a full pool is waited on; if it stays full the pass stops, and
-    the next run starts over.
+    isolated and never run on this thread. Linked users are read a page at a time in short sessions, and neither one
+    user nor one provider failing stops the rest. Without durable jobs a full pool is waited on; if it stays full the
+    pass stops, and the next run starts over.
 
     Args:
         states: Shared store of the syncs' state.
     """
     for provider in health_ingestion_provider_registry.registered():
-        for user_ids in core_pagination.iter_keyset_pages(
-            functools.partial(_linked_page, provider), lambda user_id: user_id
-        ):
-            for user_id in user_ids:
-                try:
-                    _sync_recent_for_user(provider, user_id, states)
-                except core_local_pool.PoolFullError:
-                    logger.warning(
-                        "The recent health pull stopped: the in-process pool stayed full",
-                        extra=core_logger.context(user_id=user_id, provider=provider.name),
-                    )
-                    return
-                except Exception as err:
-                    logger.error(
-                        "Error queueing a user's recent health pull",
-                        exc_info=err,
-                        extra=core_logger.context(user_id=user_id, provider=provider.name),
-                    )
+        try:
+            _sync_recent_for_provider(provider, states)
+        except core_local_pool.PoolFullError:
+            logger.warning(
+                "The recent health pull stopped: the in-process pool stayed full",
+                extra=core_logger.context(provider=provider.name),
+            )
+            return
+        except SQLAlchemyError as err:
+            logger.error(
+                "Error reading the users linked to a health provider",
+                exc_info=err,
+                extra=core_logger.context(provider=provider.name),
+            )
+
+
+def _sync_recent_for_provider(provider: health_ingestion_contracts.HealthProvider, states: _States) -> None:
+    """Queue the recent days of every user linked to a provider; one user failing does not stop the rest.
+
+    Args:
+        provider: The provider.
+        states: Shared store of the syncs' state.
+
+    Raises:
+        PoolFullError: When the in-process pool stayed full for a user's whole wait.
+        SQLAlchemyError: When a page of linked users cannot be read.
+    """
+    for user_ids in core_pagination.iter_keyset_pages(
+        functools.partial(_linked_page, provider), lambda user_id: user_id
+    ):
+        for user_id in user_ids:
+            try:
+                _sync_recent_for_user(provider, user_id, states)
+            except core_local_pool.PoolFullError:
+                raise
+            except Exception as err:
+                logger.error(
+                    "Error queueing a user's recent health pull",
+                    exc_info=err,
+                    extra=core_logger.context(user_id=user_id, provider=provider.name),
+                )
 
 
 def _linked_page(provider: health_ingestion_contracts.HealthProvider, after_id: uuid.UUID | None) -> list[uuid.UUID]:

@@ -8,7 +8,8 @@ Connect is linked and the Garmin Connect section of a profile archive through th
 
 import uuid
 from collections.abc import Callable
-from datetime import date, datetime
+from contextlib import AbstractContextManager
+from datetime import datetime
 
 import jasil.runtime as platform_runtime
 from jasil.providers import StateProvider
@@ -69,19 +70,17 @@ def register_activity_provider() -> None:
     garmin_bulk_import_service.register_bulk_import_format()
 
 
-def _fetch_health(user_id: uuid.UUID, first_day: date, last_day: date) -> health_ingestion_contracts.HealthBatch | None:
-    """Fetch a user's Garmin Connect health data for a few whole days.
+def _open_health_account(user_id: uuid.UUID) -> AbstractContextManager[health_ingestion_contracts.FetchWindow]:
+    """Open a user's Garmin Connect account for one pass of a health sync.
 
     Args:
         user_id: The user whose Garmin Connect account to pull from.
-        first_day: First day to fetch.
-        last_day: Last day to fetch, inclusive.
 
     Returns:
-        The records, or ``None`` when Garmin Connect is not linked or rejected the account.
+        The context manager of :func:`modules.garmin.health_service.open_account`.
     """
     rate_limits = garmin_rate_limit_store.GarminRateLimitStore(platform_runtime.get_state())
-    return garmin_health_service.fetch_window(user_id, first_day, last_day, rate_limits)
+    return garmin_health_service.open_account(user_id, rate_limits)
 
 
 def register_health_provider() -> None:
@@ -89,7 +88,7 @@ def register_health_provider() -> None:
     health_ingestion_integration.register_health_provider(
         health_ingestion_contracts.HealthProvider(
             name=garmin_constants.PROVIDER_NAME,
-            fetch_window=_fetch_health,
+            open_account=_open_health_account,
             linked_user_ids=garmin_service.linked_user_ids,
             window=garmin_constants.HEALTH_WINDOW,
             recent_days=garmin_constants.HEALTH_RECENT_DAYS,

@@ -1,7 +1,8 @@
 """A provider no module knows, registered only for the test, and the health sync's state and pools."""
 
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import date
 
 import jasil.runtime as jasil_runtime
@@ -27,30 +28,39 @@ class FakeProvider:
 
     Attributes:
         linked: The ids of the users who linked it.
+        opened: How many times an account was opened.
         windows: The windows it was asked for, in order.
-        failures: What it raises for a window, by the window's first day; ``None`` stands for any window.
+        failures: What it raises for a window, after what ``batches`` holds for it, by the window's first day;
+            ``None`` stands for any window.
         batches: What it answers for a window, by its first day, in place of the steps.
     """
 
     def __init__(self) -> None:
         """Start with no linked user."""
         self.linked: list[uuid.UUID] = []
+        self.opened = 0
         self.windows: list[tuple[date, date]] = []
         self.failures: dict[date | None, Exception] = {}
         self.batches: dict[date, health_ingestion_contracts.HealthBatch] = {}
 
-    def fetch_window(
-        self, user_id: uuid.UUID, first_day: date, last_day: date
-    ) -> health_ingestion_contracts.HealthBatch | None:
-        """Answer a window's batch, or ``None`` for a user who is not linked."""
+    @contextmanager
+    def open_account(self, user_id: uuid.UUID) -> Iterator[Callable[[date, date], Iterator]]:
+        """Open a linked user's account, and refuse any other."""
         if user_id not in self.linked:
-            return None
+            raise health_ingestion_contracts.HealthAccountUnavailableError
+        self.opened += 1
+        yield self._fetch_window
+
+    def _fetch_window(self, first_day: date, last_day: date) -> Iterator[health_ingestion_contracts.HealthBatch]:
         self.windows.append((first_day, last_day))
         failure = self.failures.get(first_day) or self.failures.get(None)
+        if first_day in self.batches:
+            yield self.batches[first_day]
         if failure is not None:
             raise failure
-        steps = health_steps_contracts.HealthStepsImport(date=first_day, steps=1000)
-        return self.batches.get(first_day, health_ingestion_contracts.HealthBatch(steps=[steps]))
+        if first_day not in self.batches:
+            steps = health_steps_contracts.HealthStepsImport(date=first_day, steps=1000)
+            yield health_ingestion_contracts.HealthBatch(steps=[steps])
 
     def linked_user_ids(self, after_id: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
         """Page through the linked users."""
@@ -65,7 +75,7 @@ def provider(monkeypatch) -> FakeProvider:
     health_ingestion_provider_registry.register(
         health_ingestion_contracts.HealthProvider(
             name=PROVIDER,
-            fetch_window=fake.fetch_window,
+            open_account=fake.open_account,
             linked_user_ids=fake.linked_user_ids,
             window=core_sync_range.WindowLimit(28),
             recent_days=3,

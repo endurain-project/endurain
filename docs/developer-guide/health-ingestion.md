@@ -21,6 +21,7 @@ flowchart LR
 - **The batch names no source.** `store_batch` takes the data source from its caller, so a provider cannot write as another.
 - **Storing a batch twice changes nothing**, not even a `version`.
 - **`fill=True`** writes only what a stored day lacks. The Garmin export import uses it.
+- **A night whose start is not before its end is never stored**, also when only one of the two is new. An import by an app is refused; the times of a provider's night that contradict the stored ones are left out and the rest is stored.
 
 ## The syncs
 
@@ -32,19 +33,23 @@ flowchart LR
 | Range | When the user asks | What the user asked for | Waits, then continues where it stopped |
 | First | After a successful link | The last 90 | Like a range |
 
-A range is fetched one `window` at a time and each window is stored in a transaction of its own, so a pass can stop and resume between two. The recent sync has its own claim, so a long range never blocks it.
+A range is fetched one `window` at a time, so a pass can stop and resume between two. Each batch a window yields is stored in a transaction of its own, so a failure later in the window keeps what is already stored. One provider failing does not stop the recent sync of the others. The recent sync has its own claim, so a long range never blocks it.
 
 ## Adding a health provider
 
 A provider that also has activities starts with [Adding a provider](activity-ingestion.md#adding-a-provider), which covers the module, the link, the notifications and the frontend card. For its health data:
 
-1. **Write `fetch_window(user_id, first_day, last_day)`.** It returns a `HealthBatch`, or `None` when the account is not linked or the provider rejected it. It opens its own client, holds no database session while it calls the provider, and raises `TooManyRequestsError(retry_at=...)` on a rate limit.
+1. **Write `open_account(user_id)`.** It is a context manager that signs in once for the whole pass and gives a function `fetch_window(first_day, last_day)`, which yields a `HealthBatch` as soon as it has fetched and mapped one.
+    - It holds no database session while it calls the provider.
+    - It raises `HealthAccountUnavailableError` when the account is not linked or the provider rejected it, and `TooManyRequestsError(retry_at=...)` on a rate limit.
+    - It leaves out a reading the batch refuses, such as a heart rate of 0, and keeps the rest of the day. One bad value must not cost the user a day or stop a range.
+    - It skips a day the provider has no sleep for. A night that holds only a resting heart rate would hide a real night of another source.
 2. **Register it.** `<provider>/integration_service.register_health_provider()` calls `health_ingestion_integration.register_health_provider` with a `HealthProvider`:
 
     | Field | Meaning |
     | ----- | ------- |
     | `name` | The provider's `PROVIDER_NAME`: a lowercase letter, then lowercase letters, digits or `_`, at most 32 characters, and neither `manual` nor `client`. It becomes the `source` of its records |
-    | `fetch_window` | The function above |
+    | `open_account` | The context manager above |
     | `linked_user_ids` | Pages through the users who linked the provider |
     | `window` | A `core.sync_range.WindowLimit`: the most days one call may cover, the strictest of the provider's calls and link methods |
     | `recent_days` | How many days, today included, the recent sync reads. Take more than one, because a watch can sync late |

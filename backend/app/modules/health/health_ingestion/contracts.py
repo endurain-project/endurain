@@ -1,7 +1,8 @@
 """What a health provider hands over, and what it registers."""
 
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import date
 
@@ -57,10 +58,19 @@ class StoredBatch:
     water: health_contracts.StoredDays
 
 
-#: Fetches a user's health data for a few whole days, both ends inclusive, and maps it to a batch. It opens the
-#: provider's client itself, holds no database session while it calls the provider and returns ``None`` when the account
-#: is not linked or was rejected. A rate limit is raised as ``TooManyRequestsError`` with ``retry_at``.
-FetchWindow = Callable[[uuid.UUID, date, date], HealthBatch | None]
+class HealthAccountUnavailableError(Exception):
+    """The user's account at the provider is not linked, or the provider rejected it."""
+
+
+#: Fetches an open account's health data for a few whole days, both ends inclusive, and yields it in batches, each as
+#: soon as it is fetched and mapped: a batch is stored before the next one is asked for, so a later failure costs only
+#: what was not fetched yet.
+FetchWindow = Callable[[date, date], Iterable[HealthBatch]]
+
+#: Opens a user's account for one pass of a sync and closes it after. It holds no database session while it calls the
+#: provider and raises ``HealthAccountUnavailableError`` when the account is not linked or is rejected, on opening or
+#: later. A rate limit is raised as ``TooManyRequestsError`` with ``retry_at``.
+OpenAccount = Callable[[uuid.UUID], AbstractContextManager[FetchWindow]]
 
 #: The ids of users who have linked this provider, ascending, those greater than ``after_id``, at most ``limit``.
 LinkedUserIds = Callable[[uuid.UUID | None, int], list[uuid.UUID]]
@@ -72,15 +82,14 @@ class HealthProvider:
 
     Attributes:
         name: The provider's name, which its data source and its records carry.
-        fetch_window: Fetches one window of days for one user.
+        open_account: Opens one user's account and gives what fetches a window of days from it.
         linked_user_ids: Pages through the users who linked this provider.
-        window: How many days one ``fetch_window`` call may cover: the strictest limit among the provider's calls and
-            link methods.
+        window: How many days one fetch may cover: the strictest limit among the provider's calls and link methods.
         recent_days: How many days, today included, the scheduled pull reads.
     """
 
     name: str
-    fetch_window: FetchWindow
+    open_account: OpenAccount
     linked_user_ids: LinkedUserIds
     window: core_sync_range.WindowLimit
     recent_days: int

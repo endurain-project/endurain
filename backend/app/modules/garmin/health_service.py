@@ -4,10 +4,14 @@ The shared health sync asks for the days, stores what comes back and handles res
 (:mod:`modules.health.health_ingestion`).
 """
 
+import functools
 import uuid
-from collections.abc import Iterable
+from collections.abc import Generator, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from typing import Any
+
+from pydantic import ValidationError
 
 import core.logger as core_logger
 import modules.garmin.client_service as garmin_client_service
@@ -65,6 +69,40 @@ def _sleep_score(score: dict[str, Any] | None) -> health_sleep_schema.SleepScore
     return health_sleep_schema.SleepScore(key) if key in health_sleep_schema.SleepScore._value2member_map_ else None
 
 
+def _fitting[
+    RecordT: (
+        health_sleep_contracts.HealthSleepImport,
+        health_steps_contracts.HealthStepsImport,
+        health_weight_contracts.HealthWeightImport,
+    )
+](schema: type[RecordT], values: Mapping[str, object]) -> RecordT | None:
+    """Build a record from what Garmin Connect reports, without the readings Endurain does not take.
+
+    A reading outside the bounds of its field is left out and the rest of the day is kept, so one bad reading costs
+    neither the day nor the sync.
+
+    Args:
+        schema: The record to build.
+        values: The day's values by field.
+
+    Returns:
+        The record, or ``None`` when what is left makes none.
+    """
+    try:
+        return schema.model_validate(values)
+    except ValidationError as err:
+        refused = {str(error["loc"][0]) for error in err.errors() if error["loc"]}
+    logger.warning(
+        "Garmin Connect reported values that cannot be stored",
+        extra=core_logger.context(record=schema.__name__, date=values.get("date"), fields=sorted(refused)),
+    )
+    try:
+        record = schema.model_validate({name: value for name, value in values.items() if name not in refused})
+    except ValidationError:
+        return None
+    return record if record.date is not None else None
+
+
 def _last_weigh_ins(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return the last weigh-in of each day, as a day has one record and the entries come in no promised order.
 
@@ -99,20 +137,23 @@ def _build_weights(garmin_bc: dict[str, Any] | None) -> list[health_weight_contr
         metabolic_age = bc.get("metabolicAge")
         if metabolic_age is not None and (metabolic_age < 1 or metabolic_age > 150):
             metabolic_age = None
-        weights.append(
-            health_weight_contracts.HealthWeightImport(
-                date=bc["calendarDate"],
-                weight_kg=bc["weight"] / 1000,
-                bmi=bc["bmi"],
-                body_fat_percent=bc["bodyFat"],
-                body_water_percent=bc["bodyWater"],
-                bone_mass_kg=(bc["boneMass"] / 1000 if bc["boneMass"] is not None else None),
-                muscle_mass_kg=(bc["muscleMass"] / 1000 if bc["muscleMass"] is not None else None),
-                physique_rating=bc["physiqueRating"],
-                visceral_fat=bc["visceralFat"],
-                metabolic_age=metabolic_age,
-            )
+        weight = _fitting(
+            health_weight_contracts.HealthWeightImport,
+            {
+                "date": bc["calendarDate"],
+                "weight_kg": bc["weight"] / 1000,
+                "bmi": bc["bmi"],
+                "body_fat_percent": bc["bodyFat"],
+                "body_water_percent": bc["bodyWater"],
+                "bone_mass_kg": bc["boneMass"] / 1000 if bc["boneMass"] is not None else None,
+                "muscle_mass_kg": bc["muscleMass"] / 1000 if bc["muscleMass"] is not None else None,
+                "physique_rating": bc["physiqueRating"],
+                "visceral_fat": bc["visceralFat"],
+                "metabolic_age": metabolic_age,
+            },
         )
+        if weight is not None and weight.weight_kg is not None:
+            weights.append(weight)
     return weights
 
 
@@ -125,16 +166,15 @@ def _build_steps(garmin_ds: list[dict[str, Any]] | None) -> list[health_steps_co
     Returns:
         One record per day.
     """
-    return [
-        health_steps_contracts.HealthStepsImport(date=ds["calendarDate"], steps=ds["totalSteps"])
+    days = (
+        _fitting(health_steps_contracts.HealthStepsImport, {"date": ds["calendarDate"], "steps": ds["totalSteps"]})
         for ds in garmin_ds or []
         if ds["totalSteps"] is not None
-    ]
+    )
+    return [day for day in days if day is not None and day.steps is not None]
 
 
-def _parse_sleep_stages(
-    sleep_levels: list[dict[str, Any]] | None,
-) -> list[health_sleep_contracts.HealthSleepStageImport]:
+def _parse_sleep_stages(sleep_levels: list[dict[str, Any]] | None) -> list[dict[str, object]]:
     """Build the sleep stages a Garmin Connect ``sleepLevels`` payload names.
 
     Args:
@@ -143,7 +183,7 @@ def _parse_sleep_stages(
     Returns:
         The stages, skipping entries whose activity level is unknown or missing.
     """
-    sleep_stages = []
+    sleep_stages: list[dict[str, object]] = []
     for level in sleep_levels or []:
         stage_type = _STAGE_OF_LEVEL.get(level.get("activityLevel", -1))
         if stage_type is None:
@@ -157,12 +197,12 @@ def _parse_sleep_stages(
         end_gmt = datetime.strptime(end_gmt_str, "%Y-%m-%dT%H:%M:%S.%f").replace(tzinfo=UTC) if end_gmt_str else None
 
         sleep_stages.append(
-            health_sleep_contracts.HealthSleepStageImport(
-                stage_type=stage_type,
-                start_time_gmt=start_gmt,
-                end_time_gmt=end_gmt,
-                duration_seconds=int((end_gmt - start_gmt).total_seconds()) if start_gmt and end_gmt else None,
-            )
+            {
+                "stage_type": stage_type,
+                "start_time_gmt": start_gmt,
+                "end_time_gmt": end_gmt,
+                "duration_seconds": int((end_gmt - start_gmt).total_seconds()) if start_gmt and end_gmt else None,
+            }
         )
     return sleep_stages
 
@@ -172,7 +212,9 @@ def _overnight_hrv(value: float | None) -> float | None:
     return value if value is not None and 1 <= value <= 300 else None
 
 
-def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> health_sleep_contracts.HealthSleepImport:
+def _build_sleep(
+    garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]
+) -> health_sleep_contracts.HealthSleepImport | None:
     """Build the sleep record a day's Garmin Connect sleep payload describes.
 
     A field Garmin Connect sends no value for is left unset, so storing the record keeps the value a night already has:
@@ -183,60 +225,66 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
         sleep_dto: Its ``dailySleepDTO`` entry.
 
     Returns:
-        The sleep record.
+        The sleep record, or ``None`` when the night cannot be stored.
     """
-    sleep_scores = sleep_dto.get("sleepScores", {})
+    sleep_scores = sleep_dto.get("sleepScores") or {}
+    overall = sleep_scores.get("overall") or {}
     hrv_status = garmin_sleep.get("hrvStatus")
 
-    sleep = health_sleep_contracts.HealthSleepImport(
-        date=sleep_dto["calendarDate"],
-        sleep_start_time_gmt=_epoch_ms_to_utc(sleep_dto.get("sleepStartTimestampGMT")),
-        sleep_end_time_gmt=_epoch_ms_to_utc(sleep_dto.get("sleepEndTimestampGMT")),
-        sleep_start_time_local=_epoch_ms_to_clock(sleep_dto.get("sleepStartTimestampLocal")),
-        sleep_end_time_local=_epoch_ms_to_clock(sleep_dto.get("sleepEndTimestampLocal")),
-        total_sleep_seconds=sleep_dto.get("sleepTimeSeconds"),
-        nap_time_seconds=sleep_dto.get("napTimeSeconds"),
-        unmeasurable_sleep_seconds=sleep_dto.get("unmeasurableSleepSeconds"),
-        deep_sleep_seconds=sleep_dto.get("deepSleepSeconds"),
-        light_sleep_seconds=sleep_dto.get("lightSleepSeconds"),
-        rem_sleep_seconds=sleep_dto.get("remSleepSeconds"),
-        awake_sleep_seconds=sleep_dto.get("awakeSleepSeconds"),
-        avg_heart_rate=_whole(sleep_dto.get("avgHeartRate")),
-        avg_spo2_percent=_tenths(sleep_dto.get("averageSpO2Value")),
-        lowest_spo2_percent=sleep_dto.get("lowestSpO2Value"),
-        highest_spo2_percent=sleep_dto.get("highestSpO2Value"),
-        avg_respiration=sleep_dto.get("averageRespirationValue"),
-        lowest_respiration=sleep_dto.get("lowestRespirationValue"),
-        highest_respiration=sleep_dto.get("highestRespirationValue"),
-        avg_stress_level=_whole(sleep_dto.get("avgSleepStress")),
-        awake_count=sleep_dto.get("awakeCount"),
-        sleep_score_overall=sleep_scores.get("overall", {}).get("value"),
-        sleep_score_duration=sleep_scores.get("totalDuration", {}).get("qualifierKey"),
-        sleep_score_quality=sleep_scores.get("overall", {}).get("qualifierKey"),
-        garminconnect_sleep_id=str(sleep_dto["id"]) if sleep_dto.get("id") else None,
-        sleep_stages=_parse_sleep_stages(garmin_sleep.get("sleepLevels")) or None,
-        hrv_status=(
+    reported = {
+        "date": sleep_dto["calendarDate"],
+        "sleep_start_time_gmt": _epoch_ms_to_utc(sleep_dto.get("sleepStartTimestampGMT")),
+        "sleep_end_time_gmt": _epoch_ms_to_utc(sleep_dto.get("sleepEndTimestampGMT")),
+        "sleep_start_time_local": _epoch_ms_to_clock(sleep_dto.get("sleepStartTimestampLocal")),
+        "sleep_end_time_local": _epoch_ms_to_clock(sleep_dto.get("sleepEndTimestampLocal")),
+        "total_sleep_seconds": sleep_dto.get("sleepTimeSeconds"),
+        "nap_time_seconds": sleep_dto.get("napTimeSeconds"),
+        "unmeasurable_sleep_seconds": sleep_dto.get("unmeasurableSleepSeconds"),
+        "deep_sleep_seconds": sleep_dto.get("deepSleepSeconds"),
+        "light_sleep_seconds": sleep_dto.get("lightSleepSeconds"),
+        "rem_sleep_seconds": sleep_dto.get("remSleepSeconds"),
+        "awake_sleep_seconds": sleep_dto.get("awakeSleepSeconds"),
+        "avg_heart_rate": _whole(sleep_dto.get("avgHeartRate")),
+        "avg_spo2_percent": _tenths(sleep_dto.get("averageSpO2Value")),
+        "lowest_spo2_percent": sleep_dto.get("lowestSpO2Value"),
+        "highest_spo2_percent": sleep_dto.get("highestSpO2Value"),
+        "avg_respiration": sleep_dto.get("averageRespirationValue"),
+        "lowest_respiration": sleep_dto.get("lowestRespirationValue"),
+        "highest_respiration": sleep_dto.get("highestRespirationValue"),
+        "avg_stress_level": _whole(sleep_dto.get("avgSleepStress")),
+        "awake_count": sleep_dto.get("awakeCount"),
+        "sleep_score_overall": overall.get("value"),
+        "sleep_score_duration": (sleep_scores.get("totalDuration") or {}).get("qualifierKey"),
+        "sleep_score_quality": overall.get("qualifierKey"),
+        "garminconnect_sleep_id": str(sleep_dto["id"]) if sleep_dto.get("id") else None,
+        "sleep_stages": _parse_sleep_stages(garmin_sleep.get("sleepLevels")) or None,
+        "hrv_status": (
             health_sleep_schema.HRVStatus(hrv_status)
             if hrv_status and hrv_status in health_sleep_schema.HRVStatus._value2member_map_
             else None
         ),
-        overnight_hrv_ms=_overnight_hrv(garmin_sleep.get("avgOvernightHrv")),
-        restless_moments_count=garmin_sleep.get("restlessMomentsCount"),
-        resting_heart_rate=garmin_sleep.get("restingHeartRate"),
-        avg_skin_temp_deviation=garmin_sleep.get("avgSkinTempDeviationC"),
-        awake_count_score=_sleep_score(sleep_scores.get("awakeCount", {})),
-        rem_percentage_score=_sleep_score(sleep_scores.get("remPercentage", {})),
-        deep_percentage_score=_sleep_score(sleep_scores.get("deepPercentage", {})),
-        light_percentage_score=_sleep_score(sleep_scores.get("lightPercentage", {})),
-        avg_sleep_stress=_whole(sleep_dto.get("avgSleepStress")),
-        sleep_stress_score=_sleep_score(sleep_scores.get("stress", {})),
+        "overnight_hrv_ms": _overnight_hrv(garmin_sleep.get("avgOvernightHrv")),
+        "restless_moments_count": garmin_sleep.get("restlessMomentsCount"),
+        "resting_heart_rate": garmin_sleep.get("restingHeartRate"),
+        "avg_skin_temp_deviation": garmin_sleep.get("avgSkinTempDeviationC"),
+        "awake_count_score": _sleep_score(sleep_scores.get("awakeCount")),
+        "rem_percentage_score": _sleep_score(sleep_scores.get("remPercentage")),
+        "deep_percentage_score": _sleep_score(sleep_scores.get("deepPercentage")),
+        "light_percentage_score": _sleep_score(sleep_scores.get("lightPercentage")),
+        "avg_sleep_stress": _whole(sleep_dto.get("avgSleepStress")),
+        "sleep_stress_score": _sleep_score(sleep_scores.get("stress")),
+    }
+    return _fitting(
+        health_sleep_contracts.HealthSleepImport,
+        {name: value for name, value in reported.items() if value is not None},
     )
-    reported = {name: value for name, value in sleep if value is not None}
-    return health_sleep_contracts.HealthSleepImport.model_validate(reported)
 
 
 def _build_nights(garmin_sleeps: Iterable[dict[str, Any] | None]) -> list[health_sleep_contracts.HealthSleepImport]:
-    """Build the night of each day Garmin Connect has a sleep or a resting heart rate for.
+    """Build the night of each day Garmin Connect has a sleep for.
+
+    A day with only a resting heart rate makes no night: the first source that has a record gives a day its value, so
+    it would hide the night another source has.
 
     Args:
         garmin_sleeps: The sleep payload of each day.
@@ -248,45 +296,66 @@ def _build_nights(garmin_sleeps: Iterable[dict[str, Any] | None]) -> list[health
     for garmin_sleep in garmin_sleeps:
         sleep_dto = garmin_sleep.get("dailySleepDTO") if garmin_sleep else None
         # For a date without sleep Garmin may answer a DTO whose fields are all null
-        if not garmin_sleep or not sleep_dto or not sleep_dto.get("calendarDate"):
+        if (
+            not garmin_sleep
+            or not sleep_dto
+            or not sleep_dto.get("calendarDate")
+            or not sleep_dto.get("sleepTimeSeconds")
+        ):
             continue
-        if sleep_dto.get("sleepTimeSeconds") or garmin_sleep.get("restingHeartRate") is not None:
-            nights.append(_build_sleep(garmin_sleep, sleep_dto))
+        night = _build_sleep(garmin_sleep, sleep_dto)
+        if night is not None and night.total_sleep_seconds is not None:
+            nights.append(night)
     return nights
 
 
-def fetch_window(
-    user_id: uuid.UUID, first_day: date, last_day: date, rate_limits: garmin_rate_limit_store.GarminRateLimitStore
-) -> health_ingestion_contracts.HealthBatch | None:
-    """Fetch a user's body composition, daily steps and sleep for a few whole days, through one session.
+def _fetch_window(
+    client: garmin_client_service.GarminClient, first_day: date, last_day: date
+) -> Iterator[health_ingestion_contracts.HealthBatch]:
+    """Fetch the body composition, daily steps and sleep of a few whole days, a batch of each.
+
+    Args:
+        client: The account's client.
+        first_day: First day to fetch.
+        last_day: Last day to fetch, inclusive.
+
+    Yields:
+        The records of each kind, once fetched.
+    """
+    yield health_ingestion_contracts.HealthBatch(
+        weight=_build_weights(client.get_body_composition(first_day, last_day))
+    )
+    yield health_ingestion_contracts.HealthBatch(steps=_build_steps(client.get_daily_steps(first_day, last_day)))
+    yield health_ingestion_contracts.HealthBatch(sleep=_build_nights(client.get_sleep(first_day, last_day)))
+
+
+@contextmanager
+def open_account(
+    user_id: uuid.UUID, rate_limits: garmin_rate_limit_store.GarminRateLimitStore
+) -> Generator[health_ingestion_contracts.FetchWindow]:
+    """Open a user's Garmin Connect account for one pass of a health sync.
 
     No database session is open while Garmin Connect is being called. An expired token unlinks the account and notifies
     the user. A rate limit is recorded for every process and raised.
 
     Args:
         user_id: The user to sync.
-        first_day: First day to fetch.
-        last_day: Last day to fetch, inclusive.
         rate_limits: The shared Garmin Connect rate-limit state.
 
-    Returns:
-        The records, or ``None`` when the account is not linked or Garmin Connect rejected its token.
+    Yields:
+        What fetches a window of days through the account's session.
 
     Raises:
+        HealthAccountUnavailableError: When the account is not linked or Garmin Connect rejected its token.
         TooManyRequestsError: When Garmin Connect rate limits the account, carrying when the limit clears.
     """
     with garmin_service.linked_session(user_id, rate_limits) as session:
         if session is None:
-            return None
-        client = session.client
+            raise health_ingestion_contracts.HealthAccountUnavailableError
         try:
-            return health_ingestion_contracts.HealthBatch(
-                weight=_build_weights(client.get_body_composition(first_day, last_day)),
-                steps=_build_steps(client.get_daily_steps(first_day, last_day)),
-                sleep=_build_nights(client.get_sleep(first_day, last_day)),
-            )
+            yield functools.partial(_fetch_window, session.client)
         except garmin_client_service.GarminAuthRejectedError as err:
             garmin_service.handle_rejected_token(user_id, session, err)
-            return None
+            raise health_ingestion_contracts.HealthAccountUnavailableError from err
         except garmin_client_service.GarminRateLimitedError as err:
             raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err
