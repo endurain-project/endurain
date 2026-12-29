@@ -13,13 +13,12 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.timezone as core_timezone
 import modules.health.constants as health_constants
-import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.crud as health_weight_crud
 import modules.health.health_weight.events as health_weight_events
 import modules.health.health_weight.models as health_weight_models
 import modules.health.health_weight.schema as health_weight_schema
 import modules.health.health_weight.service as health_weight_service
-from tests._factories.health import make_health_weight, writer
+from tests._factories.health import make_health_weight, store_synced, writer
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -338,31 +337,27 @@ class TestRestoreProfileRecords:
         assert db.scalar(sa.select(sa.func.count()).select_from(health_weight_models.HealthWeight)) == 0
 
 
-class TestUpsert:
-    def _upsert(self, db, user, **fields):
-        record = health_weight_contracts.HealthWeightImport(**{"date": _DAY, "weight_kg": 75.0, **fields})
-        return health_weight_service.stage_upsert_health_weight(user.id, record, db)
+class TestSynced:
+    def _store(self, db, user, **fields):
+        return store_synced(db, user.id, "weight", **{"date": _DAY, "weight_kg": 75.0, **fields})
 
     def test_a_new_day_is_created_with_the_source_it_came_from(self, db, user):
-        staged = self._upsert(db, user, source="garmin")
+        staged = self._store(db, user)
 
         assert (staged.source, staged.version) == ("garmin", 1)
 
     def test_a_day_that_has_a_record_is_updated_instead_of_conflicting(self, db, user):
-        first = self._upsert(db, user, weight_kg=70.0, source="garmin")
+        first = self._store(db, user, weight_kg=70.0)
 
-        second = self._upsert(db, user, weight_kg=71.0, source="garmin")
+        second = self._store(db, user, weight_kg=71.0)
 
         assert (second.id, second.weight_kg) == (first.id, 71.0)
         assert health_weight_crud.get_health_weight_number_by_user_id(user.id, db) == 1
 
-    def test_without_a_date_the_record_is_for_the_users_today(self, db, user):
-        assert self._upsert(db, user, date=None).date == _today()
-
     def test_another_users_record_of_the_day_is_left_alone(self, db, user, other):
         theirs = make_health_weight(db, other.id, date=_DAY, weight_kg=60.0)
 
-        mine = self._upsert(db, user, weight_kg=75.0)
+        mine = self._store(db, user, weight_kg=75.0)
 
         assert mine.id != theirs.id
         assert _stored(db, theirs.id).weight_kg == Decimal("60.00")
@@ -401,12 +396,9 @@ class TestTheChangeEvent:
         assert weight_changes[-1] == [_DAY.isoformat()]
 
     def test_a_record_from_a_provider_names_its_date_whether_it_is_new_or_an_update(self, db, user, weight_changes):
-        record = health_weight_contracts.HealthWeightImport(date=_DAY, weight_kg=75.0)
-
-        health_weight_service.stage_upsert_health_weight(user.id, record, db)
-        db.commit()
-        health_weight_service.stage_upsert_health_weight(user.id, record.model_copy(update={"weight_kg": 74.0}), db)
-        db.commit()
+        for weight in (75.0, 74.0):
+            store_synced(db, user.id, "weight", date=_DAY, weight_kg=weight)
+            db.commit()
 
         assert weight_changes == [[_DAY.isoformat()], [_DAY.isoformat()]]
 

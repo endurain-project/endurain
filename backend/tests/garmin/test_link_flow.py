@@ -112,6 +112,14 @@ class TestSuccessfulLink:
             {"reason": None, "method": "password"},
         )
 
+    def test_a_completed_link_queues_the_recent_health_history(
+        self, account, unlinked, mfa_codes, link_states, queued_health
+    ):
+        _link(unlinked, mfa_codes, link_states)
+
+        [(payload, _states)] = queued_health.jobs
+        assert (payload.user_id, payload.provider, payload.recent) == (unlinked.id, "garmin", False)
+
     def test_a_completed_link_is_announced_once(self, account, unlinked, mfa_codes, link_states, hints):
         job_id = _link(unlinked, mfa_codes, link_states)
 

@@ -18,6 +18,7 @@ import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.auth.api_keys.integration_service as api_keys_integration
+import modules.auth.client_apps.constants as client_apps_constants
 import modules.health.health_data_sources.audit_actions as health_data_sources_audit_actions
 import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_data_sources.contracts as health_data_sources_contracts
@@ -32,7 +33,7 @@ logger = core_logger.get_logger(__name__)
 
 def _to_ref(source: health_data_sources_schema.HealthDataSourceRead) -> health_data_sources_contracts.DataSourceRef:
     """Return the reference the record packages write with."""
-    return health_data_sources_contracts.DataSourceRef(id=source.id, kind=source.kind)
+    return health_data_sources_contracts.DataSourceRef(id=source.id, kind=source.kind, provider=source.provider)
 
 
 def _find_or_create(
@@ -69,69 +70,109 @@ def _find_or_create(
         return existing, False
 
 
-def ensure_kind_source(
-    user_id: uuid.UUID, kind: health_data_sources_constants.DataSourceKind, db: Session
-) -> health_data_sources_contracts.DataSourceRef:
-    """Return the user's manual or Garmin Connect source, staging it when they have none.
+def ensure_manual_source(user_id: uuid.UUID, db: Session) -> health_data_sources_contracts.DataSourceRef:
+    """Return the user's manual source, staging it when they have none.
 
     Args:
         user_id: The data source's owner.
-        kind: ``manual`` or ``garmin``.
+        db: Database session.
+
+    Returns:
+        The data source.
+    """
+    source, _ = _find_or_create(
+        lambda: health_data_sources_crud.find_manual(user_id, db),
+        lambda: health_data_sources_crud.create(user_id, health_data_sources_constants.DataSourceKind.MANUAL, db),
+        db,
+    )
+    return _to_ref(source)
+
+
+def ensure_provider_source(
+    user_id: uuid.UUID, provider: str, db: Session
+) -> health_data_sources_contracts.DataSourceRef:
+    """Return the user's source of a provider, staging it when they have none.
+
+    Args:
+        user_id: The data source's owner.
+        provider: The provider's name.
+        db: Database session.
+
+    Returns:
+        The data source.
+    """
+    source, _ = _find_or_create(
+        lambda: health_data_sources_crud.find_provider(user_id, provider, db),
+        lambda: health_data_sources_crud.create(
+            user_id, health_data_sources_constants.DataSourceKind.PROVIDER, db, provider=provider
+        ),
+        db,
+    )
+    return _to_ref(source)
+
+
+def _find_client_source(
+    writer: health_data_sources_contracts.Writer, origin: health_data_sources_contracts.Origin | None, db: Session
+) -> health_data_sources_schema.HealthDataSourceRead | None:
+    """Return the source of the writer's API key or app for an origin.
+
+    Args:
+        writer: Who is writing.
+        origin: The app the data was read from, or ``None`` for the writer's own data.
+        db: Database session.
+
+    Returns:
+        The data source; ``None`` when the writer has none yet, or is neither an API key nor an app that names itself.
+    """
+    origin_app = origin.app if origin else None
+    if writer.api_key_id is not None:
+        return health_data_sources_crud.find_by_api_key(writer.user_id, writer.api_key_id, origin_app, db)
+    if writer.app.app_id is not None:
+        return health_data_sources_crud.find_by_app(writer.user_id, writer.app.app_id, origin_app, db)
+    return None
+
+
+def _ensure_client_source(
+    writer: health_data_sources_contracts.Writer, origin: health_data_sources_contracts.Origin | None, db: Session
+) -> health_data_sources_contracts.DataSourceRef:
+    """Return the source of the writer's API key or app for an origin, staging it with the writer's name when new.
+
+    Sources are counted again under a per-user lock right before the insert, so concurrent first writes cannot pass
+    the limit together.
+
+    Args:
+        writer: Who is writing: an API key, or an app that names itself.
+        origin: The app the data was read from, or ``None`` for the writer's own data.
         db: Database session.
 
     Returns:
         The data source.
 
     Raises:
-        ValueError: If ``kind`` is ``client``: a user has one such source per API key.
+        HealthDataSourceLimitError: If the source is new and the user has the most client sources.
     """
-    if kind is health_data_sources_constants.DataSourceKind.CLIENT:
-        raise ValueError("A client source is found by its API key, not by its kind")
-    source, _ = _find_or_create(
-        lambda: health_data_sources_crud.find_kind(user_id, kind, db),
-        lambda: health_data_sources_crud.create(user_id, kind, db),
-        db,
-    )
-    return _to_ref(source)
-
-
-def find_writer_source(
-    writer: health_data_sources_contracts.Writer, db: Session
-) -> health_data_sources_contracts.DataSourceRef | None:
-    """Return the source a request's records belong to.
-
-    Args:
-        writer: Who is writing.
-        db: Database session.
-
-    Returns:
-        The user's manual source for a session; the API key's source, or ``None`` when it never wrote a record.
-    """
-    if writer.api_key_id is None:
-        return ensure_kind_source(writer.user_id, health_data_sources_constants.DataSourceKind.MANUAL, db)
-    source = health_data_sources_crud.find_by_api_key(writer.user_id, writer.api_key_id, db)
-    return _to_ref(source) if source is not None else None
-
-
-def ensure_writer_source(
-    writer: health_data_sources_contracts.Writer, db: Session
-) -> health_data_sources_contracts.DataSourceRef:
-    """Return the source a request's records belong to, staging one for an API key that has none.
-
-    Args:
-        writer: Who is writing.
-        db: Database session.
-
-    Returns:
-        The user's manual source for a session, and the API key's own source for a key.
-    """
-    api_key_id = writer.api_key_id
-    if api_key_id is None:
-        return ensure_kind_source(writer.user_id, health_data_sources_constants.DataSourceKind.MANUAL, db)
+    existing = _find_client_source(writer, origin, db)
+    if existing is None:
+        health_data_sources_crud.lock_client_sources(writer.user_id, db)
+        existing = _find_client_source(writer, origin, db)
+    if existing is not None:
+        return _to_ref(existing)
+    limit = health_data_sources_constants.MAX_CLIENT_SOURCES_PER_USER
+    if health_data_sources_crud.count_client_sources(writer.user_id, db) >= limit:
+        logger.warning(
+            "Refused a new health data source over the limit", extra=core_logger.context(user_id=writer.user_id)
+        )
+        raise core_exceptions.HealthDataSourceLimitError()
     source, created = _find_or_create(
-        lambda: health_data_sources_crud.find_by_api_key(writer.user_id, api_key_id, db),
+        lambda: _find_client_source(writer, origin, db),
         lambda: health_data_sources_crud.create(
-            writer.user_id, health_data_sources_constants.DataSourceKind.CLIENT, db, api_key_id=api_key_id
+            writer.user_id,
+            health_data_sources_constants.DataSourceKind.CLIENT,
+            db,
+            api_key_id=writer.api_key_id,
+            app_id=None if writer.api_key_id is not None else writer.app.app_id,
+            origin=origin,
+            name=writer.app.app_name,
         ),
         db,
     )
@@ -144,6 +185,76 @@ def ensure_writer_source(
             target_owner_id=str(writer.user_id),
         )
     return _to_ref(source)
+
+
+def _enters_by_hand(writer: health_data_sources_contracts.Writer) -> bool:
+    """Tell whether a single record of the writer is one the user typed in Endurain's own apps.
+
+    A session that names no app counts as one: it is from before apps named themselves.
+    """
+    manual_apps = health_data_sources_constants.MANUAL_ENTRY_APP_IDS
+    return writer.api_key_id is None and (writer.app.app_id is None or writer.app.app_id in manual_apps)
+
+
+def find_writer_source(
+    writer: health_data_sources_contracts.Writer, db: Session
+) -> health_data_sources_contracts.DataSourceRef | None:
+    """Return the source a request's single records belong to.
+
+    Args:
+        writer: Who is writing.
+        db: Database session.
+
+    Returns:
+        The user's manual source for Endurain's own apps; the source of any other app or of an API key, or ``None``
+        when it never wrote a record.
+    """
+    if _enters_by_hand(writer):
+        return ensure_manual_source(writer.user_id, db)
+    source = _find_client_source(writer, None, db)
+    return _to_ref(source) if source is not None else None
+
+
+def ensure_writer_source(
+    writer: health_data_sources_contracts.Writer, db: Session
+) -> health_data_sources_contracts.DataSourceRef:
+    """Return the source a request's single records belong to, staging one for an app or API key that has none.
+
+    Args:
+        writer: Who is writing.
+        db: Database session.
+
+    Returns:
+        The user's manual source for Endurain's own apps, and a source of its own for any other app or an API key.
+
+    Raises:
+        HealthDataSourceLimitError: If the source is new and the user has the most client sources.
+    """
+    if _enters_by_hand(writer):
+        return ensure_manual_source(writer.user_id, db)
+    return _ensure_client_source(writer, None, db)
+
+
+def ensure_import_source(
+    writer: health_data_sources_contracts.Writer, origin: health_data_sources_contracts.Origin | None, db: Session
+) -> health_data_sources_contracts.DataSourceRef:
+    """Return the source an imported batch belongs to, staging one for an app or API key that has none.
+
+    Args:
+        writer: Who is writing.
+        origin: The app the batch was read from, which has a source of its own; ``None`` for the writer's own data.
+        db: Database session.
+
+    Returns:
+        The data source.
+
+    Raises:
+        AppIdentityRequiredError: If the writer is the web app, or a session that names no app.
+        HealthDataSourceLimitError: If the source is new and the user has the most client sources.
+    """
+    if writer.api_key_id is None and writer.app.app_id in (None, client_apps_constants.WEB_APP_ID):
+        raise core_exceptions.AppIdentityRequiredError()
+    return _ensure_client_source(writer, origin, db)
 
 
 def _order_sources(
@@ -232,7 +343,8 @@ def edit_source(
 ) -> health_data_sources_schema.HealthDataSourceRead:
     """Rename a client source or change the API key that writes with it, and commit.
 
-    An API key writes with one source, so a key another source has moves to this one.
+    An API key writes the data of one origin with one source, so a key another source of the same origin has moves to
+    this one.
 
     Args:
         user_id: The data source's owner.
@@ -247,13 +359,16 @@ def edit_source(
     Raises:
         NotFoundError: If the user has no such data source.
         PreconditionFailedError: If the data source changed since the client read it.
-        InvalidInputError: If the source is not a client source, or the API key is not one of the user's.
+        InvalidInputError: If the source is not a client source, belongs to an app and the change names an API key, or
+            the API key is not one of the user's.
         ConflictError: If another data source takes the API key at the same time.
     """
     stored = health_data_sources_crud.get(user_id, data_source_id, db)
     core_etag.require_if_match(if_match, stored.version, health_data_sources_crud.SPEC.etag_label)
     if stored.kind is not health_data_sources_constants.DataSourceKind.CLIENT and changes.model_fields_set:
-        raise core_exceptions.InvalidInputError("Only the data source of an API key can be changed")
+        raise core_exceptions.InvalidInputError("Only the data source of an app or an API key can be changed")
+    if stored.app_id is not None and "api_key_id" in changes.model_fields_set:
+        raise core_exceptions.InvalidInputError("The data source of an app has no API key")
     key_changes = "api_key_id" in changes.model_fields_set and changes.api_key_id != stored.api_key_id
     with core_etag.refuse_stale_write(
         db,
@@ -265,7 +380,7 @@ def edit_source(
             if changes.api_key_id is not None:
                 if api_keys_integration.get_api_key_by_id(changes.api_key_id, user_id, db) is None:
                     raise core_exceptions.InvalidInputError("The API key is not one of yours")
-                health_data_sources_crud.unbind_api_key(changes.api_key_id, db)
+                health_data_sources_crud.unbind_api_key(changes.api_key_id, stored.origin_app, db)
             jasil_audit.stage(
                 db,
                 health_data_sources_audit_actions.HEALTH_DATA_SOURCE_BIND_KEY,
@@ -404,9 +519,9 @@ def restore_profile_records(
 ) -> int:
     """Stage the data sources of a profile archive and publish the id each was restored as.
 
-    A manual or Garmin Connect source becomes the user's own source of that kind. A client source the user still has,
-    as when an archive is imported into the account it was exported from, is kept; any other becomes a new one without
-    an API key.
+    A manual or a provider's source becomes the user's own one, and so does an app's, per origin. A client source the
+    user still has, as when an archive is imported into the account it was exported from, is kept; any other becomes a
+    new one without an API key. The limit on client sources does not apply, so no record is left out.
 
     Args:
         records: The archived data sources.
@@ -425,17 +540,54 @@ def restore_profile_records(
         except ValidationError:
             logger.warning("Skipped an invalid health data source")
             continue
-        if archived.kind is not health_data_sources_constants.DataSourceKind.CLIENT:
-            restored[archived.id] = ensure_kind_source(user_id, archived.kind, db).id
+        if archived.kind is health_data_sources_constants.DataSourceKind.MANUAL:
+            restored[archived.id] = ensure_manual_source(user_id, db).id
+        elif archived.provider is not None:
+            restored[archived.id] = ensure_provider_source(user_id, archived.provider, db).id
         elif archived.id in owned:
             restored[archived.id] = archived.id
         else:
-            # The default order goes by age, so a restored source keeps its own.
-            restored[archived.id] = health_data_sources_crud.create(
-                user_id, archived.kind, db, name=archived.name, created_at=archived.created_at
-            ).id
+            restored[archived.id] = _restore_client_source(user_id, archived, db).id
     logger.debug("Imported health data sources", extra=core_logger.context(count=len(restored)))
     return len(restored)
+
+
+def _restore_client_source(
+    user_id: uuid.UUID, archived: health_data_sources_schema.ArchivedDataSource, db: Session
+) -> health_data_sources_schema.HealthDataSourceRead:
+    """Return the user's source of an archived app and origin, or stage the archived client source as a new one.
+
+    Args:
+        user_id: The importing user.
+        archived: The archived client source.
+        db: Database session.
+
+    Returns:
+        The data source.
+    """
+
+    def create() -> health_data_sources_schema.HealthDataSourceRead:
+        """Stage the archived source; the default order goes by age, so it keeps its own."""
+        origin = None
+        if archived.origin_app is not None:
+            origin = health_data_sources_contracts.Origin(archived.origin_app, archived.origin_name)
+        return health_data_sources_crud.create(
+            user_id,
+            archived.kind,
+            db,
+            app_id=archived.app_id,
+            origin=origin,
+            name=archived.name,
+            created_at=archived.created_at,
+        )
+
+    app_id = archived.app_id
+    if app_id is None:
+        return create()
+    source, _ = _find_or_create(
+        lambda: health_data_sources_crud.find_by_app(user_id, app_id, archived.origin_app, db), create, db
+    )
+    return source
 
 
 def archived_source_resolver(
@@ -450,22 +602,26 @@ def archived_source_resolver(
 
     Returns:
         A callable that takes the archived record's data source and its ``source``. It returns the source the first
-        was restored as, else the user's source of the kind the second names, which is how an archive without data
-        sources is restored. It returns ``None`` for a client record whose data source is not in the archive.
+        was restored as, else the user's manual source or the one of the provider the second names, which is how an
+        archive without data sources is restored. It returns ``None`` for a client record whose data source is not in
+        the archive.
     """
     restored = ids.get(health_data_sources_constants.PROFILE_ARCHIVE_KEY, {})
     owned = {source.id: _to_ref(source) for source in health_data_sources_crud.list_for_user(user_id, db)}
-    by_kind: dict[health_data_sources_constants.DataSourceKind, health_data_sources_contracts.DataSourceRef] = {}
+    by_name: dict[str, health_data_sources_contracts.DataSourceRef] = {}
 
     def resolve(archived_id: uuid.UUID | None, source: str) -> health_data_sources_contracts.DataSourceRef | None:
         """Return the source an archived record is restored with, or ``None``."""
         if archived_id is not None and archived_id in restored:
             return owned[restored[archived_id]]
-        kind = health_data_sources_constants.DataSourceKind(source)
-        if kind is health_data_sources_constants.DataSourceKind.CLIENT:
+        if source == health_data_sources_constants.DataSourceKind.CLIENT:
             return None
-        if kind not in by_kind:
-            by_kind[kind] = ensure_kind_source(user_id, kind, db)
-        return by_kind[kind]
+        if source not in by_name:
+            by_name[source] = (
+                ensure_manual_source(user_id, db)
+                if source == health_data_sources_constants.DataSourceKind.MANUAL
+                else ensure_provider_source(user_id, source, db)
+            )
+        return by_name[source]
 
     return resolve

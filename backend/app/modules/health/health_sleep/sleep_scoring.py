@@ -456,11 +456,7 @@ def calculate_sleep_score_overall(
 
 
 def calculate_and_set_sleep_scores(
-    health_sleep: (
-        health_sleep_schema.HealthSleepCreate
-        | health_sleep_schema.HealthSleepRead
-        | health_sleep_schema.HealthSleepUpdate
-    ),
+    health_sleep: health_sleep_schema.HealthSleepCore,
 ) -> None:
     """Calculate and set all sleep scores for a health sleep record.
 

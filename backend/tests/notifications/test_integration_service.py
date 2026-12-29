@@ -104,7 +104,7 @@ class TestProviderSyncFinished:
             notification, ws_message = notifications_integration.create_provider_sync_finished_notification(
                 user.id,
                 db,
-                provider="garminconnect",
+                provider="garmin",
                 data="health",
                 start_date=date(2026, 1, 1),
                 end_date=date(2026, 2, 1),
@@ -145,20 +145,19 @@ class TestProviderSyncFinished:
         assert read == notification
         assert read.options.end_date == date(2026, 2, 1)
 
-    def test_a_provider_it_does_not_know_is_refused(self, db):
-        user = make_user(db)
+    def test_a_provider_added_later_needs_no_change_here(self, db):
+        notification, _ = notifications_integration.create_provider_sync_finished_notification(
+            make_user(db).id,
+            db,
+            provider="polar",
+            data="health",
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 2, 1),
+            outcome="succeeded",
+            error_code=None,
+        )
 
-        with pytest.raises(ValidationError):
-            notifications_integration.create_provider_sync_finished_notification(
-                user.id,
-                db,
-                provider="polar",
-                data="health",
-                start_date=date(2026, 1, 1),
-                end_date=date(2026, 2, 1),
-                outcome="succeeded",
-                error_code=None,
-            )
+        assert notification.options.provider == "polar"
 
 
 def test_erasing_a_user_removes_the_notifications_that_name_them(db):

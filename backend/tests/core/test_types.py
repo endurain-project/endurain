@@ -60,9 +60,13 @@ class TestRecordLocalDateTime:
     adapter = TypeAdapter(core_types.RecordLocalDateTime)
 
     def test_now_is_accepted(self):
-        now = datetime.now(UTC)
+        now = datetime.now(UTC).replace(tzinfo=None)
 
         assert self.adapter.validate_python(now) == now
+
+    @pytest.mark.parametrize("offset", ["", "Z", "+05:30"])
+    def test_the_clock_reading_is_kept_whatever_the_offset(self, offset):
+        assert self.adapter.validate_python(f"2026-01-01T23:15:00{offset}") == datetime(2026, 1, 1, 23, 15)
 
     def test_a_naive_datetime_before_1900_is_rejected(self):
         with pytest.raises(ValidationError):

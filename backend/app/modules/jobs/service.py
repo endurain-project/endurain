@@ -27,6 +27,8 @@ import modules.garmin.constants as garmin_constants
 import modules.garmin.integration_service as garmin_integration
 import modules.gears.gear.constants as gears_constants
 import modules.gears.gear.integration_service as gears_integration
+import modules.health.health_ingestion.constants as health_ingestion_constants
+import modules.health.health_ingestion.integration_service as health_ingestion_integration
 import modules.jobs.schema as jobs_schema
 import modules.strava.constants as strava_constants
 import modules.strava.integration_service as strava_integration
@@ -81,14 +83,11 @@ _RULES: dict[_Kind, _KindRule] = {
     _Kind.GARMIN_SYNC_GEAR: _KindRule(
         "gears:write", garmin_constants.SYNC_POLL_SECONDS, garmin_integration.read_sync_job
     ),
-    _Kind.GARMIN_SYNC_HEALTH: _KindRule(
-        "health:write", garmin_constants.SYNC_POLL_SECONDS, garmin_integration.read_sync_job
-    ),
-    _Kind.GARMIN_SYNC_HEALTH_RECENT: _KindRule(
-        "health:write", garmin_constants.SYNC_POLL_SECONDS, garmin_integration.read_sync_job
-    ),
     _Kind.GARMIN_SYNC_ACTIVITY_FILE: _KindRule(
         "activities:write", garmin_constants.SYNC_POLL_SECONDS, garmin_integration.read_sync_job
+    ),
+    _Kind.HEALTH_SYNC: _KindRule(
+        "health:write", health_ingestion_constants.SYNC_POLL_SECONDS, health_ingestion_integration.read_sync_job
     ),
     _Kind.STRAVA_LINK: _KindRule(
         "account:integrations",

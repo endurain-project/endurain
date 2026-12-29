@@ -5,7 +5,11 @@ from enum import StrEnum
 import core.job_status as core_job_status
 import core.sync_range as core_sync_range
 
-PROVIDER_NAME = "garminconnect"
+PROVIDER_NAME = "garmin"
+
+#: The namespace of Garmin Connect's rate limits, refresh claims and incomplete archives in the shared state. It is not
+#: the provider's name: an incomplete archive marked before the name changed is read for 30 days.
+STATE_NAMESPACE = "garminconnect"
 
 #: How many days one activity list call may cover: both link methods list activities by date, paged, with no span
 #: cap, so a range is walked in checkpoint-sized chunks.
@@ -66,7 +70,7 @@ LINK_JOB = "garmin_link"
 #: Seconds a client waits before polling a Garmin Connect link attempt (a login takes a few seconds).
 LINK_POLL_SECONDS = 2
 
-#: Seconds a client waits before polling a Garmin Connect gear, health or activity file sync.
+#: Seconds a client waits before polling a Garmin Connect gear or activity file sync.
 SYNC_POLL_SECONDS = 5
 
 # A login waits this long for the user's MFA code. The stores' lifetimes must exceed it so a live
@@ -89,20 +93,15 @@ INCOMPLETE_ARCHIVE_TTL_SECONDS = 30 * 24 * 60 * 60
 TOKEN_REFRESH_WAIT_SECONDS = 10
 TOKEN_REFRESH_POLL_SECONDS = 0.5
 
-# How long the scheduled pull waits for a pool slot before it stops: it runs on the scheduler
-# thread, so it can wait for the pool to drain where a request is refused at once.
-SCHEDULED_SLOT_WAIT_SECONDS = 600
-
 #: How many days one health call may cover: the strictest endpoint of the two link methods, the Personal API's
 #: daily steps (28 days; its sleep takes 31, and a password link fetches sleep a day at a time).
 HEALTH_WINDOW = core_sync_range.WindowLimit(28)
 
-#: Minutes between two passes that queue again the health range syncs whose rate limit cleared.
-HEALTH_REDISPATCH_MINUTES = 5
+#: How many days, today included, the scheduled health pull reads: a watch that syncs a day or two late leaves no gap.
+HEALTH_RECENT_DAYS = 3
 
-# Event sources recorded on a queued sync, by who asked for it.
+#: The event source recorded on a queued sync.
 SYNC_SOURCE_API = "api:garmin_sync"
-SYNC_SOURCE_SCHEDULER = "scheduler:garmin_health_sync"
 
 
 class SyncKind(StrEnum):
@@ -110,15 +109,12 @@ class SyncKind(StrEnum):
 
     Attributes:
         GEAR: The gear.
-        HEALTH: A range of health data the user asked for.
-        HEALTH_RECENT: The last day of health data, pulled on a schedule; its own kind, so a long range sync never
-            blocks it.
+        HEALTH: A range of health data, only in a sync queued before the shared health sync existed, which runs it.
         ACTIVITY_FILE: One activity's original file.
     """
 
     GEAR = "gear"
     HEALTH = "health"
-    HEALTH_RECENT = "health_recent"
     ACTIVITY_FILE = "activity_file"
 
 

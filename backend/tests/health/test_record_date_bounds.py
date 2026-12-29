@@ -79,8 +79,10 @@ class TestRecordDateTime:
     def test_now_is_accepted(self, kind):
         schema, values, field = _DATETIMES[kind]
         now = _now()
+        # A local reading is a clock time: it is kept without the offset.
+        expected = now.replace(tzinfo=None) if field.endswith("_local") else now
 
-        assert getattr(schema(**values, **{field: now}), field) == now
+        assert getattr(schema(**values, **{field: now}), field) == expected
 
     def test_two_days_ahead_is_rejected(self, kind):
         schema, values, field = _DATETIMES[kind]

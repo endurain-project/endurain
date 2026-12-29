@@ -10,7 +10,7 @@ import json
 import math
 import os
 import uuid
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from fnmatch import fnmatchcase
@@ -25,23 +25,22 @@ import core.logger as core_logger
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
 import modules.garmin.constants as garmin_constants
 import modules.health.contracts as health_contracts
-import modules.health.health_data_sources.constants as health_data_sources_constants
+import modules.health.health_data_sources.integration_service as health_data_sources_integration
+import modules.health.health_ingestion.contracts as health_ingestion_contracts
+import modules.health.health_ingestion.integration_service as health_ingestion_integration
 import modules.health.health_sleep.contracts as health_sleep_contracts
-import modules.health.health_sleep.integration_service as health_sleep_integration
 import modules.health.health_steps.contracts as health_steps_contracts
-import modules.health.health_steps.integration_service as health_steps_integration
 import modules.health.health_weight.contracts as health_weight_contracts
-import modules.health.health_weight.integration_service as health_weight_integration
 
 logger = core_logger.get_logger(__name__)
 
-_GARMIN = health_data_sources_constants.DataSourceKind.GARMIN
 _PATTERNS = (
     garmin_constants.BULK_IMPORT_DAYS_PATTERN,
     garmin_constants.BULK_IMPORT_NIGHTS_PATTERN,
     garmin_constants.BULK_IMPORT_HEALTH_STATUS_PATTERN,
     garmin_constants.BULK_IMPORT_BODY_PATTERN,
 )
+_NOTHING = health_contracts.StoredDays(created=(), updated=(), changed_days=(), unchanged=0)
 _DAY_SECONDS = 24 * 60 * 60
 #: The largest offset from UTC a time zone has.
 _MAX_UTC_OFFSET = timedelta(hours=14)
@@ -187,7 +186,7 @@ def _build_steps(entries: Iterable[object]) -> _Days[health_steps_contracts.Heal
         elif entry.get("totalSteps") is not None:
             days.add(
                 health_steps_contracts.HealthStepsImport,
-                {"date": entry.get("calendarDate"), "steps": entry["totalSteps"], "source": _GARMIN},
+                {"date": entry.get("calendarDate"), "steps": entry["totalSteps"]},
             )
     return days
 
@@ -245,7 +244,6 @@ def _build_nights(
             health_sleep_contracts.HealthSleepImport,
             {
                 "date": entry.get("calendarDate"),
-                "source": _GARMIN,
                 "sleep_start_time_gmt": start,
                 "sleep_end_time_gmt": end,
                 "sleep_start_time_local": start + offset if start and offset is not None else None,
@@ -262,7 +260,7 @@ def _build_nights(
                 "avg_respiration": _tenths(entry.get("averageRespiration"), 0, 100),
                 "lowest_respiration": _tenths(entry.get("lowestRespiration"), 0, 100),
                 "highest_respiration": _tenths(entry.get("highestRespiration"), 0, 100),
-                "avg_spo2_percent": _whole(spo2.get("averageSPO2"), 70, 100),
+                "avg_spo2_percent": _tenths(spo2.get("averageSPO2"), 70, 100),
                 "lowest_spo2_percent": _whole(spo2.get("lowestSPO2"), 70, 100),
                 "avg_stress_level": stress,
                 "avg_sleep_stress": stress,
@@ -305,30 +303,34 @@ def _build_weigh_ins(entries: Iterable[object]) -> _Days[health_weight_contracts
         }
         days.add(
             health_weight_contracts.HealthWeightImport,
-            {"date": day[:10], "weight_kg": grams / 1000, "source": _GARMIN, **composition},
+            {"date": day[:10], "weight_kg": grams / 1000, **composition},
         )
     return days
 
 
-def _store[RecordT: BaseModel](
+def _store(
+    user_id: uuid.UUID, batch: health_ingestion_contracts.HealthBatch, db: Session
+) -> health_ingestion_contracts.StoredBatch:
+    """Stage what the user's Garmin Connect source lacks; an export without a record gives them no source."""
+    if batch.is_empty():
+        return health_ingestion_contracts.StoredBatch(sleep=_NOTHING, steps=_NOTHING, weight=_NOTHING, water=_NOTHING)
+    data_source = health_data_sources_integration.ensure_provider_source(user_id, garmin_constants.PROVIDER_NAME, db)
+    return health_ingestion_integration.store_batch(user_id, data_source, batch, db, fill=True)
+
+
+def _result(
     kind: activity_ingestion_integration.ImportItemKind,
     files: _Files,
-    days: _Days[RecordT],
-    fill: Callable[
-        [uuid.UUID, health_data_sources_constants.DataSourceKind, Iterable[RecordT], Session],
-        health_contracts.FilledRecords,
-    ],
-    user_id: uuid.UUID,
-    db: Session,
+    skipped: int,
+    stored: health_contracts.StoredDays,
 ) -> activity_ingestion_integration.ImportedHealth:
-    """Stage the records of one kind and say what that did."""
-    filled = fill(user_id, _GARMIN, days.records.values(), db)
+    """Say what importing the records of one kind did."""
     return activity_ingestion_integration.ImportedHealth(
         kind=kind,
-        created=filled.created,
-        updated=filled.updated,
-        unchanged=filled.unchanged,
-        skipped=days.skipped,
+        created=stored.created,
+        updated=stored.updated,
+        unchanged=stored.unchanged,
+        skipped=skipped,
         files_failed=files.failed,
     )
 
@@ -358,38 +360,20 @@ def import_export_health(
     statuses = _read(read_member, member_names, garmin_constants.BULK_IMPORT_HEALTH_STATUS_PATTERN)
     # A health status says something about a night only.
     nights.failed += statuses.failed
-    imported = []
-    if summaries.found:
-        imported.append(
-            _store(
-                activity_ingestion_integration.ImportItemKind.STEPS,
-                summaries,
-                _build_steps(summaries.entries),
-                health_steps_integration.fill_health_steps,
-                user_id,
-                db,
-            )
+    steps = _build_steps(summaries.entries)
+    weights = _build_weigh_ins(body.entries)
+    sleep = _build_nights(nights.entries, _by_day(summaries.entries), _by_day(statuses.entries))
+    batch = health_ingestion_contracts.HealthBatch(
+        sleep=list(sleep.records.values()), steps=list(steps.records.values()), weight=list(weights.records.values())
+    )
+    stored = _store(user_id, batch, db)
+    kinds = activity_ingestion_integration.ImportItemKind
+    return [
+        _result(kind, files, skipped, days)
+        for kind, files, skipped, days in (
+            (kinds.STEPS, summaries, steps.skipped, stored.steps),
+            (kinds.WEIGHT, body, weights.skipped, stored.weight),
+            (kinds.SLEEP, nights, sleep.skipped, stored.sleep),
         )
-    if body.found:
-        imported.append(
-            _store(
-                activity_ingestion_integration.ImportItemKind.WEIGHT,
-                body,
-                _build_weigh_ins(body.entries),
-                health_weight_integration.fill_health_weight,
-                user_id,
-                db,
-            )
-        )
-    if nights.found:
-        imported.append(
-            _store(
-                activity_ingestion_integration.ImportItemKind.SLEEP,
-                nights,
-                _build_nights(nights.entries, _by_day(summaries.entries), _by_day(statuses.entries)),
-                health_sleep_integration.fill_health_sleep,
-                user_id,
-                db,
-            )
-        )
-    return imported
+        if files.found
+    ]

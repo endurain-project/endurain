@@ -647,7 +647,7 @@ class TestActivityRange:
                 db,
                 user.id,
                 kind=activity_ingestion_constants.IngestionJobKind.REFRESH,
-                provider="garminconnect",
+                provider="garmin",
                 window_start=datetime.now(UTC) - timedelta(days=3),
                 window_end=datetime.now(UTC),
             )

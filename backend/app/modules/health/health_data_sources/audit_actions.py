@@ -10,7 +10,7 @@ HEALTH_DATA_SOURCE_CREATE = jasil_audit.AuditAction(
     category=jasil_audit.Category.INTEGRATION,
     severity=jasil_audit.Severity.LOW,
     description_key="audit.health.data_source.create",
-    description_default="An API key started writing health data as a new source",
+    description_default="An app started writing health data as a new source",
 )
 
 HEALTH_DATA_SOURCE_BIND_KEY = jasil_audit.AuditAction(

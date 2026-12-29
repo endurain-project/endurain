@@ -38,7 +38,7 @@ class TestHealthSleepSchema:
             min_heart_rate=45,
             max_heart_rate=75,
             sleep_score_overall=85,
-            source=health_sleep_schema.Source.GARMIN,
+            source="garmin",
         )
 
         # Assert
@@ -265,38 +265,6 @@ class TestHealthSleepSchema:
             )
 
         assert "before" in str(exc_info.value)
-
-
-class TestSourceEnum:
-    """
-    Test suite for Source enum.
-    """
-
-    def test_source_enum_garmin(self):
-        """
-        Test Source enum has GARMIN value.
-        """
-        # Arrange & Act
-        source = health_sleep_schema.Source.GARMIN
-
-        # Assert
-        assert source.value == "garmin"
-
-    def test_source_enum_use_in_schema(self):
-        """
-        Test Source enum can be used in HealthSleepRead schema.
-        """
-        # Arrange & Act
-        health_sleep = health_sleep_schema.HealthSleepRead(
-            updated_at="2024-01-01T00:00:00Z",
-            id=_ID,
-            data_source_id=_ID,
-            user_id=_USER_ID,
-            source=health_sleep_schema.Source.GARMIN,
-        )
-
-        # Assert
-        assert health_sleep.source == "garmin"
 
 
 class TestSleepScoreEnum:

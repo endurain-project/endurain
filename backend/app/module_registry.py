@@ -119,6 +119,9 @@ import modules.gears.gear_components.scheduled_jobs as gear_components_scheduled
 import modules.health.health_data_sources.audit_actions as health_data_sources_audit_actions
 import modules.health.health_data_sources.integration_service as health_data_sources_integration
 import modules.health.health_fasting.integration_service as health_fasting_integration
+import modules.health.health_ingestion.integration_service as health_ingestion_integration
+import modules.health.health_ingestion.scheduled_jobs as health_ingestion_scheduled_jobs
+import modules.health.health_ingestion.subscriber_registry as health_ingestion_subscriber_registry
 import modules.health.health_poop.integration_service as health_poop_integration
 import modules.health.health_sleep.integration_service as health_sleep_integration
 import modules.health.health_steps.integration_service as health_steps_integration
@@ -471,6 +474,20 @@ MODULES: tuple[RuntimeModule, ...] = (
         recurring_jobs=health_scheduled_jobs.recurring_jobs,
         audit_actions=health_data_sources_audit_actions.ACTIONS,
     ),
+    RuntimeModule(
+        name="health_ingestion",
+        register_durable=health_ingestion_subscriber_registry.register_durable_handlers,
+        nets=health_ingestion_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=health_ingestion_scheduled_jobs.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "retrieve_recent_health",
+                "Scheduling the recent health data pull from the linked providers",
+                health_ingestion_scheduled_jobs.schedule_recent,
+            ),
+        ),
+        shutdown=health_ingestion_integration.shutdown_sync_pool,
+    ),
     RuntimeModule(name="lockout", audit_actions=lockout_audit_actions.ACTIONS),
     RuntimeModule(name="login_audit", audit_actions=login_audit_actions.ACTIONS),
     RuntimeModule(name="mfa_backup_codes", audit_actions=mfa_backup_codes_audit_actions.ACTIONS),
@@ -589,13 +606,7 @@ MODULES: tuple[RuntimeModule, ...] = (
         name="garmin",
         register_durable=garmin_subscriber_registry.register_durable_handlers,
         nets=garmin_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
-        recurring_jobs=garmin_scheduled_jobs.recurring_jobs,
         startup_tasks=(
-            StartupTask(
-                "retrieve_recent_garmin_health",
-                "Scheduling the last day health stats pull from Garmin Connect",
-                garmin_scheduled_jobs.schedule_recent_health,
-            ),
             StartupTask(
                 "reencrypt_garmin_secrets",
                 "Re-encrypting Garmin Connect tokens under the first FERNET_KEY",
@@ -870,8 +881,8 @@ def configure_followers_contributors() -> None:
 def configure_application() -> None:
     """Install everything the API and the standalone worker both need before they run work.
 
-    The contributors and erasers the namespaces ask composition for, the activity providers ingestion pulls
-    from, the audit catalog with its context provider, and the retention of the platform's records. A job
+    The contributors and erasers the namespaces ask composition for, the activity and health providers ingestion
+    pulls from, the audit catalog with its context provider, and the retention of the platform's records. A job
     claimed by the worker resolves the same seams a request does, so a registration made by one entrypoint and
     not the other would silently do nothing wherever it runs; one call from both is what keeps them from
     drifting.
@@ -882,6 +893,7 @@ def configure_application() -> None:
     configure_user_contributors()
     strava_integration.register_activity_provider()
     garmin_integration.register_activity_provider()
+    garmin_integration.register_health_provider()
     configure_audit()
     # Read at each prune, so a saved change applies without a restart.
     jasil_retention.configure_retention_source(_load_record_retention)

@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "a3f81c6e4d27"
+_HEAD_REVISION = "2f9b6d40e7c1"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -269,7 +269,10 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         # v2027.1 adds the sources of a user's health data and gives each steps, weight, water and sleep row one.
         ("add_index", "ix_health_data_sources_user_id"),
         ("add_index", "ix_health_data_sources_user_updated_at_id"),
-        ("add_index", "uq_health_data_sources_user_kind"),
+        ("add_index", "uq_health_data_sources_user_manual"),
+        ("add_index", "uq_health_data_sources_user_provider"),
+        ("add_index", "uq_health_data_sources_user_app_origin"),
+        ("add_index", "uq_health_data_sources_api_key_origin"),
         ("add_index", "ix_health_source_priorities_user_updated_at_id"),
         ("add_index", "ix_health_steps_data_source_id"),
         ("add_index", "ix_health_weight_data_source_id"),
@@ -286,7 +289,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
     }
     # v2027.1 adds the list of Garmin gear ids, the deferral count of an ingestion job, the track overview, when the
     # samples were stored, the heart-rate source, the audit retention with its legal hold, the retention of the event
-    # log and the job history, the data source of a steps, weight, water or sleep row, and the overnight HRV.
+    # log and the job history, the data source of a steps, weight, water or sleep row, and the overnight
+    # HRV values, the skin temperature and the origin of the score of a sleep row.
     assert added == {
         ("add_column", "activities", "garminconnect_gear_ids"),
         ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
@@ -352,6 +356,9 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "health_water", "data_source_id"),
         ("add_column", "health_sleep", "data_source_id"),
         ("add_column", "health_sleep", "overnight_hrv_ms"),
+        ("add_column", "health_sleep", "overnight_hrv_sdnn_ms"),
+        ("add_column", "health_sleep", "avg_skin_temp_celsius"),
+        ("add_column", "health_sleep", "sleep_score_origin"),
     }
     # v2027.1 drops the gear columns, the max heart rate, the legacy idempotency key and the legacy provider id columns.
     assert removed == {
@@ -411,6 +418,23 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
             "Gear type (1 - bike, 2 - shoes, 3 - wetsuit, 4 - racquet, 5 - skis, 6 - snowboard, 7 - windsurf, "
             "8 - water sports board, 9 - treadmill, 10 - bike trainer)",
         ),
+        ("modify_type", "health_sleep", "sleep_start_time_local", "TIMESTAMP", "DATETIME"),
+        (
+            "modify_comment",
+            "health_sleep",
+            "sleep_start_time_local",
+            "Start time of sleep in local time",
+            "Clock time the sleep started at, where the person slept",
+        ),
+        ("modify_type", "health_sleep", "sleep_end_time_local", "TIMESTAMP", "DATETIME"),
+        (
+            "modify_comment",
+            "health_sleep",
+            "sleep_end_time_local",
+            "End time of sleep in local time",
+            "Clock time the sleep ended at, where the person slept",
+        ),
+        ("modify_type", "health_sleep", "avg_spo2_percent", "INTEGER", "NUMERIC(4, 1)"),
         ("modify_type", "health_sleep", "avg_respiration", "INTEGER", "NUMERIC(4, 1)"),
         ("modify_type", "health_sleep", "lowest_respiration", "INTEGER", "NUMERIC(4, 1)"),
         ("modify_type", "health_sleep", "highest_respiration", "INTEGER", "NUMERIC(4, 1)"),

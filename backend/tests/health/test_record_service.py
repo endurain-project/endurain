@@ -24,7 +24,7 @@ import modules.health.models as health_models
 import modules.health.record_crud as health_record_crud
 import modules.health.record_service as health_record_service
 import modules.health.schema as health_schema
-from tests._factories.health import make_health_steps
+from tests._factories.health import make_health_steps, manual_source
 from tests._factories.users import make_user
 
 _SPEC = health_steps_crud.SPEC
@@ -239,7 +239,7 @@ class TestListPage:
 class TestUpsertDated:
     @staticmethod
     def _upsert(db, user, record):
-        return health_steps_service.stage_upsert_health_steps(user.id, record, db)
+        return health_steps_service._stage_upsert(user.id, manual_source(db, user.id), record, db)
 
     def test_a_missing_date_becomes_the_users_local_today(self, db, user, clock):
         stored = self._upsert(db, user, health_steps_contracts.HealthStepsImport(steps=10))
@@ -269,7 +269,9 @@ class TestRestoreArchivedRecords:
         return health_record_service.restore_archived_records(
             rows,
             health_steps_contracts.HealthStepsImport,
-            health_steps_service.stage_upsert_health_steps,
+            lambda user_id, record, db: health_steps_service._stage_upsert(
+                user_id, manual_source(db, user_id), record, db
+            ),
             user.id,
             db,
             kind="health_steps",

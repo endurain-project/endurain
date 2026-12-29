@@ -283,7 +283,7 @@ def stage_edit_health_weight(
 def _stage_upsert_edit(
     user_id: uuid.UUID,
     health_weight_id: uuid.UUID,
-    health_weight: health_weight_contracts.HealthWeightImportUpdate,
+    health_weight: health_weight_schema.HealthWeightUpdate,
     db: Session,
 ) -> health_weight_schema.HealthWeightRead:
     """Stage an update to a weight record from a provider or an archive, which carry their own BMI.
@@ -326,7 +326,7 @@ def _stage_upsert(
 
     Args:
         user_id: The record's owner.
-        data_source: The data source that writes the record; the record takes its kind as ``source``.
+        data_source: The data source that writes the record.
         health_weight: The record to store.
         db: Database session.
 
@@ -336,11 +336,10 @@ def _stage_upsert(
     Raises:
         ConflictError: If the date's record cannot be created or found.
     """
-    health_weight.source = data_source.kind
     return health_record_service.upsert_dated(
         user_id,
         health_weight,
-        health_weight_contracts.HealthWeightImportUpdate,
+        health_weight_schema.HealthWeightUpdate,
         lambda day: health_weight_crud.get_health_weight_by_date_and_source(user_id, day, data_source.id, db),
         lambda record: _stage_upsert_create(user_id, data_source, record, db),
         lambda record_id, update: _stage_upsert_edit(user_id, record_id, update, db),
@@ -348,61 +347,42 @@ def _stage_upsert(
     )
 
 
-def stage_upsert_health_weight(
-    user_id: uuid.UUID, health_weight: health_weight_contracts.HealthWeightImport, db: Session
-) -> health_weight_schema.HealthWeightRead:
-    """Stage a weight record of the user's manual or Garmin Connect source, or an update to the one it has.
-
-    The record's own BMI is kept.
-
-    Args:
-        user_id: The record's owner.
-        health_weight: The record to store; its ``source`` names the data source.
-        db: Database session.
-
-    Returns:
-        The staged record.
-
-    Raises:
-        ConflictError: If the date's record cannot be created or found.
-    """
-    data_source = health_data_sources_integration.ensure_kind_source(
-        user_id, health_data_sources_constants.DataSourceKind(health_weight.source), db
-    )
-    return _stage_upsert(user_id, data_source, health_weight, db)
-
-
-def stage_fill_health_weight(
+def stage_store_health_weight(
     user_id: uuid.UUID,
-    kind: health_data_sources_constants.DataSourceKind,
+    data_source: health_data_sources_contracts.DataSourceRef,
     records: Iterable[health_weight_contracts.HealthWeightImport],
     db: Session,
-) -> health_contracts.FilledRecords:
-    """Stage weight records of many days, writing only what a day the source has already lacks.
+    *,
+    fill: bool = False,
+) -> health_contracts.StoredDays:
+    """Stage a data source's weight records of many days, creating a day's record or changing the fields given.
 
-    The change is announced once for all of them. A record without a BMI gets it from the user's height.
+    The change is announced once for all of them. A provider's own BMI is kept, as its scale reports it; any other
+    record gets the BMI of its weight and the user's height.
 
     Args:
         user_id: The records' owner.
-        kind: The kind of the data source that writes them, ``manual`` or ``garmin``.
+        data_source: The data source that writes them.
         records: The records, one per day, each with its ``date``.
         db: Database session.
+        fill: Whether to write only what a day the source has already lacks.
 
     Returns:
         What was created and updated.
     """
     height_cm = _user_height_cm(user_id, db)
+    keeps_reported = data_source.kind is health_data_sources_constants.DataSourceKind.PROVIDER
     days = {
         record.date: record
-        if record.bmi is not None
+        if keeps_reported and record.bmi is not None
         else record.model_copy(update={"bmi": health_weight_bmi.calculate_bmi(record.weight_kg, height_cm)})
         for record in records
         if record.date is not None
     }
-    filled = health_record_service.fill_days(health_weight_crud.SPEC, user_id, kind, days, db)
-    if filled.changed_days:
-        health_weight_event_publishers.publish_weight_changed(user_id, filled.changed_days, db)
-    return filled
+    stored = health_record_service.store_days(health_weight_crud.SPEC, user_id, data_source, days, db, fill=fill)
+    if stored.changed_days:
+        health_weight_event_publishers.publish_weight_changed(user_id, stored.changed_days, db)
+    return stored
 
 
 def list_stored_health_weight(

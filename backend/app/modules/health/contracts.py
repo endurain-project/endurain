@@ -1,4 +1,4 @@
-"""What the record packages answer another module that stores or takes back many days at once."""
+"""What the record packages answer a caller that stores or takes back many days at once."""
 
 import uuid
 from collections.abc import Sequence
@@ -7,14 +7,14 @@ from datetime import date
 
 
 @dataclass(frozen=True)
-class FilledRecords:
-    """What filling a data source's days did.
+class StoredDays:
+    """What storing a data source's days did.
 
     Attributes:
         created: The records created, for the days the source had none.
-        updated: The records that gained a value they lacked.
+        updated: The records that changed.
         changed_days: The days of both.
-        unchanged: How many days lacked nothing.
+        unchanged: How many days already held what was given.
     """
 
     created: Sequence[uuid.UUID]

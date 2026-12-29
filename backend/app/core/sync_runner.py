@@ -90,6 +90,22 @@ def link_pool(name: str) -> core_local_pool.BoundedPool:
     return core_local_pool.BoundedPool(name, workers=MAX_CONCURRENT_LINKS, max_pending=MAX_CONCURRENT_LINKS)
 
 
+def earliest_day(today: date, *, history_allowed: bool, detail_days: int | None) -> date:
+    """Return the first day a user's range may start on.
+
+    Args:
+        today: The user's current calendar date.
+        history_allowed: Whether the range may start as early as ``EARLIEST_SYNC_DATE``, whatever ``detail_days`` is.
+        detail_days: How many days before today the range may start otherwise; ``None`` for ``LIMITED_SYNC_DAYS``.
+
+    Returns:
+        The day.
+    """
+    if history_allowed:
+        return EARLIEST_SYNC_DATE
+    return max(EARLIEST_SYNC_DATE, today - timedelta(days=LIMITED_SYNC_DAYS if detail_days is None else detail_days))
+
+
 def validate_range(
     start_date: date, end_date: date, today: date, *, history_allowed: bool, detail_days: int | None
 ) -> None:
@@ -107,10 +123,7 @@ def validate_range(
     Raises:
         InvalidInputError: When ``end_date`` is in the future or ``start_date`` is before the earliest day allowed.
     """
-    earliest = EARLIEST_SYNC_DATE
-    if not history_allowed:
-        reach = timedelta(days=LIMITED_SYNC_DAYS if detail_days is None else detail_days)
-        earliest = max(earliest, today - reach)
+    earliest = earliest_day(today, history_allowed=history_allowed, detail_days=detail_days)
     if end_date > today:
         raise core_exceptions.InvalidInputError("end_date must not be in the future")
     if start_date < earliest:
@@ -170,7 +183,7 @@ class SyncOutcome(StrEnum):
 def run_recorded(
     states: core_attempt_state.SyncStateStore,
     user_id: uuid.UUID,
-    kind: StrEnum,
+    kind: str,
     job_id: uuid.UUID,
     work: Callable[[], SyncOutcome],
     *,
@@ -274,7 +287,7 @@ def _finished(on_finished: OnFinished | None, status: _Status, error_code: str |
 def _defer(
     states: core_attempt_state.SyncStateStore,
     user_id: uuid.UUID,
-    kind: StrEnum,
+    kind: str,
     job_id: uuid.UUID,
     err: core_exceptions.TooManyRequestsError,
     on_finished: OnFinished | None,
@@ -310,7 +323,7 @@ def _defer(
 
 
 def hand_over_next_pass(
-    states: core_attempt_state.SyncStateStore, user_id: uuid.UUID, kind: StrEnum, job_id: uuid.UUID
+    states: core_attempt_state.SyncStateStore, user_id: uuid.UUID, kind: str, job_id: uuid.UUID
 ) -> None:
     """Leave the next pass of a ranged sync to the feature's redispatch, for a pool that has no room for it now.
 
@@ -339,7 +352,7 @@ RangedRun = Callable[[date, date, Callable[[date, bool], None]], SyncOutcome]
 def ranged_pass(
     states: core_attempt_state.SyncStateStore,
     user_id: uuid.UUID,
-    kind: StrEnum,
+    kind: str,
     job_id: uuid.UUID,
     run: RangedRun,
     *,
@@ -437,7 +450,7 @@ def start_claimed(
 def queue_sync(
     states: core_attempt_state.SyncStateStore,
     user_id: uuid.UUID,
-    kind: StrEnum,
+    kind: str,
     label: str,
     *,
     durable: bool,
@@ -469,7 +482,7 @@ def queue_sync(
         lambda: states.begin(
             user_id,
             kind,
-            conflict=f"A {label} {kind.value} sync is already in progress",
+            conflict=f"A {label} {kind} sync is already in progress",
             start_date=start_date,
             end_date=end_date,
         ),
@@ -481,7 +494,7 @@ def queue_sync(
 def close_dead_lettered(
     states: core_attempt_state.SyncStateStore,
     user_id: uuid.UUID,
-    kind: StrEnum,
+    kind: str,
     job_id: uuid.UUID,
     label: str,
     *,
@@ -516,7 +529,7 @@ Requeue = Callable[[uuid.UUID, uuid.UUID, core_attempt_state.SyncState], None]
 
 def redispatch_deferred(
     states: core_attempt_state.SyncStateStore,
-    kind: StrEnum,
+    kind: str,
     label: str,
     now: datetime,
     requeue: Requeue,

@@ -2,13 +2,18 @@
 
 import uuid
 from datetime import UTC, date, datetime
+from typing import Any
 
+from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+import modules.health.computation as health_computation
 import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_data_sources.crud as health_data_sources_crud
 import modules.health.health_data_sources.integration_service as health_data_sources_integration
+import modules.health.health_data_sources.service as health_data_sources_service
 import modules.health.health_fasting.contracts as health_fasting_contracts
 import modules.health.health_fasting.crud as health_fasting_crud
 import modules.health.health_fasting.schema as health_fasting_schema
@@ -17,15 +22,19 @@ import modules.health.health_poop.crud as health_poop_crud
 import modules.health.health_poop.schema as health_poop_schema
 import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.crud as health_sleep_crud
+import modules.health.health_sleep.integration_service as health_sleep_integration
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_steps.crud as health_steps_crud
+import modules.health.health_steps.integration_service as health_steps_integration
 import modules.health.health_steps.schema as health_steps_schema
 import modules.health.health_water.contracts as health_water_contracts
 import modules.health.health_water.crud as health_water_crud
+import modules.health.health_water.integration_service as health_water_integration
 import modules.health.health_water.schema as health_water_schema
 import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.crud as health_weight_crud
+import modules.health.health_weight.integration_service as health_weight_integration
 import modules.health.health_weight.schema as health_weight_schema
 
 #: The day of a weight made without one.
@@ -38,11 +47,13 @@ def _source_of(
     data_source: health_data_sources_contracts.DataSourceRef | None,
     values: dict[str, object],
 ) -> health_data_sources_contracts.DataSourceRef:
-    """Return the data source a record is made with: the one given, or the user's of the kind its ``source`` names."""
+    """Return the data source a record is made with: the one given, or the user's own or provider's ``source`` names."""
+    name = str(values.pop("source", "manual"))
     if data_source is not None:
         return data_source
-    kind = health_data_sources_constants.DataSourceKind(str(values.get("source", "manual")))
-    return health_data_sources_integration.ensure_kind_source(user_id, kind, db)
+    if name == "manual":
+        return health_data_sources_service.ensure_manual_source(user_id, db)
+    return health_data_sources_integration.ensure_provider_source(user_id, name, db)
 
 
 def make_health_weight(
@@ -60,7 +71,7 @@ def make_health_weight(
     Args:
         db: Database session.
         user_id: The record's owner.
-        data_source: The data source that writes the record; the user's source of the kind ``source`` names when
+        data_source: The data source that writes the record; the user's own, or the provider's ``source`` names, when
             omitted.
         **overrides: Field values of :class:`~modules.health.health_weight.contracts.HealthWeightImport` (``date``,
             ``weight_kg``, ``bmi``, ``source`` and the body-composition fields), which replace the defaults of a
@@ -71,26 +82,37 @@ def make_health_weight(
     """
     values: dict[str, object] = {"date": DEFAULT_WEIGHT_DATE, "weight_kg": 75.0}
     values.update(overrides)
+    source = _source_of(db, user_id, data_source, values)
     record = health_weight_contracts.HealthWeightImport.model_validate(values)
-    return health_weight_crud.create_health_weight(user_id, _source_of(db, user_id, data_source, values), record, db)
+    return health_weight_crud.create_health_weight(user_id, source, record, db)
 
 
 def make_client_source(
-    db: Session, user_id: uuid.UUID, *, api_key_id: uuid.UUID | None = None, name: str | None = None
+    db: Session,
+    user_id: uuid.UUID,
+    *,
+    api_key_id: uuid.UUID | None = None,
+    app_id: str | None = None,
+    origin: health_data_sources_contracts.Origin | None = None,
+    name: str | None = None,
 ) -> health_data_sources_contracts.DataSourceRef:
-    """Stage the data source of an API key (flushed, not committed).
+    """Stage the data source of an app or an API key (flushed, not committed).
 
     Args:
         db: Database session.
         user_id: The data source's owner.
         api_key_id: The API key, or ``None`` for a source without one.
+        app_id: The app, or ``None`` for a source without one.
+        origin: The app the source's records were read from.
         name: The user's label.
 
     Returns:
         The staged data source.
     """
     kind = health_data_sources_constants.DataSourceKind.CLIENT
-    source = health_data_sources_crud.create(user_id, kind, db, api_key_id=api_key_id, name=name)
+    source = health_data_sources_crud.create(
+        user_id, kind, db, api_key_id=api_key_id, app_id=app_id, origin=origin, name=name
+    )
     return health_data_sources_contracts.DataSourceRef(id=source.id, kind=kind)
 
 
@@ -116,9 +138,7 @@ def manual_source(db: Session, user_id: uuid.UUID) -> health_data_sources_contra
     Returns:
         The user's manual source.
     """
-    return health_data_sources_integration.ensure_kind_source(
-        user_id, health_data_sources_constants.DataSourceKind.MANUAL, db
-    )
+    return health_data_sources_service.ensure_manual_source(user_id, db)
 
 
 def make_health_steps(
@@ -133,7 +153,7 @@ def make_health_steps(
     Args:
         db: Database session.
         user_id: The record's owner.
-        data_source: The data source that writes the record; the user's source of the kind ``source`` names when
+        data_source: The data source that writes the record; the user's own, or the provider's ``source`` names, when
             omitted.
         **overrides: Field values of :class:`~modules.health.health_steps.contracts.HealthStepsImport`, which replace
             the defaults of 5000 steps on :data:`DEFAULT_WEIGHT_DATE`.
@@ -143,8 +163,9 @@ def make_health_steps(
     """
     values: dict[str, object] = {"date": DEFAULT_WEIGHT_DATE, "steps": 5000}
     values.update(overrides)
+    source = _source_of(db, user_id, data_source, values)
     record = health_steps_contracts.HealthStepsImport.model_validate(values)
-    return health_steps_crud.create_health_steps(user_id, _source_of(db, user_id, data_source, values), record, db)
+    return health_steps_crud.create_health_steps(user_id, source, record, db)
 
 
 def make_health_water(
@@ -159,7 +180,7 @@ def make_health_water(
     Args:
         db: Database session.
         user_id: The record's owner.
-        data_source: The data source that writes the record; the user's source of the kind ``source`` names when
+        data_source: The data source that writes the record; the user's own, or the provider's ``source`` names, when
             omitted.
         **overrides: Field values of :class:`~modules.health.health_water.contracts.HealthWaterImport`, which replace
             the defaults of 500 ml on :data:`DEFAULT_WEIGHT_DATE`.
@@ -169,8 +190,9 @@ def make_health_water(
     """
     values: dict[str, object] = {"date": DEFAULT_WEIGHT_DATE, "amount_ml": 500}
     values.update(overrides)
+    source = _source_of(db, user_id, data_source, values)
     record = health_water_contracts.HealthWaterImport.model_validate(values)
-    return health_water_crud.create_health_water(user_id, _source_of(db, user_id, data_source, values), record, db)
+    return health_water_crud.create_health_water(user_id, source, record, db)
 
 
 def make_health_sleep(
@@ -185,7 +207,7 @@ def make_health_sleep(
     Args:
         db: Database session.
         user_id: The record's owner.
-        data_source: The data source that writes the record; the user's source of the kind ``source`` names when
+        data_source: The data source that writes the record; the user's own, or the provider's ``source`` names, when
             omitted.
         **overrides: Field values of :class:`~modules.health.health_sleep.contracts.HealthSleepImport`, which replace
             the defaults of 7 hours of sleep on :data:`DEFAULT_WEIGHT_DATE`.
@@ -195,8 +217,66 @@ def make_health_sleep(
     """
     values: dict[str, object] = {"date": DEFAULT_WEIGHT_DATE, "total_sleep_seconds": 25200}
     values.update(overrides)
+    source = _source_of(db, user_id, data_source, values)
     record = health_sleep_contracts.HealthSleepImport.model_validate(values)
-    return health_sleep_crud.create_health_sleep(user_id, _source_of(db, user_id, data_source, values), record, db)
+    return health_sleep_crud.create_health_sleep(user_id, source, record, db)
+
+
+def store_synced(
+    db: Session,
+    user_id: uuid.UUID,
+    metric: str,
+    *,
+    data_source: health_data_sources_contracts.DataSourceRef | None = None,
+    fill: bool = False,
+    **values: object,
+) -> BaseModel:
+    """Store one day's record the way a provider's sync, or an app's batch, does (flushed, not committed).
+
+    Args:
+        db: Database session.
+        user_id: The record's owner.
+        metric: ``steps``, ``weight``, ``water`` or ``sleep``.
+        data_source: The data source that writes the record; the user's Garmin Connect source when omitted.
+        fill: Whether to write only what the day lacks.
+        **values: The record's fields, its ``date`` among them.
+
+    Returns:
+        The day's stored record.
+    """
+    record, store, spec = _SYNCED[metric]
+    source = data_source or health_data_sources_integration.ensure_provider_source(user_id, "garmin", db)
+    stored = store(user_id, source, [record.model_validate(values)], db, fill=fill)
+    assert len(stored.changed_days) + stored.unchanged == 1
+    row = db.scalars(
+        select(spec.model).where(spec.model.data_source_id == source.id, spec.model.date == values["date"])
+    ).one()
+    return health_computation.to_read_schema(spec.read_schema, row)
+
+
+#: The record a sync of each metric hands over, the function that stores it and how it is stored.
+_SYNCED: dict[str, tuple[Any, Any, Any]] = {
+    "steps": (
+        health_steps_contracts.HealthStepsImport,
+        health_steps_integration.store_health_steps,
+        health_steps_crud.SPEC,
+    ),
+    "weight": (
+        health_weight_contracts.HealthWeightImport,
+        health_weight_integration.store_health_weight,
+        health_weight_crud.SPEC,
+    ),
+    "water": (
+        health_water_contracts.HealthWaterImport,
+        health_water_integration.store_health_water,
+        health_water_crud.SPEC,
+    ),
+    "sleep": (
+        health_sleep_contracts.HealthSleepImport,
+        health_sleep_integration.store_health_sleep,
+        health_sleep_crud.SPEC,
+    ),
+}
 
 
 def make_health_poop(db: Session, user_id: uuid.UUID, **overrides: object) -> health_poop_schema.HealthPoopRead:

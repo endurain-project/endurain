@@ -1,6 +1,5 @@
 """Fixtures shared by the Garmin Connect tests: a fake Garmin Connect account, linked users and the module's pools."""
 
-import threading
 import time
 import uuid
 from collections.abc import Callable, Iterator
@@ -22,11 +21,12 @@ import modules.garmin.models as garmin_models
 import modules.garmin.sync_service as garmin_sync_service
 import modules.garmin.sync_state_store as garmin_sync_state_store
 import modules.garmin.token_utils as garmin_token_utils
+import modules.health.health_ingestion.sync_service as health_ingestion_sync_service
 import modules.notifications.models as notifications_models
 import modules.users.users.schema as users_schema
 from tests._factories import garmin as garmin_factories
 from tests._factories.users import make_user
-from tests._helpers.pools import DrainedPool
+from tests._helpers.pools import BlockedPools, DrainedPool, RecordingPool
 
 
 class UnavailableState:
@@ -128,46 +128,6 @@ def no_waiting(monkeypatch) -> list[float]:
     return waits
 
 
-class BlockedPools:
-    """Builds pools whose jobs hold their slot until ``release`` is set.
-
-    Attributes:
-        release: Set to let every held job finish.
-    """
-
-    def __init__(self) -> None:
-        """Start with no pool and the jobs held."""
-        self.release = threading.Event()
-        self.pools: list[DrainedPool] = []
-
-    def __call__(self, max_pending: int) -> DrainedPool:
-        """Build a pool of the given size, with one worker per slot.
-
-        Args:
-            max_pending: Jobs the pool holds at once.
-
-        Returns:
-            The pool.
-        """
-        pool = DrainedPool("test-garmin", workers=max_pending, max_pending=max_pending)
-        self.pools.append(pool)
-        return pool
-
-    def with_held_worker(self, max_pending: int) -> DrainedPool:
-        """Build a one-worker pool whose worker is held, so the jobs submitted next wait queued.
-
-        Args:
-            max_pending: Jobs the pool holds at once, the held one included.
-
-        Returns:
-            The pool.
-        """
-        pool = DrainedPool("test-garmin", workers=1, max_pending=max_pending)
-        self.pools.append(pool)
-        pool.submit(self.release.wait, 10)
-        return pool
-
-
 @pytest.fixture
 def blocked_pool(committed_sessions) -> Iterator[BlockedPools]:
     """Build pools whose jobs hold their slot until the test releases them; drained before the database is reset."""
@@ -215,6 +175,14 @@ def sync_pool(committed_sessions, monkeypatch) -> Iterator[DrainedPool]:
     monkeypatch.setattr(garmin_sync_service, "_sync_pool", pool)
     yield pool
     pool.shutdown(wait=True)
+
+
+@pytest.fixture(autouse=True)
+def queued_health(monkeypatch) -> RecordingPool:
+    """The health syncs handed to the in-process pool, none of which run: a link queues one of its own."""
+    pool = RecordingPool()
+    monkeypatch.setattr(health_ingestion_sync_service, "_sync_pool", pool)
+    return pool
 
 
 def stored_token(sessions: sessionmaker[Session], user_id: uuid.UUID) -> dict[str, Any] | None:

@@ -27,8 +27,9 @@ def list_health_data_sources(
 ) -> core_pagination.Page[health_data_sources_schema.HealthDataSourceRead]:
     """Retrieve one page of the authenticated user's health data sources, oldest first.
 
-    A source is who writes your health records: the app itself (`manual`), the Garmin Connect sync (`garmin`) or an
-    API key (`client`). A key gets its source with the first record it writes.
+    A source is who writes your health records: you, in Endurain's own apps (`manual`), the sync of a provider
+    (`provider`), or another app or an API key (`client`). An app or a key gets its source with the first record it
+    writes, and one more for each app it says it read data from.
     """
     return health_data_sources_service.list_sources(token_user_id, page, db)
 
@@ -85,8 +86,8 @@ def replace_health_source_priority(
     """Replace the order of your data sources for one metric.
 
     The order applies to past days too. A source you leave out follows the ones you list, in the default order: manual,
-    then Garmin Connect, then API keys by age. An empty list restores the default order. An id that is not one of your
-    sources answers 400.
+    then providers, then apps and API keys, each by age. An empty list restores the default order. An id that is not
+    one of your sources answers 400.
     """
     replaced = health_data_sources_service.replace_priority(token_user_id, metric, priority, db, if_match=if_match)
     core_etag.set_etag(response, replaced.version)
@@ -125,11 +126,11 @@ def edit_health_data_source(
     response: Response,
     if_match: core_dependencies.IfMatch,
 ) -> health_data_sources_schema.HealthDataSourceRead:
-    """Rename the data source of an API key, or change the key that writes with it.
+    """Rename the data source of an app or an API key, or change the key that writes with it.
 
     Give a replaced key's source the new key, so its records continue in one source. A key another source has moves to
-    this one. The manual and the Garmin Connect source cannot be changed and answer 400, as does a key that is not
-    yours.
+    this one, unless they hold the data of different origin apps. The manual source and a provider's cannot be changed
+    and answer 400, as do a key that is not yours and a key for the source of an app.
     """
     updated = health_data_sources_service.edit_source(token_user_id, data_source_id, changes, db, if_match=if_match)
     core_etag.set_etag(response, updated.version)

@@ -265,7 +265,7 @@ _DELIVERIES = {
         lambda me, _other, _idp: {
             "user_id": me,
             "job_id": "33333333-3333-4333-8333-333333333333",
-            "provider": "garminconnect",
+            "provider": "garmin",
             "start_date": "2024-03-24",
             "end_date": "2026-12-18",
             "outcome": "succeeded",
@@ -273,7 +273,7 @@ _DELIVERIES = {
         _TYPES.PROVIDER_SYNC_FINISHED,
         notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE,
         lambda _named, _idp_name: {
-            "provider": "garminconnect",
+            "provider": "garmin",
             "data": "activities",
             "start_date": "2024-03-24",
             "end_date": "2026-12-18",

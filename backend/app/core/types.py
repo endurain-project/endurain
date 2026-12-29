@@ -118,9 +118,15 @@ RecordInstant = Annotated[AwareDatetime, AfterValidator(_not_out_of_range_dateti
 #: means UTC.
 ImportedInstant = Annotated[datetime, AfterValidator(_read_naive_as_utc), AfterValidator(_not_out_of_range_datetime)]
 
-#: A wall-clock reading of a record that is deliberately local (a ``*_local`` field): no zone is attached, so the
-#: value is kept as sent.
-RecordLocalDateTime = Annotated[datetime, AfterValidator(_not_out_of_range_datetime)]
+
+def _read_as_clock(value: datetime) -> datetime:
+    """Keep what the clock shows and drop the offset a client sent with it."""
+    return value.replace(tzinfo=None)
+
+
+#: A wall-clock reading of a record that is deliberately local (a ``*_local`` field): an offset sent with it is
+#: dropped, and the reading is kept as sent.
+RecordLocalDateTime = Annotated[datetime, AfterValidator(_not_out_of_range_datetime), AfterValidator(_read_as_clock)]
 
 
 def _stored_decimal_as_text(value: object) -> object:

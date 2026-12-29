@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 import core.sync as core_sync
 import modules.health.contracts as health_contracts
-import modules.health.health_data_sources.constants as health_data_sources_constants
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_steps.crud as health_steps_crud
 import modules.health.health_steps.schema as health_steps_schema
@@ -35,43 +35,27 @@ def get_resolved_health_steps(user_id: uuid.UUID, day: date, db: Session) -> hea
     return health_steps_service.get_resolved_health_steps(user_id, day, db)
 
 
-def upsert_health_steps(
-    user_id: uuid.UUID, health_steps: health_steps_contracts.HealthStepsImport, db: Session
-) -> health_steps_schema.HealthStepsRead:
-    """Stage a steps record of a user's manual or Garmin Connect source, or an update to that source's record.
-
-    Args:
-        user_id: The record's owner.
-        health_steps: The record to store.
-        db: Database session.
-
-    Returns:
-        The staged record.
-
-    Raises:
-        ConflictError: If the date's record cannot be created or found.
-    """
-    return health_steps_service.stage_upsert_health_steps(user_id, health_steps, db)
-
-
-def fill_health_steps(
+def store_health_steps(
     user_id: uuid.UUID,
-    kind: health_data_sources_constants.DataSourceKind,
+    data_source: health_data_sources_contracts.DataSourceRef,
     records: Iterable[health_steps_contracts.HealthStepsImport],
     db: Session,
-) -> health_contracts.FilledRecords:
-    """Stage steps records of many days, writing only what a day the source has already lacks.
+    *,
+    fill: bool = False,
+) -> health_contracts.StoredDays:
+    """Stage a data source's steps records of many days, creating a day's record or changing the fields given.
 
     Args:
         user_id: The records' owner.
-        kind: The kind of the data source that writes them, ``manual`` or ``garmin``.
+        data_source: The data source that writes them.
         records: The records, one per day, each with its ``date``.
         db: Database session.
+        fill: Whether to write only what a day the source has already lacks.
 
     Returns:
         What was created and updated.
     """
-    return health_steps_service.stage_fill_health_steps(user_id, kind, records, db)
+    return health_steps_service.stage_store_health_steps(user_id, data_source, records, db, fill=fill)
 
 
 def list_stored_health_steps(

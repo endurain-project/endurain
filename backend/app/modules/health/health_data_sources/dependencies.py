@@ -16,10 +16,12 @@ def get_writer(principal: auth_dependencies.CurrentPrincipal) -> health_data_sou
         principal: The authenticated caller.
 
     Returns:
-        The caller, with the API key when the request used one.
+        The caller, with the API key when the request used one and the app the credential names.
     """
     api_key_id = uuid.UUID(principal.credential_id()) if principal.is_api_key() else None
-    return health_data_sources_contracts.Writer(user_id=principal.user_id, api_key_id=api_key_id)
+    return health_data_sources_contracts.Writer(
+        user_id=principal.user_id, api_key_id=api_key_id, app=principal.client_app()
+    )
 
 
 HealthWriter = Annotated[health_data_sources_contracts.Writer, Depends(get_writer)]

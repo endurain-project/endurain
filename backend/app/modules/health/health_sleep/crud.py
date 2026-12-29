@@ -378,7 +378,7 @@ def list_days(
 def create_health_sleep(
     user_id: uuid.UUID,
     data_source: health_data_sources_contracts.DataSourceRef,
-    health_sleep: health_sleep_contracts.HealthSleepNew,
+    health_sleep: health_sleep_contracts.HealthSleepImport,
     db: Session,
 ) -> health_sleep_schema.HealthSleepRead:
     """Stage a new sleep record of one of a user's data sources.
@@ -401,7 +401,7 @@ def create_health_sleep(
 def edit_health_sleep(
     user_id: uuid.UUID,
     health_sleep_id: uuid.UUID,
-    health_sleep: health_sleep_contracts.HealthSleepChange,
+    health_sleep: health_sleep_contracts.HealthSleepImportUpdate,
     db: Session,
     *,
     if_match: str,

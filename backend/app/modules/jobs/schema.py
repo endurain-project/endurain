@@ -10,6 +10,7 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.garmin.schema as garmin_schema
 import modules.gears.gear.schema as gears_schema
+import modules.health.health_ingestion.schema as health_ingestion_schema
 import modules.strava.schema as strava_schema
 import modules.users.users.schema as users_schema
 import modules.users.users_profile.schema as users_profile_schema
@@ -27,9 +28,8 @@ class JobKind(StrEnum):
         GEAR_DELETION: A gear being unassigned from its activities and deleted.
         GARMIN_LINK: A Garmin Connect login, which may wait for an MFA code.
         GARMIN_SYNC_GEAR: A pull of gear from Garmin Connect.
-        GARMIN_SYNC_HEALTH: A pull of a range of health data from Garmin Connect.
-        GARMIN_SYNC_HEALTH_RECENT: The scheduled pull of the last day of health data from Garmin Connect.
         GARMIN_SYNC_ACTIVITY_FILE: A fetch of one activity's original file from Garmin Connect.
+        HEALTH_SYNC: A pull of health data from a provider: a range of days, or the scheduled pull of the last ones.
         STRAVA_LINK: A Strava account link.
         STRAVA_GEAR: A pull of gear from Strava.
         STRAVA_UNLINK: A Strava account unlink.
@@ -46,9 +46,8 @@ class JobKind(StrEnum):
     GEAR_DELETION = "gear_deletion"
     GARMIN_LINK = "garmin_link"
     GARMIN_SYNC_GEAR = "garmin_sync_gear"
-    GARMIN_SYNC_HEALTH = "garmin_sync_health"
-    GARMIN_SYNC_HEALTH_RECENT = "garmin_sync_health_recent"
     GARMIN_SYNC_ACTIVITY_FILE = "garmin_sync_activity_file"
+    HEALTH_SYNC = "health_sync"
     STRAVA_LINK = "strava_link"
     STRAVA_GEAR = "strava_gear"
     STRAVA_UNLINK = "strava_unlink"
@@ -65,6 +64,7 @@ JobRead = Annotated[
     | gears_schema.GearDeletionStatus
     | garmin_schema.GarminLinkStatus
     | garmin_schema.GarminSyncStatus
+    | health_ingestion_schema.HealthSyncStatus
     | strava_schema.StravaSyncStatus
     | users_schema.UserDeletionStatus
     | users_profile_schema.ProfileExportStatus

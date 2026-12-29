@@ -134,8 +134,7 @@ def create_provider_sync_finished_notification(
     Args:
         user_id: The user whose sync ended.
         db: Database session.
-        provider: The provider that was synced, as its activity refresh job names it
-            (``"garminconnect"`` or ``"strava"``).
+        provider: The provider that was synced, as its jobs name it, such as ``"garmin"``.
         data: What the sync pulled, ``"activities"`` or ``"health"``.
         start_date: First day of the range the user asked for.
         end_date: Last day of that range, inclusive.
@@ -147,7 +146,7 @@ def create_provider_sync_finished_notification(
         push once it has committed.
 
     Raises:
-        ValidationError: If ``provider``, ``data`` or ``outcome`` is not one of its values.
+        ValidationError: If ``data`` or ``outcome`` is not one of its values.
     """
     options = notifications_schema.ProviderSyncFinishedNotificationOptions.model_validate(
         {

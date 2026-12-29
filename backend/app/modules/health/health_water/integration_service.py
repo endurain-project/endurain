@@ -4,11 +4,15 @@ The writes stage; the caller owns the unit of work and commits.
 """
 
 import uuid
+from collections.abc import Iterable
 from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
+import modules.health.contracts as health_contracts
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
+import modules.health.health_water.contracts as health_water_contracts
 import modules.health.health_water.crud as health_water_crud
 import modules.health.health_water.schema as health_water_schema
 import modules.health.health_water.service as health_water_service
@@ -29,6 +33,29 @@ def get_resolved_health_water(user_id: uuid.UUID, day: date, db: Session) -> hea
         The record of the first data source, in the user's order, that has one for the day.
     """
     return health_water_service.get_resolved_health_water(user_id, day, db)
+
+
+def store_health_water(
+    user_id: uuid.UUID,
+    data_source: health_data_sources_contracts.DataSourceRef,
+    records: Iterable[health_water_contracts.HealthWaterImport],
+    db: Session,
+    *,
+    fill: bool = False,
+) -> health_contracts.StoredDays:
+    """Stage a data source's water records of many days, creating a day's record or changing the fields given.
+
+    Args:
+        user_id: The records' owner.
+        data_source: The data source that writes them.
+        records: The records, one per day, each with its ``date``.
+        db: Database session.
+        fill: Whether to write only what a day the source has already lacks.
+
+    Returns:
+        What was created and updated.
+    """
+    return health_water_service.stage_store_health_water(user_id, data_source, records, db, fill=fill)
 
 
 def profile_section() -> users_profile_contracts.ProfileRecordsSection:

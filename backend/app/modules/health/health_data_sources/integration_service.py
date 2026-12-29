@@ -17,7 +17,7 @@ import modules.users.users_profile.contracts as users_profile_contracts
 def find_writer_source(
     writer: health_data_sources_contracts.Writer, db: Session
 ) -> health_data_sources_contracts.DataSourceRef | None:
-    """Return the source a request's records belong to, or ``None`` for an API key that never wrote one.
+    """Return the source a request's single records belong to, or ``None`` for an app or API key that never wrote one.
 
     Args:
         writer: Who is writing.
@@ -32,7 +32,7 @@ def find_writer_source(
 def ensure_writer_source(
     writer: health_data_sources_contracts.Writer, db: Session
 ) -> health_data_sources_contracts.DataSourceRef:
-    """Return the source a request's records belong to, staging one for an API key that has none.
+    """Return the source a request's single records belong to, staging one for an app or API key that has none.
 
     Args:
         writer: Who is writing.
@@ -44,20 +44,20 @@ def ensure_writer_source(
     return health_data_sources_service.ensure_writer_source(writer, db)
 
 
-def ensure_kind_source(
-    user_id: uuid.UUID, kind: health_data_sources_constants.DataSourceKind, db: Session
+def ensure_provider_source(
+    user_id: uuid.UUID, provider: str, db: Session
 ) -> health_data_sources_contracts.DataSourceRef:
-    """Return the user's manual or Garmin Connect source, staging it when they have none.
+    """Return the user's source of a provider, staging it when they have none.
 
     Args:
         user_id: The data source's owner.
-        kind: ``manual`` or ``garmin``.
+        provider: The provider's name.
         db: Database session.
 
     Returns:
         The data source.
     """
-    return health_data_sources_service.ensure_kind_source(user_id, kind, db)
+    return health_data_sources_service.ensure_provider_source(user_id, provider, db)
 
 
 def effective_order(

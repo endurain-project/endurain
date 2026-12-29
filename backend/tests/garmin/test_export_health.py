@@ -120,7 +120,7 @@ class TestSleep:
             Decimal("11.0"),
             Decimal("18.2"),
         )
-        assert (row.avg_spo2_percent, row.lowest_spo2_percent) == (95, 88)
+        assert (row.avg_spo2_percent, row.lowest_spo2_percent) == (Decimal("95.7"), 88)
         assert (row.awake_count, row.restless_moments_count, row.avg_sleep_stress, row.avg_stress_level) == (
             2,
             30,
@@ -138,10 +138,10 @@ class TestSleep:
 
         row = _one(db, sleep_models.HealthSleep)
         assert row.resting_heart_rate == 48
-        # The columns hold the wall clock, labelled as UTC like the ones a sync writes.
+        # The columns hold the wall clock, without an offset.
         assert (row.sleep_start_time_local, row.sleep_end_time_local) == (
-            datetime(2026, 3, 9, 23, tzinfo=UTC),
-            datetime(2026, 3, 10, 7, tzinfo=UTC),
+            datetime(2026, 3, 9, 23),
+            datetime(2026, 3, 10, 7),
         )
 
     def test_a_night_takes_its_overnight_hrv_from_its_health_status(self, db, user):

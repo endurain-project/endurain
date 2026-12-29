@@ -487,6 +487,18 @@ _SURFACE_UNITS_OF_WORK: dict[str, str] = {
         "Creates the refresh job row and publishes its work event in one commit, so the job and the "
         "outbox event are atomic; the caller is a provider's own route with nothing else to commit."
     ),
+    "health_ingestion.integration_service.request_range_sync": (
+        "Publishes the sync's work event in its own commit, so a sync recorded as queued has a worker to run it; the "
+        "caller is a provider's own route with nothing else to commit."
+    ),
+    "health_ingestion.integration_service.request_first_sync": (
+        "Opens its own session because the caller's work, the link of the provider, is already committed; a sync that "
+        "cannot be queued never undoes the link."
+    ),
+    "health_ingestion.integration_service.run_sync_job": (
+        "The body of a background job: it stores each window in its own short transaction, so no session is open "
+        "across a provider call."
+    ),
     "activity_media.integration_service.attach_media_bytes": (
         "A race on the unique media hash leaves the session unusable until it is rolled back, so the "
         "write has to own the rollback before it looks up the winner."

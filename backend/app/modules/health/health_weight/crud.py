@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 import core.sync as core_sync
 import modules.health.computation as health_computation
 import modules.health.constants as health_constants
+import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_weight.models as health_weight_models
 import modules.health.health_weight.schema as health_weight_schema
@@ -24,6 +25,12 @@ SPEC = health_record_crud.RecordSpec(
     not_found="Health weight not found",
     etag_label="weight record",
     sync_type="health_weight",
+)
+
+#: What the records whose BMI Endurain derives store as their ``source``: every kind but a provider's.
+_RECALCULATED_SOURCES = (
+    health_data_sources_constants.DataSourceKind.MANUAL.value,
+    health_data_sources_constants.DataSourceKind.CLIENT.value,
 )
 
 
@@ -269,11 +276,11 @@ def edit_health_weight(
 
 
 def recalculate_bmi_for_user(user_id: uuid.UUID, height_cm: float | None, db: Session) -> None:
-    """Stage a BMI recalculation for the weight records a user or their API keys wrote, in one statement.
+    """Stage a BMI recalculation for the weight records a user, their apps or their API keys wrote, in one statement.
 
     A single bulk UPDATE keeps the work to a constant number of round trips
-    regardless of how many records exist. Records from a provider (``source`` ``garmin``)
-    keep the BMI the provider reported. A result outside ``0`` to ``MAX_BMI`` is
+    regardless of how many records exist. A provider's records keep the BMI the
+    provider reported. A result outside ``0`` to ``MAX_BMI`` is
     stored as ``NULL``, as :func:`modules.health.health_weight.bmi.calculate_bmi` does.
 
     Args:
@@ -293,7 +300,7 @@ def recalculate_bmi_for_user(user_id: uuid.UUID, height_cm: float | None, db: Se
 
     stmt = (
         update(model)
-        .where(model.user_id == user_id, model.source != health_weight_schema.Source.GARMIN.value)
+        .where(model.user_id == user_id, model.source.in_(_RECALCULATED_SOURCES))
         .values(bmi=new_bmi, version=model.version + 1)
     )
     db.execute(stmt)

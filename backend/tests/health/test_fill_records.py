@@ -13,7 +13,7 @@ import jasil.runtime as platform_runtime
 import pytest
 import sqlalchemy as sa
 
-import modules.health.health_data_sources.constants as health_data_sources_constants
+import modules.health.health_data_sources.integration_service as health_data_sources_integration
 import modules.health.health_sleep.contracts as sleep_contracts
 import modules.health.health_sleep.events as health_sleep_events
 import modules.health.health_sleep.models as sleep_models
@@ -46,7 +46,7 @@ class _Kind(NamedTuple):
 
 
 _STEPS = _Kind(
-    steps_service.stage_fill_health_steps,
+    steps_service.stage_store_health_steps,
     steps_service.list_stored_health_steps,
     steps_service.stage_delete_stored_health_steps,
     steps_models.HealthSteps,
@@ -55,7 +55,7 @@ _STEPS = _Kind(
     {"steps": 9000},
 )
 _WEIGHT = _Kind(
-    weight_service.stage_fill_health_weight,
+    weight_service.stage_store_health_weight,
     weight_service.list_stored_health_weight,
     weight_service.stage_delete_stored_health_weight,
     weight_models.HealthWeight,
@@ -64,7 +64,7 @@ _WEIGHT = _Kind(
     {"weight_kg": 70.5},
 )
 _SLEEP = _Kind(
-    sleep_service.stage_fill_health_sleep,
+    sleep_service.stage_store_health_sleep,
     sleep_service.list_stored_health_sleep,
     sleep_service.stage_delete_stored_health_sleep,
     sleep_models.HealthSleep,
@@ -83,7 +83,8 @@ def _garmin(kind: _Kind, day: date = _DAY, **values: object):
 
 
 def _fill(kind: _Kind, user, records: list, db):
-    return kind.fill(user.id, health_data_sources_constants.DataSourceKind.GARMIN, records, db)
+    data_source = health_data_sources_integration.ensure_provider_source(user.id, "garmin", db)
+    return kind.fill(user.id, data_source, records, db, fill=True)
 
 
 def _rows(db, kind: _Kind) -> list:

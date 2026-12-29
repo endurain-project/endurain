@@ -3,9 +3,10 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, func, select, update
 from sqlalchemy.orm import Session
 
+import core.database as core_database
 import core.etag as core_etag
 import core.exceptions as core_exceptions
 import modules.health.computation as health_computation
@@ -29,41 +30,109 @@ PRIORITY_LABEL = "data source order"
 PRIORITY_NOT_FOUND = "Data source order not found"
 
 
-def find_kind(
-    user_id: uuid.UUID, kind: health_data_sources_constants.DataSourceKind, db: Session
+#: Advisory-lock namespace of adding a client source for a user, kept apart from every other advisory lock.
+_CLIENT_SOURCE_LOCK_NAMESPACE = 7312
+
+
+def _find(
+    user_id: uuid.UUID, db: Session, *conditions: ColumnElement[bool]
 ) -> health_data_sources_schema.HealthDataSourceRead | None:
-    """Return the user's data source of a kind they have at most one of.
+    """Return the one data source of a user that meets the conditions, or ``None``."""
+    model = health_data_sources_models.HealthDataSource
+    row = db.execute(select(model).where(model.user_id == user_id, *conditions)).scalar_one_or_none()
+    return health_computation.to_read_schema(SPEC.read_schema, row) if row else None
+
+
+def find_manual(user_id: uuid.UUID, db: Session) -> health_data_sources_schema.HealthDataSourceRead | None:
+    """Return the user's manual data source.
 
     Args:
         user_id: The data source's owner.
-        kind: ``manual`` or ``garmin``.
         db: Database session.
 
     Returns:
         The data source, or ``None``.
     """
     model = health_data_sources_models.HealthDataSource
-    row = db.execute(select(model).where(model.user_id == user_id, model.kind == kind.value)).scalar_one_or_none()
-    return health_computation.to_read_schema(SPEC.read_schema, row) if row else None
+    return _find(user_id, db, model.kind == health_data_sources_constants.DataSourceKind.MANUAL.value)
+
+
+def find_provider(
+    user_id: uuid.UUID, provider: str, db: Session
+) -> health_data_sources_schema.HealthDataSourceRead | None:
+    """Return the user's data source of a provider.
+
+    Args:
+        user_id: The data source's owner.
+        provider: The provider's name.
+        db: Database session.
+
+    Returns:
+        The data source, or ``None``.
+    """
+    return _find(user_id, db, health_data_sources_models.HealthDataSource.provider == provider)
 
 
 def find_by_api_key(
-    user_id: uuid.UUID, api_key_id: uuid.UUID, db: Session
+    user_id: uuid.UUID, api_key_id: uuid.UUID, origin_app: str | None, db: Session
 ) -> health_data_sources_schema.HealthDataSourceRead | None:
-    """Return the user's data source an API key writes with.
+    """Return the user's data source an API key writes the data of an origin with.
 
     Args:
         user_id: The data source's owner.
         api_key_id: The API key.
+        origin_app: The app the data was read from, or ``None`` for the key's own data.
         db: Database session.
 
     Returns:
         The data source, or ``None``.
     """
     model = health_data_sources_models.HealthDataSource
-    stmt = select(model).where(model.user_id == user_id, model.api_key_id == api_key_id)
-    row = db.execute(stmt).scalar_one_or_none()
-    return health_computation.to_read_schema(SPEC.read_schema, row) if row else None
+    return _find(user_id, db, model.api_key_id == api_key_id, model.origin_app.is_not_distinct_from(origin_app))
+
+
+def find_by_app(
+    user_id: uuid.UUID, app_id: str, origin_app: str | None, db: Session
+) -> health_data_sources_schema.HealthDataSourceRead | None:
+    """Return the user's data source an app writes the data of an origin with.
+
+    Args:
+        user_id: The data source's owner.
+        app_id: The app.
+        origin_app: The app the data was read from, or ``None`` for the app's own data.
+        db: Database session.
+
+    Returns:
+        The data source, or ``None``.
+    """
+    model = health_data_sources_models.HealthDataSource
+    return _find(user_id, db, model.app_id == app_id, model.origin_app.is_not_distinct_from(origin_app))
+
+
+def lock_client_sources(user_id: uuid.UUID, db: Session) -> None:
+    """Serialise the writers that add a client source for a user, until the transaction ends.
+
+    Args:
+        user_id: The data sources' owner.
+        db: Database session.
+    """
+    core_database.lock_user_scope(_CLIENT_SOURCE_LOCK_NAMESPACE, user_id, db)
+
+
+def count_client_sources(user_id: uuid.UUID, db: Session) -> int:
+    """Count a user's client data sources.
+
+    Args:
+        user_id: The data sources' owner.
+        db: Database session.
+
+    Returns:
+        The number of data sources of apps and API keys.
+    """
+    model = health_data_sources_models.HealthDataSource
+    kind = health_data_sources_constants.DataSourceKind.CLIENT.value
+    stmt = select(func.count()).select_from(model).where(model.user_id == user_id, model.kind == kind)
+    return db.execute(stmt).scalar_one()
 
 
 def get(user_id: uuid.UUID, data_source_id: uuid.UUID, db: Session) -> health_data_sources_schema.HealthDataSourceRead:
@@ -125,7 +194,10 @@ def create(
     kind: health_data_sources_constants.DataSourceKind,
     db: Session,
     *,
+    provider: str | None = None,
     api_key_id: uuid.UUID | None = None,
+    app_id: str | None = None,
+    origin: health_data_sources_contracts.Origin | None = None,
     name: str | None = None,
     created_at: datetime | None = None,
 ) -> health_data_sources_schema.HealthDataSourceRead:
@@ -135,18 +207,28 @@ def create(
         user_id: The data source's owner.
         kind: Who writes with it.
         db: Database session.
+        provider: The provider whose sync writes with a provider source.
         api_key_id: The API key a client source writes with.
-        name: The user's label for a client source.
+        app_id: The app a client source belongs to.
+        origin: The app a client source's data was read from.
+        name: The label of a client source.
         created_at: When the source was created, for a restored one; now when ``None``.
 
     Returns:
         The staged data source.
 
     Raises:
-        ConflictError: If the user already has the kind, or a data source has the API key.
+        ConflictError: If the user already has a data source of that writer.
     """
     row = health_data_sources_models.HealthDataSource(
-        user_id=user_id, kind=kind.value, api_key_id=api_key_id, name=name
+        user_id=user_id,
+        kind=kind.value,
+        provider=provider,
+        api_key_id=api_key_id,
+        app_id=app_id,
+        origin_app=origin.app if origin else None,
+        origin_name=origin.name if origin else None,
+        name=name,
     )
     if created_at is not None:
         row.created_at = created_at
@@ -189,15 +271,20 @@ def edit(
     )
 
 
-def unbind_api_key(api_key_id: uuid.UUID, db: Session) -> None:
-    """Stage the removal of an API key from the data source that has it.
+def unbind_api_key(api_key_id: uuid.UUID, origin_app: str | None, db: Session) -> None:
+    """Stage the removal of an API key from the data source that has it for an origin.
 
     Args:
         api_key_id: The API key.
+        origin_app: The app the source's data was read from, or ``None`` for the key's own data.
         db: Database session.
     """
     model = health_data_sources_models.HealthDataSource
-    db.execute(update(model).where(model.api_key_id == api_key_id).values(api_key_id=None, version=model.version + 1))
+    db.execute(
+        update(model)
+        .where(model.api_key_id == api_key_id, model.origin_app.is_not_distinct_from(origin_app))
+        .values(api_key_id=None, version=model.version + 1)
+    )
 
 
 def _get_priority_row(

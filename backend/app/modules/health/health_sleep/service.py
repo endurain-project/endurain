@@ -6,10 +6,11 @@ modules may consume lives in :mod:`modules.health.health_sleep.integration_servi
 """
 
 import uuid
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Mapping
 from datetime import date
 from typing import Any
 
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 import core.date_range as core_date_range
@@ -47,17 +48,17 @@ def _source_order(user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
 _TOLERANCE_SECONDS = 60
 
 
-def _require_consistent(sleep: health_sleep_schema.HealthSleepBase | health_sleep_contracts.HealthSleepNew) -> None:
+def _require_consistent(sleep: health_sleep_schema.HealthSleepRead | health_sleep_contracts.HealthSleepImport) -> None:
     """Refuse a sleep record whose stages, total or readings contradict each other.
 
     The total is the time asleep, as Garmin Connect reports it: deep, light and REM sleep, with awake time
     counted apart. So the sleeping stages cannot add up to more than the total, and the total cannot be
     longer than the span from falling asleep to waking. The GMT times bound the total, or the local times
-    when there are no GMT times. The lowest reading of a pair cannot exceed its highest. Only manual writes are
-    checked; a provider's record is stored as it is.
+    when there are no GMT times. The lowest reading of a pair cannot exceed its highest. Only what the user, an app or
+    an API key writes is checked; a provider's record is stored as it is.
 
     Args:
-        sleep: The record a manual write produces, whole.
+        sleep: The record the write produces, whole.
 
     Raises:
         InvalidInputError: If the stages add up to more than the total, the total is longer than the span,
@@ -91,6 +92,64 @@ def _require_consistent(sleep: health_sleep_schema.HealthSleepBase | health_slee
         raise core_exceptions.InvalidInputError(
             "The total sleep cannot be longer than the time between the start and the end"
         )
+
+
+def _keeps_source_score(
+    kind: health_data_sources_constants.DataSourceKind,
+    stored: health_sleep_schema.HealthSleepRead | None,
+    sent: Mapping[str, object],
+) -> bool:
+    """Tell whether the scores of a night stay those of the source that writes it.
+
+    An app or an API key that sends an overall score is the owner of the scores until it clears that score. The user
+    cannot give a night a score.
+    """
+    if kind is not health_data_sources_constants.DataSourceKind.CLIENT:
+        return False
+    if "sleep_score_overall" in sent:
+        return sent["sleep_score_overall"] is not None
+    return stored is not None and stored.sleep_score_origin == health_sleep_schema.SleepScoreOrigin.PROVIDER
+
+
+def _checked_and_scored(
+    kind: health_data_sources_constants.DataSourceKind,
+    stored: health_sleep_schema.HealthSleepRead | None,
+    record: BaseModel,
+) -> dict[str, object]:
+    """Return the fields a write of the user, an app or an API key stores: the ones sent, checked, with the scores.
+
+    The write is checked, and its scores computed, as the stored record with the fields sent laid over it. A change
+    that touches no scoring input keeps the stored scores. A night without a duration gets no score of Endurain's.
+
+    Args:
+        kind: The kind of the data source that writes.
+        stored: The record the write changes, or ``None`` when it creates one.
+        record: The fields sent.
+
+    Returns:
+        The fields to store.
+
+    Raises:
+        InvalidInputError: If the stages, the total, the times or the readings contradict each other.
+    """
+    sent = record.model_dump(exclude_unset=True)
+    keeps_source_score = _keeps_source_score(kind, stored, sent)
+    if keeps_source_score:
+        sent["sleep_score_origin"] = health_sleep_schema.SleepScoreOrigin.PROVIDER.value
+    else:
+        sent = {name: value for name, value in sent.items() if name not in health_sleep_sleep_scoring.SCORE_FIELDS}
+    base = stored if stored is not None else health_sleep_contracts.HealthSleepImport()
+    merged = base.model_copy(update=sent)
+    _require_consistent(merged)
+    cleared = stored is not None and stored.sleep_score_origin == health_sleep_schema.SleepScoreOrigin.PROVIDER
+    rescored = stored is None or cleared or bool(health_sleep_sleep_scoring.SCORING_INPUT_FIELDS & sent.keys())
+    if keeps_source_score or not rescored:
+        return sent
+    if merged.total_sleep_seconds is None:
+        return {**sent, **dict.fromkeys(health_sleep_sleep_scoring.SCORE_FIELDS), "sleep_score_origin": None}
+    health_sleep_sleep_scoring.calculate_and_set_sleep_scores(merged)
+    scores = {name: getattr(merged, name) for name in health_sleep_sleep_scoring.SCORE_FIELDS}
+    return {**sent, **scores, "sleep_score_origin": health_sleep_schema.SleepScoreOrigin.ENDURAIN.value}
 
 
 def list_health_sleep(
@@ -243,7 +302,7 @@ def list_resting_heart_rates(
 def stage_edit_health_sleep(
     user_id: uuid.UUID,
     health_sleep_id: uuid.UUID,
-    health_sleep: health_sleep_contracts.HealthSleepChange,
+    health_sleep: health_sleep_contracts.HealthSleepImportUpdate,
     db: Session,
     *,
     if_match: str,
@@ -272,7 +331,7 @@ def stage_edit_health_sleep(
 def _stage_create_health_sleep(
     user_id: uuid.UUID,
     data_source: health_data_sources_contracts.DataSourceRef,
-    health_sleep: health_sleep_contracts.HealthSleepNew,
+    health_sleep: health_sleep_contracts.HealthSleepImport,
     db: Session,
 ) -> health_sleep_schema.HealthSleepRead:
     """Stage a new sleep record, and that the user's sleep changed.
@@ -294,6 +353,28 @@ def _stage_create_health_sleep(
     return created
 
 
+def _with_score_origin(
+    data_source: health_data_sources_contracts.DataSourceRef, record: health_sleep_contracts.HealthSleepImport
+) -> health_sleep_contracts.HealthSleepImport:
+    """Return a provider's or an archived night with whose its score is, which a night without a score has not.
+
+    Args:
+        data_source: The data source that writes the record.
+        record: The night; an archived one may say itself whose its score is.
+
+    Returns:
+        The night, with ``sleep_score_origin``.
+    """
+    if record.sleep_score_overall is None or record.sleep_score_origin is not None:
+        return record
+    origin = (
+        health_sleep_schema.SleepScoreOrigin.PROVIDER
+        if data_source.kind is health_data_sources_constants.DataSourceKind.PROVIDER
+        else health_sleep_schema.SleepScoreOrigin.ENDURAIN
+    )
+    return record.model_copy(update={"sleep_score_origin": origin.value})
+
+
 def _stage_upsert(
     user_id: uuid.UUID,
     data_source: health_data_sources_contracts.DataSourceRef,
@@ -309,7 +390,7 @@ def _stage_upsert(
 
     Args:
         user_id: The record's owner.
-        data_source: The data source that writes the record; the record takes its kind as ``source``.
+        data_source: The data source that writes the record.
         health_sleep: The record to store.
         db: Database session.
 
@@ -319,10 +400,9 @@ def _stage_upsert(
     Raises:
         ConflictError: If the date's record cannot be created or found.
     """
-    health_sleep.source = data_source.kind
     return health_record_service.upsert_dated(
         user_id,
-        health_sleep,
+        _with_score_origin(data_source, health_sleep),
         health_sleep_contracts.HealthSleepImportUpdate,
         lambda day: health_sleep_crud.get_health_sleep_by_date_and_source(user_id, day, data_source.id, db),
         lambda record: _stage_create_health_sleep(user_id, data_source, record, db),
@@ -331,54 +411,53 @@ def _stage_upsert(
     )
 
 
-def stage_upsert_health_sleep(
-    user_id: uuid.UUID, health_sleep: health_sleep_contracts.HealthSleepImport, db: Session
-) -> health_sleep_schema.HealthSleepRead:
-    """Stage a sleep record of the user's manual or Garmin Connect source, or an update to the one it has.
-
-    The record is stored as given: scoring is the caller's business.
-
-    Args:
-        user_id: The record's owner.
-        health_sleep: The record to store; its ``source`` names the data source.
-        db: Database session.
-
-    Returns:
-        The staged record.
-
-    Raises:
-        ConflictError: If the date's record cannot be created or found.
-    """
-    data_source = health_data_sources_integration.ensure_kind_source(
-        user_id, health_data_sources_constants.DataSourceKind(health_sleep.source), db
-    )
-    return _stage_upsert(user_id, data_source, health_sleep, db)
-
-
-def stage_fill_health_sleep(
+def stage_store_health_sleep(
     user_id: uuid.UUID,
-    kind: health_data_sources_constants.DataSourceKind,
+    data_source: health_data_sources_contracts.DataSourceRef,
     records: Iterable[health_sleep_contracts.HealthSleepImport],
     db: Session,
-) -> health_contracts.FilledRecords:
-    """Stage sleep records of many days, writing only what a day the source has already lacks.
+    *,
+    fill: bool = False,
+) -> health_contracts.StoredDays:
+    """Stage a data source's sleep records of many days, creating a day's record or changing the fields given.
 
-    The change is announced once for all of them. The records are stored as given: scoring is the caller's business.
+    The change is announced once for all of them. A provider's records are stored as given; the ones of an app or an API
+    key are checked and scored like a single record of theirs.
 
     Args:
         user_id: The records' owner.
-        kind: The kind of the data source that writes them, ``manual`` or ``garmin``.
+        data_source: The data source that writes them.
         records: The records, one per day, each with its ``date``.
         db: Database session.
+        fill: Whether to write only what a day the source has already lacks.
 
     Returns:
         What was created and updated.
+
+    Raises:
+        InvalidInputError: If the stages, the total or the readings of a client's record contradict each other.
     """
+    provider_writes = data_source.kind is health_data_sources_constants.DataSourceKind.PROVIDER
+
+    def prepare(
+        stored: health_sleep_schema.HealthSleepRead | None, record: health_sleep_contracts.HealthSleepImport
+    ) -> health_sleep_contracts.HealthSleepImport:
+        """Return a night as it is written: a provider's as given, with whose its score is; a client's scored."""
+        if provider_writes:
+            return _with_score_origin(data_source, record)
+        try:
+            scored = _checked_and_scored(data_source.kind, stored, record)
+        except core_exceptions.InvalidInputError as err:
+            raise core_exceptions.InvalidInputError(f"The sleep record of {record.date}: {err.detail}") from err
+        return health_sleep_contracts.HealthSleepImport.model_validate(scored)
+
     days = {record.date: record for record in records if record.date is not None}
-    filled = health_record_service.fill_days(health_sleep_crud.SPEC, user_id, kind, days, db)
-    if filled.changed_days:
+    result = health_record_service.store_days(
+        health_sleep_crud.SPEC, user_id, data_source, days, db, fill=fill, prepare=prepare
+    )
+    if result.changed_days:
         health_sleep_event_publishers.publish_sleep_changed(user_id, db)
-    return filled
+    return result
 
 
 def list_stored_health_sleep(
@@ -432,43 +511,14 @@ def create_health_sleep(
         health_sleep.date = users_integration.local_today(user_id, db)
     else:
         health_record_service.require_not_future(user_id, health_sleep.date, db, what="A sleep record")
-    _require_consistent(health_sleep)
-    health_sleep_sleep_scoring.calculate_and_set_sleep_scores(health_sleep)
     data_source = health_data_sources_integration.ensure_writer_source(writer, db)
-    created = _stage_create_health_sleep(user_id, data_source, health_sleep, db)
+    record = health_sleep_contracts.HealthSleepImport.model_validate(
+        _checked_and_scored(data_source.kind, None, health_sleep)
+    )
+    created = _stage_create_health_sleep(user_id, data_source, record, db)
     db.commit()
     logger.info("Stored a sleep record", extra=core_logger.context(user_id=user_id))
     return created
-
-
-def _check_and_score_edit(
-    user_id: uuid.UUID, health_sleep_id: uuid.UUID, health_sleep: health_sleep_schema.HealthSleepUpdate, db: Session
-) -> None:
-    """Refuse an update that makes the record contradict itself, and set the scores it produces.
-
-    The update is checked, and its scores computed, as the stored record with the update's fields laid over it. An
-    update that sends no scoring input keeps the stored scores, and scores the client sends never reach the record.
-
-    Args:
-        user_id: The record's owner.
-        health_sleep_id: The record the update changes.
-        health_sleep: The update; its score fields are set in place.
-        db: Database session.
-
-    Raises:
-        NotFoundError: If the user has no such record.
-        InvalidInputError: If the stages, the total or the readings contradict each other.
-    """
-    stored = health_sleep_crud.get_health_sleep_by_id(user_id, health_sleep_id, db)
-    health_sleep.model_fields_set.difference_update(health_sleep_sleep_scoring.SCORE_FIELDS)
-    sent = health_sleep.model_dump(exclude_unset=True)
-    merged = stored.model_copy(update=sent)
-    _require_consistent(merged)
-    if not health_sleep_sleep_scoring.SCORING_INPUT_FIELDS & sent.keys():
-        return
-    health_sleep_sleep_scoring.calculate_and_set_sleep_scores(merged)
-    for field in health_sleep_sleep_scoring.SCORE_FIELDS:
-        setattr(health_sleep, field, getattr(merged, field))
 
 
 def edit_health_sleep(
@@ -506,8 +556,13 @@ def edit_health_sleep(
     health_record_service.require_not_future(user_id, health_sleep.date, db, what="A sleep record")
 
     def stage() -> health_sleep_schema.HealthSleepRead:
-        _check_and_score_edit(user_id, health_sleep_id, health_sleep, db)
-        return stage_edit_health_sleep(user_id, health_sleep_id, health_sleep, db, if_match=if_match)
+        current = health_sleep_crud.get_health_sleep_by_id(user_id, health_sleep_id, db)
+        # Only the writer's own record gets here, so its source is the writer's: the user, or an app or API key.
+        kind = health_data_sources_constants.DataSourceKind(current.source)
+        change = health_sleep_contracts.HealthSleepImportUpdate.model_validate(
+            _checked_and_scored(kind, current, health_sleep)
+        )
+        return stage_edit_health_sleep(user_id, health_sleep_id, change, db, if_match=if_match)
 
     updated = health_record_service.commit_write(
         health_sleep_crud.SPEC,

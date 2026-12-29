@@ -100,16 +100,30 @@ ignore_imports =
 # Stating the rule over the whole module means a new sub-package inherits it
 # instead of having to be added to a list.
 #
-# This contract and three below (``activity-file-import-purity``,
-# ``providers-no-users-orm``, ``users-profile-owns-no-sections``) name every
-# provider module. ``tests/architecture/test_provider_import_contracts.py`` finds
-# the modules that register an activity provider and fails when a list leaves one out.
+# This contract and four below (``health-provider-agnostic``,
+# ``activity-file-import-purity``, ``providers-no-users-orm``,
+# ``users-profile-owns-no-sections``) name every provider module.
+# ``tests/architecture/test_provider_import_contracts.py`` finds the modules that
+# register an activity or a health provider and fails when a list leaves one out.
 [importlinter:contract:activities-provider-agnostic]
 name = The activities module must not import a provider — providers register with it
 type = forbidden
 allow_indirect_imports = True
 source_modules =
     modules.activities
+forbidden_modules =
+    modules.strava
+    modules.garmin
+
+# Health data and training work the same for every provider: a provider registers with
+# ``health_ingestion`` at startup and hands its records over as a ``HealthBatch``.
+[importlinter:contract:health-provider-agnostic]
+name = The health and training modules must not import a provider — providers register with health ingestion
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    modules.health
+    modules.training
 forbidden_modules =
     modules.strava
     modules.garmin

@@ -7,8 +7,7 @@ import pytest
 import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.crud as health_sleep_crud
 import modules.health.health_sleep.schema as health_sleep_schema
-import modules.health.health_sleep.service as health_sleep_service
-from tests._factories.health import manual_source
+from tests._factories.health import manual_source, store_synced
 from tests._factories.users import make_user
 
 _START = datetime(2026, 1, 1, 22, 0, tzinfo=UTC)
@@ -67,13 +66,9 @@ class TestStageTimestamps:
 
     def test_upsert_creates_then_updates_with_stage_timestamps(self, db, user):
         day = date(2026, 1, 1)
-        health_sleep_service.stage_upsert_health_sleep(
-            user.id, health_sleep_contracts.HealthSleepImport(date=day, sleep_stages=_stages((_START, _MIDDLE))), db
-        )
+        store_synced(db, user.id, "sleep", date=day, sleep_stages=_stages((_START, _MIDDLE)))
 
-        updated = health_sleep_service.stage_upsert_health_sleep(
-            user.id, health_sleep_contracts.HealthSleepImport(date=day, sleep_stages=_stages((_MIDDLE, _END))), db
-        )
+        updated = store_synced(db, user.id, "sleep", date=day, sleep_stages=_stages((_MIDDLE, _END)))
 
         _assert_stage_times(health_sleep_crud.get_health_sleep_by_id(user.id, updated.id, db), (_MIDDLE, _END))
 

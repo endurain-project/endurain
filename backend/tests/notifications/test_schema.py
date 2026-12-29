@@ -92,7 +92,7 @@ class TestTypedOptions:
             (
                 "provider_sync_finished",
                 {
-                    "provider": "garminconnect",
+                    "provider": "garmin",
                     "data": "health",
                     "start_date": "2026-01-01",
                     "end_date": "2026-02-01",
@@ -176,7 +176,7 @@ class TestTypedOptions:
 
     def test_a_provider_sync_finished_notice_round_trips(self):
         options = {
-            "provider": "garminconnect",
+            "provider": "garmin",
             "data": "activities",
             "start_date": "2026-01-01",
             "end_date": "2026-02-01",
@@ -194,7 +194,7 @@ class TestTypedOptions:
     @pytest.mark.parametrize(
         "change",
         [
-            {"provider": "polar"},
+            {"provider": "x" * 33},
             {"data": "gear"},
             {"outcome": "running"},
             {"start_date": "not a date"},
@@ -203,7 +203,7 @@ class TestTypedOptions:
     )
     def test_a_provider_sync_finished_notice_refuses_a_value_it_does_not_know(self, change):
         options = {
-            "provider": "garminconnect",
+            "provider": "garmin",
             "data": "health",
             "start_date": "2026-01-01",
             "end_date": "2026-02-01",
