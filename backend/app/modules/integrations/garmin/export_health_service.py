@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from fnmatch import fnmatchcase
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
@@ -30,6 +31,7 @@ import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_weight.contracts as health_weight_contracts
 import modules.integrations.garmin.constants as garmin_constants
+import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -182,6 +184,29 @@ def _utc_offset(day: Mapping[str, Any]) -> timedelta | None:
     return local - gmt
 
 
+def _local_time(instant: datetime | None, day: Mapping[str, Any], zone: ZoneInfo) -> datetime | None:
+    """Return an instant of a day's night in the local time of that day.
+
+    A day's summary gives only the offset the day started with, and the clocks may change during the night. Where that
+    offset is the one of the athlete's zone, the zone says what the instant's own offset is; elsewhere, as on a
+    journey, the day's offset holds.
+
+    Args:
+        instant: The instant, or ``None``.
+        day: The day's summary.
+        zone: The athlete's timezone.
+
+    Returns:
+        The local time, or ``None`` without an instant or when the summary does not say the day's offset.
+    """
+    offset, day_start = _utc_offset(day), _time(day.get("wellnessStartTimeGmt"))
+    if instant is None or offset is None or day_start is None:
+        return None
+    if day_start.astimezone(zone).utcoffset() == offset:
+        offset = instant.astimezone(zone).utcoffset() or timedelta()
+    return instant + offset
+
+
 def _build_steps(entries: Iterable[object]) -> _Days[health_steps_contracts.HealthStepsImport]:
     """Build the steps of each day a summary counts them for."""
     days = _Days[health_steps_contracts.HealthStepsImport]()
@@ -206,7 +231,10 @@ def _overnight_hrv(status: Mapping[str, Any]) -> float | None:
 
 
 def _build_nights(
-    entries: Iterable[object], summaries: Mapping[str, Mapping[str, Any]], statuses: Mapping[str, Mapping[str, Any]]
+    entries: Iterable[object],
+    summaries: Mapping[str, Mapping[str, Any]],
+    statuses: Mapping[str, Mapping[str, Any]],
+    zone: ZoneInfo,
 ) -> _Days[health_sleep_contracts.HealthSleepImport]:
     """Build the nights, each with the resting heart rate and overnight HRV of its day.
 
@@ -217,6 +245,7 @@ def _build_nights(
         entries: The entries of the export's nights.
         summaries: The summary of each day.
         statuses: The health status of each day.
+        zone: The athlete's timezone.
 
     Returns:
         The nights.
@@ -241,7 +270,6 @@ def _build_nights(
         day = str(entry.get("calendarDate"))
         summary = summaries.get(day, {})
         start, end = _time(entry.get("sleepStartTimestampGMT")), _time(entry.get("sleepEndTimestampGMT"))
-        offset = _utc_offset(summary)
         spo2 = _mapping(entry.get("spo2SleepSummary"))
         stress = _whole(entry.get("avgSleepStress"), 0, 100)
         naps = entry.get("napList")
@@ -251,8 +279,8 @@ def _build_nights(
                 "date": entry.get("calendarDate"),
                 "sleep_start_time_gmt": start,
                 "sleep_end_time_gmt": end,
-                "sleep_start_time_local": start + offset if start and offset is not None else None,
-                "sleep_end_time_local": end + offset if end and offset is not None else None,
+                "sleep_start_time_local": _local_time(start, summary, zone),
+                "sleep_end_time_local": _local_time(end, summary, zone),
                 "total_sleep_seconds": total,
                 **stages,
                 "awake_sleep_seconds": _whole(entry.get("awakeSleepSeconds"), 0, _DAY_SECONDS),
@@ -369,7 +397,8 @@ def import_export_health(
     nights.failed += statuses.failed
     steps = _build_steps(summaries.entries)
     weights = _build_weigh_ins(body.entries)
-    sleep = _build_nights(nights.entries, _by_day(summaries.entries), _by_day(statuses.entries))
+    zone = ZoneInfo(users_integration.resolve_timezone(user_id, db))
+    sleep = _build_nights(nights.entries, _by_day(summaries.entries), _by_day(statuses.entries), zone)
     batch = health_ingestion_contracts.HealthBatch(
         sleep=list(sleep.records.values()), steps=list(steps.records.values()), weight=list(weights.records.values())
     )
