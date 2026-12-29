@@ -5,6 +5,7 @@ interval-to-date resolution and the transaction boundary. What other modules may
 consume lives in :mod:`modules.health.health_weight.integration_service`.
 """
 
+import math
 import uuid
 from collections.abc import Collection, Iterable
 from datetime import date
@@ -44,6 +45,9 @@ _FLOAT_FIELDS = (
     "visceral_fat",
 )
 _INT_FIELDS = ("physique_rating", "metabolic_age")
+
+#: Two weights this close, in kilograms, are the same one: a weight is stored with two decimals.
+_WEIGHT_TOLERANCE_KG = 0.01
 
 
 def _source_order(user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
@@ -358,7 +362,8 @@ def stage_store_health_weight(
     """Stage a data source's weight records of many days, creating a day's record or changing the fields given.
 
     The change is announced once for all of them. A provider's own BMI is kept, as its scale reports it; any other
-    record gets the BMI of its weight and the user's height.
+    record gets the BMI of its weight and the user's height. A BMI belongs to a weight: with ``fill``, a day that keeps
+    another weight than the record's gains the BMI of the weight it keeps, not the reported one.
 
     Args:
         user_id: The records' owner.
@@ -372,14 +377,23 @@ def stage_store_health_weight(
     """
     height_cm = _user_height_cm(user_id, db)
     keeps_reported = data_source.kind is health_data_sources_constants.DataSourceKind.PROVIDER
-    days = {
-        record.date: record
-        if keeps_reported and record.bmi is not None
-        else record.model_copy(update={"bmi": health_weight_bmi.calculate_bmi(record.weight_kg, height_cm)})
-        for record in records
-        if record.date is not None
-    }
-    stored = health_record_service.store_days(health_weight_crud.SPEC, user_id, data_source, days, db, fill=fill)
+
+    def prepare(
+        stored: health_weight_schema.HealthWeightRead | None, record: health_weight_contracts.HealthWeightImport
+    ) -> health_weight_contracts.HealthWeightImport:
+        """Return a record as it is written, with the BMI of the weight the day ends with."""
+        weight_kg = record.weight_kg
+        if fill and stored is not None and stored.weight_kg is not None:
+            weight_kg = stored.weight_kg
+        same_weight = math.isclose(weight_kg, record.weight_kg, rel_tol=0, abs_tol=_WEIGHT_TOLERANCE_KG)
+        if keeps_reported and record.bmi is not None and same_weight:
+            return record
+        return record.model_copy(update={"bmi": health_weight_bmi.calculate_bmi(weight_kg, height_cm)})
+
+    days = {record.date: record for record in records if record.date is not None}
+    stored = health_record_service.store_days(
+        health_weight_crud.SPEC, user_id, data_source, days, db, fill=fill, prepare=prepare
+    )
     if stored.changed_days:
         health_weight_event_publishers.publish_weight_changed(user_id, stored.changed_days, db)
     return stored

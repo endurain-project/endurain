@@ -165,6 +165,23 @@ class TestTheEmptyFieldsOfADay:
 
         assert [row.bmi for row in _rows(db, _WEIGHT)] == [Decimal("25.00"), Decimal("21.30")]
 
+    @pytest.mark.parametrize(
+        ("given_weight", "height", "bmi"),
+        [
+            pytest.param(90.0, 180, Decimal("25.00"), id="another-weight-is-worked-out-from-the-one-kept"),
+            pytest.param(90.0, None, None, id="another-weight-without-a-height-has-none"),
+            pytest.param(81.004, 180, Decimal("24.10"), id="the-same-weight-takes-the-reported-one"),
+        ],
+    )
+    def test_the_bmi_a_day_gains_is_the_one_of_the_weight_it_keeps(self, db, given_weight, height, bmi):
+        user = make_user(db, height=height)
+        make_health_weight(db, user.id, date=_DAY, source="garmin", weight_kg=81.0, bmi=None)
+
+        _fill(_WEIGHT, user, [_garmin(_WEIGHT, weight_kg=given_weight, bmi=24.1, body_fat_percent=20.0)], db)
+
+        [row] = _rows(db, _WEIGHT)
+        assert (row.weight_kg, row.bmi, row.body_fat_percent) == (Decimal("81.00"), bmi, Decimal("20.00"))
+
 
 class TestWhatAFillPublishes:
     """One event for the whole fill: a subscriber recomputes the user's whole history on each."""
