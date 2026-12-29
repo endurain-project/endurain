@@ -109,6 +109,9 @@ def _mark_missing_primary(scope: ColumnElement[bool], db: Session) -> None:
 
     Args:
         scope: The condition that selects the sources of the activities to look at.
+    Of two that arrived together it is the file, as an import that stores a file with the Garmin activity it is of reads
+    the data from the file.
+
         db: Database session; the caller commits.
     """
     columns = activity_models.ActivitySource
@@ -121,7 +124,13 @@ def _mark_missing_primary(scope: ColumnElement[bool], db: Session) -> None:
         select(columns.id)
         .where(scope, ~exists().where(other.activity_id == columns.activity_id, other.is_primary))
         .ext(distinct_on(columns.activity_id))
-        .order_by(columns.activity_id, trust.desc(), columns.received_at, columns.id)
+        .order_by(
+            columns.activity_id,
+            trust.desc(),
+            columns.received_at,
+            columns.kind != activity_constants.SOURCE_KIND_FILE,
+            columns.id,
+        )
     )
     db.execute(sa_update(columns).where(columns.id.in_(best)).values(is_primary=True))
     db.flush()

@@ -1,8 +1,11 @@
 """Store which source an activity's data comes from
 
 ``activity_sources`` gains ``is_primary``, true for the one source that supplied the activity's data. For the
-activities that exist it is the best source, and of equals the oldest. Strava counts there as no better than a manual
-entry, because a Strava activity is attached to an activity that exists and never replaces its data.
+activities that exist it is the best source, and of equals the oldest. Of two that arrived together it is the file: a
+Garmin data export stores its file and the Garmin activity the file is of in one transaction. Strava counts there as no
+better than a manual entry, because a Strava activity is attached to an activity that exists and never replaces its
+data. Every activity gets its ``updated_at`` stamped, so ``/sync`` sends it again with its primary source. No
+``version`` moves: a client does not edit the sources.
 
 The downgrade drops the column.
 
@@ -42,8 +45,10 @@ def upgrade() -> None:
     op.execute(
         "UPDATE activity_sources SET is_primary = true WHERE id IN ("
         "SELECT DISTINCT ON (activity_id) id FROM activity_sources "
-        "ORDER BY activity_id, CASE WHEN kind = 'strava' THEN -1 ELSE precedence END DESC, received_at, id)"
+        "ORDER BY activity_id, CASE WHEN kind = 'strava' THEN -1 ELSE precedence END DESC, received_at, "
+        "kind <> 'file', id)"
     )
+    op.execute("UPDATE activities SET updated_at = now()")
     op.create_index(_INDEX, _TABLE, ["activity_id"], unique=True, postgresql_where=sa.text("is_primary"))
 
 

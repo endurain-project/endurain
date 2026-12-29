@@ -497,6 +497,16 @@ class TestThePrimarySource:
 
         assert _primary(db, activity.id) == ["garmin"]
 
+    def test_of_two_equals_that_arrived_together_it_is_the_file(self, db, owner):
+        activity = make_activity(db, owner.id, strava_activity_id=42)
+        # Stored first, so its id is the lower one.
+        make_source(db, activity, kind="garmin", external_id="8")
+        make_source(db, activity, kind="file", file_sha256=_SHA)
+
+        activity_service.delete_all_strava_activities(owner.id, db, source="test", limit=10)
+
+        assert _primary(db, activity.id) == ["file"]
+
     def test_an_activity_has_at_most_one(self, db, owner):
         activity = make_activity(db, owner.id, strava_activity_id=42)
         source = make_source(db, activity, kind="file", file_sha256=_SHA)

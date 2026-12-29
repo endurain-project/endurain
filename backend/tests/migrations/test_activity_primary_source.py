@@ -12,18 +12,21 @@ _REVISION = "b3d8f60a271e"
 _FIRST = datetime(2026, 1, 1, tzinfo=UTC)
 
 
-def _insert_activity(connection, user_id: uuid.UUID, sources: list[tuple[str, int]]) -> None:
+def _insert_activity(
+    connection, user_id: uuid.UUID, sources: list[tuple[str, int]], *, apart: timedelta = timedelta(days=1)
+) -> None:
     """Store an activity with sources of a kind and a precedence, which arrived a day apart in the given order."""
     activity_id = uuid.uuid4()
     connection.execute(
         sa.text(
             "INSERT INTO activities (id, user_id, distance, activity_type, start_time, end_time, created_at, "
-            "visibility, total_elapsed_time, total_timer_time, hide_start_time, hide_location, hide_map, hide_hr, "
+            "updated_at, visibility, total_elapsed_time, total_timer_time, "
+            "hide_start_time, hide_location, hide_map, hide_hr, "
             "hide_power, hide_cadence, hide_elevation, hide_speed, hide_pace, hide_laps, hide_workout_sets_steps, "
-            "hide_gear, hide_calories, is_hidden) VALUES (:id, :user_id, 0, 1, now(), now(), now(), 0, 0, 0, "
-            "false, false, false, false, false, false, false, false, false, false, false, false, false, false)"
+            "hide_gear, hide_calories, is_hidden) VALUES (:id, :user_id, 0, 1, now(), now(), now(), :updated_at, 0, 0, "
+            "0, false, false, false, false, false, false, false, false, false, false, false, false, false, false)"
         ),
-        {"id": activity_id, "user_id": user_id},
+        {"id": activity_id, "user_id": user_id, "updated_at": _FIRST},
     )
     for day, (kind, precedence) in enumerate(sources):
         connection.execute(
@@ -40,7 +43,7 @@ def _insert_activity(connection, user_id: uuid.UUID, sources: list[tuple[str, in
                 "external_id": uuid.uuid4().hex if kind in ("garmin", "strava") else None,
                 "file_sha256": uuid.uuid4().hex * 2 if kind == "file" else None,
                 "precedence": precedence,
-                "received_at": _FIRST + timedelta(days=day),
+                "received_at": _FIRST + day * apart,
             },
         )
 
@@ -62,17 +65,27 @@ def test_the_upgrade_marks_one_source_per_activity(upgrade_db):
         _insert_activity(connection, user_id, [("strava", 0), ("file", 1), ("garmin", 2)])
         _insert_activity(connection, user_id, [("garmin", 2), ("file", 2)])
         _insert_activity(connection, user_id, [("manual", -1), ("strava", 0)])
+        # A Garmin data export stores the file and the Garmin activity it is of in one transaction.
+        for _ in range(20):
+            _insert_activity(connection, user_id, [("file", 2), ("garmin", 2)], apart=timedelta(0))
+        before = connection.execute(sa.text("SELECT id, version FROM activities ORDER BY id")).all()
 
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
     with upgrade_db.connect() as connection:
         rows = connection.execute(
             sa.text(
-                "SELECT array_agg(kind ORDER BY received_at), array_agg(kind) FILTER (WHERE is_primary) "
+                "SELECT array_agg(kind ORDER BY received_at, kind), array_agg(kind) FILTER (WHERE is_primary) "
                 "FROM activity_sources GROUP BY activity_id"
             )
         ).all()
+        after = connection.execute(sa.text("SELECT id, version FROM activities ORDER BY id")).all()
+        unstamped = connection.scalar(
+            sa.text("SELECT count(*) FROM activities WHERE updated_at = :first"), {"first": _FIRST}
+        )
+    assert (after, unstamped) == (before, 0)
     assert sorted((tuple(kinds), tuple(primary)) for kinds, primary in rows) == [
+        *[(("file", "garmin"), ("file",))] * 20,
         (("garmin", "file"), ("garmin",)),
         (("manual", "strava"), ("manual",)),
         (("strava",), ("strava",)),
