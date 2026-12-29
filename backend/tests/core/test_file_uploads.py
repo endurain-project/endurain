@@ -40,7 +40,7 @@ from core.file_uploads import (
     move_within,
     read_validated_upload_sync,
     safe_remove_within,
-    save_validated_bytes_sync,
+    save_chunks_sync,
     save_validated_upload_sync,
     validate_bytes_sync,
     validate_local_file_sync,
@@ -382,7 +382,7 @@ def test_a_validator_fault_is_logged_as_a_warning_with_its_traceback(caplog, mon
 
 
 # ---------------------------------------------------------------------------
-# Phase 19: validate_bytes_sync / save_validated_bytes_sync
+# Phase 19: validate_bytes_sync / save_chunks_sync
 # ---------------------------------------------------------------------------
 
 
@@ -399,58 +399,30 @@ def test_validate_bytes_sync_rejects_garbage():
     assert exc.value.status_code in {400, 413, 415}
 
 
-def test_save_validated_bytes_sync_writes_validated_payload(
-    tmp_path: Path,
-):
-    """Bytes are validated then atomically written to disk."""
-    saved = save_validated_bytes_sync(
-        _make_zip_bytes(),
-        kind=UploadKind.ZIP,
-        upload_dir=str(tmp_path),
-        filename="ok.zip",
-    )
-    assert Path(saved).exists()
-    assert Path(saved).parent == tmp_path.resolve()
-    assert not (tmp_path / "ok.zip.part").exists()
+def test_save_chunks_sync_writes_the_chunks_in_order(tmp_path: Path):
+    destination = tmp_path / "download.zip"
+
+    written = save_chunks_sync(iter([b"PK", b"", b"rest"]), destination, kind=UploadKind.ZIP)
+
+    assert written == 6
+    assert destination.read_bytes() == b"PKrest"
+    assert [path.name for path in tmp_path.iterdir()] == ["download.zip"]
 
 
-def test_save_validated_bytes_sync_preserves_existing_on_replace_error(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-):
-    """A failed atomic replace keeps the old file intact."""
-    destination = tmp_path / "ok.zip"
-    destination.write_bytes(b"original")
+def test_save_chunks_sync_stops_at_the_cap_and_leaves_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(core_file_uploads, "max_bytes_for", lambda _kind: 10)
+    taken: list[int] = []
 
-    def fail_replace(_src, _dst):
-        """Simulate an atomic-replace filesystem failure."""
-        raise OSError("replace failed")
+    def chunks():
+        for number in range(100):
+            taken.append(number)
+            yield b"x" * 6
 
-    monkeypatch.setattr(core_file_uploads.os, "replace", fail_replace)
+    with pytest.raises(core_exceptions.PayloadTooLargeError):
+        save_chunks_sync(chunks(), tmp_path / "download.zip", kind=UploadKind.ZIP)
 
-    with pytest.raises(core_exceptions.DomainError) as exc:
-        save_validated_bytes_sync(
-            _make_zip_bytes(),
-            kind=UploadKind.ZIP,
-            upload_dir=str(tmp_path),
-            filename="ok.zip",
-        )
-
-    assert exc.value.status_code == 500
-    assert destination.read_bytes() == b"original"
-    assert not (tmp_path / "ok.zip.part").exists()
-
-
-def test_save_validated_bytes_sync_rejects_bad_filename(tmp_path: Path):
-    """Server-generated filename guard still applies for byte writes."""
-    with pytest.raises(core_exceptions.DomainError) as exc:
-        save_validated_bytes_sync(
-            _make_zip_bytes(),
-            kind=UploadKind.ZIP,
-            upload_dir=str(tmp_path),
-            filename="../escape.zip",
-        )
-    assert exc.value.status_code == 400
+    assert taken == [0, 1]
+    assert list(tmp_path.iterdir()) == []
 
 
 # ---------------------------------------------------------------------------
@@ -799,62 +771,23 @@ def test_resolve_upload_path_rejects_nul_byte(tmp_path: Path):
 
 
 # ---------------------------------------------------------------------------
-# save_validated_bytes_sync: error handler
+# save_chunks_sync: cleanup OSError
 # ---------------------------------------------------------------------------
 
 
-def test_save_validated_bytes_sync_generic_error(tmp_path: Path, monkeypatch):
-    """Non-domain error in save_validated_bytes_sync raises 500."""
-
-    def fail_makedirs(*args: object, **kwargs: object) -> None:
-        raise OSError("disk full")
-
-    monkeypatch.setattr(core_file_uploads.os, "makedirs", fail_makedirs)
-
-    with pytest.raises(core_exceptions.DomainError) as exc:
-        save_validated_bytes_sync(_make_zip_bytes(), kind=UploadKind.ZIP, upload_dir=str(tmp_path), filename="fail.zip")
-    assert exc.value.status_code == 500
-
-
-# ---------------------------------------------------------------------------
-# _bytes_to_path_sync: oversize + cleanup OSError
-# ---------------------------------------------------------------------------
-
-
-def test_bytes_to_path_sync_oversize(tmp_path: Path):
-    """Data exceeding max_bytes raises 413."""
-    destination = tmp_path / "test.bin"
-    with pytest.raises(core_exceptions.DomainError) as exc:
-        core_file_uploads._bytes_to_path_sync(b"x" * 100, destination, max_bytes=10)
-    assert exc.value.status_code == 413
-
-
-def test_bytes_to_path_sync_cleans_part_on_oserror(tmp_path: Path, monkeypatch):
-    """Part file cleanup handles OSError silently."""
-    gpx_bytes = _make_gpx_bytes()
-
+def test_save_chunks_sync_raises_the_write_error_when_the_part_file_cannot_be_removed(tmp_path: Path, monkeypatch):
     def fail_replace(_src: object, _dst: object) -> None:
         raise OSError("replace failed")
 
     monkeypatch.setattr(core_file_uploads.os, "replace", fail_replace)
 
-    original_unlink = Path.unlink
-
-    def fail_unlink(self: Path, *args: object, **kwargs: object) -> None:
-        if self.name.endswith(".part"):
-            raise OSError("permission denied")
-        return original_unlink(self, *args, **kwargs)
+    def fail_unlink(_self: Path, *_args: object, **_kwargs: object) -> None:
+        raise OSError("permission denied")
 
     monkeypatch.setattr(Path, "unlink", fail_unlink)
 
-    with pytest.raises(core_exceptions.DomainError) as exc:
-        save_validated_bytes_sync(
-            gpx_bytes,
-            kind=UploadKind.ACTIVITY,
-            upload_dir=str(tmp_path),
-            filename="activity.gpx",
-        )
-    assert exc.value.status_code == 500
+    with pytest.raises(OSError, match="replace failed"):
+        save_chunks_sync([b"PK"], tmp_path / "download.zip", kind=UploadKind.ZIP)
 
 
 # ---------------------------------------------------------------------------
@@ -1316,9 +1249,8 @@ def test_the_synchronous_forms_start_no_event_loop(tmp_path: Path, monkeypatch: 
     save_validated_upload_sync(
         _upload("ride.gpx", _make_gpx_bytes()), kind=UploadKind.ACTIVITY, upload_dir=str(tmp_path), filename="up.gpx"
     )
-    saved = save_validated_bytes_sync(
-        archive.getvalue(), kind=UploadKind.ZIP, upload_dir=str(tmp_path / "zip"), filename="a.zip"
-    )
+    saved = tmp_path / "a.zip"
+    save_chunks_sync([archive.getvalue()], saved, kind=UploadKind.ZIP)
     extracted = extract_validated_zip_sync(saved, dest_dir=str(tmp_path / "out"), per_entry_kind=UploadKind.ACTIVITY)
 
     assert [path.name for path in extracted] == ["ride.gpx"]

@@ -1,12 +1,18 @@
 """The username-and-password Garmin Connect client: the calls it makes, the errors it translates, its token."""
 
+import base64
+import io
 import json
+import os
+import time
 from datetime import date
 
 import garminconnect
 import pytest
 import requests
 
+import core.exceptions as core_exceptions
+import core.file_uploads as core_file_uploads
 import modules.integrations.garmin.client_service as garmin_client_service
 import modules.integrations.garmin.connect_client_service as garmin_connect_client_service
 import modules.integrations.garmin.token_utils as garmin_token_utils
@@ -32,7 +38,7 @@ def connect(account) -> garmin_connect_client_service.ConnectClient:
 # Each call of the client with the garminconnect method it makes.
 _CALLS = {
     "get_activities_by_date": lambda client: client.get_activities_by_date(_START, _END),
-    "download_activity": lambda client: client.download_original(7),
+    "download": lambda client: client.download_original(7, os.devnull),
     "get_body_composition": lambda client: client.get_body_composition(_START, _END),
     "get_daily_steps": lambda client: client.get_daily_steps(_START, _END),
     "get_sleep_data": lambda client: list(client.get_sleep(_START, _END)),
@@ -116,11 +122,80 @@ class TestCalls:
 
         assert connect.get_activities_by_date(_START, _END) == []
 
-    def test_the_original_file_is_downloaded(self, account, connect):
+    def test_the_original_file_is_downloaded(self, account, connect, tmp_path):
         account.archives[7] = b"zip"
 
-        assert connect.download_original(7) == b"zip"
-        assert account.called("download_activity") == [(7,)]
+        connect.download_original(7, tmp_path / "7.zip")
+
+        assert (tmp_path / "7.zip").read_bytes() == b"zip"
+        assert account.called("download") == [(7,)]
+
+
+class _Body(io.RawIOBase):
+    """A response body of ``size`` bytes that counts what was read of it."""
+
+    def __init__(self, size: int) -> None:
+        self.left, self.given = size, 0
+
+    def read(self, size: int = -1) -> bytes:
+        taken = self.left if size < 0 else min(size, self.left)
+        self.left -= taken
+        self.given += taken
+        return b"x" * taken
+
+
+class TestDownloadThroughTheLibrary:
+    """The download over the real ``garminconnect`` client, with only the network replaced."""
+
+    @pytest.fixture
+    def answers(self, monkeypatch) -> list[tuple[int, io.RawIOBase | io.BytesIO | Exception]]:
+        """What Garmin Connect answers each request, in order: a status with a body, or a network error."""
+        script: list[tuple[int, io.RawIOBase | io.BytesIO | Exception]] = []
+
+        def send(_adapter, request, **_kwargs):
+            status, body = script.pop(0)
+            if isinstance(body, Exception):
+                raise body
+            response = requests.Response()
+            response.status_code, response.raw, response.request, response.url = status, body, request, request.url
+            return response
+
+        monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", send)
+        return script
+
+    @pytest.fixture
+    def client(self) -> garmin_connect_client_service.ConnectClient:
+        garmin = garminconnect.Garmin(retry_min_wait=0.001, retry_max_wait=0.001)
+        expires = int(time.time()) + 86400
+        claims = base64.urlsafe_b64encode(json.dumps({"exp": expires}).encode()).decode().rstrip("=")
+        garmin.client.loads(
+            json.dumps({"di_token": f"e30.{claims}.sig", "di_refresh_token": "refresh", "di_client_id": "client"})
+        )
+        return garmin_connect_client_service.ConnectClient(garmin)
+
+    def test_a_download_that_fails_for_a_moment_is_tried_again(self, answers, client, tmp_path):
+        answers += [(503, io.BytesIO(b"")), (0, requests.ConnectionError("reset")), (200, io.BytesIO(b"zip"))]
+
+        client.download_original(7, tmp_path / "7.zip")
+
+        assert (tmp_path / "7.zip").read_bytes() == b"zip"
+
+    def test_a_file_past_the_cap_is_refused_before_it_is_read_whole(self, answers, client, tmp_path, monkeypatch):
+        monkeypatch.setattr(core_file_uploads, "max_bytes_for", lambda _kind: 2 * 1024 * 1024)
+        body = _Body(200 * 1024 * 1024)
+        answers.append((200, body))
+
+        with pytest.raises(core_exceptions.PayloadTooLargeError):
+            client.download_original(7, tmp_path / "7.zip")
+
+        assert body.given <= 4 * 1024 * 1024
+        assert list(tmp_path.iterdir()) == []
+
+    def test_a_rate_limit_is_translated(self, answers, client, tmp_path):
+        answers.append((429, io.BytesIO(b"{}")))
+
+        with pytest.raises(garmin_client_service.GarminRateLimitedError):
+            client.download_original(7, tmp_path / "7.zip")
 
 
 class TestErrors:

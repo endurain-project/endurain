@@ -1,6 +1,7 @@
 """The personal API key Garmin Connect client: its key exchange, its calls, its errors and its secrecy."""
 
 import logging
+import os
 from datetime import date
 from typing import Any
 
@@ -8,6 +9,7 @@ import httpx2
 import pytest
 
 import core.exceptions as core_exceptions
+import core.file_uploads as core_file_uploads
 import modules.integrations.garmin.client_service as garmin_client_service
 import modules.integrations.garmin.constants as garmin_constants
 import modules.integrations.garmin.personal_api_client_service as garmin_personal_api_client_service
@@ -252,22 +254,55 @@ class TestActivities:
 
 
 class TestDownload:
-    def test_the_archive_is_asked_for_as_a_zip_and_returned(self, network, client):
+    def test_the_archive_is_asked_for_as_a_zip_and_written(self, network, client, tmp_path):
         network.exchanges = [_token()]
         network.gets = [httpx2.Response(200, content=b"PK\x03\x04")]
 
-        assert client.download_original(7) == b"PK\x03\x04"
+        client.download_original(7, tmp_path / "7.zip")
 
+        assert (tmp_path / "7.zip").read_bytes() == b"PK\x03\x04"
         get = network.calls("GET")[0]
         assert get["url"].endswith("/download-service/files/activity/7")
-        assert get["headers"]["Accept"] == "application/x-zip-compressed"
+        assert get["headers"]["accept"] == "application/x-zip-compressed"
+        assert get["stream"] is True
 
-    def test_an_empty_archive_raises(self, network, client):
+    def test_an_expired_token_is_exchanged_and_the_archive_asked_for_again(self, network, client, tmp_path):
+        network.exchanges = [_token(), _token("second")]
+        refused = httpx2.Response(401, content=iter([b"refused"]))
+        network.gets = [refused, httpx2.Response(200, content=b"PK")]
+
+        client.download_original(7, tmp_path / "7.zip")
+
+        assert (tmp_path / "7.zip").read_bytes() == b"PK"
+        assert refused.is_closed
+        assert network.calls("GET")[1]["headers"]["authorization"] == "Bearer second"
+
+    def test_an_archive_past_the_cap_is_refused_before_it_is_read_whole(self, network, client, tmp_path, monkeypatch):
+        monkeypatch.setattr(core_file_uploads, "max_bytes_for", lambda _kind: 2 * garmin_constants.DOWNLOAD_CHUNK_BYTES)
+        sent: list[int] = []
+
+        def chunks():
+            for number in range(100):
+                sent.append(number)
+                yield b"x" * garmin_constants.DOWNLOAD_CHUNK_BYTES
+
+        network.exchanges = [_token()]
+        answer = httpx2.Response(200, content=chunks())
+        network.gets = [answer]
+
+        with pytest.raises(core_exceptions.PayloadTooLargeError):
+            client.download_original(7, tmp_path / "7.zip")
+
+        assert sent == [0, 1, 2]
+        assert answer.is_closed
+        assert list(tmp_path.iterdir()) == []
+
+    def test_an_empty_archive_raises(self, network, client, tmp_path):
         network.exchanges = [_token()]
         network.gets = [httpx2.Response(200)]
 
         with pytest.raises(core_exceptions.UpstreamError):
-            client.download_original(7)
+            client.download_original(7, tmp_path / "7.zip")
 
 
 class TestHealth:
@@ -428,7 +463,7 @@ class TestSecrecy:
         network.gets = list(gets)
 
         with pytest.raises(Exception) as raised:
-            client.download_original(7)
+            client.download_original(7, os.devnull)
 
         for exc in self._chain(raised.value):
             self._assert_no_secret(str(exc))

@@ -72,29 +72,41 @@ def _leg_gear(
     return tuple(leg_gear)
 
 
-def _extract_archive(zip_data: bytes, activity_id: int, user_id: uuid.UUID, work_dir: str) -> list[str]:
-    """Validate the archive Garmin Connect serves for an activity and extract its activity files.
+def _download_files(
+    client: garmin_client_service.GarminClient, activity_id: int, user_id: uuid.UUID, work_dir: str
+) -> list[str]:
+    """Download the archive Garmin Connect serves for an activity and extract its activity files.
 
-    Persisted through the unified pipeline so signature, size and filename safety are enforced even on bytes that did
-    not arrive via multipart upload; the extraction is zip-slip safe with per-entry caps, and each entry is validated
-    again as an activity file, an invalid one dropped.
+    The archive is written to disk as it arrives, up to the size cap, and validated there, so signature, size and
+    filename safety are enforced even on a file that did not arrive via multipart upload; the extraction is zip-slip
+    safe with per-entry caps, and each entry is validated again as an activity file, an invalid one dropped.
 
     Args:
-        zip_data: The archive's bytes.
+        client: A client authenticated as the user.
         activity_id: The Garmin Connect activity id.
         user_id: The user the activity belongs to.
         work_dir: A private temporary directory the caller removes.
 
     Returns:
-        The paths of the extracted activity files; none when the archive failed validation, which is logged.
+        The paths of the extracted activity files; none when the archive is too large or failed validation, which
+        is logged.
+
+    Raises:
+        GarminAuthRejectedError: When Garmin Connect refuses the credentials.
+        GarminRateLimitedError: When Garmin Connect rate limits the account.
     """
+    archive_path = os.path.join(work_dir, f"{activity_id}.zip")
     try:
-        archive_path = file_uploads.save_validated_bytes_sync(
-            zip_data,
-            kind=file_uploads.UploadKind.ZIP,
-            upload_dir=work_dir,
-            filename=f"{activity_id}.zip",
+        client.download_original(activity_id, archive_path)
+    except core_exceptions.PayloadTooLargeError as err:
+        logger.warning(
+            "Garmin ZIP for activity is too large",
+            exc_info=err,
+            extra=core_logger.context(user_id=user_id, activity_id=activity_id, error_type=type(err).__name__),
         )
+        return []
+    try:
+        file_uploads.validate_local_file_sync(archive_path, kind=file_uploads.UploadKind.ZIP)
     except core_exceptions.DomainError as err:
         logger.warning(
             "Garmin ZIP for activity failed validation",
@@ -156,12 +168,11 @@ def _download_and_ingest_activity(
         activity_gear = garmin_gear_service.gear_list(garminconnect_client.get_activity_gear(activity_id))
         if activity.get("isParent"):
             leg_gear = _leg_gear(garminconnect_client, int(activity_id), user_id)
-    zip_data = garminconnect_client.download_original(activity_id)
 
     stored: list[activity_schema.ActivityRead] = []
     unavailable: core_exceptions.ServiceUnavailableError | None = None
     with tempfile.TemporaryDirectory(prefix="garmin-activity-") as work_dir:
-        extracted_paths = _extract_archive(zip_data, int(activity_id), user_id, work_dir)
+        extracted_paths = _download_files(garminconnect_client, int(activity_id), user_id, work_dir)
         rate_limits.mark_archive_incomplete(user_id, int(activity_id))
         for full_file_path in extracted_paths:
             try:
@@ -395,19 +406,19 @@ def refetch_activity_file(
         )
         return False
     garmin_activity_id = activity.garminconnect_activity_id
-    with garmin_service.linked_session(user_id, rate_limits) as session:
-        if session is None:
-            return False
-        try:
-            zip_data = session.client.download_original(garmin_activity_id)
-        except garmin_client_service.GarminAuthRejectedError as err:
-            garmin_service.handle_rejected_token(user_id, session, err, rate_limits)
-            return False
-        except garmin_client_service.GarminRateLimitedError as err:
-            raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err
     restored = False
     with tempfile.TemporaryDirectory(prefix="garmin-activity-file-") as work_dir:
-        for path in _extract_archive(zip_data, garmin_activity_id, user_id, work_dir):
+        with garmin_service.linked_session(user_id, rate_limits) as session:
+            if session is None:
+                return False
+            try:
+                extracted_paths = _download_files(session.client, garmin_activity_id, user_id, work_dir)
+            except garmin_client_service.GarminAuthRejectedError as err:
+                garmin_service.handle_rejected_token(user_id, session, err, rate_limits)
+                return False
+            except garmin_client_service.GarminRateLimitedError as err:
+                raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err
+        for path in extracted_paths:
             outcome = activity_ingestion_integration.restore_activity_file(
                 activity_id,
                 path,

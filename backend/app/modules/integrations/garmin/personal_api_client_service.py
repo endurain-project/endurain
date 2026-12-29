@@ -1,5 +1,7 @@
 """The Garmin Connect client of an account linked with a personal API key."""
 
+import contextlib
+import os
 from datetime import date
 from types import TracebackType
 from typing import Any, Self
@@ -7,6 +9,7 @@ from typing import Any, Self
 import httpx2
 
 import core.exceptions as core_exceptions
+import core.file_uploads as core_file_uploads
 import modules.integrations.garmin.client_service as garmin_client_service
 import modules.integrations.garmin.constants as garmin_constants
 
@@ -83,27 +86,37 @@ class PersonalApiClient:
             raise core_exceptions.UpstreamError("Garmin Connect answered the personal API key with no access token")
         self._token = token
 
-    def _send(self, path: str, params: dict[str, Any] | None, accept: str) -> httpx2.Response:
+    def _send(self, path: str, params: dict[str, Any] | None, accept: str, stream: bool) -> httpx2.Response:
         """Send one GET with the current token, exchanging the key first when there is none.
+
+        A streamed answer that is not a success is closed at once, as nothing reads its body.
 
         Args:
             path: The path under the host.
             params: The query parameters.
             accept: The ``Accept`` header.
+            stream: Whether to leave the body of a successful answer for the caller to read and close.
 
         Returns:
             The response, whatever its status.
         """
         if self._token is None:
             self.exchange_key()
-        return self._http.get(
-            f"{self._host}{path}",
-            params=params,
-            headers={"Authorization": f"Bearer {self._token}", "Accept": accept},
-        )
+        url, headers = f"{self._host}{path}", {"Authorization": f"Bearer {self._token}", "Accept": accept}
+        if not stream:
+            return self._http.get(url, params=params, headers=headers)
+        response = self._http.send(self._http.build_request("GET", url, params=params, headers=headers), stream=True)
+        if not response.is_success:
+            response.close()
+        return response
 
     def _get(
-        self, path: str, params: dict[str, Any] | None = None, accept: str = "application/json"
+        self,
+        path: str,
+        params: dict[str, Any] | None = None,
+        accept: str = "application/json",
+        *,
+        stream: bool = False,
     ) -> httpx2.Response:
         """Send a GET, exchanging the key once more when the token was refused.
 
@@ -114,6 +127,7 @@ class PersonalApiClient:
             path: The path under the host.
             params: The query parameters.
             accept: The ``Accept`` header.
+            stream: Whether to leave the body for the caller to read and close.
 
         Returns:
             The successful response.
@@ -124,11 +138,11 @@ class PersonalApiClient:
             UpstreamError: When Garmin Connect refuses the call again with the newly issued token.
             HTTPStatusError: When Garmin Connect answers any other error status.
         """
-        response = self._send(path, params, accept)
+        response = self._send(path, params, accept, stream)
         if response.status_code in _TOKEN_EXPIRED_STATUSES:
             # The token lasts 24 hours, so a long run can outlive it.
             self.exchange_key()
-            response = self._send(path, params, accept)
+            response = self._send(path, params, accept, stream)
             if response.status_code in _TOKEN_EXPIRED_STATUSES:
                 raise core_exceptions.UpstreamError(
                     "Garmin Connect refused a call made with a newly issued access token"
@@ -193,24 +207,30 @@ class PersonalApiClient:
             previous = page
             offset += len(page)
 
-    def download_original(self, activity_id: int) -> bytes:
-        """Download the archive of an activity's original file.
+    def download_original(self, activity_id: int, destination: str | os.PathLike[str]) -> None:
+        """Download the archive of an activity's original file to disk, without holding it in memory.
 
         Args:
             activity_id: The Garmin Connect activity id.
-
-        Returns:
-            The ZIP bytes.
+            destination: The path to write the archive to.
 
         Raises:
+            PayloadTooLargeError: When the archive passes the size cap of a ZIP; the rest of it is not read.
             GarminAuthRejectedError: When Garmin Connect refuses the credentials.
             GarminRateLimitedError: When Garmin Connect rate limits the account.
             UpstreamError: When Garmin Connect answers with an empty archive.
         """
-        response = self._get(f"/download-service/files/activity/{activity_id}", accept="application/x-zip-compressed")
-        if not response.content:
+        response = self._get(
+            f"{garmin_constants.ORIGINAL_FILE_PATH}/{activity_id}", accept="application/x-zip-compressed", stream=True
+        )
+        with contextlib.closing(response):
+            written = core_file_uploads.save_chunks_sync(
+                response.iter_bytes(garmin_constants.DOWNLOAD_CHUNK_BYTES),
+                destination,
+                kind=core_file_uploads.UploadKind.ZIP,
+            )
+        if not written:
             raise core_exceptions.UpstreamError(f"Garmin Connect returned an empty archive for activity {activity_id}")
-        return response.content
 
     def get_body_composition(self, start: date, end: date) -> dict[str, Any]:
         """Fetch the body composition entries of a window.

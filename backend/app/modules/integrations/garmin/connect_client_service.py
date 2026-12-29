@@ -1,13 +1,18 @@
 """The Garmin Connect client of an account linked with its username and password."""
 
+import os
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from datetime import date, timedelta
 from typing import Any
 
 import garminconnect
+import requests
 
+import core.exceptions as core_exceptions
+import core.file_uploads as core_file_uploads
 import modules.integrations.garmin.client_service as garmin_client_service
+import modules.integrations.garmin.constants as garmin_constants
 import modules.integrations.garmin.token_utils as garmin_token_utils
 
 
@@ -78,21 +83,50 @@ class ConnectClient:
         with _translated_errors():
             return self.garmin.get_activities_by_date(str(start), str(end)) or []
 
-    def download_original(self, activity_id: int) -> bytes:
-        """Download the archive of an activity's original file.
+    def download_original(self, activity_id: int, destination: str | os.PathLike[str]) -> None:
+        """Download the archive of an activity's original file to disk, without holding it in memory.
+
+        ``garminconnect`` returns a download as bytes, but passes its options on to ``requests``: the response hook
+        writes the streamed body to disk and answers with an empty response in its place. The library still
+        refreshes the token, tries a failed download again (which calls the hook, and so writes the file, anew) and
+        reports refusals as for any other call.
 
         Args:
             activity_id: The Garmin Connect activity id.
-
-        Returns:
-            The ZIP bytes.
+            destination: The path to write the archive to.
 
         Raises:
+            PayloadTooLargeError: When the archive passes the size cap of a ZIP; the rest of it is not read.
             GarminAuthRejectedError: When Garmin Connect refuses the credentials.
             GarminRateLimitedError: When Garmin Connect rate limits the account.
         """
+        too_large: core_exceptions.PayloadTooLargeError | None = None
+
+        def save(response: requests.Response, **_kwargs: object) -> requests.Response | None:
+            """Write an archive to disk and answer with an empty response; leave any other answer to the library."""
+            nonlocal too_large
+            if response.status_code != requests.codes.ok:
+                return None
+            with response:
+                try:
+                    core_file_uploads.save_chunks_sync(
+                        response.iter_content(garmin_constants.DOWNLOAD_CHUNK_BYTES),
+                        destination,
+                        kind=core_file_uploads.UploadKind.ZIP,
+                    )
+                except core_exceptions.PayloadTooLargeError as err:
+                    # Kept for after the call: the library would report an error of the hook as a lost connection.
+                    too_large = err
+            saved = requests.Response()
+            saved.status_code = response.status_code
+            return saved
+
         with _translated_errors():
-            return self.garmin.download_activity(str(activity_id), dl_fmt=self.garmin.ActivityDownloadFormat.ORIGINAL)
+            self.garmin.download(
+                f"{garmin_constants.ORIGINAL_FILE_PATH}/{activity_id}", stream=True, hooks={"response": save}
+            )
+        if too_large is not None:
+            raise too_large
 
     def get_body_composition(self, start: date, end: date) -> dict[str, Any]:
         """Fetch the body composition entries of a window.

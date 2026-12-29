@@ -20,6 +20,7 @@ import garminconnect
 import httpx2
 import jasil.runtime as jasil_runtime
 import pytest
+import requests
 from sqlalchemy.orm import Session
 
 import modules.integrations.garmin.constants as garmin_constants
@@ -95,8 +96,6 @@ class FakeGarminClient:
 class FakeGarmin:
     """A ``garminconnect.Garmin`` client, answering from a :class:`GarminAccount`."""
 
-    ActivityDownloadFormat = garminconnect.Garmin.ActivityDownloadFormat
-
     def __init__(
         self,
         account: GarminAccount,
@@ -166,9 +165,14 @@ class FakeGarmin:
         """Answer the gear used on an activity."""
         return self._answer("get_activity_gear", activity_id, self._account.activity_gear.get(activity_id, []))
 
-    def download_activity(self, activity_id: str, dl_fmt: object = None) -> bytes:
-        """Answer the archive of an activity's original file, whose id the client takes as text."""
-        return self._answer("download_activity", int(activity_id), self._account.archives.get(int(activity_id), b""))
+    def download(self, path: str, *, stream: bool, hooks: dict[str, Callable[..., Any]]) -> Any:
+        """Answer an activity's original file through the response hook, as ``requests`` does for a streamed call."""
+        activity_id = int(path.rsplit("/", 1)[1])
+        assert stream, "an unstreamed download is held in memory"
+        response = requests.Response()
+        response.status_code = 200
+        response.raw = io.BytesIO(self._answer("download", activity_id, self._account.archives.get(activity_id, b"")))
+        return (hooks["response"](response) or response).content
 
     def get_device_last_used(self) -> dict[str, Any]:
         """Answer the device the account last used."""
@@ -201,7 +205,7 @@ class GarminAccount:
 
     Attributes:
         activities: The activity summaries ``get_activities_by_date`` lists, or ``None`` for an answer of none.
-        archives: The archive ``download_activity`` answers, by activity id.
+        archives: The archive ``download`` answers, by activity id.
         activity_gear: The gear ``get_activity_gear`` answers, by activity id.
         activity_details: The detail ``get_activity`` answers, by activity id.
         gear: The gear ``get_gear`` answers.
@@ -296,7 +300,7 @@ class GarminAccount:
 
         Args:
             activity_id: The parent's Garmin Connect activity id.
-            archive: The archive ``download_activity`` answers for it.
+            archive: The archive ``download`` answers for it.
             child_ids: The ids of its legs, in leg order, which ``get_activity`` answers.
             name: The activity's name.
             start: When it started; :data:`DEFAULT_ACTIVITY_START` by default.
@@ -535,7 +539,9 @@ def link_garmin_api_key(
 
 
 class PersonalApiNetwork:
-    """Stands in for ``httpx2.Client``'s ``get`` and ``post``: answers from a script and records each request.
+    """Stands in for ``httpx2.Client``'s ``get``, ``post`` and streamed ``send``.
+
+    It answers from a script and records each request.
 
     Attributes:
         exchanges: The answers to the key exchanges (``POST``), in order; an exception is raised instead.
@@ -552,7 +558,7 @@ class PersonalApiNetwork:
         self.on_request: Callable[[str], None] | None = None
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> PersonalApiNetwork:
-        """Make every ``httpx2.Client`` send its ``get`` and ``post`` to a Personal API host here.
+        """Make every ``httpx2.Client`` send its requests to a Personal API host here.
 
         Any other URL, such as the test client's calls to the application, goes out as it would.
 
@@ -563,7 +569,7 @@ class PersonalApiNetwork:
             The network.
         """
         hosts = (garmin_constants.PERSONAL_API_HOST, garmin_constants.PERSONAL_API_HOST_CN)
-        send_post, send_get = httpx2.Client.post, httpx2.Client.get
+        send_post, send_get, send_any = httpx2.Client.post, httpx2.Client.get, httpx2.Client.send
 
         def post(http: httpx2.Client, url: Any, **kwargs: Any) -> httpx2.Response:
             return self.post(url, **kwargs) if str(url).startswith(hosts) else send_post(http, url, **kwargs)
@@ -571,8 +577,14 @@ class PersonalApiNetwork:
         def get(http: httpx2.Client, url: Any, **kwargs: Any) -> httpx2.Response:
             return self.get(url, **kwargs) if str(url).startswith(hosts) else send_get(http, url, **kwargs)
 
+        def send(http: httpx2.Client, request: httpx2.Request, **kwargs: Any) -> httpx2.Response:
+            if not str(request.url).startswith(hosts):
+                return send_any(http, request, **kwargs)
+            return self.get(str(request.url), headers=dict(request.headers), **kwargs)
+
         monkeypatch.setattr(httpx2.Client, "post", post)
         monkeypatch.setattr(httpx2.Client, "get", get)
+        monkeypatch.setattr(httpx2.Client, "send", send)
         return self
 
     def post(self, url: str, **kwargs: Any) -> httpx2.Response:

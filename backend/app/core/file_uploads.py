@@ -4,8 +4,9 @@ All file uploads in the backend MUST go through this module:
 
 - :func:`read_validated_upload_sync` / :func:`save_validated_upload_sync` —
   validate an upload, then return its bytes or stream it to disk.
-- :func:`validate_bytes_sync` / :func:`save_validated_bytes_sync` /
-  :func:`validate_local_file_sync` — the same for bytes and files on disk.
+- :func:`validate_bytes_sync` / :func:`validate_local_file_sync` — validate
+  bytes and files on disk.
+- :func:`save_chunks_sync` — write a download to disk under its kind's cap.
 - :func:`extract_validated_zip_sync` — zip-slip-safe extraction.
 - :data:`file_validator` — single shared :class:`FileValidator` instance.
 
@@ -554,33 +555,30 @@ def _resolve_upload_path(upload_dir: str, filename: str) -> Path:
 _STREAM_CHUNK_BYTES = 1024 * 1024
 
 
-def _stream_to_path_sync(file: UploadFile, destination: Path, max_bytes: int) -> None:
-    """Stream an UploadFile to ``destination`` in fixed-size chunks.
+def _chunks_to_path_sync(chunks: Iterable[bytes], destination: Path, max_bytes: int) -> int:
+    """Write chunks to ``destination``, holding one at a time in memory.
 
     Writes to a sibling ``.part`` file first and atomically renames
     on success. Removes the ``.part`` file on any failure path so
     the destination directory never accumulates orphaned bytes.
 
     Args:
-        file: Incoming FastAPI UploadFile (synchronous file object).
+        chunks: The content, in order; none is taken after the one that passes the cap.
         destination: Final path to write to.
         max_bytes: Hard cap on total bytes accepted.
 
+    Returns:
+        How many bytes were written.
+
     Raises:
-        DomainError: 413 when the upload exceeds ``max_bytes``.
+        DomainError: 413 when the content exceeds ``max_bytes``.
         OSError: Re-raised after best-effort cleanup of ``.part``.
     """
     part = destination.with_suffix(destination.suffix + ".part")
     bytes_written = 0
     try:
-        # The validators leave file.file at offset 0; rewind defensively.
-        with contextlib.suppress(Exception):
-            file.file.seek(0)
         with open(part, "wb") as out:
-            while True:
-                chunk = file.file.read(_STREAM_CHUNK_BYTES)
-                if not chunk:
-                    break
+            for chunk in chunks:
                 bytes_written += len(chunk)
                 if bytes_written > max_bytes:
                     raise core_exceptions.PayloadTooLargeError("Uploaded file exceeds maximum allowed size")
@@ -593,38 +591,45 @@ def _stream_to_path_sync(file: UploadFile, destination: Path, max_bytes: int) ->
         except OSError:
             pass
         raise
+    return bytes_written
 
 
-def _bytes_to_path_sync(data: bytes, destination: Path, max_bytes: int) -> None:
-    """Write bytes to ``destination`` via an atomic sibling file.
+def _stream_to_path_sync(file: UploadFile, destination: Path, max_bytes: int) -> None:
+    """Stream an UploadFile to ``destination`` in fixed-size chunks.
 
     Args:
-        data: Bytes to persist.
+        file: Incoming FastAPI UploadFile (synchronous file object).
         destination: Final path to write to.
         max_bytes: Hard cap on total bytes accepted.
 
+    Raises:
+        DomainError: 413 when the upload exceeds ``max_bytes``.
+        OSError: As :func:`_chunks_to_path_sync`.
+    """
+    # The validators leave file.file at offset 0; rewind defensively.
+    with contextlib.suppress(Exception):
+        file.file.seek(0)
+    _chunks_to_path_sync(iter(lambda: file.file.read(_STREAM_CHUNK_BYTES), b""), destination, max_bytes)
+
+
+def save_chunks_sync(chunks: Iterable[bytes], destination: str | os.PathLike[str], *, kind: UploadKind) -> int:
+    """Write content the server downloads to disk, stopping once it passes its kind's size cap.
+
+    The content is not validated: pass the file to :func:`validate_local_file_sync` before reading it.
+
+    Args:
+        chunks: The content, in order, as it arrives.
+        destination: A path the server chose.
+        kind: Logical content type, which sets the size cap.
+
     Returns:
-        None.
+        How many bytes were written.
 
     Raises:
-        DomainError: 413 when ``data`` exceeds ``max_bytes``.
-        OSError: Re-raised after best-effort cleanup of ``.part``.
+        DomainError: 413 when the content exceeds the cap; nothing is left on disk.
+        OSError: When the file cannot be written.
     """
-    if len(data) > max_bytes:
-        raise core_exceptions.PayloadTooLargeError("Uploaded file exceeds maximum allowed size")
-
-    part = destination.with_suffix(destination.suffix + ".part")
-    try:
-        with open(part, "wb") as out:
-            out.write(data)
-        os.replace(part, destination)
-    except BaseException:
-        try:
-            if part.exists():
-                part.unlink()
-        except OSError:
-            pass
-        raise
+    return _chunks_to_path_sync(chunks, Path(destination), max_bytes_for(kind))
 
 
 # ---------------------------------------------------------------------------
@@ -964,43 +969,6 @@ def validate_bytes_sync(
         DomainError: 400/413/415/500 mapped from safeuploads.
     """
     _validate_file(io.BytesIO(data), filename, kind=kind)
-
-
-def save_validated_bytes_sync(
-    data: bytes,
-    *,
-    kind: UploadKind,
-    upload_dir: str,
-    filename: str,
-) -> str:
-    """Validate raw bytes then persist them to ``upload_dir/filename``.
-
-    Equivalent of :func:`save_validated_upload_sync` for byte payloads
-    obtained outside the multipart pipeline (Garmin downloads, migrations).
-
-    Args:
-        data: Raw byte payload.
-        kind: Logical content type.
-        upload_dir: Trusted destination directory.
-        filename: **Server-generated** filename within ``upload_dir``.
-
-    Returns:
-        Absolute filesystem path of the saved file.
-
-    Raises:
-        DomainError: 400/413/415/500 depending on failure mode.
-    """
-    validate_bytes_sync(data, kind=kind, filename=filename)
-    try:
-        os.makedirs(upload_dir, exist_ok=True)
-        destination = _resolve_upload_path(upload_dir, filename)
-        _bytes_to_path_sync(data, destination, max_bytes_for(kind))
-        return str(destination)
-    except core_exceptions.DomainError:
-        raise
-    except Exception as err:
-        logger.debug("save_validated_bytes_sync failed", exc_info=err)
-        raise core_exceptions.ProcessingError("Failed to save file") from err
 
 
 # ---------------------------------------------------------------------------
@@ -1489,7 +1457,7 @@ def extract_validated_zip_sync(
     """Extract ``zip_path`` into ``dest_dir`` with zip-slip safety.
 
     The ZIP archive itself MUST already have been validated (it arrived
-    through :func:`save_validated_bytes_sync` or
+    through :func:`validate_local_file_sync` or
     :func:`save_validated_upload_sync`); this helper enforces *consumer*
     safety during iteration.
 
