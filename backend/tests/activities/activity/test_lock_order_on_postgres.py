@@ -126,17 +126,20 @@ class TestAWriterLocksTopLevelActivitiesBeforeLegs:
     def test_a_strava_delete_waits_for_a_stand_alone_activity_before_locking_a_leg(
         self, committed_sessions, arrange, owner
     ):
-        standalone = arrange(lambda db: make_activity_at(db, owner.id, _START, strava_activity_id=1000))
-        strava_ids = itertools.count(2000)
-        _, (leg,) = _arranged_until(
-            arrange,
-            lambda db: make_multisport(
+        strava_ids = itertools.count(1000)
+
+        def a_stand_alone_activity_and_a_leg(db):
+            standalone = make_activity_at(db, owner.id, _START, strava_activity_id=next(strava_ids))
+            _, (leg,) = make_multisport(
                 db,
                 owner.id,
                 start=_START + timedelta(days=1),
                 legs=[{**_RUN_LEG, "strava_activity_id": next(strava_ids)}],
-            ),
-            lambda made: made[1][0].id < standalone.id,
+            )
+            return standalone, leg
+
+        standalone, leg = _arranged_until(
+            arrange, a_stand_alone_activity_and_a_leg, lambda made: made[1].id < made[0].id
         )
 
         holding = _held_by_the_writer(

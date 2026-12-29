@@ -117,8 +117,10 @@ RUN sed -i 's/\r$//' /docker-entrypoint.d/start.sh \
 # Make port 8080 available to the world outside this container
 EXPOSE 8080
 
-# Add a healthcheck
-HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 CMD curl -f http://localhost:8080/api/v1/about || exit 1
+# Add a healthcheck on the address start.sh makes uvicorn listen on. A URL needs an IPv6 address in brackets, and a
+# connection to a wildcard address (0.0.0.0 or ::) reaches the container itself. The request never goes through a proxy
+# set for outbound calls (http_proxy).
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 CMD host="${UVICORN_HOST:-localhost}"; case "$host" in *:*) host="[$host]" ;; esac; curl -f --noproxy '*' "http://$host:8080/api/v1/about" || exit 1
 
 # Switch to non-root user - all privileged RUN commands above
 USER ${APP_USER}
