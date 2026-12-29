@@ -46,7 +46,7 @@ class PendingLogin(BaseModel):
             only while it is still current. An entry written without one is refused.
         sso_session_id: The session of an identity-provider sign-in, which the MFA step exchanges for tokens; None
             for a password sign-in, whose MFA step creates the session.
-        client_app: The app the sign-in named; empty for a web sign-in.
+        client_app: The app the sign-in named; empty when it named none.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)

@@ -992,11 +992,11 @@ class CallbackService:
         app_redirect_uri = (
             oauth_state.redirect_path if identity_provider_utils.is_native_redirect(oauth_state.redirect_path) else None
         )
-        # The address was allowed when the sign-in started, so an app cannot name an id its address does not hold.
+        named_app = auth_contracts.ClientApp(oauth_state.app_id, oauth_state.app_name)
         client_app = (
-            client_apps_integration.web_client_app(auth_contracts.ClientApp(oauth_state.app_id, oauth_state.app_name))
+            client_apps_integration.web_client_app(named_app)
             if app_redirect_uri is None
-            else auth_contracts.ClientApp(client_apps_integration.app_id_for_redirect(app_redirect_uri))
+            else client_apps_integration.native_client_app(app_redirect_uri, named_app)
         )
         sessions_integration.create_session(
             session_id,

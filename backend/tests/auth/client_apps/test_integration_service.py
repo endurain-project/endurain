@@ -2,7 +2,9 @@
 
 import pytest
 
+import core.exceptions as core_exceptions
 import modules.auth.client_apps.integration_service as client_apps_integration
+import modules.auth.contracts as auth_contracts
 
 
 @pytest.mark.parametrize(
@@ -16,7 +18,7 @@ import modules.auth.client_apps.integration_service as client_apps_integration
     ],
 )
 def test_a_redirect_address_gives_the_id_of_its_app(address, app_id):
-    assert client_apps_integration.app_id_for_redirect(address) == app_id
+    assert client_apps_integration.native_client_app(address, auth_contracts.ClientApp()).app_id == app_id
 
 
 @pytest.mark.parametrize(
@@ -31,7 +33,37 @@ def test_a_redirect_address_gives_the_id_of_its_app(address, app_id):
     ],
 )
 def test_an_address_that_holds_no_reverse_domain_name_gives_no_id(address):
-    assert client_apps_integration.app_id_for_redirect(address) is None
+    assert client_apps_integration.native_client_app(address, auth_contracts.ClientApp()).app_id is None
+
+
+_SCHEME = "org.example.app:/callback"
+_HTTPS = "https://apps.example.org/callback"
+
+
+@pytest.mark.parametrize(
+    ("address", "named", "recorded"),
+    [
+        (_SCHEME, (None, None), ("org.example.app", None)),
+        (_SCHEME, ("org.example.app", "Example"), ("org.example.app", "Example")),
+        (_HTTPS, (None, None), ("org.example.apps", None)),
+        (_HTTPS, ("org.example.runner", "Runner"), ("org.example.runner", "Runner")),
+        ("myapp:/callback", (None, None), (None, None)),
+        ("myapp:/callback", ("org.example.app", None), ("org.example.app", None)),
+    ],
+)
+def test_a_native_app_is_the_one_it_names_or_the_one_its_address_holds(address, named, recorded):
+    app = client_apps_integration.native_client_app(address, auth_contracts.ClientApp(*named))
+
+    assert (app.app_id, app.app_name) == recorded
+
+
+@pytest.mark.parametrize(
+    ("address", "app_id"),
+    [(_SCHEME, "org.example.other"), (_HTTPS, "com.endurain.web"), ("myapp:/callback", "com.endurain.web")],
+)
+def test_a_native_app_cannot_name_the_app_of_another_address_or_the_web_app(address, app_id):
+    with pytest.raises(core_exceptions.InvalidInputError):
+        client_apps_integration.native_client_app(address, auth_contracts.ClientApp(app_id))
 
 
 @pytest.mark.parametrize(

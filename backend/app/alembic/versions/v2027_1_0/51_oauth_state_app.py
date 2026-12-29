@@ -32,7 +32,7 @@ def upgrade() -> None:
             "app_id",
             sa.String(length=255),
             nullable=True,
-            comment="Reverse-domain name of the web app that started a login, as the app claims it",
+            comment="Reverse-domain name of the app that started a login, as the app claims it",
         ),
     )
     op.add_column(
@@ -41,7 +41,7 @@ def upgrade() -> None:
             "app_name",
             sa.String(length=100),
             nullable=True,
-            comment="Name the web app that started a login gave itself",
+            comment="Name the app that started a login gave itself",
         ),
     )
 

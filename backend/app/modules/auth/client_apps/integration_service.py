@@ -3,6 +3,7 @@
 import re
 from urllib.parse import urlsplit
 
+import core.exceptions as core_exceptions
 import core.redirect_schemes as core_redirect_schemes
 import modules.auth.client_apps.constants as client_apps_constants
 import modules.auth.contracts as auth_contracts
@@ -22,7 +23,7 @@ def web_client_app(named: auth_contracts.ClientApp) -> auth_contracts.ClientApp:
     return named if named.app_id is not None else auth_contracts.ClientApp(client_apps_constants.WEB_APP_ID)
 
 
-def app_id_for_redirect(address: str) -> str | None:
+def _app_id_for_redirect(address: str) -> str | None:
     """Return the id of the app a native redirect address belongs to.
 
     A custom scheme is the app's reverse-domain name (RFC 8252 section 7.1). A claimed ``https`` address gives its
@@ -40,6 +41,32 @@ def app_id_for_redirect(address: str) -> str | None:
     if len(candidate) > client_apps_constants.APP_ID_MAX_LENGTH or not _APP_ID.fullmatch(candidate):
         return None
     return candidate
+
+
+def native_client_app(address: str, named: auth_contracts.ClientApp) -> auth_contracts.ClientApp:
+    """Return the app a native sign-in is recorded under.
+
+    A custom scheme that is a reverse-domain name belongs to one app, so the sign-in cannot name another. Many apps can
+    share the host of an ``https`` address, and any other scheme tells no id, so there the sign-in's own word counts.
+
+    Args:
+        address: The redirect address the server accepted for the app.
+        named: The app the sign-in named, empty when it named none.
+
+    Returns:
+        The app the sign-in named, or the one its address gives, which may have no id.
+
+    Raises:
+        InvalidInputError: When the sign-in names another app than its scheme, or Endurain's own web app.
+    """
+    held = _app_id_for_redirect(address)
+    if named.app_id is None:
+        return auth_contracts.ClientApp(held)
+    if named.app_id == client_apps_constants.WEB_APP_ID:
+        raise core_exceptions.InvalidInputError("app_id is the one of the web app, which a native app cannot use")
+    if held not in (None, named.app_id) and core_redirect_schemes.uri_scheme(address) != "https":
+        raise core_exceptions.InvalidInputError("app_id is not the one of the redirect address")
+    return named
 
 
 def shared_app_id(app_id: str | None) -> str | None:

@@ -30,7 +30,7 @@ class PendingPasswordChange(BaseModel):
         mfa: Whether a second factor was verified for the sign-in, for its audit row.
         security_generation: The account's security generation when the challenge was issued; the change is accepted
             only while it is still current. An entry written without one is refused.
-        client_app: The app the sign-in named; empty for a web sign-in.
+        client_app: The app the sign-in named; empty when it named none.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)

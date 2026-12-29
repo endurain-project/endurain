@@ -10,6 +10,7 @@ import core.exceptions as core_exceptions
 import core.hashing as core_hashing
 import core.logger as core_logger
 import core.network as core_network
+import modules.auth.client_apps.integration_service as client_apps_integration
 import modules.auth.computation as auth_computation
 import modules.auth.contracts as auth_contracts
 import modules.auth.identity_provider_links.integration_service as identity_provider_links_integration
@@ -56,7 +57,7 @@ class AuthorizationService:
             code_challenge_method: PKCE method (``S256``).
             browser_binding_hash: SHA-256 of the secret the starting browser keeps in a cookie; the callback requires
                 it.
-            client_app: The web app the login names, empty when it names none.
+            client_app: The app the login names, empty when it names none.
             db: Database session.
 
         Returns:
@@ -383,7 +384,7 @@ class AuthorizationService:
             client_ip: Address of the client that started the flow.
             allowed_redirect_uris: Exact native-app addresses a redirect may use.
             db: Database session.
-            client_app: The web app the login names, empty when it names none.
+            client_app: The app the login names, empty when it names none.
 
         Returns:
             The authorization URL to send the browser to and the browser binding the route sets as a cookie. The
@@ -392,8 +393,8 @@ class AuthorizationService:
 
         Raises:
             NotFoundError: If the provider does not exist or is disabled.
-            InvalidInputError: If PKCE or the redirect is missing or malformed, or a native-app redirect comes with
-                an app.
+            InvalidInputError: If PKCE or the redirect is missing or malformed, or the login names an app its
+                native-app redirect does not belong to.
         """
         idp = idp_crud.get_identity_provider_by_slug(idp_slug, db)
         if not idp or not idp.enabled:
@@ -405,9 +406,8 @@ class AuthorizationService:
         auth_computation.validate_pkce_challenge(code_challenge, code_challenge_method)
         # Refused before anything is stored, so a login cannot be turned into an open redirect.
         identity_provider_utils.validate_redirect_url(redirect, allowed_redirect_uris)
-        # A native app is named by the address the administrator allowed, so it cannot claim another id here.
-        if client_app.app_id is not None and identity_provider_utils.is_native_redirect(redirect):
-            raise core_exceptions.InvalidInputError("app_id is not accepted with a native-app redirect")
+        if identity_provider_utils.is_native_redirect(redirect):
+            client_apps_integration.native_client_app(redirect, client_app)
 
         client_type = identity_provider_utils.client_type_for_redirect(redirect)
         browser_binding = secrets.token_urlsafe(32)

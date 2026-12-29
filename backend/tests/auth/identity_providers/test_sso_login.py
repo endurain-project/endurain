@@ -156,6 +156,25 @@ class TestFirstSignIn:
     @pytest.mark.parametrize(
         ("named", "recorded"),
         [
+            ({}, ("com.endurain.endurain", None)),
+            ({"app_id": "com.endurain.endurain", "app_name": "Mobile"}, ("com.endurain.endurain", "Mobile")),
+        ],
+    )
+    def test_a_native_sign_in_records_the_app_of_its_address_and_the_name_it_gave(
+        self, named, recorded, browser, make_provider, committed_sessions
+    ):
+        make_provider("acme")
+        browser.provider.claims = {"email": "app@example.com", "email_verified": True}
+
+        finished = browser.finish("acme", browser.start_login("acme", redirect=NATIVE, app=named))
+
+        with committed_sessions() as db:
+            session = db.get(sessions_models.UsersSessions, finished.session_id)
+            assert (session.app_id, session.app_name) == recorded
+
+    @pytest.mark.parametrize(
+        ("named", "recorded"),
+        [
             ({}, ("com.endurain.web", None)),
             ({"app_id": "org.example.console"}, ("org.example.console", None)),
             ({"app_id": "org.example.console", "app_name": "Console"}, ("org.example.console", "Console")),
@@ -747,7 +766,7 @@ class TestLoginStart:
         assert response.status_code == 422, response.text
         assert [error["field"] for error in response.json()["errors"]] == [f"query.{field}"]
 
-    def test_a_native_app_is_named_by_its_redirect_address_alone(self, browser, make_provider):
+    def test_a_native_app_cannot_name_another_app_than_its_scheme(self, browser, make_provider):
         make_provider("acme")
 
         response = self._login(

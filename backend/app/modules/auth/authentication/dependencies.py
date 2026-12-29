@@ -86,7 +86,7 @@ class LoginFormData:
         password: The password exactly as sent.
         code_challenge: The PKCE challenge of a mobile sign-in; ``None`` for a web sign-in.
         code_challenge_method: The PKCE method of a mobile sign-in (``S256``); ``None`` for a web sign-in.
-        client_app: The app a mobile client named; empty when it named none and for a web sign-in.
+        client_app: The app the client named; empty when it named none.
     """
 
     username: str

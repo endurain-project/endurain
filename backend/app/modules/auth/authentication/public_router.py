@@ -88,9 +88,9 @@ def login_for_access_token(
     - A mobile sign-in never returns tokens: it returns a session_id to exchange for tokens at
       /auth/sessions/{session_id}/tokens with the PKCE verifier
 
-    App (mobile):
-    - A mobile client may name itself with app_id and app_name, which label its session and grant nothing; a web client
-      sends neither (422)
+    App:
+    - A client may name itself with app_id and app_name, which label its session and grant no scope; a web client that
+      sends neither is Endurain's own web app, whose id a mobile client cannot use (422)
     """
     outcome = auth_service.login_for_access_token(
         core_network.get_ip_address(request),

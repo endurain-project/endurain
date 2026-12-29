@@ -114,9 +114,10 @@ def read_login_app(
     app_id: Annotated[
         client_apps_contracts.AppId | None,
         Query(
-            description="Reverse-domain name of the web app that signs in, in lower case (`org.example.app`). It "
-            "labels the session and grants nothing. Without it the session is Endurain's own web app. Not accepted "
-            "with a native-app redirect, which names the app itself."
+            description="Reverse-domain name of the app that signs in, in lower case (`org.example.app`). It labels "
+            "the session and grants no scope. Without it a web session is Endurain's own web app, and a native app "
+            "gets the id its redirect address holds. A redirect whose scheme is a reverse-domain name accepts only "
+            "that name."
         ),
     ] = None,
     app_name: Annotated[
@@ -124,7 +125,7 @@ def read_login_app(
         Query(description="Name of the app, shown to the user next to its `app_id`. Only with `app_id`."),
     ] = None,
 ) -> auth_contracts.ClientApp:
-    """Read the web app a browser login names.
+    """Read the app a login names.
 
     Args:
         app_id: The ``app_id`` query parameter.
@@ -143,7 +144,7 @@ def read_login_app(
     return auth_contracts.ClientApp(app_id, app_name)
 
 
-#: The web app a browser login names, empty when it names none.
+#: The app a login names, empty when it names none.
 LoginApp = Annotated[auth_contracts.ClientApp, Depends(read_login_app)]
 
 BrowserBinding = Annotated[str | None, Cookie(alias=BINDING_COOKIE_NAME, include_in_schema=False)]

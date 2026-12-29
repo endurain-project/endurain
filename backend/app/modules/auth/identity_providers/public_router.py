@@ -49,8 +49,9 @@ def get_enabled_identity_providers(
     response_class=RedirectResponse,
     responses={
         400: {
-            "description": "The PKCE challenge is missing or malformed, the redirect is not allowed, a native-app "
-            "redirect came with an `app_id`, or the provider's authorization endpoint is not a public address."
+            "description": "The PKCE challenge is missing or malformed, the redirect is not allowed, the `app_id` "
+            "is not the one of the native-app redirect, or the provider's authorization endpoint is not a public "
+            "address."
         },
         502: {"description": "The provider's authorization endpoint could not be resolved."},
     },
@@ -91,8 +92,9 @@ def initiate_login(
     The client type comes from the redirect alone: a native-app redirect starts a mobile flow, anything else
     a web flow. The request needs no `X-Client-Type` header and ignores one.
 
-    A web app other than Endurain's own names itself with `app_id` and, optionally, `app_name`. They label its session
-    and grant nothing. A native app sends neither: its redirect address names it.
+    An app other than Endurain's own names itself with `app_id` and, optionally, `app_name`. They label its session and
+    grant no scope. A native app that sends no `app_id` gets the one its redirect address holds: the scheme, or the
+    reversed host of an `https` address. When the scheme is a reverse-domain name, only that name is accepted.
 
     Rate Limit: 10 requests per minute per IP
     """

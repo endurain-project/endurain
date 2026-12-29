@@ -977,9 +977,9 @@ export interface paths {
          *     - A mobile sign-in never returns tokens: it returns a session_id to exchange for tokens at
          *       /auth/sessions/{session_id}/tokens with the PKCE verifier
          *
-         *     App (mobile):
-         *     - A mobile client may name itself with app_id and app_name, which label its session and grant nothing; a web client
-         *       sends neither (422)
+         *     App:
+         *     - A client may name itself with app_id and app_name, which label its session and grant no scope; a web client that
+         *       sends neither is Endurain's own web app, whose id a mobile client cannot use (422)
          */
         post: operations["login_for_access_token"];
         delete?: never;
@@ -4165,8 +4165,9 @@ export interface paths {
          *     The client type comes from the redirect alone: a native-app redirect starts a mobile flow, anything else
          *     a web flow. The request needs no `X-Client-Type` header and ignores one.
          *
-         *     A web app other than Endurain's own names itself with `app_id` and, optionally, `app_name`. They label its session
-         *     and grant nothing. A native app sends neither: its redirect address names it.
+         *     An app other than Endurain's own names itself with `app_id` and, optionally, `app_name`. They label its session and
+         *     grant no scope. A native app that sends no `app_id` gets the one its redirect address holds: the scheme, or the
+         *     reversed host of an `https` address. When the scheme is a reverse-domain name, only that name is accepted.
          *
          *     Rate Limit: 10 requests per minute per IP
          */
@@ -10341,8 +10342,8 @@ export interface components {
          *         name: The user's label of a client source.
          *         api_key_id: The API key a client source writes with.
          *         app_id: The app a client source belongs to.
-         *         origin_app: The app the data was read from.
          *         app_name: The name the app gave itself; without an ``app_id``, the name the API key had.
+         *         origin_app: The app the data was read from.
          *         origin_name: Its readable name.
          *         created_at: When the source was created.
          *         version: Optimistic-concurrency counter, also sent as the ETag.
@@ -10360,11 +10361,11 @@ export interface components {
              */
             app_id: string | null;
             /**
-            /**
              * App Name
              * @description Name the app gave itself, unverified; without an `app_id`, the name the API key had when the source was created
              */
             app_name: string | null;
+            /**
              * Created At
              * Format: date-time
              * @description When the data source was created
@@ -41594,7 +41595,7 @@ export interface operations {
                 code_challenge_method: string;
                 /** @description Frontend redirect path after successful login */
                 redirect?: string | null;
-                /** @description Reverse-domain name of the web app that signs in, in lower case (`org.example.app`). It labels the session and grants nothing. Without it the session is Endurain's own web app. Not accepted with a native-app redirect, which names the app itself. */
+                /** @description Reverse-domain name of the app that signs in, in lower case (`org.example.app`). It labels the session and grants no scope. Without it a web session is Endurain's own web app, and a native app gets the id its redirect address holds. A redirect whose scheme is a reverse-domain name accepts only that name. */
                 app_id?: string | null;
                 /** @description Name of the app, shown to the user next to its `app_id`. Only with `app_id`. */
                 app_name?: string | null;
@@ -41614,7 +41615,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The PKCE challenge is missing or malformed, the redirect is not allowed, a native-app redirect came with an `app_id`, or the provider's authorization endpoint is not a public address. */
+            /** @description The PKCE challenge is missing or malformed, the redirect is not allowed, the `app_id` is not the one of the native-app redirect, or the provider's authorization endpoint is not a public address. */
             400: {
                 headers: {
                     [name: string]: unknown;
