@@ -110,10 +110,22 @@ def _apply_restored(item: activity_ingestion_recompute_service.Work, db: Session
     return _apply_reprocess(item, db)
 
 
-def _apply_fetched(kind: str, external_id: str, item: activity_ingestion_recompute_service.Work, db: Session) -> bool:
+def _apply_fetched(
+    target_id: uuid.UUID,
+    user_id: uuid.UUID,
+    kind: str,
+    external_id: str,
+    item: activity_ingestion_recompute_service.Work,
+    db: Session,
+) -> bool:
     """Write what a file fetched again from a provider computes for an activity, whose data then comes from there.
 
+    A leg whose multisport activity alone had the provider's source gets the one of its own session, as the provider's
+    sync stores it, unless another activity of the owner holds it.
+
     Args:
+        target_id: The activity the file was fetched for.
+        user_id: The owner.
         kind: The provider's source kind.
         external_id: The provider's activity id as text.
         item: The stored activity and what the file yields for it.
@@ -124,7 +136,19 @@ def _apply_fetched(kind: str, external_id: str, item: activity_ingestion_recompu
     """
     if not _apply_restored(item, db):
         return False
-    activity_integration.set_provider_primary(item.activity_id, kind, external_id, db)
+    if activity_integration.set_provider_primary(item.activity_id, kind, external_id, db):
+        return True
+    if item.activity_id != target_id:
+        source = activity_contracts.NewSource(
+            kind,
+            external_id,
+            None,
+            activity_integration.source_session_start(item.parsed.activity.start_time),
+            activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE,
+            activity_constants.SYNC_CHANNEL_BY_KIND[kind],
+        )
+        if activity_integration.get_activity_id_by_source(user_id, source, db) is None:
+            activity_integration.attach_source(item.activity_id, user_id, source, db, is_primary=True)
     return True
 
 
@@ -809,7 +833,7 @@ def restore_file(
         return activity_ingestion_constants.RestoreOutcome.NO_MATCH
     if parsed_file is None:
         return activity_ingestion_constants.RestoreOutcome.NO_MATCH
-    apply = functools.partial(_apply_fetched, kind, external_id)
+    apply = functools.partial(_apply_fetched, activity_id, target.user_id, kind, external_id)
     if parsed_file.parent is not None and not target.is_parent:
         siblings = _find_synced_siblings(target, parsed_file)
         if siblings is not None and activity_id in siblings:

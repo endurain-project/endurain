@@ -129,15 +129,17 @@ def _sources_of(db: Session, activity_id: uuid.UUID) -> list[tuple[str, str | No
     return sorted((row.kind, row.external_id, row.session_start is not None) for row in rows)
 
 
-def _attach_garmin(db: Session, user_id: uuid.UUID, activity_id: uuid.UUID, external_id: str = _GARMIN_ID) -> None:
-    """Attach a Garmin source to an activity whose data comes from another one."""
+def _attach_garmin(
+    db: Session, user_id: uuid.UUID, activity_id: uuid.UUID, external_id: str = _GARMIN_ID, *, whole_file: bool = False
+) -> None:
+    """Attach a Garmin source to an activity whose data comes from another one; a multisport one's is the whole file."""
     db.add(
         activity_models.ActivitySource(
             activity_id=activity_id,
             user_id=user_id,
             kind="garmin",
             external_id=external_id,
-            session_start=_row(db, activity_id).start_time,
+            session_start=None if whole_file else _row(db, activity_id).start_time,
             precedence=2,
         )
     )
@@ -579,6 +581,24 @@ class TestTheSourceTheDataComesFrom:
         parent_id = _row(db, legs[0]).parent_activity_id
         assert parent_id is not None
         assert {_primary_of(db, activity_id) for activity_id in (parent_id, *legs)} == {("garmin", _GARMIN_ID)}
+
+    def test_is_the_provider_for_the_legs_too_when_only_their_parent_had_its_source(self, db, owner, storage, tmp_path):
+        [parent_id] = import_fixture(db, owner.id, TRIATHLON, tmp_path, storage)
+        legs = _legs_of(db, parent_id)
+        _attach_garmin(db, owner.id, parent_id, whole_file=True)
+        _drop_files(db, [parent_id], storage)
+
+        assert _restore(parent_id, _staged(tmp_path, TRIATHLON.read_bytes())) is _Outcome.RESTORED
+
+        assert {_primary_of(db, activity_id) for activity_id in (parent_id, *legs)} == {("garmin", _GARMIN_ID)}
+        sources = db.scalars(
+            select(activity_models.ActivitySource).where(
+                activity_models.ActivitySource.activity_id.in_(legs), activity_models.ActivitySource.is_primary
+            )
+        )
+        assert {
+            (source.activity_id, source.session_start, source.precedence, source.channel) for source in sources
+        } == {(leg, _row(db, leg).start_time.replace(microsecond=0), 2, "garmin_sync") for leg in legs}
 
     def test_stays_when_the_activity_has_no_source_of_the_provider(self, db, owner, storage, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)

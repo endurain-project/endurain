@@ -77,7 +77,7 @@ def clear_primary(activity_id: uuid.UUID, db: Session) -> None:
     db.flush()
 
 
-def set_provider_primary(activity_id: uuid.UUID, kind: str, external_id: str, db: Session) -> None:
+def set_provider_primary(activity_id: uuid.UUID, kind: str, external_id: str, db: Session) -> bool:
     """Stage that an activity's data comes from its source of a provider activity.
 
     An activity without that source keeps the primary it has.
@@ -87,6 +87,9 @@ def set_provider_primary(activity_id: uuid.UUID, kind: str, external_id: str, db
         kind: ``garmin`` or ``strava``.
         external_id: The provider's activity id as text.
         db: Database session; the caller commits.
+
+    Returns:
+        ``True`` when the activity has that source.
     """
     columns = activity_models.ActivitySource
     source_id = db.scalar(
@@ -96,22 +99,23 @@ def set_provider_primary(activity_id: uuid.UUID, kind: str, external_id: str, db
         .limit(1)
     )
     if source_id is None:
-        return
+        return False
     clear_primary(activity_id, db)
     db.execute(sa_update(columns).where(columns.id == source_id).values(is_primary=True))
     db.flush()
+    return True
 
 
 def _mark_missing_primary(scope: ColumnElement[bool], db: Session) -> None:
     """Stage a primary source for each activity whose own is gone: the best of the others, and of equals the oldest.
 
+    Of two that arrived together it is the file, as an import that stores a file with the Garmin activity it is of reads
+    the data from the file.
+
     Strava counts as no better than a manual entry, because a Strava activity attached to one never replaces its data.
 
     Args:
         scope: The condition that selects the sources of the activities to look at.
-    Of two that arrived together it is the file, as an import that stores a file with the Garmin activity it is of reads
-    the data from the file.
-
         db: Database session; the caller commits.
     """
     columns = activity_models.ActivitySource

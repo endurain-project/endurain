@@ -696,7 +696,23 @@ def set_file_source_precedence(activity_id: uuid.UUID, file_sha256: str, precede
     activity_source_crud.set_file_source_precedence(activity_id, file_sha256, precedence, db)
 
 
-def set_provider_primary(activity_id: uuid.UUID, kind: str, external_id: str, db: Session) -> None:
+def get_activity_id_by_source(
+    user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
+) -> uuid.UUID | None:
+    """Return the activity a user's source identity already belongs to.
+
+    Args:
+        user_id: The owner.
+        source: The identity: a provider id or a file hash, with its recording start.
+        db: Database session.
+
+    Returns:
+        The activity's id, or ``None`` when the user has no such source.
+    """
+    return activity_source_crud.get_activity_id_by_source(user_id, source, db)
+
+
+def set_provider_primary(activity_id: uuid.UUID, kind: str, external_id: str, db: Session) -> bool:
     """Stage that an activity's data comes from its source of a provider activity; the caller commits.
 
     An activity without that source keeps the primary it has.
@@ -706,8 +722,11 @@ def set_provider_primary(activity_id: uuid.UUID, kind: str, external_id: str, db
         kind: ``garmin`` or ``strava``.
         external_id: The provider's activity id as text.
         db: Database session.
+
+    Returns:
+        ``True`` when the activity has that source.
     """
-    activity_source_crud.set_provider_primary(activity_id, kind, external_id, db)
+    return activity_source_crud.set_provider_primary(activity_id, kind, external_id, db)
 
 
 def set_start_point(activity_id: uuid.UUID, latitude: float, longitude: float, db: Session) -> bool:
