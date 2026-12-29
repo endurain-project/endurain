@@ -536,17 +536,32 @@ describe('fetchUserWeekActivities', () => {
       num_records: 200,
       next: null,
     })
-    const result = await fetchUserWeekActivities(userUuid(7), 3, 'monday')
+    const result = await fetchUserWeekActivities(userUuid(7), 3, 'monday', 1)
     expect(apiFetch).toHaveBeenCalledWith(
       expect.stringMatching(
         new RegExp(
-          `^/users/${userUuid(7)}/activities\\?start_date=\\d{4}-\\d{2}-\\d{2}&end_date=\\d{4}-\\d{2}-\\d{2}&num_records=200$`,
+          `^/users/${userUuid(7)}/activities\\?start_date=\\d{4}-\\d{2}-\\d{2}&end_date=\\d{4}-\\d{2}-\\d{2}&page_number=1&num_records=200$`,
         ),
       ),
       expect.objectContaining({ signal: undefined }),
     )
-    expect(result).toHaveLength(1)
-    expect(result[0]?.id).toBe(ACTIVITY_ID)
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0]?.id).toBe(ACTIVITY_ID)
+    expect(result.nextPage).toBeNull()
+  })
+
+  it('asks for a further page by its number and names the one after it', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      items: [activityDto],
+      total: 601,
+      page: 2,
+      num_records: 200,
+      next: 3,
+    })
+    const result = await fetchUserWeekActivities(userUuid(7), 51, 'monday', 2)
+    const url = vi.mocked(apiFetch).mock.calls[0]?.[0] as string
+    expect(new URLSearchParams(url.split('?')[1]).get('page_number')).toBe('2')
+    expect(result.nextPage).toBe(3)
   })
 
   describe('with a fixed date', () => {
@@ -566,13 +581,13 @@ describe('fetchUserWeekActivities', () => {
     }
 
     it("starts the week on the viewer's first day of the week", async () => {
-      await fetchUserWeekActivities(userUuid(7), 0, 'sunday')
+      await fetchUserWeekActivities(userUuid(7), 0, 'sunday', 1)
       expect(requestedParams().get('start_date')).toBe('2026-11-01')
       expect(requestedParams().get('end_date')).toBe('2026-11-07')
     })
 
     it('leaves the oldest bucket open-ended, ending before week 50 starts', async () => {
-      await fetchUserWeekActivities(userUuid(7), 51, 'monday')
+      await fetchUserWeekActivities(userUuid(7), 51, 'monday', 1)
       // Week 50 starts 2025-11-17 (a Monday), so the bucket ends the day before.
       expect(requestedParams().has('start_date')).toBe(false)
       expect(requestedParams().get('end_date')).toBe('2025-11-16')
@@ -587,7 +602,10 @@ describe('fetchUserWeekActivities', () => {
       num_records: 200,
       next: null,
     })
-    await expect(fetchUserWeekActivities(userUuid(7), 0, 'monday')).resolves.toEqual([])
+    await expect(fetchUserWeekActivities(userUuid(7), 0, 'monday', 1)).resolves.toEqual({
+      items: [],
+      nextPage: null,
+    })
   })
 })
 
@@ -1097,7 +1115,7 @@ describe('local-calendar period anchoring', () => {
     try {
       vi.setSystemTime(new Date('2026-01-05T13:30:00Z'))
       vi.mocked(apiFetch).mockResolvedValueOnce([])
-      await fetchUserWeekActivities(userUuid(7), 0, 'monday')
+      await fetchUserWeekActivities(userUuid(7), 0, 'monday', 1)
 
       const url = vi.mocked(apiFetch).mock.calls[0]?.[0] as string
       const params = new URLSearchParams(url.split('?')[1])

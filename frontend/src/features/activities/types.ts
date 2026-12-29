@@ -498,6 +498,14 @@ export interface Activity extends ActivitySummary {
   upload: ActivityUpload | null
 }
 
+/** One page of the activities of a period of the profile's week browser. */
+export interface WeekActivitiesPage {
+  /** The activities on the page, mapped to the clean model. */
+  items: ActivitySummary[]
+  /** The number of the page after it, or `null` on the last one. */
+  nextPage: number | null
+}
+
 /** One page of a user's activities plus the server-reported total count. */
 export interface ActivitiesPage {
   /** The activities on the current page, mapped to the clean model. */

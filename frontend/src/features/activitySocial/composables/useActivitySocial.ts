@@ -14,6 +14,7 @@ import type {
   ActivityFeedSlice,
   ActivitySocial,
   ActivitySummary,
+  WeekActivitiesPage,
 } from '@/features/activities/types'
 import type {
   ActivityComment,
@@ -44,10 +45,10 @@ export const PENDING_LIKE_ID = 'pending'
 
 /**
  * Every shape a cached copy of an activity can have: the detail query's activity, an infinite feed,
- * the week browser's list and a user's activity page.
+ * the week browser's infinite list and a user's activity page.
  */
 type CachedActivities =
-  Activity | InfiniteData<ActivityFeedSlice> | ActivitySummary[] | ActivitiesPage | null
+  Activity | InfiniteData<ActivityFeedSlice | WeekActivitiesPage> | ActivitiesPage | null
 
 /** The social summary one activity had in each cached copy holding it, captured before an optimistic update. */
 export type ActivitySocialSnapshot = [readonly unknown[], ActivitySocial][]
@@ -84,13 +85,10 @@ export function updateActivitySocialInCache(
     activity.id === activityId && activity.social
       ? { ...activity, social: change(activity.social) }
       : activity
-  if (Array.isArray(data)) {
-    return data.map(update)
-  }
   if ('pages' in data) {
     return {
       ...data,
-      pages: data.pages.map((slice) => ({ ...slice, items: slice.items.map(update) })),
+      pages: data.pages.map((page) => ({ ...page, items: page.items.map(update) })),
     }
   }
   if ('records' in data) {

@@ -1,9 +1,9 @@
 import { defineComponent, h } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
-import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { QueryClient, VueQueryPlugin, type InfiniteData } from '@tanstack/vue-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ActivitySocial } from '@/features/activities/types'
+import type { ActivitySocial, WeekActivitiesPage } from '@/features/activities/types'
 
 import {
   isLikeConflict,
@@ -195,10 +195,13 @@ describe('useToggleLikeMutation', () => {
     const queryClient = seededClient()
     const OTHER = activityUuid(6)
     const listKey = queryKeys.activities.weekActivities('u', 0, 'monday')
-    queryClient.setQueryData(listKey, [
-      makeActivity({ id: ID, social: SOCIAL }),
-      makeActivity({ id: OTHER, social: SOCIAL }),
-    ])
+    queryClient.setQueryData(listKey, {
+      pages: [
+        { items: [makeActivity({ id: ID, social: SOCIAL })], nextPage: 2 },
+        { items: [makeActivity({ id: OTHER, social: SOCIAL })], nextPage: null },
+      ],
+      pageParams: [1, 2],
+    })
     let fail: (error: Error) => void = () => {}
     vi.mocked(likeActivity).mockImplementation((activityId) =>
       activityId === ID
@@ -216,7 +219,9 @@ describe('useToggleLikeMutation', () => {
     expect(await failed).toEqual(new Error('boom'))
     await flushPromises()
 
-    const list = queryClient.getQueryData<{ id: string; social: ActivitySocial }[]>(listKey)
+    const list = queryClient
+      .getQueryData<InfiniteData<WeekActivitiesPage>>(listKey)
+      ?.pages.flatMap((page) => page.items)
     expect(list?.find((activity) => activity.id === ID)?.social).toEqual(SOCIAL)
     expect(list?.find((activity) => activity.id === OTHER)?.social).toMatchObject({
       likeCount: 4,
