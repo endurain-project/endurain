@@ -1442,6 +1442,16 @@ class TestStripImageMetadata:
             assert not image.getexif()
         assert not images.has_metadata(stripped)
 
+    def test_a_jpeg_holding_several_pictures_keeps_the_first_as_a_plain_jpeg(self):
+        original = images.multi_picture_jpeg((40, 20))
+
+        stripped = core_file_uploads.strip_image_metadata(original)
+
+        with Image.open(io.BytesIO(stripped)) as image:
+            assert (image.format, image.size) == ("JPEG", (40, 20))
+            assert image.getpixel((0, 0))[0] > 150
+        assert not images.has_metadata(stripped)
+
     def test_exif_orientation_is_applied_so_the_picture_stays_upright(self):
         original = images.jpeg_with_exif((40, 20), orientation=6)
 
@@ -1670,6 +1680,14 @@ class TestEncodeSquareWebp:
 
 
 class TestEncodeWebp:
+    def test_a_jpeg_holding_several_pictures_becomes_its_first(self):
+        webp = core_file_uploads.encode_webp(images.multi_picture_jpeg((40, 20)))
+
+        assert webp is not None
+        with Image.open(io.BytesIO(webp)) as image:
+            assert (image.format, image.size, image.n_frames) == ("WEBP", (40, 20), 1)
+            assert image.getpixel((0, 0))[0] > 150
+
     def test_the_photo_keeps_its_size_upright_and_loses_its_metadata(self):
         webp = core_file_uploads.encode_webp(images.jpeg_with_exif((40, 20), orientation=6))
 

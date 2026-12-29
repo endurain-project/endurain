@@ -750,6 +750,10 @@ _REWRITABLE_IMAGE_FORMATS: dict[str, dict[str, int]] = {
 }
 
 
+#: Pillow's name for a JPEG that holds further pictures after the first, as phones write a depth or gain map.
+_MULTI_PICTURE_JPEG = "MPO"
+
+
 @contextlib.contextmanager
 def _open_upright_image(data: bytes) -> Generator[tuple[Image.Image, str, bytes | None]]:
     """Decode an image, check it and turn it upright, keeping it open while the caller uses it.
@@ -758,7 +762,8 @@ def _open_upright_image(data: bytes) -> Generator[tuple[Image.Image, str, bytes 
         data: The image bytes, already accepted by the byte-level validator.
 
     Yields:
-        The decoded image with its EXIF orientation applied, its Pillow format name and its ICC profile, if any.
+        The decoded image with its EXIF orientation applied, the name of its format (``JPEG``, ``PNG`` or ``WEBP``)
+        and its ICC profile, if any.
 
     Raises:
         UnsupportedMediaTypeError: When the image is not a JPEG, PNG or WebP.
@@ -768,7 +773,8 @@ def _open_upright_image(data: bytes) -> Generator[tuple[Image.Image, str, bytes 
     with contextlib.ExitStack() as stack:
         try:
             image = stack.enter_context(Image.open(io.BytesIO(data)))
-            image_format = image.format
+            # A JPEG of several pictures is read as its first one, which is the photo.
+            image_format = "JPEG" if image.format == _MULTI_PICTURE_JPEG else image.format
             if image_format is None or image_format not in _REWRITABLE_IMAGE_FORMATS:
                 raise core_exceptions.UnsupportedMediaTypeError("The image must be a JPEG, PNG or WebP file")
             if image.width * image.height > _MAX_IMAGE_PIXELS:

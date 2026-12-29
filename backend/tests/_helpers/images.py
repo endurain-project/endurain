@@ -45,6 +45,23 @@ def jpeg_with_exif(size: tuple[int, int] = (40, 20), *, orientation: int = 1) ->
     return buffer.getvalue()
 
 
+def multi_picture_jpeg(size: tuple[int, int] = (40, 20)) -> bytes:
+    """Return a JPEG that holds a second, smaller picture after a red one, as phones write a depth or gain map.
+
+    Args:
+        size: Width and height of the first picture.
+
+    Returns:
+        The JPEG bytes, which Pillow opens as ``MPO``.
+    """
+    buffer = io.BytesIO()
+    second = Image.new("RGB", (size[0] // 2, size[1] // 2), (30, 30, 200))
+    Image.new("RGB", size, (200, 30, 30)).save(
+        buffer, "MPO", save_all=True, append_images=[second], exif=exif_with_gps(1)
+    )
+    return buffer.getvalue()
+
+
 def png_with_text(size: tuple[int, int] = (8, 8), *, mode: str = "RGBA") -> bytes:
     """Return a PNG carrying a text chunk and, for ``RGBA``, a transparent pixel.
 
