@@ -22,6 +22,7 @@ does not depend on which of the two the walk visits first.
 """
 
 import dataclasses
+import functools
 import os
 import tempfile
 import uuid
@@ -107,6 +108,24 @@ def _apply_restored(item: activity_ingestion_recompute_service.Work, db: Session
     """
     activity_integration.reset_analysis_version(item.activity_id, db)
     return _apply_reprocess(item, db)
+
+
+def _apply_fetched(kind: str, external_id: str, item: activity_ingestion_recompute_service.Work, db: Session) -> bool:
+    """Write what a file fetched again from a provider computes for an activity, whose data then comes from there.
+
+    Args:
+        kind: The provider's source kind.
+        external_id: The provider's activity id as text.
+        item: The stored activity and what the file yields for it.
+        db: Database session.
+
+    Returns:
+        ``True`` when the activity exists, references that file and took the values.
+    """
+    if not _apply_restored(item, db):
+        return False
+    activity_integration.set_provider_primary(item.activity_id, kind, external_id, db)
+    return True
 
 
 class ReprocessOutcome(StrEnum):
@@ -670,6 +689,7 @@ def _attach(
     pairs: Sequence[tuple[uuid.UUID, activity_contracts.ParsedActivity]],
     extension: str,
     data: bytes,
+    apply: activity_ingestion_recompute_service.Apply,
     storage: platform_providers.StorageProvider,
 ) -> activity_ingestion_constants.RestoreOutcome:
     """Stage a file fetched again, attach it to the activity it records and write what it computes.
@@ -684,6 +704,7 @@ def _attach(
         pairs: The stored activity, first, and each of its legs with what the file yields for it.
         extension: The file's extension.
         data: The file's bytes.
+        apply: Writes one activity's values, and says whether it was there to take them.
         storage: The blob-storage provider the file is retained in.
 
     Returns:
@@ -709,7 +730,7 @@ def _attach(
                 if replaced is not None:
                     activity_file_storage_integration.mark_unreferenced(replaced, db)
                 activity_file_storage_integration.mark_attached(file_id, db)
-                attached = activity_ingestion_recompute_service.stage(work, _apply_restored, db)
+                attached = activity_ingestion_recompute_service.stage(work, apply, db)
             if attached:
                 db.commit()
             else:
@@ -735,7 +756,8 @@ def restore_file(
     activity_id: uuid.UUID,
     extension: str,
     data: bytes,
-    channel: str,
+    kind: str,
+    external_id: str,
     storage: platform_providers.StorageProvider,
     isolation: platform_providers.IsolationProvider,
 ) -> activity_ingestion_constants.RestoreOutcome:
@@ -745,15 +767,17 @@ def restore_file(
     same bytes back under its key and nothing else changes. Any other file is parsed with no session open: the legs of a
     multisport file that were synced on their own before groups existed, which share the target's Garmin Connect
     activity, are regrouped under a new multisport activity that keeps the file; otherwise the activity takes the file,
-    replacing the row whose blob was lost, and is recomputed from it. Values the owner, a provider or geocoding owns
-    stay as they are, and ``version`` does not move.
+    replacing the row whose blob was lost, and is recomputed from it. An activity recomputed from the file has the
+    provider it was fetched from as its primary source. Values the owner, a provider or geocoding owns stay as they are,
+    and ``version`` does not move.
 
     Args:
         activity_id: The activity, which must not be a leg: a leg's file is its multisport activity's.
         extension: The file's extension, which names its format.
         data: The file's bytes.
-        channel: How the file arrived, one of the ``SOURCE_CHANNEL_*`` constants, recorded on a regrouped parent's
-            source.
+        kind: The source kind of the provider the file was fetched from; its sync is the channel recorded on a
+            regrouped parent's source.
+        external_id: The provider's activity id as text.
         storage: The blob-storage provider the file is retained in.
         isolation: The isolation provider the file is parsed on.
 
@@ -785,16 +809,17 @@ def restore_file(
         return activity_ingestion_constants.RestoreOutcome.NO_MATCH
     if parsed_file is None:
         return activity_ingestion_constants.RestoreOutcome.NO_MATCH
+    apply = functools.partial(_apply_fetched, kind, external_id)
     if parsed_file.parent is not None and not target.is_parent:
         siblings = _find_synced_siblings(target, parsed_file)
         if siblings is not None and activity_id in siblings:
             source = activity_contracts.ImportSource(
-                channel=channel,
+                channel=activity_constants.SYNC_CHANNEL_BY_KIND[kind],
                 content_hash=core_hashing.sha256_hex(data),
                 precedence=activity_constants.file_source_precedence(extension),
             )
             parent_id = _write_group(
-                target, siblings, parsed_file, parsed_file.parent, extension, data, source, _apply_restored, storage
+                target, siblings, parsed_file, parsed_file.parent, extension, data, source, apply, storage
             )
             if parent_id is None:
                 return activity_ingestion_constants.RestoreOutcome.CHANGED
@@ -810,4 +835,4 @@ def restore_file(
             extra=core_logger.context(activity_id=activity_id, user_id=target.user_id),
         )
         return activity_ingestion_constants.RestoreOutcome.NO_MATCH
-    return _attach(target, pairs, extension, data, storage)
+    return _attach(target, pairs, extension, data, apply, storage)

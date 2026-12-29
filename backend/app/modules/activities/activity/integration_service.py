@@ -696,6 +696,20 @@ def set_file_source_precedence(activity_id: uuid.UUID, file_sha256: str, precede
     activity_source_crud.set_file_source_precedence(activity_id, file_sha256, precedence, db)
 
 
+def set_provider_primary(activity_id: uuid.UUID, kind: str, external_id: str, db: Session) -> None:
+    """Stage that an activity's data comes from its source of a provider activity; the caller commits.
+
+    An activity without that source keeps the primary it has.
+
+    Args:
+        activity_id: The activity.
+        kind: ``garmin`` or ``strava``.
+        external_id: The provider's activity id as text.
+        db: Database session.
+    """
+    activity_source_crud.set_provider_primary(activity_id, kind, external_id, db)
+
+
 def set_start_point(activity_id: uuid.UUID, latitude: float, longitude: float, db: Session) -> bool:
     """Stage the start point of an activity that has none; the caller commits.
 

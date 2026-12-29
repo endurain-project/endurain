@@ -77,6 +77,31 @@ def clear_primary(activity_id: uuid.UUID, db: Session) -> None:
     db.flush()
 
 
+def set_provider_primary(activity_id: uuid.UUID, kind: str, external_id: str, db: Session) -> None:
+    """Stage that an activity's data comes from its source of a provider activity.
+
+    An activity without that source keeps the primary it has.
+
+    Args:
+        activity_id: The activity.
+        kind: ``garmin`` or ``strava``.
+        external_id: The provider's activity id as text.
+        db: Database session; the caller commits.
+    """
+    columns = activity_models.ActivitySource
+    source_id = db.scalar(
+        select(columns.id)
+        .where(columns.activity_id == activity_id, columns.kind == kind, columns.external_id == external_id)
+        .order_by(columns.received_at, columns.id)
+        .limit(1)
+    )
+    if source_id is None:
+        return
+    clear_primary(activity_id, db)
+    db.execute(sa_update(columns).where(columns.id == source_id).values(is_primary=True))
+    db.flush()
+
+
 def _mark_missing_primary(scope: ColumnElement[bool], db: Session) -> None:
     """Stage a primary source for each activity whose own is gone: the best of the others, and of equals the oldest.
 

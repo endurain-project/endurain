@@ -195,7 +195,7 @@ def ingest_activity_file(
 
 
 def restore_activity_file(
-    activity_id: uuid.UUID, file_path: str, *, channel: str
+    activity_id: uuid.UUID, file_path: str, *, kind: str, external_id: str
 ) -> activity_ingestion_constants.RestoreOutcome:
     """Retain again an activity's original file, fetched again from the provider it came from.
 
@@ -206,7 +206,8 @@ def restore_activity_file(
     Args:
         activity_id: The activity, not a leg.
         file_path: The validated file on disk; its extension names its format.
-        channel: How the file arrived, one of the ``SOURCE_CHANNEL_*`` constants.
+        kind: The source kind of the provider the file was fetched from.
+        external_id: The provider's activity id as text.
 
     Returns:
         What was done.
@@ -218,7 +219,13 @@ def restore_activity_file(
     with open(file_path, "rb") as file:
         data = file.read()
     return activity_ingestion_reprocess_service.restore_file(
-        activity_id, os.path.splitext(file_path)[1].lower(), data, channel, platform.storage, platform.isolation
+        activity_id,
+        os.path.splitext(file_path)[1].lower(),
+        data,
+        kind,
+        external_id,
+        platform.storage,
+        platform.isolation,
     )
 
 
