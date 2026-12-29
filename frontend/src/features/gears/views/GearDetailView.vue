@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ArrowLeft } from '@lucide/vue'
@@ -49,9 +49,11 @@ const typeLabel = computed(() =>
 
 // Edit dialog reuses the shared form; the detail is a superset of `Gear`.
 const isFormOpen = ref(false)
-const editingGear = computed<Gear | null>(() => gear.value ?? null)
+/** The gear as it was when the form was opened, so a save is checked against the copy the form shows. */
+const editingGear = shallowRef<Gear | null>(null)
 
 function openEdit(): void {
+  editingGear.value = gear.value ?? null
   isFormOpen.value = true
 }
 

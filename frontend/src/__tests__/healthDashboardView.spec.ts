@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { mount, RouterLinkStub } from '@vue/test-utils'
 
 import type {
@@ -9,6 +9,7 @@ import type {
   HealthDashboard,
   HealthTargets,
   WaterEntry,
+  WeightEntry,
 } from '@/features/health/types'
 
 import i18n from '@/i18n'
@@ -18,6 +19,7 @@ import HealthDashboardCard from '@/features/health/components/HealthDashboardCar
 const dashboard = ref<HealthDashboard | undefined>()
 const charts: Partial<Record<HealthChartMetric, HealthChartSeries>> = {}
 const waterRecords = ref<WaterEntry[]>([])
+const weightRecords = ref<WeightEntry[]>([])
 
 vi.mock('@/features/health/composables/useHealth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/health/composables/useHealth')>()),
@@ -29,9 +31,11 @@ vi.mock('@/features/health/composables/useHealth', async (importOriginal) => ({
   }),
   useHealthChartQuery: (metric: HealthChartMetric) => ({ data: ref(charts[metric]) }),
   useWaterDaysQuery: () => ({
-    data: ref({ records: [{ date: TODAY, records: waterRecords.value }], total: 1 }),
+    data: computed(() => ({ records: [{ date: TODAY, records: waterRecords.value }], total: 1 })),
   }),
-  useWeightDaysQuery: () => ({ data: ref({ records: [], total: 0 }) }),
+  useWeightDaysQuery: () => ({
+    data: computed(() => ({ records: [{ date: TODAY, records: weightRecords.value }], total: 1 })),
+  }),
 }))
 vi.mock('@/features/config/composables/useRecordsPerPage', () => ({
   useRecordsPerPage: () => ({ recordsPerPage: ref(25) }),
@@ -102,6 +106,7 @@ describe('HealthDashboardView', () => {
       delete charts[metric]
     }
     waterRecords.value = []
+    weightRecords.value = []
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -275,14 +280,33 @@ describe('HealthDashboardView', () => {
     expect(wrapper.getComponent({ name: 'HealthWaterFormDialog' }).props('entry')).toBeNull()
   })
 
-  it('edits the entered record even when another source gives the value of the day', () => {
+  it('edits the entered record even when another source gives the value of the day', async () => {
     const entered = { id: 'entered', amountMl: 250, source: 'manual' } as WaterEntry
     waterRecords.value = [{ id: 'garmin', amountMl: 900, source: 'garmin' } as WaterEntry, entered]
 
     const wrapper = mountView()
+    await wrapper.get('[data-testid="quick-water"]').trigger('click')
 
     expect(wrapper.getComponent({ name: 'HealthWaterFormDialog' }).props('entry')).toEqual(entered)
   })
+
+  it.each([
+    ['water', 'HealthWaterFormDialog', waterRecords],
+    ['weight', 'HealthWeightFormDialog', weightRecords],
+  ] as const)(
+    'keeps the %s record the form was opened with when a newer copy arrives',
+    async (action, dialog, records) => {
+      const opened = { id: 'entered', version: 2, source: 'manual' }
+      records.value = [opened as never]
+      const wrapper = mountView()
+      await wrapper.get(`[data-testid="quick-${action}"]`).trigger('click')
+
+      records.value = [{ ...opened, version: 3 } as never]
+      await nextTick()
+
+      expect(wrapper.getComponent({ name: dialog }).props('entry')).toEqual(opened)
+    },
+  )
 
   it('offers a quick log only on water, bowel movements and weight', () => {
     const wrapper = mountView()

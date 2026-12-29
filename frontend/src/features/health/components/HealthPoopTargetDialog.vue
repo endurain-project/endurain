@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { HealthTargets } from '@/features/health/types'
@@ -29,6 +29,12 @@ const { t } = useI18n()
 
 const updateTargetMutation = useUpdatePoopTargetMutation()
 
+/**
+ * The targets the form was filled from, whose version goes out as `If-Match`. A newer copy that arrives
+ * while the dialog is open does not replace it, so a save that would overwrite that change is refused as stale.
+ */
+const source = shallowRef(props.targets)
+
 /** Form shape: the numeric target is kept as a string and parsed at submit. */
 interface TargetFormValues {
   count: string
@@ -52,7 +58,7 @@ function targetToCount(raw: string): number | null {
 async function submitForm(values: TargetFormValues): Promise<void> {
   try {
     await updateTargetMutation.mutateAsync({
-      version: props.targets.version,
+      version: source.value.version,
       poopCount: targetToCount(values.count),
     })
     emit('success', t('health.poop.target.saveSuccess'))
@@ -74,6 +80,7 @@ const { values, errors, isSubmitting, handleSubmit, reset } = useForm<TargetForm
 /** Seeds the field from the current target each time the dialog opens. */
 function populate(): void {
   reset()
+  source.value = props.targets
   values.count = props.targets.poopCount !== null ? String(props.targets.poopCount) : ''
 }
 
