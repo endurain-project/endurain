@@ -1062,7 +1062,7 @@ class LifecycleUser(UploadMixin, ApiUser):
                     "PATCH",
                     f"/activities/{activity_id}",
                     "lifecycle PATCH /activities/{id}",
-                    json={"gear_id": cycle["gear"]["id"]},
+                    json={"gear_ids": [cycle["gear"]["id"]]},
                     headers={"If-Match": read.headers["ETag"]},
                 )
                 if patched.status_code == 200:
@@ -1182,7 +1182,7 @@ class LifecycleUser(UploadMixin, ApiUser):
         unassigned = True
         for activity_id in gear["activity_ids"]:
             read = self.api("GET", f"/activities/{activity_id}", "lifecycle GET /activities/{id} (after gear deletion)")
-            unassigned = unassigned and read.status_code == 200 and read.json().get("gear_id") is None
+            unassigned = unassigned and read.status_code == 200 and read.json()["gear_ids"] == []
         gear.update(gone=gone.status_code == 404, unassigned=unassigned)
 
     # -- strava ---------------------------------------------------------------------------------------------------

@@ -37,6 +37,7 @@ import module_registry as runtime_module_registry
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_streams.contracts as streams_contracts
@@ -48,6 +49,8 @@ import modules.followers.crud as followers_crud
 import modules.followers.models as followers_models
 import modules.gears.gear.crud as gears_crud
 import modules.gears.gear.schema as gears_schema
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
+import modules.health.health_data_sources.integration_service as health_data_sources_integration
 import modules.health.health_sleep.crud as sleep_crud
 import modules.health.health_sleep.contracts as sleep_contracts
 import modules.health.health_steps.crud as steps_crud
@@ -56,11 +59,11 @@ import modules.health.health_water.crud as water_crud
 import modules.health.health_water.contracts as water_contracts
 import modules.health.health_weight.crud as weight_crud
 import modules.health.health_weight.contracts as weight_contracts
+import modules.integrations.strava.contracts as strava_contracts
+import modules.integrations.strava.crud as strava_crud
 import modules.notifications.constants as notifications_constants
 import modules.notifications.crud as notifications_crud
 import modules.notifications.schema as notifications_schema
-import modules.strava.contracts as strava_contracts
-import modules.strava.crud as strava_crud
 import modules.users.users.crud as users_crud
 import modules.users.users.models as users_models
 import modules.users.users.schema as users_schema
@@ -174,15 +177,20 @@ def _samples(rng: random.Random, seconds: int) -> streams_contracts.ParsedSample
 
 
 def _stage_activities(
-    db: Session, rng: random.Random, user_id: uuid.UUID, gear_ids: list[uuid.UUID], args: argparse.Namespace, label: str
+    db: Session,
+    rng: random.Random,
+    user_id: uuid.UUID,
+    gear_types: dict[uuid.UUID, gears_schema.GearType],
+    args: argparse.Namespace,
+    label: str,
 ) -> int:
-    """Stage a user's activities with their laps and streams (flushed, not committed).
+    """Stage a user's activities with their gear, laps and streams (flushed, not committed).
 
     Args:
         db: Database session.
         rng: Source of randomness.
         user_id: The owner.
-        gear_ids: The owner's gears, some of which an activity uses.
+        gear_types: The type of each of the owner's gears, some of which an activity uses.
         args: The parsed command line.
         label: The user's username, which makes the seeded file sources unique.
 
@@ -194,6 +202,7 @@ def _stage_activities(
         raise SystemExit(f"--activities-per-user {args.activities_per_user} does not fit in {args.days} days")
     today = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
     weights = [sport[1] for sport in _SPORTS]
+    gear_assignments: dict[uuid.UUID, list[uuid.UUID]] = {}
     for number, (day, hour) in enumerate(rng.sample(slots, args.activities_per_user)):
         sport, _, speed, typical_km = rng.choices(_SPORTS, weights)[0]
         km = max(1.0, rng.gauss(typical_km, typical_km / 4))
@@ -224,7 +233,6 @@ def _stage_activities(
             "max_hr": rng.randint(165, 190),
             "average_speed": round(speed / 3.6, 2),
             "calories": int(km * 60),
-            "gear_id": rng.choice(gear_ids) if gear_ids and rng.random() < 0.6 else None,
             **{name: False for name in ("is_hidden", "hide_start_time", "hide_location", "hide_map", "hide_hr")},
             **{f"hide_{name}": False for name in ("power", "cadence", "elevation", "speed", "pace", "laps", "gear")},
             "hide_workout_sets_steps": False,
@@ -237,6 +245,10 @@ def _stage_activities(
             ),
             analysis_version=activities_computation.ANALYSIS_VERSION,
         )
+        if rng.random() < 0.6:
+            gear_assignments[activity.id] = activity_integration.fitting_gear_ids(
+                sport, rng.sample(list(gear_types), len(gear_types)), gear_types
+            )
         if rng.random() < args.laps_share:
             lap_seconds = seconds / 5
             activity_laps_crud.create_activity_laps(
@@ -258,6 +270,7 @@ def _stage_activities(
             _store_samples(_samples(rng, seconds), activity, db)
         if number % 50 == 49:
             db.flush()
+    activity_crud.assign_gear(user_id, gear_assignments, {}, db)
     return args.activities_per_user
 
 
@@ -273,19 +286,23 @@ def _stage_health(db: Session, rng: random.Random, user_id: uuid.UUID, days: int
     Returns:
         How many records were staged.
     """
+    data_source = health_data_sources_integration.ensure_writer_source(
+        health_data_sources_contracts.Writer(user_id=user_id), db
+    )
     today = datetime.now(UTC).date()
     weight = rng.uniform(60, 90)
     for offset in range(1, days + 1):
         day: date = today - timedelta(days=offset)
         weight += rng.uniform(-0.2, 0.2)
         steps_crud.create_health_steps(
-            user_id, steps_contracts.HealthStepsImport(date=day, steps=rng.randint(2000, 18000)), db
+            user_id, data_source, steps_contracts.HealthStepsImport(date=day, steps=rng.randint(2000, 18000)), db
         )
         weight_crud.create_health_weight(
-            user_id, weight_contracts.HealthWeightImport(date=day, weight_kg=round(weight, 1)), db
+            user_id, data_source, weight_contracts.HealthWeightImport(date=day, weight_kg=round(weight, 1)), db
         )
         sleep_crud.create_health_sleep(
             user_id,
+            data_source,
             sleep_contracts.HealthSleepImport(
                 date=day,
                 total_sleep_seconds=rng.randint(5 * 3600, 9 * 3600),
@@ -295,7 +312,7 @@ def _stage_health(db: Session, rng: random.Random, user_id: uuid.UUID, days: int
             db,
         )
         water_crud.create_health_water(
-            user_id, water_contracts.HealthWaterImport(date=day, amount_ml=rng.randint(1200, 3200)), db
+            user_id, data_source, water_contracts.HealthWaterImport(date=day, amount_ml=rng.randint(1200, 3200)), db
         )
     return days * 4
 
@@ -369,13 +386,15 @@ def _create_user(index: int, args: argparse.Namespace, password_hash: str) -> uu
         user = _stage_account(db, username, f"Load User {index}", users_schema.UserAccessType.REGULAR, password_hash)
         if index < args.strava_users:
             _link_strava(db, user.id, index)
-        gear_ids = [
+        gear_types = {
             gears_crud.create_gear(
-                gears_schema.GearCreateRequest(nickname=f"{username} {kind} {n}", gear_type=kind), user.id, db
-            ).id
-            for n, kind in enumerate(("bike", "shoes", "bike"))
-        ]
-        _stage_activities(db, rng, user.id, gear_ids, args, username)
+                gears_schema.GearCreateRequest(nickname=f"{username} {kind.value} {n}", gear_type=kind), user.id, db
+            ).id: kind
+            for n, kind in enumerate(
+                (gears_schema.GearType.BIKE, gears_schema.GearType.SHOES, gears_schema.GearType.BIKE)
+            )
+        }
+        _stage_activities(db, rng, user.id, gear_types, args, username)
         _stage_health(db, rng, user.id, args.health_days)
         for kind in (
             notifications_constants.NotificationType.GARMIN_TOKEN_EXPIRED,

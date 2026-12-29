@@ -227,7 +227,7 @@ def check_lifecycles(cur: psycopg.Cursor, report: Report, cycles: list[dict], fl
     still_assigned = (
         scalar(
             cur,
-            "SELECT count(*) FROM activities WHERE id = ANY(%s::uuid[]) AND gear_id = ANY(%s::uuid[])",
+            "SELECT count(*) FROM activity_gears WHERE activity_id = ANY(%s::uuid[]) AND gear_id = ANY(%s::uuid[])",
             kept_activities,
             gear_ids,
         )
