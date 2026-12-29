@@ -138,6 +138,9 @@ describe('profile import composables', () => {
     )
     expect(keys).toContain(JSON.stringify(queryKeys.activities.all()))
     expect(keys).toContain(JSON.stringify(queryKeys.profile.detail()))
+    expect(keys).toContain(JSON.stringify(queryKeys.health.all()))
+    expect(keys).toContain(JSON.stringify(queryKeys.goals.all()))
+    expect(keys).toContain(JSON.stringify(queryKeys.training.all()))
     expect(keys).not.toContain(JSON.stringify(queryKeys.profile.all()))
   })
 
