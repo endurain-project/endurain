@@ -42,7 +42,7 @@ const LANES = [
 const VIEW_W = 1000
 const LANE_LABEL_W = 64
 // Room for half of the last time label, which is widest on a 12-hour clock.
-const RIGHT_PAD = 30
+const RIGHT_PAD = 40
 const TOP_PAD = 4
 const LANE_H = 26
 const LANE_GAP = 6

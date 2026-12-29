@@ -78,12 +78,12 @@ export interface NotificationPresentation {
   to: RouteLocationRaw | null
 }
 
-/** Optional rendering context the presenter can't infer from the model alone. */
+/** Rendering context the presenter can't infer from the model alone. */
 export interface NotificationPresenterContext {
   /** The viewing user's id, used to deep-link follower requests to their list. */
   currentUserId?: string | null
   /** Writes a date a notification names in the viewer's format, given its time zone. */
-  formatDate?: (date: string, timeZone: string) => string
+  formatDate: (date: string, timeZone: string) => string
   /** Tells whether a message exists (vue-i18n's `te`), used to name why an import failed. */
   hasMessage?: (key: string) => boolean
 }
@@ -95,15 +95,15 @@ export interface NotificationPresenterContext {
  * blank.
  *
  * @param notification - The notification to present.
- * @param context - Optional rendering context (e.g. the current user's id).
+ * @param context - Rendering context (e.g. the viewer's date format).
  * @returns The presentation model for the notification.
  */
 export function presentNotification(
   notification: Notification,
-  context: NotificationPresenterContext = {},
+  context: NotificationPresenterContext,
 ): NotificationPresentation {
   const base = 'notifications.types'
-  const formatDate = context.formatDate ?? ((date: string) => date)
+  const { formatDate } = context
 
   switch (notification.type) {
     case 'new_activity': {
