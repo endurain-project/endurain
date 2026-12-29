@@ -6,7 +6,7 @@ The shared health sync asks for the days, stores what comes back and handles res
 
 import functools
 import uuid
-from collections.abc import Generator, Iterable, Iterator, Mapping
+from collections.abc import Generator, Iterator, Mapping
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from typing import Any
@@ -280,39 +280,33 @@ def _build_sleep(
     )
 
 
-def _build_nights(garmin_sleeps: Iterable[dict[str, Any] | None]) -> list[health_sleep_contracts.HealthSleepImport]:
-    """Build the night of each day Garmin Connect has a sleep for.
+def _build_night(garmin_sleep: dict[str, Any] | None) -> health_sleep_contracts.HealthSleepImport | None:
+    """Build the night of a day, if Garmin Connect has a sleep for it.
 
     A day with only a resting heart rate makes no night: the first source that has a record gives a day its value, so
     it would hide the night another source has.
 
     Args:
-        garmin_sleeps: The sleep payload of each day.
+        garmin_sleep: The day's sleep payload.
 
     Returns:
-        One record per day.
+        The day's record, or ``None`` for a day without sleep.
     """
-    nights = []
-    for garmin_sleep in garmin_sleeps:
-        sleep_dto = garmin_sleep.get("dailySleepDTO") if garmin_sleep else None
-        # For a date without sleep Garmin may answer a DTO whose fields are all null
-        if (
-            not garmin_sleep
-            or not sleep_dto
-            or not sleep_dto.get("calendarDate")
-            or not sleep_dto.get("sleepTimeSeconds")
-        ):
-            continue
-        night = _build_sleep(garmin_sleep, sleep_dto)
-        if night is not None and night.total_sleep_seconds is not None:
-            nights.append(night)
-    return nights
+    sleep_dto = garmin_sleep.get("dailySleepDTO") if garmin_sleep else None
+    # For a date without sleep Garmin may answer a DTO whose fields are all null
+    if not garmin_sleep or not sleep_dto or not sleep_dto.get("calendarDate") or not sleep_dto.get("sleepTimeSeconds"):
+        return None
+    night = _build_sleep(garmin_sleep, sleep_dto)
+    return night if night is not None and night.total_sleep_seconds is not None else None
 
 
 def _fetch_window(
     client: garmin_client_service.GarminClient, first_day: date, last_day: date
 ) -> Iterator[health_ingestion_contracts.HealthBatch]:
-    """Fetch the body composition, daily steps and sleep of a few whole days, a batch of each.
+    """Fetch the body composition, daily steps and sleep of a few whole days.
+
+    The sleep of a username and password link takes a call per day, so each night is a batch of its own: a rate limit
+    then costs none of the nights fetched before it.
 
     Args:
         client: The account's client.
@@ -320,13 +314,16 @@ def _fetch_window(
         last_day: Last day to fetch, inclusive.
 
     Yields:
-        The records of each kind, once fetched.
+        The weights, the steps and then each night, once fetched.
     """
     yield health_ingestion_contracts.HealthBatch(
         weight=_build_weights(client.get_body_composition(first_day, last_day))
     )
     yield health_ingestion_contracts.HealthBatch(steps=_build_steps(client.get_daily_steps(first_day, last_day)))
-    yield health_ingestion_contracts.HealthBatch(sleep=_build_nights(client.get_sleep(first_day, last_day)))
+    for garmin_sleep in client.get_sleep(first_day, last_day):
+        night = _build_night(garmin_sleep)
+        if night is not None:
+            yield health_ingestion_contracts.HealthBatch(sleep=[night])
 
 
 @contextmanager

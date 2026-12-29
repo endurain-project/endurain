@@ -671,6 +671,22 @@ class TestTheSync:
         assert len(_rows(committed_sessions, weight_models.HealthWeight, linked)) == 1
         assert [row.steps for row in _rows(committed_sessions, steps_models.HealthSteps, linked)] == [9000]
 
+    def test_the_nights_fetched_before_a_rate_limit_are_kept(self, account, linked, rate_limits, committed_sessions):
+        for offset in range(3):
+            day = (_START + timedelta(days=offset)).date().isoformat()
+            account.sleep[day] = garmin_factories.sleep_payload(day)
+
+        def limit_the_third_night(method: str) -> None:
+            if len(account.called("get_sleep_data")) == 3:
+                account.fail("get_sleep_data", garminconnect.GarminConnectTooManyRequestsError("429"))
+
+        account.on_call = limit_the_third_night
+
+        _sync(linked, rate_limits, end=_START + timedelta(days=2))
+
+        nights = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert [night.date for night in nights] == [_DAY, _DAY + timedelta(days=1)]
+
     def test_garmin_is_called_with_no_database_connection_checked_out(self, account, linked, rate_limits):
         account.daily_steps = [garmin_factories.steps_entry("2026-09-29", 100)]
         account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29")

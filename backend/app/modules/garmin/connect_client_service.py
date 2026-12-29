@@ -1,6 +1,6 @@
 """The Garmin Connect client of an account linked with its username and password."""
 
-from collections.abc import Generator
+from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from datetime import date, timedelta
 from typing import Any
@@ -128,33 +128,35 @@ class ConnectClient:
         with _translated_errors():
             return self.garmin.get_daily_steps(str(start), str(end))
 
-    def get_sleep(self, start: date, end: date) -> list[dict[str, Any]]:
+    def get_sleep(self, start: date, end: date) -> Iterator[dict[str, Any]]:
         """Fetch the sleep of each day of a window, one call per day as garminconnect has no range call.
 
-        Garmin Connect leaves the HRV out of the answer of an old night while its HRV history still has it, so when a
-        night has none, the history of the window is read and fills in what is missing.
+        Garmin Connect leaves the HRV out of the answer of an old night while its HRV history still has it, so the
+        first night that has none has the history of the whole window read, which fills in what is missing.
 
         Args:
             start: First day of the window.
             end: Last day of the window, inclusive.
 
-        Returns:
-            One ``get_sleep_data`` answer per day, in day order.
+        Yields:
+            The ``get_sleep_data`` answer of each day, in day order, as soon as it is complete.
 
         Raises:
             GarminAuthRejectedError: When Garmin Connect refuses the credentials.
             GarminRateLimitedError: When Garmin Connect rate limits the account.
         """
-        answers = []
-        with _translated_errors():
-            day = start
-            while day <= end:
-                answers.append(self.garmin.get_sleep_data(day.isoformat()))
-                day += timedelta(days=1)
-            if not any(map(_lacks_hrv, answers)):
-                return answers
-            nights = garmin_client_service.hrv_by_day(self.garmin.get_hrv_data_range(str(start), str(end)))
-        return [_with_hrv(answer, nights) if _lacks_hrv(answer) else answer for answer in answers]
+        nights: dict[str, dict[str, Any]] | None = None
+        day = start
+        while day <= end:
+            with _translated_errors():
+                answer = self.garmin.get_sleep_data(day.isoformat())
+                if _lacks_hrv(answer):
+                    if nights is None:
+                        history = self.garmin.get_hrv_data_range(str(start), str(end))
+                        nights = garmin_client_service.hrv_by_day(history)
+                    answer = _with_hrv(answer, nights)
+            yield answer
+            day += timedelta(days=1)
 
     def get_activity(self, activity_id: int) -> dict[str, Any]:
         """Fetch an activity's detail.

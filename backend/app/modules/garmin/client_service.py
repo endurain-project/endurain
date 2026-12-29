@@ -4,7 +4,7 @@ Each way of reaching Garmin Connect implements :class:`GarminClient` and raises 
 sync handles a rejected credential and a rate limit the same way for every client.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import date
 from typing import Any, Protocol
 
@@ -95,8 +95,11 @@ class GarminClient(Protocol):
         """
         ...
 
-    def get_sleep(self, start: date, end: date) -> list[dict[str, Any]]:
+    def get_sleep(self, start: date, end: date) -> Iterable[dict[str, Any]]:
         """Fetch the sleep of each day of a window.
+
+        A client that asks for each day on its own hands a day over before it asks for the next one, so the caller can
+        store what was fetched before a call that fails.
 
         Args:
             start: First day of the window.
