@@ -59,3 +59,48 @@ def test_an_archived_component_with_its_version_and_stamp_is_restored(db, user):
     record = _record(user_id=str(uuid.uuid4()), version=2, updated_at="2026-11-11T07:30:00Z")
 
     assert service.restore_profile_gear_components([record], user.id, {"gears": {_ARCHIVED_GEAR: gear.id}}, db) == 1
+
+
+def test_importing_the_same_archive_again_adds_no_component(db, user):
+    gear = make_gear(db, user.id)
+    ids = {"gears": {_ARCHIVED_GEAR: gear.id}}
+    record = _record(purchase_date="2026-03-01")
+
+    assert service.restore_profile_gear_components([dict(record)], user.id, ids, db) == 1
+    assert service.restore_profile_gear_components([dict(record)], user.id, ids, db) == 0
+
+    assert len(crud.get_gear_components_user(user.id, db)) == 1
+
+
+def test_an_identical_pair_is_restored_as_two_and_only_the_missing_one_is_added(db, user):
+    gear = make_gear(db, user.id)
+    ids = {"gears": {_ARCHIVED_GEAR: gear.id}}
+
+    def tyre():
+        return _record(type="tires", brand="Continental", model="GP5000", purchase_date="2026-03-01")
+
+    assert service.restore_profile_gear_components([tyre()], user.id, ids, db) == 1
+    assert service.restore_profile_gear_components([tyre(), tyre()], user.id, ids, db) == 1
+    assert service.restore_profile_gear_components([tyre(), tyre()], user.id, ids, db) == 0
+
+    assert len(crud.get_gear_components_user(user.id, db)) == 2
+
+
+def test_a_component_that_differs_in_what_names_it_is_added(db, user):
+    gear, other_gear = make_gear(db, user.id), make_gear(db, user.id, nickname="Winter bike")
+    archived_other = uuid.uuid4()
+    ids = {"gears": {_ARCHIVED_GEAR: gear.id, archived_other: other_gear.id}}
+    service.restore_profile_gear_components([_record(purchase_date="2026-03-01")], user.id, ids, db)
+
+    restored = service.restore_profile_gear_components(
+        [
+            _record(purchase_date="2026-03-02"),
+            _record(purchase_date="2026-03-01", model="Dura-Ace"),
+            _record(purchase_date="2026-03-01", gear_id=str(archived_other)),
+        ],
+        user.id,
+        ids,
+        db,
+    )
+
+    assert restored == 3
