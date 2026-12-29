@@ -248,6 +248,22 @@ class TestWhatIsStored:
         [weight] = rows("weight")
         assert (weight.weight_kg, weight.body_fat_percent, weight.version) == (74, 18.5, 2)
 
+    @pytest.mark.parametrize(
+        ("kind", "record"),
+        [
+            pytest.param("sleep", {"avg_spo2_percent": 95.25}, id="one-decimal"),
+            pytest.param("sleep", {"overnight_hrv_ms": 61.45}, id="one-decimal-hrv"),
+            pytest.param("weight", {"weight_kg": 75.125}, id="two-decimals"),
+        ],
+    )
+    def test_a_value_halfway_between_two_stored_ones_sent_again_changes_nothing(self, as_app, rows, kind, record):
+        client = as_app()
+        batch = {kind: [{"date": _DAY, **record}]}
+        client.post(_URL, json=batch)
+
+        assert client.post(_URL, json=batch).json()[kind] == {"created": 0, "updated": 0, "unchanged": 1}
+        assert [row.version for row in rows(kind)] == [1]
+
     def test_a_patch_with_the_etag_from_before_a_batch_is_refused(self, as_app, rows):
         client = as_app()
         client.post(_URL, json=_steps(steps=1000))

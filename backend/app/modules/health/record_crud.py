@@ -11,7 +11,7 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from itertools import groupby
 from typing import Protocol
 
@@ -470,7 +470,7 @@ def _is_stored_value(current: object, value: object) -> bool:
 
     A numeric column loads as a ``Decimal`` of fixed scale while the request carries a float, so the two never
     compare equal and a write that changes nothing would still bump the version. A number is compared at the
-    scale the column stores.
+    scale the column stores, rounded as PostgreSQL rounds a ``numeric``: a half goes away from zero.
 
     Args:
         current: The value the row holds.
@@ -481,7 +481,7 @@ def _is_stored_value(current: object, value: object) -> bool:
     """
     if isinstance(current, Decimal) and isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
         number = Decimal(str(value))
-        return number.is_finite() and number.quantize(current) == current
+        return number.is_finite() and number.quantize(current, rounding=ROUND_HALF_UP) == current
     return current == value
 
 
