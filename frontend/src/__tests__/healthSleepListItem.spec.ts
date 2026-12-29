@@ -44,8 +44,10 @@ function makeRow(overrides: Partial<SleepListEntry> = {}): SleepListEntry {
     minHeartRate: null,
     maxHeartRate: null,
     avgSkinTempDeviation: null,
+    avgSkinTemp: null,
     hrvStatus: null,
     overnightHrv: null,
+    overnightHrvSdnn: null,
     avgSpo2: null,
     lowestSpo2: null,
     highestSpo2: null,
@@ -104,7 +106,7 @@ function mountNights(entries: SleepListEntry[], retry = true) {
 const toggle = (wrapper: ReturnType<typeof mountRow>) =>
   wrapper.get(`button[aria-label="${i18n.global.t('health.sleep.toggleDetails')}"]`)
 
-describe('HealthSleepListItem overnight HRV', () => {
+describe('HealthSleepListItem overnight readings', () => {
   const bare = { sleepScoreOverall: null, hasSleepStages: false }
 
   async function openDetails(entry: SleepListEntry) {
@@ -123,6 +125,16 @@ describe('HealthSleepListItem overnight HRV', () => {
     const wrapper = await openDetails(makeRow({ ...bare, overnightHrv }))
 
     expect(wrapper.text()).toContain('Overnight HRV')
+    expect(wrapper.text()).toContain(shown)
+  })
+
+  it.each([
+    ['overnightHrvSdnn', 55.5, 'Overnight HRV (SDNN)', '55.5 ms'],
+    ['avgSkinTemp', 34.24, 'Skin temperature', '34.2 °C'],
+  ])('shows a night that has only %s', async (field, value, name, shown) => {
+    const wrapper = await openDetails(makeRow({ ...bare, [field]: value }))
+
+    expect(wrapper.text()).toContain(name)
     expect(wrapper.text()).toContain(shown)
   })
 

@@ -4,7 +4,7 @@ import type { Schemas } from '@/types'
 import type { ActivityType } from '../types'
 
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
-import { kmToMiles, milesToKm } from '@/utils/units'
+import { celsiusToFahrenheit, kmToMiles, milesToKm } from '@/utils/units'
 
 import {
   activityTypeIsRowing,
@@ -323,16 +323,6 @@ export function formatElevation(meters: number | null | undefined, units: Units)
     return { value: '--', unit }
   }
   return { value: formatNumber(elevationToDisplay(meters, units)), unit }
-}
-
-/**
- * Converts Celsius to Fahrenheit.
- *
- * @param celsius - Temperature in Celsius.
- * @returns The equivalent Fahrenheit.
- */
-export function celsiusToFahrenheit(celsius: number): number {
-  return (celsius * 9) / 5 + 32
 }
 
 /**

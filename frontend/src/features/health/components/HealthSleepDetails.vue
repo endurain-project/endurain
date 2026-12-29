@@ -16,6 +16,7 @@ import {
   formatHoursMinutes,
   formatHrv,
   formatRestingHeartRate,
+  formatSkinTemp,
   formatSkinTempDeviation,
   sleepScoreKey,
 } from '@/features/health/utils/healthFormat'
@@ -93,7 +94,9 @@ const hasDetailContent = computed(
   () =>
     props.entry.restingHeartRate !== null ||
     props.entry.overnightHrv !== null ||
+    props.entry.overnightHrvSdnn !== null ||
     props.entry.avgSkinTempDeviation !== null ||
+    props.entry.avgSkinTemp !== null ||
     props.entry.avgSleepStress !== null ||
     props.entry.awakeCount !== null ||
     props.entry.avgHeartRate !== null ||
@@ -121,7 +124,9 @@ const hasOverviewContent = computed(
   () =>
     props.entry.restingHeartRate !== null ||
     props.entry.overnightHrv !== null ||
+    props.entry.overnightHrvSdnn !== null ||
     props.entry.avgSkinTempDeviation !== null ||
+    props.entry.avgSkinTemp !== null ||
     props.entry.avgSleepStress !== null ||
     props.entry.awakeCount !== null,
 )
@@ -255,11 +260,19 @@ const hrvLabel = computed(() => hrvStatusLabel(props.entry.hrvStatus))
                 <dt class="text-caption">{{ t('health.sleep.detail.overnightHrv') }}</dt>
                 <dd class="text-hint">{{ formatHrv(entry.overnightHrv, unitLabel) }}</dd>
               </div>
+              <div v-if="entry.overnightHrvSdnn !== null">
+                <dt class="text-caption">{{ t('health.sleep.detail.overnightHrvSdnn') }}</dt>
+                <dd class="text-hint">{{ formatHrv(entry.overnightHrvSdnn, unitLabel) }}</dd>
+              </div>
               <div v-if="entry.avgSkinTempDeviation !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.skinTempDeviation') }}</dt>
                 <dd class="text-hint">
                   {{ formatSkinTempDeviation(entry.avgSkinTempDeviation, units, unitLabel) }}
                 </dd>
+              </div>
+              <div v-if="entry.avgSkinTemp !== null">
+                <dt class="text-caption">{{ t('health.sleep.detail.skinTemp') }}</dt>
+                <dd class="text-hint">{{ formatSkinTemp(entry.avgSkinTemp, units, unitLabel) }}</dd>
               </div>
               <div v-if="entry.avgSleepStress !== null">
                 <dt class="text-caption">{{ t('health.sleep.detail.avgSleepStress') }}</dt>

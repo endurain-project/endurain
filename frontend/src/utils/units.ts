@@ -153,3 +153,13 @@ export function baseValueUnlessEdited(
 ): number {
   return stored != null && String(current).trim() === seeded ? stored : convert(current)
 }
+
+/**
+ * Converts Celsius to Fahrenheit.
+ *
+ * @param celsius - Temperature in Celsius.
+ * @returns The equivalent Fahrenheit.
+ */
+export function celsiusToFahrenheit(celsius: number): number {
+  return (celsius * 9) / 5 + 32
+}

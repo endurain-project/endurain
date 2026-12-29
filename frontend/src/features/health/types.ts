@@ -470,10 +470,14 @@ export interface SleepListEntry extends HealthSourcedEntry {
   maxHeartRate: number | null
   /** Average skin-temperature deviation in °C, or `null`. */
   avgSkinTempDeviation: number | null
+  /** Average skin temperature in °C, or `null`. */
+  avgSkinTemp: number | null
   /** Heart-rate-variability status string, or `null`. */
   hrvStatus: string | null
-  /** Average heart-rate variability during sleep in milliseconds, or `null`. */
+  /** Average heart-rate variability during sleep in milliseconds, as rMSSD, or `null`. */
   overnightHrv: number | null
+  /** The same as SDNN, from a source that has no rMSSD, or `null`; the two are not comparable. */
+  overnightHrvSdnn: number | null
   /** Average blood-oxygen saturation as a percentage, or `null`. */
   avgSpo2: number | null
   /** Lowest blood-oxygen saturation as a percentage, or `null`. */
