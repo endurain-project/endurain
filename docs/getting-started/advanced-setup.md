@@ -371,7 +371,7 @@ A custom URL whose path ends in `.json`, for example `https://maps.example.com/s
 Two parts of Endurain request tiles, and they treat the URL and the API key differently:
 
 - **Maps in the browser** use the tile URL as it is saved. The URL is part of the public server settings, which can be read without signing in, and the browser sends it to the tile provider. Anything written in the URL, including a key, is therefore visible to anyone who can reach the server.
-- **Map thumbnails** are rendered by the backend. It uses the tile URL and, if set, the **Tile server API key** field. The key is stored encrypted and is never sent to the browser, not even to the settings page: the field stays empty after saving, and leaving it empty keeps the stored key.
+- **Map thumbnails** are rendered by the backend. It uses the tile URL and, if set, the **Tile server API key** field. The key is stored encrypted and is never sent to the browser, not even to the settings page: the field stays empty after saving, and leaving it empty keeps the stored key. The key belongs to the server it was entered for: when you change the tile URL to another host, port or scheme, enter the key again or remove it.
 
 The backend must be able to reach the tile server itself. Maps that work in the browser do not prove that it can: the browser and the Endurain container can resolve the tile server's name differently and take different network paths.
 

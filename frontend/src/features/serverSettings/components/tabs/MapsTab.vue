@@ -96,11 +96,17 @@ const {
         </template>
       </FormField>
 
-      <FormField data-setting="maps-api-key" :label="t('settings.server.maps.apiKey')">
-        <template #default="{ fieldId }">
+      <FormField
+        data-setting="maps-api-key"
+        :label="t('settings.server.maps.apiKey')"
+        :error="errors.tileserverApiKey"
+      >
+        <template #default="{ fieldId, describedBy, invalid }">
           <Input
             :id="fieldId"
             v-model="values.tileserverApiKey"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
             type="password"
             maxlength="256"
             autocomplete="off"
@@ -108,6 +114,7 @@ const {
               settings.tileserverApiKeySet ? t('settings.server.maps.apiKeyStored') : ''
             "
             :disabled="isSubmitting || values.removeTileserverApiKey"
+            @blur="handleBlur('tileserverApiKey')"
           />
         </template>
       </FormField>
