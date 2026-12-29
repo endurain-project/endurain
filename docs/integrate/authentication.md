@@ -106,7 +106,7 @@ An app can say which app it is, so the user sees its name in the list of session
 
 | Field | Format |
 | ----- | ------ |
-| `app_id` | A reverse-domain name in lower case, based on a domain you control, such as `org.example.app`: letters, digits and hyphens in at least two parts separated by dots, starting with a letter, up to 255 characters. Use the application ID or bundle ID of your app, and keep it the same in every release |
+| `app_id` | A reverse-domain name in lower case, based on a domain you control, such as `org.example.app`: letters, digits and hyphens in at least two parts separated by dots, starting with a letter, up to 255 characters. Use the application ID or bundle ID of your app, and keep it the same in every release. When that ID has capitals or underscores, write it in lower case with a hyphen for each underscore: `org.example.My_App` is `org.example.my-app` |
 | `app_name` | A readable name of 1 to 100 characters, without control or text direction characters |
 
 Both are what the app says about itself, not a proof of who it is. They give no scope and no access to anyone's data. The `app_id` decides one thing: which [data source](health-and-streams.md#data-sources) the health data of the session is written to, and so whether it can [import a batch](health-and-streams.md#importing-a-batch). When you show an `app_name` you do not know, show its `app_id` next to it.

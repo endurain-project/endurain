@@ -43,7 +43,7 @@ Send a value only when it has this meaning, and leave the field out otherwise. T
 | `sleep_score_origin` | Read-only. Whose the sleep scores are: `provider`, the source of the record, or `endurain`. `null` without a score |
 | `steps`, `weight_kg`, `amount_ml` | The day's total, the weight measured, and the day's total |
 
-**Sleep scores.** An app or an API key that sends `sleep_score_overall` keeps the scores it sends. Without one, Endurain works them out when the night has a duration.
+**Sleep scores.** An app or an API key that sends `sleep_score_overall` keeps the scores it sends. Without one, Endurain works them out when the night has a `total_sleep_seconds`.
 
 ## Data sources
 
@@ -117,8 +117,8 @@ The user has an order of data sources for each metric. The first source in the o
 - **An app's source has no key.** Its `name` can be changed; an `api_key_id` is `400`.
 - **A source left out of a `PUT` is still used**, after the ones you named, in the default order. The answer lists them all.
 
-!!! warning "A bridge that wrote health records before v2027.1"
-    Weight, steps, sleep and water an API key wrote before v2027.1 are stored as `manual`, because the key was not recorded. The key can no longer `PATCH` them (`403`), only delete them. What the key writes from now on forms its own source, and `manual` comes first by default, so an old record hides the new one on the same day. Delete the old records of those days, or move the bridge's source above `manual` under **Health → Sources**.
+!!! warning "An app or a bridge that wrote health records before v2027.1"
+    Weight, steps, sleep and water an app or an API key wrote before v2027.1 are stored as `manual`, because the writer was not recorded. A key, or an app whose session has an `app_id`, can no longer `PATCH` them (`403`), only delete them. A native app that signs in with SSO can have an `app_id` without sending one, because its [redirect address](authentication.md#naming-your-app) gives it. What the app or the key writes from now on forms its own source, and `manual` comes first by default, so an old record hides the new one on the same day. Delete the old records of those days, or have the user move the source above **Entered in Endurain** under **Health → Sources**.
 
 ## Health lists and charts
 

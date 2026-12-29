@@ -37,7 +37,7 @@ The page of each of these metrics lists one row per day with the record used. Wh
 - **Data from another app.** When an app passes on data it read elsewhere, such as from a ring, that data has its own source, shown as the ring's app *via* the app that sent it. The ring's app shows its id next to its name too, unless Endurain knows it.
 - **Change key** picks the API key that writes with a source that uses one. When you replace an app's key, choose the new one here before the app uses it, so its records stay together. Deleting a key keeps the source and its records.
 
-If an app sent health records with an API key before v2027.1, those records count as entered by you. They come before the app's new records on the same day, so move the app above **Entered in Endurain**, or delete the old records.
+If an app sent health records before v2027.1, with an API key or after you signed in to it, those records count as entered by you. They come before the app's new records on the same day, so move the app above **Entered in Endurain**, or delete the old records.
 
 ## The dashboard
 
@@ -55,6 +55,8 @@ The dashboard reads each metric for your today and shows only what exists. Its c
 | Daily habits | Water intake | Today's total |
 | Daily habits | Fasting | The running fast, if any |
 | Daily habits | Bowel movements | Today's count |
+
+Some apps measure the HRV of a night as SDNN, which cannot be compared with the average shown here. Endurain shows it in the details of the night on the Sleep page, and not on the dashboard, the HRV page or its chart.
 
 Each card's title opens the metric's own page; the skin temperature opens Sleep and the BMI opens Weight.
 
