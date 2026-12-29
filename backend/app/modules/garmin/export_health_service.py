@@ -7,7 +7,6 @@ that source has already only gains what it lacks, as a synced night holds more t
 """
 
 import json
-import math
 import os
 import uuid
 from collections.abc import Collection, Iterable, Mapping
@@ -134,9 +133,9 @@ def _number(value: object, lowest: float, highest: float) -> float | None:
 
 
 def _whole(value: object, lowest: int, highest: int) -> int | None:
-    """Return a number of an entry without its decimals, as the sync stores it, if it is within the bounds."""
+    """Return a number of an entry rounded to a whole one, as the sync stores it, if it is within the bounds."""
     number = _number(value, lowest, highest)
-    return None if number is None else math.floor(number)
+    return None if number is None else round(number)
 
 
 def _tenths(value: object, lowest: float, highest: float) -> float | None:

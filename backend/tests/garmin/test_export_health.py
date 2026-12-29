@@ -131,6 +131,12 @@ class TestSleep:
         # What the export has only as a number, or not at all, stays empty.
         assert (row.sleep_score_quality, row.sleep_stages, row.hrv_status) == (None, None, None)
 
+    def test_a_reading_with_decimals_is_rounded_as_the_sync_rounds_it(self, db, user):
+        _import(db, user, {_NIGHTS: [export_night(_DAY, avgSleepStress=17.6, awakeCount=2.4)]})
+
+        row = _one(db, sleep_models.HealthSleep)
+        assert (row.avg_sleep_stress, row.awake_count) == (18, 2)
+
     def test_a_night_takes_its_resting_heart_rate_and_local_times_from_its_day(self, db, user):
         day = export_summary_day(_DAY, restingHeartRate=48, offset_hours=1)
 
