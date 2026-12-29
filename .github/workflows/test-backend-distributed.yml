@@ -9,6 +9,7 @@ on:
     branches:
       - master
       - main
+      - release/**
     paths:
       - backend/**
       - .github/workflows/test-backend-distributed.yml
