@@ -32,8 +32,8 @@ The page of each of these metrics lists one row per day with the record used. Wh
 **Health → Sources** lists your sources and decides which one is used:
 
 - **Order.** Each metric has its own order. When a day has records from more than one source, the first source in the list that has one is used, on the dashboard, in the history and in the chart. The whole record is used: a night without a resting heart rate or an HRV shows none, even if another source has it. Move a source with the arrows and choose **Save**. The order applies to past days too. It starts with what you entered, then Garmin Connect, then your apps. The order for weight also decides the weight your calorie estimates use, and the order for sleep the resting heart rate your training load and thresholds use.
-- **Rename** gives an app's source a name. Without one it shows the app's name, or the start of its API key.
-- **Apps** that sign in and say who they are have a source of their own, on every phone you use them on. Endurain does not check what an app says about itself, so an app it does not know shows its id next to its name. Every version of Gadgetbridge, nightly builds included, counts as the same app.
+- **Rename** gives an app's source a name. Clear the name to show the app's own name again, or the name or the start of its API key.
+- **Apps** that sign in and say who they are have a source of their own, on every phone you use them on. Endurain does not check what an app says about itself, so an app it does not know shows its id next to its name until you rename it. Every version of Gadgetbridge, nightly builds included, counts as the same app.
 - **Data from another app.** When an app passes on data it read elsewhere, such as from a ring, that data has its own source, shown as the ring's app *via* the app that sent it.
 - **Change key** picks the API key that writes with a source that uses one. When you replace an app's key, choose the new one here before the app uses it, so its records stay together. Deleting a key keeps the source and its records.
 

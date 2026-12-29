@@ -892,6 +892,7 @@ function mapDataSource(dto: HealthDataSourceDto): HealthDataSource {
     provider: dto.provider,
     name: dto.name,
     apiKeyId: dto.api_key_id,
+    appName: dto.app_name,
     appId: dto.app_id,
     origin: dto.origin_name ?? dto.origin_app,
     createdAt: dto.created_at,

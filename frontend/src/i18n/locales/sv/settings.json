@@ -981,7 +981,7 @@
       "empty": "Du har inga API-nycklar ännu.",
       "name": "Namn",
       "namePlaceholder": "t.ex. Garmin uppladdningsskript",
-      "nameHint": "Visas på aktiviteterna som laddas upp med den här nyckeln.",
+      "nameHint": "Visas på aktiviteterna och hälsodatan som skickas med den här nyckeln.",
       "scopes": "Behörigheter",
       "scopesHint": "Välj vad den här nyckeln får göra. Minst en krävs.",
       "scopeGroups": {

@@ -171,8 +171,8 @@ def _ensure_client_source(
             db,
             api_key_id=writer.api_key_id,
             app_id=None if writer.api_key_id is not None else writer.app.app_id,
+            app_name=writer.app.app_name,
             origin=origin,
-            name=writer.app.app_name,
         ),
         db,
     )
@@ -576,6 +576,7 @@ def _restore_client_source(
             archived.kind,
             db,
             app_id=archived.app_id,
+            app_name=archived.app_name,
             origin=origin,
             name=archived.name,
             created_at=archived.created_at,

@@ -11,6 +11,7 @@ from jasil.audit.models import AuditLog
 import core.etag as core_etag
 import core.exceptions as core_exceptions
 import modules.auth.api_keys.constants as api_keys_constants
+import modules.auth.contracts as auth_contracts
 import modules.health.health_data_sources.constants as constants
 import modules.health.health_data_sources.contracts as contracts
 import modules.health.health_data_sources.crud as crud
@@ -233,6 +234,15 @@ class TestEditSource:
         assert self._edit(db, user, source.id, name=None).name is None
         assert _audited(db) == []
 
+    def test_clearing_the_label_keeps_the_name_the_app_gave_itself(self, db, user):
+        app = auth_contracts.ClientApp(app_id="com.example.app", app_name="Example")
+        source = service.ensure_writer_source(contracts.Writer(user_id=user.id, app=app), db)
+
+        self._edit(db, user, source.id, name="Watch")
+        cleared = self._edit(db, user, source.id, name=None)
+
+        assert (cleared.name, cleared.app_name) == (None, "Example")
+
     @pytest.mark.parametrize("provider", [None, "garmin"])
     @pytest.mark.parametrize("changes", [{"name": "Mine"}, {"api_key_id": None}])
     def test_a_source_that_is_not_a_clients_cannot_be_changed(self, db, user, provider, changes):
@@ -331,6 +341,17 @@ class TestProfileArchive:
         assert (copy.kind, copy.name, copy.api_key_id) == (_CLIENT, "Watch", None)
         assert copy.created_at == crud.get(user.id, client.id, db).created_at
         assert copy.id != client.id
+
+    def test_an_apps_source_is_restored_with_its_own_name_and_the_label(self, db, user, other):
+        app = auth_contracts.ClientApp(app_id="com.example.app", app_name="Example")
+        source = service.ensure_writer_source(contracts.Writer(user_id=user.id, app=app), db)
+        crud.edit(user.id, source.id, schema.HealthDataSourceUpdate(name="My watch"), db, if_match='"1"')
+        ids = {}
+
+        service.restore_profile_records(self._archive(db, user), other.id, ids, db)
+
+        copy = crud.get(other.id, ids["health_data_sources"][source.id], db)
+        assert (copy.app_id, copy.app_name, copy.name) == ("com.example.app", "Example", "My watch")
 
     def test_an_archive_of_the_same_account_adds_no_source(self, db, user):
         client = make_client_source(db, user.id, name="Watch")

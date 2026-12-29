@@ -67,8 +67,9 @@ A data source has a `kind` (`manual`, `provider` or `client`) and says whose it 
 | ------ | ------ | ----- |
 | `provider` | A `provider` source | The provider's name, such as `garmin` |
 | `app_id` | A `client` source of an app | The app's id |
+| `app_name` | A `client` source | The name the app gave itself, which the server does not verify; for an API key, the name the key had when the source was created. `null` when it gave none |
 | `api_key_id` | A `client` source of an API key | The key, or `null` once it is deleted |
-| `name` | A `client` source | A label the user can change |
+| `name` | A `client` source | The user's own label, `null` until they set one. Show it first, then `app_name`, with the `app_id` beside a name you do not know |
 | `origin_app`, `origin_name` | A `client` source that relays another app's data | The app the data was read from |
 
 - **Every weight, steps, sleep and water record carries `data_source_id`**, next to `source`.

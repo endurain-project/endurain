@@ -981,7 +981,7 @@
       "empty": "You don't have any API keys yet.",
       "name": "Name",
       "namePlaceholder": "e.g. Garmin upload script",
-      "nameHint": "Shown on the activities uploaded with this key.",
+      "nameHint": "Shown on the activities and health data sent with this key.",
       "scopes": "Permissions",
       "scopesHint": "Choose what this key is allowed to do. At least one is required.",
       "scopeGroups": {

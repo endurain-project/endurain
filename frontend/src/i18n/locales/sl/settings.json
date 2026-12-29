@@ -981,7 +981,7 @@
       "empty": "Še nimaš API ključev.",
       "name": "Ime",
       "namePlaceholder": "npr. Garmin skripta za nalaganje",
-      "nameHint": "Prikazano pri dejavnostih, naloženih s tem ključem.",
+      "nameHint": "Prikazano pri dejavnostih in zdravstvenih podatkih, poslanih s tem ključem.",
       "scopes": "Dovoljenja",
       "scopesHint": "Izberi, kaj sme ta ključ početi. Vsaj eno je obvezno.",
       "scopeGroups": {

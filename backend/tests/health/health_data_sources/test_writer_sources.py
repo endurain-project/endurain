@@ -53,13 +53,14 @@ class TestSingleRecords:
         source = service.ensure_writer_source(writer, db)
 
         stored = crud.get(user.id, source.id, db)
-        assert (source.source, stored.app_id, stored.origin_app, stored.name) == ("client", app_id, None, "An App")
+        assert (source.source, stored.app_id, stored.origin_app, stored.app_name) == ("client", app_id, None, "An App")
+        assert stored.name is None, "the label is the user's to give"
         assert service.find_writer_source(_app(user, app_id, "Renamed"), db) == source
 
     def test_a_key_has_a_source_named_after_it(self, db, user):
         stored = crud.get(user.id, service.ensure_writer_source(_key(db, user), db).id, db)
 
-        assert (stored.name, stored.app_id, stored.origin_app) == ("Bridge", None, None)
+        assert (stored.app_name, stored.name, stored.app_id, stored.origin_app) == ("Bridge", None, None, None)
         assert stored.api_key_id is not None
 
 

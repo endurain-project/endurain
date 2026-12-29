@@ -21,7 +21,7 @@ The raw key is shown **once** at creation time and is never stored by the server
 
 ## Name
 
-The name you give a key labels what it writes: an activity uploaded with the key carries the name as the `app_name` of its [source](data-conventions.md). The name is copied, so it stays on the activity after the key is deleted. Only you can read it, with any session or key of yours that holds `activities:read`, although listing the keys themselves needs `account:security`. Do not put anything secret in a name.
+The name you give a key labels what it writes: an activity uploaded with the key carries the name as the `app_name` of its [source](data-conventions.md), and so does the [health data source](health-and-streams.md#data-sources) the key writes with. The name is copied, so it stays there after the key is deleted. Only you can read it, with any session or key of yours that holds `activities:read` for an activity or `health:read` for a health data source, although listing the keys themselves needs `account:security`. Do not put anything secret in a name.
 
 ## Scopes
 

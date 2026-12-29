@@ -33,9 +33,10 @@ class HealthDataSource(core_sync.UpdatedAtMixin, Base):
         user_id: Foreign key referencing users.id.
         kind: ``manual``, ``provider`` or ``client``.
         provider: The name of the provider whose sync writes with a provider source.
-        name: The label of a client source.
+        name: The user's label of a client source.
         api_key_id: The API key a client source writes with.
         app_id: Reverse-domain name of the app a client source belongs to, as the app claims it.
+        app_name: The name the app gave itself; without an ``app_id``, the name the API key had.
         origin_app: Package name or bundle id of the app the data was read from, as the sender claims it.
         origin_name: Its readable name.
         created_at: When the source was created.
@@ -57,6 +58,7 @@ class HealthDataSource(core_sync.UpdatedAtMixin, Base):
         CheckConstraint("app_id IS NULL OR api_key_id IS NULL", name="ck_health_data_sources_app_or_key"),
         CheckConstraint("api_key_id IS NULL OR kind = 'client'", name="ck_health_data_sources_api_key_client"),
         CheckConstraint("name IS NULL OR kind = 'client'", name="ck_health_data_sources_name_client"),
+        CheckConstraint("app_name IS NULL OR kind = 'client'", name="ck_health_data_sources_app_name_client"),
         Index("uq_health_data_sources_user_manual", "user_id", unique=True, postgresql_where=text("kind = 'manual'")),
         Index(
             "uq_health_data_sources_user_provider",
@@ -114,6 +116,9 @@ class HealthDataSource(core_sync.UpdatedAtMixin, Base):
         String(255),
         nullable=True,
         comment="Reverse-domain name of the app a client source belongs to, as the app claims it",
+    )
+    app_name: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, comment="Name the app gave itself; without an app_id, the name the API key had"
     )
     origin_app: Mapped[str | None] = mapped_column(
         String(255),

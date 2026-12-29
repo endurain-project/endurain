@@ -197,6 +197,7 @@ def create(
     provider: str | None = None,
     api_key_id: uuid.UUID | None = None,
     app_id: str | None = None,
+    app_name: str | None = None,
     origin: health_data_sources_contracts.Origin | None = None,
     name: str | None = None,
     created_at: datetime | None = None,
@@ -210,8 +211,9 @@ def create(
         provider: The provider whose sync writes with a provider source.
         api_key_id: The API key a client source writes with.
         app_id: The app a client source belongs to.
+        app_name: The name of that app, or of the API key.
         origin: The app a client source's data was read from.
-        name: The label of a client source.
+        name: The user's label of a client source.
         created_at: When the source was created, for a restored one; now when ``None``.
 
     Returns:
@@ -226,6 +228,7 @@ def create(
         provider=provider,
         api_key_id=api_key_id,
         app_id=app_id,
+        app_name=app_name,
         origin_app=origin.app if origin else None,
         origin_name=origin.name if origin else None,
         name=name,

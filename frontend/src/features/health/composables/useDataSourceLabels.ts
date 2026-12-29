@@ -4,14 +4,13 @@ import { useI18n } from 'vue-i18n'
 import type { HealthDataSource } from '@/features/health/types'
 
 import { useDataSourcesQuery } from '@/features/health/composables/useHealth'
-import { knownAppName } from '@/constants/clientApps'
 import { providerLabel } from '@/constants/providerBrands'
 import { useApiKeysQuery } from '@/features/security/composables/useSecurity'
 import { clientAppLabel } from '@/utils/clientApp'
 
 /**
- * Names the user's health data sources. A client source has its label, or else the name of its app or the
- * prefix of the API key that writes with it, and says which app it relays the data of.
+ * Names the user's health data sources. A client source has the user's label, or else the name of its app or
+ * API key, or the prefix of that key, and says which app it relays the data of.
  *
  * @returns The queries the names come from, and the functions that read them.
  */
@@ -31,15 +30,9 @@ export function useDataSourceLabels() {
 
   /** The name of what writes with a client source: its app or its API key. */
   function writerLabel(source: HealthDataSource): string {
-    // An app this build does not know keeps its id beside its name, because anyone can pick a name.
-    if (
-      source.appId !== null &&
-      (source.name === null || knownAppName(source.appId) === undefined)
-    ) {
-      return clientAppLabel({ appId: source.appId, appName: source.name }) ?? source.appId
-    }
-    if (source.name !== null) {
-      return source.name
+    const name = source.name ?? clientAppLabel(source)
+    if (name !== null) {
+      return name
     }
     const prefix = keyPrefix(source)
     return prefix === null

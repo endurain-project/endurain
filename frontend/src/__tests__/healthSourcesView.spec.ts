@@ -48,6 +48,7 @@ function source(
     name: null,
     api_key_id: null,
     app_id: null,
+    app_name: null,
     origin_app: null,
     origin_name: null,
     version: 1,
@@ -202,15 +203,32 @@ describe('HealthSourcesView', () => {
     expect(sourceRow(wrapper, 'Unnamed source').text()).toContain('No key')
   })
 
-  it('names an app by its label and shows its id, with no key to change', async () => {
+  it('names an app by the label, or by its own name and id, with no key to change', async () => {
     sources = [
-      source({ id: WATCH, kind: 'client', name: 'My band', app_id: 'org.example.band' }),
+      source({
+        id: WATCH,
+        kind: 'client',
+        name: 'My band',
+        app_id: 'org.example.band',
+        app_name: 'Band',
+      }),
       source({ id: SCALE, kind: 'client', app_id: 'com.example.scale' }),
+      source({ id: 'ring', kind: 'client', app_id: 'com.example.ring', app_name: 'Ring' }),
+      source({
+        id: 'bridge',
+        kind: 'client',
+        app_id: 'nodomain.freeyourgadget.gadgetbridge',
+        app_name: 'Garmin Connect',
+      }),
+      source({ id: 'key', kind: 'client', api_key_id: WATCH_KEY, app_name: 'Home script' }),
     ]
     const wrapper = await mountView()
 
-    const [band, scale] = wrapper.findAll('ul > li')
-    expect(band!.get('span.truncate').text()).toBe('My band (org.example.band)')
+    const [band, scale, ring, bridge, key] = wrapper.findAll('ul > li')
+    expect(ring!.get('span.truncate').text()).toBe('Ring (com.example.ring)')
+    expect(bridge!.get('span.truncate').text()).toBe('Gadgetbridge')
+    expect(key!.get('span.truncate').text()).toBe('Home script')
+    expect(band!.get('span.truncate').text()).toBe('My band')
     expect(band!.text()).toContain('org.example.band')
     expect(band!.text()).not.toContain('No key')
     expect(band!.findAll('button').map((item) => item.text())).toEqual(['Rename'])

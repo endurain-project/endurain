@@ -54,6 +54,7 @@ function dataSource(id: string, kind: Schemas['DataSourceKind']): Schemas['Healt
     name: null,
     api_key_id: null,
     app_id: null,
+    app_name: null,
     origin_app: null,
     origin_name: null,
     version: 1,

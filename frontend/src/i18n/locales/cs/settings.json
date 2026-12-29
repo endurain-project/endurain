@@ -981,7 +981,7 @@
       "empty": "Zatím nemáte žádné API klíče.",
       "name": "Název",
       "namePlaceholder": "např. skript pro nahrávání z Garminu",
-      "nameHint": "Zobrazuje se u aktivit nahraných tímto klíčem.",
+      "nameHint": "Zobrazuje se u aktivit a zdravotních údajů odeslaných tímto klíčem.",
       "scopes": "Oprávnění",
       "scopesHint": "Zvolte, co tento klíč může dělat. Je vyžadováno alespoň jedno oprávnění.",
       "scopeGroups": {

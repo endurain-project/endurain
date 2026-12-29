@@ -54,6 +54,7 @@ class TestSources:
             "name",
             "api_key_id",
             "app_id",
+            "app_name",
             "origin_app",
             "origin_name",
             "created_at",

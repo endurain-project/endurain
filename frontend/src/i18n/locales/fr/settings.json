@@ -981,7 +981,7 @@
       "empty": "Vous n'avez pas encore de clés API.",
       "name": "Nom",
       "namePlaceholder": "ex. Script de téléversement Garmin",
-      "nameHint": "Affiché sur les activités importées avec cette clé.",
+      "nameHint": "Affiché sur les activités et les données de santé envoyées avec cette clé.",
       "scopes": "Autorisations",
       "scopesHint": "Choisissez ce que cette clé est autorisée à faire. Au moins une est requise.",
       "scopeGroups": {

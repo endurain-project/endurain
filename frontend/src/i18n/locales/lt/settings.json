@@ -981,7 +981,7 @@
       "empty": "Dar neturite jokių API raktų.",
       "name": "Pavadinimas",
       "namePlaceholder": "pvz., Garmin įkėlimo scenarijus",
-      "nameHint": "Rodoma prie veiklų, įkeltų naudojant šį raktą.",
+      "nameHint": "Rodoma prie veiklų ir sveikatos duomenų, išsiųstų naudojant šį raktą.",
       "scopes": "Leidimai",
       "scopesHint": "Pasirinkite, ką šiam raktui leidžiama daryti. Reikalingas bent vienas.",
       "scopeGroups": {

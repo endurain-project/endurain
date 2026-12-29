@@ -981,7 +981,7 @@
       "empty": "Non hai ancora nessuna chiave API.",
       "name": "Nome",
       "namePlaceholder": "es. Script caricamento Garmin",
-      "nameHint": "Mostrato nelle attività caricate con questa chiave.",
+      "nameHint": "Mostrato nelle attività e nei dati sulla salute inviati con questa chiave.",
       "scopes": "Permessi",
       "scopesHint": "Scegli cosa questa chiave può fare. Almeno uno è obbligatorio.",
       "scopeGroups": {

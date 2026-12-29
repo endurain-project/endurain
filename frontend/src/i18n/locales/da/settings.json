@@ -981,7 +981,7 @@
       "empty": "Du har ingen API-nøgler endnu.",
       "name": "Navn",
       "namePlaceholder": "f.eks. Garmin upload-script",
-      "nameHint": "Vises på de aktiviteter, der uploades med denne nøgle.",
+      "nameHint": "Vises på de aktiviteter og sundhedsdata, der sendes med denne nøgle.",
       "scopes": "Tilladelser",
       "scopesHint": "Vælg, hvad denne nøgle må gøre. Mindst én er påkrævet.",
       "scopeGroups": {

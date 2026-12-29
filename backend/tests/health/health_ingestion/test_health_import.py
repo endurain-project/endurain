@@ -145,14 +145,14 @@ class TestWhoMaySend:
 
         assert response.status_code == 200, response.text
         [source] = sources()
-        assert (source.app_id, source.origin_app, source.name) == (app_id, None, "Gadgetbridge")
+        assert (source.app_id, source.origin_app, source.app_name) == (app_id, None, "Gadgetbridge")
         assert [(row.steps, row.source, row.data_source_id) for row in rows("steps")] == [(9000, "client", source.id)]
 
     def test_an_api_key_writes_as_its_own_source(self, key, rows, sources):
         assert key.post(_URL, json=_steps()).status_code == 200
 
         [source] = sources()
-        assert (source.app_id, source.name, source.api_key_id is None) == (None, "Bridge key", False)
+        assert (source.app_id, source.app_name, source.api_key_id is None) == (None, "Bridge key", False)
         assert rows("steps")[0].data_source_id == source.id
 
     def test_the_write_scope_is_required(self, app, committed_sessions, user):

@@ -981,7 +981,7 @@
       "empty": "Todavía no tienes ninguna clave API.",
       "name": "Nombre",
       "namePlaceholder": "p. ej. Script de subida de Garmin",
-      "nameHint": "Se muestra en las actividades subidas con esta clave.",
+      "nameHint": "Se muestra en las actividades y los datos de salud enviados con esta clave.",
       "scopes": "Permisos",
       "scopesHint": "Elige qué puede hacer esta clave. Se requiere al menos uno.",
       "scopeGroups": {

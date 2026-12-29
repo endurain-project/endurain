@@ -38,9 +38,10 @@ class HealthDataSourceRead(BaseModel):
         id: The data source.
         kind: Who writes with it.
         provider: The provider whose sync writes with a provider source.
-        name: The label of a client source.
+        name: The user's label of a client source.
         api_key_id: The API key a client source writes with.
         app_id: The app a client source belongs to.
+        app_name: The name the app gave itself; without an ``app_id``, the name the API key had.
         origin_app: The app the data was read from.
         origin_name: Its readable name.
         created_at: When the source was created.
@@ -59,12 +60,15 @@ class HealthDataSourceRead(BaseModel):
     provider: str | None = Field(
         ..., description="Name of the provider whose sync writes, such as `garmin`; null for the other kinds"
     )
-    name: str | None = Field(
-        ..., description="Label of a client source: the name of its app or API key until you change it"
-    )
+    name: str | None = Field(..., description="Label you gave a client source; null when you gave none")
     api_key_id: uuid.UUID | None = Field(..., description="API key a client source writes with, if it still has one")
     app_id: str | None = Field(
         ..., description="Reverse-domain name of the app a client source belongs to, as the app claims it"
+    )
+    app_name: str | None = Field(
+        ...,
+        description="Name the app gave itself, unverified; without an `app_id`, the name the API key had when the "
+        "source was created",
     )
     origin_app: str | None = Field(
         ..., description="Package name or bundle id of the app the data was read from, as the sender claims it"
@@ -135,8 +139,9 @@ class ArchivedDataSource(BaseModel):
         id: The data source's id in the exporting account.
         kind: Who wrote with it.
         provider: The provider whose sync wrote with a provider source.
-        name: The label of a client source.
+        name: The user's label of a client source.
         app_id: The app a client source belongs to.
+        app_name: The name the app gave itself; without an ``app_id``, the name the API key had.
         origin_app: The app the data was read from.
         origin_name: Its readable name.
         created_at: When the source was created.
@@ -149,6 +154,7 @@ class ArchivedDataSource(BaseModel):
     provider: health_data_sources_contracts.ProviderName | None = None
     name: Annotated[str, StringConstraints(min_length=1, max_length=100)] | None = None
     app_id: client_apps_contracts.AppId | None = None
+    app_name: Annotated[str, StringConstraints(min_length=1, max_length=100)] | None = None
     origin_app: core_types.OriginApp | None = None
     origin_name: core_types.AppName | None = None
     created_at: AwareDatetime

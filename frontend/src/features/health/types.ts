@@ -199,12 +199,14 @@ export interface HealthDataSource {
   kind: Schemas['DataSourceKind']
   /** The provider's name for a source a provider's sync writes with, or `null`. */
   provider: string | null
-  /** The label of a client source, which the user can change, or `null`. */
+  /** The user's label of a client source, or `null`. */
   name: string | null
   /** The API key that writes with a client source, or `null`. */
   apiKeyId: string | null
   /** The reverse-domain name of the app that writes with a client source, or `null`. */
   appId: string | null
+  /** The name that app gave itself; without an `appId`, the name of the API key. */
+  appName: string | null
   /** The app a client source relays the data of, or `null` for the writer's own data. */
   origin: string | null
   /** When the source was created, as an ISO 8601 timestamp. */

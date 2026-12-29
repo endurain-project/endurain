@@ -981,7 +981,7 @@
       "empty": "Sul pole veel ühtegi API-võtit.",
       "name": "Nimi",
       "namePlaceholder": "nt Garmini üleslaadimise skript",
-      "nameHint": "Kuvatakse selle võtmega üles laaditud tegevuste juures.",
+      "nameHint": "Kuvatakse selle võtmega saadetud tegevuste ja terviseandmete juures.",
       "scopes": "Õigused",
       "scopesHint": "Vali, mida sellel võtmel on lubatud teha. Vähemalt üks on nõutav.",
       "scopeGroups": {

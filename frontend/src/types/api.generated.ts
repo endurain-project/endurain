@@ -10338,10 +10338,11 @@ export interface components {
          *         id: The data source.
          *         kind: Who writes with it.
          *         provider: The provider whose sync writes with a provider source.
-         *         name: The label of a client source.
+         *         name: The user's label of a client source.
          *         api_key_id: The API key a client source writes with.
          *         app_id: The app a client source belongs to.
          *         origin_app: The app the data was read from.
+         *         app_name: The name the app gave itself; without an ``app_id``, the name the API key had.
          *         origin_name: Its readable name.
          *         created_at: When the source was created.
          *         version: Optimistic-concurrency counter, also sent as the ETag.
@@ -10359,6 +10360,11 @@ export interface components {
              */
             app_id: string | null;
             /**
+            /**
+             * App Name
+             * @description Name the app gave itself, unverified; without an `app_id`, the name the API key had when the source was created
+             */
+            app_name: string | null;
              * Created At
              * Format: date-time
              * @description When the data source was created
@@ -10374,7 +10380,7 @@ export interface components {
             kind: components["schemas"]["DataSourceKind"];
             /**
              * Name
-             * @description Label of a client source: the name of its app or API key until you change it
+             * @description Label you gave a client source; null when you gave none
              */
             name: string | null;
             /**

@@ -34,13 +34,14 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v2027_1_sleep_provider_fields_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["2f9b6d40e7c1"]
+def test_the_head_is_the_v2027_1_health_source_app_name_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["7a1c4e9d52b8"]
 
 
-def test_the_history_is_the_v0_22_baseline_and_the_fifty_three_v2027_1_revisions() -> None:
+def test_the_history_is_the_v0_22_baseline_and_the_fifty_four_v2027_1_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "7a1c4e9d52b8",
         "2f9b6d40e7c1",
         "c84e1f7a3b96",
         "a3f81c6e4d27",
@@ -357,12 +358,18 @@ def test_the_sleep_provider_fields_revision_follows_the_health_provider_sources_
     assert script.get_revision("2f9b6d40e7c1").down_revision == "c84e1f7a3b96"
 
 
+def test_the_health_source_app_name_revision_follows_the_sleep_provider_fields_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("7a1c4e9d52b8").down_revision == "2f9b6d40e7c1"
+
+
 def test_every_revision_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {revision.revision: Path(revision.path).parent.name for revision in script.walk_revisions()}
     assert directories.pop(alembic_chain.V0_22_HEAD) == "v0_22_0"
     assert set(directories.values()) == {"v2027_1_0"}
     assert [revision for revision, directory in directories.items() if directory == "v2027_1_0"] == [
+        "7a1c4e9d52b8",
         "2f9b6d40e7c1",
         "c84e1f7a3b96",
         "a3f81c6e4d27",

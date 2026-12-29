@@ -981,7 +981,7 @@
       "empty": "Encara no tens cap clau API.",
       "name": "Nom",
       "namePlaceholder": "p. ex. Script de pujada de Garmin",
-      "nameHint": "Es mostra a les activitats pujades amb aquesta clau.",
+      "nameHint": "Es mostra a les activitats i les dades de salut enviades amb aquesta clau.",
       "scopes": "Permisos",
       "scopesHint": "Tria el que aquesta clau pot fer. Cal almenys un.",
       "scopeGroups": {
