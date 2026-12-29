@@ -487,10 +487,11 @@ export interface paths {
          * List Activity Best Efforts
          * @description Return one page of the activity's best efforts, with the matching total.
          *
-         *     A best effort is the fastest time over a distance or the highest mean power over a window within the activity; its
-         *     owner also gets the longest-distance and most-elevation records the activity took a place in, and the place each
-         *     row took when it was set. An activity older than the days its owner's account sees in detail answers an empty page,
-         *     with `detail_locked` true when it has any.
+         *     A best effort is the fastest time over a distance or the highest mean power over a window within the activity. The
+         *     longest-distance and most-elevation records are listed too when the activity took a place in them. Places are as
+         *     of when the activity was done and count only the activities you may see, so they can differ between viewers. An
+         *     activity older than the days its owner's account sees in detail answers an empty page, with `detail_locked` true
+         *     when it has any.
          */
         get: operations["list_activity_best_efforts"];
         put?: never;
