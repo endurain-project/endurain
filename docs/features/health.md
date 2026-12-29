@@ -72,7 +72,7 @@ The dashboard response (`GET /api/v1/health/stats/daily`) also carries your targ
 
 Weight is shown in kilograms or pounds, chosen under **Settings → My profile → Edit profile → Weight units**. Left on **Follow units** it uses your account's units, so a metric account can weigh itself in pounds while distance, pace and elevation stay metric.
 
-For a weight you add or edit yourself, BMI is always worked out from the weight and the height in your profile; a BMI sent along with it is ignored. A record from a provider or a profile archive keeps the BMI it carries, and gets one worked out only when it has none. Without a height there is no BMI. When you change your height, the BMI of the weight records you entered yourself, or an app sent with an API key, is recalculated; records from a provider keep the BMI the provider reported.
+For a weight you add or edit yourself, BMI is always worked out from the weight and the height in your profile; a BMI sent along with it is ignored. A record from a provider or a profile archive keeps the BMI it carries, and gets one worked out only when it has none. Without a height there is no BMI. When you change your height, the BMI of the weight records you entered yourself, or an app sent, is recalculated; records from a provider keep the BMI the provider reported.
 
 ## Water
 
