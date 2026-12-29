@@ -300,14 +300,17 @@
       "rem": "REM",
       "awake": "Budrumas",
       "score": "Miego įvertis",
+      "scoredBy": "Įvertino",
       "quality": "Kokybė",
       "duration": "Trukmė",
       "restingHeartRate": "Ramybės pulsas",
       "overnightHrv": "Nakties HRV",
+      "overnightHrvSdnn": "Nakties HRV (SDNN)",
       "avgHeartRate": "Vid. pulsas",
       "minHeartRate": "Min. pulsas",
       "maxHeartRate": "Maks. pulsas",
       "skinTempDeviation": "Odos temp. nuokr.",
+      "skinTemp": "Odos temperatūra",
       "hrv": "HRV būsena",
       "spo2": "Vid. SpO₂",
       "lowestSpo2": "Žemiausias SpO₂",
@@ -356,7 +359,6 @@
       "rem": "REM miegas",
       "awake": "Budrumas",
       "metrics": "Rodikliai (nebūtina)",
-      "sleepScore": "Miego įvertis (0–100)",
       "restingHeartRate": "Ramybės pulsas (bpm)",
       "skinTempDeviation": "Odos temp. nuokrypis (°C)",
       "spo2": "Vid. SpO₂ (%)",
@@ -583,7 +585,6 @@
     "subtitle": "Pradėkite badavimą, stebėkite savo pažangą ir peržiūrėkite istoriją",
     "startButton": "Pradėti badavimą",
     "targetButton": "Nustatyti tikslą",
-    "sourceGarmin": "Iš Garmin Connect",
     "active": {
       "title": "Vyksta badavimas",
       "started": "Pradėta",
@@ -718,7 +719,6 @@
     "dateTaken": "Šiai dienai jau turite įrašą. Redaguokite tą įrašą.",
     "label": {
       "manual": "Įvesta „Endurain“",
-      "garmin": "Garmin Connect",
       "apiKey": "API raktas {prefix}",
       "unnamed": "Šaltinis be pavadinimo"
     },
@@ -728,12 +728,14 @@
       "description": "Suteikite šiam šaltiniui atpažįstamą pavadinimą.",
       "name": "Pavadinimas",
       "hint": "Palikite tuščią, jei norite matyti API raktą.",
+      "hintApp": "Palikite tuščią, kad būtų rodomas programėlės pavadinimas.",
       "success": "Duomenų šaltinis pervadintas."
     },
     "changeKey": {
       "button": "Keisti raktą",
       "title": "Keisti API raktą",
       "description": "Įrašai, sukurti pasirinktu raktu, nuo šiol priklauso šiam šaltiniui. Kito šaltinio naudojamas raktas perkeliamas į šį.",
+      "descriptionOrigin": "Pasirinktu raktu įrašyti {origin} įrašai nuo šiol priklausys šiam šaltiniui. Raktas, kurį naudoja kitas {origin} šaltinis, perkeliamas šiam.",
       "key": "API raktas",
       "success": "API raktas pakeistas."
     },

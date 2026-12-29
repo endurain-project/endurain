@@ -112,7 +112,7 @@ describe('StravaCard open date-range syncs', () => {
   it('shows nothing for a default refresh or another provider', async () => {
     vi.mocked(listOpenJobs).mockResolvedValue([
       refreshJob({ window_start: null, window_end: null }),
-      refreshJob({ id: '00000000-0000-4000-8000-0000000000b2', provider: 'garminconnect' }),
+      refreshJob({ id: '00000000-0000-4000-8000-0000000000b2', provider: 'garmin' }),
     ] as never)
     const wrapper = await mountCard()
 
@@ -124,10 +124,12 @@ describe('StravaCard open date-range syncs', () => {
     async (linked) => {
       vi.mocked(listOpenJobs).mockResolvedValue([])
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      queryClient.setQueryData(queryKeys.jobs.open('garmin_sync_health'), [
+      queryClient.setQueryData(queryKeys.jobs.open('health_sync'), [
         {
           id: '00000000-0000-4000-8000-0000000000b3',
-          kind: 'garmin_sync_health',
+          kind: 'health_sync',
+          provider: 'garmin',
+          recent: false,
           status: 'running',
           start_date: '2024-01-01',
           end_date: '2024-03-31',

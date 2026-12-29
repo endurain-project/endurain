@@ -23,6 +23,7 @@ import {
 } from '@/features/activities/utils/activityType'
 import { isManualEntry } from '@/features/activities/utils/manualEntry'
 import { canViewField, isActivityOwner } from '@/features/activities/utils/privacy'
+import { clientAppLabel } from '@/utils/clientApp'
 import { formatZonedDateTime } from '@/utils/datetime'
 
 const props = defineProps<{
@@ -88,6 +89,22 @@ const garminUrl = computed(() =>
     : null,
 )
 
+/** The app the owner uploaded the activity with, and the one it relayed the recording for. */
+const uploadLabel = computed(() => {
+  const upload = props.activity.upload
+  if (upload === null) {
+    return null
+  }
+  const app = clientAppLabel(upload.app)
+  const { origin } = upload
+  if (app === null) {
+    return origin === null ? null : t('activities.recordedWith', { origin })
+  }
+  return origin === null
+    ? t('activities.uploadedWith', { app })
+    : t('activities.originViaApp', { origin, app })
+})
+
 const isOwner = computed(() => isActivityOwner(props.activity, props.currentUserId))
 
 const showPrivateNotes = computed(
@@ -131,6 +148,7 @@ const showPrivateNotes = computed(
             <span v-if="dateTimeLabel && locationLabel"> · </span>
             <span v-if="locationLabel">{{ locationLabel }}</span>
           </p>
+          <p v-if="uploadLabel" class="mt-1 break-words text-hint">{{ uploadLabel }}</p>
         </div>
       </div>
 

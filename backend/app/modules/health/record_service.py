@@ -25,7 +25,6 @@ import core.sync as core_sync
 import modules.health.computation as health_computation
 import modules.health.constants as health_constants
 import modules.health.contracts as health_contracts
-import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_data_sources.integration_service as health_data_sources_integration
 import modules.health.record_crud as health_record_crud
@@ -380,25 +379,30 @@ def upsert_dated[RecordT: _DatedRecord, CreateT: _DatedInput, UpdateT: BaseModel
     )
 
 
-def fill_days[ModelT: health_record_crud.SourcedRow, ReadT: BaseModel](
+def store_days[ModelT: health_record_crud.SourcedRow, ReadT: BaseModel, RecordT: BaseModel](
     spec: health_record_crud.RecordSpec[ModelT, ReadT],
     user_id: uuid.UUID,
-    kind: health_data_sources_constants.DataSourceKind,
-    records: Mapping[date, BaseModel],
+    data_source: health_data_sources_contracts.DataSourceRef,
+    records: Mapping[date, RecordT],
     db: Session,
-) -> health_contracts.FilledRecords:
-    """Stage the records of many days from a user's manual or Garmin Connect source, as an import has them.
+    *,
+    fill: bool,
+    prepare: Callable[[ReadT | None, RecordT], RecordT] | None = None,
+) -> health_contracts.StoredDays:
+    """Stage a data source's records of many days, as a provider sync, an app's batch or an import has them.
 
-    A day the source has already keeps its values and only gains the ones it lacks, unlike :func:`upsert_dated`. A
+    A day the source has already takes the fields its record was given, or with ``fill`` only the ones it lacks. A
     writer that creates one of the days first, on this replica or another, is not an error: the days are read again
-    and its record is filled.
+    and its record is updated.
 
     Args:
         spec: The record type.
         user_id: The records' owner.
-        kind: ``manual`` or ``garmin``.
+        data_source: The data source that writes the records.
         records: The record of each day.
         db: Database session.
+        fill: Whether a stored value wins over the given one.
+        prepare: Turns a record into what is written, from the day's stored record or ``None``.
 
     Returns:
         What was created and updated.
@@ -407,15 +411,19 @@ def fill_days[ModelT: health_record_crud.SourcedRow, ReadT: BaseModel](
         IntegrityError: If other writers keep creating the days first under every attempt.
     """
     if not records:
-        return health_contracts.FilledRecords(created=(), updated=(), changed_days=(), unchanged=0)
-    data_source = health_data_sources_integration.ensure_kind_source(user_id, kind, db)
+        return health_contracts.StoredDays(created=(), updated=(), changed_days=(), unchanged=0)
+
+    def store() -> health_contracts.StoredDays:
+        """Stage the days once."""
+        return health_record_crud.store_days(spec, user_id, data_source, records, db, fill=fill, prepare=prepare)
+
     for _ in range(health_constants.UPSERT_ATTEMPTS - 1):
         try:
             with db.begin_nested():
-                return health_record_crud.fill_days(spec, user_id, data_source, records, db)
+                return store()
         except IntegrityError:
-            logger.debug("A day was stored while it was filled", extra=core_logger.context(user_id=user_id))
-    return health_record_crud.fill_days(spec, user_id, data_source, records, db)
+            logger.debug("A day was created while it was stored", extra=core_logger.context(user_id=user_id))
+    return store()
 
 
 def restore_archived_records[CreateT: BaseModel](
@@ -478,8 +486,8 @@ def restore_sourced_records[CreateT: health_data_sources_contracts.SourcedImport
 ) -> int:
     """Stage the records of one kind from a profile archive for a user, each with the data source it had.
 
-    A record whose data source is not in the archive goes to the user's source of the kind its ``source`` names; one
-    an API key wrote has no such source, and is skipped.
+    A record whose data source is not in the archive goes to the user's manual source or to the one of the provider its
+    ``source`` names; one an app or an API key wrote has no such source, and is skipped.
 
     Args:
         records: The archived rows of the kind.

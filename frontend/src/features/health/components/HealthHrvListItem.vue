@@ -37,7 +37,7 @@ const dateLabel = computed(() => formatHealthEntryDate(props.entry.date, locale.
       <HealthSourceLabel
         v-if="entry.source !== 'manual'"
         class="text-hint"
-        :kind="entry.source"
+        :provider="entry.source"
         :label="labelOf(entry.dataSourceId)"
       />
     </div>

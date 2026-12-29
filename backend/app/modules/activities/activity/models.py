@@ -14,6 +14,7 @@ from sqlalchemy import (
     Index,
     SmallInteger,
     String,
+    false,
     func,
     text,
 )
@@ -550,7 +551,12 @@ class ActivitySource(Base):
             Strava API, -1 a manual entry.
         channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync``, ``garmin_sync`` or
             ``manual``; ``None`` when it is not known.
+        app_id: Reverse-domain name of the app that sent the activity, as the app claims it.
+        app_name: The name the app gave itself; without an ``app_id``, the name of the API key.
+        origin_app: Package name or bundle id of the app that recorded the activity, as the sender claims it.
+        origin_name: Its readable name.
         received_at: When the source reached the activity.
+        is_primary: Whether the activity's data comes from this source, as it does from one of its sources.
     """
 
     __tablename__ = "activity_sources"
@@ -591,6 +597,7 @@ class ActivitySource(Base):
             unique=True,
             postgresql_where=text("kind = 'manual'"),
         ),
+        Index("uq_activity_sources_primary", "activity_id", unique=True, postgresql_where=text("is_primary")),
         Index("ix_activity_sources_activity_id_kind", "activity_id", "kind"),
         CheckConstraint(f"kind IN {activity_constants.SOURCE_KINDS}", name="ck_activity_sources_kind"),
         CheckConstraint(
@@ -639,9 +646,33 @@ class ActivitySource(Base):
             "null when not known"
         ),
     )
+    app_id: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Reverse-domain name of the app that sent the activity, as the app claims it",
+    )
+    app_name: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, comment="Name the app gave itself; without an app_id, the name of the API key"
+    )
+    origin_app: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Package name or bundle id of the app that recorded the activity, as the sender claims it",
+    )
+    origin_name: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+        comment="Readable name of the app that recorded the activity, as the sender claims it",
+    )
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False,
         comment="When the source reached the activity",
+    )
+    is_primary: Mapped[bool] = mapped_column(
+        nullable=False,
+        server_default=false(),
+        default=False,
+        comment="Whether the activity's data comes from this source",
     )

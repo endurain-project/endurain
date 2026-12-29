@@ -238,6 +238,7 @@
       "retry": "再試一次",
       "lastActive": "上次活動於 {date}",
       "viaApp": "透過應用程式登入：{address}",
+      "unknownApp": "未知應用程式",
       "current": "目前工作階段",
       "revokeOthers": "撤銷其他工作階段",
       "revokeOthersTitle": "撤銷其他工作階段",
@@ -862,6 +863,7 @@
       "current": "此裝置",
       "lastActive": "上次活動於 {date}",
       "viaApp": "透過應用程式登入：{address}",
+      "unknownApp": "未知應用程式",
       "revoke": "登出此工作階段",
       "revokeTitle": "登出此工作階段？",
       "revokeBody": "該裝置將被登出，需重新登入。",
@@ -981,6 +983,7 @@
       "empty": "您目前沒有任何 API 金鑰。",
       "name": "名稱",
       "namePlaceholder": "例如：Garmin 上傳指令碼",
+      "nameHint": "顯示在使用此金鑰傳送的活動和健康資料中。",
       "scopes": "權限",
       "scopesHint": "選擇此金鑰被允許執行的操作，至少需選擇一項。",
       "scopeGroups": {

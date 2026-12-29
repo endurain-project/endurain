@@ -238,6 +238,7 @@
       "retry": "Torna-ho a intentar",
       "lastActive": "Darrer accés {date}",
       "viaApp": "Sessió iniciada mitjançant l'aplicació: {address}",
+      "unknownApp": "Aplicació desconeguda",
       "current": "Sessió actual",
       "revokeOthers": "Revoca les altres sessions",
       "revokeOthersTitle": "Revoca les altres sessions",
@@ -862,6 +863,7 @@
       "current": "Aquest dispositiu",
       "lastActive": "Darrer accés {date}",
       "viaApp": "Sessió iniciada mitjançant l'aplicació: {address}",
+      "unknownApp": "Aplicació desconeguda",
       "revoke": "Tanca aquesta sessió",
       "revokeTitle": "Tancar aquesta sessió?",
       "revokeBody": "Aquest dispositiu tancarà la sessió i haurà d'iniciar-la de nou.",
@@ -981,6 +983,7 @@
       "empty": "Encara no tens cap clau API.",
       "name": "Nom",
       "namePlaceholder": "p. ex. Script de pujada de Garmin",
+      "nameHint": "Es mostra a les activitats i les dades de salut enviades amb aquesta clau.",
       "scopes": "Permisos",
       "scopesHint": "Tria el que aquesta clau pot fer. Cal almenys un.",
       "scopeGroups": {

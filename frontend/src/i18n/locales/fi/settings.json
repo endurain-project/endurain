@@ -238,6 +238,7 @@
       "retry": "Yritä uudelleen",
       "lastActive": "Viimeksi aktiivinen {date}",
       "viaApp": "Kirjauduttu sovelluksen kautta: {address}",
+      "unknownApp": "Tuntematon sovellus",
       "current": "Nykyinen istunto",
       "revokeOthers": "Peruuta muut istunnot",
       "revokeOthersTitle": "Peruuta muut istunnot",
@@ -862,6 +863,7 @@
       "current": "Tämä laite",
       "lastActive": "Viimeksi aktiivinen {date}",
       "viaApp": "Kirjauduttu sovelluksen kautta: {address}",
+      "unknownApp": "Tuntematon sovellus",
       "revoke": "Kirjaa tämä istunto ulos",
       "revokeTitle": "Kirjataanko tämä istunto ulos?",
       "revokeBody": "Kyseinen laite kirjataan ulos ja sen on kirjauduttava uudelleen sisään.",
@@ -981,6 +983,7 @@
       "empty": "Sinulla ei ole vielä yhtään API-avainta.",
       "name": "Nimi",
       "namePlaceholder": "esim. Garmin-latausskripti",
+      "nameHint": "Näytetään tällä avaimella lähetetyissä aktiviteeteissa ja terveystiedoissa.",
       "scopes": "Käyttöoikeudet",
       "scopesHint": "Valitse, mitä tämä avain saa tehdä. Vähintään yksi vaaditaan.",
       "scopeGroups": {

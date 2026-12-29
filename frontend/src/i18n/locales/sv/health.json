@@ -300,14 +300,17 @@
       "rem": "REM",
       "awake": "Vaken",
       "score": "Sömnpoäng",
+      "scoredBy": "Bedömt av",
       "quality": "Kvalitet",
       "duration": "Varaktighet",
       "restingHeartRate": "Vilopuls",
       "overnightHrv": "HRV under natten",
+      "overnightHrvSdnn": "HRV under natten (SDNN)",
       "avgHeartRate": "Genomsnittlig puls",
       "minHeartRate": "Lägsta puls",
       "maxHeartRate": "Högsta puls",
       "skinTempDeviation": "Hudtemp. avvikelse",
+      "skinTemp": "Hudtemperatur",
       "hrv": "HRV-status",
       "spo2": "Genomsnittlig SpO₂",
       "lowestSpo2": "Lägsta SpO₂",
@@ -356,7 +359,6 @@
       "rem": "REM-sömn",
       "awake": "Vaken",
       "metrics": "Mätvärden (valfritt)",
-      "sleepScore": "Sömnpoäng (0–100)",
       "restingHeartRate": "Vilopuls (slag/min)",
       "skinTempDeviation": "Hudtemp. avvikelse (°C)",
       "spo2": "Genomsnittlig SpO₂ (%)",
@@ -583,7 +585,6 @@
     "subtitle": "Starta en fasta, spåra dina framsteg och granska din historik",
     "startButton": "Starta fasta",
     "targetButton": "Ange mål",
-    "sourceGarmin": "Från Garmin Connect",
     "active": {
       "title": "Pågående fasta",
       "started": "Startad",
@@ -718,7 +719,6 @@
     "dateTaken": "Du har redan en post för den här dagen. Redigera den posten i stället.",
     "label": {
       "manual": "Angivet i Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "API-nyckel {prefix}",
       "unnamed": "Namnlös källa"
     },
@@ -728,12 +728,14 @@
       "description": "Ge källan ett namn du känner igen.",
       "name": "Namn",
       "hint": "Lämna tomt för att visa API-nyckeln i stället.",
+      "hintApp": "Lämna tomt för att visa appens namn i stället.",
       "success": "Datakällan har bytt namn."
     },
     "changeKey": {
       "button": "Byt nyckel",
       "title": "Byt API-nyckel",
       "description": "Poster som skrivs med nyckeln du väljer hör från och med nu till den här källan. En nyckel som en annan källa använder flyttas till den här.",
+      "descriptionOrigin": "Poster från {origin} som skrivs med nyckeln du väljer hör från och med nu till den här källan. En nyckel som en annan {origin}-källa använder flyttas hit.",
       "key": "API-nyckel",
       "success": "API-nyckeln har bytts."
     },

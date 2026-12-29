@@ -55,6 +55,7 @@ import modules.gears.gear_components.router as gear_components_router
 import modules.health.health_dashboard.router as health_dashboard_router
 import modules.health.health_data_sources.router as health_data_sources_router
 import modules.health.health_fasting.router as health_fasting_router
+import modules.health.health_ingestion.router as health_ingestion_router
 import modules.health.health_poop.router as health_poop_router
 import modules.health.health_sleep.router as health_sleep_router
 import modules.health.health_steps.router as health_steps_router
@@ -371,6 +372,12 @@ router.include_router(
     health_data_sources_router.router,
     prefix=core_config.ROOT_PATH + "/health/data-sources",
     tags=["health_data_sources"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    health_ingestion_router.router,
+    prefix=core_config.ROOT_PATH + "/health",
+    tags=["health"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(

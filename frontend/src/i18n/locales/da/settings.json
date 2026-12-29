@@ -238,6 +238,7 @@
       "retry": "Prøv igen",
       "lastActive": "Sidst aktiv {date}",
       "viaApp": "Logget ind via app: {address}",
+      "unknownApp": "Ukendt app",
       "current": "Nuværende session",
       "revokeOthers": "Tilbagekald andre sessioner",
       "revokeOthersTitle": "Tilbagekald andre sessioner",
@@ -862,6 +863,7 @@
       "current": "Denne enhed",
       "lastActive": "Sidst aktiv {date}",
       "viaApp": "Logget ind via app: {address}",
+      "unknownApp": "Ukendt app",
       "revoke": "Log denne session ud",
       "revokeTitle": "Log denne session ud?",
       "revokeBody": "Den enhed bliver logget ud og skal logge ind igen.",
@@ -981,6 +983,7 @@
       "empty": "Du har ingen API-nøgler endnu.",
       "name": "Navn",
       "namePlaceholder": "f.eks. Garmin upload-script",
+      "nameHint": "Vises på de aktiviteter og sundhedsdata, der sendes med denne nøgle.",
       "scopes": "Tilladelser",
       "scopesHint": "Vælg, hvad denne nøgle må gøre. Mindst én er påkrævet.",
       "scopeGroups": {

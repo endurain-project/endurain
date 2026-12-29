@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 import core.sync as core_sync
 import modules.health.contracts as health_contracts
-import modules.health.health_data_sources.constants as health_data_sources_constants
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.crud as health_sleep_crud
 import modules.health.health_sleep.schema as health_sleep_schema
@@ -36,25 +36,6 @@ def get_resolved_health_sleep(user_id: uuid.UUID, day: date, db: Session) -> hea
     return health_sleep_service.get_resolved_health_sleep(user_id, day, db)
 
 
-def upsert_health_sleep(
-    user_id: uuid.UUID, health_sleep: health_sleep_contracts.HealthSleepImport, db: Session
-) -> health_sleep_schema.HealthSleepRead:
-    """Stage a sleep record of a user's manual or Garmin Connect source, or an update to that source's record.
-
-    Args:
-        user_id: The record's owner.
-        health_sleep: The record to store.
-        db: Database session.
-
-    Returns:
-        The staged record.
-
-    Raises:
-        ConflictError: If the date's record cannot be created or found.
-    """
-    return health_sleep_service.stage_upsert_health_sleep(user_id, health_sleep, db)
-
-
 def list_resting_heart_rates(
     user_id: uuid.UUID, start_date: date | None, end_date: date, db: Session
 ) -> list[tuple[date, float]]:
@@ -73,24 +54,27 @@ def list_resting_heart_rates(
     return health_sleep_service.list_resting_heart_rates(user_id, start_date, end_date, db)
 
 
-def fill_health_sleep(
+def store_health_sleep(
     user_id: uuid.UUID,
-    kind: health_data_sources_constants.DataSourceKind,
+    data_source: health_data_sources_contracts.DataSourceRef,
     records: Iterable[health_sleep_contracts.HealthSleepImport],
     db: Session,
-) -> health_contracts.FilledRecords:
-    """Stage sleep records of many days, writing only what a day the source has already lacks.
+    *,
+    fill: bool = False,
+) -> health_contracts.StoredDays:
+    """Stage a data source's sleep records of many days, creating a day's record or changing the fields given.
 
     Args:
         user_id: The records' owner.
-        kind: The kind of the data source that writes them, ``manual`` or ``garmin``.
+        data_source: The data source that writes them.
         records: The records, one per day, each with its ``date``.
         db: Database session.
+        fill: Whether to write only what a day the source has already lacks.
 
     Returns:
         What was created and updated.
     """
-    return health_sleep_service.stage_fill_health_sleep(user_id, kind, records, db)
+    return health_sleep_service.stage_store_health_sleep(user_id, data_source, records, db, fill=fill)
 
 
 def list_stored_health_sleep(

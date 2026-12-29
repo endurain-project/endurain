@@ -6,6 +6,7 @@ boundary. What other modules may consume lives in
 """
 
 import uuid
+from collections.abc import Iterable
 from datetime import date
 from typing import Any
 
@@ -15,6 +16,7 @@ import core.date_range as core_date_range
 import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.health.constants as health_constants
+import modules.health.contracts as health_contracts
 import modules.health.health_data_sources.constants as health_data_sources_constants
 import modules.health.health_data_sources.contracts as health_data_sources_contracts
 import modules.health.health_data_sources.integration_service as health_data_sources_integration
@@ -165,7 +167,7 @@ def _stage_upsert(
 
     Args:
         user_id: The record's owner.
-        data_source: The data source that writes the record; the record takes its kind as ``source``.
+        data_source: The data source that writes the record.
         health_water: The record to store.
         db: Database session.
 
@@ -175,11 +177,10 @@ def _stage_upsert(
     Raises:
         ConflictError: If the date's record cannot be created or found.
     """
-    health_water.source = data_source.kind
     return health_record_service.upsert_dated(
         user_id,
         health_water,
-        health_water_contracts.HealthWaterImportUpdate,
+        health_water_schema.HealthWaterUpdate,
         lambda day: health_water_crud.get_health_water_by_date_and_source(user_id, day, data_source.id, db),
         lambda record: health_water_crud.create_health_water(user_id, data_source, record, db),
         lambda record_id, update: stage_edit_health_water(user_id, record_id, update, db, if_match="*"),
@@ -187,26 +188,28 @@ def _stage_upsert(
     )
 
 
-def stage_upsert_health_water(
-    user_id: uuid.UUID, health_water: health_water_contracts.HealthWaterImport, db: Session
-) -> health_water_schema.HealthWaterRead:
-    """Stage a water record of the user's manual or Garmin Connect source, or an update to the one it has.
+def stage_store_health_water(
+    user_id: uuid.UUID,
+    data_source: health_data_sources_contracts.DataSourceRef,
+    records: Iterable[health_water_contracts.HealthWaterImport],
+    db: Session,
+    *,
+    fill: bool = False,
+) -> health_contracts.StoredDays:
+    """Stage a data source's water records of many days, creating a day's record or changing the fields given.
 
     Args:
-        user_id: The record's owner.
-        health_water: The record to store; its ``source`` names the data source.
+        user_id: The records' owner.
+        data_source: The data source that writes them.
+        records: The records, one per day, each with its ``date``.
         db: Database session.
+        fill: Whether to write only what a day the source has already lacks.
 
     Returns:
-        The staged record.
-
-    Raises:
-        ConflictError: If the date's record cannot be created or found.
+        What was created and updated.
     """
-    data_source = health_data_sources_integration.ensure_kind_source(
-        user_id, health_data_sources_constants.DataSourceKind(health_water.source), db
-    )
-    return _stage_upsert(user_id, data_source, health_water, db)
+    days = {record.date: record for record in records if record.date is not None}
+    return health_record_service.store_days(health_water_crud.SPEC, user_id, data_source, days, db, fill=fill)
 
 
 def create_health_water(

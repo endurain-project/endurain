@@ -17,6 +17,8 @@ import modules.garmin.link_service as garmin_link_service
 import modules.garmin.schema as garmin_schema
 import modules.garmin.service as garmin_service
 import modules.garmin.sync_service as garmin_sync_service
+import modules.health.health_ingestion.constants as health_ingestion_constants
+import modules.health.health_ingestion.schema as health_ingestion_schema
 
 router = APIRouter()
 
@@ -190,7 +192,7 @@ def garminconnect_retrieve_gear(
 @router.post(
     "/health",
     status_code=status.HTTP_202_ACCEPTED,
-    response_model=garmin_schema.GarminSyncStatus,
+    response_model=health_ingestion_schema.HealthSyncStatus,
     responses=core_location.ACCEPTED_RESPONSE,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["health:write"])],
 )
@@ -201,19 +203,16 @@ def garminconnect_retrieve_health_days(
     sync_range: core_date_range.SyncDateRangeQuery,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
-    sync_states: garmin_dependencies.GarminSyncStateStoreDep,
-    rate_limits: garmin_dependencies.GarminRateLimitStoreDep,
-) -> garmin_schema.GarminSyncStatus:
+    state: core_dependencies.PlatformState,
+) -> health_ingestion_schema.HealthSyncStatus:
     """Queue a sync of the user's Garmin Connect health data for a date range.
 
     A background job runs it; the range may start no earlier than 2000-01-01, or 30 days ago for an
     account that may not import in bulk, and may not end in the future. Poll ``GET /jobs/{job_id}``
     for the outcome. A second request while one is pending is answered 409.
     """
-    sync = garmin_sync_service.request_health_sync(
-        token_user_id, sync_range.start_date, sync_range.end_date, sync_states, rate_limits, db
-    )
-    core_location.set_job_location(response, request, sync.id, garmin_constants.SYNC_POLL_SECONDS)
+    sync = garmin_sync_service.request_health_sync(token_user_id, sync_range.start_date, sync_range.end_date, state, db)
+    core_location.set_job_location(response, request, sync.id, health_ingestion_constants.SYNC_POLL_SECONDS)
     return sync
 
 

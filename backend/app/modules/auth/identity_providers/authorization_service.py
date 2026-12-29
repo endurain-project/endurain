@@ -10,7 +10,9 @@ import core.exceptions as core_exceptions
 import core.hashing as core_hashing
 import core.logger as core_logger
 import core.network as core_network
+import modules.auth.client_apps.integration_service as client_apps_integration
 import modules.auth.computation as auth_computation
+import modules.auth.contracts as auth_contracts
 import modules.auth.identity_provider_links.integration_service as identity_provider_links_integration
 import modules.auth.identity_providers.constants as idp_constants
 import modules.auth.identity_providers.contracts as identity_provider_contracts
@@ -41,6 +43,7 @@ class AuthorizationService:
         code_challenge: str,
         code_challenge_method: str,
         browser_binding_hash: str,
+        client_app: auth_contracts.ClientApp,
         db: Session,
     ) -> str:
         """Persist the OAuth state of a login flow and return its id.
@@ -54,6 +57,7 @@ class AuthorizationService:
             code_challenge_method: PKCE method (``S256``).
             browser_binding_hash: SHA-256 of the secret the starting browser keeps in a cookie; the callback requires
                 it.
+            client_app: The app the login names, empty when it names none.
             db: Database session.
 
         Returns:
@@ -73,6 +77,8 @@ class AuthorizationService:
             browser_binding_hash=browser_binding_hash,
             idp_code_verifier=_new_code_verifier(),
             purpose=oauth_state_constants.OAuthStatePurpose.LOGIN,
+            app_id=client_app.app_id,
+            app_name=client_app.app_name,
         )
         db.commit()
         logger.debug(
@@ -125,7 +131,7 @@ class AuthorizationService:
             InvalidInputError: If the redirect is not allowed, or the challenge does not fit it.
             NotFoundError: If the provider does not exist or is disabled.
         """
-        identity_provider_utils.validate_redirect_url(redirect, allowed_uris)
+        redirect = identity_provider_utils.validate_redirect_url(redirect, allowed_uris)
         identity_provider_utils.validate_link_challenge(redirect, code_challenge)
         idp = idp_crud.get_identity_provider(idp_id, db)
         if idp is None or not idp.enabled:
@@ -189,9 +195,9 @@ class AuthorizationService:
                 fresh sign-in.
             NotFoundError: If the provider does not exist, is disabled or is not linked to the user.
         """
-        identity_provider_utils.validate_redirect_url(redirect, allowed_uris)
+        return_to = identity_provider_utils.validate_redirect_url(redirect, allowed_uris)
         # The validator lets a blank value through, and a step-up has to say where it returns.
-        if not redirect.startswith("/") and not identity_provider_utils.is_native_redirect(redirect):
+        if return_to is None:
             raise core_exceptions.InvalidInputError(
                 "Redirect must be a relative path starting with '/' or a configured redirect address."
             )
@@ -211,9 +217,9 @@ class AuthorizationService:
             idp,
             oauth_state_constants.OAuthStatePurpose.STEP_UP,
             user_id=user_id,
-            client_type=identity_provider_utils.client_type_for_redirect(redirect),
+            client_type=identity_provider_utils.client_type_for_redirect(return_to),
             client_ip=client_ip,
-            redirect=redirect,
+            redirect=return_to,
             db=db,
             session_id=session_id,
             action=action,
@@ -361,6 +367,8 @@ class AuthorizationService:
         client_ip: str | None,
         allowed_redirect_uris: set[str],
         db: Session,
+        *,
+        client_app: auth_contracts.ClientApp,
     ) -> identity_provider_contracts.BrowserFlowStart:
         """Validate a login request and return the provider's authorization URL with the login's browser binding.
 
@@ -376,6 +384,7 @@ class AuthorizationService:
             client_ip: Address of the client that started the flow.
             allowed_redirect_uris: Exact native-app addresses a redirect may use.
             db: Database session.
+            client_app: The app the login names, empty when it names none.
 
         Returns:
             The authorization URL to send the browser to and the browser binding the route sets as a cookie. The
@@ -384,7 +393,8 @@ class AuthorizationService:
 
         Raises:
             NotFoundError: If the provider does not exist or is disabled.
-            InvalidInputError: If PKCE or the redirect is missing or malformed.
+            InvalidInputError: If PKCE or the redirect is missing or malformed, or the login names an app its
+                native-app redirect does not belong to.
         """
         idp = idp_crud.get_identity_provider_by_slug(idp_slug, db)
         if not idp or not idp.enabled:
@@ -395,7 +405,9 @@ class AuthorizationService:
             raise core_exceptions.InvalidInputError("code_challenge_method must be S256")
         auth_computation.validate_pkce_challenge(code_challenge, code_challenge_method)
         # Refused before anything is stored, so a login cannot be turned into an open redirect.
-        identity_provider_utils.validate_redirect_url(redirect, allowed_redirect_uris)
+        redirect = identity_provider_utils.validate_redirect_url(redirect, allowed_redirect_uris)
+        if identity_provider_utils.is_native_redirect(redirect):
+            client_apps_integration.native_client_app(redirect, client_app)
 
         client_type = identity_provider_utils.client_type_for_redirect(redirect)
         browser_binding = secrets.token_urlsafe(32)
@@ -407,6 +419,7 @@ class AuthorizationService:
             code_challenge=code_challenge,
             code_challenge_method=code_challenge_method,
             browser_binding_hash=core_hashing.sha256_hex(browser_binding),
+            client_app=client_app,
             db=db,
         )
         return identity_provider_contracts.BrowserFlowStart(

@@ -113,8 +113,8 @@ export interface HealthSourcedEntry {
   id: string
   /** The data source the record belongs to. */
   dataSourceId: string
-  /** What kind of source supplied the record; only a `manual` one can be edited here. */
-  source: Schemas['DataSourceKind']
+  /** Who supplied the record: `manual`, `client` or a provider's name; only a `manual` one can be edited here. */
+  source: string
 }
 
 /**
@@ -189,7 +189,7 @@ export interface HealthDay<Entry> {
   records: Entry[]
 }
 
-/** Where health records come from: the user, a provider, or an app writing with an API key. */
+/** Where health records come from: the user, a provider, an app or an API key. */
 export interface HealthDataSource {
   /** The data source id. */
   id: string
@@ -197,10 +197,18 @@ export interface HealthDataSource {
   version: number
   /** What kind of source it is; only a `client` one can be changed. */
   kind: Schemas['DataSourceKind']
-  /** The user's label for a client source, or `null`. */
+  /** The provider's name for a source a provider's sync writes with, or `null`. */
+  provider: string | null
+  /** The user's label of a client source, or `null`. */
   name: string | null
   /** The API key that writes with a client source, or `null`. */
   apiKeyId: string | null
+  /** The reverse-domain name of the app that writes with a client source, or `null`. */
+  appId: string | null
+  /** The name that app gave itself; without an `appId`, the name of the API key. */
+  appName: string | null
+  /** The label of the app a client source relays the data of, or `null` for the writer's own data. */
+  origin: string | null
   /** When the source was created, as an ISO 8601 timestamp. */
   createdAt: string
 }
@@ -442,6 +450,8 @@ export interface SleepListEntry extends HealthSourcedEntry {
   sleepScoreDuration: string | null
   /** Sleep-quality sub-score, or `null`. */
   sleepScoreQuality: string | null
+  /** Whose the scores are: the `provider` that wrote the night, or `endurain`; `null` without a score. */
+  sleepScoreOrigin: Schemas['SleepScoreOrigin'] | null
   /** Deep-sleep percentage sub-score, or `null`. */
   deepPercentageScore: string | null
   /** Light-sleep percentage sub-score, or `null`. */
@@ -460,10 +470,14 @@ export interface SleepListEntry extends HealthSourcedEntry {
   maxHeartRate: number | null
   /** Average skin-temperature deviation in °C, or `null`. */
   avgSkinTempDeviation: number | null
+  /** Average skin temperature in °C, or `null`. */
+  avgSkinTemp: number | null
   /** Heart-rate-variability status string, or `null`. */
   hrvStatus: string | null
-  /** Average heart-rate variability during sleep in milliseconds, or `null`. */
+  /** Average heart-rate variability during sleep in milliseconds, as rMSSD, or `null`. */
   overnightHrv: number | null
+  /** The same as SDNN, from a source that has no rMSSD, or `null`; the two are not comparable. */
+  overnightHrvSdnn: number | null
   /** Average blood-oxygen saturation as a percentage, or `null`. */
   avgSpo2: number | null
   /** Lowest blood-oxygen saturation as a percentage, or `null`. */
@@ -508,8 +522,6 @@ export interface SleepEntryInput {
   remSleepSeconds: number | null
   /** Awake duration in seconds, or `null`. */
   awakeSleepSeconds: number | null
-  /** Overall sleep score (0–100), or `null`. */
-  sleepScoreOverall: number | null
   /** Resting heart rate in bpm, or `null`. */
   restingHeartRate: number | null
   /** Average heart rate during sleep in bpm, or `null`. */

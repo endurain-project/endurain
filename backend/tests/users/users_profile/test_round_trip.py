@@ -53,16 +53,8 @@ import modules.health.health_fasting.schema as fasting_schema
 import modules.health.health_fasting.service as fasting_service
 import modules.health.health_poop.contracts as poop_contracts
 import modules.health.health_poop.service as poop_service
-import modules.health.health_sleep.contracts as sleep_contracts
-import modules.health.health_sleep.integration_service as sleep_integration
-import modules.health.health_steps.contracts as steps_health_contracts
-import modules.health.health_steps.integration_service as steps_health_integration
 import modules.health.health_targets.crud as targets_crud
 import modules.health.health_targets.schema as targets_schema
-import modules.health.health_water.contracts as water_contracts
-import modules.health.health_water.service as water_service
-import modules.health.health_weight.contracts as weight_contracts
-import modules.health.health_weight.integration_service as weight_integration
 import modules.strava.crud as strava_crud
 import modules.users.users.constants as users_constants
 import modules.users.users.crud as users_crud
@@ -341,36 +333,33 @@ def _seed_activities(
 def _seed_health(db: Session, user_id: uuid.UUID) -> None:
     watch = make_client_source(db, user_id, name="Watch")
     for day in range(1, 4):
-        weight_integration.upsert_health_weight(
-            user_id,
-            weight_contracts.HealthWeightImport(
-                date=date(2026, 7, day), weight_kg=70.0 + day, body_fat_percent=15.5, source="garmin"
-            ),
+        make_health_weight(
             db,
-        )
-        sleep_integration.upsert_health_sleep(
             user_id,
-            sleep_contracts.HealthSleepImport(
-                date=date(2026, 7, day),
-                sleep_start_time_gmt=datetime(2026, 7, day, 22, 0, tzinfo=UTC),
-                sleep_end_time_gmt=datetime(2026, 7, day + 1, 6, 0, tzinfo=UTC),
-                total_sleep_seconds=27_000 + day,
-                deep_sleep_seconds=5_000,
-                sleep_score_overall=80 + day,
-            ),
+            date=date(2026, 7, day),
+            weight_kg=70.0 + day,
+            bmi=calculate_bmi(70.0 + day, 178),
+            body_fat_percent=15.5,
+            source="garmin",
+        )
+        make_health_sleep(
             db,
+            user_id,
+            date=date(2026, 7, day),
+            sleep_start_time_gmt=datetime(2026, 7, day, 22, 0, tzinfo=UTC),
+            sleep_end_time_gmt=datetime(2026, 7, day + 1, 6, 0, tzinfo=UTC),
+            total_sleep_seconds=27_000 + day,
+            deep_sleep_seconds=5_000,
+            sleep_score_overall=80 + day,
+            sleep_score_origin="endurain",
         )
-        steps_health_integration.upsert_health_steps(
-            user_id, steps_health_contracts.HealthStepsImport(date=date(2026, 7, day), steps=8_000 + day), db
-        )
+        make_health_steps(db, user_id, date=date(2026, 7, day), steps=8_000 + day)
         from_watch = {"data_source": watch, "date": date(2026, 7, day), "source": "client"}
         make_health_steps(db, user_id, steps=9_000 + day, **from_watch)
         make_health_weight(db, user_id, weight_kg=71.0 + day, bmi=calculate_bmi(71.0 + day, 178), **from_watch)
         make_health_water(db, user_id, amount_ml=1_000.0 + day, **from_watch)
         make_health_sleep(db, user_id, total_sleep_seconds=26_000 + day, **from_watch)
-        water_service.stage_upsert_health_water(
-            user_id, water_contracts.HealthWaterImport(date=date(2026, 7, day), amount_ml=1_500.0 + day), db
-        )
+        make_health_water(db, user_id, date=date(2026, 7, day), amount_ml=1_500.0 + day)
     targets_crud.edit_health_targets(
         targets_schema.HealthTargetsUpdate(
             weight_kg=68.0, steps=10_000, sleep_seconds=28_800, water_ml=2_000, poop_count=1

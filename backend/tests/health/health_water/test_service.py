@@ -11,12 +11,11 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.timezone as core_timezone
 import modules.health.constants as health_constants
-import modules.health.health_water.contracts as health_water_contracts
 import modules.health.health_water.crud as health_water_crud
 import modules.health.health_water.models as health_water_models
 import modules.health.health_water.schema as health_water_schema
 import modules.health.health_water.service as health_water_service
-from tests._factories.health import make_health_water, writer
+from tests._factories.health import make_health_water, store_synced, writer
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -290,31 +289,27 @@ class TestRestoreProfileRecords:
         assert db.scalar(sa.select(sa.func.count()).select_from(health_water_models.HealthWater)) == 0
 
 
-class TestUpsert:
-    def _upsert(self, db, user, **fields):
-        record = health_water_contracts.HealthWaterImport(**{"date": _DAY, "amount_ml": 500.0, **fields})
-        return health_water_service.stage_upsert_health_water(user.id, record, db)
+class TestSynced:
+    def _store(self, db, user, **fields):
+        return store_synced(db, user.id, "water", **{"date": _DAY, "amount_ml": 500.0, **fields})
 
     def test_a_new_day_is_created_with_the_source_it_came_from(self, db, user):
-        staged = self._upsert(db, user, source="garmin")
+        staged = self._store(db, user)
 
         assert (staged.source, staged.version) == ("garmin", 1)
 
     def test_a_day_that_has_a_record_is_updated_instead_of_conflicting(self, db, user):
-        first = self._upsert(db, user, amount_ml=500.0, source="garmin")
+        first = self._store(db, user, amount_ml=500.0)
 
-        second = self._upsert(db, user, amount_ml=900.0, source="garmin")
+        second = self._store(db, user, amount_ml=900.0)
 
         assert (second.id, second.amount_ml) == (first.id, 900.0)
         assert health_water_crud.get_health_water_number_by_user_id(user.id, db) == 1
 
-    def test_without_a_date_the_record_is_for_the_users_today(self, db, user):
-        assert self._upsert(db, user, date=None).date == _today()
-
     def test_another_users_record_of_the_day_is_left_alone(self, db, user, other):
         theirs = make_health_water(db, other.id, date=_DAY, amount_ml=1200.0)
 
-        mine = self._upsert(db, user, amount_ml=500.0)
+        mine = self._store(db, user, amount_ml=500.0)
 
         assert mine.id != theirs.id
         assert float(_stored(db, theirs.id).amount_ml) == 1200.0

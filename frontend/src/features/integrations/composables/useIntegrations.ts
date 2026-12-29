@@ -9,6 +9,7 @@ import type {
   GarminLinkStatus,
   GarminLoginInput,
   GarminSyncStatus,
+  HealthSyncStatus,
   StravaSyncStatus,
 } from '@/features/integrations/types'
 import type { StepUpInput } from '@/features/security/types'
@@ -237,8 +238,8 @@ export function useRetrieveGarminGearMutation() {
 
 /** Imports Garmin Connect health data for a date window (background task). */
 export function useRetrieveGarminHealthMutation() {
-  return useInvalidatingMutation<GarminSyncStatus, DateRange>({
-    mutationKey: queryKeys.jobs.open('garmin_sync_health'),
+  return useInvalidatingMutation<HealthSyncStatus, DateRange>({
+    mutationKey: queryKeys.jobs.open('health_sync'),
     mutationFn: (range) => retrieveGarminHealth(range),
   })
 }
@@ -289,15 +290,15 @@ function useOpenJobsQuery<K extends JobKind>(
 
 /**
  * Follows the date-range syncs of one provider that are open: its activity sync (a refresh with a
- * window) and, for Garmin Connect, its health sync.
+ * window) and, for a provider of health data, its health sync.
  *
- * @param provider - The provider whose syncs to show, as its activity refresh jobs name it.
+ * @param provider - The provider whose syncs to show, as its jobs name it.
  * @param options - `enabled`: whether the account is linked; `health`: whether to read the
  *   provider's health range syncs too.
  * @returns `activities`: the open range activity syncs; `health`: the open health range syncs.
  */
 export function useOpenRangeSyncs(
-  provider: 'garminconnect' | 'strava',
+  provider: 'garmin' | 'strava',
   options: { enabled: MaybeRefOrGetter<boolean>; health: boolean },
 ) {
   const activities = useOpenJobsQuery(
@@ -306,10 +307,9 @@ export function useOpenRangeSyncs(
     (job) => job.provider === provider && job.window_start != null,
   )
   const health = useOpenJobsQuery(
-    'garmin_sync_health',
+    'health_sync',
     () => options.health && toValue(options.enabled),
-    // A query that is not enabled still returns what another card has read under the same key.
-    () => options.health,
+    (job) => job.provider === provider && !job.recent,
   )
   return { activities, health }
 }

@@ -300,14 +300,17 @@
       "rem": "REM",
       "awake": "Sveglio",
       "score": "Punteggio sonno",
+      "scoredBy": "Punteggio di",
       "quality": "Qualità",
       "duration": "Durata",
       "restingHeartRate": "FC a riposo",
       "overnightHrv": "HRV notturna",
+      "overnightHrvSdnn": "HRV notturna (SDNN)",
       "avgHeartRate": "FC media",
       "minHeartRate": "FC minima",
       "maxHeartRate": "FC massima",
       "skinTempDeviation": "Dev. temp. cutanea",
+      "skinTemp": "Temp. cutanea",
       "hrv": "Stato HRV",
       "spo2": "SpO₂ media",
       "lowestSpo2": "SpO₂ minima",
@@ -356,7 +359,6 @@
       "rem": "Sonno REM",
       "awake": "Sveglio",
       "metrics": "Metriche (opzionale)",
-      "sleepScore": "Punteggio sonno (0–100)",
       "restingHeartRate": "Frequenza cardiaca a riposo (bpm)",
       "skinTempDeviation": "Dev. temperatura cutanea (°C)",
       "spo2": "SpO₂ media (%)",
@@ -583,7 +585,6 @@
     "subtitle": "Inizia un digiuno, monitora i progressi e rivedi la cronologia",
     "startButton": "Inizia il digiuno",
     "targetButton": "Imposta obiettivo",
-    "sourceGarmin": "Da Garmin Connect",
     "active": {
       "title": "Digiuno in corso",
       "started": "Iniziato",
@@ -718,7 +719,6 @@
     "dateTaken": "Hai già una voce per questo giorno. Modifica quella voce.",
     "label": {
       "manual": "Inserito in Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "Chiave API {prefix}",
       "unnamed": "Fonte senza nome"
     },
@@ -728,12 +728,14 @@
       "description": "Dai a questa fonte un nome che riconosci.",
       "name": "Nome",
       "hint": "Lascia vuoto per mostrare la chiave API.",
+      "hintApp": "Lascia vuoto per mostrare il nome dell'app.",
       "success": "Fonte dei dati rinominata."
     },
     "changeKey": {
       "button": "Cambia chiave",
       "title": "Cambia chiave API",
       "description": "Le voci scritte con la chiave scelta appartengono d'ora in poi a questa fonte. Una chiave usata da un'altra fonte passa a questa.",
+      "descriptionOrigin": "Le registrazioni di {origin} scritte con la chiave scelta appartengono da ora a questa fonte. Una chiave usata da un'altra fonte di {origin} passa a questa.",
       "key": "Chiave API",
       "success": "Chiave API cambiata."
     },

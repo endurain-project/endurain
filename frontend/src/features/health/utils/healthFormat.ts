@@ -14,7 +14,7 @@ import type { FastingSnapshot, HealthChartBucket } from '@/features/health/types
 
 import { secondsToHoursMinutes, todayIsoDate } from '@/utils/datetime'
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
-import { kgToLbs, mlToFlOz } from '@/utils/units'
+import { celsiusToFahrenheit, kgToLbs, mlToFlOz } from '@/utils/units'
 
 type Units = Schemas['Units']
 
@@ -93,6 +93,20 @@ export function formatSkinTempDeviation(
   const value = imperial ? (celsius * 9) / 5 : celsius
   const sign = Math.round(value * 10) > 0 ? '+' : ''
   return `${sign}${formatFixed(value, 1)} ${unitLabel(imperial ? 'fahrenheit' : 'celsius')}`
+}
+
+/**
+ * Formats a skin temperature to one decimal place.
+ *
+ * @param celsius - Temperature in degrees Celsius.
+ * @param units - The unit system the user reads temperatures in.
+ * @param unitLabel - The unit symbol resolver.
+ * @returns The formatted temperature (`34.2 °C` or `93.6 °F`).
+ */
+export function formatSkinTemp(celsius: number, units: Units, unitLabel: UnitLabel): string {
+  return units === 'imperial'
+    ? `${formatFixed(celsiusToFahrenheit(celsius), 1)} ${unitLabel('fahrenheit')}`
+    : `${formatFixed(celsius, 1)} ${unitLabel('celsius')}`
 }
 
 /**

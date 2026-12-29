@@ -339,6 +339,17 @@ class HealthDataLockedError(PermissionDeniedError):
     default_detail = "This health record is not available"
 
 
+class AppIdentityRequiredError(PermissionDeniedError):
+    """The request needs an API key or a session that names its app, and has neither.
+
+    Renders as ``403``. Clients branch on the ``app-identity-required`` problem type: an app that signed in without
+    naming itself asks the user to sign in again.
+    """
+
+    code = "app-identity-required"
+    default_detail = "Sign in with an app that names itself, or use an API key"
+
+
 class PasswordRequiredError(InvalidInputError):
     """A request arrived without the password the server needs.
 
@@ -448,6 +459,17 @@ class ApiKeyLimitError(ConflictError):
 
     code = "api-key-limit"
     default_detail = "The account already has the maximum number of active API keys"
+
+
+class HealthDataSourceLimitError(ConflictError):
+    """The user already has the most app and API key data sources one account may have.
+
+    Renders as ``409``. Clients branch on the ``health-data-source-limit`` problem type; nothing of the request is
+    stored, and an app that already has a source can still write with it.
+    """
+
+    code = "health-data-source-limit"
+    default_detail = "The account already has the maximum number of app and API key data sources"
 
 
 class QuotaExceededError(ConflictError):

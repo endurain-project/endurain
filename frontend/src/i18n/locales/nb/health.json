@@ -300,14 +300,17 @@
       "rem": "REM",
       "awake": "Våken",
       "score": "Søvnpoengsum",
+      "scoredBy": "Vurdert av",
       "quality": "Kvalitet",
       "duration": "Varighet",
       "restingHeartRate": "Hvilepuls",
       "overnightHrv": "HRV om natten",
+      "overnightHrvSdnn": "HRV om natten (SDNN)",
       "avgHeartRate": "Gj.snittlig puls",
       "minHeartRate": "Min. puls",
       "maxHeartRate": "Maks puls",
       "skinTempDeviation": "Hudtemp.avvik",
+      "skinTemp": "Hudtemperatur",
       "hrv": "HRV-status",
       "spo2": "Gj.snittlig SpO₂",
       "lowestSpo2": "Laveste SpO₂",
@@ -356,7 +359,6 @@
       "rem": "REM-søvn",
       "awake": "Våken",
       "metrics": "Måltall (valgfritt)",
-      "sleepScore": "Søvnpoengsum (0–100)",
       "restingHeartRate": "Hvilepuls (bpm)",
       "skinTempDeviation": "Hudtemp.avvik (°C)",
       "spo2": "Gj.snittlig SpO₂ (%)",
@@ -583,7 +585,6 @@
     "subtitle": "Start en faste, følg fremgangen din, og se gjennom historikken din",
     "startButton": "Start faste",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "active": {
       "title": "Faste pågår",
       "started": "Startet",
@@ -718,7 +719,6 @@
     "dateTaken": "Du har allerede en oppføring for denne dagen. Rediger den oppføringen i stedet.",
     "label": {
       "manual": "Registrert i Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "API-nøkkel {prefix}",
       "unnamed": "Kilde uten navn"
     },
@@ -728,12 +728,14 @@
       "description": "Gi denne kilden et navn du kjenner igjen.",
       "name": "Navn",
       "hint": "La stå tomt for å vise API-nøkkelen i stedet.",
+      "hintApp": "La stå tomt for å vise appens navn i stedet.",
       "success": "Datakilden har fått nytt navn."
     },
     "changeKey": {
       "button": "Bytt nøkkel",
       "title": "Bytt API-nøkkel",
       "description": "Oppføringer skrevet med nøkkelen du velger, hører heretter til denne kilden. En nøkkel som en annen kilde bruker, flyttes til denne.",
+      "descriptionOrigin": "Oppføringer fra {origin} som skrives med nøkkelen du velger, hører fra nå av til denne kilden. En nøkkel som en annen {origin}-kilde bruker, flyttes til denne.",
       "key": "API-nøkkel",
       "success": "API-nøkkelen er byttet."
     },

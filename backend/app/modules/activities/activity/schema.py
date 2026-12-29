@@ -540,6 +540,11 @@ class ActivitySourceRead(BaseModel):
         external_id: The provider's activity id, for a ``garmin`` or ``strava`` source.
         channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync`` or
             ``garmin_sync``; null when it is not known.
+        is_primary: Whether the activity's data comes from this source; true for one of the activity's sources.
+        app_id: Reverse-domain name of the app that sent it, as the app claims it.
+        app_name: The name the app gave itself; without an ``app_id``, the name of the API key.
+        origin_app: Package name or bundle id of the app that recorded it, as the sender claims it.
+        origin_name: Its readable name.
         received_at: When the source reached the activity.
     """
 
@@ -553,6 +558,25 @@ class ActivitySourceRead(BaseModel):
     )
     channel: activity_constants.SourceChannel | None = Field(
         default=None, description="How the source reached the activity; null when it is not known"
+    )
+    is_primary: bool = Field(
+        default=False, description="Whether the activity's data comes from this source; true for exactly one"
+    )
+    app_id: str | None = Field(
+        default=None,
+        description="Reverse-domain name of the app that sent the activity, as the app claims it; null when it is not "
+        "known, and for an API key",
+    )
+    app_name: str | None = Field(
+        default=None,
+        description="Name the app gave itself, unverified; without an `app_id`, the name of the API key that sent it",
+    )
+    origin_app: str | None = Field(
+        default=None,
+        description="Package name or bundle id of the app that recorded the activity, when the sender relayed it",
+    )
+    origin_name: str | None = Field(
+        default=None, description="Readable name of the app that recorded the activity, as the sender gave it"
     )
     received_at: datetime = Field(description="When the source reached the activity, a timezone-aware UTC instant")
 

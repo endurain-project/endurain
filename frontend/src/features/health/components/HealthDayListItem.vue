@@ -63,7 +63,7 @@ const usedSourceLabel = computed(() =>
           <HealthSourceLabel
             v-if="usedSourceLabel !== null"
             class="text-hint"
-            :kind="usedRecord.source"
+            :provider="usedRecord.source"
             :label="usedSourceLabel"
           />
         </div>

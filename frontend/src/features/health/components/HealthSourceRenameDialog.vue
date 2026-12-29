@@ -81,7 +81,12 @@ watch(
     :submitting="isSubmitting"
     @submit="handleSubmit"
   >
-    <FormField :label="t('health.sources.rename.name')" :hint="t('health.sources.rename.hint')">
+    <FormField
+      :label="t('health.sources.rename.name')"
+      :hint="
+        source.appId === null ? t('health.sources.rename.hint') : t('health.sources.rename.hintApp')
+      "
+    >
       <template #default="{ fieldId, describedBy }">
         <input
           :id="fieldId"

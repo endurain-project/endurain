@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 import garminconnect
 import httpx2
+import jasil.runtime as jasil_runtime
 import pytest
 from sqlalchemy import select
 
@@ -19,6 +20,7 @@ import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.constants as garmin_constants
 import modules.garmin.models as garmin_models
 import modules.garmin.sync_service as garmin_sync_service
+import modules.health.health_ingestion.sync_state_store as health_ingestion_sync_state_store
 from tests._factories import garmin as garmin_factories
 from tests._factories.auth import SignedIn
 from tests._factories.ingestion import stage_job
@@ -250,6 +252,12 @@ class TestMfa:
         assert me.client.post(f"{_URL}/mfa", json={"mfa_code": code}).status_code == 422
 
 
+@pytest.fixture
+def health_states() -> health_ingestion_sync_state_store.HealthSyncStateStore:
+    """The shared health sync's state store, over the platform state."""
+    return health_ingestion_sync_state_store.HealthSyncStateStore(jasil_runtime.get_state())
+
+
 class TestSyncRoutes:
     def test_a_gear_sync_is_queued_and_polls_to_its_outcome(self, committed_sessions, account, linked_me, sync_pool):
         account.gear = [garmin_factories.gear_payload("g-1")]
@@ -278,26 +286,26 @@ class TestSyncRoutes:
         assert sync_states.get(key_linked.id, garmin_constants.SyncKind.GEAR) is None
         assert personal_api.requests == []
 
-    def test_a_health_sync_is_queued_and_names_its_job(self, linked_me, sync_pool, account):
+    def test_a_health_sync_is_queued_and_names_its_job(self, linked_me):
         day = _today().isoformat()
 
         response = linked_me.client.post(f"{_URL}/health", params={"start_date": day, "end_date": day})
-        sync_pool.drain()
 
         body = response.json()
         assert response.status_code == 202
-        assert (body["kind"], body["status"]) == ("garmin_sync_health", "queued")
+        assert (body["kind"], body["provider"], body["recent"]) == ("health_sync", "garmin", False)
+        assert body["status"] == "queued"
         assert response.headers["Content-Location"] == f"{core_config.ROOT_PATH}/jobs/{body['id']}"
         assert (body["start_date"], body["end_date"]) == (day, day)
         polled = linked_me.client.get(response.headers["Content-Location"]).json()
         assert (polled["start_date"], polled["end_date"]) == (day, day)
 
-    def test_a_health_sync_waiting_for_a_rate_limit_reads_with_when_it_runs_again(self, linked_me, sync_states):
-        job = sync_states.begin(linked_me.user.id, garmin_constants.SyncKind.HEALTH, conflict="busy")
+    def test_a_health_sync_waiting_for_a_rate_limit_reads_with_when_it_runs_again(self, linked_me, health_states):
+        job = health_states.begin(linked_me.user.id, "garmin.range", conflict="busy")
         retry_at = datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=15)
-        sync_states.defer(
+        health_states.defer(
             linked_me.user.id,
-            garmin_constants.SyncKind.HEALTH,
+            "garmin.range",
             job_id=job.id,
             retry_at=retry_at,
             now=platform_clock().now(),
@@ -307,15 +315,16 @@ class TestSyncRoutes:
 
         assert response.status_code == 200
         body = response.json()
-        assert (body["kind"], body["status"], body["error_code"]) == ("garmin_sync_health", "queued", None)
+        assert (body["kind"], body["status"], body["error_code"]) == ("health_sync", "queued", None)
         assert datetime.fromisoformat(body["retry_after"]) == retry_at
 
-    def test_the_scheduled_recent_pull_reads_as_its_own_kind(self, linked_me, sync_states):
-        job = sync_states.begin(linked_me.user.id, garmin_constants.SyncKind.HEALTH_RECENT, conflict="busy")
+    def test_the_scheduled_recent_pull_reads_as_a_recent_one(self, linked_me, health_states):
+        job = health_states.begin(linked_me.user.id, "garmin.recent", conflict="busy")
 
         response = linked_me.client.get(f"{core_config.ROOT_PATH}/jobs/{job.id}")
 
-        assert (response.status_code, response.json()["kind"]) == (200, "garmin_sync_health_recent")
+        assert response.status_code == 200
+        assert (response.json()["kind"], response.json()["recent"]) == ("health_sync", True)
         assert response.json()["retry_after"] is None
         assert (response.json()["start_date"], response.json()["end_date"]) == (None, None)
 
@@ -330,7 +339,7 @@ class TestSyncRoutes:
         assert response.status_code == 422
 
     def test_a_health_range_starting_before_the_floor_date_is_refused_and_nothing_is_queued(
-        self, linked_me, sync_states
+        self, linked_me, health_states
     ):
         before_the_floor = core_sync_runner.EARLIEST_SYNC_DATE - timedelta(days=1)
 
@@ -339,9 +348,9 @@ class TestSyncRoutes:
         )
 
         assert response.status_code == 400
-        assert sync_states.get(linked_me.user.id, garmin_constants.SyncKind.HEALTH) is None
+        assert health_states.get(linked_me.user.id, "garmin.range") is None
 
-    def test_a_multi_year_health_range_is_queued(self, linked_me, sync_pool, account):
+    def test_a_multi_year_health_range_is_queued(self, linked_me):
         today = _today()
 
         response = linked_me.client.post(

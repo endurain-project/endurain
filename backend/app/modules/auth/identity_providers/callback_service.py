@@ -19,8 +19,10 @@ import core.exceptions as core_exceptions
 import core.hashing as core_hashing
 import core.logger as core_logger
 import core.timezone as core_timezone
+import modules.auth.client_apps.integration_service as client_apps_integration
 import modules.auth.computation as auth_computation
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.identity_provider_links.integration_service as identity_provider_links_integration
 import modules.auth.identity_providers.audit_actions as idp_audit_actions
 import modules.auth.identity_providers.claim_mapping as claim_mapping
@@ -944,7 +946,7 @@ class CallbackService:
         """Create the token-exchange session for a successful SSO login, with the provider tokens it signed in with.
 
         The session is for the client type the OAuth state recorded when the sign-in started, and a native-app
-        redirect is recorded on it as the app that holds the session. The session and the
+        redirect is recorded on it with the id of the app it belongs to. The session and the
         provider's sign-in are committed together. Until the token exchange claims the session
         it expires with the OAuth state, which is also when the exchange stops being possible; the exchange then
         gives it its real expiry. What the sign-in applies to an existing account is stored under the session for
@@ -987,6 +989,15 @@ class CallbackService:
         oauth_state_integration.stamp_security_generation(
             oauth_state.id, security_generation_integration.current_generation(user_read.id, db), db
         )
+        app_redirect_uri = (
+            oauth_state.redirect_path if identity_provider_utils.is_native_redirect(oauth_state.redirect_path) else None
+        )
+        named_app = auth_contracts.ClientApp(oauth_state.app_id, oauth_state.app_name)
+        client_app = (
+            client_apps_integration.web_client_app(named_app)
+            if app_redirect_uri is None
+            else client_apps_integration.native_client_app(app_redirect_uri, named_app)
+        )
         sessions_integration.create_session(
             session_id,
             user_read,
@@ -999,11 +1010,8 @@ class CallbackService:
             oauth_state_id=oauth_state.id,
             amr=[auth_constants.AuthMethod.FEDERATED],
             device_hash=None,
-            app_redirect_uri=(
-                oauth_state.redirect_path
-                if identity_provider_utils.is_native_redirect(oauth_state.redirect_path)
-                else None
-            ),
+            client_app=client_app,
+            app_redirect_uri=app_redirect_uri,
         )
         self._tokens.store_session_tokens(session_id, user_read.id, idp_id, token_response, db, idp_sid=idp_sid)
         if staged is not None:

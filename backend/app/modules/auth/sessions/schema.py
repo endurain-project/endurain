@@ -31,6 +31,8 @@ class UserSessionsBase(BaseModel):
         last_activity_at: Last activity timestamp.
         expires_at: Session expiration timestamp.
         app_redirect_uri: The native-app redirect address the session was handed to, or null.
+        app_id: Reverse-domain name of the app the session was signed in with, or null.
+        app_name: The name the app gave itself, or null.
     """
 
     id: uuid.UUID = Field(..., description="Unique session identifier")
@@ -47,6 +49,15 @@ class UserSessionsBase(BaseModel):
         None,
         max_length=500,
         description="Redirect address of the native app the session was signed in through, or null",
+    )
+    app_id: StrictStr | None = Field(
+        None,
+        max_length=255,
+        description="Reverse-domain name of the app the session was signed in with, as the app claims it; "
+        "null when it did not name itself",
+    )
+    app_name: StrictStr | None = Field(
+        None, max_length=100, description="Name the app gave itself at the sign-in, or null; unverified text"
     )
 
     model_config = ConfigDict(from_attributes=True)

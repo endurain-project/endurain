@@ -1,7 +1,6 @@
 """The Garmin Connect health sync on the real database: body composition, daily steps and sleep."""
 
 import json
-import time
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -9,6 +8,7 @@ from pathlib import Path
 
 import garminconnect
 import httpx2
+import jasil.runtime as jasil_runtime
 import pytest
 from sqlalchemy import select
 
@@ -17,6 +17,9 @@ import core.exceptions as core_exceptions
 import core.sync_runner as core_sync_runner
 import modules.garmin.constants as garmin_constants
 import modules.garmin.health_service as garmin_health_service
+import modules.health.health_ingestion.events as health_ingestion_events
+import modules.health.health_ingestion.sync_service as health_ingestion_sync_service
+import modules.health.health_ingestion.sync_state_store as health_ingestion_sync_state_store
 import modules.health.health_sleep.integration_service as sleep_integration
 import modules.health.health_sleep.models as sleep_models
 import modules.health.health_steps.integration_service as steps_integration
@@ -24,7 +27,13 @@ import modules.health.health_steps.models as steps_models
 import modules.health.health_weight.integration_service as weight_integration
 import modules.health.health_weight.models as weight_models
 from tests._factories import garmin as garmin_factories
-from tests._factories.health import make_health_sleep, make_health_steps, make_health_weight
+from tests._factories.health import (
+    make_client_source,
+    make_health_sleep,
+    make_health_steps,
+    make_health_weight,
+    store_synced,
+)
 from tests.garmin.conftest import notifications_of, stored_token
 
 _DAY = date(2026, 9, 29)
@@ -73,7 +82,17 @@ Kind = garmin_constants.SyncKind
 
 
 def _sync(user, rate_limits, start: datetime = _START, end: datetime = _START):
-    return garmin_health_service.sync_health_window(start.date(), end.date(), user.id, rate_limits)
+    """Run the shared health sync's recent pull of the days, over the registered Garmin Connect provider."""
+    payload = health_ingestion_events.HealthSyncRequestedPayload(
+        user_id=user.id,
+        job_id=uuid.uuid4(),
+        provider=garmin_constants.PROVIDER_NAME,
+        recent=True,
+        start_date=start.date(),
+        end_date=end.date(),
+    )
+    states = health_ingestion_sync_state_store.HealthSyncStateStore(jasil_runtime.get_state())
+    return health_ingestion_sync_service.run_sync(payload, states)
 
 
 def _rows(sessions, model, user):
@@ -138,7 +157,15 @@ class TestSleep:
             (3, None),
         ]
 
-    @pytest.mark.parametrize("payload", [{"dailySleepDTO": {"id": None}}, {}, None])
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"dailySleepDTO": {"id": None}},
+            {"dailySleepDTO": {"calendarDate": "2026-09-29", "sleepScores": None}},
+            {},
+            None,
+        ],
+    )
     def test_a_day_without_sleep_is_skipped(self, account, linked, rate_limits, committed_sessions, payload):
         account.sleep["2026-09-29"] = payload
 
@@ -146,12 +173,59 @@ class TestSleep:
 
         assert _rows(committed_sessions, sleep_models.HealthSleep, linked) == []
 
-    def test_a_dto_without_sleep_time_is_skipped(self, account, linked, rate_limits, committed_sessions):
-        account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29", sleepTimeSeconds=None)
+    def test_a_day_with_only_a_resting_heart_rate_does_not_hide_the_night_of_another_source(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        with committed_sessions() as db:
+            source = make_client_source(db, linked.id)
+            store_synced(db, linked.id, "sleep", data_source=source, date=_DAY, total_sleep_seconds=27000)
+            db.commit()
+        payload = garmin_factories.sleep_payload("2026-09-29", sleepTimeSeconds=None)
+        account.sleep["2026-09-29"] = {**payload, "restingHeartRate": 48}
 
         _sync(linked, rate_limits)
 
-        assert _rows(committed_sessions, sleep_models.HealthSleep, linked) == []
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.source, night.total_sleep_seconds) == ("client", 27000)
+
+    def test_a_night_without_scores_is_stored(self, account, linked, rate_limits, committed_sessions):
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29", sleepScores=None)
+        account.sleep["2026-09-30"] = garmin_factories.sleep_payload(
+            "2026-09-30", sleepScores={"overall": None, "totalDuration": None}
+        )
+
+        assert _sync(linked, rate_limits, end=_START + timedelta(days=1)) is Outcome.SYNCED
+
+        assert len(_rows(committed_sessions, sleep_models.HealthSleep, linked)) == 2
+
+    def test_a_reading_endurain_does_not_take_is_left_out_of_its_night(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.sleep["2026-09-29"] = {
+            **garmin_factories.sleep_payload("2026-09-29", lowestSpO2Value=65, averageSpO2Value=94.0),
+            "restingHeartRate": 0,
+        }
+
+        assert _sync(linked, rate_limits) is Outcome.SYNCED
+
+        [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert (night.lowest_spo2_percent, night.resting_heart_rate) == (None, None)
+        assert (night.avg_spo2_percent, night.total_sleep_seconds) == (94, 28800)
+
+    def test_a_night_that_ends_before_it_starts_costs_nothing_else(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.sleep["2026-09-29"] = garmin_factories.sleep_payload(
+            "2026-09-29", sleepStartTimestampGMT=1759200000000, sleepEndTimestampGMT=1759100000000
+        )
+        account.sleep["2026-09-30"] = garmin_factories.sleep_payload("2026-09-30")
+        account.daily_steps = [garmin_factories.steps_entry("2026-09-29", 9000)]
+
+        assert _sync(linked, rate_limits, end=_START + timedelta(days=1)) is Outcome.SYNCED
+
+        nights = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert [night.date for night in nights] == [_DAY + timedelta(days=1)]
+        assert [row.steps for row in _rows(committed_sessions, steps_models.HealthSteps, linked)] == [9000]
 
     def test_every_day_of_the_window_is_asked_for_once(self, account, linked, rate_limits, committed_sessions):
         for offset in range(3):
@@ -436,8 +510,8 @@ class TestKeyLinked:
             datetime.fromtimestamp(1790669152, tz=UTC),
         )
         assert (first.sleep_start_time_local, first.sleep_end_time_local) == (
-            datetime.fromtimestamp(1790643292, tz=UTC),
-            datetime.fromtimestamp(1790672752, tz=UTC),
+            datetime.fromtimestamp(1790643292, tz=UTC).replace(tzinfo=None),
+            datetime.fromtimestamp(1790672752, tz=UTC).replace(tzinfo=None),
         )
         assert (first.total_sleep_seconds, first.deep_sleep_seconds, first.avg_heart_rate) == (27000, 5400, 55)
         assert (first.avg_spo2_percent, first.lowest_spo2_percent, first.avg_respiration) == (95, 90, 15)
@@ -540,18 +614,10 @@ class TestTheSync:
     def test_a_sync_of_whole_days_reports_that_it_ran(self, account, linked, rate_limits, committed_sessions):
         account.daily_steps = [garmin_factories.steps_entry("2026-09-30", 500)]
 
-        assert (
-            garmin_health_service.sync_health_window(_DAY, _DAY + timedelta(days=1), linked.id, rate_limits)
-            is Outcome.SYNCED
-        )
+        assert _sync(linked, rate_limits, end=_START + timedelta(days=1)) is Outcome.SYNCED
 
         assert account.called("get_daily_steps") == [(("2026-09-29", "2026-09-30"),)]
         assert [row.steps for row in _rows(committed_sessions, steps_models.HealthSteps, linked)] == [500]
-
-    def test_an_unlinked_user_is_skipped(self, account, unlinked, rate_limits):
-        assert garmin_health_service.sync_health_window(_DAY, _DAY, unlinked.id, rate_limits) is Outcome.NOTHING
-
-        assert account.calls == []
 
     def test_an_expired_token_unlinks_the_account_and_tells_the_user(
         self, account, linked, rate_limits, committed_sessions
@@ -570,8 +636,11 @@ class TestTheSync:
         account.fail(method, garminconnect.GarminConnectTooManyRequestsError("429"))
         before = datetime.now(UTC)
 
-        with pytest.raises(core_exceptions.TooManyRequestsError) as raised:
-            _sync(linked, rate_limits)
+        with (
+            pytest.raises(core_exceptions.TooManyRequestsError) as raised,
+            garmin_health_service.open_account(linked.id, rate_limits) as fetch_window,
+        ):
+            list(fetch_window(_DAY, _DAY))
 
         assert raised.value.scope == core_exceptions.TooManyRequestsScope.PROVIDER
         assert raised.value.retry_at is not None and raised.value.retry_at > before
@@ -589,6 +658,35 @@ class TestTheSync:
 
         assert stored_token(committed_sessions, linked.id) is not None
 
+    def test_a_failing_sleep_call_keeps_the_steps_and_the_weight(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.body_composition = [garmin_factories.body_composition_entry("2026-09-29")]
+        account.daily_steps = [garmin_factories.steps_entry("2026-09-29", 9000)]
+        account.fail("get_sleep_data", RuntimeError("garmin 500"))
+
+        with pytest.raises(RuntimeError, match="garmin 500"):
+            _sync(linked, rate_limits)
+
+        assert len(_rows(committed_sessions, weight_models.HealthWeight, linked)) == 1
+        assert [row.steps for row in _rows(committed_sessions, steps_models.HealthSteps, linked)] == [9000]
+
+    def test_the_nights_fetched_before_a_rate_limit_are_kept(self, account, linked, rate_limits, committed_sessions):
+        for offset in range(3):
+            day = (_START + timedelta(days=offset)).date().isoformat()
+            account.sleep[day] = garmin_factories.sleep_payload(day)
+
+        def limit_the_third_night(method: str) -> None:
+            if len(account.called("get_sleep_data")) == 3:
+                account.fail("get_sleep_data", garminconnect.GarminConnectTooManyRequestsError("429"))
+
+        account.on_call = limit_the_third_night
+
+        _sync(linked, rate_limits, end=_START + timedelta(days=2))
+
+        nights = _rows(committed_sessions, sleep_models.HealthSleep, linked)
+        assert [night.date for night in nights] == [_DAY, _DAY + timedelta(days=1)]
+
     def test_garmin_is_called_with_no_database_connection_checked_out(self, account, linked, rate_limits):
         account.daily_steps = [garmin_factories.steps_entry("2026-09-29", 100)]
         account.sleep["2026-09-29"] = garmin_factories.sleep_payload("2026-09-29")
@@ -605,145 +703,10 @@ class TestTheSync:
         }
         assert {count for _, count in checked_out} == {0}
 
+    def test_a_long_range_is_asked_for_in_windows_of_twenty_eight_days(self, account, linked, rate_limits):
+        _sync(linked, rate_limits, end=_START + timedelta(days=59))
 
-def _windows(account, method: str = "get_daily_steps") -> list[tuple[str, str]]:
-    return [window for (window,) in account.called(method)]
-
-
-def _day(offset: int) -> str:
-    return (_DAY + timedelta(days=offset)).isoformat()
-
-
-class TestTheRangeSync:
-    """A user's health range sync, in windows of ``HEALTH_WINDOW`` with a cursor in its sync state."""
-
-    @staticmethod
-    def _begin(sync_states, user, days: int):
-        return sync_states.begin(
-            user.id, Kind.HEALTH, conflict="busy", start_date=_DAY, end_date=_DAY + timedelta(days=days - 1)
-        )
-
-    @staticmethod
-    def _pass(user, job_id, days: int, sync_states, rate_limits, *, deadline):
-        """One pass of the sync of ``days`` days from ``_DAY`` that ``_begin`` queues."""
-        return garmin_health_service.sync_health_for_dates(
-            user.id,
-            job_id,
-            sync_states,
-            rate_limits,
-            start_date=_DAY,
-            end_date=_DAY + timedelta(days=days - 1),
-            deadline=deadline,
-        )
-
-    def test_a_sixty_day_range_is_fetched_in_three_chunks_with_the_cursor_moved_between_them(
-        self, account, linked, sync_states, rate_limits
-    ):
-        job = self._begin(sync_states, linked, 60)
-        cursors: list[object] = []
-
-        def record_the_cursor(method: str) -> None:
-            if method == "get_body_composition":
-                cursors.append(sync_states.get(linked.id, Kind.HEALTH).cursor)
-
-        account.on_call = record_the_cursor
-
-        outcome = self._pass(linked, job.id, 60, sync_states, rate_limits, deadline=None)
-
-        assert outcome is Outcome.SYNCED
-        assert _windows(account) == [(_day(0), _day(27)), (_day(28), _day(55)), (_day(56), _day(59))]
-        assert _windows(account, "get_body_composition") == _windows(account)
-        assert account.called("get_sleep_data")[0] == (_day(0),) and len(account.called("get_sleep_data")) == 60
-        assert cursors == [None, _DAY + timedelta(days=28), _DAY + timedelta(days=56)]
-        assert sync_states.get(linked.id, Kind.HEALTH).cursor == _DAY + timedelta(days=56)
-        assert len(account.clients) == 1
-
-    def test_a_pass_past_its_deadline_stops_after_a_chunk_and_the_next_pass_resumes_at_the_cursor(
-        self, account, linked, sync_states, rate_limits
-    ):
-        job = self._begin(sync_states, linked, 60)
-
-        first = self._pass(linked, job.id, 60, sync_states, rate_limits, deadline=time.monotonic() - 1)
-
-        assert first is Outcome.MORE_LEFT
-        assert _windows(account) == [(_day(0), _day(27))]
-        assert sync_states.get(linked.id, Kind.HEALTH).cursor == _DAY + timedelta(days=28)
-
-        second = self._pass(linked, job.id, 60, sync_states, rate_limits, deadline=None)
-
-        assert second is Outcome.SYNCED
-        assert _windows(account)[1:] == [(_day(28), _day(55)), (_day(56), _day(59))]
-
-    def test_the_last_chunk_ends_the_pass_even_past_its_deadline(self, account, linked, sync_states, rate_limits):
-        job = self._begin(sync_states, linked, 28)
-
-        outcome = self._pass(linked, job.id, 28, sync_states, rate_limits, deadline=time.monotonic() - 1)
-
-        assert outcome is Outcome.SYNCED
-        assert _windows(account) == [(_day(0), _day(27))]
-
-    def test_a_range_one_day_past_a_chunk_ends_with_a_chunk_of_that_one_day(
-        self, account, linked, sync_states, rate_limits
-    ):
-        job = self._begin(sync_states, linked, 29)
-
-        outcome = self._pass(linked, job.id, 29, sync_states, rate_limits, deadline=None)
-
-        assert outcome is Outcome.SYNCED
-        assert _windows(account) == [(_day(0), _day(27)), (_day(28), _day(28))]
-        assert _windows(account, "get_body_composition") == _windows(account)
-
-    def test_a_one_day_range_is_one_chunk_of_that_day(self, account, linked, sync_states, rate_limits):
-        job = self._begin(sync_states, linked, 1)
-
-        outcome = self._pass(linked, job.id, 1, sync_states, rate_limits, deadline=None)
-
-        assert outcome is Outcome.SYNCED
-        assert _windows(account) == [(_day(0), _day(0))]
-        assert account.called("get_sleep_data") == [(_day(0),)]
-
-    def test_a_rate_limit_mid_range_keeps_the_cursor_of_the_last_finished_chunk(
-        self, account, linked, sync_states, rate_limits
-    ):
-        job = self._begin(sync_states, linked, 60)
-        account.fail(
-            "get_daily_steps", garminconnect.GarminConnectTooManyRequestsError("429"), key=(_day(28), _day(55))
-        )
-
-        with pytest.raises(core_exceptions.TooManyRequestsError):
-            self._pass(linked, job.id, 60, sync_states, rate_limits, deadline=None)
-
-        assert sync_states.get(linked.id, Kind.HEALTH).cursor == _DAY + timedelta(days=28)
-
-    def test_a_sync_whose_state_expired_fetches_its_range_again_from_its_first_day(
-        self, account, linked, sync_states, rate_limits, committed_sessions
-    ):
-        account.daily_steps = [garmin_factories.steps_entry(_day(0), 100)]
-        job_id = uuid.uuid4()
-
-        first = self._pass(linked, job_id, 60, sync_states, rate_limits, deadline=time.monotonic() - 1)
-        sync_states.discard(linked.id, Kind.HEALTH)
-        second = self._pass(linked, job_id, 60, sync_states, rate_limits, deadline=None)
-
-        assert (first, second) == (Outcome.MORE_LEFT, Outcome.SYNCED)
-        assert _windows(account) == [
-            (_day(0), _day(27)),
-            (_day(0), _day(27)),
-            (_day(28), _day(55)),
-            (_day(56), _day(59)),
-        ]
-        assert [row.steps for row in _rows(committed_sessions, steps_models.HealthSteps, linked)] == [100]
-        state = sync_states.get(linked.id, Kind.HEALTH, job_id=job_id)
-        assert (state.status, state.cursor) == (garmin_constants.SyncStatus.RUNNING, _DAY + timedelta(days=56))
-
-    def test_a_sync_whose_state_expired_after_a_newer_one_took_its_place_fetches_nothing(
-        self, account, linked, sync_states, rate_limits
-    ):
-        newer = self._begin(sync_states, linked, 60)
-        sync_states.set_status(linked.id, Kind.HEALTH, garmin_constants.SyncStatus.SUCCEEDED, job_id=newer.id)
-
-        outcome = self._pass(linked, uuid.uuid4(), 60, sync_states, rate_limits, deadline=None)
-
-        assert outcome is Outcome.NOTHING
-        assert account.calls == []
-        assert sync_states.read_job(newer)[1].status == garmin_constants.SyncStatus.SUCCEEDED
+        windows = [("2026-09-29", "2026-10-26"), ("2026-10-27", "2026-11-23"), ("2026-11-24", "2026-11-27")]
+        assert account.called("get_daily_steps") == [(window,) for window in windows]
+        assert account.called("get_body_composition") == [(window,) for window in windows]
+        assert len(account.called("get_sleep_data")) == 60

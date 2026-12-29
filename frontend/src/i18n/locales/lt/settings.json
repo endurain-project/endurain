@@ -238,6 +238,7 @@
       "retry": "Bandyti dar kartą",
       "lastActive": "Paskutinį kartą aktyvus {date}",
       "viaApp": "Prisijungta per programėlę: {address}",
+      "unknownApp": "Nežinoma programėlė",
       "current": "Dabartinė sesija",
       "revokeOthers": "Atšaukti kitas sesijas",
       "revokeOthersTitle": "Atšaukti kitas sesijas",
@@ -862,6 +863,7 @@
       "current": "Šis įrenginys",
       "lastActive": "Paskutinį kartą aktyvus {date}",
       "viaApp": "Prisijungta per programėlę: {address}",
+      "unknownApp": "Nežinoma programėlė",
       "revoke": "Atjungti šią sesiją",
       "revokeTitle": "Atjungti šią sesiją?",
       "revokeBody": "Tas įrenginys bus atjungtas ir jam reikės prisijungti iš naujo.",
@@ -981,6 +983,7 @@
       "empty": "Dar neturite jokių API raktų.",
       "name": "Pavadinimas",
       "namePlaceholder": "pvz., Garmin įkėlimo scenarijus",
+      "nameHint": "Rodoma prie veiklų ir sveikatos duomenų, išsiųstų naudojant šį raktą.",
       "scopes": "Leidimai",
       "scopesHint": "Pasirinkite, ką šiam raktui leidžiama daryti. Reikalingas bent vienas.",
       "scopeGroups": {

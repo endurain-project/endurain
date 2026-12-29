@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt, StrictStr, Va
 import core.dependencies as core_dependencies
 import core.hashing as core_hashing
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.lockout.contracts as lockout_contracts
 
 _PENDING_CHANGE_KEY_PREFIX = "endurain:auth:password_change:pending"
@@ -29,6 +30,7 @@ class PendingPasswordChange(BaseModel):
         mfa: Whether a second factor was verified for the sign-in, for its audit row.
         security_generation: The account's security generation when the challenge was issued; the change is accepted
             only while it is still current. An entry written without one is refused.
+        client_app: The app the sign-in named; empty when it named none.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -39,6 +41,7 @@ class PendingPasswordChange(BaseModel):
     code_challenge_method: StrictStr | None
     mfa: StrictBool
     security_generation: StrictInt | None = None
+    client_app: auth_contracts.ClientApp = auth_contracts.ClientApp()
 
 
 @runtime_checkable

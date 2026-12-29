@@ -300,14 +300,17 @@
       "rem": "REM",
       "awake": "Treaz",
       "score": "Scor de somn",
+      "scoredBy": "Punctat de",
       "quality": "Calitate",
       "duration": "Durată",
       "restingHeartRate": "Puls în repaus",
       "overnightHrv": "HRV nocturn",
+      "overnightHrvSdnn": "HRV nocturn (SDNN)",
       "avgHeartRate": "Puls mediu",
       "minHeartRate": "Puls minim",
       "maxHeartRate": "Puls maxim",
       "skinTempDeviation": "Dev. temp. piele",
+      "skinTemp": "Temp. piele",
       "hrv": "Stare HRV",
       "spo2": "SpO₂ mediu",
       "lowestSpo2": "SpO₂ minim",
@@ -356,7 +359,6 @@
       "rem": "Somn REM",
       "awake": "Treaz",
       "metrics": "Indicatori (opțional)",
-      "sleepScore": "Scor de somn (0–100)",
       "restingHeartRate": "Puls în repaus (bpm)",
       "skinTempDeviation": "Deviație temp. piele (°C)",
       "spo2": "SpO₂ mediu (%)",
@@ -583,7 +585,6 @@
     "subtitle": "Începe un post, urmărește-ți progresul și revizuiește-ți istoricul",
     "startButton": "Începe postul",
     "targetButton": "Setează obiectivul",
-    "sourceGarmin": "De la Garmin Connect",
     "active": {
       "title": "Post în desfășurare",
       "started": "Început",
@@ -718,7 +719,6 @@
     "dateTaken": "Ai deja o înregistrare pentru această zi. Editează acea înregistrare.",
     "label": {
       "manual": "Introdus în Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "Cheie API {prefix}",
       "unnamed": "Sursă fără nume"
     },
@@ -728,12 +728,14 @@
       "description": "Dă acestei surse un nume pe care îl recunoști.",
       "name": "Nume",
       "hint": "Lasă gol pentru a afișa cheia API.",
+      "hintApp": "Lasă gol pentru a afișa numele aplicației.",
       "success": "Sursa de date a fost redenumită."
     },
     "changeKey": {
       "button": "Schimbă cheia",
       "title": "Schimbă cheia API",
       "description": "Înregistrările scrise cu cheia aleasă aparțin de acum acestei surse. O cheie folosită de altă sursă se mută la aceasta.",
+      "descriptionOrigin": "Înregistrările din {origin} scrise cu cheia aleasă aparțin de acum acestei surse. O cheie folosită de altă sursă {origin} trece la aceasta.",
       "key": "Cheie API",
       "success": "Cheia API a fost schimbată."
     },

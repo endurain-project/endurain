@@ -1766,7 +1766,7 @@ def create_activity(
     new_activity = activity_serializers.to_orm(activity)
     new_activity.sources.append(
         activity_source_crud.to_orm(
-            activity.user_id, source if source is not None else activity_contracts.UNKNOWN_SOURCE
+            activity.user_id, source if source is not None else activity_contracts.UNKNOWN_SOURCE, is_primary=True
         )
     )
     new_activity.parent_activity_id = parent_activity_id
@@ -2054,7 +2054,12 @@ def detach_file(activity_ids: Collection[uuid.UUID], file_id: uuid.UUID, db: Ses
 
 
 def attach_source(
-    activity_id: uuid.UUID, user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID,
+    source: activity_contracts.NewSource,
+    db: Session,
+    *,
+    is_primary: bool = False,
 ) -> activity_schema.ActivityRead:
     """Stage a source on an activity a recording of the same effort came from, and note the change.
 
@@ -2066,6 +2071,7 @@ def attach_source(
         user_id: The owner.
         source: The source to add.
         db: Database session; the caller commits.
+        is_primary: Whether the activity's data comes from it from now on.
 
     Returns:
         The activity as it reads now.
@@ -2080,7 +2086,9 @@ def attach_source(
     ).one_or_none()
     if row is None:
         raise core_exceptions.NotFoundError(f"Activity with id {activity_id} not found")
-    row.sources.append(activity_source_crud.to_orm(user_id, source))
+    if is_primary:
+        activity_source_crud.clear_primary(activity_id, db)
+    row.sources.append(activity_source_crud.to_orm(user_id, source, is_primary=is_primary))
     db.flush()
     touch_activity(activity_id, db)
     db.refresh(row)

@@ -238,6 +238,7 @@
       "retry": "Zkusit znovu",
       "lastActive": "Naposledy aktivní {date}",
       "viaApp": "Přihlášeno prostřednictvím aplikace: {address}",
+      "unknownApp": "Neznámá aplikace",
       "current": "Aktuální relace",
       "revokeOthers": "Zrušit ostatní relace",
       "revokeOthersTitle": "Zrušit ostatní relace",
@@ -862,6 +863,7 @@
       "current": "Toto zařízení",
       "lastActive": "Naposledy aktivní {date}",
       "viaApp": "Přihlášeno prostřednictvím aplikace: {address}",
+      "unknownApp": "Neznámá aplikace",
       "revoke": "Odhlásit tuto relaci",
       "revokeTitle": "Odhlásit tuto relaci?",
       "revokeBody": "Toto zařízení bude odhlášeno a bude se muset přihlásit znovu.",
@@ -981,6 +983,7 @@
       "empty": "Zatím nemáte žádné API klíče.",
       "name": "Název",
       "namePlaceholder": "např. skript pro nahrávání z Garminu",
+      "nameHint": "Zobrazuje se u aktivit a zdravotních údajů odeslaných tímto klíčem.",
       "scopes": "Oprávnění",
       "scopesHint": "Zvolte, co tento klíč může dělat. Je vyžadováno alespoň jedno oprávnění.",
       "scopeGroups": {

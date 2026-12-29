@@ -19,6 +19,7 @@ import modules.activities.contributor_registry as activities_contributor_registr
 import modules.followers.contributor_registry as followers_contributor_registry
 import modules.garmin.constants as garmin_constants
 import modules.gears.contributor_registry as gears_contributor_registry
+import modules.health.health_ingestion.provider_registry as health_ingestion_provider_registry
 import modules.strava.constants as strava_constants
 import modules.users.contributor_registry as users_contributor_registry
 from tests._factories.activities import make_activity, make_activity_media, make_like
@@ -300,6 +301,9 @@ class TestConfigureApplication:
             strava_constants.PROVIDER_NAME,
             garmin_constants.PROVIDER_NAME,
         }
+        assert [provider.name for provider in health_ingestion_provider_registry.registered()] == [
+            garmin_constants.PROVIDER_NAME
+        ]
         strava_format = activity_ingestion_provider_registry.get_bulk_format(strava_constants.BULK_IMPORT_FORMAT_NAME)
         assert strava_format is not None
         catalog = jasil_audit.get_catalog()

@@ -143,6 +143,7 @@ nav:
     - Setup a development environment: developer-guide/setup-dev-env.md
     - Module structure: developer-guide/module-structure.md
     - Activity ingestion: developer-guide/activity-ingestion.md
+    - Health ingestion: developer-guide/health-ingestion.md
     - Events and subscribers: developer-guide/events-and-subscribers.md
     - HTTP API conventions: developer-guide/http-api.md
     - Versioned writes (ETag and If-Match): developer-guide/optimistic-concurrency.md

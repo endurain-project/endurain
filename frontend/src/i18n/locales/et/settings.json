@@ -238,6 +238,7 @@
       "retry": "Proovi uuesti",
       "lastActive": "Viimati aktiivne {date}",
       "viaApp": "Sisse logitud rakenduse kaudu: {address}",
+      "unknownApp": "Tundmatu rakendus",
       "current": "Praegune seanss",
       "revokeOthers": "Tühista teised seansid",
       "revokeOthersTitle": "Tühista teised seansid",
@@ -862,6 +863,7 @@
       "current": "See seade",
       "lastActive": "Viimati aktiivne {date}",
       "viaApp": "Sisse logitud rakenduse kaudu: {address}",
+      "unknownApp": "Tundmatu rakendus",
       "revoke": "Logi see seanss välja",
       "revokeTitle": "Kas logida see seanss välja?",
       "revokeBody": "See seade logitakse välja ja peab uuesti sisse logima.",
@@ -981,6 +983,7 @@
       "empty": "Sul pole veel ühtegi API-võtit.",
       "name": "Nimi",
       "namePlaceholder": "nt Garmini üleslaadimise skript",
+      "nameHint": "Kuvatakse selle võtmega saadetud tegevuste ja terviseandmete juures.",
       "scopes": "Õigused",
       "scopesHint": "Vali, mida sellel võtmel on lubatud teha. Vähemalt üks on nõutav.",
       "scopeGroups": {

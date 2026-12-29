@@ -165,7 +165,7 @@ class ProviderSyncFinishedNotificationOptions(NotificationOptions):
     """Options of the notification that a date-range sync of a provider ended.
 
     Attributes:
-        provider: The provider that was synced, named as its activity refresh job names it.
+        provider: The provider that was synced, named as its jobs name it.
         data: What the sync pulled, activities or health data.
         start_date: First day of the range the user asked for.
         end_date: Last day of that range, inclusive.
@@ -173,8 +173,8 @@ class ProviderSyncFinishedNotificationOptions(NotificationOptions):
         error_code: Why it failed, when the sync records a reason.
     """
 
-    provider: Literal["garminconnect", "strava"] = Field(
-        ..., description="Provider that was synced, named as its activity refresh job names it"
+    provider: StrictStr = Field(
+        ..., max_length=32, description="Provider that was synced, such as `garmin`, named as its jobs name it"
     )
     data: Literal["activities", "health"] = Field(..., description="What the sync pulled")
     start_date: date = Field(..., description="First day of the range")

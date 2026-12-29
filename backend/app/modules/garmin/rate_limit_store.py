@@ -33,7 +33,7 @@ class GarminRateLimitStore:
             state: The platform state provider.
         """
         self._state = state
-        self._limits = core_provider_rate_limit.ProviderRateLimitStore(state, garmin_constants.PROVIDER_NAME)
+        self._limits = core_provider_rate_limit.ProviderRateLimitStore(state, garmin_constants.STATE_NAMESPACE)
 
     def mark_rate_limited(self, user_id: uuid.UUID) -> datetime:
         """Record that Garmin Connect rate limited a user's account, for one cooldown.
@@ -136,8 +136,8 @@ class GarminRateLimitStore:
 
 
 def _incomplete_archive_key(user_id: uuid.UUID, activity_id: int) -> str:
-    return core_attempt_state.key(garmin_constants.PROVIDER_NAME, "incomplete_archive", f"{user_id}:{activity_id}")
+    return core_attempt_state.key(garmin_constants.STATE_NAMESPACE, "incomplete_archive", f"{user_id}:{activity_id}")
 
 
 def _refresh_claim_key(user_id: uuid.UUID) -> str:
-    return core_attempt_state.key(garmin_constants.PROVIDER_NAME, "token_refresh", str(user_id))
+    return core_attempt_state.key(garmin_constants.STATE_NAMESPACE, "token_refresh", str(user_id))

@@ -102,6 +102,16 @@ class TestClientCannotSetProvenance:
             assert db.get(_KINDS[kind][2], record.id).version == 1
 
 
+@pytest.mark.parametrize(
+    ("kind", "field", "value"), [case for case in _FIELDS if case.values[0] in _DATED], ids=lambda value: str(value)
+)
+def test_an_imported_record_is_refused_and_stores_nothing(me, committed_sessions, kind, field, value):
+    response = me.client.post(f"{_URL}/import", json={kind: [{**_body(kind), field: value}]})
+
+    assert response.status_code == 422
+    assert _count(committed_sessions, _KINDS[kind][2]) == 0
+
+
 class TestServerAssignedSource:
     @pytest.mark.parametrize("kind", list(_KINDS))
     def test_a_client_record_is_stored_as_manual(self, me, committed_sessions, kind):

@@ -31,6 +31,8 @@ _ITEM_FIELDS = {
     "expires_at",
     "is_current",
     "app_redirect_uri",
+    "app_id",
+    "app_name",
 }
 
 

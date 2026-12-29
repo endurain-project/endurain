@@ -15,7 +15,6 @@ from sqlalchemy.exc import IntegrityError
 
 import core.exceptions as core_exceptions
 import modules.health.health_sleep.models as sleep_models
-import modules.health.health_steps.contracts as steps_contracts
 import modules.health.health_steps.models as steps_models
 import modules.health.health_steps.schema as steps_schema
 import modules.health.health_steps.service as steps_service
@@ -29,6 +28,7 @@ from tests._factories.health import (
     make_health_water,
     make_health_weight,
     manual_source,
+    store_synced,
     writer,
 )
 from tests._factories.users import make_user
@@ -88,9 +88,7 @@ def test_concurrent_steps_creates_for_one_day_leave_one_record_and_conflict_the_
 
 def test_concurrent_steps_upserts_for_one_day_leave_one_record(committed_sessions, user):
     def upsert(index, db):
-        stored = steps_service.stage_upsert_health_steps(
-            user.id, steps_contracts.HealthStepsImport(date=_DAY, steps=1000 + index), db
-        )
+        stored = store_synced(db, user.id, "steps", date=_DAY, steps=1000 + index)
         db.commit()
         return stored
 

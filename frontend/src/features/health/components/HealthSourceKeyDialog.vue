@@ -86,7 +86,11 @@ watch(
   <FormDialog
     v-model:open="open"
     :title="t('health.sources.changeKey.title')"
-    :description="t('health.sources.changeKey.description')"
+    :description="
+      source.origin === null
+        ? t('health.sources.changeKey.description')
+        : t('health.sources.changeKey.descriptionOrigin', { origin: source.origin })
+    "
     :submit-label="t('health.sources.save')"
     :cancel-label="t('health.sources.cancel')"
     :close-label="t('health.sources.close')"

@@ -78,7 +78,6 @@ interface SleepFormValues {
   awakeHours: string
   awakeMinutes: string
   awakeCount: string
-  sleepScore: string
   restingHeartRate: string
   avgHeartRate: string
   minHeartRate: string
@@ -175,7 +174,6 @@ function defaultValues(): SleepFormValues {
     awakeHours: '',
     awakeMinutes: '',
     awakeCount: '',
-    sleepScore: '',
     restingHeartRate: '',
     avgHeartRate: '',
     minHeartRate: '',
@@ -199,7 +197,6 @@ function buildInput(values: SleepFormValues): SleepEntryInput {
     lightSleepSeconds: hmToSeconds(values.lightHours, values.lightMinutes),
     remSleepSeconds: hmToSeconds(values.remHours, values.remMinutes),
     awakeSleepSeconds: hmToSeconds(values.awakeHours, values.awakeMinutes),
-    sleepScoreOverall: toNumberOrNull(values.sleepScore),
     restingHeartRate: toNumberOrNull(values.restingHeartRate),
     avgHeartRate: toNumberOrNull(values.avgHeartRate),
     minHeartRate: toNumberOrNull(values.minHeartRate),
@@ -332,7 +329,6 @@ const boundedFields = {
   awakeHours: bounds(0),
   awakeMinutes: bounds(0, MAX_MINUTES),
   awakeCount: bounds(0),
-  sleepScore: bounds(0, 100),
   restingHeartRate: bounds(20, 220),
   avgHeartRate: bounds(20, 220),
   minHeartRate: bounds(20, 220),
@@ -409,7 +405,6 @@ const heartRateFields = [
   'maxHeartRate',
 ] as const
 const bloodOxygenFields = ['spo2', 'lowestSpo2', 'highestSpo2'] as const
-const metricsFields = ['sleepScore', 'avgSleepStress'] as const
 
 /** Fields whose error forces their collapsible section open. */
 const sectionFields = {
@@ -417,7 +412,7 @@ const sectionFields = {
   breakdown: [...durationFields.flatMap((f) => [f.hours, f.minutes]), 'awakeCount'],
   heartRate: [...heartRateFields],
   bloodOxygen: [...bloodOxygenFields],
-  metrics: [...metricsFields],
+  metrics: ['avgSleepStress'],
 } as const satisfies Record<string, readonly (keyof SleepFormValues)[]>
 
 type SectionName = keyof typeof sectionFields | 'stages'
@@ -519,7 +514,6 @@ function populate(entry: SleepEntry | null): void {
   values.awakeHours = awake.hours
   values.awakeMinutes = awake.minutes
   values.awakeCount = entry.awakeCount !== null ? String(entry.awakeCount) : ''
-  values.sleepScore = entry.sleepScoreOverall !== null ? String(entry.sleepScoreOverall) : ''
   values.restingHeartRate = entry.restingHeartRate !== null ? String(entry.restingHeartRate) : ''
   values.avgHeartRate = entry.avgHeartRate !== null ? String(entry.avgHeartRate) : ''
   values.minHeartRate = entry.minHeartRate !== null ? String(entry.minHeartRate) : ''
@@ -871,26 +865,21 @@ watch([open, () => entryQuery.data.value, () => entryQuery.isStale.value], seedF
           {{ t('health.sleep.form.metrics') }}
         </summary>
         <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <FormField
-            v-for="key in metricsFields"
-            :key="key"
-            :label="t(`health.sleep.form.${key}`)"
-            :error="errors[key]"
-          >
+          <FormField :label="t('health.sleep.form.avgSleepStress')" :error="errors.avgSleepStress">
             <template #default="{ fieldId, describedBy, invalid }">
               <input
                 :id="fieldId"
-                v-model="values[key]"
+                v-model="values.avgSleepStress"
                 :class="fieldClass"
                 :aria-describedby="describedBy"
                 :aria-invalid="invalid"
                 type="number"
-                :min="boundedFields[key][0]"
-                :max="boundedFields[key][1]"
+                :min="boundedFields.avgSleepStress[0]"
+                :max="boundedFields.avgSleepStress[1]"
                 step="1"
                 inputmode="numeric"
                 :disabled="isSubmitting"
-                @blur="handleBlur(key)"
+                @blur="handleBlur('avgSleepStress')"
               />
             </template>
           </FormField>

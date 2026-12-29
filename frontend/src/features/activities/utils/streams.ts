@@ -4,6 +4,7 @@ import type { GeoPoint } from '@/composables/useMapProvider'
 import type { UnitKey } from '@/i18n'
 import { themeColor } from '@/lib/themeColor'
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
+import { celsiusToFahrenheit } from '@/utils/units'
 
 import type {
   Activity,
@@ -21,7 +22,6 @@ import {
 } from './activityType'
 import {
   cadenceUnitLabel,
-  celsiusToFahrenheit,
   distanceToDisplay,
   distanceUnitLabel,
   elevationToDisplay,

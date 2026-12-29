@@ -238,6 +238,7 @@
       "retry": "Prøv igjen",
       "lastActive": "Sist aktiv {date}",
       "viaApp": "Logget inn via appen: {address}",
+      "unknownApp": "Ukjent app",
       "current": "Nåværende økt",
       "revokeOthers": "Tilbakekall andre økter",
       "revokeOthersTitle": "Tilbakekall andre økter",
@@ -862,6 +863,7 @@
       "current": "Denne enheten",
       "lastActive": "Sist aktiv {date}",
       "viaApp": "Logget inn via appen: {address}",
+      "unknownApp": "Ukjent app",
       "revoke": "Logg ut denne økten",
       "revokeTitle": "Logge ut denne økten?",
       "revokeBody": "Den enheten vil bli logget ut og må logge inn på nytt.",
@@ -981,6 +983,7 @@
       "empty": "Du har ingen API-nøkler ennå.",
       "name": "Navn",
       "namePlaceholder": "f.eks. Garmin-opplastingsskript",
+      "nameHint": "Vises på aktivitetene og helsedataene som sendes med denne nøkkelen.",
       "scopes": "Tillatelser",
       "scopesHint": "Velg hva denne nøkkelen har lov til å gjøre. Minst én er påkrevd.",
       "scopeGroups": {

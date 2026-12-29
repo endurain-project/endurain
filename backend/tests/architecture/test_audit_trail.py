@@ -186,6 +186,7 @@ _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
     ("auth/sign_up_tokens/public_router.py", "confirm_email_change"): ("auth.sign_up.confirm", "users.email.change"),
     ("auth/sign_up_tokens/public_router.py", "cancel_email_change"): ("auth.email_change.cancel",),
     ("health/health_data_sources/router.py", "edit_health_data_source"): ("health.data_source.bind_key",),
+    ("health/health_ingestion/router.py", "import_health"): ("health.data_source.create",),
     ("health/health_steps/router.py", "create_health_steps"): ("health.data_source.create",),
     ("followers/blocks_router.py", "block_user"): ("followers.block.add",),
     ("followers/blocks_router.py", "unblock_user"): ("followers.block.remove",),

@@ -3,7 +3,6 @@
 import uuid
 from datetime import date as datetime_date
 from datetime import datetime
-from enum import Enum
 from typing import Annotated, ClassVar
 
 from pydantic import (
@@ -16,26 +15,13 @@ from pydantic import (
 
 import core.partial_update as core_partial_update
 import core.types as core_types
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
 
 MAX_BMI = 100
 
 #: Weight in kilograms: between 0 and 500.
 WeightKg = Annotated[StrictFloat, Field(ge=0, le=500)]
 """Highest BMI a record may carry; a calculated value above it is unusable and not stored."""
-
-
-class Source(Enum):
-    """Enumeration of data sources for health weight records.
-
-    Attributes:
-        MANUAL: Manually entered data.
-        GARMIN: Garmin fitness tracking platform as a data source.
-        CLIENT: Data an API key wrote.
-    """
-
-    MANUAL = "manual"
-    GARMIN = "garmin"
-    CLIENT = "client"
 
 
 class HealthWeightBase(BaseModel):
@@ -119,14 +105,14 @@ class HealthWeightRead(HealthWeightBase):
 
     Attributes:
         date (datetime_date): The date of the measurement; every stored record has one.
-        source (Source): Kind of the data source: manual entry, Garmin Connect or an API key.
+        source (str): Who wrote the record: ``manual``, ``client`` or the provider's name.
         data_source_id (uuid.UUID): The data source that wrote the record.
         id (uuid.UUID): Unique identifier for the weight record to update.
         user_id (uuid.UUID): Foreign key reference to the user.
     """
 
     date: datetime_date = Field(..., description="Health weight date (date)")
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Kind of the data source")
+    source: health_data_sources_contracts.RecordSource = "manual"
     data_source_id: uuid.UUID = Field(..., description="Data source that wrote the record, set by the server")
     id: uuid.UUID = Field(..., description="Unique identifier for the weight record to update")
     weight_kg: WeightKg | None = Field(default=None, description="Weight in kilograms")

@@ -300,14 +300,17 @@
       "rem": "REM",
       "awake": "Budnost",
       "score": "Ocjena sna",
+      "scoredBy": "Ocijenio",
       "quality": "Kvaliteta",
       "duration": "Trajanje",
       "restingHeartRate": "Otkucaji u mirovanju",
       "overnightHrv": "Noćni HRV",
+      "overnightHrvSdnn": "Noćni HRV (SDNN)",
       "avgHeartRate": "Prosj. otkucaji",
       "minHeartRate": "Min. otkucaji",
       "maxHeartRate": "Maks. otkucaji",
       "skinTempDeviation": "Odstup. temp. kože",
+      "skinTemp": "Temp. kože",
       "hrv": "HRV status",
       "spo2": "Prosj. SpO₂",
       "lowestSpo2": "Najniži SpO₂",
@@ -356,7 +359,6 @@
       "rem": "REM san",
       "awake": "Budnost",
       "metrics": "Metrike (neobavezno)",
-      "sleepScore": "Ocjena sna (0–100)",
       "restingHeartRate": "Broj otkucaja srca u mirovanju (bpm)",
       "skinTempDeviation": "Odstupanje temp. kože (°C)",
       "spo2": "Prosj. SpO₂ (%)",
@@ -583,7 +585,6 @@
     "subtitle": "Započnite post, pratite svoj napredak i pregledajte svoju povijest",
     "startButton": "Započni post",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "active": {
       "title": "Post u tijeku",
       "started": "Započeto",
@@ -718,7 +719,6 @@
     "dateTaken": "Već imate unos za ovaj dan. Umjesto toga uredite taj unos.",
     "label": {
       "manual": "Uneseno u Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "API ključ {prefix}",
       "unnamed": "Izvor bez naziva"
     },
@@ -728,12 +728,14 @@
       "description": "Dajte ovom izvoru naziv koji prepoznajete.",
       "name": "Naziv",
       "hint": "Ostavite prazno da se umjesto naziva prikaže API ključ.",
+      "hintApp": "Ostavite prazno za prikaz naziva aplikacije.",
       "success": "Izvor podataka je preimenovan."
     },
     "changeKey": {
       "button": "Promijeni ključ",
       "title": "Promijeni API ključ",
       "description": "Unosi zapisani odabranim ključem od sada pripadaju ovom izvoru. Ključ koji koristi drugi izvor premješta se na ovaj.",
+      "descriptionOrigin": "Zapisi iz {origin} napravljeni odabranim ključem od sada pripadaju ovom izvoru. Ključ koji koristi drugi izvor {origin} prelazi na ovaj.",
       "key": "API ključ",
       "success": "API ključ je promijenjen."
     },

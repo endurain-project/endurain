@@ -90,6 +90,22 @@ def link_pool(name: str) -> core_local_pool.BoundedPool:
     return core_local_pool.BoundedPool(name, workers=MAX_CONCURRENT_LINKS, max_pending=MAX_CONCURRENT_LINKS)
 
 
+def earliest_day(today: date, *, history_allowed: bool, detail_days: int | None) -> date:
+    """Return the first day a user's range may start on.
+
+    Args:
+        today: The user's current calendar date.
+        history_allowed: Whether the range may start as early as ``EARLIEST_SYNC_DATE``, whatever ``detail_days`` is.
+        detail_days: How many days before today the range may start otherwise; ``None`` for ``LIMITED_SYNC_DAYS``.
+
+    Returns:
+        The day.
+    """
+    if history_allowed:
+        return EARLIEST_SYNC_DATE
+    return max(EARLIEST_SYNC_DATE, today - timedelta(days=LIMITED_SYNC_DAYS if detail_days is None else detail_days))
+
+
 def validate_range(
     start_date: date, end_date: date, today: date, *, history_allowed: bool, detail_days: int | None
 ) -> None:
@@ -107,10 +123,7 @@ def validate_range(
     Raises:
         InvalidInputError: When ``end_date`` is in the future or ``start_date`` is before the earliest day allowed.
     """
-    earliest = EARLIEST_SYNC_DATE
-    if not history_allowed:
-        reach = timedelta(days=LIMITED_SYNC_DAYS if detail_days is None else detail_days)
-        earliest = max(earliest, today - reach)
+    earliest = earliest_day(today, history_allowed=history_allowed, detail_days=detail_days)
     if end_date > today:
         raise core_exceptions.InvalidInputError("end_date must not be in the future")
     if start_date < earliest:
@@ -139,6 +152,31 @@ def deferrals_exhausted(deferrals_without_progress: int) -> bool:
         True once that count reached ``MAX_DEFERRALS_WITHOUT_PROGRESS``.
     """
     return deferrals_without_progress >= MAX_DEFERRALS_WITHOUT_PROGRESS
+
+
+class SyncOverError(Exception):
+    """The sync was called off, or a newer one superseded it, while a pass of it was running."""
+
+
+def ensure_not_over(
+    states: core_attempt_state.SyncStateStore, user_id: uuid.UUID, kind: str, job_id: uuid.UUID
+) -> None:
+    """Stop a pass whose sync was called off or superseded since it started.
+
+    A pass calls it before it stores what it fetched. :func:`run_recorded` ends the pass on the error.
+
+    Args:
+        states: Shared store of the sync's state.
+        user_id: The user being synced.
+        kind: What the sync does.
+        job_id: The job the caller is running.
+
+    Raises:
+        SyncOverError: When the sync is over.
+        StateUnavailableError: When the sync's state cannot be read.
+    """
+    if states.is_over(user_id, kind, job_id=job_id):
+        raise SyncOverError
 
 
 class SyncOutcome(StrEnum):
@@ -170,7 +208,7 @@ class SyncOutcome(StrEnum):
 def run_recorded(
     states: core_attempt_state.SyncStateStore,
     user_id: uuid.UUID,
-    kind: StrEnum,
+    kind: str,
     job_id: uuid.UUID,
     work: Callable[[], SyncOutcome],
     *,
@@ -196,6 +234,9 @@ def run_recorded(
     will run it again, since releasing the claim would let a second sync start beside the retry; with nothing to
     retry it, the sync is ``FAILED`` and the claim is released. The error is raised either way.
 
+    A pass whose sync was called off or superseded while it ran (``SyncOverError``) ends there, with nothing recorded
+    or reported: whoever ended the sync did both.
+
     ``on_finished`` is called once after a final state is recorded: when the work ran to its end, the provider
     refused it, a rate limit gave it up or an error that nothing retries failed it. It is not called for a sync
     a newer one superseded, a job delivered again after it finished, a pass with work left, a deferral or an error a
@@ -214,8 +255,8 @@ def run_recorded(
         on_finished: Called with the final state and its ``error_code`` once the sync has ended.
 
     Returns:
-        How the pass ended, or None when the sync did not run (superseded or already finished), was refused or was
-        deferred.
+        How the pass ended, or None when the sync did not run (superseded or already finished), was called off, was
+        refused or was deferred.
 
     Raises:
         StateUnavailableError: When the sync's state cannot be read, it cannot be taken off the deferred list (before
@@ -238,6 +279,12 @@ def run_recorded(
     states.remove_deferred(user_id, kind, job_id=job_id)
     try:
         outcome = work()
+    except SyncOverError:
+        logger.info(
+            "A sync that was called off stopped while it ran",
+            extra=core_logger.context(user_id=user_id, kind=kind, job_id=job_id),
+        )
+        return None
     except defers as err:
         _defer(states, user_id, kind, job_id, err, on_finished)
         return None
@@ -274,7 +321,7 @@ def _finished(on_finished: OnFinished | None, status: _Status, error_code: str |
 def _defer(
     states: core_attempt_state.SyncStateStore,
     user_id: uuid.UUID,
-    kind: StrEnum,
+    kind: str,
     job_id: uuid.UUID,
     err: core_exceptions.TooManyRequestsError,
     on_finished: OnFinished | None,
@@ -310,7 +357,7 @@ def _defer(
 
 
 def hand_over_next_pass(
-    states: core_attempt_state.SyncStateStore, user_id: uuid.UUID, kind: StrEnum, job_id: uuid.UUID
+    states: core_attempt_state.SyncStateStore, user_id: uuid.UUID, kind: str, job_id: uuid.UUID
 ) -> None:
     """Leave the next pass of a ranged sync to the feature's redispatch, for a pool that has no room for it now.
 
@@ -339,7 +386,7 @@ RangedRun = Callable[[date, date, Callable[[date, bool], None]], SyncOutcome]
 def ranged_pass(
     states: core_attempt_state.SyncStateStore,
     user_id: uuid.UUID,
-    kind: StrEnum,
+    kind: str,
     job_id: uuid.UUID,
     run: RangedRun,
     *,
@@ -437,7 +484,7 @@ def start_claimed(
 def queue_sync(
     states: core_attempt_state.SyncStateStore,
     user_id: uuid.UUID,
-    kind: StrEnum,
+    kind: str,
     label: str,
     *,
     durable: bool,
@@ -469,7 +516,7 @@ def queue_sync(
         lambda: states.begin(
             user_id,
             kind,
-            conflict=f"A {label} {kind.value} sync is already in progress",
+            conflict=f"A {label} {kind} sync is already in progress",
             start_date=start_date,
             end_date=end_date,
         ),
@@ -481,7 +528,7 @@ def queue_sync(
 def close_dead_lettered(
     states: core_attempt_state.SyncStateStore,
     user_id: uuid.UUID,
-    kind: StrEnum,
+    kind: str,
     job_id: uuid.UUID,
     label: str,
     *,
@@ -516,7 +563,7 @@ Requeue = Callable[[uuid.UUID, uuid.UUID, core_attempt_state.SyncState], None]
 
 def redispatch_deferred(
     states: core_attempt_state.SyncStateStore,
-    kind: StrEnum,
+    kind: str,
     label: str,
     now: datetime,
     requeue: Requeue,

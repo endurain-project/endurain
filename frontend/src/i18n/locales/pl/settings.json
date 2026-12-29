@@ -238,6 +238,7 @@
       "retry": "Spróbuj ponownie",
       "lastActive": "Ostatnia aktywność {date}",
       "viaApp": "Zalogowano przez aplikację: {address}",
+      "unknownApp": "Nieznana aplikacja",
       "current": "Bieżąca sesja",
       "revokeOthers": "Unieważnij inne sesje",
       "revokeOthersTitle": "Unieważnij inne sesje",
@@ -862,6 +863,7 @@
       "current": "To urządzenie",
       "lastActive": "Ostatnia aktywność {date}",
       "viaApp": "Zalogowano przez aplikację: {address}",
+      "unknownApp": "Nieznana aplikacja",
       "revoke": "Wyloguj tę sesję",
       "revokeTitle": "Wylogować tę sesję?",
       "revokeBody": "To urządzenie zostanie wylogowane i będzie musiało zalogować się ponownie.",
@@ -981,6 +983,7 @@
       "empty": "Nie masz jeszcze żadnych kluczy API.",
       "name": "Nazwa",
       "namePlaceholder": "np. Skrypt przesyłania Garmin",
+      "nameHint": "Wyświetlana przy aktywnościach i danych zdrowotnych przesłanych tym kluczem.",
       "scopes": "Uprawnienia",
       "scopesHint": "Wybierz, co ten klucz może robić. Wymagane jest co najmniej jedno.",
       "scopeGroups": {

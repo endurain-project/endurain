@@ -153,10 +153,11 @@ describe('mapActivitySummary', () => {
 
   it('is the base the full mapper builds on', () => {
     const dto: ActivityDto = { ...activityDto, private_notes: 'secret' }
-    const { privateNotes, sourceKinds, ...rest } = mapActivity(dto)
+    const { privateNotes, sourceKinds, upload, ...rest } = mapActivity(dto)
 
     expect(privateNotes).toBe('secret')
     expect(sourceKinds).toEqual([])
+    expect(upload).toBeNull()
     expect(rest).toEqual(mapActivitySummary(dto))
     expect(mapActivity(activityDto).privateNotes).toBeNull()
   })

@@ -7,7 +7,6 @@ tracking, including validation rules and source enumeration.
 import uuid
 from datetime import date as datetime_date
 from datetime import datetime
-from enum import StrEnum
 from typing import Annotated, ClassVar
 
 from pydantic import (
@@ -20,6 +19,7 @@ from pydantic import (
 
 import core.partial_update as core_partial_update
 import core.types as core_types
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
 
 #: The most water, in milliliters, one day can total.
 MAX_WATER_ML = 20000
@@ -28,32 +28,11 @@ MAX_WATER_ML = 20000
 WaterAmountMl = Annotated[StrictFloat, Field(ge=0, le=MAX_WATER_ML)]
 
 
-class Source(StrEnum):
-    """Enumeration of data sources for water intake records.
-
-    Attributes:
-        MANUAL: Manually entered water intake data.
-        GARMIN: Garmin fitness tracking platform as a data source.
-        CLIENT: Data an API key wrote.
-    """
-
-    MANUAL = "manual"
-    GARMIN = "garmin"
-    CLIENT = "client"
-
-
 class HealthWaterBase(BaseModel):
     """Base model for health water intake data.
 
-    Attributes:
-        date: Calendar date of the water intake record.
-        amount_ml: Water consumed in milliliters.
+    The date and the amount are declared by each subclass: required where a record must have them.
     """
-
-    date: datetime_date | None = Field(
-        default=None,
-        description="Calendar date of the water intake",
-    )
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -82,17 +61,14 @@ class HealthWaterRead(HealthWaterBase):
     """Schema for reading a water intake record.
 
     Attributes:
-        source: Kind of the data source.
+        source: Who wrote the record: ``manual``, ``client`` or the provider's name.
         data_source_id: The data source that wrote the record.
         id: Unique identifier for the water intake record.
         user_id: Foreign key reference to the user.
     """
 
-    source: Source = Field(
-        default=Source.MANUAL,
-        validate_default=True,
-        description="Kind of the data source",
-    )
+    date: datetime_date | None = Field(default=None, description="Calendar date of the water intake")
+    source: health_data_sources_contracts.RecordSource = "manual"
     data_source_id: uuid.UUID = Field(..., description="Data source that wrote the record, set by the server")
     id: uuid.UUID = Field(
         ...,

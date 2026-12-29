@@ -6,6 +6,7 @@ import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
 import { followJob, JobTimeoutError, type JobOf } from '@/services/jobStatus'
 import { fetchAllPages, MAX_PAGE_SIZE } from '@/services/pagination'
 import { mapEmbeddedUsers, mapPublicUser } from '@/features/users/services/publicUsers'
+import { clientAppLabel } from '@/utils/clientApp'
 import { pastWeekRange, todayIsoDate } from '@/utils/datetime'
 
 import { isActivityType } from '../utils/activityType'
@@ -44,6 +45,7 @@ import type {
   ActivityTrackPageDto,
   ActivityTrackSlice,
   ActivityType,
+  ActivityUpload,
   ActivityWorkoutSet,
   ActivityWorkoutStep,
   ActivityWorkoutStepDto,
@@ -182,8 +184,30 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
 }
 
 /**
+ * Reads the upload an activity's data comes from out of its sources.
+ *
+ * @param sources - The activity's sources, as the wire carries them.
+ * @returns The upload, or `null` when the data was not uploaded.
+ */
+export function mapActivityUpload(
+  sources: readonly Schemas['ActivitySourceRead'][],
+): ActivityUpload | null {
+  const primary = sources.find((source) => source.is_primary)
+  if (primary?.channel !== 'upload') {
+    return null
+  }
+  return {
+    app: { appId: primary.app_id ?? null, appName: primary.app_name ?? null },
+    origin: clientAppLabel({
+      appId: primary.origin_app ?? null,
+      appName: primary.origin_name ?? null,
+    }),
+  }
+}
+
+/**
  * Maps a full activity DTO to the clean camelCase domain model: the summary plus the private
- * notes.
+ * notes and what its sources say.
  *
  * @param dto - The activity wire payload.
  * @returns The activity domain model.
@@ -193,6 +217,7 @@ export function mapActivity(dto: ActivityDto): Activity {
     ...mapActivitySummary(dto),
     privateNotes: dto.private_notes ?? null,
     sourceKinds: (dto.sources ?? []).map((source) => source.kind),
+    upload: mapActivityUpload(dto.sources ?? []),
   }
 }
 

@@ -412,7 +412,11 @@ export interface paths {
          *
          *     Send an ``Idempotency-Key`` to make a retry safe: a client that never saw
          *     the 202 has no job id to poll, so replaying the upload is its only recovery,
-         *     and without a key that replay would import the file a second time.
+         *     and without a key that replay would import the file a second time. The same
+         *     key with another file or another origin is ``422``.
+         *
+         *     The activity records the app that sent it, from the credential. A client that
+         *     relays a recording for another app names it with ``origin_app`` and ``origin_name``.
          *
          *     A user may have at most 10 uploads open (pending, processing or deferred) at once; the next one is
          *     refused with ``409`` before the file is stored, until one of them finishes. A replay under a key that
@@ -972,6 +976,10 @@ export interface paths {
          *       neither (422)
          *     - A mobile sign-in never returns tokens: it returns a session_id to exchange for tokens at
          *       /auth/sessions/{session_id}/tokens with the PKCE verifier
+         *
+         *     App:
+         *     - A client may name itself with app_id and app_name, which label its session and grant no scope; a web client that
+         *       sends neither is Endurain's own web app, whose id a mobile client cannot use (422)
          */
         post: operations["login_for_access_token"];
         delete?: never;
@@ -1530,8 +1538,9 @@ export interface paths {
          * List Health Data Sources
          * @description Retrieve one page of the authenticated user's health data sources, oldest first.
          *
-         *     A source is who writes your health records: the app itself (`manual`), the Garmin Connect sync (`garmin`) or an
-         *     API key (`client`). A key gets its source with the first record it writes.
+         *     A source is who writes your health records: you, in Endurain's own apps (`manual`), the sync of a provider
+         *     (`provider`), or another app or an API key (`client`). An app or a key gets its source with the first record it
+         *     writes, and one more for each app it says it read data from.
          */
         get: operations["list_health_data_sources"];
         put?: never;
@@ -1581,8 +1590,8 @@ export interface paths {
          * @description Replace the order of your data sources for one metric.
          *
          *     The order applies to past days too. A source you leave out follows the ones you list, in the default order: manual,
-         *     then Garmin Connect, then API keys by age. An empty list restores the default order. An id that is not one of your
-         *     sources answers 400.
+         *     then providers, then apps and API keys, each by age. An empty list restores the default order. An id that is not
+         *     one of your sources answers 400.
          */
         put: operations["replace_health_source_priority"];
         post?: never;
@@ -1611,11 +1620,11 @@ export interface paths {
         head?: never;
         /**
          * Edit Health Data Source
-         * @description Rename the data source of an API key, or change the key that writes with it.
+         * @description Rename the data source of an app or an API key, or change the key that writes with it.
          *
          *     Give a replaced key's source the new key, so its records continue in one source. A key another source has moves to
-         *     this one. The manual and the Garmin Connect source cannot be changed and answer 400, as does a key that is not
-         *     yours.
+         *     this one, unless they hold the data of different origin apps. The manual source and a provider's cannot be changed
+         *     and answer 400, as do a key that is not yours and a key for the source of an app.
          */
         patch: operations["edit_health_data_source"];
         trace?: never;
@@ -1729,6 +1738,32 @@ export interface paths {
          * @description Complete or end a fasting session.
          */
         post: operations["complete_health_fasting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Health
+         * @description Import sleep, steps, weight and water for up to 31 days, as the data source of your app or API key.
+         *
+         *     A day your data source already has takes the fields you send and keeps the ones you leave out, so you can send the
+         *     same batch again. It takes no `If-Match`: the last batch received wins. One record that cannot be stored refuses the
+         *     whole batch, and the answer names it. The web app and a session that names no app are refused with
+         *     `app-identity-required`: name your app when you sign in, or use an API key. The answer counts records and holds none
+         *     of their values. Access is restricted to users with the 'health:write' scope.
+         */
+        post: operations["import_health"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4129,6 +4164,10 @@ export interface paths {
          *
          *     The client type comes from the redirect alone: a native-app redirect starts a mobile flow, anything else
          *     a web flow. The request needs no `X-Client-Type` header and ignores one.
+         *
+         *     An app other than Endurain's own names itself with `app_id` and, optionally, `app_name`. They label its session and
+         *     grant no scope. A native app that sends no `app_id` gets the one its redirect address holds: the scheme, or the
+         *     reversed host of an `https` address. When the scheme is a reverse-domain name, only that name is accepted.
          *
          *     Rate Limit: 10 requests per minute per IP
          */
@@ -7668,9 +7707,24 @@ export interface components {
          *         external_id: The provider's activity id, for a ``garmin`` or ``strava`` source.
          *         channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync`` or
          *             ``garmin_sync``; null when it is not known.
+         *         is_primary: Whether the activity's data comes from this source; true for one of the activity's sources.
+         *         app_id: Reverse-domain name of the app that sent it, as the app claims it.
+         *         app_name: The name the app gave itself; without an ``app_id``, the name of the API key.
+         *         origin_app: Package name or bundle id of the app that recorded it, as the sender claims it.
+         *         origin_name: Its readable name.
          *         received_at: When the source reached the activity.
          */
         ActivitySourceRead: {
+            /**
+             * App Id
+             * @description Reverse-domain name of the app that sent the activity, as the app claims it; null when it is not known, and for an API key
+             */
+            app_id?: string | null;
+            /**
+             * App Name
+             * @description Name the app gave itself, unverified; without an `app_id`, the name of the API key that sent it
+             */
+            app_name?: string | null;
             /**
              * Channel
              * @description How the source reached the activity; null when it is not known
@@ -7682,11 +7736,27 @@ export interface components {
              */
             external_id?: string | null;
             /**
+             * Is Primary
+             * @description Whether the activity's data comes from this source; true for exactly one
+             * @default false
+             */
+            is_primary: boolean;
+            /**
              * Kind
              * @description What the source is: an imported file, a Garmin or Strava activity, or unknown
              * @enum {string}
              */
             kind: "file" | "garmin" | "strava" | "unknown" | "manual";
+            /**
+             * Origin App
+             * @description Package name or bundle id of the app that recorded the activity, when the sender relayed it
+             */
+            origin_app?: string | null;
+            /**
+             * Origin Name
+             * @description Readable name of the app that recorded the activity, as the sender gave it
+             */
+            origin_name?: string | null;
             /**
              * Received At
              * Format: date-time
@@ -8277,6 +8347,16 @@ export interface components {
         /** Body_login_for_access_token */
         Body_login_for_access_token: {
             /**
+             * App Id
+             * @description Reverse-domain name of the app that signs in, in lower case (`org.example.app`). It labels the session and grants nothing. Optional; a web client that sends none is Endurain's own web app.
+             */
+            app_id?: string | null;
+            /**
+             * App Name
+             * @description Name of the app, shown to the user next to its `app_id`. Only with `app_id`.
+             */
+            app_name?: string | null;
+            /**
              * Code Challenge
              * @description PKCE code challenge (base64url SHA-256 of the verifier). Required from a mobile client; not accepted from a web client.
              */
@@ -8713,12 +8793,12 @@ export interface components {
          * @description Who writes with a data source.
          *
          *     Members:
-         *         MANUAL: The web or mobile app, signed in with a session.
-         *         GARMIN: The Garmin Connect sync.
-         *         CLIENT: An API key.
+         *         MANUAL: The user, in Endurain's own web or mobile app.
+         *         PROVIDER: The sync of a provider, which the source names.
+         *         CLIENT: Another app, or an API key.
          * @enum {string}
          */
-        DataSourceKind: "manual" | "garmin" | "client";
+        DataSourceKind: "manual" | "provider" | "client";
         /**
          * DaySummary
          * @description Daily activity summary within a week.
@@ -9355,15 +9435,10 @@ export interface components {
         };
         /**
          * GarminSyncStatus
-         * @description Where a queued Garmin Connect gear, health or activity file sync is.
+         * @description Where a queued Garmin Connect gear or activity file sync is.
          *
          *     Attributes:
-         *         kind: What the sync pulls, as its job kind; ``garmin_sync_health_recent`` is the scheduled pull of the last
-         *             day of health data.
-         *         retry_after: When a health range sync waiting for Garmin Connect's rate limit runs again; ``null`` unless
-         *             it waits. ``error_code`` is ``too_many_requests`` when the sync kept meeting the limit and was failed.
-         *         start_date: First day a health range sync fetches; ``null`` for other kinds.
-         *         end_date: Last day a health range sync fetches, inclusive; ``null`` for other kinds.
+         *         kind: What the sync pulls, as its job kind.
          */
         GarminSyncStatus: {
             /**
@@ -9372,11 +9447,6 @@ export interface components {
              * @description When the job was accepted
              */
             readonly created_at: string;
-            /**
-             * End Date
-             * @description Last day a health range sync fetches; null for other kinds
-             */
-            end_date?: string | null;
             /**
              * Error Code
              * @description Why the job failed; null unless it failed
@@ -9397,17 +9467,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "garmin_sync_activity_file" | "garmin_sync_gear" | "garmin_sync_health" | "garmin_sync_health_recent";
-            /**
-             * Retry After
-             * @description When a sync waiting for Garmin's rate limit runs again
-             */
-            retry_after?: string | null;
-            /**
-             * Start Date
-             * @description First day a health range sync fetches; null for other kinds
-             */
-            start_date?: string | null;
+            kind: "garmin_sync_activity_file" | "garmin_sync_gear";
             /** @description Where the job is */
             status: components["schemas"]["JobState"];
         };
@@ -10278,8 +10338,13 @@ export interface components {
          *     Attributes:
          *         id: The data source.
          *         kind: Who writes with it.
-         *         name: The user's label for a client source.
+         *         provider: The provider whose sync writes with a provider source.
+         *         name: The user's label of a client source.
          *         api_key_id: The API key a client source writes with.
+         *         app_id: The app a client source belongs to.
+         *         app_name: The name the app gave itself; without an ``app_id``, the name the API key had.
+         *         origin_app: The app the data was read from.
+         *         origin_name: Its readable name.
          *         created_at: When the source was created.
          *         version: Optimistic-concurrency counter, also sent as the ETag.
          *         updated_at: When the source last changed.
@@ -10290,6 +10355,16 @@ export interface components {
              * @description API key a client source writes with, if it still has one
              */
             api_key_id: string | null;
+            /**
+             * App Id
+             * @description Reverse-domain name of the app a client source belongs to, as the app claims it
+             */
+            app_id: string | null;
+            /**
+             * App Name
+             * @description Name the app gave itself, unverified; without an `app_id`, the name the API key had when the source was created
+             */
+            app_name: string | null;
             /**
              * Created At
              * Format: date-time
@@ -10302,13 +10377,28 @@ export interface components {
              * @description Unique identifier of the data source
              */
             readonly id: string;
-            /** @description Who writes: `manual` (the app), `garmin` (the Garmin Connect sync) or `client` (an API key) */
+            /** @description Who writes: `manual` (you, in Endurain's own apps), `provider` (a provider's sync) or `client` (another app, or an API key) */
             kind: components["schemas"]["DataSourceKind"];
             /**
              * Name
-             * @description Label the user gave a client source
+             * @description Label you gave a client source; null when you gave none
              */
             name: string | null;
+            /**
+             * Origin App
+             * @description Package name or bundle id of the app the data was read from, as the sender claims it
+             */
+            origin_app: string | null;
+            /**
+             * Origin Name
+             * @description Readable name of the origin app
+             */
+            origin_name: string | null;
+            /**
+             * Provider
+             * @description Name of the provider whose sync writes, such as `garmin`; null for the other kinds
+             */
+            provider: string | null;
             /**
              * Updated At
              * Format: date-time
@@ -10671,6 +10761,92 @@ export interface components {
             target_duration_seconds?: number | null;
         };
         /**
+         * HealthImportCounts
+         * @description What an import did with the records of one kind.
+         *
+         *     Attributes:
+         *         created: Records of a day the data source had none for.
+         *         updated: Records that changed.
+         *         unchanged: Records that already held what was sent.
+         */
+        HealthImportCounts: {
+            /**
+             * Created
+             * @description Records of a day the data source had none for
+             */
+            created: number;
+            /**
+             * Unchanged
+             * @description Records that already held what was sent
+             */
+            unchanged: number;
+            /**
+             * Updated
+             * @description Records that changed
+             */
+            updated: number;
+        };
+        /**
+         * HealthImportRead
+         * @description What an import did, per kind of record. It never holds a stored value.
+         *
+         *     Attributes:
+         *         sleep: The nights.
+         *         steps: The daily steps.
+         *         weight: The weight of each day.
+         *         water: The daily water.
+         */
+        HealthImportRead: {
+            sleep: components["schemas"]["HealthImportCounts"];
+            steps: components["schemas"]["HealthImportCounts"];
+            water: components["schemas"]["HealthImportCounts"];
+            weight: components["schemas"]["HealthImportCounts"];
+        };
+        /**
+         * HealthImportRequest
+         * @description Health records an app or an API key imports together, each day's record of a kind once.
+         *
+         *     Attributes:
+         *         origin_app: The app the records were read from, when the sender relays them for another.
+         *         origin_name: The readable name of that app.
+         *         sleep: The nights.
+         *         steps: The daily steps.
+         *         weight: The weight of each day.
+         *         water: The daily water.
+         */
+        HealthImportRequest: {
+            /**
+             * Origin App
+             * @description Package name or bundle id of the app the records were read from, when you relay them for another app. Each origin has a data source of its own.
+             */
+            origin_app?: string | null;
+            /**
+             * Origin Name
+             * @description Readable name of that app. Only with `origin_app`.
+             */
+            origin_name?: string | null;
+            /**
+             * Sleep
+             * @description Nights, one per day
+             */
+            sleep?: components["schemas"]["HealthSleepImportItem"][];
+            /**
+             * Steps
+             * @description Daily steps, one record per day
+             */
+            steps?: components["schemas"]["HealthStepsImportItem"][];
+            /**
+             * Water
+             * @description Daily water, one record per day
+             */
+            water?: components["schemas"]["HealthWaterImportItem"][];
+            /**
+             * Weight
+             * @description Weight, one record per day
+             */
+            weight?: components["schemas"]["HealthWeightImportItem"][];
+        };
+        /**
          * HealthMetric
          * @description The metrics whose sources a user orders.
          * @enum {string}
@@ -10887,6 +11063,11 @@ export interface components {
              */
             avg_respiration?: number | null;
             /**
+             * Avg Skin Temp Celsius
+             * @description Average absolute skin temperature during sleep in degrees Celsius
+             */
+            avg_skin_temp_celsius?: number | null;
+            /**
              * Avg Skin Temp Deviation
              * @description Average skin temperature deviation from the baseline in degrees Celsius
              */
@@ -10898,7 +11079,7 @@ export interface components {
             avg_sleep_stress?: number | null;
             /**
              * Avg Spo2 Percent
-             * @description Average SpO2 oxygen saturation as a percentage (70-100)
+             * @description Average SpO2 oxygen saturation as a percentage (70-100), kept with one decimal
              */
             avg_spo2_percent?: number | null;
             /**
@@ -10979,6 +11160,11 @@ export interface components {
              * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
              */
             overnight_hrv_ms?: number | null;
+            /**
+             * Overnight Hrv Sdnn Ms
+             * @description Average heart rate variability of the night as SDNN in milliseconds, from a source that does not report rMSSD; never a converted value
+             */
+            overnight_hrv_sdnn_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**
@@ -11082,6 +11268,189 @@ export interface components {
             total_sleep_seconds?: number | null;
         };
         /**
+         * HealthSleepImportItem
+         * @description A night of an imported batch.
+         */
+        HealthSleepImportItem: {
+            /**
+             * Avg Heart Rate
+             * @description Average heart rate during sleep in beats per minute
+             */
+            avg_heart_rate?: number | null;
+            /**
+             * Avg Respiration
+             * @description Average respiration rate in breaths per minute
+             */
+            avg_respiration?: number | null;
+            /**
+             * Avg Skin Temp Celsius
+             * @description Average absolute skin temperature during sleep in degrees Celsius
+             */
+            avg_skin_temp_celsius?: number | null;
+            /**
+             * Avg Skin Temp Deviation
+             * @description Average skin temperature deviation from the baseline in degrees Celsius
+             */
+            avg_skin_temp_deviation?: number | null;
+            /**
+             * Avg Sleep Stress
+             * @description Average sleep stress, a score from 0 to 100
+             */
+            avg_sleep_stress?: number | null;
+            /**
+             * Avg Spo2 Percent
+             * @description Average SpO2 oxygen saturation as a percentage (70-100), kept with one decimal
+             */
+            avg_spo2_percent?: number | null;
+            /**
+             * Avg Stress Level
+             * @description Average stress level, a score from 0 to 100
+             */
+            avg_stress_level?: number | null;
+            /**
+             * Awake Count
+             * @description Number of times awake during sleep
+             */
+            awake_count?: number | null;
+            /** @description Awake count score */
+            awake_count_score?: components["schemas"]["SleepScore"] | null;
+            /**
+             * Awake Sleep Seconds
+             * @description Duration of awake time in seconds
+             */
+            awake_sleep_seconds?: number | null;
+            /**
+             * Date
+             * Format: date
+             * @description Calendar date of the sleep session
+             */
+            date: string;
+            /** @description Deep sleep percentage score */
+            deep_percentage_score?: components["schemas"]["SleepScore"] | null;
+            /**
+             * Deep Sleep Seconds
+             * @description Duration of deep sleep in seconds
+             */
+            deep_sleep_seconds?: number | null;
+            /**
+             * Highest Respiration
+             * @description Highest respiration rate in breaths per minute
+             */
+            highest_respiration?: number | null;
+            /**
+             * Highest Spo2 Percent
+             * @description Highest SpO2 reading during sleep as a percentage (70-100)
+             */
+            highest_spo2_percent?: number | null;
+            /** @description Heart rate variability status */
+            hrv_status?: components["schemas"]["HRVStatus"] | null;
+            /** @description Light sleep percentage score */
+            light_percentage_score?: components["schemas"]["SleepScore"] | null;
+            /**
+             * Light Sleep Seconds
+             * @description Duration of light sleep in seconds
+             */
+            light_sleep_seconds?: number | null;
+            /**
+             * Lowest Respiration
+             * @description Lowest respiration rate in breaths per minute
+             */
+            lowest_respiration?: number | null;
+            /**
+             * Lowest Spo2 Percent
+             * @description Lowest SpO2 reading during sleep as a percentage (70-100)
+             */
+            lowest_spo2_percent?: number | null;
+            /**
+             * Max Heart Rate
+             * @description Maximum heart rate during sleep in beats per minute
+             */
+            max_heart_rate?: number | null;
+            /**
+             * Min Heart Rate
+             * @description Minimum heart rate during sleep in beats per minute
+             */
+            min_heart_rate?: number | null;
+            /**
+             * Nap Time Seconds
+             * @description Duration of naps in seconds
+             */
+            nap_time_seconds?: number | null;
+            /**
+             * Overnight Hrv Ms
+             * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
+             */
+            overnight_hrv_ms?: number | null;
+            /**
+             * Overnight Hrv Sdnn Ms
+             * @description Average heart rate variability of the night as SDNN in milliseconds, from a source that does not report rMSSD; never a converted value
+             */
+            overnight_hrv_sdnn_ms?: number | null;
+            /** @description REM percentage score */
+            rem_percentage_score?: components["schemas"]["SleepScore"] | null;
+            /**
+             * Rem Sleep Seconds
+             * @description Duration of REM sleep in seconds
+             */
+            rem_sleep_seconds?: number | null;
+            /**
+             * Resting Heart Rate
+             * @description Resting heart rate in beats per minute
+             */
+            resting_heart_rate?: number | null;
+            /**
+             * Restless Moments Count
+             * @description Number of restless moments during sleep
+             */
+            restless_moments_count?: number | null;
+            /**
+             * Sleep End Time Gmt
+             * @description End time of sleep as an instant, with a UTC offset
+             */
+            sleep_end_time_gmt?: string | null;
+            /**
+             * Sleep End Time Local
+             * @description Wall-clock time the sleep ended in the athlete's own zone, sent without a UTC offset. The server keeps the reading as given and does not convert it.
+             */
+            sleep_end_time_local?: string | null;
+            /** @description Sleep duration score */
+            sleep_score_duration?: components["schemas"]["SleepScore"] | null;
+            /**
+             * Sleep Score Overall
+             * @description Overall sleep score (0-100)
+             */
+            sleep_score_overall?: number | null;
+            /** @description Sleep quality score */
+            sleep_score_quality?: components["schemas"]["SleepScore"] | null;
+            /**
+             * Sleep Stages
+             * @description List of sleep stages, at most 1440: one per minute of a day, the finest granularity of a stage
+             */
+            sleep_stages?: components["schemas"]["HealthSleepStageWrite"][] | null;
+            /**
+             * Sleep Start Time Gmt
+             * @description Start time of sleep as an instant, with a UTC offset
+             */
+            sleep_start_time_gmt?: string | null;
+            /**
+             * Sleep Start Time Local
+             * @description Wall-clock time the sleep started in the athlete's own zone, sent without a UTC offset. The server keeps the reading as given and does not convert it.
+             */
+            sleep_start_time_local?: string | null;
+            /** @description Sleep stress score */
+            sleep_stress_score?: components["schemas"]["SleepScore"] | null;
+            /**
+             * Total Sleep Seconds
+             * @description Total duration of sleep in seconds
+             */
+            total_sleep_seconds?: number | null;
+            /**
+             * Unmeasurable Sleep Seconds
+             * @description Unmeasurable sleep duration in seconds
+             */
+            unmeasurable_sleep_seconds?: number | null;
+        };
+        /**
          * HealthSleepListItem
          * @description A sleep record as the list returns it: no stages, only whether the record has any.
          *
@@ -11103,6 +11472,11 @@ export interface components {
              */
             avg_respiration?: number | null;
             /**
+             * Avg Skin Temp Celsius
+             * @description Average absolute skin temperature during sleep in degrees Celsius
+             */
+            avg_skin_temp_celsius?: number | null;
+            /**
              * Avg Skin Temp Deviation
              * @description Average skin temperature deviation from the baseline in degrees Celsius
              */
@@ -11114,7 +11488,7 @@ export interface components {
             avg_sleep_stress?: number | null;
             /**
              * Avg Spo2 Percent
-             * @description Average SpO2 oxygen saturation as a percentage (70-100)
+             * @description Average SpO2 oxygen saturation as a percentage (70-100), kept with one decimal
              */
             avg_spo2_percent?: number | null;
             /**
@@ -11217,6 +11591,11 @@ export interface components {
              * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
              */
             overnight_hrv_ms?: number | null;
+            /**
+             * Overnight Hrv Sdnn Ms
+             * @description Average heart rate variability of the night as SDNN in milliseconds, from a source that does not report rMSSD; never a converted value
+             */
+            overnight_hrv_sdnn_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**
@@ -11246,6 +11625,8 @@ export interface components {
             sleep_end_time_local?: string | null;
             /** @description Sleep duration score */
             sleep_score_duration?: components["schemas"]["SleepScore"] | null;
+            /** @description Who computed the sleep scores: `provider`, the source that wrote the record, or `endurain`; null without a score */
+            sleep_score_origin?: components["schemas"]["SleepScoreOrigin"] | null;
             /**
              * Sleep Score Overall
              * @description Overall sleep score (0-100)
@@ -11266,10 +11647,11 @@ export interface components {
             /** @description Sleep stress score */
             sleep_stress_score?: components["schemas"]["SleepScore"] | null;
             /**
-             * @description Kind of the data source
+             * Source
+             * @description Who wrote the record: `manual`, `client` (an app or an API key) or the name of the provider, such as `garmin`
              * @default manual
              */
-            source: components["schemas"]["modules__health__health_sleep__schema__Source"];
+            source: string;
             /**
              * Total Sleep Seconds
              * @description Total duration of sleep in seconds
@@ -11315,6 +11697,11 @@ export interface components {
              */
             avg_respiration?: number | null;
             /**
+             * Avg Skin Temp Celsius
+             * @description Average absolute skin temperature during sleep in degrees Celsius
+             */
+            avg_skin_temp_celsius?: number | null;
+            /**
              * Avg Skin Temp Deviation
              * @description Average skin temperature deviation from the baseline in degrees Celsius
              */
@@ -11326,7 +11713,7 @@ export interface components {
             avg_sleep_stress?: number | null;
             /**
              * Avg Spo2 Percent
-             * @description Average SpO2 oxygen saturation as a percentage (70-100)
+             * @description Average SpO2 oxygen saturation as a percentage (70-100), kept with one decimal
              */
             avg_spo2_percent?: number | null;
             /**
@@ -11424,6 +11811,11 @@ export interface components {
              * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
              */
             overnight_hrv_ms?: number | null;
+            /**
+             * Overnight Hrv Sdnn Ms
+             * @description Average heart rate variability of the night as SDNN in milliseconds, from a source that does not report rMSSD; never a converted value
+             */
+            overnight_hrv_sdnn_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**
@@ -11453,6 +11845,8 @@ export interface components {
             sleep_end_time_local?: string | null;
             /** @description Sleep duration score */
             sleep_score_duration?: components["schemas"]["SleepScore"] | null;
+            /** @description Who computed the sleep scores: `provider`, the source that wrote the record, or `endurain`; null without a score */
+            sleep_score_origin?: components["schemas"]["SleepScoreOrigin"] | null;
             /**
              * Sleep Score Overall
              * @description Overall sleep score (0-100)
@@ -11478,10 +11872,11 @@ export interface components {
             /** @description Sleep stress score */
             sleep_stress_score?: components["schemas"]["SleepScore"] | null;
             /**
-             * @description Kind of the data source
+             * Source
+             * @description Who wrote the record: `manual`, `client` (an app or an API key) or the name of the provider, such as `garmin`
              * @default manual
              */
-            source: components["schemas"]["modules__health__health_sleep__schema__Source"];
+            source: string;
             /**
              * Total Sleep Seconds
              * @description Total duration of sleep in seconds
@@ -11589,6 +11984,11 @@ export interface components {
              */
             avg_respiration?: number | null;
             /**
+             * Avg Skin Temp Celsius
+             * @description Average absolute skin temperature during sleep in degrees Celsius
+             */
+            avg_skin_temp_celsius?: number | null;
+            /**
              * Avg Skin Temp Deviation
              * @description Average skin temperature deviation from the baseline in degrees Celsius
              */
@@ -11600,7 +12000,7 @@ export interface components {
             avg_sleep_stress?: number | null;
             /**
              * Avg Spo2 Percent
-             * @description Average SpO2 oxygen saturation as a percentage (70-100)
+             * @description Average SpO2 oxygen saturation as a percentage (70-100), kept with one decimal
              */
             avg_spo2_percent?: number | null;
             /**
@@ -11681,6 +12081,11 @@ export interface components {
              * @description Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds
              */
             overnight_hrv_ms?: number | null;
+            /**
+             * Overnight Hrv Sdnn Ms
+             * @description Average heart rate variability of the night as SDNN in milliseconds, from a source that does not report rMSSD; never a converted value
+             */
+            overnight_hrv_sdnn_ms?: number | null;
             /** @description REM percentage score */
             rem_percentage_score?: components["schemas"]["SleepScore"] | null;
             /**
@@ -11840,6 +12245,23 @@ export interface components {
             steps?: number | null;
         };
         /**
+         * HealthStepsImportItem
+         * @description A day's steps of an imported batch.
+         */
+        HealthStepsImportItem: {
+            /**
+             * Date
+             * Format: date
+             * @description Calendar date of the steps
+             */
+            date: string;
+            /**
+             * Steps
+             * @description Number of steps taken
+             */
+            steps: number;
+        };
+        /**
          * HealthStepsRead
          * @description Schema for reading health steps records.
          *
@@ -11847,7 +12269,7 @@ export interface components {
          *     or referencing existing steps records in the database.
          *
          *     Attributes:
-         *         source (Source): Kind of the data source: manual entry, Garmin Connect or an API key.
+         *         source (str): Who wrote the record: ``manual``, ``client`` or the provider's name.
          *         data_source_id (uuid.UUID): The data source that wrote the record. Required field.
          *         id (uuid.UUID): Unique identifier for the steps record to update. Required field.
          *         user_id (uuid.UUID): Foreign key reference to the user. Required field.
@@ -11871,10 +12293,11 @@ export interface components {
              */
             readonly id: string;
             /**
-             * @description Kind of the data source
+             * Source
+             * @description Who wrote the record: `manual`, `client` (an app or an API key) or the name of the provider, such as `garmin`
              * @default manual
              */
-            source: components["schemas"]["modules__health__health_steps__schema__Source"];
+            source: string;
             /**
              * Steps
              * @description Number of steps taken
@@ -11917,6 +12340,75 @@ export interface components {
              * @description Number of steps taken
              */
             steps?: number | null;
+        };
+        /**
+         * HealthSyncStatus
+         * @description Where a queued health sync is. `error_code` is `too_many_requests` when it kept meeting the provider's limit.
+         *
+         *     Attributes:
+         *         kind: Always ``health_sync``.
+         *         provider: The provider the data is read from.
+         *         recent: Whether it is the scheduled pull of the recent days.
+         *         retry_after: When a sync waiting for the provider's rate limit runs again.
+         *         start_date: First day a range sync fetches.
+         *         end_date: Last day a range sync fetches, inclusive.
+         */
+        HealthSyncStatus: {
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the job was accepted
+             */
+            readonly created_at: string;
+            /**
+             * End Date
+             * @description Last day a range sync fetches, inclusive; null for the scheduled pull
+             */
+            end_date?: string | null;
+            /**
+             * Error Code
+             * @description Why the job failed; null unless it failed
+             */
+            error_code?: string | null;
+            /**
+             * Finished At
+             * @description When the job succeeded or failed
+             */
+            finished_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             * @description The job's identifier
+             */
+            readonly id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "health_sync";
+            /**
+             * Provider
+             * @description Provider the data is read from, such as `garmin`
+             */
+            provider: string;
+            /**
+             * Recent
+             * @description Whether this is the scheduled pull of the last days
+             * @default false
+             */
+            recent: boolean;
+            /**
+             * Retry After
+             * @description When a sync waiting for the provider's rate limit runs again
+             */
+            retry_after?: string | null;
+            /**
+             * Start Date
+             * @description First day a range sync fetches; null for the scheduled pull
+             */
+            start_date?: string | null;
+            /** @description Where the job is */
+            status: components["schemas"]["JobState"];
         };
         /**
          * HealthTargetsChange
@@ -12105,11 +12597,28 @@ export interface components {
             amount_ml?: number | null;
         };
         /**
+         * HealthWaterImportItem
+         * @description A day's water of an imported batch.
+         */
+        HealthWaterImportItem: {
+            /**
+             * Amount Ml
+             * @description Water consumed in milliliters
+             */
+            amount_ml: number;
+            /**
+             * Date
+             * Format: date
+             * @description Calendar date of the water intake
+             */
+            date: string;
+        };
+        /**
          * HealthWaterRead
          * @description Schema for reading a water intake record.
          *
          *     Attributes:
-         *         source: Kind of the data source.
+         *         source: Who wrote the record: ``manual``, ``client`` or the provider's name.
          *         data_source_id: The data source that wrote the record.
          *         id: Unique identifier for the water intake record.
          *         user_id: Foreign key reference to the user.
@@ -12138,10 +12647,11 @@ export interface components {
              */
             readonly id: string;
             /**
-             * @description Kind of the data source
+             * Source
+             * @description Who wrote the record: `manual`, `client` (an app or an API key) or the name of the provider, such as `garmin`
              * @default manual
              */
-            source: components["schemas"]["modules__health__health_water__schema__Source"];
+            source: string;
             /**
              * Updated At
              * Format: date-time
@@ -12291,6 +12801,63 @@ export interface components {
             weight_kg?: number | null;
         };
         /**
+         * HealthWeightImportItem
+         * @description A day's weight of an imported batch.
+         */
+        HealthWeightImportItem: {
+            /**
+             * Bmi
+             * @description Body Mass Index; a manually entered record ignores a value sent and derives it from the weight and height
+             */
+            bmi?: number | null;
+            /**
+             * Body Fat Percent
+             * @description Body fat as a percentage of body weight (0-100)
+             */
+            body_fat_percent?: number | null;
+            /**
+             * Body Water Percent
+             * @description Body water as a percentage of body weight (0-100)
+             */
+            body_water_percent?: number | null;
+            /**
+             * Bone Mass Kg
+             * @description Bone mass in kilograms
+             */
+            bone_mass_kg?: number | null;
+            /**
+             * Date
+             * Format: date
+             * @description Calendar date of the measurement
+             */
+            date: string;
+            /**
+             * Metabolic Age
+             * @description Metabolic age in years
+             */
+            metabolic_age?: number | null;
+            /**
+             * Muscle Mass Kg
+             * @description Muscle mass in kilograms
+             */
+            muscle_mass_kg?: number | null;
+            /**
+             * Physique Rating
+             * @description Physique rating, a score (not a unit)
+             */
+            physique_rating?: number | null;
+            /**
+             * Visceral Fat
+             * @description Visceral fat rating (a score, not a unit)
+             */
+            visceral_fat?: number | null;
+            /**
+             * Weight Kg
+             * @description Weight in kilograms
+             */
+            weight_kg: number;
+        };
+        /**
          * HealthWeightRead
          * @description Schema for reading a health weight record.
          *
@@ -12299,7 +12866,7 @@ export interface components {
          *
          *     Attributes:
          *         date (datetime_date): The date of the measurement; every stored record has one.
-         *         source (Source): Kind of the data source: manual entry, Garmin Connect or an API key.
+         *         source (str): Who wrote the record: ``manual``, ``client`` or the provider's name.
          *         data_source_id (uuid.UUID): The data source that wrote the record.
          *         id (uuid.UUID): Unique identifier for the weight record to update.
          *         user_id (uuid.UUID): Foreign key reference to the user.
@@ -12359,10 +12926,11 @@ export interface components {
              */
             physique_rating?: number | null;
             /**
-             * @description Kind of the data source
+             * Source
+             * @description Who wrote the record: `manual`, `client` (an app or an API key) or the name of the provider, such as `garmin`
              * @default manual
              */
-            source: components["schemas"]["modules__health__health_weight__schema__Source"];
+            source: string;
             /**
              * Updated At
              * Format: date-time
@@ -13335,9 +13903,8 @@ export interface components {
          *         GEAR_DELETION: A gear being unassigned from its activities and deleted.
          *         GARMIN_LINK: A Garmin Connect login, which may wait for an MFA code.
          *         GARMIN_SYNC_GEAR: A pull of gear from Garmin Connect.
-         *         GARMIN_SYNC_HEALTH: A pull of a range of health data from Garmin Connect.
-         *         GARMIN_SYNC_HEALTH_RECENT: The scheduled pull of the last day of health data from Garmin Connect.
          *         GARMIN_SYNC_ACTIVITY_FILE: A fetch of one activity's original file from Garmin Connect.
+         *         HEALTH_SYNC: A pull of health data from a provider: a range of days, or the scheduled pull of the last ones.
          *         STRAVA_LINK: A Strava account link.
          *         STRAVA_GEAR: A pull of gear from Strava.
          *         STRAVA_UNLINK: A Strava account unlink.
@@ -13346,14 +13913,14 @@ export interface components {
          *         PROFILE_IMPORT: A profile export archive being imported.
          * @enum {string}
          */
-        JobKind: "activity_upload" | "activity_refresh" | "activity_bulk_import" | "activity_bulk_import_undo" | "activities_bulk_edit" | "gear_deletion" | "garmin_link" | "garmin_sync_gear" | "garmin_sync_health" | "garmin_sync_health_recent" | "garmin_sync_activity_file" | "strava_link" | "strava_gear" | "strava_unlink" | "user_deletion" | "profile_export" | "profile_import";
+        JobKind: "activity_upload" | "activity_refresh" | "activity_bulk_import" | "activity_bulk_import_undo" | "activities_bulk_edit" | "gear_deletion" | "garmin_link" | "garmin_sync_gear" | "garmin_sync_activity_file" | "health_sync" | "strava_link" | "strava_gear" | "strava_unlink" | "user_deletion" | "profile_export" | "profile_import";
         /**
          * JobPage
          * @description A keyset slice of the caller's jobs, newest first.
          */
         JobPage: {
             /** Items */
-            items: (components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["BulkImportUndoStatus"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"])[];
+            items: (components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["BulkImportUndoStatus"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["HealthSyncStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"])[];
             /** Next Cursor */
             next_cursor?: string | null;
             /** Num Records */
@@ -15250,7 +15817,7 @@ export interface components {
          * @description Options of the notification that a date-range sync of a provider ended.
          *
          *     Attributes:
-         *         provider: The provider that was synced, named as its activity refresh job names it.
+         *         provider: The provider that was synced, named as its jobs name it.
          *         data: What the sync pulled, activities or health data.
          *         start_date: First day of the range the user asked for.
          *         end_date: Last day of that range, inclusive.
@@ -15283,10 +15850,9 @@ export interface components {
             outcome: "succeeded" | "failed";
             /**
              * Provider
-             * @description Provider that was synced, named as its activity refresh job names it
-             * @enum {string}
+             * @description Provider that was synced, such as `garmin`, named as its jobs name it
              */
-            provider: "garminconnect" | "strava";
+            provider: string;
             /**
              * Start Date
              * Format: date
@@ -16307,8 +16873,18 @@ export interface components {
          */
         SleepScore: "EXCELLENT" | "GOOD" | "FAIR" | "POOR";
         /**
+         * SleepScoreOrigin
+         * @description Who computed the scores of a sleep record.
+         *
+         *     Attributes:
+         *         PROVIDER: The source that wrote the record: a provider, an app or an API key.
+         *         ENDURAIN: Endurain, from the record's durations, stages, awakenings and stress.
+         * @enum {string}
+         */
+        SleepScoreOrigin: "provider" | "endurain";
+        /**
          * SleepStageType
-         * @description The stages of a sleep session; ``stored`` is the Garmin activity level kept in the sleep stages.
+         * @description The stages of a sleep session; ``stored`` is the number kept in the sleep stages.
          *
          *     Attributes:
          *         DEEP: Deep sleep, characterized by slow brain waves and muscle relaxation.
@@ -19071,6 +19647,16 @@ export interface components {
          */
         UserSessionsRead: {
             /**
+             * App Id
+             * @description Reverse-domain name of the app the session was signed in with, as the app claims it; null when it did not name itself
+             */
+            app_id?: string | null;
+            /**
+             * App Name
+             * @description Name the app gave itself at the sign-in, or null; unverified text
+             */
+            app_name?: string | null;
+            /**
              * App Redirect Uri
              * @description Redirect address of the native app the session was signed in through, or null
              */
@@ -19557,50 +20143,6 @@ export interface components {
          * @enum {string}
          */
         modules__health__health_poop__schema__Source: "manual";
-        /**
-         * Source
-         * @description Enum representing the source of sleep health data.
-         *
-         *     Attributes:
-         *         MANUAL: Sleep data entered manually.
-         *         GARMIN: Sleep data sourced from Garmin devices or services.
-         *         CLIENT: Data an API key wrote.
-         * @enum {string}
-         */
-        modules__health__health_sleep__schema__Source: "manual" | "garmin" | "client";
-        /**
-         * Source
-         * @description An enumeration representing supported sources for the application.
-         *
-         *     Members:
-         *         MANUAL: Manually entered data
-         *         GARMIN: Garmin health data source
-         *         CLIENT: Data an API key wrote
-         * @enum {string}
-         */
-        modules__health__health_steps__schema__Source: "manual" | "garmin" | "client";
-        /**
-         * Source
-         * @description Enumeration of data sources for water intake records.
-         *
-         *     Attributes:
-         *         MANUAL: Manually entered water intake data.
-         *         GARMIN: Garmin fitness tracking platform as a data source.
-         *         CLIENT: Data an API key wrote.
-         * @enum {string}
-         */
-        modules__health__health_water__schema__Source: "manual" | "garmin" | "client";
-        /**
-         * Source
-         * @description Enumeration of data sources for health weight records.
-         *
-         *     Attributes:
-         *         MANUAL: Manually entered data.
-         *         GARMIN: Garmin fitness tracking platform as a data source.
-         *         CLIENT: Data an API key wrote.
-         * @enum {string}
-         */
-        modules__health__health_weight__schema__Source: "manual" | "garmin" | "client";
         /**
          * Interval
          * @description Recurrence intervals for user goals.
@@ -21091,7 +21633,12 @@ export interface operations {
     };
     create_activity_with_uploaded_file: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Package name or bundle id of the app that recorded the activity, when the client relays it for another app, such as `com.sec.android.app.shealth`. */
+                origin_app?: string | null;
+                /** @description Readable name of the app that recorded the activity. Only with `origin_app`. */
+                origin_name?: string | null;
+            };
             header?: {
                 /** @description Optional client-generated key, a quoted string of 1 to 255 printable ASCII characters (`"8e03978e"`). A repeat of the same request with the same key is answered with the first outcome instead of being done twice; the same key with another request is refused. */
                 "Idempotency-Key"?: string | null;
@@ -24920,7 +25467,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GarminSyncStatus"];
+                    "application/json": components["schemas"]["HealthSyncStatus"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -28354,6 +28901,112 @@ export interface operations {
             };
             /** @description The `If-Match` header is missing. */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    import_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthImportRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -33808,7 +34461,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["BulkImportUndoStatus"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"];
+                    "application/json": components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["BulkImportUndoStatus"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["HealthSyncStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -40942,6 +41595,10 @@ export interface operations {
                 code_challenge_method: string;
                 /** @description Frontend redirect path after successful login */
                 redirect?: string | null;
+                /** @description Reverse-domain name of the app that signs in, in lower case (`org.example.app`). It labels the session and grants no scope. Without it a web session is Endurain's own web app, and a native app gets the id its redirect address holds. A redirect whose scheme is a reverse-domain name accepts only that name. */
+                app_id?: string | null;
+                /** @description Name of the app, shown to the user next to its `app_id`. Only with `app_id`. */
+                app_name?: string | null;
             };
             header?: never;
             path: {
@@ -40958,7 +41615,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The PKCE challenge is missing or malformed, the redirect is not allowed, or the provider's authorization endpoint is not a public address. */
+            /** @description The PKCE challenge is missing or malformed, the redirect is not allowed, the `app_id` is not the one of the native-app redirect, or the provider's authorization endpoint is not a public address. */
             400: {
                 headers: {
                     [name: string]: unknown;

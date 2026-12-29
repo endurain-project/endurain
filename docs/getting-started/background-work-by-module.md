@@ -227,8 +227,8 @@ Recurring jobs are declared by each module and run by the scheduler, in the API 
 | Prune ingestion job records | 24 h | yes | Retention |
 | Remove staged ingestion blobs nothing reads | 24 h | yes | Cleanup |
 | Remove failed bulk-import files past the [job retention](advanced-setup.md#event-log-and-job-history-retention) | 24 h | yes | Retention |
-| Pull the last day of Garmin Connect health data | 4 h | yes | One sync per linked user |
-| Queue again Garmin Connect health syncs whose rate limit cleared | 5 min | yes | Releases the health range syncs a rate limit deferred |
+| Pull the last days of health data from every provider | 4 h | yes | One sync per linked user and provider |
+| Queue again health syncs whose rate limit cleared | 5 min | yes | Releases the health range syncs a rate limit deferred |
 | Delete the Strava data of users who revoked access on Strava | 60 min | yes | Deletes it once the 7-day grace period has passed without a relink |
 | Queue again Strava gear syncs and unlinks whose rate limit cleared | 5 min | yes | Releases the gear syncs and unlinks a rate limit deferred |
 | Remove staged profile imports and exports | 6 h each | yes | Cleanup |
@@ -254,7 +254,7 @@ Strava's hourly activity pull is the provider refresh fan-out above; its own sch
 
 Each API process also resolves the `TRUSTED_PROXIES` hostnames again every minute. That is not a scheduled job: the addresses are kept in the memory of the process that serves the requests.
 
-Startup, of the process that runs the scheduler, also queues a catch-up run of the thumbnail backfill request and the location, provider refresh and Garmin health jobs, and one run of the bookkeeping prune and of the calorie sweep, so a restart does not wait a full interval. The audit trail maintenance runs once as soon as the scheduler starts, then every 5 minutes. Startup itself requests the activity reprocess, merge, peaks, threshold detection, file compression, training efforts, heart-rate sources and best efforts, and purges expired OAuth states, password reset tokens and sign-up tokens, and unverified sign-ups whose link expired, each under the lock of its scheduled job.
+Startup, of the process that runs the scheduler, also queues a catch-up run of the thumbnail backfill request and the location, provider refresh and health sync jobs, and one run of the bookkeeping prune and of the calorie sweep, so a restart does not wait a full interval. The audit trail maintenance runs once as soon as the scheduler starts, then every 5 minutes. Startup itself requests the activity reprocess, merge, peaks, threshold detection, file compression, training efforts, heart-rate sources and best efforts, and purges expired OAuth states, password reset tokens and sign-up tokens, and unverified sign-ups whose link expired, each under the lock of its scheduled job.
 
 ## Module by module
 
@@ -371,9 +371,19 @@ These are commands. Their state lives on an ingestion job row, which the client 
 | | |
 | --- | --- |
 | Linking | The login, or the exchange of a personal API key, runs in the background on a pool of 4. The attempt's status (`queued`, `running`, `succeeded` or `failed`, with `mfa_required` while the login waits for a code) lives in the shared state, so any replica can answer the status poll. The MFA code is passed through the same shared state. A second attempt while one runs is refused with `409` |
-| Gear, health and activity file syncs | Local: a 2-worker pool holding up to 50. Distributed: a durable job. Only one sync of a kind per user at a time (`409` otherwise). An activity file sync downloads one activity's original file again and hands it to ingestion. A health range sync is fetched 28 days at a time, and a rate limit defers it instead of failing it: the job stays `queued` and the five-minute redispatch queues it again from its saved position, failing it after 12 deferrals without progress. A pass ends at its time budget and the same job continues: on a durable worker as a continuation, local at the back of the pool, or, when the pool is full, from the next five-minute redispatch. A pass that waited in a queue longer than 30 minutes starts the range again from its first day. Local, a restart loses a running health range sync and the user starts it again (with several web workers its claim stays up to 30 minutes). Gear, activity file and last-day syncs still fail on a rate limit. A key-linked account has no gear sync (`409`) |
-| Recurring | Every 4 hours, one health sync of its own kind (`garmin_sync_health_recent`) per linked user, under a lock, so replicas do not repeat it and a long range sync never blocks it. Every 5 minutes, a pass queues again the health range syncs whose rate limit cleared, and those a full local pool handed over, under a lock |
-| If dropped | A failed sync is marked failed so another can be queued. A dead-lettered sync is closed the same way. The recurring pull covers the last day again |
+| Gear and activity file syncs | Local: a 2-worker pool holding up to 50. Distributed: a durable job. Only one sync of a kind per user at a time (`409` otherwise). An activity file sync downloads one activity's original file again and hands it to ingestion. Both fail on a rate limit. A key-linked account has no gear sync (`409`) |
+| After a link | A successful link queues a [health sync](#health-syncs) of the last 90 days. A date-range health sync still pending from before the link is failed first |
+| If dropped | A failed sync is marked failed so another can be queued. A dead-lettered sync is closed the same way |
+
+### Health syncs
+
+One set of jobs syncs health data from every provider that has it, today Garmin Connect.
+
+| | |
+| --- | --- |
+| Syncs | Local: a 2-worker pool holding up to 50. Distributed: a durable job. A user has one range sync and one scheduled pull per provider at a time (`409` otherwise), and neither blocks the other. A range is fetched in parts, 28 days at a time for Garmin Connect. A rate limit defers it instead of failing it: the job stays `queued` and the five-minute redispatch queues it again from its saved position, failing it after 12 deferrals without progress. A pass ends at its time budget and the same job continues: on a durable worker as a continuation, local at the back of the pool, or, when the pool is full, from the next five-minute redispatch. A pass that waited in a queue longer than 30 minutes starts the range again from its first day. Local, a restart loses a running range sync and the user starts it again (with several web workers its claim stays up to 30 minutes). The scheduled pull fails on a rate limit |
+| Recurring | Every 4 hours, one pull of the last days per linked user and provider, 3 days for Garmin Connect, under a lock, so replicas do not repeat it. Every 5 minutes, a pass queues again the range syncs whose rate limit cleared, and those a full local pool handed over, under a lock |
+| If dropped | A failed sync is marked failed so another can be queued. A dead-lettered sync is closed the same way. The next pull covers the last days again |
 
 ### Strava
 
@@ -498,7 +508,8 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `activity_ingestion.bulk_import_undo` | `activity.bulk_import_undo_requested` | Ingestion command pool | The user undoes the import again | Undo state marked failed |
 | `activity_ingestion.notify_range_refresh_finished` | `activity.range_refresh_finished` | Bus | Nothing, by design | Nothing |
 | `activity_ingestion.notify_bulk_import_finished` | `activity.bulk_import_finished` | Bus | Nothing, by design | Nothing |
-| `garmin.sync_requested` | `garmin.sync_requested` | Garmin sync pool | The 4-hourly health pull, the 5-minute redispatch of a health sync waiting for a rate limit, or the user | Sync state marked failed |
+| `garmin.sync_requested` | `garmin.sync_requested` | Garmin sync pool | The user | Sync state marked failed |
+| `health.sync_requested` | `health.sync_requested` | Health sync pool | The 4-hourly pull, the 5-minute redispatch of a sync waiting for a rate limit, a new link, or the user | Sync state marked failed |
 | `strava.sync_requested` | `strava.sync_requested` | Strava sync pool | The 5-minute redispatch of a gear sync or unlink waiting for a rate limit, or the user | Sync state marked failed |
 | `gears.deletion_requested` | `gears.deletion_requested` | Gear deletion pool | The user deletes the gear again | Deletion state marked failed |
 | `activities.visibility_edit_requested` | `activities.visibility_edit_requested` | Bulk edit pool | The user edits again | Edit state marked failed |

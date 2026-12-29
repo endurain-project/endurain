@@ -238,6 +238,7 @@
       "retry": "Erneut versuchen",
       "lastActive": "Zuletzt aktiv am {date}",
       "viaApp": "Über die App angemeldet: {address}",
+      "unknownApp": "Unbekannte App",
       "current": "Aktuelle Sitzung",
       "revokeOthers": "Andere Sitzungen widerrufen",
       "revokeOthersTitle": "Andere Sitzungen widerrufen",
@@ -862,6 +863,7 @@
       "current": "Dieses Gerät",
       "lastActive": "Zuletzt aktiv am {date}",
       "viaApp": "Über die App angemeldet: {address}",
+      "unknownApp": "Unbekannte App",
       "revoke": "Diese Sitzung abmelden",
       "revokeTitle": "Diese Sitzung abmelden?",
       "revokeBody": "Das Gerät wird abgemeldet und muss sich erneut anmelden.",
@@ -981,6 +983,7 @@
       "empty": "Du hast noch keine API-Schlüssel.",
       "name": "Name",
       "namePlaceholder": "z.B. Garmin-Upload-Skript",
+      "nameHint": "Wird bei den Aktivitäten und Gesundheitsdaten angezeigt, die mit diesem Schlüssel gesendet werden.",
       "scopes": "Berechtigungen",
       "scopesHint": "Wähle, was dieser Schlüssel tun darf. Mindestens eine ist erforderlich.",
       "scopeGroups": {

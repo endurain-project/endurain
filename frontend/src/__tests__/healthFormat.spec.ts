@@ -8,6 +8,7 @@ import {
   formatHoursMinutes,
   formatHrv,
   formatRestingHeartRate,
+  formatSkinTemp,
   formatSkinTempDeviation,
   formatWater,
   requiredDateTimeLocalToIso,
@@ -54,6 +55,11 @@ describe('unit-bearing formatters', () => {
   it('formatSkinTempDeviation scales a delta to Fahrenheit without the +32 offset', () => {
     expect(formatSkinTempDeviation(1, 'imperial', label)).toBe('+1.8 <fahrenheit>')
     expect(formatSkinTempDeviation(-0.5, 'imperial', label)).toBe('-0.9 <fahrenheit>')
+  })
+
+  it('formatSkinTemp converts a temperature with the +32 offset and without a sign', () => {
+    expect(formatSkinTemp(34.24, 'metric', label)).toBe('34.2 <celsius>')
+    expect(formatSkinTemp(34.24, 'imperial', label)).toBe('93.6 <fahrenheit>')
   })
 
   it('formatWeight picks kg or lb by unit system', () => {

@@ -11,6 +11,7 @@ from jasil.audit.models import AuditLog
 import core.etag as core_etag
 import core.exceptions as core_exceptions
 import modules.auth.api_keys.constants as api_keys_constants
+import modules.auth.contracts as auth_contracts
 import modules.health.health_data_sources.constants as constants
 import modules.health.health_data_sources.contracts as contracts
 import modules.health.health_data_sources.crud as crud
@@ -24,7 +25,7 @@ from tests._factories.users import make_user
 
 _STEPS = constants.HealthMetric.STEPS
 _MANUAL = constants.DataSourceKind.MANUAL
-_GARMIN = constants.DataSourceKind.GARMIN
+_PROVIDER = constants.DataSourceKind.PROVIDER
 _CLIENT = constants.DataSourceKind.CLIENT
 
 
@@ -73,17 +74,19 @@ class TestNewUser:
         ]
 
 
-class TestKindSource:
-    @pytest.mark.parametrize("kind", [_MANUAL, _GARMIN])
-    def test_the_users_source_of_a_kind_is_created_once(self, db, user, kind):
-        first = service.ensure_kind_source(user.id, kind, db)
+class TestOwnAndProviderSource:
+    def test_the_users_own_source_is_created_once(self, db, user):
+        first = service.ensure_manual_source(user.id, db)
 
-        assert service.ensure_kind_source(user.id, kind, db) == first
-        assert first.kind is kind
+        assert service.ensure_manual_source(user.id, db) == first
+        assert (first.kind, first.source) == (_MANUAL, "manual")
 
-    def test_a_client_source_is_not_found_by_its_kind(self, db, user):
-        with pytest.raises(ValueError, match="API key"):
-            service.ensure_kind_source(user.id, _CLIENT, db)
+    def test_each_provider_has_one_source_that_its_records_are_named_after(self, db, user):
+        garmin, polar = (service.ensure_provider_source(user.id, name, db) for name in ("garmin", "polar"))
+
+        assert service.ensure_provider_source(user.id, "garmin", db) == garmin
+        assert garmin.id != polar.id
+        assert [(ref.kind, ref.source) for ref in (garmin, polar)] == [(_PROVIDER, "garmin"), (_PROVIDER, "polar")]
 
     def test_concurrent_writers_end_with_one_source(self, committed_sessions):
         with committed_sessions() as db:
@@ -95,7 +98,7 @@ class TestKindSource:
         def ensure():
             with committed_sessions() as db:
                 barrier.wait()
-                found.append(service.ensure_kind_source(user.id, _GARMIN, db))
+                found.append(service.ensure_provider_source(user.id, "garmin", db))
                 db.commit()
 
         threads = [threading.Thread(target=ensure) for _ in range(4)]
@@ -136,7 +139,7 @@ class TestEffectiveOrder:
     def sources(self, db, user):
         """A client source older than the Garmin one, and a second client source, by name."""
         first = make_client_source(db, user.id)
-        garmin = service.ensure_kind_source(user.id, _GARMIN, db)
+        garmin = service.ensure_provider_source(user.id, "garmin", db)
         second = make_client_source(db, user.id)
         # One transaction stamps every row with the same instant.
         for minutes, ref in enumerate((first, garmin, second), start=1):
@@ -145,7 +148,7 @@ class TestEffectiveOrder:
                 .where(models.HealthDataSource.id == ref.id)
                 .values(created_at=sa.func.now() + sa.func.make_interval(0, 0, 0, 0, 0, minutes))
             )
-        manual = service.ensure_kind_source(user.id, _MANUAL, db)
+        manual = service.ensure_manual_source(user.id, db)
         return {"manual": manual.id, "garmin": garmin.id, "first": first.id, "second": second.id}
 
     def _save(self, db, user, ids):
@@ -186,8 +189,8 @@ class TestReplacePriority:
         )
 
     def test_the_order_is_saved_and_the_change_announced(self, db, user, published):
-        manual = service.ensure_kind_source(user.id, _MANUAL, db).id
-        garmin = service.ensure_kind_source(user.id, _GARMIN, db).id
+        manual = service.ensure_manual_source(user.id, db).id
+        garmin = service.ensure_provider_source(user.id, "garmin", db).id
 
         replaced = self._replace(db, user, [garmin])
 
@@ -203,7 +206,7 @@ class TestReplacePriority:
         assert published == []
 
     def test_a_source_of_another_user_is_refused(self, db, user, other, published):
-        theirs = service.ensure_kind_source(other.id, _MANUAL, db).id
+        theirs = service.ensure_manual_source(other.id, db).id
 
         for foreign in (theirs, uuid.uuid4()):
             with pytest.raises(core_exceptions.InvalidInputError):
@@ -231,10 +234,23 @@ class TestEditSource:
         assert self._edit(db, user, source.id, name=None).name is None
         assert _audited(db) == []
 
-    @pytest.mark.parametrize("kind", [_MANUAL, _GARMIN])
+    def test_clearing_the_label_keeps_the_name_the_app_gave_itself(self, db, user):
+        app = auth_contracts.ClientApp(app_id="com.example.app", app_name="Example")
+        source = service.ensure_writer_source(contracts.Writer(user_id=user.id, app=app), db)
+
+        self._edit(db, user, source.id, name="Watch")
+        cleared = self._edit(db, user, source.id, name=None)
+
+        assert (cleared.name, cleared.app_name) == (None, "Example")
+
+    @pytest.mark.parametrize("provider", [None, "garmin"])
     @pytest.mark.parametrize("changes", [{"name": "Mine"}, {"api_key_id": None}])
-    def test_a_source_that_is_not_a_clients_cannot_be_changed(self, db, user, kind, changes):
-        source = service.ensure_kind_source(user.id, kind, db)
+    def test_a_source_that_is_not_a_clients_cannot_be_changed(self, db, user, provider, changes):
+        source = (
+            service.ensure_provider_source(user.id, provider, db)
+            if provider
+            else service.ensure_manual_source(user.id, db)
+        )
 
         with pytest.raises(core_exceptions.InvalidInputError):
             self._edit(db, user, source.id, **changes)
@@ -311,20 +327,31 @@ class TestProfileArchive:
         assert all("api_key_id" not in row for row in exported)
 
     def test_each_source_is_restored_as_the_new_users_own(self, db, user, other):
-        manual = service.ensure_kind_source(user.id, _MANUAL, db)
-        garmin = service.ensure_kind_source(user.id, _GARMIN, db)
+        manual = service.ensure_manual_source(user.id, db)
+        garmin = service.ensure_provider_source(user.id, "garmin", db)
         client = make_client_source(db, user.id, api_key_id=_key(db, user).id, name="Watch")
         ids = {}
 
         assert service.restore_profile_records(self._archive(db, user), other.id, ids, db) == 3
 
         restored = ids["health_data_sources"]
-        assert restored[manual.id] == service.ensure_kind_source(other.id, _MANUAL, db).id
-        assert restored[garmin.id] == service.ensure_kind_source(other.id, _GARMIN, db).id
+        assert restored[manual.id] == service.ensure_manual_source(other.id, db).id
+        assert restored[garmin.id] == service.ensure_provider_source(other.id, "garmin", db).id
         copy = crud.get(other.id, restored[client.id], db)
         assert (copy.kind, copy.name, copy.api_key_id) == (_CLIENT, "Watch", None)
         assert copy.created_at == crud.get(user.id, client.id, db).created_at
         assert copy.id != client.id
+
+    def test_an_apps_source_is_restored_with_its_own_name_and_the_label(self, db, user, other):
+        app = auth_contracts.ClientApp(app_id="com.example.app", app_name="Example")
+        source = service.ensure_writer_source(contracts.Writer(user_id=user.id, app=app), db)
+        crud.edit(user.id, source.id, schema.HealthDataSourceUpdate(name="My watch"), db, if_match='"1"')
+        ids = {}
+
+        service.restore_profile_records(self._archive(db, user), other.id, ids, db)
+
+        copy = crud.get(other.id, ids["health_data_sources"][source.id], db)
+        assert (copy.app_id, copy.app_name, copy.name) == ("com.example.app", "Example", "My watch")
 
     def test_an_archive_of_the_same_account_adds_no_source(self, db, user):
         client = make_client_source(db, user.id, name="Watch")

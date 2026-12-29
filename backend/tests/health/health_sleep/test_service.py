@@ -11,12 +11,11 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.timezone as core_timezone
 import modules.health.constants as health_constants
-import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.events as health_sleep_events
 import modules.health.health_sleep.models as health_sleep_models
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_sleep.service as health_sleep_service
-from tests._factories.health import make_health_sleep, writer
+from tests._factories.health import make_health_sleep, store_synced, writer
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -255,12 +254,11 @@ class TestChangedEvent:
         assert sleep_changes == [str(user.id)] * 2
 
     def test_an_imported_record_publishes_that_the_sleep_changed(self, db, user, sleep_changes):
-        night = health_sleep_contracts.HealthSleepImport(date=_DAY, resting_heart_rate=50)
-
-        health_sleep_service.stage_upsert_health_sleep(user.id, night, db)
-        health_sleep_service.stage_upsert_health_sleep(user.id, night, db)
+        for rate in (50, 51, 51):
+            store_synced(db, user.id, "sleep", date=_DAY, resting_heart_rate=rate)
         db.commit()
 
+        # The third one changes nothing.
         assert sleep_changes == [str(user.id)] * 2
 
     def test_a_refused_write_publishes_nothing(self, db, user, sleep_changes):

@@ -238,6 +238,7 @@
       "retry": "Tentar novamente",
       "lastActive": "Último acesso {date}",
       "viaApp": "Sessão iniciada através da aplicação: {address}",
+      "unknownApp": "Aplicação desconhecida",
       "current": "Sessão atual",
       "revokeOthers": "Revogar outras sessões",
       "revokeOthersTitle": "Revogar outras sessões",
@@ -862,6 +863,7 @@
       "current": "Este dispositivo",
       "lastActive": "Último acesso {date}",
       "viaApp": "Sessão iniciada através da aplicação: {address}",
+      "unknownApp": "Aplicação desconhecida",
       "revoke": "Terminar esta sessão",
       "revokeTitle": "Terminar esta sessão?",
       "revokeBody": "Esse dispositivo terminará a sessão e terá de iniciar sessão novamente.",
@@ -981,6 +983,7 @@
       "empty": "Ainda sem chaves de API.",
       "name": "Nome",
       "namePlaceholder": "ex: Script de carregamento Garmin",
+      "nameHint": "Mostrado nas atividades e nos dados de saúde enviados com esta chave.",
       "scopes": "Permissões",
       "scopesHint": "Escolhe o que esta chave pode fazer. É necessário pelo menos uma.",
       "scopeGroups": {

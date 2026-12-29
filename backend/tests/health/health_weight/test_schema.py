@@ -134,21 +134,19 @@ class TestUpdate:
 
 
 class TestServerWrites:
-    def test_a_provider_import_carries_its_source(self):
-        record = health_weight_contracts.HealthWeightImport(weight_kg=70.0, source="garmin")
+    def test_an_archived_record_carries_who_wrote_it_and_it_is_never_written_back(self):
+        record = health_weight_contracts.HealthWeightImport(weight_kg=70.0, source="polar")
 
-        assert record.source == health_weight_schema.Source.GARMIN.value
+        assert record.source == "polar"
+        assert "source" not in record.model_dump()
 
     def test_an_import_without_a_source_is_manual(self):
         assert health_weight_contracts.HealthWeightImport(weight_kg=70.0).source == "manual"
 
-    def test_a_source_that_is_not_known_is_refused(self):
+    @pytest.mark.parametrize("source", ["Garmin Connect", "", "x" * 33])
+    def test_a_source_that_is_no_name_is_refused(self, source):
         with pytest.raises(ValidationError):
-            health_weight_contracts.HealthWeightImport(weight_kg=70.0, source="fitbit")
-
-    def test_an_import_update_cannot_clear_the_source(self):
-        with pytest.raises(ValidationError, match="source cannot be null"):
-            health_weight_contracts.HealthWeightImportUpdate(source=None)
+            health_weight_contracts.HealthWeightImport(weight_kg=70.0, source=source)
 
 
 class TestRead:

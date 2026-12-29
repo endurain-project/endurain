@@ -21,6 +21,7 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import type { Notification } from '@/features/notifications/types'
 
+import { providerLabel } from '@/constants/providerBrands'
 import { BEST_EFFORTS_ANCHOR, recordLabelKey } from '@/features/activities/utils/records'
 import { bulkImportFailureKey } from '@/features/import/services/failure'
 import { formatMediumDate } from '@/utils/datetime'
@@ -199,11 +200,11 @@ export function presentNotification(
       const { provider, data, outcome, start_date, end_date } = notification.options
       const prefix = `${base}.providerSyncFinished.${data}${outcome === 'succeeded' ? 'Succeeded' : 'Failed'}`
       return {
-        icon: provider === 'garminconnect' ? Watch : RefreshCw,
+        icon: provider === 'garmin' ? Watch : RefreshCw,
         titleKey: `${prefix}.title`,
         bodyKey: `${prefix}.body`,
         bodyParams: {
-          provider: provider === 'garminconnect' ? 'Garmin Connect' : 'Strava',
+          provider: providerLabel(provider),
           // A date-only value, so it is read in UTC to never shift a day.
           start: formatMediumDate(start_date, context.locale, 'UTC'),
           end: formatMediumDate(end_date, context.locale, 'UTC'),

@@ -493,7 +493,12 @@ def ingest_parsed_group(
 
 
 def attach_source(
-    activity_id: uuid.UUID, user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID,
+    source: activity_contracts.NewSource,
+    db: Session,
+    *,
+    is_primary: bool = False,
 ) -> activity_schema.ActivityRead:
     """Stage a source on an activity a recording of the same effort came from; the caller commits.
 
@@ -502,11 +507,12 @@ def attach_source(
         user_id: The owner.
         source: The source to add.
         db: Database session.
+        is_primary: Whether the activity's data comes from it from now on.
 
     Returns:
         The activity as it reads now.
     """
-    return activity_privacy_service.attach_source(activity_id, user_id, source, db)
+    return activity_privacy_service.attach_source(activity_id, user_id, source, db, is_primary=is_primary)
 
 
 def attach_if_same_effort(
@@ -688,6 +694,39 @@ def set_file_source_precedence(activity_id: uuid.UUID, file_sha256: str, precede
         db: Database session.
     """
     activity_source_crud.set_file_source_precedence(activity_id, file_sha256, precedence, db)
+
+
+def get_activity_id_by_source(
+    user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
+) -> uuid.UUID | None:
+    """Return the activity a user's source identity already belongs to.
+
+    Args:
+        user_id: The owner.
+        source: The identity: a provider id or a file hash, with its recording start.
+        db: Database session.
+
+    Returns:
+        The activity's id, or ``None`` when the user has no such source.
+    """
+    return activity_source_crud.get_activity_id_by_source(user_id, source, db)
+
+
+def set_provider_primary(activity_id: uuid.UUID, kind: str, external_id: str, db: Session) -> bool:
+    """Stage that an activity's data comes from its source of a provider activity; the caller commits.
+
+    An activity without that source keeps the primary it has.
+
+    Args:
+        activity_id: The activity.
+        kind: ``garmin`` or ``strava``.
+        external_id: The provider's activity id as text.
+        db: Database session.
+
+    Returns:
+        ``True`` when the activity has that source.
+    """
+    return activity_source_crud.set_provider_primary(activity_id, kind, external_id, db)
 
 
 def set_start_point(activity_id: uuid.UUID, latitude: float, longitude: float, db: Session) -> bool:
@@ -889,6 +928,8 @@ def store_parsed_activity(
 def store_manual_activity(
     parsed: activity_contracts.ParsedActivity,
     db: Session,
+    *,
+    app: activity_contracts.SourceApp = activity_contracts.SourceApp(),
 ) -> activity_schema.ActivityRead:
     """Stage an activity the athlete entered by hand through the ingestion seam.
 
@@ -898,6 +939,7 @@ def store_manual_activity(
     Args:
         parsed: The canonical parsed activity, with no recording source and no components.
         db: Database session.
+        app: The app it was entered with.
 
     Returns:
         The stored activity.
@@ -906,7 +948,7 @@ def store_manual_activity(
         SameEffortExistsError: When the owner has an activity of the same effort; it names that activity.
         ProcessingError: When the activity could not be created.
     """
-    return activity_ingestion_service.ingest_manual(parsed, db)
+    return activity_ingestion_service.ingest_manual(parsed, db, app=app)
 
 
 def ingest_unrecorded_activity(

@@ -96,7 +96,13 @@ def _identity(
         )
     if source is not None and source.content_hash and (whole_file or session_start is not None):
         return activity_contracts.NewSource(
-            activity_constants.SOURCE_KIND_FILE, None, source.content_hash, session_start, source.precedence, channel
+            activity_constants.SOURCE_KIND_FILE,
+            None,
+            source.content_hash,
+            session_start,
+            source.precedence,
+            channel,
+            source.app,
         )
     return None
 
@@ -156,7 +162,7 @@ def _stage_activity(
         parsed: The parsed activity.
         component_work: The contributors and data from :func:`_component_work`.
         identity: The source stored with the activity, ``None`` for an activity with nothing to identify it, which is
-            stored with an unknown source that carries the channel it arrived by.
+            stored with an unknown source that carries the channel it arrived by and the app that sent it.
         db: Database session.
         parent: The stored multisport activity the new activity is a leg of. The leg takes the parent's privacy
             fields.
@@ -178,7 +184,11 @@ def _stage_activity(
         db,
         source=identity
         if identity is not None
-        else dataclasses.replace(activity_contracts.UNKNOWN_SOURCE, channel=_channel(source)),
+        else dataclasses.replace(
+            activity_contracts.UNKNOWN_SOURCE,
+            channel=_channel(source),
+            app=source.app if source is not None else activity_contracts.SourceApp(),
+        ),
         parent_activity_id=parent.id if parent is not None else None,
         analysis_version=activities_computation.ANALYSIS_VERSION,
         file_id=source.retained_file_id if source is not None and parent is None else None,
@@ -636,7 +646,12 @@ def _ingest(
         raise
 
 
-def ingest_manual(parsed: activity_contracts.ParsedActivity, db: Session) -> activity_schema.ActivityRead:
+def ingest_manual(
+    parsed: activity_contracts.ParsedActivity,
+    db: Session,
+    *,
+    app: activity_contracts.SourceApp = activity_contracts.SourceApp(),
+) -> activity_schema.ActivityRead:
     """Stage an activity the athlete entered by hand, or refuse it when the owner already has the effort.
 
     Nothing is committed: the caller commits, and the event follows that commit. The owner's matching lock is taken
@@ -649,6 +664,7 @@ def ingest_manual(parsed: activity_contracts.ParsedActivity, db: Session) -> act
     Args:
         parsed: The canonical parsed activity, with no recording source and no components.
         db: Database session.
+        app: The app it was entered with.
 
     Returns:
         The staged activity.
@@ -666,7 +682,8 @@ def ingest_manual(parsed: activity_contracts.ParsedActivity, db: Session) -> act
         core_timezone.to_utc_aware(activity.end_time),
         db,
     )
-    return _stage_activity(parsed, _component_work(parsed), activity_contracts.MANUAL_SOURCE, db)
+    source = dataclasses.replace(activity_contracts.MANUAL_SOURCE, app=app)
+    return _stage_activity(parsed, _component_work(parsed), source, db)
 
 
 def ingest_unrecorded(parsed: activity_contracts.ParsedActivity, db: Session) -> activity_contracts.IngestResult:

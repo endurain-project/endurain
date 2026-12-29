@@ -166,7 +166,7 @@ def _stage_upsert(
 
     Args:
         user_id: The record's owner.
-        data_source: The data source that writes the record; the record takes its kind as ``source``.
+        data_source: The data source that writes the record.
         health_steps: The record to store.
         db: Database session.
 
@@ -176,11 +176,10 @@ def _stage_upsert(
     Raises:
         ConflictError: If the date's record cannot be created or found.
     """
-    health_steps.source = data_source.kind
     return health_record_service.upsert_dated(
         user_id,
         health_steps,
-        health_steps_contracts.HealthStepsImportUpdate,
+        health_steps_schema.HealthStepsUpdate,
         lambda day: health_steps_crud.get_health_steps_by_date_and_source(user_id, day, data_source.id, db),
         lambda record: health_steps_crud.create_health_steps(user_id, data_source, record, db),
         lambda record_id, update: stage_edit_health_steps(user_id, record_id, update, db, if_match="*"),
@@ -188,48 +187,28 @@ def _stage_upsert(
     )
 
 
-def stage_upsert_health_steps(
-    user_id: uuid.UUID, health_steps: health_steps_contracts.HealthStepsImport, db: Session
-) -> health_steps_schema.HealthStepsRead:
-    """Stage a steps record of the user's manual or Garmin Connect source, or an update to the one it has.
-
-    Args:
-        user_id: The record's owner.
-        health_steps: The record to store; its ``source`` names the data source.
-        db: Database session.
-
-    Returns:
-        The staged record.
-
-    Raises:
-        ConflictError: If the date's record cannot be created or found.
-    """
-    data_source = health_data_sources_integration.ensure_kind_source(
-        user_id, health_data_sources_constants.DataSourceKind(health_steps.source), db
-    )
-    return _stage_upsert(user_id, data_source, health_steps, db)
-
-
-def stage_fill_health_steps(
+def stage_store_health_steps(
     user_id: uuid.UUID,
-    kind: health_data_sources_constants.DataSourceKind,
+    data_source: health_data_sources_contracts.DataSourceRef,
     records: Iterable[health_steps_contracts.HealthStepsImport],
     db: Session,
-) -> health_contracts.FilledRecords:
-    """Stage steps records of many days, writing only what a day the source has already lacks.
+    *,
+    fill: bool = False,
+) -> health_contracts.StoredDays:
+    """Stage a data source's steps records of many days, creating a day's record or changing the fields given.
 
     Args:
         user_id: The records' owner.
-        kind: The kind of the data source that writes them, ``manual`` or ``garmin``.
+        data_source: The data source that writes them.
         records: The records, one per day, each with its ``date``.
         db: Database session.
+        fill: Whether to write only what a day the source has already lacks.
 
     Returns:
         What was created and updated.
     """
     days = {record.date: record for record in records if record.date is not None}
-    filled = health_record_service.fill_days(health_steps_crud.SPEC, user_id, kind, days, db)
-    return filled
+    return health_record_service.store_days(health_steps_crud.SPEC, user_id, data_source, days, db, fill=fill)
 
 
 def list_stored_health_steps(

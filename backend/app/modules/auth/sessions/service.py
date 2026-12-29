@@ -14,6 +14,7 @@ import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.auth.access_tokens.integration_service as access_tokens_integration
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.oauth_state.integration_service as oauth_state_integration
 import modules.auth.oauth_state.schema as oauth_state_schema
 import modules.auth.rotated_refresh_tokens.integration_service as rotated_refresh_tokens_integration
@@ -107,6 +108,7 @@ def create_session(
     *,
     amr: Sequence[str],
     device_hash: str | None,
+    client_app: auth_contracts.ClientApp,
     app_redirect_uri: str | None = None,
 ) -> sessions_contracts.SessionRead:
     """Stage a session with digested tokens, its client type, the client's IP address and user agent.
@@ -114,7 +116,7 @@ def create_session(
     ``amr`` records how the user signed in; ``auth_time`` is the moment the session is created.
     ``device_hash`` is the digest of the known-device id the sign-in recorded, or ``None`` when the device is not
     known yet (an SSO session, whose exchange records it). ``app_redirect_uri`` names the native app an SSO sign-in
-    handed the session to. The caller commits.
+    handed the session to, and ``client_app`` the app of any sign-in. The caller commits.
     """
     device = sessions_utils.parse_user_agent(user_agent)
     now = datetime.now(UTC)
@@ -140,6 +142,8 @@ def create_session(
         auth_time=now,
         amr=list(amr),
         app_redirect_uri=app_redirect_uri,
+        app_id=client_app.app_id,
+        app_name=client_app.app_name,
         device_hash=device_hash,
     )
     session = sessions_crud.create_session(session_data, db)

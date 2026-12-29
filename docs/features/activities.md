@@ -39,7 +39,7 @@ While an activity is only a manual entry you can also change its distance, start
 
 | Section | What it shows |
 | ------- | ------------- |
-| Header | Name, type, start time, location, owner and, for you, the actions menu |
+| Header | Name, type, start time, location, owner and, for you, the actions menu and the app you uploaded the activity with |
 | Map | The route, drawn in the colour of its sport as on the global map, when the activity has GPS and its map is not hidden |
 | Metrics | Distance, time, pace or speed, elevation gain and loss, calories, heart rate, power and cadence when recorded |
 | Charts | One chart per recorded stream: heart rate, power, cadence, elevation, speed, pace and temperature, against distance or time. One switch changes every chart, is remembered on the device and shows when the activity has both; an activity whose distance along the way is not known is charted against time |

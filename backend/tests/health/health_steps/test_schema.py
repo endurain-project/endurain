@@ -40,7 +40,7 @@ class TestWrites:
             with pytest.raises(ValidationError):
                 health_steps_schema.HealthStepsCreate(steps=1, date=day)
 
-    def test_an_import_without_a_source_is_manual_and_a_source_must_be_known(self):
+    def test_an_import_without_a_source_is_manual_and_a_source_must_be_a_name(self):
         assert health_steps_contracts.HealthStepsImport(steps=1).source == "manual"
         with pytest.raises(ValidationError):
-            health_steps_contracts.HealthStepsImport(steps=1, source="invalid")
+            health_steps_contracts.HealthStepsImport(steps=1, source="Not a name")

@@ -238,6 +238,7 @@
       "retry": "Réessayer",
       "lastActive": "Dernière activité le {date}",
       "viaApp": "Connecté via l'application : {address}",
+      "unknownApp": "Application inconnue",
       "current": "Session actuelle",
       "revokeOthers": "Révoquer les autres sessions",
       "revokeOthersTitle": "Révoquer les autres sessions",
@@ -862,6 +863,7 @@
       "current": "Cet appareil",
       "lastActive": "Dernière activité le {date}",
       "viaApp": "Connecté via l'application : {address}",
+      "unknownApp": "Application inconnue",
       "revoke": "Déconnecter cette session",
       "revokeTitle": "Déconnecter cette session ?",
       "revokeBody": "Cet appareil sera déconnecté et devra se reconnecter.",
@@ -981,6 +983,7 @@
       "empty": "Vous n'avez pas encore de clés API.",
       "name": "Nom",
       "namePlaceholder": "ex. Script de téléversement Garmin",
+      "nameHint": "Affiché sur les activités et les données de santé envoyées avec cette clé.",
       "scopes": "Autorisations",
       "scopesHint": "Choisissez ce que cette clé est autorisée à faire. Au moins une est requise.",
       "scopeGroups": {

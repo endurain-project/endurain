@@ -1,13 +1,14 @@
-"""The operations other modules may call on Garmin Connect: registering it as an activity provider, and what users asks.
+"""The operations other modules may call on Garmin Connect: registering it as a provider, and what users asks.
 
-The direction that keeps activities extractable: Garmin depends on activities,
-never the reverse. Ingestion's refresh path asks the registry what is available
+The direction that keeps activities and health extractable: Garmin depends on them,
+never the reverse. Their ingestion asks a registry what is available
 instead of importing this module. Users asks for a new user's Garmin Connect row, whether the profile's Garmin
 Connect is linked and the Garmin Connect section of a profile archive through the callbacks composition installs.
 """
 
 import uuid
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from datetime import datetime
 
 import jasil.runtime as platform_runtime
@@ -22,6 +23,7 @@ import modules.garmin.bulk_import_service as garmin_bulk_import_service
 import modules.garmin.constants as garmin_constants
 import modules.garmin.contracts as garmin_contracts
 import modules.garmin.crud as garmin_crud
+import modules.garmin.health_service as garmin_health_service
 import modules.garmin.link_service as garmin_link_service
 import modules.garmin.link_state_store as garmin_link_state_store
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
@@ -29,6 +31,8 @@ import modules.garmin.schema as garmin_schema
 import modules.garmin.service as garmin_service
 import modules.garmin.sync_service as garmin_sync_service
 import modules.garmin.sync_state_store as garmin_sync_state_store
+import modules.health.health_ingestion.contracts as health_ingestion_contracts
+import modules.health.health_ingestion.integration_service as health_ingestion_integration
 import modules.users.users_profile.contracts as users_profile_contracts
 
 
@@ -66,6 +70,32 @@ def register_activity_provider() -> None:
     garmin_bulk_import_service.register_bulk_import_format()
 
 
+def _open_health_account(user_id: uuid.UUID) -> AbstractContextManager[health_ingestion_contracts.FetchWindow]:
+    """Open a user's Garmin Connect account for one pass of a health sync.
+
+    Args:
+        user_id: The user whose Garmin Connect account to pull from.
+
+    Returns:
+        The context manager of :func:`modules.garmin.health_service.open_account`.
+    """
+    rate_limits = garmin_rate_limit_store.GarminRateLimitStore(platform_runtime.get_state())
+    return garmin_health_service.open_account(user_id, rate_limits)
+
+
+def register_health_provider() -> None:
+    """Register Garmin Connect on the health provider registry."""
+    health_ingestion_integration.register_health_provider(
+        health_ingestion_contracts.HealthProvider(
+            name=garmin_constants.PROVIDER_NAME,
+            open_account=_open_health_account,
+            linked_user_ids=garmin_service.linked_user_ids,
+            window=garmin_constants.HEALTH_WINDOW,
+            recent_days=garmin_constants.HEALTH_RECENT_DAYS,
+        )
+    )
+
+
 def shutdown_pools() -> None:
     """Stop the Garmin Connect link and sync pools."""
     garmin_link_service.shutdown_link_pool()
@@ -97,7 +127,7 @@ def read_link_job(job: core_job_status.JobRef, state: StateProvider) -> garmin_s
 
 
 def read_sync_job(job: core_job_status.JobRef, state: StateProvider) -> garmin_schema.GarminSyncStatus | None:
-    """Read the status of a Garmin Connect gear, health or activity file sync job.
+    """Read the status of a Garmin Connect gear or activity file sync job.
 
     Args:
         job: The job's reference.
@@ -115,9 +145,6 @@ def read_sync_job(job: core_job_status.JobRef, state: StateProvider) -> garmin_s
             **current.envelope(),
             "status": sync_state.status,
             "error_code": sync_state.error_code,
-            "retry_after": sync_state.retry_at,
-            "start_date": sync_state.start_date,
-            "end_date": sync_state.end_date,
         }
     )
 

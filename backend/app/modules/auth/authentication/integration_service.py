@@ -75,6 +75,7 @@ def finish_login(
     mfa: bool,
     device_id: str | None,
     security_generation: int | None,
+    client_app: auth_contracts.ClientApp,
 ) -> authentication_schema.AuthOutcome[authentication_schema.FinishedLoginRead]:
     """Complete a verified sign-in: a web client gets tokens, a mobile client a session to exchange."""
     return authentication_service.finish_login(
@@ -89,4 +90,5 @@ def finish_login(
         mfa=mfa,
         device_id=device_id,
         security_generation=security_generation,
+        client_app=client_app,
     )

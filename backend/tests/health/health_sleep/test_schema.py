@@ -38,7 +38,7 @@ class TestHealthSleepSchema:
             min_heart_rate=45,
             max_heart_rate=75,
             sleep_score_overall=85,
-            source=health_sleep_schema.Source.GARMIN,
+            source="garmin",
         )
 
         # Assert
@@ -266,37 +266,25 @@ class TestHealthSleepSchema:
 
         assert "before" in str(exc_info.value)
 
-
-class TestSourceEnum:
-    """
-    Test suite for Source enum.
-    """
-
-    def test_source_enum_garmin(self):
-        """
-        Test Source enum has GARMIN value.
-        """
-        # Arrange & Act
-        source = health_sleep_schema.Source.GARMIN
-
-        # Assert
-        assert source.value == "garmin"
-
-    def test_source_enum_use_in_schema(self):
-        """
-        Test Source enum can be used in HealthSleepRead schema.
-        """
-        # Arrange & Act
-        health_sleep = health_sleep_schema.HealthSleepRead(
-            updated_at="2024-01-01T00:00:00Z",
-            id=_ID,
-            data_source_id=_ID,
-            user_id=_USER_ID,
-            source=health_sleep_schema.Source.GARMIN,
+    def test_a_night_across_time_zones_may_end_before_it_starts_on_the_clock(self):
+        # An evening nap on a flight from Tokyo to San Francisco.
+        health_sleep = health_sleep_schema.HealthSleepBase(
+            sleep_start_time_gmt=datetime(2024, 1, 15, 9, 0),
+            sleep_end_time_gmt=datetime(2024, 1, 15, 15, 0),
+            sleep_start_time_local=datetime(2024, 1, 15, 18, 0),
+            sleep_end_time_local=datetime(2024, 1, 15, 7, 0),
         )
 
-        # Assert
-        assert health_sleep.source == "garmin"
+        assert health_sleep.sleep_end_time_local < health_sleep.sleep_start_time_local
+
+    @pytest.mark.parametrize("known", [{}, {"sleep_end_time_gmt": datetime(2024, 1, 15, 15, 0)}])
+    def test_the_clock_times_are_checked_when_the_instants_are_not_both_known(self, known):
+        with pytest.raises(ValidationError, match="local"):
+            health_sleep_schema.HealthSleepBase(
+                sleep_start_time_local=datetime(2024, 1, 15, 18, 0),
+                sleep_end_time_local=datetime(2024, 1, 15, 7, 0),
+                **known,
+            )
 
 
 class TestSleepScoreEnum:

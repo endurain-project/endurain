@@ -22,6 +22,7 @@ Deployment: Docker multi-stage image (amd64, arm64).
 | Audit trail (what to record and how) | `docs/developer-guide/audit-trail.md` |
 | Account limits (what a feature must follow, adding a limit) | `docs/developer-guide/account-limits.md` |
 | Activity ingestion pipeline | `docs/developer-guide/activity-ingestion.md` |
+| Health data ingestion, adding a health provider | `docs/developer-guide/health-ingestion.md` |
 | Adding or changing a provider integration | `docs/developer-guide/activity-ingestion.md` (Adding a provider) |
 | Visual design | `docs/developer-guide/brand-and-ux-guidelines.md` |
 | Scaling, jobs, storage settings | `docs/getting-started/scaling-and-background-jobs.md` |

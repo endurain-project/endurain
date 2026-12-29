@@ -36,6 +36,7 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
 import core.logger as core_logger
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
@@ -220,6 +221,8 @@ def process_staged_upload(
     storage: platform_providers.StorageProvider,
     isolation: platform_providers.IsolationProvider,
     db: Session,
+    *,
+    app: activity_contracts.SourceApp = activity_contracts.SourceApp(),
 ) -> list[activity_schema.ActivityRead] | None:
     """Decompress, parse and persist a previously staged upload.
 
@@ -236,6 +239,7 @@ def process_staged_upload(
         storage: The blob-storage provider.
         isolation: The isolation provider the file is parsed on.
         db: Database session.
+        app: The app that sent the file.
 
     Returns:
         List of created Activity schemas, or None if no activity
@@ -284,7 +288,7 @@ def process_staged_upload(
             file_extension,
             file_base_name,
             db,
-            source=activity_ingestion_contracts.UploadSource(),
+            source=activity_ingestion_contracts.UploadSource(app=app),
             storage=storage,
             isolation=isolation,
         )

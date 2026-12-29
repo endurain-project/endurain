@@ -238,6 +238,7 @@
       "retry": "Intentar de nuevo",
       "lastActive": "Última actividad {date}",
       "viaApp": "Sesión iniciada a través de la app: {address}",
+      "unknownApp": "App desconocida",
       "current": "Sesión actual",
       "revokeOthers": "Revocar otras sesiones",
       "revokeOthersTitle": "Revocar otras sesiones",
@@ -862,6 +863,7 @@
       "current": "Este dispositivo",
       "lastActive": "Última actividad {date}",
       "viaApp": "Sesión iniciada a través de la app: {address}",
+      "unknownApp": "App desconocida",
       "revoke": "Cerrar esta sesión",
       "revokeTitle": "¿Cerrar esta sesión?",
       "revokeBody": "Ese dispositivo cerrará la sesión y necesitará volver a iniciar sesión.",
@@ -981,6 +983,7 @@
       "empty": "Todavía no tienes ninguna clave API.",
       "name": "Nombre",
       "namePlaceholder": "p. ej. Script de subida de Garmin",
+      "nameHint": "Se muestra en las actividades y los datos de salud enviados con esta clave.",
       "scopes": "Permisos",
       "scopesHint": "Elige qué puede hacer esta clave. Se requiere al menos uno.",
       "scopeGroups": {

@@ -34,6 +34,7 @@ function makeRow(overrides: Partial<SleepListEntry> = {}): SleepListEntry {
     sleepScoreOverall: 82,
     sleepScoreDuration: null,
     sleepScoreQuality: null,
+    sleepScoreOrigin: null,
     deepPercentageScore: null,
     lightPercentageScore: null,
     remPercentageScore: null,
@@ -43,8 +44,10 @@ function makeRow(overrides: Partial<SleepListEntry> = {}): SleepListEntry {
     minHeartRate: null,
     maxHeartRate: null,
     avgSkinTempDeviation: null,
+    avgSkinTemp: null,
     hrvStatus: null,
     overnightHrv: null,
+    overnightHrvSdnn: null,
     avgSpo2: null,
     lowestSpo2: null,
     highestSpo2: null,
@@ -103,7 +106,7 @@ function mountNights(entries: SleepListEntry[], retry = true) {
 const toggle = (wrapper: ReturnType<typeof mountRow>) =>
   wrapper.get(`button[aria-label="${i18n.global.t('health.sleep.toggleDetails')}"]`)
 
-describe('HealthSleepListItem overnight HRV', () => {
+describe('HealthSleepListItem overnight readings', () => {
   const bare = { sleepScoreOverall: null, hasSleepStages: false }
 
   async function openDetails(entry: SleepListEntry) {
@@ -125,11 +128,48 @@ describe('HealthSleepListItem overnight HRV', () => {
     expect(wrapper.text()).toContain(shown)
   })
 
+  it.each([
+    ['overnightHrvSdnn', 55.5, 'Overnight HRV (SDNN)', '55.5 ms'],
+    ['avgSkinTemp', 34.24, 'Skin temperature', '34.2 °C'],
+  ])('shows a night that has only %s', async (field, value, name, shown) => {
+    const wrapper = await openDetails(makeRow({ ...bare, [field]: value }))
+
+    expect(wrapper.text()).toContain(name)
+    expect(wrapper.text()).toContain(shown)
+  })
+
   it('leaves it out of a night without one', async () => {
     const wrapper = await openDetails(makeRow({ ...bare, restingHeartRate: 50 }))
 
     expect(wrapper.text()).toContain('50 bpm')
     expect(wrapper.text()).not.toContain('Overnight HRV')
+  })
+})
+
+describe('HealthSleepListItem score', () => {
+  it.each([
+    ['provider', 'Garmin Connect'],
+    ['endurain', 'Endurain'],
+  ] as const)('says whose the scores of a %s score are', async (sleepScoreOrigin, author) => {
+    const wrapper = mountRow(
+      makeRow({
+        hasSleepStages: false,
+        dataSourceId: 'garmin',
+        source: 'garmin',
+        sleepScoreOrigin,
+      }),
+    )
+    await toggle(wrapper).trigger('click')
+
+    const row = wrapper.findAll('dl > div').find((item) => item.text().startsWith('Scored by'))
+    expect(row?.get('dd').text()).toBe(author)
+  })
+
+  it('says nothing for a night without a score', async () => {
+    const wrapper = mountRow(makeRow({ hasSleepStages: false, sleepScoreQuality: 'GOOD' }))
+    await toggle(wrapper).trigger('click')
+
+    expect(wrapper.text()).not.toContain('Scored by')
   })
 })
 
@@ -173,6 +213,25 @@ describe('HealthSleepListItem stage timeline', () => {
         durationSeconds: 5400,
       },
     ])
+  })
+
+  it("draws the timeline in the sleeper's own time, whatever the viewer's zone", async () => {
+    vi.mocked(apiFetch).mockResolvedValue({
+      ...fullDto,
+      sleep_stages: [
+        {
+          stage_type: 'deep',
+          start_time_gmt: '2026-06-24T23:00:00Z',
+          end_time_gmt: '2026-06-25T00:30:00Z',
+          duration_seconds: 5400,
+        },
+      ],
+    })
+    const wrapper = mountRow(makeRow({ sleepStartTimeLocal: '2026-06-25T08:00:00' }))
+    await toggle(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.getComponent(HealthSleepHypnogram).props('offsetMinutes')).toBe(9 * 60)
   })
 
   it('shows an error when the record cannot be read', async () => {
@@ -235,6 +294,17 @@ describe('HealthSleepListItem stage timeline', () => {
     const shown = wrapper.findAll('dd').map((value) => value.text())
     expect(shown).toContain('14.5')
     expect(shown).toContain('11')
+  })
+
+  it('shows blood oxygen with its decimal, and a whole number without one', async () => {
+    const wrapper = mountRow(makeRow({ hasSleepStages: false, avgSpo2: 95.4, lowestSpo2: 90 }))
+    await toggle(wrapper).trigger('click')
+    await wrapper.findAll('[role="tab"]')[1]!.trigger('mousedown', { button: 0 })
+    await flushPromises()
+
+    const shown = wrapper.findAll('dd').map((value) => value.text())
+    expect(shown).toContain('95.4%')
+    expect(shown).toContain('90%')
   })
 
   it('offers no details for a night with nothing but its duration', () => {

@@ -300,14 +300,17 @@
       "rem": "REM",
       "awake": "Ärkvel",
       "score": "Une skoor",
+      "scoredBy": "Hindas",
       "quality": "Kvaliteet",
       "duration": "Kestus",
       "restingHeartRate": "Puhke-pulss",
       "overnightHrv": "Öine HRV",
+      "overnightHrvSdnn": "Öine HRV (SDNN)",
       "avgHeartRate": "Keskmine pulss",
       "minHeartRate": "Min pulss",
       "maxHeartRate": "Max pulss",
       "skinTempDeviation": "Nahatemp. hälve",
+      "skinTemp": "Nahatemperatuur",
       "hrv": "HRV olek",
       "spo2": "Keskmine SpO₂",
       "lowestSpo2": "Madalaim SpO₂",
@@ -356,7 +359,6 @@
       "rem": "REM-uni",
       "awake": "Ärkvel",
       "metrics": "Näitajad (valikuline)",
-      "sleepScore": "Une skoor (0–100)",
       "restingHeartRate": "Puhkeoleku pulss (bpm)",
       "skinTempDeviation": "Nahatemp. hälve (°C)",
       "spo2": "Keskmine SpO₂ (%)",
@@ -583,7 +585,6 @@
     "subtitle": "Alusta paastu, jälgi oma edenemist ja vaata oma ajalugu",
     "startButton": "Alusta paastu",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "active": {
       "title": "Paast käib",
       "started": "Alustatud",
@@ -718,7 +719,6 @@
     "dateTaken": "Sul on selle päeva kohta juba kirje. Muuda selle asemel seda kirjet.",
     "label": {
       "manual": "Sisestatud Endurainis",
-      "garmin": "Garmin Connect",
       "apiKey": "API-võti {prefix}",
       "unnamed": "Nimetu allikas"
     },
@@ -728,12 +728,14 @@
       "description": "Anna sellele allikale nimi, mille ära tunned.",
       "name": "Nimi",
       "hint": "Jäta tühjaks, et näidata selle asemel API-võtit.",
+      "hintApp": "Jäta tühjaks, et näidata selle asemel rakenduse nime.",
       "success": "Andmeallikas on ümber nimetatud."
     },
     "changeKey": {
       "button": "Muuda võtit",
       "title": "Muuda API-võtit",
       "description": "Valitud võtmega kirjutatud kirjed kuuluvad nüüdsest sellele allikale. Võti, mida kasutab teine allikas, liigub siia.",
+      "descriptionOrigin": "Valitud võtmega kirjutatud {origin} kirjed kuuluvad nüüdsest sellele allikale. Võti, mida kasutab mõni teine {origin} allikas, liigub siia.",
       "key": "API-võti",
       "success": "API-võti on muudetud."
     },

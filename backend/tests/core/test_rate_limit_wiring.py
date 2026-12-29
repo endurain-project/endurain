@@ -87,6 +87,7 @@ import modules.gears.gear_components.router as gear_components_router
 import modules.health.health_dashboard.router as health_dashboard_router
 import modules.health.health_data_sources.router as health_data_sources_router
 import modules.health.health_fasting.router as health_fasting_router
+import modules.health.health_ingestion.router as health_ingestion_router
 import modules.health.health_poop.router as health_poop_router
 import modules.health.health_sleep.router as health_sleep_router
 import modules.health.health_steps.router as health_steps_router
@@ -341,6 +342,7 @@ _TIERED_ENDPOINTS = [
     pytest.param(health_fasting_router.edit_health_fasting, core_rate_limit.WRITE, id="health-fasting-edit"),
     pytest.param(health_fasting_router.complete_health_fasting, core_rate_limit.WRITE, id="health-fasting-complete"),
     pytest.param(health_fasting_router.delete_health_fasting, core_rate_limit.WRITE, id="health-fasting-delete"),
+    pytest.param(health_ingestion_router.import_health, core_rate_limit.WRITE, id="health-import"),
     pytest.param(health_poop_router.create_health_poop, core_rate_limit.WRITE, id="health-poop-create"),
     pytest.param(health_poop_router.edit_health_poop, core_rate_limit.WRITE, id="health-poop-edit"),
     pytest.param(health_poop_router.delete_health_poop, core_rate_limit.WRITE, id="health-poop-delete"),

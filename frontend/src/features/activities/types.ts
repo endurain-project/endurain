@@ -1,6 +1,7 @@
 import type { GeoPoint } from '@/composables/useMapProvider'
 import type { PublicUser } from '@/features/users/types'
 import type { Schemas } from '@/types'
+import type { ClientApp } from '@/utils/clientApp'
 import type { PeriodRange } from '@/utils/datetime'
 
 /**
@@ -475,13 +476,26 @@ export interface ActivitySummary {
 export type ActivitySourceKind = Schemas['ActivitySourceRead']['kind']
 
 /**
- * The full activity a single read returns: the {@link ActivitySummary} plus the private notes and
- * the kind of each source, which only the owner's single-activity read carries.
+ * The upload an activity's data comes from.
+ *
+ * @property app - The app that sent the file.
+ * @property origin - The label of the app that recorded it, when the sending app relayed it; otherwise null.
+ */
+export interface ActivityUpload {
+  app: ClientApp
+  origin: string | null
+}
+
+/**
+ * The full activity a single read returns: the {@link ActivitySummary} plus the private notes, the
+ * kind of each source and the upload, which only the owner's single-activity read carries.
  */
 export interface Activity extends ActivitySummary {
   privateNotes: string | null
   /** The kind of each source the activity's data came from, oldest first; empty for anyone but the owner. */
   sourceKinds: ActivitySourceKind[]
+  /** How the activity was uploaded; `null` when it was not, and for anyone but the owner. */
+  upload: ActivityUpload | null
 }
 
 /** One page of a user's activities plus the server-reported total count. */

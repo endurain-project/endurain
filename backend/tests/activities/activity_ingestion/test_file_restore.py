@@ -29,7 +29,7 @@ from tests._factories.reprocess import RUN, TRIATHLON, degrade, import_fixture, 
 from tests._factories.users import audit_rows_of, make_user
 
 _AREA = file_storage_constants.ACTIVITY_FILE_STORAGE_AREA
-_CHANNEL = activity_constants.SOURCE_CHANNEL_GARMIN_SYNC
+_KIND = activity_constants.SOURCE_KIND_GARMIN
 _Outcome = ingestion_constants.RestoreOutcome
 _GARMIN_ID = "24846754341"
 _VISIBILITY = activity_constants.ActivityVisibility
@@ -129,6 +129,34 @@ def _sources_of(db: Session, activity_id: uuid.UUID) -> list[tuple[str, str | No
     return sorted((row.kind, row.external_id, row.session_start is not None) for row in rows)
 
 
+def _attach_garmin(
+    db: Session, user_id: uuid.UUID, activity_id: uuid.UUID, external_id: str = _GARMIN_ID, *, whole_file: bool = False
+) -> None:
+    """Attach a Garmin source to an activity whose data comes from another one; a multisport one's is the whole file."""
+    db.add(
+        activity_models.ActivitySource(
+            activity_id=activity_id,
+            user_id=user_id,
+            kind="garmin",
+            external_id=external_id,
+            session_start=None if whole_file else _row(db, activity_id).start_time,
+            precedence=2,
+        )
+    )
+    db.commit()
+
+
+def _primary_of(db: Session, activity_id: uuid.UUID) -> tuple[str, str | None]:
+    """Return the one source an activity's data comes from as ``(kind, provider id)``."""
+    db.expire_all()
+    source = db.scalars(
+        select(activity_models.ActivitySource).where(
+            activity_models.ActivitySource.activity_id == activity_id, activity_models.ActivitySource.is_primary
+        )
+    ).one()
+    return source.kind, source.external_id
+
+
 def _take_the_parent_key(db: Session, user_id: uuid.UUID) -> None:
     """Store an activity under the source the regrouped parent would take: the Garmin id with no session start."""
     taken = make_activity(db, user_id, start_time=OLD, end_time=OLD + timedelta(hours=1))
@@ -158,7 +186,7 @@ def _staged(tmp_path: Path, data: bytes, extension: str = ".fit") -> str:
 
 
 def _restore(activity_id: uuid.UUID, path: str) -> ingestion_constants.RestoreOutcome:
-    return ingestion_integration.restore_activity_file(activity_id, path, channel=_CHANNEL)
+    return ingestion_integration.restore_activity_file(activity_id, path, kind=_KIND, external_id=_GARMIN_ID)
 
 
 class TestAnActivityWithNoFile:
@@ -515,6 +543,70 @@ class TestAFileRowWhoseBlobIsGone:
         assert [file.id for file in _file_rows(db)] == [new.id]
         assert retained_file(activity_id, storage) == (".fit", longer)
         assert _row(db, activity_id).end_time - start == timedelta(seconds=30 * 39)
+
+
+class TestTheSourceTheDataComesFrom:
+    def test_is_the_provider_once_the_activity_is_recomputed_from_its_file(self, db, owner, storage, tmp_path):
+        start = datetime(2024, 5, 1, 7, 0, tzinfo=UTC)
+        [activity_id] = import_fixture(
+            db, owner.id, _fixture(tmp_path, fit_file(start=start, points=20)), tmp_path, storage
+        )
+        _attach_garmin(db, owner.id, activity_id, external_id="1")
+        _attach_garmin(db, owner.id, activity_id)
+        storage.delete(_AREA, _file_row(db, activity_id).storage_key)
+        assert _primary_of(db, activity_id) == ("file", None)
+
+        assert _restore(activity_id, _staged(tmp_path, fit_file(start=start, points=40))) is _Outcome.RESTORED
+
+        assert _primary_of(db, activity_id) == ("garmin", _GARMIN_ID)
+
+    def test_stays_when_the_same_bytes_come_back(self, db, owner, storage, tmp_path):
+        [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
+        _attach_garmin(db, owner.id, activity_id)
+        storage.delete(_AREA, _file_row(db, activity_id).storage_key)
+
+        assert _restore(activity_id, _staged(tmp_path, RUN.read_bytes())) is _Outcome.RESTORED
+
+        assert _primary_of(db, activity_id) == ("file", None)
+
+    def test_is_the_provider_for_each_leg_regrouped_under_the_file(self, db, owner, storage, tmp_path, monkeypatch):
+        legs = start_ordered(db, import_legacy_legs(db, owner.id, TRIATHLON, tmp_path, storage, monkeypatch))
+        _drop_files(db, legs, storage)
+        for leg in legs:
+            _attach_garmin(db, owner.id, leg)
+        assert {_primary_of(db, leg)[0] for leg in legs} == {"file"}
+
+        assert _restore(legs[0], _staged(tmp_path, TRIATHLON.read_bytes())) is _Outcome.RESTORED
+
+        parent_id = _row(db, legs[0]).parent_activity_id
+        assert parent_id is not None
+        assert {_primary_of(db, activity_id) for activity_id in (parent_id, *legs)} == {("garmin", _GARMIN_ID)}
+
+    def test_is_the_provider_for_the_legs_too_when_only_their_parent_had_its_source(self, db, owner, storage, tmp_path):
+        [parent_id] = import_fixture(db, owner.id, TRIATHLON, tmp_path, storage)
+        legs = _legs_of(db, parent_id)
+        _attach_garmin(db, owner.id, parent_id, whole_file=True)
+        _drop_files(db, [parent_id], storage)
+
+        assert _restore(parent_id, _staged(tmp_path, TRIATHLON.read_bytes())) is _Outcome.RESTORED
+
+        assert {_primary_of(db, activity_id) for activity_id in (parent_id, *legs)} == {("garmin", _GARMIN_ID)}
+        sources = db.scalars(
+            select(activity_models.ActivitySource).where(
+                activity_models.ActivitySource.activity_id.in_(legs), activity_models.ActivitySource.is_primary
+            )
+        )
+        assert {
+            (source.activity_id, source.session_start, source.precedence, source.channel) for source in sources
+        } == {(leg, _row(db, leg).start_time.replace(microsecond=0), 2, "garmin_sync") for leg in legs}
+
+    def test_stays_when_the_activity_has_no_source_of_the_provider(self, db, owner, storage, tmp_path):
+        [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
+        _drop_files(db, [activity_id], storage)
+
+        assert _restore(activity_id, _staged(tmp_path, RUN.read_bytes())) is _Outcome.RESTORED
+
+        assert _primary_of(db, activity_id) == ("file", None)
 
 
 class TestAnActivityWhoseFileIsThere:

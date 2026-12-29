@@ -300,14 +300,17 @@
       "rem": "REM",
       "awake": "Hereillä",
       "score": "Unipisteet",
+      "scoredBy": "Pisteyttäjä",
       "quality": "Laatu",
       "duration": "Kesto",
       "restingHeartRate": "Leposyke",
       "overnightHrv": "Yön HRV",
+      "overnightHrvSdnn": "Yön HRV (SDNN)",
       "avgHeartRate": "Keskisyke",
       "minHeartRate": "Minimisyke",
       "maxHeartRate": "Maksimisyke",
       "skinTempDeviation": "Ihon lämpöpoikk.",
+      "skinTemp": "Ihon lämpötila",
       "hrv": "HRV-tila",
       "spo2": "Keskim. SpO₂",
       "lowestSpo2": "Alin SpO₂",
@@ -356,7 +359,6 @@
       "rem": "REM-uni",
       "awake": "Hereillä",
       "metrics": "Mittarit (valinnainen)",
-      "sleepScore": "Unipisteet (0–100)",
       "restingHeartRate": "Leposyke (bpm)",
       "skinTempDeviation": "Ihon lämpöpoikkeama (°C)",
       "spo2": "Keskim. SpO₂ (%)",
@@ -583,7 +585,6 @@
     "subtitle": "Aloita paasto, seuraa edistymistäsi ja tarkastele historiaasi",
     "startButton": "Aloita paasto",
     "targetButton": "Aseta tavoite",
-    "sourceGarmin": "Garmin Connectista",
     "active": {
       "title": "Paasto käynnissä",
       "started": "Aloitettu",
@@ -718,7 +719,6 @@
     "dateTaken": "Sinulla on jo merkintä tälle päivälle. Muokkaa sen sijaan kyseistä merkintää.",
     "label": {
       "manual": "Syötetty Endurainissa",
-      "garmin": "Garmin Connect",
       "apiKey": "API-avain {prefix}",
       "unnamed": "Nimetön lähde"
     },
@@ -728,12 +728,14 @@
       "description": "Anna lähteelle nimi, jonka tunnistat.",
       "name": "Nimi",
       "hint": "Jätä tyhjäksi, jos haluat näyttää API-avaimen.",
+      "hintApp": "Jätä tyhjäksi, jos haluat näyttää sovelluksen nimen.",
       "success": "Tietolähde nimetty uudelleen."
     },
     "changeKey": {
       "button": "Vaihda avain",
       "title": "Vaihda API-avain",
       "description": "Valitsemallasi avaimella kirjoitetut merkinnät kuuluvat tästä lähtien tähän lähteeseen. Toisen lähteen käyttämä avain siirtyy tähän.",
+      "descriptionOrigin": "Valitulla avaimella kirjoitetut merkinnät lähteestä {origin} kuuluvat tästä lähtien tähän lähteeseen. Avain, jota toinen lähde käyttää sovellukselle {origin}, siirtyy tähän.",
       "key": "API-avain",
       "success": "API-avain vaihdettu."
     },

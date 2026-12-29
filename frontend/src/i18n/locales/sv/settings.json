@@ -238,6 +238,7 @@
       "retry": "Försök igen",
       "lastActive": "Senast aktiv {date}",
       "viaApp": "Inloggad via appen: {address}",
+      "unknownApp": "Okänd app",
       "current": "Nuvarande session",
       "revokeOthers": "Återkalla andra sessioner",
       "revokeOthersTitle": "Återkalla andra sessioner",
@@ -862,6 +863,7 @@
       "current": "Den här enheten",
       "lastActive": "Senast aktiv {date}",
       "viaApp": "Inloggad via appen: {address}",
+      "unknownApp": "Okänd app",
       "revoke": "Logga ut den här sessionen",
       "revokeTitle": "Logga ut den här sessionen?",
       "revokeBody": "Den enheten loggas ut och måste logga in igen.",
@@ -981,6 +983,7 @@
       "empty": "Du har inga API-nycklar ännu.",
       "name": "Namn",
       "namePlaceholder": "t.ex. Garmin uppladdningsskript",
+      "nameHint": "Visas på aktiviteterna och hälsodatan som skickas med den här nyckeln.",
       "scopes": "Behörigheter",
       "scopesHint": "Välj vad den här nyckeln får göra. Minst en krävs.",
       "scopeGroups": {

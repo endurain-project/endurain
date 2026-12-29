@@ -31,6 +31,7 @@ import modules.garmin.mfa_code_store as garmin_mfa_code_store
 import modules.garmin.personal_api_client_service as garmin_personal_api_client_service
 import modules.garmin.schema as garmin_schema
 import modules.garmin.token_utils as garmin_token_utils
+import modules.health.health_ingestion.integration_service as health_ingestion_integration
 import modules.websocket.integration_service as websocket_integration
 
 logger = core_logger.get_logger(__name__)
@@ -359,6 +360,8 @@ def _link_and_record(
 ) -> None:
     """Sign in to Garmin Connect, store the token with its audit row and record the outcome in the link state.
 
+    A linked account's recent health history is queued at once.
+
     The sign-in runs with no database session open. A personal API key link switches gear sync off, as the key reaches
     no gear; a username and password link leaves the setting as it is. It never raises: a refusal is recorded with its
     reason and audited with it and the method, any other failure is logged and recorded as internal.
@@ -411,6 +414,7 @@ def _link_and_record(
         _record_refused_link(user_id, garmin_audit_actions.LinkFailureReason(reason), method)
     else:
         link_states.set_status(user_id, job_id, core_job_status.JobState.SUCCEEDED)
+        health_ingestion_integration.request_first_sync(garmin_constants.PROVIDER_NAME, user_id)
 
 
 def _record_refused_link(

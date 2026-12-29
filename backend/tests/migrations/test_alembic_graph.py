@@ -34,13 +34,20 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v2027_1_privacy_defaults_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["b27d5e90c6a3"]
+def test_the_head_is_the_v2027_1_activity_primary_source_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["b3d8f60a271e"]
 
 
-def test_the_history_is_the_v0_22_baseline_and_the_forty_eight_v2027_1_revisions() -> None:
+def test_the_history_is_the_v0_22_baseline_and_the_fifty_five_v2027_1_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "b3d8f60a271e",
+        "7a1c4e9d52b8",
+        "2f9b6d40e7c1",
+        "c84e1f7a3b96",
+        "a3f81c6e4d27",
+        "6e8b30f2c9d7",
+        "d41c7a9e5f20",
         "b27d5e90c6a3",
         "4c9a7e2f5b81",
         "fe77da164f5d",
@@ -327,12 +334,54 @@ def test_the_privacy_defaults_revision_follows_the_goal_completions_shared_revis
     assert script.get_revision("b27d5e90c6a3").down_revision == "4c9a7e2f5b81"
 
 
+def test_the_session_app_revision_follows_the_privacy_defaults_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("d41c7a9e5f20").down_revision == "b27d5e90c6a3"
+
+
+def test_the_activity_source_app_revision_follows_the_session_app_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("6e8b30f2c9d7").down_revision == "d41c7a9e5f20"
+
+
+def test_the_oauth_state_app_revision_follows_the_activity_source_app_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("a3f81c6e4d27").down_revision == "6e8b30f2c9d7"
+
+
+def test_the_health_provider_sources_revision_follows_the_oauth_state_app_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("c84e1f7a3b96").down_revision == "a3f81c6e4d27"
+
+
+def test_the_sleep_provider_fields_revision_follows_the_health_provider_sources_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("2f9b6d40e7c1").down_revision == "c84e1f7a3b96"
+
+
+def test_the_health_source_app_name_revision_follows_the_sleep_provider_fields_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("7a1c4e9d52b8").down_revision == "2f9b6d40e7c1"
+
+
+def test_the_activity_primary_source_revision_follows_the_health_source_app_name_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("b3d8f60a271e").down_revision == "7a1c4e9d52b8"
+
+
 def test_every_revision_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {revision.revision: Path(revision.path).parent.name for revision in script.walk_revisions()}
     assert directories.pop(alembic_chain.V0_22_HEAD) == "v0_22_0"
     assert set(directories.values()) == {"v2027_1_0"}
     assert [revision for revision, directory in directories.items() if directory == "v2027_1_0"] == [
+        "b3d8f60a271e",
+        "7a1c4e9d52b8",
+        "2f9b6d40e7c1",
+        "c84e1f7a3b96",
+        "a3f81c6e4d27",
+        "6e8b30f2c9d7",
+        "d41c7a9e5f20",
         "b27d5e90c6a3",
         "4c9a7e2f5b81",
         "fe77da164f5d",

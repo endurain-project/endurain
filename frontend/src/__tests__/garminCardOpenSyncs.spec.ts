@@ -33,7 +33,7 @@ function refreshJob(overrides: Record<string, unknown> = {}) {
   return {
     id: '00000000-0000-4000-8000-0000000000b1',
     kind: 'activity_refresh',
-    provider: 'garminconnect',
+    provider: 'garmin',
     status: 'running',
     window_start: '2024-01-01T00:00:00Z',
     window_end: '2024-03-31T23:59:59.999999Z',
@@ -46,7 +46,9 @@ function refreshJob(overrides: Record<string, unknown> = {}) {
 function healthJob(overrides: Record<string, unknown> = {}) {
   return {
     id: '00000000-0000-4000-8000-0000000000c1',
-    kind: 'garmin_sync_health',
+    kind: 'health_sync',
+    provider: 'garmin',
+    recent: false,
     status: 'running',
     retry_after: null,
     start_date: '2024-01-01',
@@ -56,7 +58,7 @@ function healthJob(overrides: Record<string, unknown> = {}) {
 }
 
 /** Answers the two open-job reads of the card by kind. */
-function openJobs(byKind: { activity_refresh?: unknown[]; garmin_sync_health?: unknown[] }) {
+function openJobs(byKind: { activity_refresh?: unknown[]; health_sync?: unknown[] }) {
   vi.mocked(listOpenJobs).mockImplementation(((kind: string) =>
     Promise.resolve(byKind[kind as keyof typeof byKind] ?? [])) as typeof listOpenJobs)
 }
@@ -135,7 +137,7 @@ describe('GarminCard open date-range syncs', () => {
   })
 
   it('shows an open health range sync with its dates, and its rate-limit wait', async () => {
-    openJobs({ garmin_sync_health: [healthJob()] })
+    openJobs({ health_sync: [healthJob()] })
     const wrapper = await mountCard()
     expect(wrapper.get('[data-testid="open-range-syncs"]').text()).toBe(
       'Retrieving health data from Jan 1, 2024 to Mar 31, 2024…',
@@ -143,12 +145,24 @@ describe('GarminCard open date-range syncs', () => {
     wrapper.unmount()
 
     openJobs({
-      garmin_sync_health: [healthJob({ status: 'queued', retry_after: '2026-12-18T10:30:00Z' })],
+      health_sync: [healthJob({ status: 'queued', retry_after: '2026-12-18T10:30:00Z' })],
     })
     const waiting = await mountCard()
     expect(waiting.get('[data-testid="open-range-syncs"]').text()).toContain(
       "Waiting for Garmin Connect's rate limit; continues at",
     )
+  })
+
+  it("shows nothing for the scheduled health pull or another provider's health sync", async () => {
+    openJobs({
+      health_sync: [
+        healthJob({ recent: true, start_date: null, end_date: null }),
+        healthJob({ id: '00000000-0000-4000-8000-0000000000c2', provider: 'acme' }),
+      ],
+    })
+    const wrapper = await mountCard()
+
+    expect(wrapper.find('[data-testid="open-range-syncs"]').exists()).toBe(false)
   })
 
   it('does not follow a date-range retrieval but still follows gear', async () => {

@@ -22,6 +22,7 @@ import modules.users.users.schema as users_schema
 from modules.auth.contracts import (
     AccessTokenCred,
     ApiKeyCred,
+    ClientApp,
     OAuthCred,
     PasswordCred,
     Principal,
@@ -182,7 +183,7 @@ def resolve_from_access_token(
             _token_scopes(token_manager, access_token)
             & set(access_tokens_integration.scopes_for_access_type(user.access_type))
         ),
-        AccessTokenCred(session_id=session_id),
+        AccessTokenCred(session_id=session_id, client_app=ClientApp(session.app_id, session.app_name)),
         mfa_enrolment_required=_must_enrol_mfa(user, policy.require_mfa, db),
     )
 
@@ -343,6 +344,7 @@ def resolve_from_api_key(
         ApiKeyCred(
             api_key_id=db_key.id,
             key_prefix=db_key.key_prefix,
+            name=db_key.name,
         ),
         mfa_enrolment_required=_must_enrol_mfa(user, server_settings_integration.get_access_policy(db).require_mfa, db),
     )

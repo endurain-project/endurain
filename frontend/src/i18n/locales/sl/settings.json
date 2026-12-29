@@ -238,6 +238,7 @@
       "retry": "Poskusi znova",
       "lastActive": "Zadnjič aktivno {date}",
       "viaApp": "Prijavljeno prek aplikacije: {address}",
+      "unknownApp": "Neznana aplikacija",
       "current": "Trenutna seja",
       "revokeOthers": "Prekliči druge seje",
       "revokeOthersTitle": "Prekliči druge seje",
@@ -862,6 +863,7 @@
       "current": "Ta naprava",
       "lastActive": "Zadnjič aktivno {date}",
       "viaApp": "Prijavljeno prek aplikacije: {address}",
+      "unknownApp": "Neznana aplikacija",
       "revoke": "Odjavi to sejo",
       "revokeTitle": "Odjavi to sejo?",
       "revokeBody": "Ta naprava bo odjavljena in se bo morala znova prijaviti.",
@@ -981,6 +983,7 @@
       "empty": "Še nimaš API ključev.",
       "name": "Ime",
       "namePlaceholder": "npr. Garmin skripta za nalaganje",
+      "nameHint": "Prikazano pri dejavnostih in zdravstvenih podatkih, poslanih s tem ključem.",
       "scopes": "Dovoljenja",
       "scopesHint": "Izberi, kaj sme ta ključ početi. Vsaj eno je obvezno.",
       "scopeGroups": {

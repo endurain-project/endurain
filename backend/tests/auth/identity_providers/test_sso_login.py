@@ -6,6 +6,7 @@ import uuid
 import pytest
 from sqlalchemy import select
 
+import modules.auth.sessions.models as sessions_models
 import modules.users.users.models as users_models
 from tests._factories.identity_links import make_identity_link
 from tests._factories.tokens import confirm_email_change
@@ -151,6 +152,45 @@ class TestFirstSignIn:
 
         assert finished.query["redirect"] == "/activities?x=1&y=2"
         assert "external_redirect" not in finished.query
+
+    @pytest.mark.parametrize(
+        ("named", "recorded"),
+        [
+            ({}, ("com.endurain.endurain", None)),
+            ({"app_id": "com.endurain.endurain", "app_name": "Mobile"}, ("com.endurain.endurain", "Mobile")),
+        ],
+    )
+    def test_a_native_sign_in_records_the_app_of_its_address_and_the_name_it_gave(
+        self, named, recorded, browser, make_provider, committed_sessions
+    ):
+        make_provider("acme")
+        browser.provider.claims = {"email": "app@example.com", "email_verified": True}
+
+        finished = browser.finish("acme", browser.start_login("acme", redirect=NATIVE, app=named))
+
+        with committed_sessions() as db:
+            session = db.get(sessions_models.UsersSessions, finished.session_id)
+            assert (session.app_id, session.app_name) == recorded
+
+    @pytest.mark.parametrize(
+        ("named", "recorded"),
+        [
+            ({}, ("com.endurain.web", None)),
+            ({"app_id": "org.example.console"}, ("org.example.console", None)),
+            ({"app_id": "org.example.console", "app_name": "Console"}, ("org.example.console", "Console")),
+        ],
+    )
+    def test_a_browser_sign_in_records_the_web_app_that_started_it(
+        self, named, recorded, browser, make_provider, committed_sessions
+    ):
+        make_provider("acme")
+        browser.provider.claims = {"email": "console@example.com", "email_verified": True}
+
+        finished = browser.finish("acme", browser.start_login("acme", redirect="/console", app=named))
+
+        with committed_sessions() as db:
+            session = db.get(sessions_models.UsersSessions, finished.session_id)
+            assert (session.app_id, session.app_name) == recorded
 
 
 class TestAccountMatching:
@@ -709,6 +749,37 @@ class TestLoginStart:
 
         assert response.status_code == 400, response.text
         assert browser.provider.requests == []
+
+    @pytest.mark.parametrize(
+        ("named", "field"),
+        [
+            ({"app_id": "Not An Id"}, "app_id"),
+            ({"app_id": "org.example.console", "app_name": "line\nbreak"}, "app_name"),
+            ({"app_name": "Console"}, "app_name"),
+        ],
+    )
+    def test_a_malformed_app_is_refused(self, named, field, browser, make_provider):
+        make_provider("acme")
+
+        response = self._login(browser, code_challenge="c" * 43, code_challenge_method="S256", **named)
+
+        assert response.status_code == 422, response.text
+        assert [error["field"] for error in response.json()["errors"]] == [f"query.{field}"]
+
+    @pytest.mark.parametrize("redirect", [NATIVE, f" {NATIVE}", f"{NATIVE} "])
+    def test_a_native_app_cannot_name_another_app_than_its_scheme(self, redirect, browser, make_provider):
+        make_provider("acme")
+
+        response = self._login(
+            browser,
+            code_challenge="c" * 43,
+            code_challenge_method="S256",
+            redirect=redirect,
+            app_id="org.example.other",
+        )
+
+        assert response.status_code == 400
+        assert "app_id" in response.json()["detail"]
 
     def test_an_empty_challenge_is_refused(self, browser, make_provider):
         make_provider("acme")

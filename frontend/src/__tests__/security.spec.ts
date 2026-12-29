@@ -62,6 +62,7 @@ const mappedSession = {
   createdAt: '2026-01-01T00:00:00Z',
   lastActivityAt: '2026-01-02T00:00:00Z',
   expiresAt: '2026-02-01T00:00:00Z',
+  app: { appId: null, appName: null },
   appRedirectUri: null,
   isCurrent: true,
 }

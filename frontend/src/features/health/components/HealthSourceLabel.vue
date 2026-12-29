@@ -1,25 +1,22 @@
 <script setup lang="ts">
-import type { HealthDataSource } from '@/features/health/types'
+import { computed } from 'vue'
 
-import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
+import { PROVIDER_BRANDS } from '@/constants/providerBrands'
 
 /** The name of a health data source, with the provider's logo when it has one. */
-defineProps<{
-  /** What kind of source it is. */
-  kind: HealthDataSource['kind']
+const props = defineProps<{
+  /** The provider the source belongs to; any other value has no logo. */
+  provider: string | null
   /** The source's name. */
   label: string
 }>()
+
+const logo = computed(() => PROVIDER_BRANDS.get(props.provider ?? '')?.logo)
 </script>
 
 <template>
   <span class="inline-flex min-w-0 items-center gap-1">
-    <img
-      v-if="kind === 'garmin'"
-      :src="INTEGRATION_LOGOS.garminApp"
-      alt=""
-      class="size-4 shrink-0"
-    />
-    <span class="truncate">{{ label }}</span>
+    <img v-if="logo" :src="logo" alt="" class="size-4 shrink-0" />
+    <span class="min-w-0 break-words" data-testid="source-name">{{ label }}</span>
   </span>
 </template>

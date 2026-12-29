@@ -300,14 +300,17 @@
       "rem": "REM",
       "awake": "Despierto",
       "score": "Puntuación del sueño",
+      "scoredBy": "Puntuado por",
       "quality": "Calidad",
       "duration": "Duración",
       "restingHeartRate": "FC en reposo",
       "overnightHrv": "HRV nocturna",
+      "overnightHrvSdnn": "HRV nocturna (SDNN)",
       "avgHeartRate": "FC media",
       "minHeartRate": "FC mínima",
       "maxHeartRate": "FC máxima",
       "skinTempDeviation": "Desv. temp. piel",
+      "skinTemp": "Temp. piel",
       "hrv": "Estado HRV",
       "spo2": "SpO₂ media",
       "lowestSpo2": "SpO₂ mínima",
@@ -356,7 +359,6 @@
       "rem": "Sueño REM",
       "awake": "Despierto",
       "metrics": "Métricas (opcional)",
-      "sleepScore": "Puntuación del sueño (0–100)",
       "restingHeartRate": "Frecuencia cardíaca en reposo (ppm)",
       "skinTempDeviation": "Desviación de temperatura de piel (°C)",
       "spo2": "SpO₂ media (%)",
@@ -583,7 +585,6 @@
     "subtitle": "Inicia un ayuno, sigue tu progreso y revisa tu historial",
     "startButton": "Iniciar ayuno",
     "targetButton": "Establecer objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "active": {
       "title": "Ayuno en curso",
       "started": "Iniciado",
@@ -718,7 +719,6 @@
     "dateTaken": "Ya tienes una entrada para este día. Edita esa entrada en su lugar.",
     "label": {
       "manual": "Introducido en Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "Clave API {prefix}",
       "unnamed": "Fuente sin nombre"
     },
@@ -728,12 +728,14 @@
       "description": "Ponle a esta fuente un nombre que reconozcas.",
       "name": "Nombre",
       "hint": "Déjalo vacío para mostrar la clave API.",
+      "hintApp": "Déjalo vacío para mostrar el nombre de la aplicación.",
       "success": "Se ha cambiado el nombre de la fuente de datos."
     },
     "changeKey": {
       "button": "Cambiar clave",
       "title": "Cambiar clave API",
       "description": "Los registros escritos con la clave que elijas pertenecen a esta fuente a partir de ahora. Una clave que usa otra fuente pasa a esta.",
+      "descriptionOrigin": "Los registros de {origin} escritos con la clave que elijas pertenecerán a esta fuente a partir de ahora. Una clave que usa otra fuente de {origin} pasa a esta.",
       "key": "Clave API",
       "success": "Clave API cambiada."
     },

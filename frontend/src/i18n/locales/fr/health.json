@@ -300,14 +300,17 @@
       "rem": "REM",
       "awake": "Éveillé",
       "score": "Score de sommeil",
+      "scoredBy": "Noté par",
       "quality": "Qualité",
       "duration": "Durée",
       "restingHeartRate": "FC au repos",
       "overnightHrv": "HRV nocturne",
+      "overnightHrvSdnn": "HRV nocturne (SDNN)",
       "avgHeartRate": "FC moy.",
       "minHeartRate": "FC min.",
       "maxHeartRate": "FC max.",
       "skinTempDeviation": "Écart temp. cutanée",
+      "skinTemp": "Temp. cutanée",
       "hrv": "Statut HRV",
       "spo2": "SpO₂ moy.",
       "lowestSpo2": "SpO₂ min.",
@@ -356,7 +359,6 @@
       "rem": "Sommeil REM",
       "awake": "Éveillé",
       "metrics": "Métriques (facultatif)",
-      "sleepScore": "Score de sommeil (0–100)",
       "restingHeartRate": "FC au repos (bpm)",
       "skinTempDeviation": "Écart de temp. cutanée (°C)",
       "spo2": "SpO₂ moy. (%)",
@@ -583,7 +585,6 @@
     "subtitle": "Démarrez un jeûne, suivez votre progression et consultez votre historique",
     "startButton": "Démarrer le jeûne",
     "targetButton": "Définir un objectif",
-    "sourceGarmin": "Depuis Garmin Connect",
     "active": {
       "title": "Jeûne en cours",
       "started": "Démarré",
@@ -718,7 +719,6 @@
     "dateTaken": "Vous avez déjà une entrée pour ce jour. Modifiez plutôt cette entrée.",
     "label": {
       "manual": "Saisi dans Endurain",
-      "garmin": "Garmin Connect",
       "apiKey": "Clé API {prefix}",
       "unnamed": "Source sans nom"
     },
@@ -728,12 +728,14 @@
       "description": "Donnez à cette source un nom que vous reconnaîtrez.",
       "name": "Nom",
       "hint": "Laissez vide pour afficher la clé API à la place.",
+      "hintApp": "Laissez vide pour afficher le nom de l'application.",
       "success": "Source de données renommée."
     },
     "changeKey": {
       "button": "Changer la clé",
       "title": "Changer la clé API",
       "description": "Les entrées écrites avec la clé choisie appartiennent désormais à cette source. Une clé utilisée par une autre source passe à celle-ci.",
+      "descriptionOrigin": "Les données de {origin} écrites avec la clé choisie appartiennent désormais à cette source. Une clé utilisée par une autre source {origin} passe à celle-ci.",
       "key": "Clé API",
       "success": "Clé API changée."
     },

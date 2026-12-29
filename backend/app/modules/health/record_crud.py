@@ -7,11 +7,11 @@ stages writes with ``flush`` and never commits.
 """
 
 import uuid
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from itertools import groupby
 from typing import Protocol
 
@@ -440,7 +440,7 @@ def create_for_source[ModelT: SourcedRow, ReadT: BaseModel](
         record,
         db,
         conflict=source_date_taken_message(day),
-        server_values={"source": data_source.kind.value, "data_source_id": data_source.id},
+        server_values={"source": data_source.source, "data_source_id": data_source.id},
     )
 
 
@@ -470,7 +470,7 @@ def _is_stored_value(current: object, value: object) -> bool:
 
     A numeric column loads as a ``Decimal`` of fixed scale while the request carries a float, so the two never
     compare equal and a write that changes nothing would still bump the version. A number is compared at the
-    scale the column stores.
+    scale the column stores, rounded as PostgreSQL rounds a ``numeric``: a half goes away from zero.
 
     Args:
         current: The value the row holds.
@@ -481,7 +481,7 @@ def _is_stored_value(current: object, value: object) -> bool:
     """
     if isinstance(current, Decimal) and isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
         number = Decimal(str(value))
-        return number.is_finite() and number.quantize(current) == current
+        return number.is_finite() and number.quantize(current, rounding=ROUND_HALF_UP) == current
     return current == value
 
 
@@ -576,14 +576,21 @@ def delete[ModelT: Row, ReadT: BaseModel](
     db.flush()
 
 
-def fill_days[ModelT: SourcedRow, ReadT: BaseModel](
+def store_days[ModelT: SourcedRow, ReadT: BaseModel, RecordT: BaseModel](
     spec: RecordSpec[ModelT, ReadT],
     user_id: uuid.UUID,
     data_source: health_data_sources_contracts.DataSourceRef,
-    records: Mapping[date_type, BaseModel],
+    records: Mapping[date_type, RecordT],
     db: Session,
-) -> health_contracts.FilledRecords:
-    """Stage a data source's records of many days, writing only what the days it has already lack.
+    *,
+    fill: bool,
+    prepare: Callable[[ReadT | None, RecordT], RecordT] | None = None,
+) -> health_contracts.StoredDays:
+    """Stage a data source's records of many days, in one locked read and one write.
+
+    The days the source has already are locked until the transaction ends. Such a day takes the fields its record was
+    given and keeps the others; with ``fill`` it keeps every value it has and only gains the ones it lacks. A day that
+    already holds what it is given is not written, so its ``version`` stays.
 
     Args:
         spec: The record type.
@@ -591,6 +598,8 @@ def fill_days[ModelT: SourcedRow, ReadT: BaseModel](
         data_source: The data source that writes the records.
         records: The record of each day.
         db: Database session.
+        fill: Whether a stored value wins over the given one.
+        prepare: Turns a record into what is written, from the day's stored record or ``None``.
 
     Returns:
         What was created and updated.
@@ -602,28 +611,34 @@ def fill_days[ModelT: SourcedRow, ReadT: BaseModel](
     rows = db.scalars(
         select(model)
         .where(model.user_id == user_id, model.data_source_id == data_source.id, model.date.in_(records))
+        .order_by(model.date)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
     stored = {row.date: row for row in rows}
     created, updated = [], []
-    for day, record in records.items():
-        dumped = core_stored_enum.to_stored(record.model_dump())
-        values = {name: value for name, value in dumped.items() if value is not None and name != "source"}
+    for day in sorted(records):
+        record = records[day]
         row = stored.get(day)
+        if prepare is not None:
+            record = prepare(health_computation.to_read_schema(spec.read_schema, row) if row else None, record)
+        values = core_stored_enum.to_stored(record.model_dump(exclude_unset=True))
         if row is None:
-            created.append(
-                model(**values, user_id=user_id, source=data_source.kind.value, data_source_id=data_source.id)
-            )
+            created.append(model(**values, user_id=user_id, source=data_source.source, data_source_id=data_source.id))
             continue
-        missing = {name: value for name, value in values.items() if getattr(row, name) is None}
-        for name, value in missing.items():
+        if fill:
+            changes = {
+                name: value for name, value in values.items() if value is not None and getattr(row, name) is None
+            }
+        else:
+            changes = {name: value for name, value in values.items() if not _is_stored_value(getattr(row, name), value)}
+        for name, value in changes.items():
             setattr(row, name, value)
-        if missing:
+        if changes:
             updated.append(row)
     db.add_all(created)
     db.flush()
-    return health_contracts.FilledRecords(
+    return health_contracts.StoredDays(
         created=[row.id for row in created],
         updated=[row.id for row in updated],
         changed_days=[row.date for row in (*created, *updated)],

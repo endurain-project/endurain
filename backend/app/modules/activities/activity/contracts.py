@@ -26,8 +26,10 @@ from typing import NamedTuple
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 import core.timezone as core_timezone
+import core.types as core_types
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.schema as activity_schema
+import modules.auth.client_apps.contracts as client_apps_contracts
 
 
 @dataclass(frozen=True)
@@ -411,6 +413,23 @@ class ActivityCore(activity_schema.ActivityFields, activity_schema.ActivityHeavy
 
 
 @dataclass(frozen=True)
+class SourceApp:
+    """The app that sent an activity, and the app it relayed the recording for.
+
+    Attributes:
+        app_id: Reverse-domain name of the sending app, from its credential; ``None`` when it is not known.
+        app_name: The name the app gave itself; without an ``app_id``, the name of the API key.
+        origin_app: Package name or bundle id of the app that recorded the activity, as the sender claims it.
+        origin_name: Its readable name.
+    """
+
+    app_id: str | None = None
+    app_name: str | None = None
+    origin_app: str | None = None
+    origin_name: str | None = None
+
+
+@dataclass(frozen=True)
 class ImportSource:
     """Provenance of a parsed activity: what identifies it and how far its data is trusted.
 
@@ -426,6 +445,7 @@ class ImportSource:
             Strava activity id of a file from a Strava export. The core stores each on the top-level activity the
             recording ends in; one the user already holds is left as it is. For a ``BETTER_SOURCE`` outcome the core
             stores none: the caller stages them after it recomputes the activity.
+        app: The app that sent the file, stored with the file's source; empty for a provider sync and a bulk import.
     """
 
     channel: str
@@ -433,6 +453,7 @@ class ImportSource:
     precedence: int = activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE
     retained_file_id: uuid.UUID | None = None
     linked_sources: tuple[NewSource, ...] = ()
+    app: SourceApp = SourceApp()
 
 
 @dataclass(frozen=True)
@@ -448,6 +469,7 @@ class NewSource:
         precedence: The source's precedence.
         channel: How the source reached the activity, one of the ``SOURCE_CHANNEL_*`` constants; ``None`` when it is
             not known.
+        app: The app that sent it.
     """
 
     kind: str
@@ -456,6 +478,7 @@ class NewSource:
     session_start: datetime | None
     precedence: int
     channel: str | None = None
+    app: SourceApp = SourceApp()
 
 
 #: The source of an activity whose recording is unknown: it has no identity, so it matches nothing.
@@ -486,7 +509,9 @@ class SourceRead:
         session_start: The start of the recording in whole seconds, or ``None``.
         precedence: The source's precedence.
         channel: How the source reached the activity, or ``None`` when it is not known.
+        app: The app that sent it.
         received_at: When the source reached the activity.
+        is_primary: Whether the activity's data comes from it.
     """
 
     activity_id: uuid.UUID
@@ -496,7 +521,9 @@ class SourceRead:
     session_start: datetime | None
     precedence: int
     channel: str | None
+    app: SourceApp
     received_at: datetime
+    is_primary: bool
 
 
 class IngestOutcome(StrEnum):
@@ -597,6 +624,11 @@ class SourceArchiveRecord(BaseModel):
         session_start: The start of the recording in whole seconds, or ``None``.
         precedence: The source's precedence.
         channel: How the source reached the activity, or ``None`` when the archive does not say.
+        app_id: Reverse-domain name of the app that sent it, or ``None`` when the archive does not say.
+        app_name: The name the app gave itself, or the name of the API key.
+        origin_app: Package name or bundle id of the app that recorded it.
+        origin_name: Its readable name.
+        is_primary: Whether the activity's data comes from it; false when the archive does not say.
     """
 
     activity_id: uuid.UUID
@@ -608,6 +640,16 @@ class SourceArchiveRecord(BaseModel):
         ge=activity_constants.SOURCE_PRECEDENCE_MANUAL, le=activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE
     )
     channel: activity_constants.SourceChannel | None = None
+    app_id: client_apps_contracts.AppId | None = None
+    app_name: str | None = Field(default=None, max_length=100)
+    origin_app: core_types.OriginApp | None = None
+    origin_name: core_types.AppName | None = None
+    is_primary: bool = False
+
+    @property
+    def app(self) -> SourceApp:
+        """The app that sent the source."""
+        return SourceApp(self.app_id, self.app_name, self.origin_app, self.origin_name)
 
     @field_validator("external_id", mode="before")
     @classmethod

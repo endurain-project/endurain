@@ -47,7 +47,20 @@ class TestSources:
 
         assert (body["total"], body["page"], body["next"]) == (2, 1, None)
         assert {item["kind"] for item in body["items"]} == {"manual", "client"}
-        assert set(body["items"][0]) == {"id", "kind", "name", "api_key_id", "created_at", "version", "updated_at"}
+        assert set(body["items"][0]) == {
+            "id",
+            "kind",
+            "provider",
+            "name",
+            "api_key_id",
+            "app_id",
+            "app_name",
+            "origin_app",
+            "origin_name",
+            "created_at",
+            "version",
+            "updated_at",
+        }
 
     def test_a_page_holds_its_slice(self, me, client_source):
         first = me.get(_URL, params={"num_records": 1}).json()

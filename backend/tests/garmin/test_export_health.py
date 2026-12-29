@@ -120,7 +120,7 @@ class TestSleep:
             Decimal("11.0"),
             Decimal("18.2"),
         )
-        assert (row.avg_spo2_percent, row.lowest_spo2_percent) == (95, 88)
+        assert (row.avg_spo2_percent, row.lowest_spo2_percent) == (Decimal("95.7"), 88)
         assert (row.awake_count, row.restless_moments_count, row.avg_sleep_stress, row.avg_stress_level) == (
             2,
             30,
@@ -131,6 +131,12 @@ class TestSleep:
         # What the export has only as a number, or not at all, stays empty.
         assert (row.sleep_score_quality, row.sleep_stages, row.hrv_status) == (None, None, None)
 
+    def test_a_reading_with_decimals_is_rounded_as_the_sync_rounds_it(self, db, user):
+        _import(db, user, {_NIGHTS: [export_night(_DAY, avgSleepStress=17.6, awakeCount=2.4)]})
+
+        row = _one(db, sleep_models.HealthSleep)
+        assert (row.avg_sleep_stress, row.awake_count) == (18, 2)
+
     def test_a_night_takes_its_resting_heart_rate_and_local_times_from_its_day(self, db, user):
         day = export_summary_day(_DAY, restingHeartRate=48, offset_hours=1)
 
@@ -138,10 +144,10 @@ class TestSleep:
 
         row = _one(db, sleep_models.HealthSleep)
         assert row.resting_heart_rate == 48
-        # The columns hold the wall clock, labelled as UTC like the ones a sync writes.
+        # The columns hold the wall clock, without an offset.
         assert (row.sleep_start_time_local, row.sleep_end_time_local) == (
-            datetime(2026, 3, 9, 23, tzinfo=UTC),
-            datetime(2026, 3, 10, 7, tzinfo=UTC),
+            datetime(2026, 3, 9, 23),
+            datetime(2026, 3, 10, 7),
         )
 
     def test_a_night_takes_its_overnight_hrv_from_its_health_status(self, db, user):

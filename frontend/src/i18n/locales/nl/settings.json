@@ -238,6 +238,7 @@
       "retry": "Opnieuw proberen",
       "lastActive": "Laatst actief {date}",
       "viaApp": "Ingelogd via de app: {address}",
+      "unknownApp": "Onbekende app",
       "current": "Huidige sessie",
       "revokeOthers": "Andere sessies intrekken",
       "revokeOthersTitle": "Andere sessies intrekken",
@@ -862,6 +863,7 @@
       "current": "Dit apparaat",
       "lastActive": "Laatst actief {date}",
       "viaApp": "Ingelogd via de app: {address}",
+      "unknownApp": "Onbekende app",
       "revoke": "Deze sessie uitloggen",
       "revokeTitle": "Deze sessie uitloggen?",
       "revokeBody": "Dat apparaat wordt uitgelogd en moet opnieuw inloggen.",
@@ -981,6 +983,7 @@
       "empty": "Je hebt nog geen API-sleutels.",
       "name": "Naam",
       "namePlaceholder": "bijv. Garmin upload-script",
+      "nameHint": "Wordt getoond bij de activiteiten en gezondheidsgegevens die met deze sleutel zijn verzonden.",
       "scopes": "Machtigingen",
       "scopesHint": "Kies wat deze sleutel mag doen. Minimaal één is verplicht.",
       "scopeGroups": {

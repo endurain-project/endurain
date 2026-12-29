@@ -238,6 +238,7 @@
       "retry": "重试",
       "lastActive": "最后活跃于 {date}",
       "viaApp": "通过应用登录：{address}",
+      "unknownApp": "未知应用",
       "current": "当前会话",
       "revokeOthers": "撤销其他会话",
       "revokeOthersTitle": "撤销其他会话",
@@ -862,6 +863,7 @@
       "current": "本设备",
       "lastActive": "最后活跃于 {date}",
       "viaApp": "通过应用登录：{address}",
+      "unknownApp": "未知应用",
       "revoke": "注销此会话",
       "revokeTitle": "注销此会话？",
       "revokeBody": "该设备将被注销，需要重新登录。",
@@ -981,6 +983,7 @@
       "empty": "您还没有 API 密钥。",
       "name": "名称",
       "namePlaceholder": "例如：Garmin 上传脚本",
+      "nameHint": "显示在使用此密钥发送的活动和健康数据中。",
       "scopes": "权限",
       "scopesHint": "选择此密钥允许执行的操作，至少选择一项。",
       "scopeGroups": {

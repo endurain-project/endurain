@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import date as datetime_date
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Annotated, ClassVar
 
 from pydantic import (
@@ -24,6 +24,7 @@ from pydantic import (
 import core.partial_update as core_partial_update
 import core.timezone as core_timezone
 import core.types as core_types
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
 from core.stored_enum import StoredStrEnum
 
 _DATETIME = TypeAdapter(datetime)
@@ -41,22 +42,8 @@ _LOCAL_END_DESCRIPTION = (
 )
 
 
-class Source(Enum):
-    """Enum representing the source of sleep health data.
-
-    Attributes:
-        MANUAL: Sleep data entered manually.
-        GARMIN: Sleep data sourced from Garmin devices or services.
-        CLIENT: Data an API key wrote.
-    """
-
-    MANUAL = "manual"
-    GARMIN = "garmin"
-    CLIENT = "client"
-
-
 class SleepStageType(StoredStrEnum):
-    """The stages of a sleep session; ``stored`` is the Garmin activity level kept in the sleep stages.
+    """The stages of a sleep session; ``stored`` is the number kept in the sleep stages.
 
     Attributes:
         DEEP: Deep sleep, characterized by slow brain waves and muscle relaxation.
@@ -71,7 +58,7 @@ class SleepStageType(StoredStrEnum):
     AWAKE = ("awake", 3)
 
 
-#: The stage type of a stored row or a provider sync, which hand over the stored number. A client writes the plain
+#: The stage type of a stored row or a profile archive, which hand over the stored number. A client writes the plain
 #: enum, which refuses the number.
 StoredSleepStageType = Annotated[SleepStageType, BeforeValidator(SleepStageType.accept_stored)]
 
@@ -106,6 +93,18 @@ class SleepScore(Enum):
     GOOD = "GOOD"
     FAIR = "FAIR"
     POOR = "POOR"
+
+
+class SleepScoreOrigin(StrEnum):
+    """Who computed the scores of a sleep record.
+
+    Attributes:
+        PROVIDER: The source that wrote the record: a provider, an app or an API key.
+        ENDURAIN: Endurain, from the record's durations, stages, awakenings and stress.
+    """
+
+    PROVIDER = "provider"
+    ENDURAIN = "endurain"
 
 
 #: The most stages a sleep record holds: one per minute of a day. The stages are contiguous intervals of one sleep
@@ -169,14 +168,13 @@ class HealthSleepCore(BaseModel):
 
     This model defines the structure and validation rules for sleep-related health metrics,
     including sleep duration, quality scores, heart rate variability, oxygen saturation,
-    respiration rates, and sleep stages.
+    respiration rates, and sleep stages. The date is declared by each subclass: required where a record must have one.
 
     Attributes:
-        date (datetime_date | None): Calendar date of the sleep session.
         sleep_start_time_gmt (datetime | None): Start time of sleep in GMT.
         sleep_end_time_gmt (datetime | None): End time of sleep in GMT.
-        sleep_start_time_local (datetime | None): Start time of sleep in local time.
-        sleep_end_time_local (datetime | None): End time of sleep in local time.
+        sleep_start_time_local (datetime | None): Clock time the sleep started at, without a UTC offset.
+        sleep_end_time_local (datetime | None): Clock time the sleep ended at, without a UTC offset.
         total_sleep_seconds (StrictInt | None): Total duration of sleep in seconds (>= 0).
         nap_time_seconds (StrictInt | None): Duration of naps in seconds (>= 0).
         unmeasurable_sleep_seconds (StrictInt | None): Unmeasurable sleep duration in seconds (>= 0).
@@ -187,7 +185,7 @@ class HealthSleepCore(BaseModel):
         avg_heart_rate (StrictInt | None): Average heart rate during sleep (20-220 bpm).
         min_heart_rate (StrictInt | None): Minimum heart rate during sleep (20-220 bpm).
         max_heart_rate (StrictInt | None): Maximum heart rate during sleep (20-220 bpm).
-        avg_spo2_percent (StrictInt | None): Average SpO2 oxygen saturation percentage (70-100%).
+        avg_spo2_percent (StrictFloat | None): Average SpO2 oxygen saturation percentage (70-100%).
         lowest_spo2_percent (StrictInt | None): Lowest SpO2 reading during sleep (70-100%).
         highest_spo2_percent (StrictInt | None): Highest SpO2 reading during sleep (70-100%).
         avg_respiration (StrictFloat | None): Average respiration rate (0-100 breaths per minute).
@@ -202,8 +200,10 @@ class HealthSleepCore(BaseModel):
         sleep_stages (list[SleepStage] | None): List of sleep stages.
         hrv_status (HRVStatus | None): Heart rate variability status.
         overnight_hrv_ms (StrictFloat | None): Average overnight heart rate variability, as rMSSD (1-300 ms).
+        overnight_hrv_sdnn_ms (StrictFloat | None): The same as SDNN, for a source without rMSSD (1-500 ms).
         resting_heart_rate (StrictInt | None): Resting heart rate (20-220 bpm).
         avg_skin_temp_deviation (StrictFloat | None): Average skin temperature deviation.
+        avg_skin_temp_celsius (StrictFloat | None): Average absolute skin temperature (20-45 degrees Celsius).
         awake_count_score (SleepScore | None): Awake count score.
         rem_percentage_score (SleepScore | None): REM percentage score.
         deep_percentage_score (SleepScore | None): Deep sleep percentage score.
@@ -222,7 +222,6 @@ class HealthSleepCore(BaseModel):
                              for both GMT and local time zones.
     """
 
-    date: datetime_date | None = Field(default=None, description="Calendar date of the sleep session")
     sleep_start_time_gmt: datetime | None = Field(default=None, description="Start time of sleep in GMT")
     sleep_end_time_gmt: datetime | None = Field(default=None, description="End time of sleep in GMT")
     sleep_start_time_local: datetime | None = Field(default=None, description=_LOCAL_START_DESCRIPTION)
@@ -257,11 +256,11 @@ class HealthSleepCore(BaseModel):
     max_heart_rate: StrictInt | None = Field(
         default=None, ge=20, le=220, description="Maximum heart rate during sleep in beats per minute"
     )
-    avg_spo2_percent: StrictInt | None = Field(
+    avg_spo2_percent: StrictFloat | None = Field(
         default=None,
         ge=70,
         le=100,
-        description="Average SpO2 oxygen saturation as a percentage (70-100)",
+        description="Average SpO2 oxygen saturation as a percentage (70-100), kept with one decimal",
     )
     lowest_spo2_percent: StrictInt | None = Field(
         default=None, ge=70, le=100, description="Lowest SpO2 reading during sleep as a percentage (70-100)"
@@ -297,6 +296,13 @@ class HealthSleepCore(BaseModel):
         le=300,
         description="Average heart rate variability of the night as rMSSD, never SDNN, in milliseconds",
     )
+    overnight_hrv_sdnn_ms: StrictFloat | None = Field(
+        default=None,
+        ge=1,
+        le=500,
+        description="Average heart rate variability of the night as SDNN in milliseconds, from a source that does not "
+        "report rMSSD; never a converted value",
+    )
     resting_heart_rate: StrictInt | None = Field(
         default=None, ge=20, le=220, description="Resting heart rate in beats per minute"
     )
@@ -305,6 +311,9 @@ class HealthSleepCore(BaseModel):
         ge=-_NUMERIC_10_2_MAX,
         le=_NUMERIC_10_2_MAX,
         description="Average skin temperature deviation from the baseline in degrees Celsius",
+    )
+    avg_skin_temp_celsius: StrictFloat | None = Field(
+        default=None, ge=20, le=45, description="Average absolute skin temperature during sleep in degrees Celsius"
     )
     awake_count_score: SleepScore | None = Field(default=None, description="Awake count score")
     rem_percentage_score: SleepScore | None = Field(default=None, description="REM percentage score")
@@ -324,33 +333,60 @@ class HealthSleepCore(BaseModel):
 
     @model_validator(mode="after")
     def validate_sleep_times(self) -> HealthSleepCore:
-        """Validate sleep start < end, reading a time without an offset as UTC."""
-        if (
-            self.sleep_start_time_gmt is not None
-            and self.sleep_end_time_gmt is not None
-            and core_timezone.to_utc_aware(self.sleep_start_time_gmt)
-            >= core_timezone.to_utc_aware(self.sleep_end_time_gmt)
-        ):
-            raise ValueError("Sleep start time must be before sleep end time")
-
-        if (
-            self.sleep_start_time_local is not None
-            and self.sleep_end_time_local is not None
-            and core_timezone.to_utc_aware(self.sleep_start_time_local)
-            >= core_timezone.to_utc_aware(self.sleep_end_time_local)
-        ):
-            raise ValueError("Sleep start time (local) must be before sleep end time (local)")
-
+        """Validate sleep start < end, in GMT, or in local time for a night whose GMT times are not both known."""
+        if not starts_before_it_ends(self):
+            in_gmt = self.sleep_start_time_gmt is not None and self.sleep_end_time_gmt is not None
+            raise ValueError(
+                "Sleep start time must be before sleep end time"
+                if in_gmt
+                else "Sleep start time (local) must be before sleep end time (local)"
+            )
         return self
+
+
+def time_span(sleep: HealthSleepCore) -> tuple[datetime, datetime] | None:
+    """Return the start and the end of a night, comparable with each other.
+
+    The GMT times come first. The local ones are clock times, which on a night across time zones can end before they
+    start, so they count only when the GMT ones are not both known. A time without an offset is read as UTC.
+
+    Args:
+        sleep: The night.
+
+    Returns:
+        The start and the end, or ``None`` when the night has neither pair.
+    """
+    for start, end in (
+        (sleep.sleep_start_time_gmt, sleep.sleep_end_time_gmt),
+        (sleep.sleep_start_time_local, sleep.sleep_end_time_local),
+    ):
+        if start is not None and end is not None:
+            return core_timezone.to_utc_aware(start), core_timezone.to_utc_aware(end)
+    return None
+
+
+def starts_before_it_ends(sleep: HealthSleepCore) -> bool:
+    """Tell whether a night's start is before its end, where it has both.
+
+    Args:
+        sleep: The night.
+
+    Returns:
+        ``False`` for a night that starts at or after its end.
+    """
+    span = time_span(sleep)
+    return span is None or span[0] < span[1]
 
 
 class HealthSleepBase(HealthSleepCore):
     """The sleep fields with the sleep stages, the base of every schema that carries them.
 
     Attributes:
+        date (datetime_date | None): Calendar date of the sleep session.
         sleep_stages (list[HealthSleepStage] | None): List of sleep stages.
     """
 
+    date: datetime_date | None = Field(default=None, description="Calendar date of the sleep session")
     sleep_stages: Sequence[HealthSleepStage] | None = Field(
         default=None, max_length=MAX_SLEEP_STAGES, description=SLEEP_STAGES_DESCRIPTION
     )
@@ -371,10 +407,12 @@ class HealthSleepStageWrite(HealthSleepStage):
     )
 
 
-class HealthSleepWrite(HealthSleepCore):
-    """Sleep fields a client writes: the date and times are bounded, which a stored row read back need not be."""
+class HealthSleepFields(HealthSleepCore):
+    """Sleep fields a client writes, without the date.
 
-    date: core_types.RecordDate | None = Field(default=None, description="Calendar date of the sleep session")
+    The times are bounded, which a stored row read back need not be.
+    """
+
     sleep_start_time_gmt: core_types.RecordInstant | None = Field(
         default=None, description="Start time of sleep as an instant, with a UTC offset"
     )
@@ -387,6 +425,12 @@ class HealthSleepWrite(HealthSleepCore):
     sleep_end_time_local: core_types.RecordLocalDateTime | None = Field(
         default=None, description=_LOCAL_END_DESCRIPTION
     )
+
+
+class HealthSleepWrite(HealthSleepFields):
+    """Sleep fields a client writes, with a bounded date."""
+
+    date: core_types.RecordDate | None = Field(default=None, description="Calendar date of the sleep session")
 
 
 class HealthSleepCreate(HealthSleepWrite):
@@ -404,18 +448,26 @@ class HealthSleepIdentity(HealthSleepCore):
     """The stored identity and provenance every sleep read carries, with the sleep fields but not the stages.
 
     Attributes:
+        date (datetime_date | None): Calendar date of the sleep session.
+        sleep_score_origin (SleepScoreOrigin | None): Who computed the scores, set by the server.
         garminconnect_sleep_id (StrictStr | None): Garmin Connect sleep record ID.
-        source (Source): Kind of the data source: manual entry, Garmin Connect or an API key.
+        source (str): Who wrote the record: ``manual``, ``client`` or the provider's name.
         data_source_id (uuid.UUID): The data source that wrote the record.
         user_id (uuid.UUID): Foreign key reference to the user.
         id (uuid.UUID): Unique identifier for the sleep record to update or retrieve.
         version (StrictInt): Optimistic-concurrency counter, also sent as the ETag.
     """
 
+    date: datetime_date | None = Field(default=None, description="Calendar date of the sleep session")
+    sleep_score_origin: SleepScoreOrigin | None = Field(
+        default=None,
+        description="Who computed the sleep scores: `provider`, the source that wrote the record, or `endurain`; null "
+        "without a score",
+    )
     garminconnect_sleep_id: StrictStr | None = Field(
         default=None, min_length=1, description="Garmin Connect sleep record ID"
     )
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Kind of the data source")
+    source: health_data_sources_contracts.RecordSource = "manual"
     data_source_id: uuid.UUID = Field(..., description="Data source that wrote the record, set by the server")
     id: uuid.UUID = Field(..., description="Unique identifier for the sleep record to update")
     user_id: uuid.UUID = Field(..., description="Foreign key reference to the user")

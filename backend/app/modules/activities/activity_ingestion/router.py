@@ -58,6 +58,7 @@ def create_manual_activity(
     request: Request,
     activity: activity_ingestion_schema.ManualActivityCreate,
     token_user_id: auth_dependencies.CurrentUserId,
+    sending_app: activity_ingestion_dependencies.SendingApp,
     db: core_dependencies.DbSession,
     response: Response,
 ) -> activity_schema.ActivityRead:
@@ -73,7 +74,9 @@ def create_manual_activity(
 
     Send an `Idempotency-Key` to make a retry safe. Requires the `activities:write` scope.
     """
-    created = activity_ingestion_manual_entry_service.create_manual_activity(token_user_id, activity, db)
+    created = activity_ingestion_manual_entry_service.create_manual_activity(
+        token_user_id, activity, db, app=sending_app
+    )
     core_location.set_location(response, request, "read_activity", activity_id=created.id)
     if created.version is not None:
         core_etag.set_etag(response, created.version)
@@ -97,6 +100,7 @@ def create_manual_activity(
 def create_activity_with_uploaded_file(
     request: Request,
     token_user_id: auth_dependencies.CurrentUserId,
+    upload_app: activity_ingestion_dependencies.UploadApp,
     file: UploadFile,
     response: Response,
     db: core_dependencies.DbSession,
@@ -117,7 +121,11 @@ def create_activity_with_uploaded_file(
 
     Send an ``Idempotency-Key`` to make a retry safe: a client that never saw
     the 202 has no job id to poll, so replaying the upload is its only recovery,
-    and without a key that replay would import the file a second time.
+    and without a key that replay would import the file a second time. The same
+    key with another file or another origin is ``422``.
+
+    The activity records the app that sent it, from the credential. A client that
+    relays a recording for another app names it with ``origin_app`` and ``origin_name``.
 
     A user may have at most 10 uploads open (pending, processing or deferred) at once; the next one is
     refused with ``409`` before the file is stored, until one of them finishes. A replay under a key that
@@ -136,6 +144,7 @@ def create_activity_with_uploaded_file(
         isolation,
         db,
         idempotency_key=idempotency_key,
+        app=upload_app,
     )
     core_location.set_job_location(response, request, job.id, activity_ingestion_constants.job_poll_seconds(job.kind))
     return job

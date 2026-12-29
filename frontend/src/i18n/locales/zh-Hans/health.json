@@ -300,14 +300,17 @@
       "rem": "快速眼动",
       "awake": "清醒",
       "score": "睡眠评分",
+      "scoredBy": "评分来源",
       "quality": "质量",
       "duration": "时长",
       "restingHeartRate": "静息心率",
       "overnightHrv": "夜间 HRV",
+      "overnightHrvSdnn": "夜间 HRV（SDNN）",
       "avgHeartRate": "平均心率",
       "minHeartRate": "最低心率",
       "maxHeartRate": "最高心率",
       "skinTempDeviation": "皮肤温度偏差",
+      "skinTemp": "皮肤温度",
       "hrv": "HRV 状态",
       "spo2": "平均 SpO₂",
       "lowestSpo2": "最低 SpO₂",
@@ -356,7 +359,6 @@
       "rem": "快速眼动",
       "awake": "清醒",
       "metrics": "指标（可选）",
-      "sleepScore": "睡眠评分（0–100）",
       "restingHeartRate": "静息心率（bpm）",
       "skinTempDeviation": "皮肤温度偏差（°C）",
       "spo2": "平均 SpO₂（%）",
@@ -583,7 +585,6 @@
     "subtitle": "开始断食、追踪进度并回顾历史记录",
     "startButton": "开始断食",
     "targetButton": "设置目标",
-    "sourceGarmin": "来自 Garmin Connect",
     "active": {
       "title": "断食进行中",
       "started": "开始时间",
@@ -718,7 +719,6 @@
     "dateTaken": "您当天已有记录。请改为编辑该记录。",
     "label": {
       "manual": "在 Endurain 中录入",
-      "garmin": "Garmin Connect",
       "apiKey": "API 密钥 {prefix}",
       "unnamed": "未命名来源"
     },
@@ -728,12 +728,14 @@
       "description": "为此来源起一个您能识别的名称。",
       "name": "名称",
       "hint": "留空则显示 API 密钥。",
+      "hintApp": "留空则显示应用名称。",
       "success": "数据来源已重命名。"
     },
     "changeKey": {
       "button": "更换密钥",
       "title": "更换 API 密钥",
       "description": "使用所选密钥写入的记录从现在起属于此来源。其他来源正在使用的密钥会移至此来源。",
+      "descriptionOrigin": "使用所选密钥写入的 {origin} 记录今后将属于此来源。其他 {origin} 来源正在使用的密钥会移至此来源。",
       "key": "API 密钥",
       "success": "API 密钥已更换。"
     },

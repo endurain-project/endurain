@@ -50,8 +50,13 @@ function dataSource(id: string, kind: Schemas['DataSourceKind']): Schemas['Healt
   return {
     id,
     kind,
+    provider: kind === 'provider' ? 'garmin' : null,
     name: null,
     api_key_id: null,
+    app_id: null,
+    app_name: null,
+    origin_app: null,
+    origin_name: null,
     version: 1,
     created_at: '2026-10-05T12:00:00Z',
     updated_at: '2026-10-05T12:00:00Z',
@@ -88,7 +93,7 @@ describe('HealthStepsView', () => {
         ) as never
       }
       if (path.startsWith('/health/data-sources')) {
-        const items = [dataSource(GARMIN, 'garmin'), dataSource(CLIENT, 'client')]
+        const items = [dataSource(GARMIN, 'provider'), dataSource(CLIENT, 'client')]
         return Promise.resolve({ items, next: null }) as never
       }
       if (path.startsWith('/health/steps/chart')) {

@@ -1,6 +1,5 @@
 """Several sources' records of one day, over HTTP: each keeps its own and the user's order picks the day's value."""
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -12,15 +11,8 @@ import core.config as core_config
 import core.timezone as core_timezone
 import modules.auth.api_keys.constants as api_keys_constants
 import modules.health.health_data_sources.crud as health_data_sources_crud
-import modules.health.health_sleep.contracts as health_sleep_contracts
-import modules.health.health_sleep.service as health_sleep_service
-import modules.health.health_steps.contracts as health_steps_contracts
-import modules.health.health_steps.service as health_steps_service
-import modules.health.health_water.contracts as health_water_contracts
-import modules.health.health_water.service as health_water_service
-import modules.health.health_weight.contracts as health_weight_contracts
-import modules.health.health_weight.service as health_weight_service
 from tests._factories.api_keys import key_client, make_api_key
+from tests._factories.health import store_synced
 from tests._factories.users import make_user
 
 _HEALTH = f"{core_config.ROOT_PATH}/health"
@@ -34,8 +26,6 @@ class _Kind:
     name: str
     #: The field that holds the day's value.
     field: str
-    record: Callable
-    upsert: Callable
 
     @property
     def url(self) -> str:
@@ -46,22 +36,10 @@ class _Kind:
 
 
 _KINDS = [
-    _Kind("steps", "steps", health_steps_contracts.HealthStepsImport, health_steps_service.stage_upsert_health_steps),
-    _Kind(
-        "weight",
-        "weight_kg",
-        health_weight_contracts.HealthWeightImport,
-        health_weight_service.stage_upsert_health_weight,
-    ),
-    _Kind(
-        "water", "amount_ml", health_water_contracts.HealthWaterImport, health_water_service.stage_upsert_health_water
-    ),
-    _Kind(
-        "sleep",
-        "total_sleep_seconds",
-        health_sleep_contracts.HealthSleepImport,
-        health_sleep_service.stage_upsert_health_sleep,
-    ),
+    _Kind("steps", "steps"),
+    _Kind("weight", "weight_kg"),
+    _Kind("water", "amount_ml"),
+    _Kind("sleep", "total_sleep_seconds"),
 ]
 
 
@@ -104,7 +82,7 @@ def garmin(committed_sessions, user, kind):
 
     def store(value, day=_DAY):
         with committed_sessions() as db:
-            record = kind.upsert(user.id, kind.record.model_validate({**kind.body(value, day), "source": "garmin"}), db)
+            record = store_synced(db, user.id, kind.name, **{"date": day, kind.field: value})
             db.commit()
         return record
 
@@ -211,7 +189,7 @@ class TestApiKey:
 
         assert (created.status_code, created.json()["source"]) == (201, "client")
         with committed_sessions() as db:
-            source = health_data_sources_crud.find_by_api_key(user.id, bridge.key.id, db)
+            source = health_data_sources_crud.find_by_api_key(user.id, bridge.key.id, None, db)
             rows = db.scalars(sa.select(AuditLog).where(AuditLog.action_id == "health.data_source.create")).all()
             assert created.json()["data_source_id"] == str(source.id)
             assert [(row.target_id, row.target_owner_id) for row in rows] == [(str(source.id), str(user.id))]
@@ -227,7 +205,7 @@ class TestApiKey:
         assert bridge.client.post(kind.url, json=kind.body(1, future)).status_code == 400
 
         with committed_sessions() as db:
-            assert health_data_sources_crud.find_by_api_key(user.id, bridge.key.id, db) is None
+            assert health_data_sources_crud.find_by_api_key(user.id, bridge.key.id, None, db) is None
 
 
 class TestEditingAnotherSource:

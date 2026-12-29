@@ -6,7 +6,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, Numeric, String, UniqueConstraint
+from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 import core.sync as core_sync
@@ -25,8 +25,8 @@ class HealthSleep(core_sync.UpdatedAtMixin, Base):
         date: Calendar date of sleep session.
         sleep_start_time_gmt: Sleep start in GMT.
         sleep_end_time_gmt: Sleep end in GMT.
-        sleep_start_time_local: Sleep start in local time.
-        sleep_end_time_local: Sleep end in local time.
+        sleep_start_time_local: Clock time the sleep started at, where the person slept; it has no zone.
+        sleep_end_time_local: Clock time the sleep ended at, where the person slept; it has no zone.
         total_sleep_seconds: Total sleep duration.
         nap_time_seconds: Nap duration.
         unmeasurable_sleep_seconds: Unmeasurable sleep.
@@ -49,14 +49,17 @@ class HealthSleep(core_sync.UpdatedAtMixin, Base):
         sleep_score_overall: Overall score (0-100).
         sleep_score_duration: Duration score label.
         sleep_score_quality: Quality score label.
+        sleep_score_origin: Who computed the scores: ``provider``, the source itself, or ``endurain``.
         garminconnect_sleep_id: Garmin Connect ID.
         sleep_stages: Sleep stage intervals (JSON).
-        source: Kind of the data source: ``manual``, ``garmin`` or ``client``.
+        source: Who wrote the record: ``manual``, ``client`` or the provider's name.
         data_source_id: Foreign key referencing health_data_sources.id.
         hrv_status: HRV status.
         overnight_hrv_ms: Average overnight HRV (rMSSD) in milliseconds.
+        overnight_hrv_sdnn_ms: Average overnight HRV (SDNN) in milliseconds.
         resting_heart_rate: Resting heart rate.
         avg_skin_temp_deviation: Skin temp deviation.
+        avg_skin_temp_celsius: Absolute skin temperature.
         awake_count_score: Awake count score.
         rem_percentage_score: REM percentage score.
         deep_percentage_score: Deep percentage score.
@@ -68,6 +71,7 @@ class HealthSleep(core_sync.UpdatedAtMixin, Base):
     __tablename__ = "health_sleep"
     __table_args__ = (
         UniqueConstraint("user_id", "date", "data_source_id", name="uq_health_sleep_user_date_source"),
+        CheckConstraint("sleep_score_origin IN ('provider', 'endurain')", name="ck_health_sleep_score_origin"),
         Index("ix_health_sleep_user_updated_at_id", "user_id", "updated_at", "id"),
     )
 
@@ -94,14 +98,14 @@ class HealthSleep(core_sync.UpdatedAtMixin, Base):
         comment="End time of sleep in GMT",
     )
     sleep_start_time_local: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
+        DateTime(timezone=False),
         nullable=True,
-        comment="Start time of sleep in local time",
+        comment="Clock time the sleep started at, where the person slept",
     )
     sleep_end_time_local: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
+        DateTime(timezone=False),
         nullable=True,
-        comment="End time of sleep in local time",
+        comment="Clock time the sleep ended at, where the person slept",
     )
     total_sleep_seconds: Mapped[int | None] = mapped_column(
         nullable=True,
@@ -143,7 +147,8 @@ class HealthSleep(core_sync.UpdatedAtMixin, Base):
         nullable=True,
         comment="Maximum heart rate during sleep",
     )
-    avg_spo2_percent: Mapped[int | None] = mapped_column(
+    avg_spo2_percent: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=4, scale=1),
         nullable=True,
         comment="Average SpO2 oxygen saturation percentage",
     )
@@ -196,6 +201,11 @@ class HealthSleep(core_sync.UpdatedAtMixin, Base):
         nullable=True,
         comment="Sleep quality score",
     )
+    sleep_score_origin: Mapped[str | None] = mapped_column(
+        String(16),
+        nullable=True,
+        comment="Who computed the sleep scores: provider (the source itself) or endurain",
+    )
     garminconnect_sleep_id: Mapped[str | None] = mapped_column(
         String(250),
         nullable=True,
@@ -229,6 +239,11 @@ class HealthSleep(core_sync.UpdatedAtMixin, Base):
         nullable=True,
         comment="Average overnight heart rate variability (rMSSD) in milliseconds",
     )
+    overnight_hrv_sdnn_ms: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=5, scale=1),
+        nullable=True,
+        comment="Average overnight heart rate variability (SDNN) in milliseconds",
+    )
     resting_heart_rate: Mapped[int | None] = mapped_column(
         nullable=True,
         comment="Resting heart rate during sleep",
@@ -237,6 +252,11 @@ class HealthSleep(core_sync.UpdatedAtMixin, Base):
         Numeric(precision=10, scale=2),
         nullable=True,
         comment="Average skin temperature deviation during sleep in Celsius",
+    )
+    avg_skin_temp_celsius: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=4, scale=1),
+        nullable=True,
+        comment="Average skin temperature during sleep in Celsius",
     )
     awake_count_score: Mapped[str | None] = mapped_column(
         String(50),

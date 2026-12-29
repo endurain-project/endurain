@@ -143,9 +143,13 @@ function onSubmit(): void {
           v-model="name"
           maxlength="100"
           :placeholder="t('settings.security.apiKeys.namePlaceholder')"
+          aria-describedby="apikey-name-hint"
           :disabled="pending"
           class="w-full"
         />
+        <p id="apikey-name-hint" class="text-hint">
+          {{ t('settings.security.apiKeys.nameHint') }}
+        </p>
       </div>
 
       <div class="flex flex-col gap-2">

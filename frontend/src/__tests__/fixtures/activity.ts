@@ -42,6 +42,7 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     description: null,
     privateNotes: null,
     sourceKinds: [],
+    upload: null,
     activityType: 'run',
     visibility: 'public',
     isHidden: false,
@@ -95,6 +96,7 @@ export function makeActivitySummary(overrides: Partial<ActivitySummary> = {}): A
   const {
     privateNotes: _privateNotes,
     sourceKinds: _sourceKinds,
+    upload: _upload,
     ...summary
   } = makeActivity(overrides)
   return summary

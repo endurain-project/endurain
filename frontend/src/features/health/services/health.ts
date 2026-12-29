@@ -42,6 +42,7 @@ import type {
 import { apiFetch } from '@/services/http'
 import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
 import { fetchAllPages } from '@/services/pagination'
+import { clientAppLabel } from '@/utils/clientApp'
 
 type HealthTargetsDto = Schemas['HealthTargetsRead']
 type HealthDashboardDto = Schemas['HealthDashboardResponse']
@@ -770,6 +771,7 @@ function mapSleepFields(
     sleepScoreOverall: dto.sleep_score_overall ?? null,
     sleepScoreDuration: dto.sleep_score_duration ?? null,
     sleepScoreQuality: dto.sleep_score_quality ?? null,
+    sleepScoreOrigin: dto.sleep_score_origin ?? null,
     deepPercentageScore: dto.deep_percentage_score ?? null,
     lightPercentageScore: dto.light_percentage_score ?? null,
     remPercentageScore: dto.rem_percentage_score ?? null,
@@ -779,8 +781,10 @@ function mapSleepFields(
     minHeartRate: dto.min_heart_rate ?? null,
     maxHeartRate: dto.max_heart_rate ?? null,
     avgSkinTempDeviation: dto.avg_skin_temp_deviation ?? null,
+    avgSkinTemp: dto.avg_skin_temp_celsius ?? null,
     hrvStatus: dto.hrv_status ?? null,
     overnightHrv: dto.overnight_hrv_ms ?? null,
+    overnightHrvSdnn: dto.overnight_hrv_sdnn_ms ?? null,
     avgSpo2: dto.avg_spo2_percent ?? null,
     lowestSpo2: dto.lowest_spo2_percent ?? null,
     highestSpo2: dto.highest_spo2_percent ?? null,
@@ -837,7 +841,6 @@ function toSleepWireFields(input: SleepEntryInput): Schemas['HealthSleepCreate']
     light_sleep_seconds: input.lightSleepSeconds,
     rem_sleep_seconds: input.remSleepSeconds,
     awake_sleep_seconds: input.awakeSleepSeconds,
-    sleep_score_overall: input.sleepScoreOverall,
     resting_heart_rate: input.restingHeartRate,
     avg_heart_rate: input.avgHeartRate,
     min_heart_rate: input.minHeartRate,
@@ -888,8 +891,12 @@ function mapDataSource(dto: HealthDataSourceDto): HealthDataSource {
     id: dto.id,
     version: rowVersion(dto.version),
     kind: dto.kind,
+    provider: dto.provider,
     name: dto.name,
     apiKeyId: dto.api_key_id,
+    appId: dto.app_id,
+    appName: dto.app_name,
+    origin: clientAppLabel({ appId: dto.origin_app, appName: dto.origin_name }),
     createdAt: dto.created_at,
   }
 }

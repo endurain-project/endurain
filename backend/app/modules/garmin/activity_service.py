@@ -409,7 +409,10 @@ def refetch_activity_file(
     with tempfile.TemporaryDirectory(prefix="garmin-activity-file-") as work_dir:
         for path in _extract_archive(zip_data, garmin_activity_id, user_id, work_dir):
             outcome = activity_ingestion_integration.restore_activity_file(
-                activity_id, path, channel=activity_constants.SOURCE_CHANNEL_GARMIN_SYNC
+                activity_id,
+                path,
+                kind=activity_constants.SOURCE_KIND_GARMIN,
+                external_id=str(garmin_activity_id),
             )
             logger.debug(
                 "Handed a file fetched from Garmin Connect again to ingestion",

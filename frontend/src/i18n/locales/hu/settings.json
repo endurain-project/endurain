@@ -238,6 +238,7 @@
       "retry": "Próbáld újra",
       "lastActive": "Utoljára aktív: {date}",
       "viaApp": "Az alkalmazáson keresztül bejelentkezve: {address}",
+      "unknownApp": "Ismeretlen alkalmazás",
       "current": "Jelenlegi munkamenet",
       "revokeOthers": "Egyéb munkamenetek visszavonása",
       "revokeOthersTitle": "Egyéb munkamenetek visszavonása",
@@ -862,6 +863,7 @@
       "current": "Ez az eszköz",
       "lastActive": "Utoljára aktív: {date}",
       "viaApp": "Az alkalmazáson keresztül bejelentkezve: {address}",
+      "unknownApp": "Ismeretlen alkalmazás",
       "revoke": "Kijelentkezés ebből a munkamenetből",
       "revokeTitle": "Kijelentkezel ebből a munkamenetből?",
       "revokeBody": "Az az eszköz ki lesz jelentkeztetve, és újra be kell jelentkeznie.",
@@ -981,6 +983,7 @@
       "empty": "Még nincs egyetlen API-kulcsod sem.",
       "name": "Név",
       "namePlaceholder": "pl. Garmin feltöltő szkript",
+      "nameHint": "Az ezzel a kulccsal küldött tevékenységeknél és egészségügyi adatoknál jelenik meg.",
       "scopes": "Jogosultságok",
       "scopesHint": "Válaszd ki, mit tehet ez a kulcs. Legalább egy szükséges.",
       "scopeGroups": {

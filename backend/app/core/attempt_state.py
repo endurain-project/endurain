@@ -12,7 +12,6 @@ import math
 import uuid
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime
-from enum import StrEnum
 from typing import NoReturn
 
 from jasil.providers import StateBackendUnavailableError, StateProvider
@@ -591,7 +590,7 @@ class SyncStateStore:
         namespace: str,
         ttl_seconds: int = SYNC_TTL_SECONDS,
         *,
-        job_kind: Callable[[StrEnum], str],
+        job_kind: Callable[[str], str],
         announce: Callable[[core_job_status.JobRef], None] | None = None,
     ) -> None:
         """Initialize the store.
@@ -611,16 +610,16 @@ class SyncStateStore:
         self._job_kind = job_kind
 
     @staticmethod
-    def _subject(user_id: uuid.UUID, kind: StrEnum) -> str:
-        return f"{user_id}:{kind.value}"
+    def _subject(user_id: uuid.UUID, kind: str) -> str:
+        return f"{user_id}:{kind}"
 
-    def _deferred_key(self, kind: StrEnum) -> str:
-        return key(self._namespace, "sync_deferred", kind.value)
+    def _deferred_key(self, kind: str) -> str:
+        return key(self._namespace, "sync_deferred", kind)
 
     def begin(
         self,
         user_id: uuid.UUID,
-        kind: StrEnum,
+        kind: str,
         *,
         conflict: str,
         owner_id: uuid.UUID | None = None,
@@ -653,7 +652,7 @@ class SyncStateStore:
         )
 
     def restore(
-        self, user_id: uuid.UUID, kind: StrEnum, *, job_id: uuid.UUID, start_date: date, end_date: date
+        self, user_id: uuid.UUID, kind: str, *, job_id: uuid.UUID, start_date: date, end_date: date
     ) -> SyncState | None:
         """Take a ranged sync's claim again, as the same job, once its claim and state have expired.
 
@@ -684,7 +683,7 @@ class SyncStateStore:
     def set_status(
         self,
         user_id: uuid.UUID,
-        kind: StrEnum,
+        kind: str,
         status: core_job_status.JobState,
         *,
         job_id: uuid.UUID,
@@ -734,7 +733,7 @@ class SyncStateStore:
     def defer(
         self,
         user_id: uuid.UUID,
-        kind: StrEnum,
+        kind: str,
         *,
         job_id: uuid.UUID,
         retry_at: datetime | None,
@@ -791,7 +790,7 @@ class SyncStateStore:
         except StateBackendUnavailableError as err:
             raise_unavailable(f"defer {self._namespace}:sync", err)
 
-    def list_deferred(self, kind: StrEnum) -> list[tuple[uuid.UUID, uuid.UUID, datetime]]:
+    def list_deferred(self, kind: str) -> list[tuple[uuid.UUID, uuid.UUID, datetime]]:
         """List the syncs of a kind that wait for the redispatch, latest first.
 
         Args:
@@ -818,7 +817,7 @@ class SyncStateStore:
             member, score = entries[-1]
             before = (score, member)
 
-    def remove_deferred(self, user_id: uuid.UUID, kind: StrEnum, *, job_id: uuid.UUID) -> None:
+    def remove_deferred(self, user_id: uuid.UUID, kind: str, *, job_id: uuid.UUID) -> None:
         """Take a sync off the list of those that wait for the redispatch.
 
         Args:
@@ -834,7 +833,7 @@ class SyncStateStore:
         except StateBackendUnavailableError as err:
             raise_unavailable(f"remove deferred {self._namespace}:sync", err)
 
-    def discard(self, user_id: uuid.UUID, kind: StrEnum) -> None:
+    def discard(self, user_id: uuid.UUID, kind: str) -> None:
         """Drop a sync's claim, state and job, for one that was called off.
 
         Unlike a finished sync, nothing is left to report.
@@ -845,7 +844,7 @@ class SyncStateStore:
         """
         self._attempts.discard(self._subject(user_id, kind))
 
-    def get(self, user_id: uuid.UUID, kind: StrEnum, *, job_id: uuid.UUID | None = None) -> SyncState | None:
+    def get(self, user_id: uuid.UUID, kind: str, *, job_id: uuid.UUID | None = None) -> SyncState | None:
         """Read a sync's state.
 
         Args:
@@ -862,7 +861,7 @@ class SyncStateStore:
         value = self._attempts.read(self._subject(user_id, kind), job_id=job_id)
         return SyncState.model_validate_json(value) if value is not None else None
 
-    def pending_job_id(self, user_id: uuid.UUID, kind: StrEnum) -> uuid.UUID | None:
+    def pending_job_id(self, user_id: uuid.UUID, kind: str) -> uuid.UUID | None:
         """Name the sync of a kind that is still pending for a user.
 
         A sync waiting for a rate limit is pending: it is queued with a ``retry_at``.
@@ -883,6 +882,28 @@ class SyncStateStore:
         state = SyncState.model_validate_json(stored.state_json())
         return stored.job.id if state.status in core_job_status.PENDING_STATES else None
 
+    def is_over(self, user_id: uuid.UUID, kind: str, *, job_id: uuid.UUID) -> bool:
+        """Tell whether a sync finished, was called off or was superseded by a newer one.
+
+        A sync whose state expired with no newer one recorded is not over: what it was asked to do still holds.
+
+        Args:
+            user_id: The user being synced.
+            kind: What the sync does.
+            job_id: The job asked about.
+
+        Returns:
+            True when the job has nothing more to do.
+
+        Raises:
+            StateUnavailableError: When storage is unavailable.
+        """
+        stored = self._attempts.read_stored(self._subject(user_id, kind))
+        if stored is None:
+            return False
+        state = SyncState.model_validate_json(stored.state_json())
+        return stored.job.id != job_id or state.status in core_job_status.TERMINAL_STATES
+
     def read_job(self, job: core_job_status.JobRef) -> tuple[core_job_status.JobRef, SyncState] | None:
         """Read the sync a job reference names.
 
@@ -898,16 +919,16 @@ class SyncStateStore:
         stored = self._attempts.read_job(job)
         return (stored.job, SyncState.model_validate_json(stored.state_json())) if stored is not None else None
 
-    def close_pending(self, user_id: uuid.UUID, kind: StrEnum, *, job_id: uuid.UUID) -> bool:
+    def close_pending(self, user_id: uuid.UUID, kind: str, *, job_id: uuid.UUID) -> bool:
         """Fail a sync that is still pending, so the user can queue another.
 
-        For a sync the runner gave up on, however its last attempt ended. A sync that already
-        finished, whose state has expired, or that a newer sync has superseded is left as it is.
+        For a sync the runner gave up on, however its last attempt ended, or one that is called off. A sync that
+        already finished, whose state has expired, or that a newer sync has superseded is left as it is.
 
         Args:
             user_id: The user being synced.
             kind: What the sync does.
-            job_id: The job the runner gave up on.
+            job_id: The job to close.
 
         Returns:
             True when a pending sync was closed.

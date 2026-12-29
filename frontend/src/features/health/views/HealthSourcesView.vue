@@ -89,14 +89,15 @@ function openKey(source: HealthDataSource): void {
           >
             <div class="min-w-0">
               <p :id="`health-source-${source.id}`" class="text-item-title">
-                <HealthSourceLabel :kind="source.kind" :label="sourceLabel(source)" />
+                <HealthSourceLabel :provider="source.provider" :label="sourceLabel(source)" />
               </p>
               <p class="text-hint">
                 {{
                   t('health.sources.added', { date: formatMediumDate(source.createdAt, locale) })
                 }}
               </p>
-              <p v-if="source.kind === 'client'" class="text-hint">
+              <p v-if="source.appId !== null" class="text-hint break-words">{{ source.appId }}</p>
+              <p v-else-if="source.kind === 'client'" class="text-hint">
                 {{
                   keyPrefix(source) === null
                     ? t('health.sources.noKey')
@@ -114,6 +115,7 @@ function openKey(source: HealthDataSource): void {
                 {{ t('health.sources.rename.button') }}
               </Button>
               <Button
+                v-if="source.appId === null"
                 variant="outline"
                 size="sm"
                 :aria-describedby="`health-source-${source.id}`"
