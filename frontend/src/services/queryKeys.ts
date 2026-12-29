@@ -230,8 +230,13 @@ export const queryKeys = {
      */
     bestEffortHistory: (userId: string, recordType: Schemas['RecordType']) =>
       ['activities', 'best-efforts', 'history', userId, recordType] as const,
-    /** Media (photos) attached to one activity. */
-    media: (id: string) => ['activities', 'detail', id, 'media'] as const,
+    /** Every activity's media; prefix of {@link media}. */
+    allMedia: () => ['activities', 'media'] as const,
+    /**
+     * Media (photos) attached to one activity. Outside the `detail` prefix because the feeds seed it
+     * for every card on screen, so an invalidation can refresh the details without the galleries.
+     */
+    media: (id: string) => ['activities', 'media', id] as const,
     /** The likers of one activity, read as an infinite list. */
     likes: (id: string) => ['activities', 'detail', id, 'likes'] as const,
     /** The comments of one activity, read as an infinite list. */
@@ -639,11 +644,21 @@ export const queryKeys = {
 } as const
 
 /**
+ * Activity cache entries every feed response seeds for its cards: the photos and the owners'
+ * identities. Left out of an `activities` invalidation that changes neither, so the cards on screen
+ * do not each refetch them.
+ */
+export const ACTIVITY_FEED_SEEDED_KEYS = [
+  queryKeys.activities.allMedia(),
+  queryKeys.activities.owners(),
+] as const
+
+/**
  * Activity cache entries that a change to activity rows (an edit, a delete, a new activity)
- * cannot change: each activity's own detail with its sub-resources and the owners' identities.
- * Left out of an `activities` invalidation so it does not refetch them.
+ * cannot change: each activity's own detail with its sub-resources, its photos and the owners'
+ * identities. Left out of an `activities` invalidation so it does not refetch them.
  */
 export const ACTIVITY_ROW_INDEPENDENT_KEYS = [
   queryKeys.activities.details(),
-  queryKeys.activities.owners(),
+  ...ACTIVITY_FEED_SEEDED_KEYS,
 ] as const

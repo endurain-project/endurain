@@ -87,6 +87,11 @@ ARG UID=1000
 ARG GID=1000
 ARG APP_USER=appuser
 
+# TODO: remove this upgrade once a python:3.15-alpine image ships busybox >= 1.38.0-r12 and sqlite-libs >= 3.54.1-r1,
+# and pin that image in every stage above instead. The pinned image has older ones, with CVE-2026-124747 and
+# CVE-2026-119586, which fail the image scan (.github/workflows/docker-build.yml).
+RUN apk upgrade --no-cache
+
 # Install dependencies (privileged — must run before USER). libmagic is what python-magic reads an upload's type with.
 RUN apk add --no-cache \
     libmagic \
@@ -104,6 +109,10 @@ RUN mkdir -p /app && chown -R ${APP_USER}:${APP_USER} /app
 
 # Define environment variables
 ENV BEHIND_PROXY=false
+# numpy's OpenBLAS reserves about 33 MB for each CPU thread it starts, and the memory limit of an activity parse
+# (activity_ingestion/pipeline_service.py) counts it: on a host with many cores nothing would be left for the file.
+# The application does no parallel linear algebra.
+ENV OPENBLAS_NUM_THREADS=1
 
 # --- Frontend ---
 WORKDIR /app/frontend
@@ -132,14 +141,19 @@ RUN sed -i 's/\r$//' /docker-entrypoint.d/start.sh \
 # Make port 8080 available to the world outside this container
 EXPOSE 8080
 
-# Add a healthcheck: the liveness probe of the role the container runs. The migration step listens on nothing.
+# Add a healthcheck: the liveness probe of the role the container runs. The migration step listens on nothing. The API is
+# asked on the address start.sh makes uvicorn listen on: a URL needs an IPv6 address in brackets, and a connection to a
+# wildcard address (0.0.0.0 or ::) reaches the container itself. The request never goes through a proxy set for outbound
+# calls (http_proxy).
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 CMD \
+    host=localhost; \
     case "${APP_ROLE:-api}" in \
         migrate) exit 0 ;; \
         worker|scheduler) port="${HEALTH_PORT:-8081}" ;; \
-        *) port=8080 ;; \
+        *) port=8080; host="${UVICORN_HOST:-localhost}" ;; \
     esac; \
-    curl -fsS "http://localhost:$port/api/v1/health/live" || exit 1
+    case "$host" in *:*) host="[$host]" ;; esac; \
+    curl -fsS --noproxy '*' "http://$host:$port/api/v1/health/live" || exit 1
 
 # Switch to non-root user - all privileged RUN commands above
 USER ${APP_USER}

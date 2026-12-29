@@ -309,6 +309,7 @@ describe('useDeleteActivityMutation', () => {
     ])
     queryClient.setQueryData(queryKeys.activities.detail(legId), makeActivity({ id: legId }))
     queryClient.setQueryData(queryKeys.activities.streams(legId), null)
+    queryClient.setQueryData(queryKeys.activities.media(legId), [])
     vi.mocked(deleteActivity).mockResolvedValue()
     const mutation = mountMutation(queryClient, useDeleteActivityMutation)
 
@@ -318,6 +319,7 @@ describe('useDeleteActivityMutation', () => {
     expect(queryClient.getQueryState(queryKeys.activities.legs(ACTIVITY_ID))).toBeUndefined()
     expect(queryClient.getQueryState(queryKeys.activities.detail(legId))).toBeUndefined()
     expect(queryClient.getQueryState(queryKeys.activities.streams(legId))).toBeUndefined()
+    expect(queryClient.getQueryState(queryKeys.activities.media(legId))).toBeUndefined()
   })
 
   it('keeps unrelated activities and static data, and refreshes lists, aggregates and gear usage', async () => {

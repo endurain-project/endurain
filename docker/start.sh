@@ -108,6 +108,16 @@ append_forwarded_allow_ip() {
     else
         FORWARDED_ALLOW_IPS_LIST="$FORWARDED_ALLOW_IPS_LIST,$1"
     fi
+
+    # A dual-stack socket (UVICORN_HOST=:: with several workers) reports an IPv4
+    # peer as ::ffff:a.b.c.d, which uvicorn does not match with a.b.c.d. The IPv4
+    # prefix length, 0 to 32, counts from the 96 bits in front of the address.
+    case "$1" in
+        *:*) ;;
+        */[0-9]|*/[12][0-9]|*/3[0-2]) append_forwarded_allow_ip "::ffff:${1%/*}/$((96 + ${1#*/}))" ;;
+        */*) ;;
+        *) append_forwarded_allow_ip "::ffff:$1" ;;
+    esac
 }
 
 # uvicorn cannot resolve hostnames (unmatched names become inert literals), so
@@ -164,7 +174,8 @@ build_forwarded_allow_ips() {
 
 case "$APP_ROLE" in
     api)
-        CMD="uvicorn main:app --host 0.0.0.0 --port 8080 --log-level $LOG_LEVEL"
+        # Not "::" by default: a single worker would then refuse IPv4 connections.
+        CMD="uvicorn main:app --host ${UVICORN_HOST:-0.0.0.0} --port 8080 --log-level $LOG_LEVEL"
         # Uvicorn's per-request access log is hidden unless LOG_ACCESS=true.
         if [ "${LOG_ACCESS:-false}" != "true" ]; then
             CMD="$CMD --no-access-log"

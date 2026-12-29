@@ -527,6 +527,7 @@ export function useDeleteActivityMutation() {
       for (const activityId of [id, ...legs.map((leg) => leg.id)]) {
         client.removeQueries({ queryKey: queryKeys.activities.detail(activityId) })
         client.removeQueries({ queryKey: queryKeys.activities.activityBestEfforts(activityId) })
+        client.removeQueries({ queryKey: queryKeys.activities.media(activityId) })
       }
       unpinActivity(id)
     },

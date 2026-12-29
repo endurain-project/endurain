@@ -254,8 +254,8 @@ def _build_sleep(
         "avg_stress_level": _whole(sleep_dto.get("avgSleepStress")),
         "awake_count": sleep_dto.get("awakeCount"),
         "sleep_score_overall": overall.get("value"),
-        "sleep_score_duration": (sleep_scores.get("totalDuration") or {}).get("qualifierKey"),
-        "sleep_score_quality": overall.get("qualifierKey"),
+        "sleep_score_duration": _sleep_score(sleep_scores.get("totalDuration")),
+        "sleep_score_quality": _sleep_score(overall),
         "garminconnect_sleep_id": str(sleep_dto["id"]) if sleep_dto.get("id") else None,
         "sleep_stages": _parse_sleep_stages(garmin_sleep.get("sleepLevels")) or None,
         "hrv_status": (

@@ -14,7 +14,7 @@ import type { Schemas } from '@/types'
 import type { GoalProgress } from '@/features/goals/types'
 
 import { invalidateActivityData } from '@/composables/useInvalidatingMutation'
-import { queryKeys } from '@/services/queryKeys'
+import { ACTIVITY_FEED_SEEDED_KEYS, queryKeys } from '@/services/queryKeys'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import {
   type ActivityStatsTimeframe,
@@ -254,7 +254,9 @@ export function useRefreshActivitiesMutation() {
       return followIngestionJob(job.id)
     },
     onSettled: () => {
-      void invalidateActivityData(client)
+      // The details are included: a sync can recompute an existing activity from a better source.
+      // The feed's own refetch brings the photos and owners of its cards.
+      void invalidateActivityData(client, ACTIVITY_FEED_SEEDED_KEYS)
     },
   })
 }
