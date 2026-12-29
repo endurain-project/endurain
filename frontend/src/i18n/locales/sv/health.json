@@ -357,7 +357,6 @@
       "rem": "REM-sömn",
       "awake": "Vaken",
       "metrics": "Mätvärden (valfritt)",
-      "sleepScore": "Sömnpoäng (0–100)",
       "restingHeartRate": "Vilopuls (slag/min)",
       "skinTempDeviation": "Hudtemp. avvikelse (°C)",
       "spo2": "Genomsnittlig SpO₂ (%)",

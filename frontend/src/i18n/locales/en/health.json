@@ -357,7 +357,6 @@
       "rem": "REM sleep",
       "awake": "Awake",
       "metrics": "Metrics (optional)",
-      "sleepScore": "Sleep score (0–100)",
       "restingHeartRate": "Resting heart rate (bpm)",
       "skinTempDeviation": "Skin temp. deviation (°C)",
       "spo2": "Avg SpO₂ (%)",

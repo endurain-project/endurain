@@ -838,7 +838,6 @@ function toSleepWireFields(input: SleepEntryInput): Schemas['HealthSleepCreate']
     light_sleep_seconds: input.lightSleepSeconds,
     rem_sleep_seconds: input.remSleepSeconds,
     awake_sleep_seconds: input.awakeSleepSeconds,
-    sleep_score_overall: input.sleepScoreOverall,
     resting_heart_rate: input.restingHeartRate,
     avg_heart_rate: input.avgHeartRate,
     min_heart_rate: input.minHeartRate,
@@ -892,8 +891,8 @@ function mapDataSource(dto: HealthDataSourceDto): HealthDataSource {
     provider: dto.provider,
     name: dto.name,
     apiKeyId: dto.api_key_id,
-    appName: dto.app_name,
     appId: dto.app_id,
+    appName: dto.app_name,
     origin: dto.origin_name ?? dto.origin_app,
     createdAt: dto.created_at,
   }

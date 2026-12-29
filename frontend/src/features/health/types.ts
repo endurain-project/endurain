@@ -518,8 +518,6 @@ export interface SleepEntryInput {
   remSleepSeconds: number | null
   /** Awake duration in seconds, or `null`. */
   awakeSleepSeconds: number | null
-  /** Overall sleep score (0–100), or `null`. */
-  sleepScoreOverall: number | null
   /** Resting heart rate in bpm, or `null`. */
   restingHeartRate: number | null
   /** Average heart rate during sleep in bpm, or `null`. */

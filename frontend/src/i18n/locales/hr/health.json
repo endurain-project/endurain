@@ -357,7 +357,6 @@
       "rem": "REM san",
       "awake": "Budnost",
       "metrics": "Metrike (neobavezno)",
-      "sleepScore": "Ocjena sna (0–100)",
       "restingHeartRate": "Broj otkucaja srca u mirovanju (bpm)",
       "skinTempDeviation": "Odstupanje temp. kože (°C)",
       "spo2": "Prosj. SpO₂ (%)",

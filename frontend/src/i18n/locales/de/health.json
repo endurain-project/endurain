@@ -357,7 +357,6 @@
       "rem": "REM-Schlaf",
       "awake": "Wach",
       "metrics": "Kennzahlen (optional)",
-      "sleepScore": "Schlafwert (0–100)",
       "restingHeartRate": "Ruheherzfrequenz (bpm)",
       "skinTempDeviation": "Hauttemp.-Abweichung (°C)",
       "spo2": "Ø SpO₂ (%)",

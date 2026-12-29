@@ -357,7 +357,6 @@
       "rem": "REM 睡眠",
       "awake": "清醒",
       "metrics": "指標（選填）",
-      "sleepScore": "睡眠分數（0–100）",
       "restingHeartRate": "靜止心率（bpm）",
       "skinTempDeviation": "皮膚溫度偏差（°C）",
       "spo2": "平均 SpO₂（%）",

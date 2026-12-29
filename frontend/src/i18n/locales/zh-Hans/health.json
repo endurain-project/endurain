@@ -357,7 +357,6 @@
       "rem": "快速眼动",
       "awake": "清醒",
       "metrics": "指标（可选）",
-      "sleepScore": "睡眠评分（0–100）",
       "restingHeartRate": "静息心率（bpm）",
       "skinTempDeviation": "皮肤温度偏差（°C）",
       "spo2": "平均 SpO₂（%）",

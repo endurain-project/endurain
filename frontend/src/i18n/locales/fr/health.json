@@ -357,7 +357,6 @@
       "rem": "Sommeil REM",
       "awake": "Éveillé",
       "metrics": "Métriques (facultatif)",
-      "sleepScore": "Score de sommeil (0–100)",
       "restingHeartRate": "FC au repos (bpm)",
       "skinTempDeviation": "Écart de temp. cutanée (°C)",
       "spo2": "SpO₂ moy. (%)",
