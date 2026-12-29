@@ -5967,6 +5967,7 @@ export interface components {
          *         idp_name: Its name, or None when it was deleted since.
          *         access_type: The access type the account now has, for a role change.
          *         backup_codes_remaining: How many unused backup codes are left, for a backup code that was used.
+         *         identity_links_removed: Whether a reset or an administrator's password removed sign-in provider links.
          */
         AccountSecurityChangedNotificationOptions: {
             /**
@@ -5984,6 +5985,11 @@ export interface components {
              * @description Kind of security change
              */
             change: string;
+            /**
+             * Identity Links Removed
+             * @description Whether the new password also removed the account's sign-in provider links
+             */
+            identity_links_removed?: boolean | null;
             /**
              * Idp Id
              * @description ID of the identity provider concerned

@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Jelszó visszaállítva",
-        "body": "A jelszavadat egy visszaállító hivatkozással állítottuk vissza. Ha nem te voltál, állítsd vissza újra a jelszavadat, és ellenőrizd a biztonsági beállításaidat. Any API keys were revoked and any pending email change was cancelled."
+        "body": "A jelszavadat egy visszaállító hivatkozással állítottuk vissza. Ha nem te voltál, állítsd vissza újra a jelszavadat, és ellenőrizd a biztonsági beállításaidat. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "A jelszavadat egy visszaállító hivatkozással állítottuk vissza. Ha nem te voltál, állítsd vissza újra a jelszavadat, és ellenőrizd a biztonsági beállításaidat. Any API keys were revoked and any pending email change was cancelled. A fiókhoz társított bejelentkezési szolgáltatók eltávolításra kerültek. Újra társíthatók itt: Beállítások → Biztonság."
       },
       "passwordSetByAdmin": {
         "title": "A rendszergazda jelszót állított be",
-        "body": "A rendszergazda új jelszót állított be a fiókodhoz. Ha nem számítottál rá, fordulj a rendszergazdához. Any API keys were revoked and any pending email change was cancelled."
+        "body": "A rendszergazda új jelszót állított be a fiókodhoz. Ha nem számítottál rá, fordulj a rendszergazdához. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "A rendszergazda új jelszót állított be a fiókodhoz. Ha nem számítottál rá, fordulj a rendszergazdához. Any API keys were revoked and any pending email change was cancelled. A fiókhoz társított bejelentkezési szolgáltatók eltávolításra kerültek. Újra társíthatók itt: Beállítások → Biztonság."
       },
       "mfaEnabled": {
         "title": "Kétfaktoros hitelesítés bekapcsolva",

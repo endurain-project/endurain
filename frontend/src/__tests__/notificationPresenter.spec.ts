@@ -412,6 +412,21 @@ describe('presentNotification', () => {
     )
   })
 
+  it.each([
+    ['password_reset', 'passwordReset', true, 'bodyLinksRemoved'],
+    ['password_reset', 'passwordReset', undefined, 'body'],
+    ['password_set_by_admin', 'passwordSetByAdmin', true, 'bodyLinksRemoved'],
+    ['password_set_by_admin', 'passwordSetByAdmin', undefined, 'body'],
+  ])('says for %s whether provider links were removed', (change, key, removed, bodyKey) => {
+    const result = presentNotification(
+      make('account_security_changed', { change, identity_links_removed: removed }),
+    )
+
+    const expected = `notifications.types.accountSecurityChanged.${key}.${bodyKey}`
+    expect(result.bodyKey).toBe(expected)
+    expect(i18n.global.te(expected)).toBe(true)
+  })
+
   it('degrades to a generic security message for an unknown change', () => {
     const result = presentNotification(
       make('account_security_changed', { change: 'something_new' }),

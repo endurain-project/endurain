@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Contrasenya restablerta",
-        "body": "S'ha restablert la teva contrasenya amb un enllaç de restabliment. Si no has estat tu, torna a restablir la contrasenya i revisa la configuració de seguretat. Any API keys were revoked and any pending email change was cancelled."
+        "body": "S'ha restablert la teva contrasenya amb un enllaç de restabliment. Si no has estat tu, torna a restablir la contrasenya i revisa la configuració de seguretat. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "S'ha restablert la teva contrasenya amb un enllaç de restabliment. Si no has estat tu, torna a restablir la contrasenya i revisa la configuració de seguretat. Any API keys were revoked and any pending email change was cancelled. S'han desvinculat els proveïdors d'inici de sessió del compte. Es poden tornar a vincular a Configuració → Seguretat."
       },
       "passwordSetByAdmin": {
         "title": "Contrasenya establerta per un administrador",
-        "body": "Un administrador ha establert una contrasenya nova per al teu compte. Si no ho esperaves, contacta amb l'administrador. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Un administrador ha establert una contrasenya nova per al teu compte. Si no ho esperaves, contacta amb l'administrador. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Un administrador ha establert una contrasenya nova per al teu compte. Si no ho esperaves, contacta amb l'administrador. Any API keys were revoked and any pending email change was cancelled. S'han desvinculat els proveïdors d'inici de sessió del compte. Es poden tornar a vincular a Configuració → Seguretat."
       },
       "mfaEnabled": {
         "title": "Autenticació de dos factors activada",

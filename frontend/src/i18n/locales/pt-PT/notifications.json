@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Palavra-passe reposta",
-        "body": "A tua palavra-passe foi reposta através de uma ligação de reposição. Se não foste tu, repõe novamente a palavra-passe e revê as tuas definições de segurança. Any API keys were revoked and any pending email change was cancelled."
+        "body": "A tua palavra-passe foi reposta através de uma ligação de reposição. Se não foste tu, repõe novamente a palavra-passe e revê as tuas definições de segurança. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "A tua palavra-passe foi reposta através de uma ligação de reposição. Se não foste tu, repõe novamente a palavra-passe e revê as tuas definições de segurança. Any API keys were revoked and any pending email change was cancelled. Os fornecedores de início de sessão associados à conta foram removidos. Podem ser associados novamente em Definições → Segurança."
       },
       "passwordSetByAdmin": {
         "title": "Palavra-passe definida por um administrador",
-        "body": "Um administrador definiu uma nova palavra-passe para a tua conta. Se não estavas à espera, contacta o teu administrador. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Um administrador definiu uma nova palavra-passe para a tua conta. Se não estavas à espera, contacta o teu administrador. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Um administrador definiu uma nova palavra-passe para a tua conta. Se não estavas à espera, contacta o teu administrador. Any API keys were revoked and any pending email change was cancelled. Os fornecedores de início de sessão associados à conta foram removidos. Podem ser associados novamente em Definições → Segurança."
       },
       "mfaEnabled": {
         "title": "Autenticação de dois fatores ativada",

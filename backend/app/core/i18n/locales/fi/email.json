@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Jos et tehnyt tätä muutosta, käytä yllä olevaa painiketta {days} päivän kuluessa pyynnöstä. Se palauttaa aiemman osoitteesi, kun se on yhä vapaa, kirjaa tilisi ulos kaikkialta ja mitätöi sen API-avaimet. Nollaa sen jälkeen salasanasi, sillä joku muu saattaa tietää sen.",
   "security_change.greeting": "Hei {name},",
   "security_change.recovery_effects": "Tilin API-avaimet mitätöitiin, joten luo uudet kohdassa Asetukset → Tietoturva, ja kaikki odottava sähköpostin vaihto peruutettiin.",
+  "security_change.identity_links_removed": "Tiliin linkitetyt kirjautumispalvelut poistettiin. Ne voi linkittää uudelleen kohdassa Asetukset → Tietoturva.",
   "security_change.security_label": "Tietoturvailmoitus:",
   "security_change.security_notice": "Jos et tehnyt tätä muutosta, nollaa salasanasi heti ja tarkista tilisi tietoturva-asetukset, sillä joku muu saattaa päästä tilillesi.",
   "security_change.security_notice_admin": "Jos et odottanut tätä muutosta, ota heti yhteyttä Endurainin ylläpitäjään, sillä joku muu saattaa päästä tilillesi.",

@@ -227,6 +227,7 @@ def notify_account_security_changed_for_event(event: Event) -> None:
             event.event_id,
             db,
             access_type=payload.access_type,
+            identity_links_removed=payload.identity_links_removed,
         ),
     )
     if created:
@@ -244,7 +245,12 @@ def notify_password_reset_completed_for_event(event: Event) -> None:
         event,
         payload.user_id,
         lambda db: notifications_service.create_account_security_changed_notification(
-            payload.user_id, change, None, event.event_id, db
+            payload.user_id,
+            change,
+            None,
+            event.event_id,
+            db,
+            identity_links_removed=payload.identity_links_removed,
         ),
     )
     if created:

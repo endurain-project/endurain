@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Parool lähtestatud",
-        "body": "Sinu parool lähtestati lähtestuslingi abil. Kui see ei olnud sina, lähtesta oma parool uuesti ja vaata üle oma turvaseaded. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Sinu parool lähtestati lähtestuslingi abil. Kui see ei olnud sina, lähtesta oma parool uuesti ja vaata üle oma turvaseaded. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Sinu parool lähtestati lähtestuslingi abil. Kui see ei olnud sina, lähtesta oma parool uuesti ja vaata üle oma turvaseaded. Any API keys were revoked and any pending email change was cancelled. Kontoga seotud sisselogimispakkujad eemaldati. Need saab uuesti siduda jaotises Seaded → Turvalisus."
       },
       "passwordSetByAdmin": {
         "title": "Administraator määras parooli",
-        "body": "Administraator määras sinu kontole uue parooli. Kui sa seda ei oodanud, võta ühendust oma administraatoriga. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Administraator määras sinu kontole uue parooli. Kui sa seda ei oodanud, võta ühendust oma administraatoriga. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Administraator määras sinu kontole uue parooli. Kui sa seda ei oodanud, võta ühendust oma administraatoriga. Any API keys were revoked and any pending email change was cancelled. Kontoga seotud sisselogimispakkujad eemaldati. Need saab uuesti siduda jaotises Seaded → Turvalisus."
       },
       "mfaEnabled": {
         "title": "Kaheastmeline autentimine sisse lülitatud",

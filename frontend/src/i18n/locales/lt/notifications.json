@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Slaptažodis nustatytas iš naujo",
-        "body": "Jūsų slaptažodis buvo nustatytas iš naujo naudojant atkūrimo nuorodą. Jei tai nebuvote Jūs, vėl nustatykite slaptažodį iš naujo ir peržiūrėkite saugumo nustatymus. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Jūsų slaptažodis buvo nustatytas iš naujo naudojant atkūrimo nuorodą. Jei tai nebuvote Jūs, vėl nustatykite slaptažodį iš naujo ir peržiūrėkite saugumo nustatymus. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Jūsų slaptažodis buvo nustatytas iš naujo naudojant atkūrimo nuorodą. Jei tai nebuvote Jūs, vėl nustatykite slaptažodį iš naujo ir peržiūrėkite saugumo nustatymus. Any API keys were revoked and any pending email change was cancelled. Su paskyra susieti prisijungimo teikėjai buvo pašalinti. Juos galima vėl susieti skiltyje Nustatymai → Saugumas."
       },
       "passwordSetByAdmin": {
         "title": "Slaptažodį nustatė administratorius",
-        "body": "Administratorius nustatė naują jūsų paskyros slaptažodį. Jei to nesitikėjote, susisiekite su administratoriumi. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Administratorius nustatė naują jūsų paskyros slaptažodį. Jei to nesitikėjote, susisiekite su administratoriumi. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Administratorius nustatė naują jūsų paskyros slaptažodį. Jei to nesitikėjote, susisiekite su administratoriumi. Any API keys were revoked and any pending email change was cancelled. Su paskyra susieti prisijungimo teikėjai buvo pašalinti. Juos galima vėl susieti skiltyje Nustatymai → Saugumas."
       },
       "mfaEnabled": {
         "title": "Dviejų veiksnių autentifikavimas įjungtas",

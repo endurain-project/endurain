@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Ha nem te végezted ezt a módosítást, használd a fenti gombot a kérés után {days} napon belül. Visszaállítja az előző címedet, ha az még szabad, mindenhonnan kijelentkezteti a fiókodat, és visszavonja az API-kulcsait. Utána állítsd vissza a jelszavadat, mert lehet, hogy valaki más ismeri.",
   "security_change.greeting": "Szia {name}!",
   "security_change.recovery_effects": "A fiók összes API-kulcsa visszavonásra került, ezért hozz létre újakat a Beállítások → Biztonság oldalon, a függőben lévő e-mail-cím módosítás pedig megszakadt.",
+  "security_change.identity_links_removed": "A fiókhoz társított bejelentkezési szolgáltatók eltávolításra kerültek. Újra társíthatók itt: Beállítások → Biztonság.",
   "security_change.security_label": "Biztonsági figyelmeztetés:",
   "security_change.security_notice": "Ha nem te végezted ezt a módosítást, azonnal állítsd vissza a jelszavadat, és ellenőrizd a fiókod biztonsági beállításait, mert előfordulhat, hogy valaki más hozzáfér a fiókodhoz.",
   "security_change.security_notice_admin": "Ha nem számítottál erre a módosításra, azonnal fordulj az Endurain rendszergazdájához, mert előfordulhat, hogy valaki más hozzáfér a fiókodhoz.",

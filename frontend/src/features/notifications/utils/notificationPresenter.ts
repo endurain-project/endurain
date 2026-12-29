@@ -298,6 +298,11 @@ export function presentNotification(
         bodyKey = `${prefix}.bodyAdmin`
       } else if (changeKey === 'roleChangedByAdmin' && accessType === 'regular') {
         bodyKey = `${prefix}.bodyRegular`
+      } else if (
+        (changeKey === 'passwordReset' || changeKey === 'passwordSetByAdmin') &&
+        notification.options.identity_links_removed
+      ) {
+        bodyKey = `${prefix}.bodyLinksRemoved`
       }
       return {
         icon: LockKeyhole,

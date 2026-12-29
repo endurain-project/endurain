@@ -155,6 +155,26 @@ _DELIVERIES = {
         _SECURITY,
         _change(_CHANGE.PASSWORD_RESET),
     ),
+    "password-reset-completed-links-removed": Delivery(
+        password_reset_events.PASSWORD_RESET_COMPLETED,
+        notifications_subscribers.PASSWORD_RESET_COMPLETED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {"user_id": me, "identity_links_removed": True},
+        _TYPES.ACCOUNT_SECURITY_CHANGED,
+        _SECURITY,
+        _change(_CHANGE.PASSWORD_RESET, identity_links_removed=True),
+    ),
+    "password-set-by-admin-links-removed": Delivery(
+        account_security_events.ACCOUNT_SECURITY_CHANGED,
+        notifications_subscribers.ACCOUNT_SECURITY_CHANGED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "change": _CHANGE.PASSWORD_SET_BY_ADMIN.value,
+            "identity_links_removed": True,
+        },
+        _TYPES.ACCOUNT_SECURITY_CHANGED,
+        _SECURITY,
+        _change(_CHANGE.PASSWORD_SET_BY_ADMIN, identity_links_removed=True),
+    ),
     "account-locked": Delivery(
         authentication_events.ACCOUNT_LOCKED,
         notifications_subscribers.ACCOUNT_LOCKED_NOTIFICATION_SUBSCRIBER_ID,

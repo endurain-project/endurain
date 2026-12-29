@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Parolă resetată",
-        "body": "Parola ta a fost resetată printr-un link de resetare. Dacă nu ai fost tu, resetează-ți din nou parola și verifică setările de securitate. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Parola ta a fost resetată printr-un link de resetare. Dacă nu ai fost tu, resetează-ți din nou parola și verifică setările de securitate. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Parola ta a fost resetată printr-un link de resetare. Dacă nu ai fost tu, resetează-ți din nou parola și verifică setările de securitate. Any API keys were revoked and any pending email change was cancelled. Furnizorii de autentificare asociați contului au fost eliminați. Pot fi asociați din nou în Setări → Securitate."
       },
       "passwordSetByAdmin": {
         "title": "Parolă setată de un administrator",
-        "body": "Un administrator a setat o parolă nouă pentru contul tău. Dacă nu te așteptai la asta, contactează administratorul. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Un administrator a setat o parolă nouă pentru contul tău. Dacă nu te așteptai la asta, contactează administratorul. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Un administrator a setat o parolă nouă pentru contul tău. Dacă nu te așteptai la asta, contactează administratorul. Any API keys were revoked and any pending email change was cancelled. Furnizorii de autentificare asociați contului au fost eliminați. Pot fi asociați din nou în Setări → Securitate."
       },
       "mfaEnabled": {
         "title": "Verificare în doi pași activată",

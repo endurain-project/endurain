@@ -53,6 +53,7 @@ def get_account_security_changed_email(
     *,
     access_type: str | None = None,
     backup_codes_remaining: int | None = None,
+    identity_links_removed: bool = False,
 ) -> tuple[str, str, str]:
     """Build a localized notice that a security setting of the account changed.
 
@@ -66,6 +67,7 @@ def get_account_security_changed_email(
         locale: Preferred locale code for the recipient.
         access_type: The access type the account now has, for a role change.
         backup_codes_remaining: How many unused backup codes are left, for a backup code that was used.
+        identity_links_removed: Whether a reset or an administrator's password removed identity-provider links.
 
     Returns:
         A 3-tuple of (subject, html_content, text_content).
@@ -98,9 +100,11 @@ def get_account_security_changed_email(
     heading = tr(f"{change}.heading")
     security_label = tr("security_label")
     security_notice = tr(_NOTICE_KEYS.get(change, "security_notice"))
-    recovery_effects = tr("recovery_effects") if change in _RECOVERY_CHANGES else ""
-    recovery_html = f"<p>{recovery_effects}</p>" if recovery_effects else ""
-    recovery_text = f"{recovery_effects}\n\n" if recovery_effects else ""
+    recovery_effects = [tr("recovery_effects")] if change in _RECOVERY_CHANGES else []
+    if identity_links_removed:
+        recovery_effects.append(tr("identity_links_removed"))
+    recovery_html = "".join(f"<p>{effect}</p>" for effect in recovery_effects)
+    recovery_text = "".join(f"{effect}\n\n" for effect in recovery_effects)
 
     body_inner = f"""
             <p>{tr("greeting", name=html.escape(user_name))}</p>

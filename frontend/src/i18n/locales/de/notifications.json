@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Passwort zurückgesetzt",
-        "body": "Dein Passwort wurde über einen Link zum Zurücksetzen zurückgesetzt. Wenn du das nicht warst, setze dein Passwort erneut zurück und prüfe deine Sicherheitseinstellungen. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Dein Passwort wurde über einen Link zum Zurücksetzen zurückgesetzt. Wenn du das nicht warst, setze dein Passwort erneut zurück und prüfe deine Sicherheitseinstellungen. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Dein Passwort wurde über einen Link zum Zurücksetzen zurückgesetzt. Wenn du das nicht warst, setze dein Passwort erneut zurück und prüfe deine Sicherheitseinstellungen. Any API keys were revoked and any pending email change was cancelled. Die mit dem Konto verknüpften Anmeldeanbieter wurden entfernt. Sie können unter Einstellungen → Sicherheit erneut verknüpft werden."
       },
       "passwordSetByAdmin": {
         "title": "Passwort von einem Administrator festgelegt",
-        "body": "Ein Administrator hat ein neues Passwort für dein Konto festgelegt. Wenn du das nicht erwartet hast, wende dich an deinen Administrator. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Ein Administrator hat ein neues Passwort für dein Konto festgelegt. Wenn du das nicht erwartet hast, wende dich an deinen Administrator. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Ein Administrator hat ein neues Passwort für dein Konto festgelegt. Wenn du das nicht erwartet hast, wende dich an deinen Administrator. Any API keys were revoked and any pending email change was cancelled. Die mit dem Konto verknüpften Anmeldeanbieter wurden entfernt. Sie können unter Einstellungen → Sicherheit erneut verknüpft werden."
       },
       "mfaEnabled": {
         "title": "Zwei-Faktor-Authentifizierung aktiviert",
