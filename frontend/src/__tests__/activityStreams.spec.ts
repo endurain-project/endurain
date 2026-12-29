@@ -369,8 +369,20 @@ describe('isMetricRelevantForType', () => {
     expect(isMetricRelevantForType('velocity', 'ride')).toBe(true)
   })
 
-  it('hides elevation for swimming but allows always-relevant metrics', () => {
-    expect(isMetricRelevantForType('elevation', 'lap_swimming')).toBe(false)
+  it.each([
+    'lap_swimming',
+    'rowing',
+    'kayaking',
+    'stand_up_paddling',
+    'surf',
+    'sailing',
+    'windsurf',
+    'kitesurf',
+  ] as const)('hides elevation for %s', (activityType) => {
+    expect(isMetricRelevantForType('elevation', activityType)).toBe(false)
+  })
+
+  it('shows elevation on land and always-relevant metrics everywhere', () => {
     expect(isMetricRelevantForType('elevation', 'run')).toBe(true)
     expect(isMetricRelevantForType('hr', 'run')).toBe(true)
     expect(isMetricRelevantForType('temperature', 'lap_swimming')).toBe(true)

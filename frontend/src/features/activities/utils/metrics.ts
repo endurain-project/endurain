@@ -6,8 +6,8 @@ import {
   activityTypeIsCycling,
   activityTypeIsDistanceBased,
   activityTypeIsJumpRope,
+  activityTypeIsOnWater,
   activityTypeIsRunning,
-  activityTypeUsesKnots,
   activityTypeUsesPace,
 } from './activityType'
 import {
@@ -109,11 +109,15 @@ export function distinctElapsedTime(activity: ActivitySummary): number | null {
   return elapsed
 }
 
+/** The most tiles a summary holds, two full rows of three. */
+const MAX_SUMMARY_TILES = 6
+
 /**
  * Builds the curated summary metric tiles for an activity: at most
- * six type-specific stats for distance-based activities, and just calories/time/
- * avg-HR for non-distance sessions (gym/strength/racquet). Privacy-hidden stats
- * are omitted for the current viewer.
+ * six type-specific stats for distance-based activities, where heart rate takes
+ * the room the others leave, and just calories/time/avg-HR for non-distance
+ * sessions (gym/strength/racquet). Privacy-hidden stats are omitted for the
+ * current viewer.
  *
  * @param activity - The activity domain model.
  * @param units - The user's unit system.
@@ -238,6 +242,15 @@ export function buildActivityMetrics(
       })
     }
   }
+  // Average, then maximum heart rate, as far as there is room beside the calories.
+  const pushHrWithinLimit = (): void => {
+    const limit = has(activity.calories) ? MAX_SUMMARY_TILES - 1 : MAX_SUMMARY_TILES
+    for (const pushHr of [pushAvgHr, pushMaxHr]) {
+      if (tiles.length < limit) {
+        pushHr()
+      }
+    }
+  }
   // Jump rope: total_cycles is the total jump count and the headline metric
   // (jump rope has no distance). Other sports interpret cycles differently
   // (strides/pedal revolutions/strokes) where cadence already covers it.
@@ -275,28 +288,31 @@ export function buildActivityMetrics(
   pushTime()
 
   if (activityTypeIsCycling(type)) {
-    // distance, time, elevation gain, avg power, avg speed, calories
+    // distance, time, elevation gain, avg power, avg speed, HR if there is room, calories
     pushElevationGain()
     pushAvgPower()
     pushAvgSpeed()
+    pushHrWithinLimit()
     pushCalories()
   } else if (activityTypeIsRunning(type)) {
-    // distance, time, pace, avg power, elevation gain, calories
+    // distance, time, pace, avg power, elevation gain, HR if there is room, calories
     pushPace()
     pushAvgPower()
     pushElevationGain()
-    pushCalories()
-  } else if (activityTypeUsesKnots(type)) {
-    // distance, time, avg speed, avg HR, max HR, calories
-    pushAvgSpeed()
-    pushAvgHr()
-    pushMaxHr()
+    pushHrWithinLimit()
     pushCalories()
   } else {
-    // swimming/walking/hiking/rowing/…: distance, time, pace, avg HR, max HR, calories
-    pushPace()
-    pushAvgHr()
-    pushMaxHr()
+    // walking/swimming/skiing/sailing/…: distance, time, pace or speed (as in the
+    // activity list), elevation gain unless on water, HR if there is room, calories
+    if (activityTypeUsesPace(type)) {
+      pushPace()
+    } else {
+      pushAvgSpeed()
+    }
+    if (!activityTypeIsOnWater(type)) {
+      pushElevationGain()
+    }
+    pushHrWithinLimit()
     pushCalories()
   }
 
