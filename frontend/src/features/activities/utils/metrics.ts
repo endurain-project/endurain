@@ -6,12 +6,8 @@ import {
   activityTypeIsCycling,
   activityTypeIsDistanceBased,
   activityTypeIsJumpRope,
-  activityTypeIsRowing,
+  activityTypeIsOnWater,
   activityTypeIsRunning,
-  activityTypeIsStandUpPaddling,
-  activityTypeIsSurf,
-  activityTypeIsSwimming,
-  activityTypeUsesKnots,
   activityTypeUsesPace,
 } from './activityType'
 import {
@@ -115,16 +111,6 @@ export function distinctElapsedTime(activity: ActivitySummary): number | null {
 
 /** The most tiles a summary holds, two full rows of three. */
 const MAX_SUMMARY_TILES = 6
-
-/** Whether a sport takes place on water, where elevation gain means nothing. */
-function isOnWater(type: ActivityType): boolean {
-  return (
-    activityTypeIsSwimming(type) ||
-    activityTypeIsRowing(type) ||
-    activityTypeIsStandUpPaddling(type) ||
-    activityTypeIsSurf(type)
-  )
-}
 
 /**
  * Builds the curated summary metric tiles for an activity: at most
@@ -315,16 +301,15 @@ export function buildActivityMetrics(
     pushElevationGain()
     pushHrWithinLimit()
     pushCalories()
-  } else if (activityTypeUsesKnots(type)) {
-    // distance, time, avg speed, avg HR, max HR, calories
-    pushAvgSpeed()
-    pushHrWithinLimit()
-    pushCalories()
   } else {
-    // walking/hiking/swimming/…: distance, time, pace, elevation gain, HR, calories.
-    // Sports on water go without elevation, where it is only sensor noise.
-    pushPace()
-    if (!isOnWater(type)) {
+    // walking/swimming/skiing/sailing/…: distance, time, pace or speed (as in the
+    // activity list), elevation gain unless on water, HR if there is room, calories
+    if (activityTypeUsesPace(type)) {
+      pushPace()
+    } else {
+      pushAvgSpeed()
+    }
+    if (!activityTypeIsOnWater(type)) {
       pushElevationGain()
     }
     pushHrWithinLimit()

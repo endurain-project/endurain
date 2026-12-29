@@ -123,27 +123,38 @@ describe('buildActivityMetrics', () => {
     ])
   })
 
-  it.each(['walk', 'hike', 'nordic_ski'] as const)(
-    'shows both elevation and heart rate for %s',
-    (activityType) => {
-      const keys = buildActivityMetrics(makeActivity({ activityType }), 'metric', visible).map(
-        (tile) => tile.key,
-      )
-      expect(keys).toEqual(['distance', 'time', 'pace', 'elevationGain', 'avgHr', 'calories'])
-    },
-  )
+  it.each([
+    ['walk', 'pace'],
+    ['hike', 'pace'],
+    ['nordic_ski', 'avgSpeed'],
+    ['alpine_ski', 'avgSpeed'],
+    ['inline_skating', 'avgSpeed'],
+    ['ice_skate', 'avgSpeed'],
+  ] as const)('shows elevation and heart rate for %s, with %s', (activityType, tempo) => {
+    const keys = buildActivityMetrics(
+      makeActivity({ activityType, averageSpeed: 3 }),
+      'metric',
+      visible,
+    ).map((tile) => tile.key)
+    expect(keys).toEqual(['distance', 'time', tempo, 'elevationGain', 'avgHr', 'calories'])
+  })
 
-  it.each(['lap_swimming', 'open_water_swimming', 'rowing', 'stand_up_paddling', 'surf'] as const)(
-    'leaves elevation out for %s',
-    (activityType) => {
-      const keys = buildActivityMetrics(
-        makeActivity({ activityType, elevationGain: 12 }),
-        'metric',
-        visible,
-      ).map((tile) => tile.key)
-      expect(keys).toEqual(['distance', 'time', 'pace', 'avgHr', 'maxHr', 'calories'])
-    },
-  )
+  it.each([
+    ['lap_swimming', 'pace'],
+    ['open_water_swimming', 'pace'],
+    ['rowing', 'pace'],
+    ['kayaking', 'pace'],
+    ['stand_up_paddling', 'pace'],
+    ['surf', 'avgSpeed'],
+    ['sailing', 'avgSpeed'],
+  ] as const)('leaves elevation out for %s, with %s', (activityType, tempo) => {
+    const keys = buildActivityMetrics(
+      makeActivity({ activityType, elevationGain: 12, averageSpeed: 3 }),
+      'metric',
+      visible,
+    ).map((tile) => tile.key)
+    expect(keys).toEqual(['distance', 'time', tempo, 'avgHr', 'maxHr', 'calories'])
+  })
 
   it('hides elevation and heart rate from a viewer who may not see them', () => {
     const keys = (['run', 'ride', 'walk'] as const).flatMap((activityType) =>
