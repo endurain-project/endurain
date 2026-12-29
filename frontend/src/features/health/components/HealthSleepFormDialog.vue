@@ -22,7 +22,11 @@ import { useForm } from '@/composables/useForm'
 import { applyServerFieldErrors } from '@/services/fieldErrors'
 import { isProblem } from '@/services/problems'
 import { isStaleWrite } from '@/services/ifMatch'
-import { todayDateTimeLocalMax } from '@/features/health/utils/healthFormat'
+import {
+  dateTimeLocalToIso,
+  toDateTimeLocalInput,
+  todayDateTimeLocalMax,
+} from '@/features/health/utils/healthFormat'
 import { secondsToHoursMinutes, todayIsoDate } from '@/utils/datetime'
 import { toNumberOrNull } from '@/utils/number'
 import { compose, numberBetween, required, type Validator } from '@/utils/validators'
@@ -89,11 +93,11 @@ interface SleepFormValues {
   skinTempDeviation: string
 }
 
-/** One editable sleep-stage row; numeric fields stay as strings until submit. */
+/** One editable sleep-stage row in the viewer's local time; numeric fields stay as strings until submit. */
 interface StageRow {
   stageType: string
-  startTimeGmt: string
-  endTimeGmt: string
+  startTimeLocal: string
+  endTimeLocal: string
   durationHours: string
   durationMinutes: string
 }
@@ -117,7 +121,7 @@ function secondsToHm(seconds: number | null): { hours: string; minutes: string }
   return { hours: String(split.hours), minutes: String(split.minutes) }
 }
 
-/** Trims an ISO timestamp to the `yyyy-MM-ddThh:mm` a datetime-local input wants. */
+/** Trims an offset-less local timestamp to the `yyyy-MM-ddThh:mm` a datetime-local input wants. */
 function toDateTimeLocal(value: string | null): string {
   return value ? value.slice(0, 16) : ''
 }
@@ -129,8 +133,8 @@ const stages = ref<StageRow[]>([])
 function addStage(): void {
   stages.value.push({
     stageType: 'deep',
-    startTimeGmt: '',
-    endTimeGmt: '',
+    startTimeLocal: '',
+    endTimeLocal: '',
     durationHours: '',
     durationMinutes: '',
   })
@@ -143,8 +147,8 @@ function removeStage(index: number): void {
 
 /** Maps a stage row to the clean {@link SleepStage}, or `null` when fully blank. */
 function buildStage(row: StageRow): SleepStage | null {
-  const startTimeGmt = row.startTimeGmt || null
-  const endTimeGmt = row.endTimeGmt || null
+  const startTimeGmt = dateTimeLocalToIso(row.startTimeLocal)
+  const endTimeGmt = dateTimeLocalToIso(row.endTimeLocal)
   const durationSeconds = hmToSeconds(row.durationHours, row.durationMinutes)
   if (startTimeGmt === null && endTimeGmt === null && durationSeconds === null) {
     return null
@@ -528,8 +532,8 @@ function populate(entry: SleepEntry | null): void {
     const duration = secondsToHm(stage.durationSeconds)
     return {
       stageType: stage.stageType ?? 'deep',
-      startTimeGmt: toDateTimeLocal(stage.startTimeGmt),
-      endTimeGmt: toDateTimeLocal(stage.endTimeGmt),
+      startTimeLocal: toDateTimeLocalInput(stage.startTimeGmt),
+      endTimeLocal: toDateTimeLocalInput(stage.endTimeGmt),
       durationHours: duration.hours,
       durationMinutes: duration.minutes,
     }
@@ -1005,7 +1009,7 @@ watch([open, () => entryQuery.data.value, () => entryQuery.isStale.value], seedF
                 <template #default="{ fieldId }">
                   <input
                     :id="fieldId"
-                    v-model="stage.startTimeGmt"
+                    v-model="stage.startTimeLocal"
                     :class="fieldClass"
                     type="datetime-local"
                     :disabled="isSubmitting"
@@ -1017,7 +1021,7 @@ watch([open, () => entryQuery.data.value, () => entryQuery.isStale.value], seedF
                 <template #default="{ fieldId }">
                   <input
                     :id="fieldId"
-                    v-model="stage.endTimeGmt"
+                    v-model="stage.endTimeLocal"
                     :class="fieldClass"
                     type="datetime-local"
                     :disabled="isSubmitting"
