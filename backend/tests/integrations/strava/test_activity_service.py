@@ -452,6 +452,45 @@ class TestStoredSamples:
         assert _samples_of(activity.id) is None
 
 
+class TestAnUnlinkDuringTheSync:
+    def test_an_activity_being_fetched_is_not_stored(self, db, strava, rate_limits, monkeypatch):
+        user = _linked(db)
+        db.commit()
+        _list(strava, 1001)
+        _activity(strava, 1001)
+        parse = strava_activity_service.parse_activity
+
+        def parse_while_strava_is_unlinked(*args, **kwargs):
+            parsed = parse(*args, **kwargs)
+            with core_database.SessionLocal() as other:
+                strava_crud.unlink_strava_account(user.id, other)
+                other.commit()
+            return parsed
+
+        monkeypatch.setattr(strava_activity_service, "parse_activity", parse_while_strava_is_unlinked)
+
+        _sync(user, rate_limits)
+
+        assert _stored(user.id) == []
+
+    def test_a_listed_activity_is_not_fetched_or_attached(self, db, strava, rate_limits):
+        user = _linked(db)
+        db.commit()
+
+        def list_then_unlink(_call):
+            with core_database.SessionLocal() as other:
+                strava_crud.unlink_strava_account(user.id, other)
+                other.commit()
+            return strava_factories.ok([strava_factories.summary_activity(1001)])
+
+        strava.on("GET", "/athlete/activities", list_then_unlink)
+
+        _sync(user, rate_limits)
+
+        assert strava.made("GET", "/activities/1001") == []
+        assert _stored(user.id) == []
+
+
 class TestGearAndTimezone:
     def test_an_activity_gets_the_gear_the_user_synced_from_strava(self, db, strava, rate_limits):
         user = _linked(db, sync_gear=True)

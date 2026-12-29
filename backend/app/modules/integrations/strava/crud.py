@@ -218,11 +218,32 @@ def replace_strava_tokens_if_refresh_token(
     return True
 
 
+def hold_strava_link(user_id: uuid.UUID, db: Session) -> bool:
+    """Tell whether a user has Strava linked, locking the link ``FOR SHARE`` until the transaction ends.
+
+    What a sync stores commits under this lock: an unlink waits for it and then deletes it, or this read waits for
+    the unlink and finds the account gone. Syncs share the lock, so they do not wait for each other.
+
+    Args:
+        user_id: The user.
+        db: SQLAlchemy database session, in the transaction that stores what was synced.
+
+    Returns:
+        True when the account is linked.
+    """
+    stmt = (
+        select(strava_models.StravaLinks.access_token)
+        .where(strava_models.StravaLinks.user_id == user_id)
+        .with_for_update(read=True)
+    )
+    return db.scalar(stmt) is not None
+
+
 def lock_strava_rows(user_id: uuid.UUID, db: Session) -> None:
     """Lock a user's Strava application and link until the transaction ends, the application first.
 
-    A gear sync stores the gear under the link's lock, so a deletion of the Strava data that takes this lock first
-    waits for it and then deletes the gear it stored.
+    A sync stores activities and gear under the link's lock, so a deletion of the Strava data that takes this lock
+    first waits for it and then deletes what it stored.
 
     Args:
         user_id: The user whose rows to lock.

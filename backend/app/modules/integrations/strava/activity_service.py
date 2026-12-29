@@ -26,6 +26,7 @@ import modules.gears.gear.integration_service as gears_integration
 import modules.integrations.strava.client_service as strava_client_service
 import modules.integrations.strava.constants as strava_constants
 import modules.integrations.strava.contracts as strava_contracts
+import modules.integrations.strava.crud as strava_crud
 import modules.integrations.strava.rate_limit_store as strava_rate_limit_store
 import modules.users.users.integration_service as users_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
@@ -689,6 +690,19 @@ def _resolve_gear(
     )
 
 
+def _log_unlinked(user_id: uuid.UUID, strava_activity_id: int) -> None:
+    """Log that an activity is left out because its user unlinked Strava during the sync.
+
+    Args:
+        user_id: The user the activity belongs to.
+        strava_activity_id: The Strava activity id.
+    """
+    logger.info(
+        "Strava was unlinked during the sync, skipping an activity",
+        extra=core_logger.context(user_id=user_id, strava_activity_id=strava_activity_id),
+    )
+
+
 def process_activity(
     activity: SummaryActivity,
     user_id: uuid.UUID,
@@ -716,7 +730,7 @@ def process_activity(
         rate_limits: The shared Strava rate-limit state.
 
     Returns:
-        The stored activity, or ``None`` when it was already stored.
+        The stored activity, or ``None`` when it was already stored or Strava was unlinked since the sync began.
 
     Raises:
         DependencyFailedError: When Strava sent the activity without an id.
@@ -724,6 +738,9 @@ def process_activity(
     strava_activity_id = _strava_activity_id(activity, user_id)
     window = _summary_window(activity)
     with core_database.SessionLocal() as db:
+        if not strava_crud.hold_strava_link(user_id, db):
+            _log_unlinked(user_id, strava_activity_id)
+            return None
         if window is None:
             already_known = activity_ingestion_integration.is_provider_activity_stored(
                 user_id, activity_constants.SOURCE_KIND_STRAVA, str(strava_activity_id), db
@@ -753,6 +770,9 @@ def process_activity(
     )
 
     with core_database.SessionLocal() as db:
+        if not strava_crud.hold_strava_link(user_id, db):
+            _log_unlinked(user_id, strava_activity_id)
+            return None
         # Resolved in the transaction that stores the activity, so the gear types it is checked against hold until then.
         _resolve_gear(parsed_activity["activity_to_store"], integration, db)
         return save_activity_streams_laps(
