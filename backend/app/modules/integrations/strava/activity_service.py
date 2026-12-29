@@ -68,7 +68,7 @@ class StravaLap(TypedDict):
     """A Strava lap converted to the fields a stored lap has.
 
     Attributes:
-        start_time: When the lap started, in local time, as ``YYYY-MM-DDTHH:MM:SS``.
+        start_time: When the lap started, in UTC, as ``YYYY-MM-DDTHH:MM:SS``.
         start_position_lat: Latitude of the lap's first waypoint.
         start_position_long: Longitude of the lap's first waypoint.
         end_position_lat: Latitude of the lap's last waypoint.
@@ -981,7 +981,8 @@ def fetch_and_process_activity_laps(
     # Process the laps
     for lap, owned_end in zip(laps, owned_ends, strict=True):
         # A lap is stored at its start time, so one Strava sent without it is left out.
-        if lap.start_date_local is None:
+        start_time = core_timezone.to_utc_second(lap.start_date)
+        if start_time is None:
             logger.warning(
                 "Strava lap has no start time, skipping it",
                 extra=core_logger.context(user_id=user_id, strava_activity_id=strava_activity_id),
@@ -1046,7 +1047,7 @@ def fetch_and_process_activity_laps(
 
         laps_processed.append(
             {
-                "start_time": lap.start_date_local.strftime("%Y-%m-%dT%H:%M:%S"),
+                "start_time": start_time.strftime("%Y-%m-%dT%H:%M:%S"),
                 "start_position_lat": (positions[0]["lat"] if positions else None),
                 "start_position_long": (positions[0]["lon"] if positions else None),
                 "end_position_lat": (positions[-1]["lat"] if positions else None),

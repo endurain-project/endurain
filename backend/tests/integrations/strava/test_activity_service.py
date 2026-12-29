@@ -755,11 +755,20 @@ class TestLaps:
             rate_limits,
             strava,
             [],
-            strava_factories.lap_payload(1, start_date_local=None),
+            strava_factories.lap_payload(1, start_date=None),
             strava_factories.lap_payload(2),
         )
 
         assert [lap["start_time"] for lap in laps] == ["2025-03-10T08:00:00"]
+
+    def test_a_lap_starts_at_its_utc_time_whatever_the_time_zone(self, context, strava, rate_limits):
+        payload = strava_factories.lap_payload(
+            start_date="2025-03-10T08:00:00Z", start_date_local="2025-03-10T10:00:00Z"
+        )
+
+        (lap,) = self._laps(context, rate_limits, strava, [], payload)
+
+        assert lap["start_time"] == "2025-03-10T08:00:00"
 
     def test_a_lap_without_stream_indexes_is_stored_without_stream_metrics(self, context, strava, rate_limits):
         cadence = [(True, _STREAM_TYPES.STREAM_TYPE_CADENCE, [{"time": 0, "cad": 80}])]
@@ -966,9 +975,9 @@ class TestStravaStreamsThroughTheSharedAnalysis:
         streams = strava_factories.streams_payload(time=list(range(len(altitude))), altitude=altitude)
         last = len(altitude) - 1
         laps = [
-            strava_factories.lap_payload(1, start_index=0, end_index=40, start_date_local="2025-03-10T08:00:00Z"),
-            strava_factories.lap_payload(2, start_index=40, end_index=90, start_date_local="2025-03-10T08:00:40Z"),
-            strava_factories.lap_payload(3, start_index=90, end_index=last, start_date_local="2025-03-10T08:01:30Z"),
+            strava_factories.lap_payload(1, start_index=0, end_index=40, start_date="2025-03-10T08:00:00Z"),
+            strava_factories.lap_payload(2, start_index=40, end_index=90, start_date="2025-03-10T08:00:40Z"),
+            strava_factories.lap_payload(3, start_index=90, end_index=last, start_date="2025-03-10T08:01:30Z"),
         ]
 
         activity = self._stored_one(
