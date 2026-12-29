@@ -454,6 +454,9 @@ def add_scheduler_job(
 ) -> None:
     """Register or replace a recurring scheduler job.
 
+    Many jobs come due at the same instant and share one thread pool, so a run waits for a free thread as long as it
+    has to instead of being dropped as missed. Runs that pile up meanwhile are done as one.
+
     Args:
         func: Callable to execute.
         interval: APScheduler trigger name.
@@ -476,6 +479,8 @@ def add_scheduler_job(
         args=list(args),
         id=_scheduler_job_id(description),
         replace_existing=True,
+        misfire_grace_time=None,
+        coalesce=True,
         start_date=first_run,
     )
     logger.info("Added a scheduler job", extra=core_logger.context(description=description, minutes=minutes))
