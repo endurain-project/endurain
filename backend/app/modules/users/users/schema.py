@@ -133,6 +133,32 @@ class WeekDay(Enum):
     SATURDAY = "saturday"
 
 
+class DateFormat(StrEnum):
+    """How a user reads dates, written in numbers so every language shows them alike.
+
+    Attributes:
+        DAY_FIRST: 28/12/2026.
+        MONTH_FIRST: 12/28/2026.
+        ISO: 2026-12-28.
+    """
+
+    DAY_FIRST = "day_first"
+    MONTH_FIRST = "month_first"
+    ISO = "iso"
+
+
+class TimeFormat(StrEnum):
+    """The clock a user reads times on.
+
+    Attributes:
+        TWELVE_HOUR: 2:30 PM.
+        TWENTY_FOUR_HOUR: 14:30.
+    """
+
+    TWELVE_HOUR = "12_hour"
+    TWENTY_FOUR_HOUR = "24_hour"
+
+
 class UserAccessType(StrEnum):
     """User access level enumeration.
 
@@ -241,6 +267,8 @@ class UserBase(BaseModel):
             null follows units.
         height: User's height in centimeters (1-300).
         first_day_of_week: First day of the week.
+        date_format: Date format; null follows the language.
+        time_format: Time format; null follows the language.
         currency: User currency (euro, dollar, pound).
         timezone: IANA timezone the athlete lives in.
     """
@@ -282,6 +310,14 @@ class UserBase(BaseModel):
     first_day_of_week: WeekDay = Field(
         default=WeekDay.MONDAY,
         description="First day of the week",
+    )
+    date_format: DateFormat | None = Field(
+        default=None,
+        description="Date format (day_first, month_first, iso), follows the language when null",
+    )
+    time_format: TimeFormat | None = Field(
+        default=None,
+        description="Time format (12_hour, 24_hour), follows the language when null",
     )
     currency: server_settings_schema.Currency = Field(
         default=server_settings_schema.Currency.EURO,
@@ -802,6 +838,8 @@ class ProfileUpdate(core_partial_update.NotClearable, BaseModel):
         weight_units: Preferred weight units, independent of units; null follows units.
         height: User's height in centimeters.
         first_day_of_week: First day of the week.
+        date_format: Date format; null follows the language.
+        time_format: Time format; null follows the language.
         currency: Preferred currency.
         timezone: IANA timezone the athlete lives in.
 
@@ -834,6 +872,8 @@ class ProfileUpdate(core_partial_update.NotClearable, BaseModel):
     weight_units: server_settings_schema.Units | None = None
     height: UserRequestHeight | None = None
     first_day_of_week: WeekDay | None = None
+    date_format: DateFormat | None = None
+    time_format: TimeFormat | None = None
     currency: server_settings_schema.Currency | None = None
     timezone: core_types.IanaTimezone | None = Field(default=None, max_length=250)
 

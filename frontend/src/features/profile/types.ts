@@ -48,6 +48,10 @@ export interface ProfileEditInput {
   height: number | null
   preferredLanguage: Schemas['Language']
   firstDayOfWeek: Schemas['WeekDay']
+  /** Date format; `null` follows the language. */
+  dateFormat: Schemas['DateFormat'] | null
+  /** Time format; `null` follows the language. */
+  timeFormat: Schemas['TimeFormat'] | null
   /**
    * IANA timezone the athlete lives in. Used server-side as the fallback for
    * activities imported without a GPS track, which would otherwise inherit the

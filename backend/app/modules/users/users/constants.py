@@ -44,6 +44,8 @@ PROFILE_SELF_SERVICE_FIELDS: frozenset[str] = frozenset(
         "weight_units",
         "height",
         "first_day_of_week",
+        "date_format",
+        "time_format",
         "currency",
         "timezone",
     }

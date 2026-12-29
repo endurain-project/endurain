@@ -32,6 +32,8 @@ const profile: ProfileDetails = {
   height: 172,
   preferredLanguage: 'en',
   firstDayOfWeek: 'monday',
+  dateFormat: null,
+  timeFormat: null,
   timezone: 'UTC',
   accessType: 'regular',
   hasLocalPassword: true,
@@ -117,6 +119,42 @@ describe('ProfileFormDialog height', () => {
     await wrapper.find('input[name="heightInches"]').setValue('9')
 
     expect(await saveBody(wrapper)).toMatchObject({ height: 175 })
+  })
+})
+
+describe('ProfileFormDialog date and time formats', () => {
+  type Wrapper = Awaited<ReturnType<typeof mountDialog>>
+  const selectOffering = (wrapper: Wrapper, option: string) =>
+    wrapper.findAll('select').find((select) => select.find(`option[value="${option}"]`).exists())!
+
+  it('starts on automatic and sends the formats the user picks', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ ...profile })
+    const wrapper = await mountDialog()
+    const date = selectOffering(wrapper, 'day_first')
+    const time = selectOffering(wrapper, '24_hour')
+    expect((date.element as HTMLSelectElement).value).toBe('automatic')
+    expect((time.element as HTMLSelectElement).value).toBe('automatic')
+    const offered = (select: typeof date) =>
+      select.findAll('option').map((option) => option.text().replace(/\s/g, ' '))
+    expect(offered(date)).toEqual(['Follow language', '28/12/2026', '12/28/2026', '2026-12-28'])
+    expect(offered(time)).toEqual(['Follow language', '2:30 PM', '14:30'])
+
+    await date.setValue('day_first')
+    await time.setValue('24_hour')
+
+    expect(await saveBody(wrapper)).toMatchObject({
+      date_format: 'day_first',
+      time_format: '24_hour',
+    })
+  })
+
+  it('clears a chosen format when the user goes back to automatic', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ ...profile })
+    const wrapper = await mountDialog({ ...profile, dateFormat: 'iso', timeFormat: '12_hour' })
+
+    await selectOffering(wrapper, 'iso').setValue('automatic')
+
+    expect(await saveBody(wrapper)).toMatchObject({ date_format: null, time_format: '12_hour' })
   })
 })
 

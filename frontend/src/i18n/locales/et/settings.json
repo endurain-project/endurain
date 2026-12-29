@@ -139,6 +139,9 @@
         "pound": "Nael"
       },
       "firstDayOfWeek": "Nädala esimene päev",
+      "dateFormat": "Kuupäevavorming",
+      "timeFormat": "Kellaajavorming",
+      "formatAutomatic": "Järgi keelt",
       "timezone": "Ajavöönd",
       "timezoneNotSet": "Määramata",
       "timezoneUseBrowser": "Kasuta oma brauseri ajavööndit ({timezone})",

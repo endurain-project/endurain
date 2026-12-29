@@ -6,6 +6,7 @@ import { ImageUp, Trash2, UserPen } from '@lucide/vue'
 import type { ProfileDetails } from '@/features/auth/types'
 
 import ProfileFormDialog from '@/features/profile/components/ProfileFormDialog.vue'
+import { dateFormatExample, timeFormatExample } from '@/features/profile/utils/formatExamples'
 import { IMAGE_ACCEPTED_TYPES } from '@/lib/imageTypes'
 import PhotoCropDialog from '@/components/PhotoCropDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -90,6 +91,18 @@ const fields = computed<{ label: string; value: string | null }[]>(() => [
   {
     label: t('settings.users.form.firstDayOfWeek'),
     value: t(`settings.users.form.weekdays.${props.profile.firstDayOfWeek}`),
+  },
+  {
+    label: t('settings.users.form.dateFormat'),
+    value: props.profile.dateFormat
+      ? dateFormatExample(props.profile.dateFormat, locale.value)
+      : t('settings.users.form.formatAutomatic'),
+  },
+  {
+    label: t('settings.users.form.timeFormat'),
+    value: props.profile.timeFormat
+      ? timeFormatExample(props.profile.timeFormat, locale.value)
+      : t('settings.users.form.formatAutomatic'),
   },
   {
     label: t('settings.users.form.accessType'),

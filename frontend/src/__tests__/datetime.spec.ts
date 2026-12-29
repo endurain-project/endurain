@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import type { DateTimeFormats } from '@/utils/datetime'
+
 import {
   pastWeekRange,
   formatMediumDate,
   formatMediumDateTime,
+  formatPreferredDate,
+  formatPreferredDateTime,
   formatRelativeTime,
   formatZonedDateTime,
   todayIsoDate,
@@ -153,5 +157,78 @@ describe('pastWeekRange', () => {
     ['sunday', 1, '2026-10-25', '2026-10-31'],
   ] as const)('%s week, %i weeks back', (firstDay, offset, start, end) => {
     expect(pastWeekRange(offset, firstDay, '2026-11-04')).toEqual({ start, end })
+  })
+})
+
+describe('formatPreferredDate', () => {
+  const formats = (dateFormat: DateTimeFormats['dateFormat']) => ({ dateFormat, timeFormat: null })
+
+  it.each(['en', 'nl', 'bg', 'zh-Hans'])('writes a chosen format in numbers in %s', (locale) => {
+    const write = (dateFormat: DateTimeFormats['dateFormat']) =>
+      formatPreferredDate('2026-03-05', 'UTC', locale, formats(dateFormat))
+
+    expect(write('day_first')).toBe('05/03/2026')
+    expect(write('month_first')).toBe('03/05/2026')
+    expect(write('iso')).toBe('2026-03-05')
+  })
+
+  it('follows the language on automatic', () => {
+    expect(formatPreferredDate('2026-03-05', 'UTC', 'en', formats(null))).toBe('Mar 5, 2026')
+    expect(formatPreferredDate('2026-03-05', 'UTC', 'nl', formats(null))).toBe('5 mrt 2026')
+  })
+
+  it('reads the day in the given zone', () => {
+    const evening = '2026-03-05T20:00:00Z'
+
+    expect(formatPreferredDate(evening, 'Asia/Tokyo', 'en', formats('iso'))).toBe('2026-03-06')
+  })
+
+  it('falls back to the zone of the viewer for an unknown zone', () => {
+    const noon = '2026-03-05T12:00:00Z'
+
+    expect(formatPreferredDate(noon, 'Not/AZone', 'en', formats('iso'))).toBe(
+      formatPreferredDate(noon, null, 'en', formats('iso')),
+    )
+  })
+
+  it.each([null, undefined, '', 'not-a-date'])('returns an empty string for %s', (value) => {
+    expect(formatPreferredDate(value, 'UTC', 'en', formats('iso'))).toBe('')
+    expect(formatPreferredDate(value, 'UTC', 'en', formats(null))).toBe('')
+  })
+})
+
+describe('formatPreferredDateTime', () => {
+  const afternoon = '2026-12-28T14:30:00Z'
+  const write = (
+    dateFormat: DateTimeFormats['dateFormat'],
+    timeFormat: DateTimeFormats['timeFormat'],
+    iso = afternoon,
+  ) => formatPreferredDateTime(iso, 'UTC', 'en', { dateFormat, timeFormat }).replace(/\s/g, ' ')
+
+  it('combines the two choices, each on its own or together', () => {
+    expect(write(null, null)).toBe('Dec 28, 2026, 2:30 PM')
+    expect(write(null, '24_hour')).toBe('Dec 28, 2026, 14:30')
+    expect(write('day_first', null)).toBe('28/12/2026, 2:30 PM')
+    expect(write('iso', '24_hour')).toBe('2026-12-28, 14:30')
+    expect(write('month_first', '12_hour')).toBe('12/28/2026, 2:30 PM')
+  })
+
+  it('writes the hours around midnight and noon', () => {
+    expect(write('iso', '24_hour', '2026-12-28T00:05:00Z')).toBe('2026-12-28, 00:05')
+    expect(write('iso', '12_hour', '2026-12-28T00:05:00Z')).toBe('2026-12-28, 12:05 AM')
+    expect(write('iso', '12_hour', '2026-12-28T12:05:00Z')).toBe('2026-12-28, 12:05 PM')
+  })
+
+  it('keeps what formatMediumDateTime writes on automatic', () => {
+    const automatic = { dateFormat: null, timeFormat: null }
+
+    expect(formatPreferredDateTime(afternoon, null, 'nl', automatic)).toBe(
+      formatMediumDateTime(afternoon, 'nl'),
+    )
+  })
+
+  it('returns an empty string for an invalid date', () => {
+    expect(write('iso', '24_hour', 'not-a-date')).toBe('')
+    expect(write(null, null, 'not-a-date')).toBe('')
   })
 })

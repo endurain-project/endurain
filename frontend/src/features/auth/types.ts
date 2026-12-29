@@ -22,6 +22,8 @@ import type { Schemas } from '@/types'
  *   back to `units` when the user has not set an explicit override.
  * @property currency - Preferred currency for monetary values.
  * @property firstDayOfWeek - First day used for calendar week boundaries.
+ * @property dateFormat - Date format, or `null` to follow the language.
+ * @property timeFormat - Time format, or `null` to follow the language.
  */
 export interface User {
   id: string
@@ -40,6 +42,8 @@ export interface User {
   weightUnits: Schemas['Units']
   currency: Schemas['Currency']
   firstDayOfWeek: Schemas['WeekDay']
+  dateFormat: Schemas['DateFormat'] | null
+  timeFormat: Schemas['TimeFormat'] | null
 }
 
 /**
@@ -67,6 +71,8 @@ export type UserProfileDto = Pick<
   | 'weight_units'
   | 'currency'
   | 'first_day_of_week'
+  | 'date_format'
+  | 'time_format'
 >
 
 /** Raw authenticated `/profile` payload (snake_case wire shape). */
@@ -136,6 +142,8 @@ export interface PrivacySettings {
  * @property height - Height in centimetres, or `null`.
  * @property preferredLanguage - Backend language code.
  * @property firstDayOfWeek - First day of the week.
+ * @property dateFormat - Date format, or `null` to follow the language.
+ * @property timeFormat - Time format, or `null` to follow the language.
  * @property timezone - IANA timezone the athlete lives in, or `null` when unset.
  * @property accessType - Authorization tier (read-only here).
  * @property hasLocalPassword - Whether the account has a local password (false for SSO-only).
@@ -167,6 +175,8 @@ export interface ProfileDetails {
   height: number | null
   preferredLanguage: Schemas['Language']
   firstDayOfWeek: Schemas['WeekDay']
+  dateFormat: Schemas['DateFormat'] | null
+  timeFormat: Schemas['TimeFormat'] | null
   timezone: string | null
   accessType: Schemas['UserAccessType']
   hasLocalPassword: boolean

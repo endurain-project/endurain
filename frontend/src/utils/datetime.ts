@@ -182,6 +182,109 @@ export function formatZonedDateTime(
   }
 }
 
+/** The formats a user chose to read dates and times in; `null` follows the language. */
+export interface DateTimeFormats {
+  dateFormat: Schemas['DateFormat'] | null
+  timeFormat: Schemas['TimeFormat'] | null
+}
+
+const HOUR_CYCLES: Record<Schemas['TimeFormat'], Intl.DateTimeFormatOptions['hourCycle']> = {
+  '12_hour': 'h12',
+  '24_hour': 'h23',
+}
+
+/** Formats an instant's date in numbers, the same in every language. */
+function formatNumericDate(
+  date: Date,
+  timeZone: string | null | undefined,
+  format: Schemas['DateFormat'],
+): string {
+  const zone = timeZone && isValidTimeZone(timeZone) ? timeZone : undefined
+  const { year, month, day } = wallClockAt(date.getTime(), zone)
+  switch (format) {
+    case 'day_first':
+      return `${day}/${month}/${year}`
+    case 'month_first':
+      return `${month}/${day}/${year}`
+    case 'iso':
+      return `${year}-${month}-${day}`
+  }
+}
+
+/**
+ * Formats the date of an instant in the user's date format.
+ *
+ * @param iso - The instant to format, as an ISO 8601 string.
+ * @param timeZone - IANA timezone to read the date in; the viewer's own when unset or invalid.
+ * @param locale - BCP-47 locale tag an automatic format follows.
+ * @param formats - The user's formats.
+ * @returns The date, or an empty string when `iso` is unparseable.
+ */
+export function formatPreferredDate(
+  iso: string | null | undefined,
+  timeZone: string | null | undefined,
+  locale: string,
+  { dateFormat }: DateTimeFormats,
+): string {
+  const date = new Date(iso ?? NaN)
+  if (dateFormat === null || Number.isNaN(date.getTime())) {
+    return formatZonedDateTime(iso, timeZone, locale, { dateStyle: 'medium' })
+  }
+  return formatNumericDate(date, timeZone, dateFormat)
+}
+
+/** The options that write the time of day in the user's time format. */
+function timeOptions({ timeFormat }: DateTimeFormats): Intl.DateTimeFormatOptions {
+  return { timeStyle: 'short', hourCycle: timeFormat ? HOUR_CYCLES[timeFormat] : undefined }
+}
+
+/**
+ * Formats the time of day of an instant in the user's time format.
+ *
+ * @param iso - The instant to format, as an ISO 8601 string carrying an offset.
+ * @param timeZone - IANA timezone to read the clock in; the viewer's own when unset or invalid.
+ * @param locale - BCP-47 locale tag an automatic format follows.
+ * @param formats - The user's formats.
+ * @returns The time, or an empty string when `iso` is unparseable.
+ */
+export function formatPreferredTime(
+  iso: string | null | undefined,
+  timeZone: string | null | undefined,
+  locale: string,
+  formats: DateTimeFormats,
+): string {
+  return formatZonedDateTime(iso, timeZone, locale, timeOptions(formats))
+}
+
+/**
+ * Formats the date and time of day of an instant in the user's formats.
+ *
+ * @param iso - The instant to format, as an ISO 8601 string carrying an offset.
+ * @param timeZone - IANA timezone to read the clock in; the viewer's own when unset or invalid.
+ * @param locale - BCP-47 locale tag an automatic format follows.
+ * @param formats - The user's formats.
+ * @returns The date and time, or an empty string when `iso` is unparseable.
+ */
+export function formatPreferredDateTime(
+  iso: string | null | undefined,
+  timeZone: string | null | undefined,
+  locale: string,
+  formats: DateTimeFormats,
+): string {
+  if (formats.dateFormat === null) {
+    return formatZonedDateTime(iso, timeZone, locale, {
+      dateStyle: 'medium',
+      ...timeOptions(formats),
+    })
+  }
+  return [
+    formatPreferredDate(iso, timeZone, locale, formats),
+    formatPreferredTime(iso, timeZone, locale, formats),
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
 /**
  * Returns the configured first weekday on or before an ISO date.
  *
@@ -418,12 +521,12 @@ export function isValidTimeZone(timeZone: string): boolean {
  * Reads the wall clock a timezone shows at an instant.
  *
  * @param ms - The instant, in milliseconds since the epoch.
- * @param timeZone - A valid IANA timezone name.
+ * @param timeZone - A valid IANA timezone name, or `undefined` for the viewer's own.
  * @returns The wall clock's fields.
  */
 function wallClockAt(
   ms: number,
-  timeZone: string,
+  timeZone: string | undefined,
 ): { year: string; month: string; day: string; hour: string; minute: string; second: string } {
   const parts = new Intl.DateTimeFormat('en-US', { ...WALL_CLOCK_FORMAT, timeZone }).formatToParts(
     ms,

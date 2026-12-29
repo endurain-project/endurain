@@ -127,6 +127,20 @@ class TestEditProfile:
         assert _etag(response) == f'"{version + 1}"'
         assert me.client.get(_PROFILE).json()["city"] == "Lisbon"
 
+    def test_the_date_and_time_formats_start_unset_and_are_read_back(self, me):
+        before = me.client.get(_PROFILE).json()
+
+        response = me.client.patch(
+            _PROFILE,
+            json={"date_format": "month_first", "time_format": "12_hour"},
+            headers={"If-Match": f'"{before["version"]}"'},
+        )
+
+        assert (before["date_format"], before["time_format"]) == (None, None)
+        assert response.status_code == 200
+        after = me.client.get(_PROFILE).json()
+        assert (after["date_format"], after["time_format"]) == ("month_first", "12_hour")
+
     def test_a_stale_version_is_refused_and_nothing_changes(self, me):
         response = me.client.patch(_PROFILE, json={"city": "Lisbon"}, headers={"If-Match": '"99"'})
 
@@ -140,8 +154,10 @@ class TestEditProfile:
             {"email": "new@example.com"},
             {"access_type": "admin"},
             {"weight_units": "stones"},
+            {"date_format": "DD.MM.YYYY"},
+            {"time_format": "13_hour"},
         ],
-        ids=["username", "email", "access-type", "weight-unit"],
+        ids=["username", "email", "access-type", "weight-unit", "date-format", "time-format"],
     )
     def test_what_the_profile_edit_does_not_take_is_refused(self, me, body):
         version = me.client.get(_PROFILE).json()["version"]

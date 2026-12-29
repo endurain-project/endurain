@@ -26,7 +26,7 @@ import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useActivityOwnerQuery } from '@/features/activities/composables/useActivityDetail'
 import { isAwaitingThumbnail } from '@/features/upload/composables/usePendingThumbnails'
-import { formatZonedDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 import {
   activityTypeIsVirtual,
   presentActivityType,
@@ -48,7 +48,8 @@ const props = defineProps<{
   currentUserId: string | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate, formatDateTime } = useDateTimeFormat()
 
 const { data: currentUser } = useCurrentUser()
 const ownerQuery = useActivityOwnerQuery(() => props.activity)
@@ -89,13 +90,10 @@ const canSeeLocation = computed(() =>
   canViewField(props.activity, 'hideLocation', props.currentUserId),
 )
 
-const dateTimeLabel = computed(
-  () =>
-    formatZonedDateTime(props.activity.startTime, props.activity.timezone, locale.value, {
-      dateStyle: 'medium',
-      timeStyle: canSeeStartTime.value ? 'short' : undefined,
-    }) || null,
-)
+const dateTimeLabel = computed(() => {
+  const format = canSeeStartTime.value ? formatDateTime : formatDate
+  return format(props.activity.startTime, props.activity.timezone) || null
+})
 
 const locationLabel = computed(() => {
   if (!canSeeLocation.value) {

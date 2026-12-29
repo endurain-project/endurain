@@ -79,6 +79,8 @@ export function mapProfileDetails(dto: ProfileDto): ProfileDetails {
     height: dto.height ?? null,
     preferredLanguage: dto.preferred_language,
     firstDayOfWeek: dto.first_day_of_week,
+    dateFormat: dto.date_format ?? null,
+    timeFormat: dto.time_format ?? null,
     timezone: dto.timezone ?? null,
     accessType: dto.access_type,
     hasLocalPassword: dto.has_local_password,

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
@@ -15,6 +16,10 @@ import i18n from '@/i18n'
 import { apiFetch } from '@/services/http'
 import { activityUuid, makeActivitySummary, userUuid } from './fixtures/activity'
 import { makeActivityRecordDto } from './fixtures/bestEfforts'
+
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 
 vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-router')>()),

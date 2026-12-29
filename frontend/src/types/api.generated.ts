@@ -8801,6 +8801,17 @@ export interface components {
          */
         DataSourceKind: "manual" | "provider" | "client";
         /**
+         * DateFormat
+         * @description How a user reads dates, written in numbers so every language shows them alike.
+         *
+         *     Attributes:
+         *         DAY_FIRST: 28/12/2026.
+         *         MONTH_FIRST: 12/28/2026.
+         *         ISO: 2026-12-28.
+         * @enum {string}
+         */
+        DateFormat: "day_first" | "month_first" | "iso";
+        /**
          * DaySummary
          * @description Daily activity summary within a week.
          *
@@ -15782,6 +15793,8 @@ export interface components {
          *         weight_units: Preferred weight units, independent of units; null follows units.
          *         height: User's height in centimeters.
          *         first_day_of_week: First day of the week.
+         *         date_format: Date format; null follows the language.
+         *         time_format: Time format; null follows the language.
          *         currency: Preferred currency.
          *         timezone: IANA timezone the athlete lives in.
          *
@@ -15801,6 +15814,7 @@ export interface components {
             /** City */
             city?: string | null;
             currency?: components["schemas"]["Currency"] | null;
+            date_format?: components["schemas"]["DateFormat"] | null;
             first_day_of_week?: components["schemas"]["WeekDay"] | null;
             gender?: components["schemas"]["Gender"] | null;
             /** Height */
@@ -15808,6 +15822,7 @@ export interface components {
             /** Name */
             name?: string | null;
             preferred_language?: components["schemas"]["Language"] | null;
+            time_format?: components["schemas"]["TimeFormat"] | null;
             /** Timezone */
             timezone?: string | null;
             units?: components["schemas"]["Units"] | null;
@@ -17344,6 +17359,16 @@ export interface components {
             url_template: string;
         };
         /**
+         * TimeFormat
+         * @description The clock a user reads times on.
+         *
+         *     Attributes:
+         *         TWELVE_HOUR: 2:30 PM.
+         *         TWENTY_FOUR_HOUR: 14:30.
+         * @enum {string}
+         */
+        TimeFormat: "12_hour" | "24_hour";
+        /**
          * TokenExchangeRequest
          * @description Request schema for the PKCE token exchange of a sign-in session.
          *
@@ -18118,6 +18143,8 @@ export interface components {
              * @default euro
              */
             currency: components["schemas"]["Currency"];
+            /** @description Date format (day_first, month_first, iso), follows the language when null */
+            date_format?: components["schemas"]["DateFormat"] | null;
             /**
              * Email
              * Format: email
@@ -18156,6 +18183,8 @@ export interface components {
             preferred_language: components["schemas"]["Language"];
             /** @description The administrator's step-up verification, required to create an administrator account */
             step_up?: components["schemas"]["StepUpVerification"] | null;
+            /** @description Time format (12_hour, 24_hour), follows the language when null */
+            time_format?: components["schemas"]["TimeFormat"] | null;
             /**
              * Timezone
              * @description IANA timezone the athlete lives in. Used as the fallback for activities imported without a GPS track, which would otherwise inherit the server's timezone. Null means not set.
@@ -18205,6 +18234,7 @@ export interface components {
             /** City */
             city?: string | null;
             currency?: components["schemas"]["Currency"] | null;
+            date_format?: components["schemas"]["DateFormat"] | null;
             /**
              * Email
              * @description User's email address
@@ -18234,6 +18264,7 @@ export interface components {
             preferred_language?: components["schemas"]["Language"] | null;
             /** @description The administrator's step-up verification, required to change the email, access type, active flag, username or email-verified flag */
             step_up?: components["schemas"]["StepUpVerification"] | null;
+            time_format?: components["schemas"]["TimeFormat"] | null;
             /** Timezone */
             timezone?: string | null;
             units?: components["schemas"]["Units"] | null;
@@ -18858,6 +18889,8 @@ export interface components {
              * @default euro
              */
             currency: components["schemas"]["Currency"];
+            /** @description Date format (day_first, month_first, iso), follows the language when null */
+            date_format?: components["schemas"]["DateFormat"] | null;
             /** @description Default activity visibility */
             default_activity_visibility?: components["schemas"]["ActivityVisibility"] | null;
             /**
@@ -19061,6 +19094,8 @@ export interface components {
              * @description When Strava access ended because the user revoked it on Strava
              */
             strava_revoked_at?: string | null;
+            /** @description Time format (12_hour, 24_hour), follows the language when null */
+            time_format?: components["schemas"]["TimeFormat"] | null;
             /**
              * Timezone
              * @description IANA timezone the athlete lives in. Used as the fallback for activities imported without a GPS track, which would otherwise inherit the server's timezone. Null means not set.
@@ -19443,6 +19478,8 @@ export interface components {
              * @default euro
              */
             currency: components["schemas"]["Currency"];
+            /** @description Date format (day_first, month_first, iso), follows the language when null */
+            date_format?: components["schemas"]["DateFormat"] | null;
             /**
              * Deletion Requested At
              * @description When the account was queued for deletion; null when no deletion is queued
@@ -19534,6 +19571,8 @@ export interface components {
              * @default en
              */
             preferred_language: components["schemas"]["Language"];
+            /** @description Time format (12_hour, 24_hour), follows the language when null */
+            time_format?: components["schemas"]["TimeFormat"] | null;
             /**
              * Timezone
              * @description IANA timezone the athlete lives in. Used as the fallback for activities imported without a GPS track, which would otherwise inherit the server's timezone. Null means not set.

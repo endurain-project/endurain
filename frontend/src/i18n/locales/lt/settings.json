@@ -139,6 +139,9 @@
         "pound": "Svaras"
       },
       "firstDayOfWeek": "Pirmoji savaitės diena",
+      "dateFormat": "Datos formatas",
+      "timeFormat": "Laiko formatas",
+      "formatAutomatic": "Pagal kalbą",
       "timezone": "Laiko juosta",
       "timezoneNotSet": "Nenustatyta",
       "timezoneUseBrowser": "Naudoti mano naršyklės laiko juostą ({timezone})",

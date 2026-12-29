@@ -139,6 +139,9 @@
         "pound": "Фунт"
       },
       "firstDayOfWeek": "Перший день тижня",
+      "dateFormat": "Формат дати",
+      "timeFormat": "Формат часу",
+      "formatAutomatic": "Відповідно до мови",
       "timezone": "Часовий пояс",
       "timezoneNotSet": "Не задано",
       "timezoneUseBrowser": "Використовувати часовий пояс мого браузера ({timezone})",

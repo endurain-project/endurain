@@ -14,13 +14,15 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 import { useActivityTracksQuery } from '@/features/activities/composables/useActivities'
 import { useGlobalMap } from '@/features/activities/composables/useGlobalMap'
 import { activityBadgeCategory } from '@/features/activities/utils/activityType'
-import { formatMediumDate, monthLabel, yearLabel } from '@/utils/datetime'
+import { monthLabel, yearLabel } from '@/utils/datetime'
 
 const { t, locale } = useI18n()
 const { data: currentUser } = useCurrentUser()
+const { formatDate } = useDateTimeFormat()
 const units = computed(() => currentUser.value?.units ?? 'metric')
 const firstDayOfWeek = computed(() => currentUser.value?.firstDayOfWeek ?? 'monday')
 
@@ -89,8 +91,8 @@ const periodLabel = computed(() => {
     return monthLabel(current.startDate, locale.value)
   }
   return t('activities.globalMap.weekRange', {
-    start: formatMediumDate(current.startDate, locale.value, 'UTC'),
-    end: formatMediumDate(current.endDate, locale.value, 'UTC'),
+    start: formatDate(current.startDate, 'UTC'),
+    end: formatDate(current.endDate, 'UTC'),
   })
 })
 </script>

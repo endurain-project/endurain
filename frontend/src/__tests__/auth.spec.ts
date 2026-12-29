@@ -77,6 +77,8 @@ const authUser: User = {
   weightUnits: 'metric',
   currency: 'euro',
   firstDayOfWeek: 'sunday',
+  dateFormat: null,
+  timeFormat: null,
 }
 
 describe('auth store', () => {

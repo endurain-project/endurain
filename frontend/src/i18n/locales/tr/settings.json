@@ -139,6 +139,9 @@
         "pound": "Sterlin"
       },
       "firstDayOfWeek": "Haftanın ilk günü",
+      "dateFormat": "Tarih biçimi",
+      "timeFormat": "Saat biçimi",
+      "formatAutomatic": "Dili takip et",
       "timezone": "Saat dilimi",
       "timezoneNotSet": "Ayarlanmadı",
       "timezoneUseBrowser": "Tarayıcınızın saat dilimini kullanın ({timezone})",

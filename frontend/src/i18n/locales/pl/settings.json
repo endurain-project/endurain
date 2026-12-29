@@ -139,6 +139,9 @@
         "pound": "Funt"
       },
       "firstDayOfWeek": "Pierwszy dzień tygodnia",
+      "dateFormat": "Format daty",
+      "timeFormat": "Format godziny",
+      "formatAutomatic": "Zgodnie z językiem",
       "timezone": "Strefa czasowa",
       "timezoneNotSet": "Nie ustawiono",
       "timezoneUseBrowser": "Użyj strefy czasowej mojej przeglądarki ({timezone})",
