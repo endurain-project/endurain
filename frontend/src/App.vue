@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 
 import AppNavbar from '@/components/layout/AppNavbar.vue'
@@ -9,6 +9,7 @@ import ErrorBoundary from '@/components/layout/ErrorBoundary.vue'
 import LocaleSwitcher from '@/components/layout/LocaleSwitcher.vue'
 import ToastHost from '@/components/layout/ToastHost.vue'
 import { Card } from '@/components/ui/card'
+import { clearPinnedActivities } from '@/features/activities/composables/usePinnedActivities'
 import SessionRestoreErrorOverlay from '@/features/auth/components/SessionRestoreErrorOverlay.vue'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import ConfigErrorOverlay from '@/features/config/components/ConfigErrorOverlay.vue'
@@ -18,6 +19,18 @@ import { useUpgradeInProgress } from '@/features/upgrade/composables/useUpgradeI
 
 const route = useRoute()
 const auth = useAuthStore()
+
+// The uploads pinned to the feed belong to the user whose session ends, and a sign-in does not reload the page. Cleared
+// at once, before anything can render the feed for the next user.
+watch(
+  () => auth.isAuthenticated,
+  (isAuthenticated) => {
+    if (!isAuthenticated) {
+      clearPinnedActivities()
+    }
+  },
+  { flush: 'sync' },
+)
 
 // Set at boot when the backend host is unreachable (misconfigured
 // ENDURAIN_HOST); when set, nothing else can work so we block the whole shell.

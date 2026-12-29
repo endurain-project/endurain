@@ -10,7 +10,8 @@ import type { ActivityFeedSlice, ActivitySummary } from '@/features/activities/t
  * Module-level state on purpose: the upload that pins an activity and the feed
  * query that must keep showing it first are different components, and a refetch
  * (a realtime event, a focus refetch) replaces the feed cache with the server's
- * date ordering. Nothing persists, so a reload restores the server ordering.
+ * date ordering. Nothing persists, so a reload restores the server ordering, and
+ * the end of the session drops them ({@link clearPinnedActivities}).
  * Insertion order is upload order, oldest first.
  */
 const pinned = shallowReactive(new Map<string, ActivitySummary>())
@@ -35,6 +36,15 @@ export function pinActivities(activities: ActivitySummary[]): void {
  */
 export function unpinActivity(activityId: string): void {
   pinned.delete(activityId)
+}
+
+/**
+ * Drops every pin, since they belong to the user whose session ends.
+ *
+ * @returns Nothing.
+ */
+export function clearPinnedActivities(): void {
+  pinned.clear()
 }
 
 /**
