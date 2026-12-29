@@ -277,7 +277,7 @@ def create_identity_provider(
         IssuerInUseError: If another provider already uses the issuer.
     """
     verify_step_up(step_up, identity_provider_constants.StepUpAction.ADMIN_IDP_CREATE)
-    # The URL checks below resolve DNS, so the step-up's lock is released first; a spent backup code stays spent.
+    # The URL checks below resolve DNS, so the transaction ends first; a spent backup code stays spent.
     db.commit()
     _reject_unsafe_urls(data.model_dump())
     slug = data.slug.lower()
@@ -338,7 +338,7 @@ def update_identity_provider(
             while users are linked to the provider.
     """
     verify_step_up(step_up, identity_provider_constants.StepUpAction.ADMIN_IDP_EDIT)
-    # The URL checks below resolve DNS, so the step-up's lock is released first; a spent backup code stays spent.
+    # The URL checks below resolve DNS, so the transaction ends first; a spent backup code stays spent.
     db.commit()
     values = data.model_dump(exclude_unset=True)
     _reject_unsafe_urls(values)

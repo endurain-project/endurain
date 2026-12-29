@@ -123,6 +123,11 @@ class StepUpAction(StrEnum):
     GARMIN_UNLINK = "garmin_unlink"
     GARMIN_LINK = "garmin_link"
 
+    @property
+    def is_administrative(self) -> bool:
+        """Whether an administrator acts on another account or on the server, not on their own account's security."""
+        return self.value.startswith("admin_")
+
 
 #: Scopes requested from a provider that configures none.
 DEFAULT_SCOPES = "openid profile email"

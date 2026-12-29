@@ -23,6 +23,7 @@ import modules.auth.lockout.contracts as lockout_contracts
 import modules.auth.login_audit.audit_actions as login_audit_actions
 import modules.auth.schema as auth_schema
 import modules.auth.security_generation.integration_service as security_generation_integration
+import modules.users.users.schema as users_schema
 from tests._factories.account_security import deliver_notices, sent_to, session_ids, step_up_proof
 from tests._factories.identity_links import make_identity_link, make_identity_provider
 from tests._factories.tokens import audit_rows, make_mfa, make_reset_token, totp_code
@@ -30,6 +31,7 @@ from tests._factories.users import PASSWORD, audit_rows_of, make_user
 
 _API_KEYS = f"{core_config.ROOT_PATH}/profile/api-keys"
 _ACTION = identity_providers_constants.StepUpAction.API_KEY_CREATE
+_ADMIN_ACTION = identity_providers_constants.StepUpAction.ADMIN_USER_EDIT
 _STEP_UP_FAILED = "urn:endurain:error:step-up-failed"
 _LAST_TIER = lockout_contracts.STEP_UP_LOCKOUT_TIERS[-1][0]
 
@@ -457,6 +459,48 @@ class TestSecurityChangeDuringTheCheck:
         assert response.status_code == 403, response.text
         assert response.json()["type"] == _STEP_UP_FAILED
         assert _refusals(committed_sessions) == [("failure", "password", "security_changed")]
+
+    def test_nor_does_it_authorise_what_an_administrator_does_to_another_account(
+        self, committed_sessions, sign_in, reset_during_the_hash
+    ):
+        admin = _local_user(committed_sessions, sign_in, access_type=users_schema.UserAccessType.ADMIN)
+        reset_during_the_hash(admin.user)
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.StepUpFailedError):
+            step_up_service.verify_step_up_credentials(
+                admin.user.id, PASSWORD, None, _store(), db, session_id=admin.session_id, action=_ADMIN_ACTION
+            )
+
+        assert _refusals(committed_sessions) == [("failure", "password", "security_changed")]
+
+    @pytest.mark.parametrize("has_password", [True, False], ids=["password", "identity-provider"])
+    def test_an_administrators_step_up_does_not_lock_their_own_account(self, committed_sessions, sign_in, has_password):
+        admin = _local_user(
+            committed_sessions, sign_in, access_type=users_schema.UserAccessType.ADMIN, with_password=has_password
+        )
+        reauth = None
+        if not has_password:
+            with committed_sessions() as db:
+                idp_id = make_identity_provider(db, f"idp-{uuid.uuid4().hex[:8]}")
+                make_identity_link(db, admin.user.id, idp_id, "subject")
+                proof = step_up_proof(db, admin.user, admin.session_id, idp_id, action=_ADMIN_ACTION)
+                db.commit()
+            reauth = auth_schema.IdpReauthProof(ticket=proof["ticket"], code_verifier=proof["code_verifier"])
+        with committed_sessions() as verifying, committed_sessions() as changing:
+            step_up_service.verify_step_up_credentials(
+                admin.user.id,
+                PASSWORD if has_password else None,
+                None,
+                _store(),
+                verifying,
+                session_id=admin.session_id,
+                idp_reauth=reauth,
+                action=_ADMIN_ACTION,
+            )
+            changing.execute(sa.text("SET LOCAL lock_timeout = '200ms'"))
+
+            # Another administrator acting on this one, whom this one acts on at the same time, must not wait for it.
+            security_generation_integration.stage_bump(admin.user.id, changing)
 
     def test_a_change_cannot_commit_between_the_check_and_what_it_authorised(self, committed_sessions, sign_in):
         owner = _local_user(committed_sessions, sign_in)

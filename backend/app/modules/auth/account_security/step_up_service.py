@@ -238,9 +238,11 @@ def verify_step_up_credentials(
     the user another trip through the provider.
 
     A security change of the account that commits while the factors are checked, a password reset for one, refuses
-    the request. The account's generation row stays locked until the caller's transaction ends, so no such change
-    can commit before what the step-up authorised is written. A caller that makes a network call afterwards commits
-    first.
+    the request. For an operation on the caller's own account the generation row stays locked until the caller's
+    transaction ends, so no such change can commit before what the step-up authorised is written, and the change
+    ends it. A caller that makes a network call afterwards commits first. An administrative operation holds no lock:
+    a security change of the administrator ends nothing it writes, and it may lock the generation row of the account
+    it acts on, so two administrators acting on each other would deadlock.
 
     Failed verifications are tracked per user and session with progressive lockout: 5 failures → 5 min, 10 → 30 min,
     15 → the end of the session (the 2 hours it also sets only matter if the session were still in use). A session's
@@ -314,7 +316,7 @@ def verify_step_up_credentials(
             )
             raise core_exceptions.IdpReauthRequiredError(identity_providers_constants.STEP_UP_MAX_AGE_SECONDS)
         ticket = step_up_store.read_ticket(idp_reauth.ticket)
-        if not _ticket_matches(ticket, idp_reauth.code_verifier, user_id, session_id, action, db):
+        if not _ticket_matches(ticket, idp_reauth.code_verifier, user_id, session_id, action, security_generation):
             _refuse_step_up(
                 step_up_store,
                 key,
@@ -349,7 +351,11 @@ def verify_step_up_credentials(
                 db,
             )
 
-    if not security_generation_integration.matches_locked(user_id, security_generation, db):
+    if action is not None and action.is_administrative:
+        is_current = security_generation_integration.current_generation(user_id, db) == security_generation
+    else:
+        is_current = security_generation_integration.matches_locked(user_id, security_generation, db)
+    if not is_current:
         # The proof was right when it was given, so it is refused without counting as a guess.
         method = (
             login_audit_actions.StepUpMethod.PASSWORD
@@ -386,14 +392,12 @@ def _ticket_matches(
     user_id: uuid.UUID,
     session_id: uuid.UUID,
     action: identity_providers_constants.StepUpAction | None,
-    db: Session,
+    security_generation: int,
 ) -> bool:
     """Tell whether a step-up ticket was issued for this user, session and operation, to this browser.
 
     A ticket also stops matching once the account's security generation moved on since the step-up started, or
-    when it records none. The generation is checked when the ticket is redeemed, and a ticket is single-use, so a
-    security change that commits after the redeem cannot revive it. The row's lock lasts only until the caller's
-    transaction ends: a caller that ends it right after the step-up does not hold it across the operation.
+    when it records none.
 
     Args:
         ticket: The stored ticket, if it exists.
@@ -401,11 +405,11 @@ def _ticket_matches(
         user_id: The authenticated user.
         session_id: The caller's session.
         action: The operation being authorised.
-        db: SQLAlchemy database session.
+        security_generation: The account's security generation when the check began.
 
     Returns:
         True when the ticket exists, matches all three, the verifier hashes to its challenge and its security
-        generation is still current.
+        generation is the account's.
     """
     if action is None:
         return False
@@ -415,4 +419,4 @@ def _ticket_matches(
         auth_computation.validate_pkce_verifier(code_verifier, ticket.code_challenge, "S256")
     except core_exceptions.InvalidInputError:
         return False
-    return security_generation_integration.matches_locked(user_id, ticket.security_generation, db)
+    return ticket.security_generation == security_generation

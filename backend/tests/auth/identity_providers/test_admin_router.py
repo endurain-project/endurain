@@ -15,7 +15,6 @@ import modules.auth.identity_providers.constants as idp_constants
 import modules.auth.identity_providers.crud as idp_crud
 import modules.auth.identity_providers.scheduled_jobs as idp_scheduled_jobs
 import modules.auth.identity_providers.schema as idp_schema
-import modules.auth.security_generation.integration_service as security_generation_integration
 from tests._factories.identity_links import make_identity_link, make_identity_provider
 from tests._factories.users import PASSWORD, make_admin, make_user
 from tests._helpers.images import png_with_text
@@ -308,9 +307,9 @@ class TestUpdating:
         assert ctx.admin.client.get(f"{API}/identity-providers/{created['id']}").json()["name"] == "Acme"
 
 
-class TestLockDuringTheUrlCheck:
+class TestTransactionDuringTheUrlCheck:
     @pytest.mark.parametrize("edits", [False, True], ids=["create", "edit"])
-    def test_a_slow_resolver_does_not_hold_up_a_security_change_of_the_administrator(self, ctx, monkeypatch, edits):
+    def test_a_slow_resolver_holds_no_transaction_open(self, ctx, monkeypatch, edits):
         created = _create(ctx, slug="acme").json() if edits else None
         real = socket.getaddrinfo
         lookups = []
@@ -318,10 +317,13 @@ class TestLockDuringTheUrlCheck:
         def resolve(host, *args, **kwargs):
             if host == "idp.example.com":
                 with ctx.sessions() as db:
-                    db.execute(sa.text("SET LOCAL lock_timeout = '500ms'"))
-                    security_generation_integration.stage_bump(ctx.admin.user.id, db)
-                    db.commit()
-                lookups.append(host)
+                    open_transactions = db.scalar(
+                        sa.text(
+                            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
+                            "AND state = 'idle in transaction'"
+                        )
+                    )
+                lookups.append(open_transactions)
                 return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0))]
             return real(host, *args, **kwargs)
 
@@ -338,7 +340,7 @@ class TestLockDuringTheUrlCheck:
             )
 
         assert response.is_success, response.text
-        assert lookups
+        assert set(lookups) == {0}
 
 
 class TestDeleting:
