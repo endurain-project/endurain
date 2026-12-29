@@ -372,7 +372,7 @@ These are commands. Their state lives on an ingestion job row, which the client 
 | --- | --- |
 | Linking | The login, or the exchange of a personal API key, runs in the background on a pool of 4. The attempt's status (`queued`, `running`, `succeeded` or `failed`, with `mfa_required` while the login waits for a code) lives in the shared state, so any replica can answer the status poll. The MFA code is passed through the same shared state. A second attempt while one runs is refused with `409` |
 | Gear and activity file syncs | Local: a 2-worker pool holding up to 50. Distributed: a durable job. Only one sync of a kind per user at a time (`409` otherwise). An activity file sync downloads one activity's original file again and hands it to ingestion. Both fail on a rate limit. A key-linked account has no gear sync (`409`) |
-| After a link | A successful link queues a [health sync](#health-syncs) of the last 90 days |
+| After a link | A successful link queues a [health sync](#health-syncs) of the last 90 days. A date-range health sync still pending from before the link is failed first |
 | If dropped | A failed sync is marked failed so another can be queued. A dead-lettered sync is closed the same way |
 
 ### Health syncs

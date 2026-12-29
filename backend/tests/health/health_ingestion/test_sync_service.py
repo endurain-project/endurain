@@ -249,12 +249,40 @@ class TestFirstSync:
 
         assert self._window(durable)[0] == (_today() - timedelta(days=14)).isoformat()
 
-    def test_a_range_already_pending_is_left_to_run_and_nothing_is_raised(self, linked, states, durable):
+    @pytest.mark.parametrize("waits", [True, False], ids=["waiting-for-a-rate-limit", "queued"])
+    def test_a_range_pending_from_before_the_link_is_ended_and_never_runs(
+        self, provider, linked, states, durable, committed_sessions, waits
+    ):
+        old = _range_job(states, linked)
+        if waits:
+            now = platform_clock().now()
+            states.defer(linked.id, RANGE, job_id=old.job_id, retry_at=now + timedelta(seconds=1), now=now)
+
+        sync_service.request_first_sync(PROVIDER, linked.id, states)
+
+        assert self._window(durable) == ((_today() - timedelta(days=89)).isoformat(), _today().isoformat())
+        platform_clock().advance(2)
+        assert sync_service.redispatch_deferred(states, platform_clock()) == 0
+        assert sync_service.run_sync(old, states) is None
+        assert provider.windows == []
+        assert states.get(linked.id, RANGE).start_date == _today() - timedelta(days=89)
+
+    def test_the_user_is_told_which_range_the_link_ended(self, linked, states, durable, committed_sessions):
         _range_job(states, linked)
 
         sync_service.request_first_sync(PROVIDER, linked.id, states)
 
-        assert durable == []
+        with committed_sessions() as db:
+            [notification] = db.scalars(select(notifications_models.Notification))
+        assert (
+            notification.options["outcome"],
+            notification.options["start_date"],
+            notification.options["end_date"],
+        ) == (
+            "failed",
+            _day(0).isoformat(),
+            _day(59).isoformat(),
+        )
 
 
 class TestReadJob:

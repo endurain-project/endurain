@@ -62,7 +62,12 @@ def _kind(payload: _Payload) -> str:
 
 
 def _notify_range_finished(
-    payload: _Payload, states: _States, status: core_job_status.JobState, error_code: str | None
+    provider: str,
+    user_id: uuid.UUID,
+    job_id: uuid.UUID,
+    states: _States,
+    status: core_job_status.JobState,
+    error_code: str | None,
 ) -> None:
     """Tell the user a range sync ended, with the days they asked for.
 
@@ -72,24 +77,26 @@ def _notify_range_finished(
     and sends nothing.
 
     Args:
-        payload: The sync that ended.
+        provider: The provider that was synced.
+        user_id: The user who was synced.
+        job_id: The sync that ended.
         states: Shared store of the sync's state.
         status: The final state it was recorded in.
         error_code: The reason recorded with it, or ``None``.
     """
     try:
-        state = states.get(payload.user_id, _kind(payload), job_id=payload.job_id)
+        state = states.get(user_id, health_ingestion_sync_state_store.sync_kind(provider, recent=False), job_id=job_id)
         if state is None or state.start_date is None or state.end_date is None:
             logger.debug(
                 "A health sync that ended has no range to report",
-                extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
+                extra=core_logger.context(user_id=user_id, job_id=job_id),
             )
             return
         with core_database.SessionLocal() as db:
             notification, ws_message = notifications_integration.create_provider_sync_finished_notification(
-                payload.user_id,
+                user_id,
                 db,
-                provider=payload.provider,
+                provider=provider,
                 data="health",
                 start_date=state.start_date,
                 end_date=state.end_date,
@@ -101,15 +108,17 @@ def _notify_range_finished(
         logger.warning(
             "Could not notify a user that their health sync ended",
             exc_info=err,
-            extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
+            extra=core_logger.context(user_id=user_id, job_id=job_id),
         )
         return
-    notifications_integration.push_notification(payload.user_id, notification, ws_message)
+    notifications_integration.push_notification(user_id, notification, ws_message)
 
 
 def _on_finished(payload: _Payload, states: _States) -> core_sync_runner.OnFinished | None:
     """Return what to call when a sync ends: the notification for a range, nothing for the scheduled pull."""
-    return None if payload.recent else functools.partial(_notify_range_finished, payload, states)
+    if payload.recent:
+        return None
+    return functools.partial(_notify_range_finished, payload.provider, payload.user_id, payload.job_id, states)
 
 
 def _sync_window(
@@ -466,10 +475,36 @@ def request_range_sync(
     )
 
 
+def _end_pending_range(provider: str, user_id: uuid.UUID, states: _States) -> None:
+    """End a user's pending range sync of a provider and tell them which days it was for.
+
+    Its claim is free for the next one, which supersedes it: a job of it still queued does nothing, and a pass that is
+    running is its last.
+
+    Args:
+        provider: The provider.
+        user_id: The user.
+        states: Shared store of the sync's state.
+
+    Raises:
+        StateUnavailableError: When the sync's state cannot be read.
+    """
+    kind = health_ingestion_sync_state_store.sync_kind(provider, recent=False)
+    job_id = states.pending_job_id(user_id, kind)
+    if job_id is None or not states.close_pending(user_id, kind, job_id=job_id):
+        return
+    logger.info(
+        "A health range sync was ended by a new link of its provider",
+        extra=core_logger.context(user_id=user_id, provider=provider, job_id=job_id),
+    )
+    _notify_range_finished(provider, user_id, job_id, states, core_job_status.JobState.FAILED, None)
+
+
 def request_first_sync(provider: str, user_id: uuid.UUID, states: _States) -> None:
     """Queue a sync of the last ``FIRST_SYNC_DAYS`` days of a user who has just linked a provider.
 
-    An account that may not sync that far back gets the days it may. Best effort: the account is linked whatever
+    A range sync still pending was asked of the account linked before, so it is ended first and its user is told. An
+    account that may not sync that far back gets the days it may. Best effort: the account is linked whatever
     happens here, and the user can ask for the range again, so a sync that cannot be queued is logged and dropped.
 
     Args:
@@ -478,6 +513,7 @@ def request_first_sync(provider: str, user_id: uuid.UUID, states: _States) -> No
         states: Shared store of the sync's state.
     """
     try:
+        _end_pending_range(provider, user_id, states)
         with core_database.SessionLocal() as db:
             today = users_integration.local_today(user_id, db)
             limits = users_integration.get_account_limits(user_id, db)

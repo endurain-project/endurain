@@ -900,13 +900,13 @@ class SyncStateStore:
     def close_pending(self, user_id: uuid.UUID, kind: str, *, job_id: uuid.UUID) -> bool:
         """Fail a sync that is still pending, so the user can queue another.
 
-        For a sync the runner gave up on, however its last attempt ended. A sync that already
-        finished, whose state has expired, or that a newer sync has superseded is left as it is.
+        For a sync the runner gave up on, however its last attempt ended, or one that is called off. A sync that
+        already finished, whose state has expired, or that a newer sync has superseded is left as it is.
 
         Args:
             user_id: The user being synced.
             kind: What the sync does.
-            job_id: The job the runner gave up on.
+            job_id: The job to close.
 
         Returns:
             True when a pending sync was closed.
