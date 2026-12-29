@@ -236,6 +236,10 @@ class TestThePrimarySource:
         source = activity_models.ActivitySource
         return list(db.scalars(select(source.kind).where(source.user_id == user_id, source.is_primary)))
 
+    def _kinds_of(self, db: Session, user_id: uuid.UUID) -> list[str]:
+        source = activity_models.ActivitySource
+        return sorted(db.scalars(select(source.kind).where(source.user_id == user_id)))
+
     def _exported(self, db: Session, storage) -> support.Exported:
         """Export an activity whose data is Strava's, though a better source is attached."""
         user = make_user(db)
@@ -259,6 +263,24 @@ class TestThePrimarySource:
         support.import_activities(db, target.id, storage, {**exported.entries, _PATH: json.dumps(records).encode()})
 
         assert self._primary_of(db, target.id) == ["file"]
+
+    @pytest.mark.parametrize("backwards", [False, True])
+    @pytest.mark.parametrize("unknown", [False, True])
+    def test_an_archive_that_names_several_restores_the_first_as_it(
+        self, db: Session, storage, backwards, unknown
+    ) -> None:
+        exported = self._exported(db, storage)
+        records = [{**record, "is_primary": True} for record in exported.json(_PATH)]
+        if unknown:
+            records[0] |= {"kind": "unknown", "external_id": None, "file_sha256": None, "session_start": None}
+        if backwards:
+            records.reverse()
+        target = make_user(db)
+
+        support.import_activities(db, target.id, storage, {**exported.entries, _PATH: json.dumps(records).encode()})
+
+        assert self._primary_of(db, target.id) == [records[0]["kind"]]
+        assert self._kinds_of(db, target.id) == sorted(record["kind"] for record in records)
 
     def test_an_activity_restored_with_no_source_has_its_unknown_one(self, db: Session, storage) -> None:
         target = make_user(db)
