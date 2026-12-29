@@ -949,6 +949,15 @@ def feed_archive_from_directory(
     """
     packed: list[_PackedFile] = []
     try:
+        with core_database.SessionLocal() as db:
+            is_open = activity_ingestion_crud.mark_packing(job_id, db)
+            db.commit()
+        if not is_open:
+            logger.warning(
+                "Bulk import was closed before its folder was packed; the files were left in place",
+                extra=core_logger.context(user_id=user_id, job_id=job_id),
+            )
+            return
         with _heartbeat(job_id):
             bulk_format = resolve_format(source)
             key = _archive_key(job_id)

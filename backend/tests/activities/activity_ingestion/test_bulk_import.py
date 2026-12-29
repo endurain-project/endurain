@@ -1376,7 +1376,9 @@ class TestALostFolderPack:
     def _durable(self, durable_jobs):
         """Nothing runs the jobs inline."""
 
-    def _folder_job(self, me, committed_sessions, *, idle_minutes: int) -> tuple[uuid.UUID, Path]:
+    def _folder_job(
+        self, me, committed_sessions, *, idle_minutes: int, status: str = "processing"
+    ) -> tuple[uuid.UUID, Path]:
         folder = _drop_folder(me.user.id, {"a.gpx": _ride(1)})
         with committed_sessions() as db:
             job = stage_job(
@@ -1384,6 +1386,7 @@ class TestALostFolderPack:
                 me.user.id,
                 kind=_Kind.BULK_IMPORT,
                 import_source="generic",
+                status=status,
                 updated_at=datetime.now(UTC) - timedelta(minutes=idle_minutes),
             )
             db.commit()
@@ -1408,7 +1411,37 @@ class TestALostFolderPack:
 
         self._reap(platform, storage)
 
-        assert read_job(committed_sessions, job_id).status == "pending"
+        assert read_job(committed_sessions, job_id).status == "processing"
+
+    @pytest.mark.parametrize(("idle_hours", "status"), [(2, "pending"), (25, "failed")])
+    def test_a_folder_import_still_waiting_for_a_worker_has_a_day_to_start(
+        self, me, committed_sessions, platform, storage, idle_hours, status
+    ):
+        job_id, _folder = self._folder_job(me, committed_sessions, idle_minutes=idle_hours * 60, status="pending")
+
+        self._reap(platform, storage)
+
+        assert read_job(committed_sessions, job_id).status == status
+
+    def test_a_folder_import_runs_while_it_is_packed_and_waits_again_once_staged(
+        self, me, committed_sessions, storage, isolation, monkeypatch
+    ):
+        job_id, folder = self._folder_job(me, committed_sessions, idle_minutes=60, status="pending")
+        pack, seen = bulk._pack_directory, []
+
+        def pack_and_look(*args, **kwargs):
+            row = read_job(committed_sessions, job_id)
+            seen.append((row.status, row.updated_at > datetime.now(UTC) - timedelta(minutes=15)))
+            return pack(*args, **kwargs)
+
+        monkeypatch.setattr(bulk, "_pack_directory", pack_and_look)
+
+        bulk.feed_archive_from_directory(job_id, me.user.id, "generic", str(folder), storage, isolation)
+
+        row = read_job(committed_sessions, job_id)
+        assert seen == [("processing", True)]
+        assert row.status == "pending", "the worker that imports the archive claims a waiting job"
+        assert row.staged_key is not None
 
     def test_a_staged_import_waiting_in_the_queue_is_not_failed_early(self, me, committed_sessions, platform, storage):
         response = _import(me, {"a.gpx": _ride(1)})

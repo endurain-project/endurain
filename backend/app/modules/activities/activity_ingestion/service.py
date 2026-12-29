@@ -1481,7 +1481,8 @@ _STALE_JOB_AGE = timedelta(hours=24)
 
 # A folder import is packed on one node's in-process pool, which a restart discards, and holds the
 # user's one import slot until it is closed. The packing node touches the job while it works, so a job
-# quiet for this long was lost and does not need to wait out ``_STALE_JOB_AGE``.
+# quiet for this long since packing started was lost and does not need to wait out ``_STALE_JOB_AGE``. One
+# still queued behind other work is not touched, so it does.
 _STALE_UNSTAGED_BULK_AGE = timedelta(minutes=15)
 
 #: Stale jobs failed per transaction, so one pass over a long backlog never holds them all at once.
