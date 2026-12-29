@@ -9,42 +9,98 @@ Weight, steps, sleep, water, poop and fasting are written the same way. All path
 - **One record per day and data source** for weight, steps, sleep and water (see [Data sources](#data-sources)). A `POST` for a day your source already has is `409`, and the record is changed with `PATCH /health/{metric}/{id}`. Water does not add to the day: send your source's new total.
 - **A date is not in the future.** A record dated after the athlete's own today is `400`, on create and on a `PATCH` that moves it. A poop or fasting time counts as the day it falls on in the athlete's time zone.
 - **`date` may be left out** on weight, steps, sleep and water: the record is for the athlete's today. A weight read back always has its `date`.
-- **`source` is read-only.** Every record answers it: `manual` for what a person entered, `garmin` for what the Garmin sync wrote and, for weight, steps, sleep and water, `client` for what an API key wrote. A request cannot set it.
+- **`source` is read-only.** Every record answers it: `manual` for what a person entered, the provider's name (such as `garmin`) for what a provider's sync wrote and, for weight, steps, sleep and water, `client` for what an app or an API key wrote. A request cannot set it. A new provider adds a value, so show one you do not know as it is.
 - **The unit is in the name** of a measurement: mass `_kg`, duration `_seconds`, volume `_ml` and a percentage `_percent`. Counts, scores and rates keep a plain name.
 
 | Metric | Fields with a unit |
 | ------ | ------------------ |
 | Weight | `weight_kg`, `bone_mass_kg`, `muscle_mass_kg`, `body_fat_percent`, `body_water_percent` |
-| Sleep | `total_sleep_seconds` and the other `*_seconds` durations, `avg_spo2_percent`, `lowest_spo2_percent`, `highest_spo2_percent`, `overnight_hrv_ms` (the average heart rate variability of the night, as rMSSD, not SDNN). `avg_respiration`, `lowest_respiration` and `highest_respiration` are breaths per minute with one decimal |
+| Sleep | `total_sleep_seconds` and the other `*_seconds` durations, `avg_spo2_percent`, `lowest_spo2_percent`, `highest_spo2_percent`, `overnight_hrv_ms` (rMSSD), `overnight_hrv_sdnn_ms` (SDNN), `avg_skin_temp_celsius` |
 | Water | `amount_ml` |
 | Fasting | `target_duration_seconds`, `actual_duration_seconds` |
 | Targets (`/health/targets`) | `weight_kg`, `sleep_seconds`, `fasting_seconds`, `water_ml`; `steps` and `poop_count` are counts |
 
 A profile export writes these names.
 
+### What each value means
+
+Send a value only when it has this meaning, and leave the field out otherwise. The provider syncs follow the same table.
+
+| Value | Meaning |
+| ----- | ------- |
+| `date` of a sleep record | The local date on which the sleep ended |
+| `sleep_start_time_gmt`, `sleep_end_time_gmt` | The instant, with a UTC offset |
+| `sleep_start_time_local`, `sleep_end_time_local` | The clock time where the person slept, without an offset |
+| `total_sleep_seconds` | Time asleep in the main sleep, without awake time and naps |
+| `sleep_stages` | `deep`, `light`, `rem` and `awake`. Apple's "core" sleep is `light`. A source that detects no stages sends the total and no stages |
+| `resting_heart_rate` | The device's resting heart rate for that day or night, in beats per minute |
+| `overnight_hrv_ms` | The average rMSSD of the night, or of the part of it the device measures, in milliseconds |
+| `overnight_hrv_sdnn_ms` | The same as SDNN, for a source that has no rMSSD, such as Apple Health. Never convert one into the other |
+| `avg_respiration`, `lowest_respiration`, `highest_respiration` | Breaths per minute during sleep, with one decimal |
+| `avg_spo2_percent` | Average oxygen saturation during sleep, with one decimal |
+| `avg_skin_temp_deviation` | The difference from the source's own baseline, in degrees Celsius |
+| `avg_skin_temp_celsius` | The skin temperature itself during sleep, in degrees Celsius. A source that has both sends both |
+| `sleep_score_origin` | Read-only. Whose the sleep scores are: `provider`, the source of the record, or `endurain`. `null` without a score |
+| `steps`, `weight_kg`, `amount_ml` | The day's total, the weight measured, and the day's total |
+
+**Sleep scores.** An app or an API key that sends `sleep_score_overall` keeps the scores it sends. Without one, Endurain works them out when the night has a duration.
+
 ## Data sources
 
-A day can have weight, steps, sleep and water from several places: the user, Garmin Connect and any app that writes with an API key. Each of them is a data source, each keeps its own record of the day, and none overwrites another's. Poop and fasting have no data sources.
+A day can have weight, steps, sleep and water from several places: the user, a provider such as Garmin Connect, an app the user signed in to and an API key. Each of them is a data source, each keeps its own record of the day, and none overwrites another's. Poop and fasting have no data sources.
 
 **The source follows the credential.** You never name it in a request:
 
 | Credential | The record belongs to |
 | ---------- | --------------------- |
-| A session (the web app or an app the user signed in to) | the user's `manual` source |
-| An API key | that key's own `client` source, created with the first record it writes |
-| The Garmin Connect sync | the user's `garmin` source |
+| A session of Endurain's web app, or one that [names no app](authentication.md#naming-your-app) | the user's `manual` source |
+| A session of the Endurain mobile app | the user's `manual` source, and the app's own `client` source for what it [imports](#importing-a-batch) |
+| A session of any other app | that app's own `client` source, the same one on every phone and after every sign-in |
+| An API key | that key's own `client` source |
+| A provider's sync | the user's `provider` source for that provider |
 
-A third-party app that wants its own source must use an [API key](api-keys.md). With a signed-in session its records count as entered by the user.
+A `client` source is created with the first record it writes. The server keeps no list of apps: [name your app](authentication.md#naming-your-app) when you sign in and it has a source. Two builds of an app with different ids are two apps with a source each, so give every build the same `app_id`. Gadgetbridge is the exception: all its versions share one source, under `nodomain.freeyourgadget.gadgetbridge`.
 
-- **Every weight, steps, sleep and water record carries `data_source_id`**, next to `source`, which is the source's kind.
+A data source has a `kind` (`manual`, `provider` or `client`) and says whose it is:
+
+| Member | Set on | Holds |
+| ------ | ------ | ----- |
+| `provider` | A `provider` source | The provider's name, such as `garmin` |
+| `app_id` | A `client` source of an app | The app's id |
+| `api_key_id` | A `client` source of an API key | The key, or `null` once it is deleted |
+| `name` | A `client` source | A label the user can change |
+| `origin_app`, `origin_name` | A `client` source that relays another app's data | The app the data was read from |
+
+- **Every weight, steps, sleep and water record carries `data_source_id`**, next to `source`.
+- **A user has at most 40 `client` sources.** A write that needs one more is `409` with `urn:endurain:error:health-data-source-limit` and stores nothing. The sources that exist go on working.
 - **A conflict is within a source.** A `POST /health/{metric}` for a date your source already has is `409`; another source's record of that date does not matter.
 - **You edit only your own source's records.** `PATCH /health/{metric}/{id}` on another source's record is `403`: `POST` a record of your own for the day instead. `DELETE` works on any of the user's records.
 
 `GET /health/{metric}` lists every record, so a date can appear more than once. `GET /health/{metric}/days` lists one item per day, `{"date": ..., "records": [...]}`, with the record used for the day first; it takes the same window parameters, and its `total` counts days.
 
+### Importing a batch
+
+`POST /health/import` (`health:write`) stores up to 31 days of sleep, steps, weight and water in one request. Use it to sync what a phone or a watch holds; the single-record routes are for one entry at a time.
+
+```json
+{
+  "origin_app": "com.example.ring",
+  "origin_name": "Example Ring",
+  "sleep": [{ "date": "2026-12-20", "total_sleep_seconds": 27000, "resting_heart_rate": 52 }],
+  "steps": [{ "date": "2026-12-20", "steps": 8200 }]
+}
+```
+
+- **It writes as your app or API key**, never as `manual`. Endurain's web app and a session that names no app are `403` with `urn:endurain:error:app-identity-required`: ask the user to sign in again with an `app_id`.
+- **Send the same day again to update it.** The fields you send replace the stored ones and the fields you leave out stay, so repeating a batch is safe. It takes no `If-Match`: of two batches, the last one received wins.
+- **All or nothing.** One record that cannot be stored refuses the batch. A day in the future, a day before the earliest one the account can import, or a night that contradicts itself is `400`, and `detail` names the record. A field that is missing, unknown or out of range, or a second record of a kind for one day, is `422`.
+- **How far back.** As far as a provider's date-range sync: from 2000-01-01, or fewer days for an account that [may not import in bulk](api-reference.md#account-limits).
+- **`origin_app` names the app the data was read from**, as a package name or a bundle id, when you relay it for another, for example from Health Connect or Apple Health. `origin_name` is its readable name. Each origin has a data source of its own, so send one batch per origin. The records of an origin are changed only by importing them again, not with `PATCH`.
+- **The answer is `200` with counts**: `created`, `updated` and `unchanged` for each kind. It holds no stored value.
+
 ### Which source a day uses
 
-The user has an order of data sources for each metric. The first source in the order that has a record for a day gives that day's value in the dashboard, in the chart and as the first record of `/health/{metric}/days`. The whole record is used, never a mix: a night whose first source has no resting heart rate has none, even if another source measured it. Calorie estimates read the weight used, and the training load and thresholds read the resting heart rate of the night used. By default the order is `manual`, `garmin`, then the `client` sources, oldest first. The order applies to past days too, and changing it changes no record, so `GET /sync` reports nothing.
+The user has an order of data sources for each metric. The first source in the order that has a record for a day gives that day's value in the dashboard, in the chart and as the first record of `/health/{metric}/days`. The whole record is used, never a mix: a night whose first source has no resting heart rate has none, even if another source measured it. Calorie estimates read the weight used, and the training load and thresholds read the resting heart rate of the night used. By default the order is `manual`, then the `provider` sources, then the `client` sources, each oldest first. The order applies to past days too, and changing it changes no record, so `GET /sync` reports nothing.
 
 | Route | Does | Scope |
 | ----- | ---- | ----- |
@@ -56,7 +112,8 @@ The user has an order of data sources for each metric. The first source in the o
 | `PUT /health/data-sources/priorities/{metric}` | Replaces it with `{"data_source_ids": [...]}`, with `If-Match` | `health:write` |
 
 - **A source outlives its key.** Deleting an API key keeps the source and its records, with `api_key_id: null`. When you replace a key, set the new one's id as the source's `api_key_id` before it writes its first record, and it goes on writing to the same source. A key that already wrote has a source of its own, whose records stay there.
-- **A key writes with one source.** Setting a key that another source has moves it.
+- **A key writes with one source**, and one more for each origin it relays. Setting a key that another source of the same origin has moves it.
+- **An app's source has no key.** Its `name` can be changed; an `api_key_id` is `400`.
 - **A source left out of a `PUT` is still used**, after the ones you named, in the default order. The answer lists them all.
 
 !!! warning "A bridge that wrote health records before v2027.1"

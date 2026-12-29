@@ -21,19 +21,21 @@ Health records belong to your account. Unlike activities, they have no visibilit
 
 For weight, steps, sleep and water, adding a second record for a date you already entered one for is refused with a conflict. Edit the existing record instead.
 
-Records come from you, from an app that writes with an [API key](../integrate/api-keys.md) or, for weight, steps and sleep, from a [Garmin Connect sync](integrations.md#garmin-connect) or a [Garmin data export](importing.md#health-history). The record keeps its source.
+Records come from you, from an app you signed in to, from an app that writes with an [API key](../integrate/api-keys.md) or, for weight, steps and sleep, from a [Garmin Connect sync](integrations.md#garmin-connect) or a [Garmin data export](importing.md#health-history). The record keeps its source.
 
 ## Data sources
 
-Your weight, steps, sleep and water for a day can come from more than one place: you, Garmin Connect, and each app you gave an API key. Endurain keeps the record of every source, so one never overwrites another, and uses one of them for the day.
+Your weight, steps, sleep and water for a day can come from more than one place: you, Garmin Connect, each app you signed in to, and each app you gave an API key. What you type in Endurain's own apps counts as entered by you. Endurain keeps the record of every source, so one never overwrites another, and uses one of them for the day.
 
 The page of each of these metrics lists one row per day with the record used. When another source than you supplied it, the row names it. A day with several sources has a button that shows the record of each. You can edit the records you entered in Endurain; a record from another source can only be deleted. To correct a day, log your own record for it.
 
 **Health → Sources** lists your sources and decides which one is used:
 
 - **Order.** Each metric has its own order. When a day has records from more than one source, the first source in the list that has one is used, on the dashboard, in the history and in the chart. The whole record is used: a night without a resting heart rate or an HRV shows none, even if another source has it. Move a source with the arrows and choose **Save**. The order applies to past days too. It starts with what you entered, then Garmin Connect, then your apps. The order for weight also decides the weight your calorie estimates use, and the order for sleep the resting heart rate your training load and thresholds use.
-- **Rename** gives an app's source a name. Without one it shows the start of its API key.
-- **Change key** picks the API key that writes with a source. When you replace an app's key, choose the new one here before the app uses it, so its records stay together. Deleting a key keeps the source and its records.
+- **Rename** gives an app's source a name. Without one it shows the app's name, or the start of its API key.
+- **Apps** that sign in and say who they are have a source of their own, on every phone you use them on. Endurain does not check what an app says about itself, so an app it does not know shows its id next to its name. Every version of Gadgetbridge, nightly builds included, counts as the same app.
+- **Data from another app.** When an app passes on data it read elsewhere, such as from a ring, that data has its own source, shown as the ring's app *via* the app that sent it.
+- **Change key** picks the API key that writes with a source that uses one. When you replace an app's key, choose the new one here before the app uses it, so its records stay together. Deleting a key keeps the source and its records.
 
 If an app sent health records with an API key before v2027.1, those records count as entered by you. They come before the app's new records on the same day, so move the app above **Entered in Endurain**, or delete the old records.
 

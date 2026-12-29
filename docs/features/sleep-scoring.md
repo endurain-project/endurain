@@ -245,7 +245,8 @@ Scores are automatically calculated when you:
 
 - Create a new sleep record
 - Update an existing sleep record that sends any of the scoring inputs (times, durations, stages, awakenings, restless moments or stress)
-- Important: If sleep data is imported from Garmin Connect, no calculations are made. Garmin Connect data is used
+
+A night that arrives with a score of its own, from Garmin Connect or from an app, keeps that score and Endurain calculates none. A night from an app without a score gets Endurain's. The details of a night say whose the score is, under **Scored by**: Endurain, or the name of the source. Scores from different sources are not made the same way, so do not compare them with each other.
 
 The system recalculates all scores to ensure they reflect your current data.
 
@@ -269,7 +270,7 @@ For developers and technically-minded users:
 
 - **Algorithm**: Based on sleep research (provided by Claude Sonnet 4.5 and double checked by me)
 - **Scoring method**: Weighted average of normalized component scores
-- **Data source**: Compatible with Garmin Connect and manual entry
+- **Data source**: Nights you enter, and nights from an app that sends no score
 - **Score range**: All scores normalized to 0-100 scale
 - **Labels**: Threshold-based categorization (90+=Excellent, 70+=Good, 50+=Fair, <50=Poor)
 

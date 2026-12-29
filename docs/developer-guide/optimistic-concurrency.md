@@ -26,6 +26,8 @@ too.
 The identity-provider administration form edits a stored provider with `PATCH /identity-providers/{idp_id}`. Its list items carry the
 version, the create and update responses return an `ETag`, and the update requires that tag in `If-Match`.
 
+`POST /health/import` is the one write that changes existing versioned records without `If-Match`. Several devices of one app can send the same day, each a copy of what it holds, so the last batch received wins for the fields it sends, as with a provider's sync. It cannot overwrite what a person typed, which belongs to the `manual` source. The import locks the records of its days and raises the `version` of each one it changes, so a `PATCH` with an older `ETag` is still `412`.
+
 ## Where each piece lives
 
 | Layer | File | What it does |

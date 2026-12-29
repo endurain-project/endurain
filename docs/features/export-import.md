@@ -30,7 +30,7 @@ Choose **Import data** and select a `.zip` archive created by an export. An acco
 
 - **adds** the data to your current account. It does not replace or delete what you already have.
 - creates new gear and activities, and relinks activities to the imported gear.
-- adds the sources of your health data. An app's source arrives without an API key, so choose one under **Health → Sources** if the app goes on writing. The order of the sources is not in the archive: a new account starts with the default one.
+- adds the sources of your health data. The source of an app that signs in goes on as before once you sign in to the app. The source of an API key arrives without one, so choose a key under **Health → Sources** if it goes on writing. The order of the sources is not in the archive: a new account starts with the default one.
 - adds health records. Weight, steps, sleep and water replace the record of the same source and date; fasting sessions and bowel movements you already have at the same time are skipped.
 - updates your profile fields, goals and privacy settings from the archive.
 - replaces your default gear with that of the archive. An activity type the archive has no default gear for is left without one.

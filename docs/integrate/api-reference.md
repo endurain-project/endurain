@@ -46,7 +46,7 @@ A notification's `options` depend on its `type`, and the schema names each shape
 | `personal_record` | `activity_id`, the activity that beat the record; `record_type`, the [record](supported-types.md#record-types) it beat, or the one that says the most when it beat several; `record_count`, how many it beat |
 | `strava_data_deleted` | none (an empty object) |
 | `garmin_token_expired` | `method`: `password` or `personal_api_key`, how the account was linked; `null` on a notification created before the method was kept |
-| `provider_sync_finished` | `provider`: `garminconnect` or `strava`, as the activity refresh job names it; `data`: `activities` or `health`; `start_date` and `end_date` (dates), the range synced; `outcome`: `succeeded` or `failed`; `error_code`, the reason when it failed, otherwise `null` |
+| `provider_sync_finished` | `provider`: the provider's name, such as `garmin` or `strava`, as its jobs carry it; show one you do not know as it is; `data`: `activities` or `health`; `start_date` and `end_date` (dates), the range synced; `outcome`: `succeeded` or `failed`; `error_code`, the reason when it failed, otherwise `null` |
 | `bulk_import_finished` | `import_source`: `generic`, `strava` or `garmin`; `outcome`: `succeeded` (also when some files failed) or `failed` (the import as a whole); `error_code`, the job's reason when it failed, otherwise `null`; `files_imported`, `files_skipped` (already stored) and `files_failed`, the number of files, all `0` for an import of health history alone |
 | `strava_token_expired` | `delete_on` (a date), only when Strava access was revoked |
 | `idp_linked` | `idp_id`, `idp_name` (null when the provider was deleted since) |

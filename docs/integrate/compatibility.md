@@ -32,6 +32,7 @@ These values are open: a release can add one. Handle a value you do not know as 
 | `security` of the mail settings | `starttls`, `ssl`, `none` | Show the value as it is and do not assume how the connection is secured. |
 | The `kind` of a backend and the `external_copy` of the audit checkpoints in `GET /server-settings/deployment` | `memory`, `redis`, `local`, `s3`, `file`, `noop`, `postgres-advisory`, `none` | Show the value as it is. |
 | `app_id` of a session or an activity source, and `origin_app` of a source | Any [reverse-domain name](authentication.md#naming-your-app) an app chose, or `null`. The server keeps no list of them | Show the `app_name` or `origin_name` that comes with it next to the id, or the id alone. |
+| `source` of a health record, and `provider` of a health data source, a health sync, an activity refresh or a `provider_sync_finished` notification | A provider's name, such as `garmin` or `strava`; a record's `source` is also `manual` or `client`. See [Data sources](health-and-streams.md#data-sources) | Show the name as it is. |
 | The `X-Client-Type` header | `web`, `mobile` | Send one of the documented values. A value the server does not know is refused with `422`. |
 
 The `action` a step-up request body names is a request value, and a release can add an operation to it.
