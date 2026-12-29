@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   fetchBackendVersion,
@@ -64,6 +64,41 @@ describe('isNewerVersion', () => {
   it('returns false when current is stable and latest is a pre-release', () => {
     expect(isNewerVersion('0.19.0', '0.19.0-beta2')).toBe(false)
   })
+})
+
+describe('the GitHub requests', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ['the latest release', fetchLatestRelease],
+    ['the latest pre-release', fetchLatestPreRelease],
+  ])(
+    'gives up on %s when GitHub does not answer in time',
+    async (_name, fetchVersion) => {
+      const timeout = new AbortController()
+      vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal)
+      vi.stubGlobal(
+        'fetch',
+        vi.fn<typeof fetch>(
+          (_url, init) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('', 'AbortError')),
+              )
+            }),
+        ),
+      )
+
+      const version = fetchVersion(new AbortController().signal)
+      timeout.abort()
+
+      await expect(version).resolves.toBeNull()
+    },
+    1_000,
+  )
 })
 
 describe('fetchBackendVersion', () => {

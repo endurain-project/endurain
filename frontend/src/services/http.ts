@@ -1,5 +1,6 @@
 import type { AuthTokenResponse, Schemas } from '@/types'
 
+import { withTimeout } from '@/lib/abortSignal'
 import {
   clearAuthTokens,
   getAccessToken,
@@ -224,12 +225,7 @@ function buildHeaders(init: ApiFetchOptions): Headers {
  */
 function buildSignal(init: ApiFetchOptions): AbortSignal | undefined {
   const timeoutMs = init.timeoutMs ?? DEFAULT_TIMEOUT_MS
-  const timeoutSignal = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined
-
-  if (init.signal && timeoutSignal) {
-    return AbortSignal.any([init.signal, timeoutSignal])
-  }
-  return init.signal ?? timeoutSignal
+  return timeoutMs > 0 ? withTimeout(init.signal, timeoutMs) : (init.signal ?? undefined)
 }
 
 /**
