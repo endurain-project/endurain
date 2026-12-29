@@ -413,7 +413,8 @@ export interface paths {
          *     Send an ``Idempotency-Key`` to make a retry safe: a client that never saw
          *     the 202 has no job id to poll, so replaying the upload is its only recovery,
          *     and without a key that replay would import the file a second time. The same
-         *     key with another file or another origin is ``422``.
+         *     key with another file is ``422``. Only the file is compared: a repeat with another
+         *     ``origin_app`` or ``origin_name`` returns the original job, which keeps the first origin.
          *
          *     The activity records the app that sent it, from the credential. A client that
          *     relays a recording for another app names it with ``origin_app`` and ``origin_name``.

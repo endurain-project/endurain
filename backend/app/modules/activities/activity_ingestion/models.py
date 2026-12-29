@@ -51,9 +51,8 @@ class ActivityIngestionJob(Base):
             the job is ``completed``, recorded activity IDs and every one of
             those activities has been deleted; failed, unfinished and
             no-activity jobs keep it.
-        request_fingerprint: SHA-256 of the bytes, and of the origin app if one was named, the key was first used with,
-            so reusing a key for different content is rejected rather than
-            silently answering with the wrong job.
+        request_fingerprint: SHA-256 of the bytes the key was first used with, so reusing a key for
+            different content is rejected rather than silently answering with the wrong job.
         filename: Original client-supplied filename for an upload, or the dropped
             file's name for a bulk import, kept for display only and never used
             to build a filesystem path. Null for a refresh and for a bulk import of the user's server folder.

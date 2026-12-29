@@ -121,7 +121,7 @@ A user may have at most 10 uploads open at once, counting those pending, process
 Send an [`Idempotency-Key`](idempotency.md) header, a quoted string of up to 255 characters, to make a retry safe. A client that never saw the `202` has no job id to poll, and a replay without a key would import the file twice.
 
 - **A replay with the same key and the same file** answers `202` with the original job, in whatever state it has now, and does not import again.
-- **The same key with a different file**, or with another `origin_app` or `origin_name`, is `422` with `urn:endurain:error:idempotency-key-reused`.
+- **The same key with a different file** is `422` with `urn:endurain:error:idempotency-key-reused`. Only the file is compared: a repeat with another `origin_app` or `origin_name`, or without them, answers with the original job, and the origin sent first is kept.
 - **A key is scoped to the user** and to uploads. The same key may also be used on a bulk import.
 - **A key is released** only when the job succeeded, recorded activities and every one of them has since been deleted. The same file can then be uploaded again under that key. A job that failed, is still running or created no activities keeps its key.
 

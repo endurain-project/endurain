@@ -31,7 +31,6 @@ from sqlalchemy.orm import Session
 import core.blob_sweep as core_blob_sweep
 import core.database as core_database
 import core.exceptions as core_exceptions
-import core.hashing as core_hashing
 import core.job_status as core_job_status
 import core.local_pool as core_local_pool
 import core.logger as core_logger
@@ -118,25 +117,6 @@ def require_same_request(stored_fingerprint: str | None, fingerprint: str | None
         raise core_exceptions.IdempotencyKeyReusedError
 
 
-def _upload_fingerprint(file_sha256: str | None, app: activity_contracts.SourceApp) -> str | None:
-    """Fingerprint an upload: the file's bytes, and the origin when the request names one.
-
-    The origin comes from the request's query, so a key reused with another one is another request. The app that sends
-    it is not part of the request. Each part is written with its length, so no two origins read alike.
-
-    Args:
-        file_sha256: Hex SHA-256 of the file, or ``None`` when the request carries no key.
-        app: The app that sends the file and the origin it names.
-
-    Returns:
-        A hex SHA-256 digest, the file's own without an origin; ``None`` without a key.
-    """
-    if file_sha256 is None or app.origin_app is None:
-        return file_sha256
-    parts = (file_sha256, app.origin_app, app.origin_name or "")
-    return core_hashing.sha256_hex("".join(f"{len(part)}:{part}" for part in parts))
-
-
 def accept_upload(
     token_user_id: uuid.UUID,
     filename: str | None,
@@ -169,7 +149,8 @@ def accept_upload(
 
     Reusing a key for *different* content is rejected, before any release, rather
     than answered with the first job: silently returning it would tell the client the second file
-    imported when it never will.
+    imported when it never will. Only the file is compared: the origin labels the recording, so a repeat that
+    names another one is answered with the first job, which keeps the origin it was accepted with.
 
     Args:
         token_user_id: Authenticated user ID.
@@ -201,7 +182,6 @@ def accept_upload(
     received = activity_ingestion_upload_entry_service.receive_upload(
         filename, save_upload, fingerprint=idempotency_key is not None
     )
-    request_fingerprint = _upload_fingerprint(received.fingerprint, app)
 
     release_staged = False
     if idempotency_key:
@@ -213,7 +193,7 @@ def accept_upload(
                 idempotency_key, token_user_id, activity_ingestion_constants.IngestionJobKind.UPLOAD, db
             )
             if prior is not None:
-                require_same_request(prior[1], request_fingerprint)
+                require_same_request(prior[1], received.fingerprint)
                 if _created_activities_are_gone(prior[0], db):
                     # Staged here and committed with the new job below, so the key
                     # is never left free without a job holding it.
@@ -270,7 +250,7 @@ def accept_upload(
                 filename=str(filename),
                 staged_key=staged_key,
                 idempotency_key=idempotency_key,
-                request_fingerprint=request_fingerprint,
+                request_fingerprint=received.fingerprint,
                 app=app,
             )
             # Durable profile: staged in the transactional outbox on this session
@@ -299,7 +279,7 @@ def accept_upload(
         if prior is None:
             raise
         replayed, fingerprint = prior
-        require_same_request(fingerprint, request_fingerprint)
+        require_same_request(fingerprint, received.fingerprint)
         return replayed
     except Exception:
         # The row is gone (or never committed), so nothing will consume the staged bytes. The rollback
@@ -312,7 +292,7 @@ def accept_upload(
         db.rollback()
         activity_ingestion_upload_entry_service.discard_staged_upload(staged_key, storage)
         replayed, fingerprint = raced
-        require_same_request(fingerprint, request_fingerprint)
+        require_same_request(fingerprint, received.fingerprint)
         return replayed
 
     # No durable worker drains the queue on the local profile, so the parse runs

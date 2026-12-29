@@ -181,19 +181,39 @@ class TestARepeatWithAKey:
     def _durable(self, durable_jobs):
         """Nothing runs the jobs, so a repeated request leaves a trace in the rows."""
 
-    def test_the_same_origin_answers_the_first_job_and_another_one_is_refused(self, me, committed_sessions):
+    def test_the_origin_is_not_compared_and_the_first_one_is_kept(self, me, committed_sessions):
         first = _upload(me.client, key="k-1", **_ORIGIN)
 
         same = _upload(me.client, key="k-1", **_ORIGIN)
         renamed = _upload(me.client, key="k-1", origin_app=_ORIGIN["origin_app"], origin_name="Other")
         without = _upload(me.client, key="k-1")
 
-        assert same.json()["id"] == first.json()["id"]
-        assert (renamed.status_code, without.status_code) == (422, 422)
+        assert [repeat.status_code for repeat in (same, renamed, without)] == [202, 202, 202]
+        assert {repeat.json()["id"] for repeat in (same, renamed, without)} == {first.json()["id"]}
+        [job] = all_jobs(committed_sessions)
+        assert (job.origin_app, job.origin_name) == (_ORIGIN["origin_app"], _ORIGIN["origin_name"])
+
+    def test_an_origin_named_only_by_the_repeat_is_not_recorded(self, me, committed_sessions):
+        first = _upload(me.client, key="k-2")
+
+        repeat = _upload(me.client, key="k-2", **_ORIGIN)
+
+        assert (repeat.status_code, repeat.json()["id"]) == (202, first.json()["id"])
+        [job] = all_jobs(committed_sessions)
+        assert (job.origin_app, job.origin_name) == (None, None)
+
+    def test_another_file_is_refused_whatever_the_origin(self, me, committed_sessions):
+        _upload(me.client, key="k-4", **_ORIGIN)
+
+        other = _upload(me.client, activity_gpx(sport="running"), key="k-4", **_ORIGIN)
+
+        assert other.status_code == 422
+        assert other.json()["type"] == "urn:endurain:error:idempotency-key-reused"
         assert len(all_jobs(committed_sessions)) == 1
 
-    def test_without_an_origin_the_fingerprint_is_the_hash_of_the_file_as_before(self, me, committed_sessions):
-        _upload(me.client, key="k-2")
+    @pytest.mark.parametrize("origin", [{}, _ORIGIN])
+    def test_the_fingerprint_is_the_hash_of_the_file(self, me, committed_sessions, origin):
+        _upload(me.client, key="k-5", **origin)
 
         [job] = all_jobs(committed_sessions)
         assert job.request_fingerprint == core_hashing.sha256_hex(activity_gpx())
