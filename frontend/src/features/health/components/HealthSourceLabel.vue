@@ -17,6 +17,6 @@ const logo = computed(() => PROVIDER_BRANDS.get(props.provider ?? '')?.logo)
 <template>
   <span class="inline-flex min-w-0 items-center gap-1">
     <img v-if="logo" :src="logo" alt="" class="size-4 shrink-0" />
-    <span class="truncate">{{ label }}</span>
+    <span class="min-w-0 break-words" data-testid="source-name">{{ label }}</span>
   </span>
 </template>

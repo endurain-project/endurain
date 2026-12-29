@@ -122,7 +122,7 @@ async function mountView() {
 
 /** The visible names in the priority list, in order. */
 function shownOrder(wrapper: VueWrapper) {
-  return wrapper.findAll('ol > li').map((item) => item.get('span.truncate').text())
+  return wrapper.findAll('ol > li').map((item) => item.get('[data-testid="source-name"]').text())
 }
 
 function button(wrapper: VueWrapper, name: string) {
@@ -225,14 +225,16 @@ describe('HealthSourcesView', () => {
     const wrapper = await mountView()
 
     const [band, scale, ring, bridge, key] = wrapper.findAll('ul > li')
-    expect(ring!.get('span.truncate').text()).toBe('Ring (com.example.ring)')
-    expect(bridge!.get('span.truncate').text()).toBe('Gadgetbridge')
-    expect(key!.get('span.truncate').text()).toBe('Home script')
-    expect(band!.get('span.truncate').text()).toBe('My band')
+    expect(ring!.get('[data-testid="source-name"]').text()).toBe('Ring (com.example.ring)')
+    // The id comes last, and a name of the app's choosing must not push it out of sight.
+    expect(ring!.get('[data-testid="source-name"]').classes()).not.toContain('truncate')
+    expect(bridge!.get('[data-testid="source-name"]').text()).toBe('Gadgetbridge')
+    expect(key!.get('[data-testid="source-name"]').text()).toBe('Home script')
+    expect(band!.get('[data-testid="source-name"]').text()).toBe('My band')
     expect(band!.text()).toContain('org.example.band')
     expect(band!.text()).not.toContain('No key')
     expect(band!.findAll('button').map((item) => item.text())).toEqual(['Rename'])
-    expect(scale!.get('span.truncate').text()).toBe('com.example.scale')
+    expect(scale!.get('[data-testid="source-name"]').text()).toBe('com.example.scale')
 
     await band!.get('button').trigger('click')
     expect(wrapper.get('form').text()).toContain("Leave empty to show the app's name instead.")
@@ -253,8 +255,12 @@ describe('HealthSourcesView', () => {
     const wrapper = await mountView()
 
     const [ring, scale] = wrapper.findAll('ul > li')
-    expect(ring!.get('span.truncate').text()).toBe('Ring (com.example.ring) via My watch')
-    expect(scale!.get('span.truncate').text()).toBe('com.example.scale via API key end_scale')
+    expect(ring!.get('[data-testid="source-name"]').text()).toBe(
+      'Ring (com.example.ring) via My watch',
+    )
+    expect(scale!.get('[data-testid="source-name"]').text()).toBe(
+      'com.example.scale via API key end_scale',
+    )
 
     await ring!.findAll('button')[1]!.trigger('click')
     expect(wrapper.get('form').element.parentElement!.textContent).toContain(
@@ -267,7 +273,7 @@ describe('HealthSourcesView', () => {
     const wrapper = await mountView()
 
     const row = wrapper.get('ul > li')
-    expect(row.get('span.truncate').text()).toBe('acme')
+    expect(row.get('[data-testid="source-name"]').text()).toBe('acme')
     expect(row.find('img').exists()).toBe(false)
     expect(row.text()).not.toContain('Rename')
   })
