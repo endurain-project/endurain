@@ -66,6 +66,12 @@ def test_a_native_app_cannot_name_the_app_of_another_address_or_the_web_app(addr
         client_apps_integration.native_client_app(address, auth_contracts.ClientApp(app_id))
 
 
+@pytest.mark.parametrize("app_id", [None, "com.endurain.web"])
+def test_a_native_address_that_holds_the_web_apps_id_is_refused(app_id):
+    with pytest.raises(core_exceptions.InvalidInputError):
+        client_apps_integration.native_client_app("com.endurain.web:/callback", auth_contracts.ClientApp(app_id))
+
+
 @pytest.mark.parametrize(
     ("app_id", "shared"),
     [

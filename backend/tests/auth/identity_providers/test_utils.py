@@ -194,6 +194,20 @@ class TestValidateRedirectUrl:
         validate_redirect_url("ENDURAIN://endurain/callback", {"endurain://endurain/callback"})
 
     @pytest.mark.parametrize(
+        ("redirect", "used"),
+        [
+            (" endurain://cb ", "endurain://cb"),
+            (" /activities ", "/activities"),
+            ("/activities", "/activities"),
+            ("  ", None),
+            ("", None),
+            (None, None),
+        ],
+    )
+    def test_the_address_to_use_has_no_spaces_around_it(self, redirect, used):
+        assert validate_redirect_url(redirect, {"endurain://cb"}) == used
+
+    @pytest.mark.parametrize(
         "redirect", ["com.example.app:/oauth2redirect", "Com.Example.App:/oauth2redirect", "endurain:callback"]
     )
     def test_a_custom_scheme_without_an_authority_is_allowed_when_listed(self, redirect):

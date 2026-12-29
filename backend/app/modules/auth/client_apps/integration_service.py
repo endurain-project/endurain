@@ -57,16 +57,19 @@ def native_client_app(address: str, named: auth_contracts.ClientApp) -> auth_con
         The app the sign-in named, or the one its address gives, which may have no id.
 
     Raises:
-        InvalidInputError: When the sign-in names another app than its scheme, or Endurain's own web app.
+        InvalidInputError: When the sign-in names another app than its scheme, or its app is Endurain's own web app.
     """
     held = _app_id_for_redirect(address)
-    if named.app_id is None:
-        return auth_contracts.ClientApp(held)
-    if named.app_id == client_apps_constants.WEB_APP_ID:
+    app = named if named.app_id is not None else auth_contracts.ClientApp(held)
+    if app.app_id == client_apps_constants.WEB_APP_ID:
         raise core_exceptions.InvalidInputError("app_id is the one of the web app, which a native app cannot use")
-    if held not in (None, named.app_id) and core_redirect_schemes.uri_scheme(address) != "https":
+    if (
+        named.app_id is not None
+        and held not in (None, named.app_id)
+        and core_redirect_schemes.uri_scheme(address) != "https"
+    ):
         raise core_exceptions.InvalidInputError("app_id is not the one of the redirect address")
-    return named
+    return app
 
 
 def shared_app_id(app_id: str | None) -> str | None:

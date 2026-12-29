@@ -131,7 +131,7 @@ class AuthorizationService:
             InvalidInputError: If the redirect is not allowed, or the challenge does not fit it.
             NotFoundError: If the provider does not exist or is disabled.
         """
-        identity_provider_utils.validate_redirect_url(redirect, allowed_uris)
+        redirect = identity_provider_utils.validate_redirect_url(redirect, allowed_uris)
         identity_provider_utils.validate_link_challenge(redirect, code_challenge)
         idp = idp_crud.get_identity_provider(idp_id, db)
         if idp is None or not idp.enabled:
@@ -195,9 +195,9 @@ class AuthorizationService:
                 fresh sign-in.
             NotFoundError: If the provider does not exist, is disabled or is not linked to the user.
         """
-        identity_provider_utils.validate_redirect_url(redirect, allowed_uris)
+        return_to = identity_provider_utils.validate_redirect_url(redirect, allowed_uris)
         # The validator lets a blank value through, and a step-up has to say where it returns.
-        if not redirect.startswith("/") and not identity_provider_utils.is_native_redirect(redirect):
+        if return_to is None:
             raise core_exceptions.InvalidInputError(
                 "Redirect must be a relative path starting with '/' or a configured redirect address."
             )
@@ -217,9 +217,9 @@ class AuthorizationService:
             idp,
             oauth_state_constants.OAuthStatePurpose.STEP_UP,
             user_id=user_id,
-            client_type=identity_provider_utils.client_type_for_redirect(redirect),
+            client_type=identity_provider_utils.client_type_for_redirect(return_to),
             client_ip=client_ip,
-            redirect=redirect,
+            redirect=return_to,
             db=db,
             session_id=session_id,
             action=action,
@@ -405,7 +405,7 @@ class AuthorizationService:
             raise core_exceptions.InvalidInputError("code_challenge_method must be S256")
         auth_computation.validate_pkce_challenge(code_challenge, code_challenge_method)
         # Refused before anything is stored, so a login cannot be turned into an open redirect.
-        identity_provider_utils.validate_redirect_url(redirect, allowed_redirect_uris)
+        redirect = identity_provider_utils.validate_redirect_url(redirect, allowed_redirect_uris)
         if identity_provider_utils.is_native_redirect(redirect):
             client_apps_integration.native_client_app(redirect, client_app)
 

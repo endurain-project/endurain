@@ -101,7 +101,7 @@ An app can say which app it is, so the user sees its name in the list of session
 - **SSO sign-in, native app:** the same route takes them too, and both are optional. An app that sends none gets the id its [redirect address](oauth-sso-pkce.md#redirect-schemes) holds: the scheme of a custom-scheme address, or the reversed host of an `https` one (`app.example.com` is `com.example.app`). What it may send depends on that address:
     - A scheme that is a reverse-domain name, such as `org.example.app:/callback`: only that name, so the app can add its `app_name`. Any other `app_id` is `400`.
     - An `https` address, or a scheme such as `myapp:` that holds no id: the app's own `app_id`. Send it, because several apps can share a host, and a short scheme names no app.
-    - `com.endurain.web` is always `400`.
+    - `com.endurain.web` is always `400`, also as the scheme of the address.
 - **API key:** the server has no `app_id` for a key. What the key uploads carries the key's name as `app_name`.
 
 | Field | Format |

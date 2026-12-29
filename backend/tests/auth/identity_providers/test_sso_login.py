@@ -766,11 +766,16 @@ class TestLoginStart:
         assert response.status_code == 422, response.text
         assert [error["field"] for error in response.json()["errors"]] == [f"query.{field}"]
 
-    def test_a_native_app_cannot_name_another_app_than_its_scheme(self, browser, make_provider):
+    @pytest.mark.parametrize("redirect", [NATIVE, f" {NATIVE}", f"{NATIVE} "])
+    def test_a_native_app_cannot_name_another_app_than_its_scheme(self, redirect, browser, make_provider):
         make_provider("acme")
 
         response = self._login(
-            browser, code_challenge="c" * 43, code_challenge_method="S256", redirect=NATIVE, app_id="org.example.other"
+            browser,
+            code_challenge="c" * 43,
+            code_challenge_method="S256",
+            redirect=redirect,
+            app_id="org.example.other",
         )
 
         assert response.status_code == 400
