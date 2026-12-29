@@ -40,6 +40,10 @@ class WindowStoppedError(Exception):
 #: list (or ``None``) when the user has not linked this provider — an unlinked
 #: integration is not an error.
 #:
+#: A date-range sync passes the user's own calendar days: datetimes in the user's
+#: time zone, so a provider that takes dates reads ``.date()`` and one that takes
+#: instants uses them as they are.
+#:
 #: The fourth argument is called after each activity the window handled, so a
 #: long window keeps its job alive; an error it raises (a lost claim) ends the
 #: window and is not the provider's failure.

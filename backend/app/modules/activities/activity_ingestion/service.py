@@ -21,6 +21,7 @@ import uuid
 from collections.abc import Callable, Collection, Generator, Iterable, Iterator
 from datetime import UTC, datetime, timedelta
 from itertools import batched
+from zoneinfo import ZoneInfo
 
 import jasil.audit as jasil_audit
 import jasil.orm as jasil_orm
@@ -51,6 +52,7 @@ import modules.activities.activity_ingestion.refresh_entry_service as activity_i
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.activities.activity_ingestion.upload_entry_service as activity_ingestion_upload_entry_service
 import modules.server_settings.integration_service as server_settings_integration
+import modules.users.users.integration_service as users_integration
 import modules.websocket.integration_service as websocket_integration
 
 logger = core_logger.get_logger(__name__)
@@ -549,12 +551,17 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
             )
             return False
         db.commit()
+        zone = ZoneInfo(users_integration.resolve_timezone(scope[0], db))
     owner, provider, window_start, window_end, cursor = scope
     # A job that names its window is a date-range sync; one that names none is the scheduled or manual refresh.
     named_window = window_start is not None
     start, end = activity_ingestion_refresh_entry_service.resolve_window(window_start, window_end)
     walk_start = datetime.fromisoformat(cursor) if cursor is not None else start
     deadline = core_sync_runner.pass_deadline()
+
+    def provider_instant(moment: datetime) -> datetime:
+        """Read a named window's calendar day, stored in UTC, as the same day and time where the user is."""
+        return moment.astimezone(UTC).replace(tzinfo=zone) if named_window else moment
 
     def touch() -> None:
         """Tell the job row the refresh is alive, so a long chunk keeps its claim; a lost claim is raised."""
@@ -575,7 +582,7 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
         def sync_window(chunk_start: datetime, chunk_end: datetime) -> None:
             """Fetch one chunk from the linked providers, keeping the ids a default-window refresh lists."""
             activities = activity_ingestion_refresh_entry_service.sync_linked_providers(
-                owner, chunk_start, chunk_end, provider=provider, touch=touch
+                owner, provider_instant(chunk_start), provider_instant(chunk_end), provider=provider, touch=touch
             )
             if not named_window:
                 activity_ids.extend(activity.id for activity in activities if activity.id is not None)

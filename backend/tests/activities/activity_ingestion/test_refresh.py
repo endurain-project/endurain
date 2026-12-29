@@ -7,7 +7,8 @@ after it (the pipeline, the stored activities, the job rows, the pool) is the pr
 import logging
 import threading
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import func, update
@@ -276,6 +277,27 @@ class TestARangeSyncOfOneProvider:
         assert window_start == datetime.combine(start, datetime.min.time(), tzinfo=UTC)
         assert window_end == datetime.combine(yesterday, datetime.max.time(), tzinfo=UTC)
         assert other.calls == []
+
+    @pytest.mark.parametrize("zone", ["America/Los_Angeles", "Pacific/Auckland"])
+    def test_the_days_of_a_range_are_the_users_days(
+        self, make_signed_in, stub_provider, pool, committed_sessions, zone
+    ):
+        traveller = make_signed_in(timezone=zone)
+        stub_provider.link(traveller.user.id)
+        first, last = date(2026, 3, 1), date(2026, 4, 5)
+
+        with committed_sessions() as db:
+            job = self._request(db, traveller.user.id, first, last)
+        pool.drain()
+
+        (_, start, middle), (_, resumed, end) = stub_provider.calls
+        assert start == datetime.combine(first, time.min, tzinfo=ZoneInfo(zone))
+        assert end == datetime.combine(last, time.max, tzinfo=ZoneInfo(zone))
+        assert middle == resumed == datetime.combine(first + timedelta(days=30), time.min, tzinfo=ZoneInfo(zone))
+        # A provider that takes dates reads them off the window.
+        assert (start.date(), end.date()) == (first, last)
+        row = read_job(committed_sessions, job.id)
+        assert (row.window_start.astimezone(UTC).date(), row.window_end.astimezone(UTC).date()) == (first, last)
 
     def test_a_provider_missing_from_this_process_fails_the_job_instead_of_completing_it_empty(
         self, me, providers, pool, committed_sessions
