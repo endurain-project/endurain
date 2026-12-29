@@ -129,3 +129,15 @@ def test_start_honours_forwarded_headers_from_a_trusted_proxy(tmp_path: Path) ->
     assert status == 0
     assert "--proxy-headers" in out
     assert "FORWARDED_ALLOW_IPS=10.0.0.1" in out
+
+
+@pytest.mark.parametrize(
+    ("env", "option"),
+    [({}, "--host 0.0.0.0 "), ({"UVICORN_HOST": ""}, "--host 0.0.0.0 "), ({"UVICORN_HOST": "::"}, "--host :: ")],
+)
+def test_start_listens_on_the_configured_address(tmp_path: Path, env: dict[str, str], option: str) -> None:
+    """UVICORN_HOST sets the address uvicorn listens on, all IPv4 addresses by default."""
+    status, out, _ = _run_start_script(tmp_path, **env)
+
+    assert status == 0
+    assert option in out
