@@ -356,6 +356,25 @@ class TestRefusedBatches:
         assert "sleep record of 2026-01-02" in response.json()["detail"]
         assert ([rows(kind) for kind in _MODELS], sources()) == ([[], [], [], []], [])
 
+    @pytest.mark.parametrize(
+        "change",
+        [
+            pytest.param({"sleep_start_time_gmt": "2026-01-01T07:30:00Z"}, id="gmt"),
+            pytest.param({"sleep_start_time_local": "2026-01-01T08:30:00"}, id="local"),
+        ],
+    )
+    @pytest.mark.parametrize("left_out", [(), ("total_sleep_seconds",), ("sleep_score_overall",)])
+    def test_a_start_after_the_stored_end_is_refused_and_the_night_still_reads(self, as_app, rows, change, left_out):
+        client = as_app()
+        client.post(_URL, json={"sleep": [{name: _NIGHT[name] for name in _NIGHT if name not in left_out}]})
+
+        response = client.post(_URL, json={"sleep": [{"date": _DAY, **change}]})
+
+        assert response.status_code == 400
+        assert f"sleep record of {_DAY}" in response.json()["detail"]
+        assert [row.version for row in rows("sleep")] == [1]
+        assert client.get(f"{_HEALTH}/sleep").status_code == 200
+
     def test_a_day_in_the_future_refuses_the_whole_batch_and_is_named(self, as_app, rows):
         tomorrow = _today() + timedelta(days=1)
         batch = {**_steps(_today()), "water": [{"date": tomorrow.isoformat(), "amount_ml": 1}]}

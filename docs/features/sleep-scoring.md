@@ -260,7 +260,7 @@ For the most accurate scores, provide:
 - ✅ Number of awakenings
 - ✅ Stress levels (optional but recommended)
 
-**Partial data:** Even with incomplete data, the system will calculate scores for the metrics you provide. Missing metrics won't break the scoring system. If the number of awakenings or the average stress is missing, that component scores 50 (Fair). If the total sleep time is missing or zero, the duration and the stage-based scores are 0 (Poor).
+**Partial data:** Even with incomplete data, the system will calculate scores for the metrics you provide. Missing metrics won't break the scoring system. If the number of awakenings or the average stress is missing, that component scores 50 (Fair). Without a total sleep time the night gets no score at all.
 
 ---
 

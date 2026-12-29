@@ -48,22 +48,39 @@ def _source_order(user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
 _TOLERANCE_SECONDS = 60
 
 
+#: The times of a night, whose start is before its end in each pair.
+_TIME_PAIRS = (("sleep_start_time_gmt", "sleep_end_time_gmt"), ("sleep_start_time_local", "sleep_end_time_local"))
+
+
+def _starts_before_it_ends(
+    sleep: health_sleep_schema.HealthSleepRead | health_sleep_contracts.HealthSleepImport,
+) -> bool:
+    """Tell whether a night's start is before its end, in GMT and in local time, where it has both."""
+    pairs = ((getattr(sleep, start), getattr(sleep, end)) for start, end in _TIME_PAIRS)
+    return all(
+        start is None or end is None or core_timezone.to_utc_aware(start) < core_timezone.to_utc_aware(end)
+        for start, end in pairs
+    )
+
+
 def _require_consistent(sleep: health_sleep_schema.HealthSleepRead | health_sleep_contracts.HealthSleepImport) -> None:
-    """Refuse a sleep record whose stages, total or readings contradict each other.
+    """Refuse a sleep record whose times, stages, total or readings contradict each other.
 
     The total is the time asleep, as Garmin Connect reports it: deep, light and REM sleep, with awake time
     counted apart. So the sleeping stages cannot add up to more than the total, and the total cannot be
     longer than the span from falling asleep to waking. The GMT times bound the total, or the local times
     when there are no GMT times. The lowest reading of a pair cannot exceed its highest. Only what the user, an app or
-    an API key writes is checked; a provider's record is stored as it is.
+    an API key writes is checked; a provider's record is stored as :func:`_provider_night` returns it.
 
     Args:
         sleep: The record the write produces, whole.
 
     Raises:
-        InvalidInputError: If the stages add up to more than the total, the total is longer than the span,
-            or a minimum reading is above its maximum.
+        InvalidInputError: If the night starts at or after its end, the stages add up to more than the total, the
+            total is longer than the span, or a minimum reading is above its maximum.
     """
+    if not _starts_before_it_ends(sleep):
+        raise core_exceptions.InvalidInputError("The start of the sleep must be before its end")
     for low, high, name in (
         (sleep.min_heart_rate, sleep.max_heart_rate, "heart rate"),
         (sleep.lowest_spo2_percent, sleep.highest_spo2_percent, "SpO2"),
@@ -119,7 +136,8 @@ def _checked_and_scored(
     """Return the fields a write of the user, an app or an API key stores: the ones sent, checked, with the scores.
 
     The write is checked, and its scores computed, as the stored record with the fields sent laid over it. A change
-    that touches no scoring input keeps the stored scores. A night without a duration gets no score of Endurain's.
+    that touches no scoring input keeps the stored scores. A night without a duration gets no score of Endurain's, and
+    a source that takes over the scores replaces all of Endurain's, also those it does not send.
 
     Args:
         kind: The kind of the data source that writes.
@@ -134,15 +152,16 @@ def _checked_and_scored(
     """
     sent = record.model_dump(exclude_unset=True)
     keeps_source_score = _keeps_source_score(kind, stored, sent)
+    owned = stored is not None and stored.sleep_score_origin == health_sleep_schema.SleepScoreOrigin.PROVIDER
     if keeps_source_score:
-        sent["sleep_score_origin"] = health_sleep_schema.SleepScoreOrigin.PROVIDER.value
+        replaced = {} if stored is None or owned else dict.fromkeys(health_sleep_sleep_scoring.SCORE_FIELDS)
+        sent = {**replaced, **sent, "sleep_score_origin": health_sleep_schema.SleepScoreOrigin.PROVIDER.value}
     else:
         sent = {name: value for name, value in sent.items() if name not in health_sleep_sleep_scoring.SCORE_FIELDS}
     base = stored if stored is not None else health_sleep_contracts.HealthSleepImport()
     merged = base.model_copy(update=sent)
     _require_consistent(merged)
-    cleared = stored is not None and stored.sleep_score_origin == health_sleep_schema.SleepScoreOrigin.PROVIDER
-    rescored = stored is None or cleared or bool(health_sleep_sleep_scoring.SCORING_INPUT_FIELDS & sent.keys())
+    rescored = stored is None or owned or bool(health_sleep_sleep_scoring.SCORING_INPUT_FIELDS & sent.keys())
     if keeps_source_score or not rescored:
         return sent
     if merged.total_sleep_seconds is None:
@@ -363,9 +382,12 @@ def _with_score_origin(
         record: The night; an archived one may say itself whose its score is.
 
     Returns:
-        The night, with ``sleep_score_origin``.
+        The night, with ``sleep_score_origin``; taking the score away takes its owner away.
     """
-    if record.sleep_score_overall is None or record.sleep_score_origin is not None:
+    if record.sleep_score_overall is None:
+        cleared = "sleep_score_overall" in record.model_fields_set
+        return record.model_copy(update={"sleep_score_origin": None}) if cleared else record
+    if record.sleep_score_origin is not None:
         return record
     origin = (
         health_sleep_schema.SleepScoreOrigin.PROVIDER
@@ -373,6 +395,44 @@ def _with_score_origin(
         else health_sleep_schema.SleepScoreOrigin.ENDURAIN
     )
     return record.model_copy(update={"sleep_score_origin": origin.value})
+
+
+def _provider_night(
+    data_source: health_data_sources_contracts.DataSourceRef,
+    stored: health_sleep_schema.HealthSleepRead | None,
+    record: health_sleep_contracts.HealthSleepImport,
+    *,
+    fill: bool,
+) -> health_sleep_contracts.HealthSleepImport:
+    """Return a provider's night as it is written: as given, with whose its score is.
+
+    A night whose start would not be before its end next to the stored times keeps the stored ones: the rest of what
+    the provider reports is still good, and one night must not stop a sync.
+
+    Args:
+        data_source: The provider's data source.
+        stored: The record the source has for the day, or ``None``.
+        record: The night the provider reports.
+        fill: Whether a stored value wins over the given one.
+
+    Returns:
+        The night to store.
+    """
+    night = _with_score_origin(data_source, record)
+    if stored is None:
+        return night
+    given = night.model_dump(exclude_unset=True)
+    kept = {name for name in given if fill and getattr(stored, name, None) is not None}
+    if _starts_before_it_ends(stored.model_copy(update={name: given[name] for name in given.keys() - kept})):
+        return night
+    logger.warning(
+        "Left out the times of a provider's night, which contradict the stored ones",
+        extra=core_logger.context(health_sleep_id=stored.id),
+    )
+    times = {name for pair in _TIME_PAIRS for name in pair}
+    return health_sleep_contracts.HealthSleepImport.model_validate(
+        {name: value for name, value in given.items() if name not in times}
+    )
 
 
 def _stage_upsert(
@@ -421,8 +481,8 @@ def stage_store_health_sleep(
 ) -> health_contracts.StoredDays:
     """Stage a data source's sleep records of many days, creating a day's record or changing the fields given.
 
-    The change is announced once for all of them. A provider's records are stored as given; the ones of an app or an API
-    key are checked and scored like a single record of theirs.
+    The change is announced once for all of them. A provider's records are stored as :func:`_provider_night` returns
+    them; the ones of an app or an API key are checked and scored like a single record of theirs.
 
     Args:
         user_id: The records' owner.
@@ -442,9 +502,9 @@ def stage_store_health_sleep(
     def prepare(
         stored: health_sleep_schema.HealthSleepRead | None, record: health_sleep_contracts.HealthSleepImport
     ) -> health_sleep_contracts.HealthSleepImport:
-        """Return a night as it is written: a provider's as given, with whose its score is; a client's scored."""
+        """Return a night as it is written: a provider's as given; a client's checked and scored."""
         if provider_writes:
-            return _with_score_origin(data_source, record)
+            return _provider_night(data_source, stored, record, fill=fill)
         try:
             scored = _checked_and_scored(data_source.kind, stored, record)
         except core_exceptions.InvalidInputError as err:

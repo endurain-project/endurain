@@ -1,6 +1,6 @@
 """Whose the scores of a night are: the source's own when it sends one, Endurain's otherwise."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -93,7 +93,18 @@ class TestAnApp:
         assert edited.sleep_score_overall is not None
 
     def test_a_score_sent_later_replaces_endurains(self, db, app):
-        assert _score(_edit(db, app, _create(db, app), sleep_score_overall=71)) == (71, "provider")
+        scored = _create(db, app)
+
+        edited = _edit(db, app, scored, sleep_score_overall=71, sleep_score_quality="FAIR")
+
+        assert _score(edited) == (71, "provider")
+        # What it did not send was Endurain's, so it is gone with Endurain's score
+        assert scored.sleep_score_duration is not None
+        assert (edited.sleep_score_quality, edited.sleep_score_duration, edited.deep_percentage_score) == (
+            "FAIR",
+            None,
+            None,
+        )
 
     def test_a_batch_follows_the_same_rules_and_sending_it_again_changes_nothing(self, db, user):
         source = make_client_source(db, user.id)
@@ -113,6 +124,24 @@ class TestAProvider:
         plain = store_synced(db, user.id, "sleep", date=date(2025, 3, 11), **_NIGHT)
 
         assert (_score(scored), _score(plain)) == ((81, "provider"), (None, None))
+
+    def test_a_score_it_takes_back_leaves_no_owner(self, db, user):
+        store_synced(db, user.id, "sleep", date=_DAY, **_NIGHT, sleep_score_overall=81)
+
+        assert _score(store_synced(db, user.id, "sleep", date=_DAY, sleep_score_overall=None)) == (None, None)
+
+    @pytest.mark.parametrize("fill", [False, True])
+    def test_a_time_that_contradicts_the_stored_night_is_left_out(self, db, user, fill):
+        times = {"sleep_end_time_gmt": datetime(2025, 3, 10, 6, tzinfo=UTC)}
+        store_synced(db, user.id, "sleep", date=_DAY, **_NIGHT, **times)
+
+        late = datetime(2025, 3, 10, 7, tzinfo=UTC)
+        night = store_synced(
+            db, user.id, "sleep", date=_DAY, fill=fill, sleep_start_time_gmt=late, resting_heart_rate=50
+        )
+
+        assert (night.sleep_start_time_gmt, night.sleep_end_time_gmt) == (None, times["sleep_end_time_gmt"])
+        assert night.resting_heart_rate == 50
 
 
 class TestTheClock:
