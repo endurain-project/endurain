@@ -17,7 +17,6 @@ import core.date_range as core_date_range
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
-import core.timezone as core_timezone
 import modules.health.constants as health_constants
 import modules.health.contracts as health_contracts
 import modules.health.health_data_sources.constants as health_data_sources_constants
@@ -48,19 +47,7 @@ def _source_order(user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
 _TOLERANCE_SECONDS = 60
 
 
-#: The times of a night, whose start is before its end in each pair.
-_TIME_PAIRS = (("sleep_start_time_gmt", "sleep_end_time_gmt"), ("sleep_start_time_local", "sleep_end_time_local"))
-
-
-def _starts_before_it_ends(
-    sleep: health_sleep_schema.HealthSleepRead | health_sleep_contracts.HealthSleepImport,
-) -> bool:
-    """Tell whether a night's start is before its end, in GMT and in local time, where it has both."""
-    pairs = ((getattr(sleep, start), getattr(sleep, end)) for start, end in _TIME_PAIRS)
-    return all(
-        start is None or end is None or core_timezone.to_utc_aware(start) < core_timezone.to_utc_aware(end)
-        for start, end in pairs
-    )
+_TIMES = ("sleep_start_time_gmt", "sleep_end_time_gmt", "sleep_start_time_local", "sleep_end_time_local")
 
 
 def _require_consistent(sleep: health_sleep_schema.HealthSleepRead | health_sleep_contracts.HealthSleepImport) -> None:
@@ -79,7 +66,7 @@ def _require_consistent(sleep: health_sleep_schema.HealthSleepRead | health_slee
         InvalidInputError: If the night starts at or after its end, the stages add up to more than the total, the
             total is longer than the span, or a minimum reading is above its maximum.
     """
-    if not _starts_before_it_ends(sleep):
+    if not health_sleep_schema.starts_before_it_ends(sleep):
         raise core_exceptions.InvalidInputError("The start of the sleep must be before its end")
     for low, high, name in (
         (sleep.min_heart_rate, sleep.max_heart_rate, "heart rate"),
@@ -95,17 +82,8 @@ def _require_consistent(sleep: health_sleep_schema.HealthSleepRead | health_slee
         raise core_exceptions.InvalidInputError(
             "The deep, light and REM sleep cannot add up to more than the total sleep"
         )
-    start, end = (
-        (sleep.sleep_start_time_gmt, sleep.sleep_end_time_gmt)
-        if sleep.sleep_start_time_gmt is not None and sleep.sleep_end_time_gmt is not None
-        else (sleep.sleep_start_time_local, sleep.sleep_end_time_local)
-    )
-    if (
-        start is not None
-        and end is not None
-        and total
-        > (core_timezone.to_utc_aware(end) - core_timezone.to_utc_aware(start)).total_seconds() + _TOLERANCE_SECONDS
-    ):
+    span = health_sleep_schema.time_span(sleep)
+    if span is not None and total > (span[1] - span[0]).total_seconds() + _TOLERANCE_SECONDS:
         raise core_exceptions.InvalidInputError(
             "The total sleep cannot be longer than the time between the start and the end"
         )
@@ -423,15 +401,15 @@ def _provider_night(
         return night
     given = night.model_dump(exclude_unset=True)
     kept = {name for name in given if fill and getattr(stored, name, None) is not None}
-    if _starts_before_it_ends(stored.model_copy(update={name: given[name] for name in given.keys() - kept})):
+    written = stored.model_copy(update={name: given[name] for name in given.keys() - kept})
+    if health_sleep_schema.starts_before_it_ends(written):
         return night
     logger.warning(
         "Left out the times of a provider's night, which contradict the stored ones",
         extra=core_logger.context(health_sleep_id=stored.id),
     )
-    times = {name for pair in _TIME_PAIRS for name in pair}
     return health_sleep_contracts.HealthSleepImport.model_validate(
-        {name: value for name, value in given.items() if name not in times}
+        {name: value for name, value in given.items() if name not in _TIMES}
     )
 
 

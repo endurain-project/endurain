@@ -30,7 +30,7 @@ Send a value only when it has this meaning, and leave the field out otherwise. T
 | ----- | ------- |
 | `date` of a sleep record | The local date on which the sleep ended |
 | `sleep_start_time_gmt`, `sleep_end_time_gmt` | The instant, with a UTC offset |
-| `sleep_start_time_local`, `sleep_end_time_local` | The clock time where the person slept, without an offset |
+| `sleep_start_time_local`, `sleep_end_time_local` | The clock time where the person slept, without an offset. On a night across time zones the end can be before the start; send both GMT times with it, or it is refused |
 | `total_sleep_seconds` | Time asleep in the main sleep, without awake time and naps |
 | `sleep_stages` | `deep`, `light`, `rem` and `awake`. Apple's "core" sleep is `light`. A source that detects no stages sends the total and no stages |
 | `resting_heart_rate` | The device's resting heart rate for that day or night, in beats per minute |

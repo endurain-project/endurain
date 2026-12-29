@@ -333,24 +333,49 @@ class HealthSleepCore(BaseModel):
 
     @model_validator(mode="after")
     def validate_sleep_times(self) -> HealthSleepCore:
-        """Validate sleep start < end, reading a time without an offset as UTC."""
-        if (
-            self.sleep_start_time_gmt is not None
-            and self.sleep_end_time_gmt is not None
-            and core_timezone.to_utc_aware(self.sleep_start_time_gmt)
-            >= core_timezone.to_utc_aware(self.sleep_end_time_gmt)
-        ):
-            raise ValueError("Sleep start time must be before sleep end time")
-
-        if (
-            self.sleep_start_time_local is not None
-            and self.sleep_end_time_local is not None
-            and core_timezone.to_utc_aware(self.sleep_start_time_local)
-            >= core_timezone.to_utc_aware(self.sleep_end_time_local)
-        ):
-            raise ValueError("Sleep start time (local) must be before sleep end time (local)")
-
+        """Validate sleep start < end, in GMT, or in local time for a night whose GMT times are not both known."""
+        if not starts_before_it_ends(self):
+            in_gmt = self.sleep_start_time_gmt is not None and self.sleep_end_time_gmt is not None
+            raise ValueError(
+                "Sleep start time must be before sleep end time"
+                if in_gmt
+                else "Sleep start time (local) must be before sleep end time (local)"
+            )
         return self
+
+
+def time_span(sleep: HealthSleepCore) -> tuple[datetime, datetime] | None:
+    """Return the start and the end of a night, comparable with each other.
+
+    The GMT times come first. The local ones are clock times, which on a night across time zones can end before they
+    start, so they count only when the GMT ones are not both known. A time without an offset is read as UTC.
+
+    Args:
+        sleep: The night.
+
+    Returns:
+        The start and the end, or ``None`` when the night has neither pair.
+    """
+    for start, end in (
+        (sleep.sleep_start_time_gmt, sleep.sleep_end_time_gmt),
+        (sleep.sleep_start_time_local, sleep.sleep_end_time_local),
+    ):
+        if start is not None and end is not None:
+            return core_timezone.to_utc_aware(start), core_timezone.to_utc_aware(end)
+    return None
+
+
+def starts_before_it_ends(sleep: HealthSleepCore) -> bool:
+    """Tell whether a night's start is before its end, where it has both.
+
+    Args:
+        sleep: The night.
+
+    Returns:
+        ``False`` for a night that starts at or after its end.
+    """
+    span = time_span(sleep)
+    return span is None or span[0] < span[1]
 
 
 class HealthSleepBase(HealthSleepCore):

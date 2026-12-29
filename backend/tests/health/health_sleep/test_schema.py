@@ -266,6 +266,26 @@ class TestHealthSleepSchema:
 
         assert "before" in str(exc_info.value)
 
+    def test_a_night_across_time_zones_may_end_before_it_starts_on_the_clock(self):
+        # An evening nap on a flight from Tokyo to San Francisco.
+        health_sleep = health_sleep_schema.HealthSleepBase(
+            sleep_start_time_gmt=datetime(2024, 1, 15, 9, 0),
+            sleep_end_time_gmt=datetime(2024, 1, 15, 15, 0),
+            sleep_start_time_local=datetime(2024, 1, 15, 18, 0),
+            sleep_end_time_local=datetime(2024, 1, 15, 7, 0),
+        )
+
+        assert health_sleep.sleep_end_time_local < health_sleep.sleep_start_time_local
+
+    @pytest.mark.parametrize("known", [{}, {"sleep_end_time_gmt": datetime(2024, 1, 15, 15, 0)}])
+    def test_the_clock_times_are_checked_when_the_instants_are_not_both_known(self, known):
+        with pytest.raises(ValidationError, match="local"):
+            health_sleep_schema.HealthSleepBase(
+                sleep_start_time_local=datetime(2024, 1, 15, 18, 0),
+                sleep_end_time_local=datetime(2024, 1, 15, 7, 0),
+                **known,
+            )
+
 
 class TestSleepScoreEnum:
     """

@@ -357,14 +357,17 @@ class TestRefusedBatches:
         assert ([rows(kind) for kind in _MODELS], sources()) == ([[], [], [], []], [])
 
     @pytest.mark.parametrize(
-        "change",
+        ("change", "unknown"),
         [
-            pytest.param({"sleep_start_time_gmt": "2026-01-01T07:30:00Z"}, id="gmt"),
-            pytest.param({"sleep_start_time_local": "2026-01-01T08:30:00"}, id="local"),
+            pytest.param({"sleep_start_time_gmt": "2026-01-01T07:30:00Z"}, (), id="gmt"),
+            pytest.param({"sleep_start_time_local": "2026-01-01T08:30:00"}, ("sleep_end_time_gmt",), id="local"),
         ],
     )
     @pytest.mark.parametrize("left_out", [(), ("total_sleep_seconds",), ("sleep_score_overall",)])
-    def test_a_start_after_the_stored_end_is_refused_and_the_night_still_reads(self, as_app, rows, change, left_out):
+    def test_a_start_after_the_stored_end_is_refused_and_the_night_still_reads(
+        self, as_app, rows, change, unknown, left_out
+    ):
+        left_out += unknown
         client = as_app()
         client.post(_URL, json={"sleep": [{name: _NIGHT[name] for name in _NIGHT if name not in left_out}]})
 
@@ -373,6 +376,22 @@ class TestRefusedBatches:
         assert response.status_code == 400
         assert f"sleep record of {_DAY}" in response.json()["detail"]
         assert [row.version for row in rows("sleep")] == [1]
+        assert client.get(f"{_HEALTH}/sleep").status_code == 200
+
+    def test_a_night_across_time_zones_is_stored_and_changed(self, as_app, rows):
+        client = as_app()
+        times = {
+            "sleep_start_time_gmt": "2026-01-01T09:00:00Z",
+            "sleep_end_time_gmt": "2026-01-01T17:00:00Z",
+            "sleep_start_time_local": "2026-01-01T18:00:00",
+            "sleep_end_time_local": "2026-01-01T09:00:00",
+        }
+
+        stored = client.post(_URL, json={"sleep": [{**_NIGHT, **times}]})
+        changed = client.post(_URL, json={"sleep": [{"date": _DAY, "awake_count": 4}]})
+
+        assert (stored.status_code, changed.status_code) == (200, 200)
+        assert [row.awake_count for row in rows("sleep")] == [4]
         assert client.get(f"{_HEALTH}/sleep").status_code == 200
 
     def test_a_day_in_the_future_refuses_the_whole_batch_and_is_named(self, as_app, rows):
