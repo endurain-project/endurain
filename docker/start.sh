@@ -294,7 +294,8 @@ build_forwarded_allow_ips() {
 
 case "$APP_ROLE" in
     api)
-        CMD="uvicorn main:app --host 0.0.0.0 --port 8080 --log-level $LOG_LEVEL"
+        # Not "::" by default: a single worker would then refuse IPv4 connections.
+        CMD="uvicorn main:app --host ${UVICORN_HOST:-0.0.0.0} --port 8080 --log-level $LOG_LEVEL"
         # Uvicorn's per-request access log is hidden unless LOG_ACCESS=true.
         if [ "${LOG_ACCESS:-false}" != "true" ]; then
             CMD="$CMD --no-access-log"
