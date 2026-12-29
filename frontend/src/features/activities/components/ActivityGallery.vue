@@ -8,6 +8,7 @@ import type { MapOverviewLine, MapPin, MapTrack } from '@/composables/useMapProv
 import type { ActivityMedia, ActivityRecord } from '@/features/activities/types'
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Image } from '@/components/ui/image'
 import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -147,22 +148,16 @@ function openLightbox(item: ActivityMedia): void {
   lightboxOpen.value = true
 }
 
-function closeLightbox(): void {
-  lightboxOpen.value = false
-}
-
 function lightboxGo(index: number): void {
   lightboxIndex.value = Math.min(Math.max(index, 0), photoSlides.value.length - 1)
 }
 
-/** Handles keyboard navigation when the lightbox is open. */
+/** Moves between the photos with the arrow keys while the viewer is open. */
 function onKeydown(e: KeyboardEvent): void {
   if (!lightboxOpen.value) {
     return
   }
-  if (e.key === 'Escape') {
-    closeLightbox()
-  } else if (e.key === 'ArrowLeft') {
+  if (e.key === 'ArrowLeft') {
     lightboxGo(lightboxIndex.value - 1)
   } else if (e.key === 'ArrowRight') {
     lightboxGo(lightboxIndex.value + 1)
@@ -313,16 +308,19 @@ async function confirmDelete(): Promise<void> {
     </template>
   </div>
 
-  <!-- ── Lightbox overlay ─────────────────────────────────────────────────── -->
-  <Teleport to="body">
-    <Transition name="lightbox">
+  <!-- ── Photo viewer ─────────────────────────────────────────────────────── -->
+  <Dialog v-model:open="lightboxOpen">
+    <DialogContent
+      :show-close="false"
+      class="inset-0 size-full max-w-none translate-0 rounded-none border-0 bg-black/90 p-0"
+    >
+      <DialogTitle class="sr-only">{{ t('activities.gallery.lightbox') }}</DialogTitle>
+
+      <!-- The photo covers part of this; a click on the rest closes the viewer. -->
       <div
-        v-if="lightboxOpen"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="t('activities.gallery.lightbox')"
-        class="fixed inset-0 z-[2000] flex items-center justify-center bg-black/90"
-        @click.self="closeLightbox"
+        data-testid="photo-viewer-backdrop"
+        class="relative flex size-full min-h-0 items-center justify-center"
+        @click.self="lightboxOpen = false"
       >
         <!-- Image -->
         <Image
@@ -333,14 +331,12 @@ async function confirmDelete(): Promise<void> {
         />
 
         <!-- Close -->
-        <button
-          type="button"
+        <DialogClose
           class="absolute top-4 right-4 flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
           :aria-label="t('activities.gallery.close')"
-          @click="closeLightbox"
         >
           <X class="size-5" />
-        </button>
+        </DialogClose>
 
         <!-- Prev / Next (only when more than one photo) -->
         <template v-if="photoSlides.length > 1">
@@ -369,8 +365,8 @@ async function confirmDelete(): Promise<void> {
           </p>
         </template>
       </div>
-    </Transition>
-  </Teleport>
+    </DialogContent>
+  </Dialog>
 
   <ConfirmDialog
     v-model:open="isDeleteOpen"
@@ -383,14 +379,3 @@ async function confirmDelete(): Promise<void> {
     @confirm="confirmDelete"
   />
 </template>
-
-<style scoped>
-.lightbox-enter-active,
-.lightbox-leave-active {
-  transition: opacity 0.18s ease;
-}
-.lightbox-enter-from,
-.lightbox-leave-to {
-  opacity: 0;
-}
-</style>
