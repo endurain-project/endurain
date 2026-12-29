@@ -295,8 +295,9 @@ def list_user_activities_page(
 ) -> list[activity_schema.ActivityRead]:
     """Return one page of a user's own activities, newest first, the legs of multisport activities included.
 
-    The profile export walks a user's whole library in batches; it is always the
-    owner reading their own data, so no visibility mask applies.
+    It is always the owner reading their own data, so no visibility mask applies. Pages are counted from the newest
+    activity, so an activity added or deleted between two pages shifts the later ones; a caller that must miss none
+    reads :func:`list_user_activity_ids` and then :func:`get_user_activities_by_ids`.
 
     Args:
         user_id: The owning user id.
@@ -312,12 +313,40 @@ def list_user_activities_page(
         db=db,
         page_number=page_number,
         num_records=num_records,
-        # Newest first, so an export produced in batches stays in a stable order.
         sort_by="start_time",
         sort_order="desc",
         user_is_owner=True,
         include_legs=True,
     )
+
+
+def list_user_activity_ids(user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
+    """Return the ids of all of a user's activities, newest first, the legs of multisport activities included.
+
+    Args:
+        user_id: The owning user id.
+        db: Database session.
+
+    Returns:
+        The activity ids.
+    """
+    return activity_crud.list_user_activity_ids(user_id, db)
+
+
+def get_user_activities_by_ids(
+    user_id: uuid.UUID, activity_ids: Sequence[uuid.UUID], db: Session
+) -> list[activity_schema.ActivityRead]:
+    """Return some of a user's own activities as their owner reads them.
+
+    Args:
+        user_id: The owning user id.
+        activity_ids: The activities to read.
+        db: Database session.
+
+    Returns:
+        The activities in the order of ``activity_ids``; one that does not exist or is not the user's is absent.
+    """
+    return activity_crud.get_user_activities_by_ids(user_id, activity_ids, db)
 
 
 def list_track_refs_after(

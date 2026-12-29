@@ -3716,6 +3716,43 @@ def select_activity_ids_of_user(user_id: uuid.UUID) -> Select[uuid.UUID]:
     return select(activity_models.Activity.id).where(activity_models.Activity.user_id == user_id)
 
 
+def list_user_activity_ids(user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
+    """Return the ids of all of a user's activities, newest first, the legs of multisport activities included.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+
+    Returns:
+        The activity ids.
+    """
+    stmt = select_activity_ids_of_user(user_id).order_by(
+        activity_models.Activity.start_time.desc(), activity_models.Activity.id.desc()
+    )
+    return list(db.scalars(stmt))
+
+
+def get_user_activities_by_ids(
+    user_id: uuid.UUID, activity_ids: Sequence[uuid.UUID], db: Session
+) -> list[activity_schema.ActivityRead]:
+    """Return some of a user's own activities as their owner reads them.
+
+    Args:
+        user_id: The owner.
+        activity_ids: The activities to read.
+        db: Database session.
+
+    Returns:
+        The activities in the order of ``activity_ids``; one that does not exist or is not the user's is absent.
+    """
+    activity = activity_models.Activity
+    rows = db.scalars(select(activity).where(activity.user_id == user_id, activity.id.in_(activity_ids))).all()
+    by_id = {row.id: row for row in rows}
+    return activity_serializers.serialize_and_mask(
+        [by_id[activity_id] for activity_id in activity_ids if activity_id in by_id], requester_user_id=user_id
+    )
+
+
 def list_activity_owner_ids(
     db: Session, *, after_id: uuid.UUID | None = None, limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
 ) -> list[uuid.UUID]:
