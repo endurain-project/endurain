@@ -63,6 +63,11 @@ ARG UID=1000
 ARG GID=1000
 ARG APP_USER=appuser
 
+# TODO: remove this upgrade once a python:3.15-alpine image ships busybox >= 1.38.0-r12 and sqlite-libs >= 3.54.1-r1,
+# and pin that image in every stage above instead. The pinned image has older ones, with CVE-2026-124747 and
+# CVE-2026-119586, which fail the image scan (.github/workflows/docker-build.yml).
+RUN apk upgrade --no-cache
+
 # Install dependencies (privileged — must run before USER). libmagic is what python-magic reads an upload's type with.
 RUN apk add --no-cache \
     libmagic \
