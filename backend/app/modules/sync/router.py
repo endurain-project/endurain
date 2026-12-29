@@ -39,7 +39,9 @@ def read_sync(
     to some record types (repeat the parameter); without it, every type the caller's scopes can read is walked:
     `activities:read` for activities, `health:read` for health records, `health-targets:read` for the targets and
     `gears:read` for gear and components. A type asked for without its scope is `403`. A cursor older than
-    90 days is `410` with `urn:endurain:error:sync-expired`: discard the local copy and sync from the start.
+    90 days is `410` with `urn:endurain:error:sync-expired`: discard the local copy and sync from the start. A cursor
+    counts its age from the last time `has_more` was false. It holds for the types it walked: with a type it did not
+    cover, the answer is the same `410`.
     Health records older than the days the account sees are left out; a cursor from before that limit was made longer
     or lifted is `410` too.
     Changes appear about two minutes after they happen, later while a long write on the server is still running.
