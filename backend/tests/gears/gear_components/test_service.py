@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import update
@@ -49,6 +50,23 @@ class TestCreate:
         with committed_sessions() as db:
             assert [c.id for c in crud.get_gear_components_user(user.id, db)] == [created.id]
         assert created.gear_id == bike.id
+
+    def test_a_component_without_a_purchase_date_is_bought_on_its_owners_today(self, db, monkeypatch):
+        owner = make_user(db, timezone="Pacific/Kiritimati")
+        gear = make_gear(db, owner.id)
+        today = datetime.now(ZoneInfo("Pacific/Kiritimati")).date()
+
+        created = service.create_gear_component(component_payload(gear.id), owner.id, db)
+
+        assert created.purchase_date == today
+
+    def test_a_past_retired_date_without_a_purchase_date_is_refused(self, db, user, gear):
+        payload = component_payload(gear.id, retired_date=date(2024, 5, 1))
+
+        with pytest.raises(core_exceptions.InvalidInputError):
+            service.create_gear_component(payload, user.id, db)
+
+        assert crud.get_gear_components_user(user.id, db) == []
 
     def test_a_gear_the_user_does_not_own_is_not_found(self, db, user, other):
         foreign = make_gear(db, other.id)
