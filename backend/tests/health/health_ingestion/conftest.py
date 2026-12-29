@@ -33,6 +33,7 @@ class FakeProvider:
         failures: What it raises for a window, after what ``batches`` holds for it, by the window's first day;
             ``None`` stands for any window.
         batches: What it answers for a window, by its first day, in place of the steps.
+        on_window: Called with the first day of each window it is asked for, before it answers.
     """
 
     def __init__(self) -> None:
@@ -42,6 +43,7 @@ class FakeProvider:
         self.windows: list[tuple[date, date]] = []
         self.failures: dict[date | None, Exception] = {}
         self.batches: dict[date, health_ingestion_contracts.HealthBatch] = {}
+        self.on_window: Callable[[date], None] = lambda _first_day: None
 
     @contextmanager
     def open_account(self, user_id: uuid.UUID) -> Iterator[Callable[[date, date], Iterator]]:
@@ -53,6 +55,7 @@ class FakeProvider:
 
     def _fetch_window(self, first_day: date, last_day: date) -> Iterator[health_ingestion_contracts.HealthBatch]:
         self.windows.append((first_day, last_day))
+        self.on_window(first_day)
         failure = self.failures.get(first_day) or self.failures.get(None)
         if first_day in self.batches:
             yield self.batches[first_day]

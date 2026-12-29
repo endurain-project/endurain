@@ -167,6 +167,29 @@ class TestRunRecorded:
         assert states.read_job(new)[1].status == Status.QUEUED
         assert _is_claimed(states)
 
+    @pytest.mark.parametrize("superseded", [False, True])
+    def test_a_sync_called_off_while_it_runs_stops_and_leaves_what_ended_it_alone(self, states, superseded):
+        job = _begin(states)
+        reported = Calls()
+
+        def work():
+            core_sync_runner.ensure_not_over(states, MOCK_USER_ID, _Kinds.GEAR, job.id)
+            states.close_pending(MOCK_USER_ID, _Kinds.GEAR, job_id=job.id)
+            if superseded:
+                _begin(states)
+            core_sync_runner.ensure_not_over(states, MOCK_USER_ID, _Kinds.GEAR, job.id)
+            pytest.fail("the pass went on")
+
+        outcome = core_sync_runner.run_recorded(
+            states, MOCK_USER_ID, _Kinds.GEAR, job.id, work, will_retry=True, on_finished=reported
+        )
+
+        assert (outcome, reported.calls) == (None, [])
+        assert states.get(MOCK_USER_ID, _Kinds.GEAR).status is (Status.QUEUED if superseded else Status.FAILED)
+
+    def test_a_pass_whose_state_expired_goes_on(self, states):
+        core_sync_runner.ensure_not_over(states, MOCK_USER_ID, _Kinds.GEAR, uuid.uuid4())
+
     def test_a_start_that_cannot_take_the_sync_off_the_deferred_list_raises_before_the_work(self, states, memory):
         job = _begin(states)
         work = Calls()

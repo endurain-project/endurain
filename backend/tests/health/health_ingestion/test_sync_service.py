@@ -267,6 +267,40 @@ class TestFirstSync:
         assert provider.windows == []
         assert states.get(linked.id, RANGE).start_date == _today() - timedelta(days=89)
 
+    @pytest.mark.parametrize("recent", [False, True], ids=["range", "recent"])
+    def test_a_sync_running_when_the_provider_is_linked_again_stores_nothing_more(
+        self, provider, linked, states, durable, committed_sessions, recent
+    ):
+        old = _recent_job(states, linked) if recent else _range_job(states, linked)
+        last_window = old.start_date if recent else _day(28)
+
+        def link_again(first_day: date) -> None:
+            if first_day == last_window:
+                sync_service.request_first_sync(PROVIDER, linked.id, states)
+
+        provider.on_window = link_again
+
+        assert sync_service.run_sync(old, states) is None
+
+        assert provider.windows[-1][0] == last_window
+        with committed_sessions() as db:
+            stored = list(db.scalars(select(steps_models.HealthSteps.date)))
+        assert stored == ([] if recent else [_day(0)])
+        assert self._window(durable)[1] == _today().isoformat()
+        assert states.get(linked.id, RANGE).status is Status.QUEUED
+        assert len(_notices(committed_sessions, linked)) == (0 if recent else 1)
+
+    def test_a_sync_called_off_with_no_newer_one_is_not_reported_twice(
+        self, provider, linked, states, committed_sessions
+    ):
+        old = _range_job(states, linked)
+        provider.on_window = lambda _first_day: states.close_pending(linked.id, RANGE, job_id=old.job_id)
+
+        assert sync_service.run_sync(old, states) is None
+
+        assert states.get(linked.id, RANGE).status is Status.FAILED
+        assert _notices(committed_sessions, linked) == []
+
     def test_the_user_is_told_which_range_the_link_ended(self, linked, states, durable, committed_sessions):
         _range_job(states, linked)
 

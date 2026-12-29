@@ -154,6 +154,31 @@ def deferrals_exhausted(deferrals_without_progress: int) -> bool:
     return deferrals_without_progress >= MAX_DEFERRALS_WITHOUT_PROGRESS
 
 
+class SyncOverError(Exception):
+    """The sync was called off, or a newer one superseded it, while a pass of it was running."""
+
+
+def ensure_not_over(
+    states: core_attempt_state.SyncStateStore, user_id: uuid.UUID, kind: str, job_id: uuid.UUID
+) -> None:
+    """Stop a pass whose sync was called off or superseded since it started.
+
+    A pass calls it before it stores what it fetched. :func:`run_recorded` ends the pass on the error.
+
+    Args:
+        states: Shared store of the sync's state.
+        user_id: The user being synced.
+        kind: What the sync does.
+        job_id: The job the caller is running.
+
+    Raises:
+        SyncOverError: When the sync is over.
+        StateUnavailableError: When the sync's state cannot be read.
+    """
+    if states.is_over(user_id, kind, job_id=job_id):
+        raise SyncOverError
+
+
 class SyncOutcome(StrEnum):
     """How one pass of a sync's work ended.
 
@@ -209,6 +234,9 @@ def run_recorded(
     will run it again, since releasing the claim would let a second sync start beside the retry; with nothing to
     retry it, the sync is ``FAILED`` and the claim is released. The error is raised either way.
 
+    A pass whose sync was called off or superseded while it ran (``SyncOverError``) ends there, with nothing recorded
+    or reported: whoever ended the sync did both.
+
     ``on_finished`` is called once after a final state is recorded: when the work ran to its end, the provider
     refused it, a rate limit gave it up or an error that nothing retries failed it. It is not called for a sync
     a newer one superseded, a job delivered again after it finished, a pass with work left, a deferral or an error a
@@ -227,8 +255,8 @@ def run_recorded(
         on_finished: Called with the final state and its ``error_code`` once the sync has ended.
 
     Returns:
-        How the pass ended, or None when the sync did not run (superseded or already finished), was refused or was
-        deferred.
+        How the pass ended, or None when the sync did not run (superseded or already finished), was called off, was
+        refused or was deferred.
 
     Raises:
         StateUnavailableError: When the sync's state cannot be read, it cannot be taken off the deferred list (before
@@ -251,6 +279,12 @@ def run_recorded(
     states.remove_deferred(user_id, kind, job_id=job_id)
     try:
         outcome = work()
+    except SyncOverError:
+        logger.info(
+            "A sync that was called off stopped while it ran",
+            extra=core_logger.context(user_id=user_id, kind=kind, job_id=job_id),
+        )
+        return None
     except defers as err:
         _defer(states, user_id, kind, job_id, err, on_finished)
         return None

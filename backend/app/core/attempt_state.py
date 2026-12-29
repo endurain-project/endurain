@@ -882,6 +882,28 @@ class SyncStateStore:
         state = SyncState.model_validate_json(stored.state_json())
         return stored.job.id if state.status in core_job_status.PENDING_STATES else None
 
+    def is_over(self, user_id: uuid.UUID, kind: str, *, job_id: uuid.UUID) -> bool:
+        """Tell whether a sync finished, was called off or was superseded by a newer one.
+
+        A sync whose state expired with no newer one recorded is not over: what it was asked to do still holds.
+
+        Args:
+            user_id: The user being synced.
+            kind: What the sync does.
+            job_id: The job asked about.
+
+        Returns:
+            True when the job has nothing more to do.
+
+        Raises:
+            StateUnavailableError: When storage is unavailable.
+        """
+        stored = self._attempts.read_stored(self._subject(user_id, kind))
+        if stored is None:
+            return False
+        state = SyncState.model_validate_json(stored.state_json())
+        return stored.job.id != job_id or state.status in core_job_status.TERMINAL_STATES
+
     def read_job(self, job: core_job_status.JobRef) -> tuple[core_job_status.JobRef, SyncState] | None:
         """Read the sync a job reference names.
 

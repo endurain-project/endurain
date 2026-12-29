@@ -127,10 +127,12 @@ def _sync_window(
     user_id: uuid.UUID,
     first_day: date,
     last_day: date,
+    ensure_not_over: Callable[[], None],
 ) -> None:
     """Fetch one window from a provider and store each batch of it in a short transaction of its own.
 
-    No database session is open while the provider is being called.
+    No database session is open while the provider is being called. A batch fetched for a sync that has been called off
+    since is not stored: the user may have linked another account.
 
     Args:
         provider: The provider.
@@ -138,15 +140,18 @@ def _sync_window(
         user_id: The records' owner.
         first_day: First day of the window.
         last_day: Last day of the window, inclusive.
+        ensure_not_over: Raises when the sync has been called off.
 
     Raises:
         HealthAccountUnavailableError: When the provider rejects the account.
+        SyncOverError: When the sync was called off.
         TooManyRequestsError: When the provider rate limits the account.
     """
     counts = dict.fromkeys(("sleep", "steps", "weight", "water"), 0)
     for batch in fetch_window(first_day, last_day):
         if batch.is_empty():
             continue
+        ensure_not_over()
         with core_database.SessionLocal() as db:
             data_source = health_data_sources_integration.ensure_provider_source(user_id, provider.name, db)
             health_ingestion_service.store_batch(user_id, data_source, batch, db, fill=False)
@@ -166,6 +171,7 @@ def _sync_days(
     user_id: uuid.UUID,
     first_day: date,
     last_day: date,
+    ensure_not_over: Callable[[], None],
     *,
     deadline: float | None,
     on_chunk: Callable[[date, bool], None] | None = None,
@@ -177,6 +183,7 @@ def _sync_days(
         user_id: The user to sync.
         first_day: First day to fetch.
         last_day: Last day to fetch, inclusive.
+        ensure_not_over: Raises when the sync has been called off.
         deadline: The ``time.monotonic()`` instant after which no further window starts, or ``None`` to fetch all.
         on_chunk: Called after each window but the last with the first day still to fetch and whether the pass ends.
 
@@ -185,6 +192,7 @@ def _sync_days(
         ``NOTHING`` when the account is not linked or was rejected.
 
     Raises:
+        SyncOverError: When the sync was called off.
         TooManyRequestsError: When the provider rate limits the account, carrying when the limit clears.
     """
     try:
@@ -193,7 +201,9 @@ def _sync_days(
                 first_day,
                 last_day,
                 provider.window,
-                lambda chunk_first, chunk_last: _sync_window(provider, fetch_window, user_id, chunk_first, chunk_last),
+                lambda chunk_first, chunk_last: _sync_window(
+                    provider, fetch_window, user_id, chunk_first, chunk_last, ensure_not_over
+                ),
                 on_chunk=on_chunk,
                 deadline=deadline,
             )
@@ -213,18 +223,21 @@ def run_sync(payload: _Payload, states: _States, *, will_retry: bool = False) ->
     job: a durable worker as a continuation, the in-process pool as a next pass at the back of its queue, so a long
     range never holds a worker from the syncs queued behind it.
 
+    A sync that is called off while it runs, as a new link of the provider does, stores nothing more.
+
     Args:
         payload: What to sync.
         states: Shared store of the sync's state.
         will_retry: Whether a durable worker runs this again if it raises.
 
     Returns:
-        How the pass ended, or None when the sync did not run, was refused or was deferred.
+        How the pass ended, or None when the sync did not run, was called off, was refused or was deferred.
 
     Raises:
         Exception: Whatever the sync raised, after recording its state, so a durable worker retries it.
     """
     kind = _kind(payload)
+    ensure_not_over = functools.partial(core_sync_runner.ensure_not_over, states, payload.user_id, kind, payload.job_id)
 
     def work() -> core_sync_runner.SyncOutcome:
         """Fetch the recent days, or the next windows of the range.
@@ -240,7 +253,9 @@ def run_sync(payload: _Payload, states: _States, *, will_retry: bool = False) ->
             )
             return core_sync_runner.SyncOutcome.NOTHING
         if payload.recent:
-            return _sync_days(provider, payload.user_id, payload.start_date, payload.end_date, deadline=None)
+            return _sync_days(
+                provider, payload.user_id, payload.start_date, payload.end_date, ensure_not_over, deadline=None
+            )
         deadline = core_sync_runner.pass_deadline()
         return core_sync_runner.ranged_pass(
             states,
@@ -248,7 +263,7 @@ def run_sync(payload: _Payload, states: _States, *, will_retry: bool = False) ->
             kind,
             payload.job_id,
             lambda first_day, last_day, on_chunk: _sync_days(
-                provider, payload.user_id, first_day, last_day, deadline=deadline, on_chunk=on_chunk
+                provider, payload.user_id, first_day, last_day, ensure_not_over, deadline=deadline, on_chunk=on_chunk
             ),
             start_date=payload.start_date,
             end_date=payload.end_date,
@@ -475,11 +490,11 @@ def request_range_sync(
     )
 
 
-def _end_pending_range(provider: str, user_id: uuid.UUID, states: _States) -> None:
-    """End a user's pending range sync of a provider and tell them which days it was for.
+def _end_pending_syncs(provider: str, user_id: uuid.UUID, states: _States) -> None:
+    """End a user's pending syncs of a provider, and tell them which days a range was for.
 
-    Its claim is free for the next one, which supersedes it: a job of it still queued does nothing, and a pass that is
-    running is its last.
+    A job of one still queued does nothing, and one that is running stores nothing more. The claims are free for the
+    next syncs.
 
     Args:
         provider: The provider.
@@ -487,24 +502,29 @@ def _end_pending_range(provider: str, user_id: uuid.UUID, states: _States) -> No
         states: Shared store of the sync's state.
 
     Raises:
-        StateUnavailableError: When the sync's state cannot be read.
+        StateUnavailableError: When a sync's state cannot be read.
     """
-    kind = health_ingestion_sync_state_store.sync_kind(provider, recent=False)
-    job_id = states.pending_job_id(user_id, kind)
-    if job_id is None or not states.close_pending(user_id, kind, job_id=job_id):
-        return
-    logger.info(
-        "A health range sync was ended by a new link of its provider",
-        extra=core_logger.context(user_id=user_id, provider=provider, job_id=job_id),
-    )
-    _notify_range_finished(provider, user_id, job_id, states, core_job_status.JobState.FAILED, None)
+    ended: list[str] = []
+    for recent in (True, False):
+        kind = health_ingestion_sync_state_store.sync_kind(provider, recent=recent)
+        job_id = states.pending_job_id(user_id, kind)
+        if job_id is None or not states.close_pending(user_id, kind, job_id=job_id):
+            continue
+        ended.append(str(job_id))
+        if not recent:
+            _notify_range_finished(provider, user_id, job_id, states, core_job_status.JobState.FAILED, None)
+    if ended:
+        logger.info(
+            "The pending health syncs of a provider were ended by a new link of it",
+            extra=core_logger.context(user_id=user_id, provider=provider, job_ids=ended),
+        )
 
 
 def request_first_sync(provider: str, user_id: uuid.UUID, states: _States) -> None:
     """Queue a sync of the last ``FIRST_SYNC_DAYS`` days of a user who has just linked a provider.
 
-    A range sync still pending was asked of the account linked before, so it is ended first and its user is told. An
-    account that may not sync that far back gets the days it may. Best effort: the account is linked whatever
+    A sync still pending was asked of the account linked before, so it is ended first, and the user of a range is
+    told. An account that may not sync that far back gets the days it may. Best effort: the account is linked whatever
     happens here, and the user can ask for the range again, so a sync that cannot be queued is logged and dropped.
 
     Args:
@@ -513,7 +533,7 @@ def request_first_sync(provider: str, user_id: uuid.UUID, states: _States) -> No
         states: Shared store of the sync's state.
     """
     try:
-        _end_pending_range(provider, user_id, states)
+        _end_pending_syncs(provider, user_id, states)
         with core_database.SessionLocal() as db:
             today = users_integration.local_today(user_id, db)
             limits = users_integration.get_account_limits(user_id, db)

@@ -55,7 +55,7 @@ A provider that also has activities starts with [Adding a provider](activity-ing
     | `recent_days` | How many days, today included, the recent sync reads. Take more than one, because a watch can sync late |
 
     `module_registry.configure_application` calls it.
-3. **Queue the first sync.** After a successful link, call `health_ingestion_integration.request_first_sync`. A range sync still pending from before the link is ended, and its user is notified that it failed, so it never takes the place of the first sync.
+3. **Queue the first sync.** After a successful link, call `health_ingestion_integration.request_first_sync`. A sync still pending from before the link is ended, so it never takes the place of the first sync, and the user of a range is notified that it failed. One that is running stops before it stores its next batch, so no more data of the account linked before is stored.
 4. **Offer a range.** A route of the provider calls `health_ingestion_integration.request_range_sync` and answers `202` with the job.
 5. **Name it in `.importlinter`**, in every contract that lists the providers. `tests/architecture/test_provider_import_contracts.py` fails until you do.
 6. **Optionally, give it a brand.** An entry in `frontend/src/constants/providerBrands.ts` sets its display name and logo. Without one it is shown by its `name`.
