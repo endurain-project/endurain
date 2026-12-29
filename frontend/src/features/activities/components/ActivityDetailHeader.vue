@@ -92,13 +92,17 @@ const garminUrl = computed(() =>
 /** The app the owner uploaded the activity with, and the one it relayed the recording for. */
 const uploadLabel = computed(() => {
   const upload = props.activity.upload
-  const app = upload && clientAppLabel(upload.app)
-  if (!app) {
+  if (upload === null) {
     return null
   }
-  return upload.origin === null
+  const app = clientAppLabel(upload.app)
+  const { origin } = upload
+  if (app === null) {
+    return origin === null ? null : t('activities.recordedWith', { origin })
+  }
+  return origin === null
     ? t('activities.uploadedWith', { app })
-    : t('activities.originViaApp', { origin: upload.origin, app })
+    : t('activities.originViaApp', { origin, app })
 })
 
 const isOwner = computed(() => isActivityOwner(props.activity, props.currentUserId))

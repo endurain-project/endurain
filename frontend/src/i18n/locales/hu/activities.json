@@ -4,6 +4,7 @@
   "virtual": "Virtuális",
   "manualEntry": "Kézi rögzítés",
   "uploadedWith": "Feltöltve ezzel: {app}",
+  "recordedWith": "Rögzítve ezzel: {origin}",
   "originViaApp": "{origin}, továbbította: {app}",
   "hidden": "Rejtett",
   "privateNotes": "Privát jegyzetek",

@@ -4,6 +4,7 @@
   "virtual": "Virtuaalinen",
   "manualEntry": "Manuaalinen merkintä",
   "uploadedWith": "Ladattu sovelluksella {app}",
+  "recordedWith": "Tallennettu sovelluksella {origin}",
   "originViaApp": "{origin} sovelluksen {app} kautta",
   "hidden": "Piilotettu",
   "privateNotes": "Yksityiset muistiinpanot",

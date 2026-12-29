@@ -4,6 +4,7 @@
   "virtual": "Virtual",
   "manualEntry": "Manual entry",
   "uploadedWith": "Uploaded with {app}",
+  "recordedWith": "Recorded with {origin}",
   "originViaApp": "{origin} via {app}",
   "hidden": "Hidden",
   "privateNotes": "Private notes",

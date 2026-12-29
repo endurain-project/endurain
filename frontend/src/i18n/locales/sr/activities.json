@@ -4,6 +4,7 @@
   "virtual": "Virtuelno",
   "manualEntry": "Ručni unos",
   "uploadedWith": "Otpremljeno pomoću {app}",
+  "recordedWith": "Snimljeno pomoću {origin}",
   "originViaApp": "{origin} preko {app}",
   "hidden": "Skriveno",
   "privateNotes": "Privatne beleške",

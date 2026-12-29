@@ -4,6 +4,7 @@
   "virtual": "Віртуальна",
   "manualEntry": "Ручне введення",
   "uploadedWith": "Завантажено через {app}",
+  "recordedWith": "Записано через {origin}",
   "originViaApp": "{origin} через {app}",
   "hidden": "Прихована",
   "privateNotes": "Приватні нотатки",

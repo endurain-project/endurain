@@ -4,6 +4,7 @@
   "virtual": "Virtuálne",
   "manualEntry": "Ručný záznam",
   "uploadedWith": "Nahrané cez {app}",
+  "recordedWith": "Zaznamenané cez {origin}",
   "originViaApp": "{origin} cez {app}",
   "hidden": "Skryté",
   "privateNotes": "Súkromné poznámky",

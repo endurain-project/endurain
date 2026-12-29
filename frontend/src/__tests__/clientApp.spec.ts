@@ -112,10 +112,16 @@ describe('the app line of an activity', () => {
     )
   })
 
-  it('shows nothing when the app is not known', () => {
-    const unknown = { app: { appId: null, appName: null }, origin: 'Samsung Health' }
+  it('names the app that recorded it when the one that relayed it is not known', () => {
+    const relayed = { app: { appId: null, appName: null }, origin: 'Samsung Health' }
 
-    expect(headerText(unknown)).not.toMatch(/Uploaded with|via/)
-    expect(headerText(null)).not.toMatch(/Uploaded with|via/)
+    expect(headerText(relayed)).toContain('Recorded with Samsung Health')
+  })
+
+  it('shows nothing when neither app is known', () => {
+    const unknown = { app: { appId: null, appName: null }, origin: null }
+
+    expect(headerText(unknown)).not.toMatch(/Uploaded with|Recorded with|via/)
+    expect(headerText(null)).not.toMatch(/Uploaded with|Recorded with|via/)
   })
 })

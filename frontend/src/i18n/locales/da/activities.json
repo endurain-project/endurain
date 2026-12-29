@@ -4,6 +4,7 @@
   "virtual": "Virtuel",
   "manualEntry": "Manuel registrering",
   "uploadedWith": "Uploadet med {app}",
+  "recordedWith": "Optaget med {origin}",
   "originViaApp": "{origin} via {app}",
   "hidden": "Skjult",
   "privateNotes": "Private noter",

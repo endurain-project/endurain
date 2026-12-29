@@ -4,6 +4,7 @@
   "virtual": "虛擬",
   "manualEntry": "手動輸入",
   "uploadedWith": "透過 {app} 上傳",
+  "recordedWith": "透過 {origin} 記錄",
   "originViaApp": "{origin}（透過 {app}）",
   "hidden": "隱藏",
   "privateNotes": "私人備註",

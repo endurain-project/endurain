@@ -4,6 +4,7 @@
   "virtual": "Виртуална",
   "manualEntry": "Ръчно въвеждане",
   "uploadedWith": "Качено с {app}",
+  "recordedWith": "Записано с {origin}",
   "originViaApp": "{origin} чрез {app}",
   "hidden": "Скрита",
   "privateNotes": "Лични бележки",

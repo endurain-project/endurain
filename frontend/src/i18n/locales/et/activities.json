@@ -4,6 +4,7 @@
   "virtual": "Virtuaalne",
   "manualEntry": "Käsitsi sisestus",
   "uploadedWith": "Üles laaditud rakendusega {app}",
+  "recordedWith": "Salvestatud rakendusega {origin}",
   "originViaApp": "{origin} rakenduse {app} kaudu",
   "hidden": "Peidetud",
   "privateNotes": "Privaatsed märkmed",

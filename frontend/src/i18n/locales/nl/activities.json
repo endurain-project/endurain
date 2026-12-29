@@ -4,6 +4,7 @@
   "virtual": "Virtueel",
   "manualEntry": "Handmatige invoer",
   "uploadedWith": "Geüpload met {app}",
+  "recordedWith": "Opgenomen met {origin}",
   "originViaApp": "{origin} via {app}",
   "hidden": "Verborgen",
   "privateNotes": "Privénotities",

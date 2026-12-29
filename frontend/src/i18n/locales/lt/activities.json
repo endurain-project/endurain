@@ -4,6 +4,7 @@
   "virtual": "Virtuali",
   "manualEntry": "Rankinis įvedimas",
   "uploadedWith": "Įkelta naudojant {app}",
+  "recordedWith": "Įrašyta naudojant {origin}",
   "originViaApp": "{origin} per {app}",
   "hidden": "Paslėpta",
   "privateNotes": "Privačios pastabos",

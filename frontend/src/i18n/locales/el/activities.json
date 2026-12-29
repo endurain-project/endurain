@@ -4,6 +4,7 @@
   "virtual": "Εικονική",
   "manualEntry": "Χειροκίνητη καταχώριση",
   "uploadedWith": "Μεταφορτώθηκε με {app}",
+  "recordedWith": "Καταγράφηκε με {origin}",
   "originViaApp": "{origin} μέσω {app}",
   "hidden": "Κρυφή",
   "privateNotes": "Ιδιωτικές σημειώσεις",
