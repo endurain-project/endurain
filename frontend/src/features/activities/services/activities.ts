@@ -6,6 +6,7 @@ import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
 import { followJob, JobTimeoutError, type JobOf } from '@/services/jobStatus'
 import { fetchAllPages, MAX_PAGE_SIZE } from '@/services/pagination'
 import { mapEmbeddedUsers, mapPublicUser } from '@/features/users/services/publicUsers'
+import { clientAppLabel } from '@/utils/clientApp'
 import { pastWeekRange, todayIsoDate } from '@/utils/datetime'
 
 import { isActivityType } from '../utils/activityType'
@@ -197,7 +198,10 @@ export function mapActivityUpload(
   }
   return {
     app: { appId: primary.app_id ?? null, appName: primary.app_name ?? null },
-    origin: primary.origin_name ?? primary.origin_app ?? null,
+    origin: clientAppLabel({
+      appId: primary.origin_app ?? null,
+      appName: primary.origin_name ?? null,
+    }),
   }
 }
 

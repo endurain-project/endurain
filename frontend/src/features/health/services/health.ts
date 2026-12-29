@@ -42,6 +42,7 @@ import type {
 import { apiFetch } from '@/services/http'
 import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
 import { fetchAllPages } from '@/services/pagination'
+import { clientAppLabel } from '@/utils/clientApp'
 
 type HealthTargetsDto = Schemas['HealthTargetsRead']
 type HealthDashboardDto = Schemas['HealthDashboardResponse']
@@ -893,7 +894,7 @@ function mapDataSource(dto: HealthDataSourceDto): HealthDataSource {
     apiKeyId: dto.api_key_id,
     appId: dto.app_id,
     appName: dto.app_name,
-    origin: dto.origin_name ?? dto.origin_app,
+    origin: clientAppLabel({ appId: dto.origin_app, appName: dto.origin_name }),
     createdAt: dto.created_at,
   }
 }

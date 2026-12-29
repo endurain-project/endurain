@@ -207,7 +207,7 @@ export interface HealthDataSource {
   appId: string | null
   /** The name that app gave itself; without an `appId`, the name of the API key. */
   appName: string | null
-  /** The app a client source relays the data of, or `null` for the writer's own data. */
+  /** The label of the app a client source relays the data of, or `null` for the writer's own data. */
   origin: string | null
   /** When the source was created, as an ISO 8601 timestamp. */
   createdAt: string

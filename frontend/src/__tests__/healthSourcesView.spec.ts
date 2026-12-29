@@ -156,7 +156,7 @@ describe('HealthSourcesView', () => {
     ]
     priority = { metric: 'steps', data_source_ids: [MANUAL, GARMIN, WATCH, SCALE], version: 7 }
     otherPriorities = []
-    answerWrite = () => ({})
+    answerWrite = () => source({ id: WATCH, kind: 'client' })
     vi.mocked(apiFetch).mockImplementation((path: string, init) => {
       if (init?.method !== undefined) {
         return Promise.resolve().then(answerWrite) as never
@@ -253,11 +253,13 @@ describe('HealthSourcesView', () => {
     const wrapper = await mountView()
 
     const [ring, scale] = wrapper.findAll('ul > li')
-    expect(ring!.get('span.truncate').text()).toBe('Ring via My watch')
+    expect(ring!.get('span.truncate').text()).toBe('Ring (com.example.ring) via My watch')
     expect(scale!.get('span.truncate').text()).toBe('com.example.scale via API key end_scale')
 
     await ring!.findAll('button')[1]!.trigger('click')
-    expect(wrapper.get('form').element.parentElement!.textContent).toContain('Records from Ring')
+    expect(wrapper.get('form').element.parentElement!.textContent).toContain(
+      'Records from Ring (com.example.ring)',
+    )
   })
 
   it('shows a provider it does not know by the name the server gives', async () => {

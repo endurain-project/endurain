@@ -479,7 +479,7 @@ export type ActivitySourceKind = Schemas['ActivitySourceRead']['kind']
  * The upload an activity's data comes from.
  *
  * @property app - The app that sent the file.
- * @property origin - The app that recorded it, when the sending app relayed it; otherwise null.
+ * @property origin - The label of the app that recorded it, when the sending app relayed it; otherwise null.
  */
 export interface ActivityUpload {
   app: ClientApp

@@ -65,8 +65,12 @@ describe('mapActivityUpload', () => {
 
     expect(upload([other, primary])).toEqual({
       app: { appId: 'org.example.app', appName: 'Example' },
-      origin: 'Watch',
+      origin: 'Watch (com.example.watch)',
     })
+  })
+
+  it('has no origin for a file the app did not relay', () => {
+    expect(upload([makeSource()])?.origin).toBeNull()
   })
 
   it('names an origin without a name by its id', () => {
