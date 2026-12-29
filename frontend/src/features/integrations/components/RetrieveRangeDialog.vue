@@ -10,7 +10,8 @@ import { inputFieldClass } from '@/components/ui/input/fieldClasses'
 import { Label } from '@/components/ui/label'
 import { EARLIEST_SYNC_DATE } from '@/features/integrations/constants'
 import { daysAgoRange } from '@/features/integrations/utils/dateRange'
-import { formatMediumDate, todayIsoDate } from '@/utils/datetime'
+import { todayIsoDate } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -25,7 +26,8 @@ const emit = defineEmits<{
   submit: [range: DateRange]
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 
 type Mode = 'days' | 'range'
 const mode = ref<Mode>('days')
@@ -42,7 +44,7 @@ const maxDays = computed(
   () => (Date.parse(today.value) - Date.parse(EARLIEST_SYNC_DATE)) / 86_400_000 + 1,
 )
 
-const earliestLabel = computed(() => formatMediumDate(EARLIEST_SYNC_DATE, locale.value, 'UTC'))
+const earliestLabel = computed(() => formatDate(EARLIEST_SYNC_DATE, 'UTC'))
 
 /** The window the current input selects, or `null` while the input is incomplete or invalid. */
 const range = computed<DateRange | null>(() => {

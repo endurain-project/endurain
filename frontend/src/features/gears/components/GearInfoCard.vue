@@ -18,6 +18,7 @@ import {
   metersToDisplayDistance,
   splitDuration,
 } from '@/features/gears/utils/format'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * The gear-summary card on the gear detail page: status badges, the headline
@@ -44,7 +45,8 @@ const emit = defineEmits<{
   delete: []
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { unitLabel, duration } = useUnitFormat()
 
 const distanceUnitLabel = computed(() => unitLabel(props.units === 'imperial' ? 'mi' : 'km'))
@@ -74,13 +76,7 @@ const totalCostLabel = computed(() => {
   return `${currencySymbol(props.currency)}${formatNumber(total, { maximumFractionDigits: 2 })}`
 })
 const acquiredOnLabel = computed(() => {
-  if (!props.gear.acquiredOn) {
-    return null
-  }
-  const date = new Date(props.gear.acquiredOn)
-  return Number.isNaN(date.getTime())
-    ? null
-    : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }).format(date)
+  return formatDate(props.gear.acquiredOn, 'UTC') || null
 })
 </script>
 

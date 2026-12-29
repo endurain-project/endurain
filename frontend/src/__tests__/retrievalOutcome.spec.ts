@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,6 +8,9 @@ import { useRetrievalOutcome } from '@/features/integrations/composables/useInte
 import { HttpError } from '@/services/http'
 import { followJob, JobTimeoutError } from '@/services/jobStatus'
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('@/services/jobStatus', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/jobStatus')>()),
   followJob: vi.fn<typeof followJob>(),

@@ -9,6 +9,7 @@ import { themeColor } from '@/lib/themeColor'
 import HealthChartCard from '@/features/health/components/HealthChartCard.vue'
 import { useMetricChart } from '@/composables/useMetricChart'
 import { formatHealthChartLabel } from '@/features/health/utils/healthFormat'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** Bowel movements per day over the selected interval, oldest bucket first. */
@@ -20,6 +21,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { formatDate } = useDateTimeFormat()
 
 const COUNT_COLOR = themeColor('--color-brand-mid')
 const TARGET_COLOR = themeColor('--color-goal')
@@ -32,7 +34,7 @@ function roundPerDay(value: number): number {
 /** Render options for the chart provider: a movements-per-day bar series plus an optional target line. */
 const chartRender = computed<ChartRenderOptions>(() => {
   const labels = props.series.points.map((point) =>
-    formatHealthChartLabel(point.date, props.series.bucket, locale.value),
+    formatHealthChartLabel(point.date, props.series.bucket, locale.value, formatDate),
   )
   const series: ChartRenderOptions['series'] = [
     {

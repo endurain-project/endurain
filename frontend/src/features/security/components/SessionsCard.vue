@@ -12,13 +12,13 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { clientAppLabel } from '@/utils/clientApp'
-import { formatMediumDateTime } from '@/utils/datetime'
 import {
   useRevokeOtherSessionsMutation,
   useRevokeSessionMutation,
   useSessionsQuery,
   useSignOutEverywhereMutation,
 } from '@/features/security/composables/useSecurity'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * The Sessions card: the authenticated user's active sessions with a per-row
@@ -26,7 +26,8 @@ import {
  * (sign out to end it); revoke other devices in bulk via the change-password
  * form's "sign out other sessions" option.
  */
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const toasts = useToasts()
 
 const { data, isPending, isError, refetch } = useSessionsQuery()
@@ -52,11 +53,6 @@ function sessionLabel(session: SecuritySession): string {
   const browser = [session.browser, session.browserVersion].filter(Boolean).join(' ')
   const os = [session.operatingSystem, session.operatingSystemVersion].filter(Boolean).join(' ')
   return [browser, os].filter(Boolean).join(' · ') || session.deviceType
-}
-
-/** Formats an ISO timestamp in the active locale, or `''` when unparseable. */
-function formatDate(iso: string): string {
-  return formatMediumDateTime(iso, locale.value)
 }
 
 function openRevoke(session: SecuritySession): void {
@@ -160,7 +156,7 @@ function confirmSignOutEverywhere(): void {
               {{ session.ipAddress }} ·
               {{
                 t('settings.security.sessions.lastActive', {
-                  date: formatDate(session.lastActivityAt),
+                  date: formatDateTime(session.lastActivityAt),
                 })
               }}
             </p>

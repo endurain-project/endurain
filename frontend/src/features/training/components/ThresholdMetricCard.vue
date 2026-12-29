@@ -17,10 +17,11 @@ import { Badge, type BadgeVariants } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useUnitFormat } from '@/composables/useUnitFormat'
-import { formatMediumDate, todayIsoDate } from '@/utils/datetime'
+import { todayIsoDate } from '@/utils/datetime'
 import { cn } from '@/lib/utils'
 import { ALLOWED_SPORTS, TRAINING_SPORTS } from '@/features/training/constants'
 import { currentThreshold, formatThresholdValue } from '@/features/training/utils/thresholdFormat'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The metric this card shows. */
@@ -41,7 +42,8 @@ const emit = defineEmits<{
   delete: [threshold: Threshold]
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { withUnit, formatMetric } = useUnitFormat()
 
 /** The badge style of each value source. */
@@ -113,7 +115,7 @@ const effectiveHint = computed(() => {
   if (!props.effective) {
     return null
   }
-  const date = formatMediumDate(props.effective.asOf, locale.value, 'UTC')
+  const date = formatDate(props.effective.asOf, 'UTC')
   if (props.effective.source === 'entered') {
     return t('training.card.enteredSince', { date })
   }
@@ -217,7 +219,7 @@ const actionButtonClass =
                 {{ valueText(scope.current) }} ·
                 {{
                   t('training.card.since', {
-                    date: formatMediumDate(scope.current.effectiveFrom, locale, 'UTC'),
+                    date: formatDate(scope.current.effectiveFrom, 'UTC'),
                   })
                 }}
               </p>
@@ -258,7 +260,7 @@ const actionButtonClass =
               class="flex items-center justify-between gap-3 py-1"
             >
               <p class="min-w-0 truncate text-body">
-                {{ formatMediumDate(row.effectiveFrom, locale, 'UTC') }} ·
+                {{ formatDate(row.effectiveFrom, 'UTC') }} ·
                 <span class="text-foreground">{{ valueText(row) }}</span>
               </p>
               <div v-if="row.source === 'detected'" class="flex shrink-0 items-center gap-2">
@@ -275,7 +277,7 @@ const actionButtonClass =
                   "
                   :aria-label="
                     t('training.card.openActivity', {
-                      date: formatMediumDate(row.effectiveFrom, locale, 'UTC'),
+                      date: formatDate(row.effectiveFrom, 'UTC'),
                     })
                   "
                 >
@@ -293,7 +295,7 @@ const actionButtonClass =
                   "
                   :aria-label="
                     t('training.card.edit', {
-                      date: formatMediumDate(row.effectiveFrom, locale, 'UTC'),
+                      date: formatDate(row.effectiveFrom, 'UTC'),
                     })
                   "
                   @click="emit('edit', row)"
@@ -310,7 +312,7 @@ const actionButtonClass =
                   "
                   :aria-label="
                     t('training.card.delete', {
-                      date: formatMediumDate(row.effectiveFrom, locale, 'UTC'),
+                      date: formatDate(row.effectiveFrom, 'UTC'),
                     })
                   "
                   @click="emit('delete', row)"

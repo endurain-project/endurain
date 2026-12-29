@@ -16,7 +16,6 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { clientAppLabel } from '@/utils/clientApp'
-import { formatMediumDateTime } from '@/utils/datetime'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import {
   isStepUpFailed,
@@ -29,6 +28,7 @@ import {
   useRevokeUserSessionMutation,
   useUserSessionsQuery,
 } from '@/features/users/composables/useUserSessions'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * The Sessions card on the user detail page: the target user's active sessions
@@ -42,7 +42,8 @@ const props = defineProps<{
   resume: IdpStepUpResume | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const toasts = useToasts()
 const { sessionId } = storeToRefs(useAuthStore())
 
@@ -99,11 +100,6 @@ function sessionLabel(session: UserSession): string {
   const browser = [session.browser, session.browserVersion].filter(Boolean).join(' ')
   const os = [session.operatingSystem, session.operatingSystemVersion].filter(Boolean).join(' ')
   return [browser, os].filter(Boolean).join(' · ') || session.deviceType
-}
-
-/** Formats an ISO timestamp in the active locale, or `''` when unparseable. */
-function formatDate(iso: string): string {
-  return formatMediumDateTime(iso, locale.value)
 }
 
 function openRevoke(session: UserSession): void {
@@ -219,7 +215,7 @@ function confirmRevokeOthers(stepUp: StepUpInput): void {
               {{ session.ipAddress }} ·
               {{
                 t('settings.users.sessions.lastActive', {
-                  date: formatDate(session.lastActivityAt),
+                  date: formatDateTime(session.lastActivityAt),
                 })
               }}
             </p>

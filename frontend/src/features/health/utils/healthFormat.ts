@@ -141,40 +141,22 @@ export function formatBodyMass(massKg: number, weightUnits: Units, unitLabel: Un
 }
 
 /**
- * Formats a `yyyy-mm-dd` health-entry date as a localized medium-style date
- * (e.g. `Jun 25, 2026`). The date is parsed from its parts as a *local* date so
- * the displayed day never drifts by a timezone offset (which a bare
- * `new Date('2026-06-25')` UTC parse would cause west of GMT).
- *
- * @param date - The measurement date as `yyyy-mm-dd`, or `null`.
- * @param locale - BCP-47 locale tag controlling the output language.
- * @returns The localized date, or an empty string when `date` is missing or unparseable.
- */
-export function formatHealthEntryDate(date: string | null, locale = 'en'): string {
-  if (!date) return ''
-  const [year, month, day] = date.split('-').map(Number)
-  if (!year || !month || !day) return ''
-  const parsed = new Date(year, month - 1, day)
-  return Number.isNaN(parsed.getTime())
-    ? ''
-    : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(parsed)
-}
-
-/**
  * Formats the first day of a chart bucket for an axis label: the month and year for a monthly
- * bucket (e.g. `Jun 2026`), the medium date otherwise (a week is labelled by its Monday).
+ * bucket (e.g. `Jun 2026`), the full date otherwise (a week is labelled by its Monday).
  *
  * @param date - The bucket's first day as `yyyy-mm-dd`.
  * @param bucket - The span the bucket aggregates.
  * @param locale - BCP-47 locale tag controlling the output language.
- * @returns The localized label, or an empty string when `date` is unparseable.
+ * @param formatDate - Writes a full date in the user's format, given its time zone.
+ * @returns The label, or an empty string when `date` is unparseable.
  */
 export function formatHealthChartLabel(
   date: string,
   bucket: HealthChartBucket,
-  locale = 'en',
+  locale: string,
+  formatDate: (date: string, timeZone: string) => string,
 ): string {
-  if (bucket !== 'month') return formatHealthEntryDate(date, locale)
+  if (bucket !== 'month') return formatDate(date, 'UTC')
   const [year, month] = date.split('-').map(Number)
   if (!year || !month) return ''
   return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(

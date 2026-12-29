@@ -19,13 +19,13 @@ import {
   useDeleteUserActivityCommentMutation,
   useUserActivityCommentsQuery,
 } from '@/features/activitySocial/composables/useActivitySocial'
-import { formatMediumDateTime } from '@/utils/datetime'
 import {
   isStepUpFailed,
   isStepUpLocked,
   useIdpReauthChallenge,
 } from '@/features/security/composables/useIdpStepUp'
 import { useAdminStepUp, useResumeOnce } from '@/features/security/composables/useAdminStepUp'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * The Comments card on the user detail page: the activity comments the user wrote, newest first,
@@ -39,7 +39,8 @@ const props = defineProps<{
   resume: IdpStepUpResume | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const toasts = useToasts()
 
 const comments = useUserActivityCommentsQuery(() => props.userId)
@@ -141,7 +142,7 @@ function confirmDelete(stepUp: StepUpInput): void {
           <div class="min-w-0 flex-1">
             <p class="flex flex-wrap items-baseline gap-x-2 text-caption">
               <time :datetime="comment.createdAt">
-                {{ formatMediumDateTime(comment.createdAt, locale) }}
+                {{ formatDateTime(comment.createdAt) }}
               </time>
               <RouterLink
                 :to="{ name: 'activity', params: { id: comment.activityId }, hash: '#comments' }"

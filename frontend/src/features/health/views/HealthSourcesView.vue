@@ -13,11 +13,12 @@ import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
-import { formatMediumDate } from '@/utils/datetime'
 import { useDataSourceLabels } from '@/features/health/composables/useDataSourceLabels'
 import { useSourcePrioritiesQuery } from '@/features/health/composables/useHealth'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const toasts = useToasts()
 const { sourcesQuery, apiKeysQuery, keyPrefix, sourceLabel } = useDataSourceLabels()
 const prioritiesQuery = useSourcePrioritiesQuery()
@@ -92,9 +93,7 @@ function openKey(source: HealthDataSource): void {
                 <HealthSourceLabel :provider="source.provider" :label="sourceLabel(source)" />
               </p>
               <p class="text-hint">
-                {{
-                  t('health.sources.added', { date: formatMediumDate(source.createdAt, locale) })
-                }}
+                {{ t('health.sources.added', { date: formatDate(source.createdAt) }) }}
               </p>
               <p v-if="source.appId !== null" class="text-hint break-words">{{ source.appId }}</p>
               <p v-else-if="source.kind === 'client'" class="text-hint">

@@ -36,13 +36,13 @@ import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useToasts } from '@/composables/useToasts'
 import { consumeIdpStepUpReturn } from '@/features/security/composables/useIdpStepUp'
 import { isUuid } from '@/utils/validation'
-import { formatMediumDateTime } from '@/utils/datetime'
 import {
   useApproveUserMutation,
   useDeleteUserPhotoMutation,
   useUploadUserPhotoMutation,
   useUserQuery,
 } from '@/features/users/composables/useUsers'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * Admin detail page for a single user (`/settings/users/:id`). Renders the
@@ -51,7 +51,8 @@ import {
  */
 const route = useRoute()
 const router = useRouter()
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const toasts = useToasts()
 const { data: currentUser } = useCurrentUser()
 
@@ -317,7 +318,7 @@ function approve(): void {
               {{
                 t('settings.users.detail.pendingEmail', {
                   email: user.pendingEmail,
-                  date: formatMediumDateTime(user.pendingEmailExpiresAt, locale),
+                  date: formatDateTime(user.pendingEmailExpiresAt),
                 })
               }}
             </p>

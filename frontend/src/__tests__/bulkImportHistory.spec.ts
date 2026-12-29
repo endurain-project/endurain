@@ -1,6 +1,7 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 
 import { Badge } from '@/components/ui/badge'
 import BulkImportHistory from '@/features/import/components/BulkImportHistory.vue'
@@ -18,6 +19,9 @@ import { HttpError } from '@/services/http'
 import { fetchJob, listJobs, listOpenJobs } from '@/services/jobStatus'
 import { queryKeys } from '@/services/queryKeys'
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('@/features/import/services/import', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/import/services/import')>()),
   fetchBulkImport: vi.fn<typeof fetchBulkImport>(),

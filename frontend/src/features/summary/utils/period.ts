@@ -1,13 +1,13 @@
 /**
  * Calendar helpers of the summary view: the period each view starts on, and the
- * localized labels of its dates, weekdays and months. Every function works on
+ * localized labels of its weekdays and months. Every function works on
  * date-only strings (`YYYY-MM-DD`) or month and day numbers and computes in UTC,
  * so the output never drifts with the viewer's timezone (the classic
  * `new Date('YYYY-MM-DD')` off-by-one trap). The period math itself lives in
  * `@/utils/datetime`.
  */
 
-import { parseIsoDate, todayIsoDate } from '@/utils/datetime'
+import { todayIsoDate } from '@/utils/datetime'
 
 /** Today's date as `YYYY-MM-DD` (the default week anchor). */
 export function currentWeekAnchor(): string {
@@ -22,20 +22,6 @@ export function currentMonth(): string {
 /** The current calendar year (the default year anchor). */
 export function currentYear(): number {
   return Number(todayIsoDate().slice(0, 4))
-}
-
-/**
- * Formats a date-only string as a localized medium date, pinned to UTC so the
- * day never shifts with the viewer's timezone.
- *
- * @param iso - The `YYYY-MM-DD` date.
- * @param locale - BCP-47 locale tag.
- * @returns The localized medium-style date (e.g. "Jun 15, 2026").
- */
-export function formatPeriodDate(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-    parseIsoDate(iso),
-  )
 }
 
 /**

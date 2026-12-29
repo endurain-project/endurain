@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
 import type { Gear } from '@/features/gears/types'
 
 import GearTypeIcon from '@/features/gears/components/GearTypeIcon.vue'
 import GearBadges from '@/features/gears/components/GearBadges.vue'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * One gear row in the search results: type icon, nickname, and creation date,
@@ -15,20 +15,11 @@ import GearBadges from '@/features/gears/components/GearBadges.vue'
  */
 const props = defineProps<{ gear: Gear }>()
 
-const { locale } = useI18n()
+const { formatDate } = useDateTimeFormat()
 
 /** The localized creation date, or `null` when the gear has no/invalid date. */
 const dateLabel = computed(() => {
-  if (!props.gear.acquiredOn) {
-    return null
-  }
-  const date = new Date(props.gear.acquiredOn)
-  if (Number.isNaN(date.getTime())) {
-    return null
-  }
-  return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-    date,
-  )
+  return formatDate(props.gear.acquiredOn, 'UTC') || null
 })
 </script>
 

@@ -58,12 +58,7 @@ import {
 import { useActivitySummaryQuery } from '@/features/summary/composables/useSummary'
 import { SUMMARY_ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
 import { parseActivityTypeFilterQuery } from '@/features/activities/utils/activityType'
-import {
-  currentMonth,
-  currentWeekAnchor,
-  currentYear,
-  formatPeriodDate,
-} from '@/features/summary/utils/period'
+import { currentMonth, currentWeekAnchor, currentYear } from '@/features/summary/utils/period'
 import {
   monthEnd,
   monthLabel,
@@ -74,8 +69,10 @@ import {
   weekStart,
   yearRange,
 } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const { t, locale } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { data: currentUser } = useCurrentUser()
 const route = useRoute()
 
@@ -214,7 +211,7 @@ const showActivities = computed(() => viewType.value !== 'lifetime')
 const periodLabel = computed(() => {
   switch (viewType.value) {
     case 'week':
-      return `${formatPeriodDate(weekStart(safeWeekAnchor.value, firstDayOfWeek.value), locale.value)} – ${formatPeriodDate(weekEnd(safeWeekAnchor.value, firstDayOfWeek.value), locale.value)}`
+      return `${formatDate(weekStart(safeWeekAnchor.value, firstDayOfWeek.value), 'UTC')} – ${formatDate(weekEnd(safeWeekAnchor.value, firstDayOfWeek.value), 'UTC')}`
     case 'month':
       return monthLabel(monthStart(safeMonth.value), locale.value)
     case 'year':

@@ -134,15 +134,22 @@ describe('localDayOf', () => {
 })
 
 describe('formatHealthChartLabel', () => {
-  it('labels a monthly bucket with its month and year', () => {
-    expect(formatHealthChartLabel('2026-06-01', 'month', 'en')).toBe('Jun 2026')
+  const formatDate = (date: string, timeZone: string) => `${date} in ${timeZone}`
+
+  it('labels a monthly bucket with its month and year in the language', () => {
+    expect(formatHealthChartLabel('2026-06-01', 'month', 'en', formatDate)).toBe('Jun 2026')
   })
 
-  it.each(['day', 'week'] as const)('labels a %s bucket with its first day', (bucket) => {
-    expect(formatHealthChartLabel('2026-06-22', bucket, 'en')).toBe('Jun 22, 2026')
-  })
+  it.each(['day', 'week'] as const)(
+    'labels a %s bucket with its first day in the format of the user',
+    (bucket) => {
+      expect(formatHealthChartLabel('2026-06-22', bucket, 'en', formatDate)).toBe(
+        '2026-06-22 in UTC',
+      )
+    },
+  )
 
   it('returns an empty string for an unparseable date', () => {
-    expect(formatHealthChartLabel('nonsense', 'month', 'en')).toBe('')
+    expect(formatHealthChartLabel('nonsense', 'month', 'en', formatDate)).toBe('')
   })
 })

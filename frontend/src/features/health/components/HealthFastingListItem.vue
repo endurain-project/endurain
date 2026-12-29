@@ -11,7 +11,7 @@ import { PROVIDER_BRANDS } from '@/constants/providerBrands'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { fastingTypeLabel } from '@/features/health/utils/fastingType'
 import { formatHoursMinutes } from '@/features/health/utils/healthFormat'
-import { formatMediumDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The fasting session to render. */
@@ -19,7 +19,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ edit: [entry: FastingEntry]; delete: [entry: FastingEntry] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const { duration } = useUnitFormat()
 
 /** Badge colour per fasting status. */
@@ -43,12 +44,8 @@ const durationLabel = computed(() =>
 
 /** `start → end` window, or whichever bound is available. */
 const rangeLabel = computed(() => {
-  const start = props.entry.fastStartTime
-    ? formatMediumDateTime(props.entry.fastStartTime, locale.value)
-    : ''
-  const end = props.entry.fastEndTime
-    ? formatMediumDateTime(props.entry.fastEndTime, locale.value)
-    : ''
+  const start = props.entry.fastStartTime ? formatDateTime(props.entry.fastStartTime) : ''
+  const end = props.entry.fastEndTime ? formatDateTime(props.entry.fastEndTime) : ''
   if (start && end) {
     return `${start} → ${end}`
   }

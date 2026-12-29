@@ -4,8 +4,6 @@ import type { DateTimeFormats } from '@/utils/datetime'
 
 import {
   pastWeekRange,
-  formatMediumDate,
-  formatMediumDateTime,
   formatPreferredDate,
   formatPreferredDateTime,
   formatRelativeTime,
@@ -123,30 +121,6 @@ describe('formatZonedDateTime', () => {
   })
 })
 
-describe('formatMediumDate', () => {
-  it('formats an ISO timestamp as a medium date', () => {
-    // Noon UTC stays on the same calendar day across all real timezones.
-    expect(formatMediumDate('2026-06-25T12:00:00Z', 'en')).toMatch(/^Jun \d{1,2}, 2026$/)
-  })
-
-  it('returns an empty string for an invalid date', () => {
-    expect(formatMediumDate('not-a-date', 'en')).toBe('')
-  })
-})
-
-describe('formatMediumDateTime', () => {
-  it('appends a short time to the medium date', () => {
-    const result = formatMediumDateTime('2026-06-25T12:00:00Z', 'en')
-    expect(result).toMatch(/Jun \d{1,2}, 2026/)
-    // A time component is appended, so the string is longer than the date alone.
-    expect(result.length).toBeGreaterThan('Jun 25, 2026'.length)
-  })
-
-  it('returns an empty string for an invalid date', () => {
-    expect(formatMediumDateTime('not-a-date', 'en')).toBe('')
-  })
-})
-
 describe('pastWeekRange', () => {
   // 2026-11-04 is a Wednesday.
   it.each([
@@ -219,11 +193,13 @@ describe('formatPreferredDateTime', () => {
     expect(write('iso', '12_hour', '2026-12-28T12:05:00Z')).toBe('2026-12-28, 12:05 PM')
   })
 
-  it('keeps what formatMediumDateTime writes on automatic', () => {
+  it('follows the language and the zone of the viewer on automatic', () => {
     const automatic = { dateFormat: null, timeFormat: null }
 
     expect(formatPreferredDateTime(afternoon, null, 'nl', automatic)).toBe(
-      formatMediumDateTime(afternoon, 'nl'),
+      new Intl.DateTimeFormat('nl', { dateStyle: 'medium', timeStyle: 'short' }).format(
+        new Date(afternoon),
+      ),
     )
   })
 

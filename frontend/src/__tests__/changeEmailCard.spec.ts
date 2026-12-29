@@ -10,6 +10,9 @@ import ChangeEmailCard from '@/features/security/components/ChangeEmailCard.vue'
 const start = vi.fn<(...args: unknown[]) => Promise<void>>()
 
 const toastSuccess = vi.fn<(message: string) => void>()
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('@/composables/useToasts', () => ({
   useToasts: () => ({ success: toastSuccess, error: vi.fn<() => void>() }),
 }))

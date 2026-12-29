@@ -7,7 +7,8 @@ import type { HrvEntry } from '@/features/health/types'
 import HealthSourceLabel from '@/features/health/components/HealthSourceLabel.vue'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { useHrvStatusLabel } from '@/features/health/composables/useHrvStatusLabel'
-import { formatHealthEntryDate, formatHrv } from '@/features/health/utils/healthFormat'
+import { formatHrv } from '@/features/health/utils/healthFormat'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The night's HRV entry to render. */
@@ -16,7 +17,8 @@ const props = defineProps<{
   labelOf: (dataSourceId: string) => string
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { unitLabel } = useUnitFormat()
 const { hrvStatusLabel } = useHrvStatusLabel()
 
@@ -27,7 +29,7 @@ const hrvLabel = computed(() =>
 
 const statusLabel = computed(() => hrvStatusLabel(props.entry.hrvStatus))
 
-const dateLabel = computed(() => formatHealthEntryDate(props.entry.date, locale.value))
+const dateLabel = computed(() => formatDate(props.entry.date, 'UTC'))
 </script>
 
 <template>

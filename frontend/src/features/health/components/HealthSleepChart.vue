@@ -10,6 +10,7 @@ import HealthChartCard from '@/features/health/components/HealthChartCard.vue'
 import { useMetricChart } from '@/composables/useMetricChart'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { formatHealthChartLabel, formatHoursMinutes } from '@/features/health/utils/healthFormat'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The metric aggregated over the selected interval, oldest bucket first. */
@@ -21,6 +22,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { duration } = useUnitFormat()
 
 const SLEEP_COLOR = themeColor('--color-brand-mid')
@@ -34,7 +36,7 @@ function toHours(seconds: number): number {
 /** Render options for the chart provider: a sleep line plus an optional target line. */
 const chartRender = computed<ChartRenderOptions>(() => {
   const labels = props.series.points.map((point) =>
-    formatHealthChartLabel(point.date, props.series.bucket, locale.value),
+    formatHealthChartLabel(point.date, props.series.bucket, locale.value, formatDate),
   )
   const data = props.series.points.map((point) => toHours(point.value))
   const series: ChartRenderOptions['series'] = [

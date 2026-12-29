@@ -182,6 +182,8 @@ const profile = {
   height: 172,
   preferredLanguage: 'en',
   firstDayOfWeek: 'monday',
+  dateFormat: null,
+  timeFormat: null,
   timezone: 'UTC',
   accessType: 'regular',
   hasLocalPassword: true,

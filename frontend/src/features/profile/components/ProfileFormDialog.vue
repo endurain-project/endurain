@@ -31,7 +31,7 @@ import {
   WEEKDAY_OPTIONS,
 } from '@/features/users/utils/userFieldOptions'
 import { useUpdateProfileMutation } from '@/features/profile/composables/useProfile'
-import { dateFormatExample, timeFormatExample } from '@/features/profile/utils/formatExamples'
+import { dateFormatExample, timeFormatExample } from '@/features/users/utils/formatExamples'
 
 const open = defineModel<boolean>('open', { required: true })
 

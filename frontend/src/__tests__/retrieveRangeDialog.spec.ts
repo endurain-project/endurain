@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import { mount } from '@vue/test-utils'
 
 import i18n from '@/i18n'
 import RetrieveRangeDialog from '@/features/integrations/components/RetrieveRangeDialog.vue'
+
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 
 /** Passthrough stub so the reka-ui portal/focus-trap is skipped and the form renders inline. */
 const passthrough = { template: '<div><slot /></div>' }
