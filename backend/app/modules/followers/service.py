@@ -623,10 +623,11 @@ def list_blocked_users(
     Returns:
         The page of public profiles.
     """
-    blocked_ids = followers_crud.list_blocked_user_ids(blocker_id, db)
-    profiles = users_integration.list_public_profiles(blocked_ids, db)
-    visible = [profiles[user_id] for user_id in blocked_ids if user_id in profiles]
-    start = core_pagination.page_offset(page_number, num_records)
-    return users_schema.UserPublicPage.build(
-        visible[start : start + num_records], len(visible), page_number, num_records
+    visible = users_integration.select_publicly_visible_user_ids()
+    total = followers_crud.count_blocked_users(blocker_id, visible, db)
+    blocked_ids = followers_crud.list_blocked_user_ids(
+        blocker_id, visible, db, limit=num_records, offset=core_pagination.page_offset(page_number, num_records)
     )
+    profiles = users_integration.list_public_profiles(blocked_ids, db)
+    items = [profiles[user_id] for user_id in blocked_ids if user_id in profiles]
+    return users_schema.UserPublicPage.build(items, total, page_number, num_records)

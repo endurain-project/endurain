@@ -720,19 +720,51 @@ def delete_block(blocker_id: uuid.UUID, blocked_id: uuid.UUID, db: Session) -> N
     db.flush()
 
 
-def list_blocked_user_ids(blocker_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
-    """List the ids of the users a user has blocked, most recently blocked first.
+def list_blocked_user_ids(
+    blocker_id: uuid.UUID, visible_user_ids: Select[uuid.UUID], db: Session, *, limit: int, offset: int
+) -> list[uuid.UUID]:
+    """List one page of the ids of the users a user has blocked, most recently blocked first.
 
     Args:
         blocker_id: The user who blocked.
+        visible_user_ids: Query for the ids of the users who may be listed.
         db: Database session.
+        limit: Maximum number of ids to return.
+        offset: Number of ids to skip.
 
     Returns:
-        Every blocked user id.
+        The blocked user ids on the page.
     """
     stmt = (
         select(followers_models.FollowerBlock.blocked_id)
-        .where(followers_models.FollowerBlock.blocker_id == blocker_id)
+        .where(
+            followers_models.FollowerBlock.blocker_id == blocker_id,
+            followers_models.FollowerBlock.blocked_id.in_(visible_user_ids),
+        )
         .order_by(followers_models.FollowerBlock.created_at.desc(), followers_models.FollowerBlock.id.desc())
+        .limit(limit)
+        .offset(offset)
     )
     return list(db.scalars(stmt).all())
+
+
+def count_blocked_users(blocker_id: uuid.UUID, visible_user_ids: Select[uuid.UUID], db: Session) -> int:
+    """Count the users a user has blocked.
+
+    Args:
+        blocker_id: The user who blocked.
+        visible_user_ids: Query for the ids of the users who may be counted.
+        db: Database session.
+
+    Returns:
+        The number of blocked users.
+    """
+    stmt = (
+        select(func.count())
+        .select_from(followers_models.FollowerBlock)
+        .where(
+            followers_models.FollowerBlock.blocker_id == blocker_id,
+            followers_models.FollowerBlock.blocked_id.in_(visible_user_ids),
+        )
+    )
+    return db.scalar(stmt) or 0
