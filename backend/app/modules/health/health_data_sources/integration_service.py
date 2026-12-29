@@ -44,6 +44,26 @@ def ensure_writer_source(
     return health_data_sources_service.ensure_writer_source(writer, db)
 
 
+def ensure_import_source(
+    writer: health_data_sources_contracts.Writer, origin: health_data_sources_contracts.Origin | None, db: Session
+) -> health_data_sources_contracts.DataSourceRef:
+    """Return the source an imported batch belongs to, staging one for an app or API key that has none.
+
+    Args:
+        writer: Who is writing.
+        origin: The app the batch was read from; ``None`` for the writer's own data.
+        db: Database session.
+
+    Returns:
+        The data source.
+
+    Raises:
+        AppIdentityRequiredError: If the writer is the web app, or a session that names no app.
+        HealthDataSourceLimitError: If the source is new and the user has the most client sources.
+    """
+    return health_data_sources_service.ensure_import_source(writer, origin, db)
+
+
 def ensure_provider_source(
     user_id: uuid.UUID, provider: str, db: Session
 ) -> health_data_sources_contracts.DataSourceRef:

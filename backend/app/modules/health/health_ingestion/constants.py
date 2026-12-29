@@ -23,3 +23,6 @@ SCHEDULED_SLOT_WAIT_SECONDS = 600
 SYNC_SOURCE_API = "api:health_sync"
 SYNC_SOURCE_LINK = "link:health_sync"
 SYNC_SOURCE_SCHEDULER = "scheduler:health_sync"
+
+#: How many days one imported batch may cover, and so how many records of a kind it may hold.
+MAX_IMPORT_DAYS = 31

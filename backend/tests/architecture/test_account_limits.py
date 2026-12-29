@@ -88,6 +88,7 @@ _LIMITED_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
     ("health/health_fasting/router.py", "edit_health_fasting"): (_HEALTH,),
     ("health/health_fasting/router.py", "read_health_fasting_all_pagination"): (_HEALTH,),
     ("health/health_fasting/router.py", "read_health_fasting_by_id"): (_HEALTH,),
+    ("health/health_ingestion/router.py", "import_health"): (_IMPORT, _HEALTH),
     ("health/health_poop/router.py", "edit_health_poop"): (_HEALTH,),
     ("health/health_poop/router.py", "read_health_poop_all_pagination"): (_HEALTH,),
     ("health/health_poop/router.py", "read_health_poop_by_id"): (_HEALTH,),
