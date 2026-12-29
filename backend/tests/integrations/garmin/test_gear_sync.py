@@ -179,6 +179,19 @@ class TestRejectedToken:
         assert _sync_gear_is_on(committed_sessions, linked) is False
         assert len(notifications_of(committed_sessions, linked.id)) == 1
 
+    def test_a_token_that_expires_during_an_outage_fails_the_sync_and_keeps_the_account_linked(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.on_call = lambda _method: account.expiring_tokens.add("access-1")
+        account.refresh_error = garminconnect.GarminConnectAuthenticationError("DI token refresh failed: 503")
+        account.fail("get_device_last_used", garminconnect.GarminConnectAuthenticationError("401"))
+
+        with pytest.raises(garminconnect.GarminConnectConnectionError):
+            garmin_gear_service.get_user_gear(linked.id, rate_limits)
+
+        assert stored_token(committed_sessions, linked.id) is not None
+        assert notifications_of(committed_sessions, linked.id) == []
+
 
 class TestRateLimit:
     def test_a_rate_limit_is_recorded_and_surfaces_with_when_it_clears_and_leaves_gear_sync_off(

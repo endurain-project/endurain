@@ -478,7 +478,7 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: garmin_rate_limit_store.Garmi
         try:
             fetch_and_process_gear(client, user_id)
         except garmin_client_service.GarminAuthRejectedError as err:
-            garmin_service.handle_rejected_token(user_id, session, err)
+            garmin_service.handle_rejected_token(user_id, session, err, rate_limits)
             return False
         except garmin_client_service.GarminRateLimitedError as err:
             raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err

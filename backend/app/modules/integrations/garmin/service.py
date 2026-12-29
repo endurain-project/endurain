@@ -185,7 +185,9 @@ def linked_session(
         The session, or ``None`` when Garmin Connect is not linked or the stored session is rejected.
 
     Raises:
-        TooManyRequestsError: When the account is rate limited, or another process keeps refreshing the token.
+        TooManyRequestsError: When the account or the token refresh is rate limited, or another process keeps
+            refreshing the token.
+        GarminConnectConnectionError: When the token has to be refreshed and Garmin Connect could not answer.
     """
     raise_if_rate_limited(user_id, rate_limits)
     with core_database.SessionLocal() as db:
@@ -202,6 +204,13 @@ def linked_session(
             save_refreshed_token(user_id, session.client, session.token)
         elif isinstance(session.client, garmin_personal_api_client_service.PersonalApiClient):
             session.client.close()
+
+
+def _needs_refresh(session: GarminSession) -> bool:
+    """Whether a session is a username and password one whose token is expired or about to."""
+    return (
+        isinstance(session.client, garmin_connect_client_service.ConnectClient) and session.client.token_expires_soon()
+    )
 
 
 def fresh_session(
@@ -221,22 +230,23 @@ def fresh_session(
         claims: The shared Garmin Connect state holding the refresh claim.
 
     Returns:
-        A session that needs no refresh, or ``None`` when the account was unlinked meanwhile.
+        A session that needs no refresh, the stored one as it is when Garmin Connect refused its refresh token, or
+        ``None`` when the account was unlinked meanwhile.
 
     Raises:
-        TooManyRequestsError: When another process still holds the refresh claim after the wait.
+        TooManyRequestsError: When Garmin Connect rate limits the refresh, or another process still holds the
+            refresh claim after the wait.
+        GarminConnectConnectionError: When Garmin Connect could not answer the refresh.
     """
     deadline = time.monotonic() + garmin_constants.TOKEN_REFRESH_WAIT_SECONDS
     current: GarminSession | None = session
-    while (
-        current is not None
-        and isinstance(current.client, garmin_connect_client_service.ConnectClient)
-        and current.client.token_expires_soon()
-    ):
+    while current is not None and _needs_refresh(current):
         owner = _claim_refresh(user_id, claims)
         if owner is not None:
             try:
                 return _refresh_under_claim(user_id)
+            except garmin_client_service.GarminRateLimitedError as err:
+                raise rate_limit_error(err, user_id, claims) from err
             finally:
                 _release_refresh(user_id, owner, claims)
         if time.monotonic() >= deadline:
@@ -302,14 +312,18 @@ def _refresh_under_claim(user_id: uuid.UUID) -> GarminSession | None:
 
     The token is read again first, as the process that held the claim before may have refreshed it, or the account
     may have been re-linked with a personal API key, which has no token to refresh. When
-    Garmin Connect refuses the refresh the session is returned as it is: the client retries it on its
-    first call and a rejection is handled there, as for any other call.
+    Garmin Connect refuses the refresh token the session is returned as it is: its token may still work for a few
+    minutes, and the rejection of a call is handled by :func:`handle_rejected_token`.
 
     Args:
         user_id: The user whose token to refresh.
 
     Returns:
         The session holding the refreshed token, or ``None`` when the account was unlinked meanwhile.
+
+    Raises:
+        GarminRateLimitedError: When Garmin Connect rate limits the refresh.
+        GarminConnectConnectionError: When Garmin Connect could not answer the refresh.
     """
     with core_database.SessionLocal() as db:
         stored = get_user_garminconnect_session(user_id, db)
@@ -416,14 +430,33 @@ def raise_if_rate_limited(user_id: uuid.UUID, rate_limits: garmin_rate_limit_sto
         )
 
 
-def handle_rejected_token(user_id: uuid.UUID, session: GarminSession, err: Exception) -> None:
+def handle_rejected_token(
+    user_id: uuid.UUID,
+    session: GarminSession,
+    err: Exception,
+    rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
+) -> None:
     """Unlink an account whose token Garmin Connect rejected during a sync, and tell the user.
+
+    A client refreshes its token itself and drops the reason when it cannot, so a call made with an expired token is
+    refused whether Garmin Connect refuses the refresh token or could not answer. The refresh is therefore made again
+    first, and only its refusal unlinks the account; anything else fails the sync, which runs again.
 
     Args:
         user_id: The user whose sync was rejected.
         session: The session the sync used.
         err: The authentication error Garmin Connect raised.
+        rate_limits: The shared Garmin Connect rate-limit state, which also holds the refresh claim.
+
+    Raises:
+        TooManyRequestsError: When the refresh is rate limited or another process keeps refreshing the token.
+        GarminConnectConnectionError: When Garmin Connect could not answer the refresh.
+        UpstreamError: When the token could be refreshed after all, so the sync has a live one when it runs again.
     """
+    if _needs_refresh(session):
+        with linked_session(user_id, rate_limits) as renewed:
+            if renewed is not None and not _needs_refresh(renewed):
+                raise core_exceptions.UpstreamError("Garmin Connect did not renew the token during the sync") from err
     logger.warning(
         "Garmin Connect token expired. Unlinking account. User must re-link",
         exc_info=err,

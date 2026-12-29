@@ -232,6 +232,8 @@ class ConnectClient:
 
         Raises:
             GarminAuthRejectedError: When there is no refresh token or Garmin Connect refuses it.
+            GarminRateLimitedError: When Garmin Connect rate limits the refresh.
+            GarminConnectConnectionError: When Garmin Connect could not answer the refresh.
         """
         with _translated_errors():
             garmin_token_utils.refresh(self.garmin.client)

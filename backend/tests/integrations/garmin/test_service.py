@@ -35,6 +35,14 @@ from tests.integrations.garmin.conftest import UnavailableState, notifications_o
 
 _STEP_UP = auth_schema.StepUpVerification(current_password="pw")
 
+#: What garminconnect raises for a call Garmin Connect answered 401.
+_UNAUTHORIZED = garminconnect.GarminConnectAuthenticationError("401")
+
+
+def _refresh_failure(status: int) -> garminconnect.GarminConnectAuthenticationError:
+    """Build the error garminconnect raises for every token refresh that was not answered 200."""
+    return garminconnect.GarminConnectAuthenticationError(f"DI token refresh failed: {status}")
+
 
 def _approve(_step_up, _action) -> None:
     """A step-up verifier that accepts."""
@@ -353,15 +361,75 @@ class TestUnlinkExpiredAccount:
         assert len(notifications_of(committed_sessions, linked.id)) == 1
         assert len(audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_REVOKE)) == 1
 
-    def test_a_rejected_session_unlinks_the_account_it_was_stored_as(self, account, linked, committed_sessions):
+    def test_a_rejected_session_unlinks_the_account_it_was_stored_as(
+        self, account, linked, rate_limits, committed_sessions
+    ):
         token = stored_token(committed_sessions, linked.id)
 
-        garmin_service.handle_rejected_token(
-            linked.id, _session(account, token), garminconnect.GarminConnectAuthenticationError("401")
-        )
+        garmin_service.handle_rejected_token(linked.id, _session(account, token), _UNAUTHORIZED, rate_limits)
 
         assert stored_token(committed_sessions, linked.id) is None
         assert len(notifications_of(committed_sessions, linked.id)) == 1
+
+
+class TestRejectionOfAnExpiredToken:
+    """A call refused because the token expired unlinks only when Garmin Connect refuses to renew the token."""
+
+    def _reject(self, account, user_id, rate_limits, committed_sessions) -> dict:
+        """Hand over the rejection of a session whose token expired; returns the token it was stored with."""
+        account.expiring_tokens.add("access-1")
+        token = stored_token(committed_sessions, user_id)
+        garmin_service.handle_rejected_token(user_id, _session(account, token), _UNAUTHORIZED, rate_limits)
+        return token
+
+    def test_a_refused_refresh_unlinks_the_account(self, account, linked, rate_limits, committed_sessions):
+        account.refresh_error = _refresh_failure(400)
+
+        self._reject(account, linked.id, rate_limits, committed_sessions)
+
+        assert stored_token(committed_sessions, linked.id) is None
+        assert len(notifications_of(committed_sessions, linked.id)) == 1
+
+    def test_an_outage_of_the_refresh_keeps_the_account_linked(self, account, linked, rate_limits, committed_sessions):
+        account.refresh_error = _refresh_failure(503)
+
+        with pytest.raises(garminconnect.GarminConnectConnectionError):
+            self._reject(account, linked.id, rate_limits, committed_sessions)
+
+        assert stored_access_token(committed_sessions, linked.id) == "access-1"
+        assert notifications_of(committed_sessions, linked.id) == []
+        assert audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_REVOKE) == []
+
+    def test_a_rate_limited_refresh_keeps_the_account_linked_and_defers(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.refresh_error = _refresh_failure(429)
+
+        with pytest.raises(core_exceptions.TooManyRequestsError) as raised:
+            self._reject(account, linked.id, rate_limits, committed_sessions)
+
+        assert raised.value.retry_at == rate_limits.rate_limited_until(linked.id)
+        assert stored_access_token(committed_sessions, linked.id) == "access-1"
+        assert notifications_of(committed_sessions, linked.id) == []
+
+    def test_a_refresh_that_works_again_keeps_the_account_linked_with_the_new_token(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        with pytest.raises(core_exceptions.UpstreamError):
+            self._reject(account, linked.id, rate_limits, committed_sessions)
+
+        assert stored_access_token(committed_sessions, linked.id) == "access-refreshed-1"
+        assert notifications_of(committed_sessions, linked.id) == []
+
+    def test_an_account_unlinked_meanwhile_is_not_told(self, account, linked, rate_limits, committed_sessions):
+        account.expiring_tokens.add("access-1")
+        session = _session(account, stored_token(committed_sessions, linked.id))
+        with committed_sessions() as db:
+            garmin_service.unlink_account(linked.id, _STEP_UP, _approve, db)
+
+        garmin_service.handle_rejected_token(linked.id, session, _UNAUTHORIZED, rate_limits)
+
+        assert notifications_of(committed_sessions, linked.id) == []
 
 
 class TestSaveRefreshedToken:
@@ -637,6 +705,33 @@ class TestRefreshSerialisation:
 
         assert fresh.client.garmin.client.di_token == "access-1"
         assert stored_token(committed_sessions, linked.id) == old
+        assert rate_limits.claim_token_refresh(linked.id)
+
+    def test_an_outage_stops_the_sync_before_a_call_and_releases_the_claim(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.expiring_tokens.add("access-1")
+        account.refresh_error = _refresh_failure(503)
+        session = _session(account, stored_token(committed_sessions, linked.id))
+
+        with pytest.raises(garminconnect.GarminConnectConnectionError):
+            garmin_service.fresh_session(linked.id, session, rate_limits)
+
+        assert stored_access_token(committed_sessions, linked.id) == "access-1"
+        assert rate_limits.claim_token_refresh(linked.id)
+
+    def test_a_rate_limited_refresh_is_recorded_and_defers_the_sync(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.expiring_tokens.add("access-1")
+        account.refresh_error = _refresh_failure(429)
+        session = _session(account, stored_token(committed_sessions, linked.id))
+
+        with pytest.raises(core_exceptions.TooManyRequestsError) as raised:
+            garmin_service.fresh_session(linked.id, session, rate_limits)
+
+        assert raised.value.scope == core_exceptions.TooManyRequestsScope.PROVIDER
+        assert raised.value.retry_at == rate_limits.rate_limited_until(linked.id)
         assert rate_limits.claim_token_refresh(linked.id)
 
     def test_a_re_read_that_finds_a_key_link_stops_refreshing(

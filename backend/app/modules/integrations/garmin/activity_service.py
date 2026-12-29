@@ -259,7 +259,7 @@ def _process_listed_activity(
     try:
         return _download_and_ingest_activity(session.client, activity, user_id, rate_limits)
     except garmin_client_service.GarminAuthRejectedError as err:
-        garmin_service.handle_rejected_token(user_id, session, err)
+        garmin_service.handle_rejected_token(user_id, session, err, rate_limits)
         raise activity_ingestion_integration.WindowStoppedError from err
     except garmin_client_service.GarminRateLimitedError as err:
         # Ingestion skips what is already stored, so the deferred refresh resumes where this stopped.
@@ -300,7 +300,7 @@ def fetch_and_process_activities_by_dates(
     try:
         garmin_activities = session.client.get_activities_by_date(start_date.date(), end_date.date())
     except garmin_client_service.GarminAuthRejectedError as err:
-        garmin_service.handle_rejected_token(user_id, session, err)
+        garmin_service.handle_rejected_token(user_id, session, err, rate_limits)
         return None
     except garmin_client_service.GarminRateLimitedError as err:
         raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err
@@ -401,7 +401,7 @@ def refetch_activity_file(
         try:
             zip_data = session.client.download_original(garmin_activity_id)
         except garmin_client_service.GarminAuthRejectedError as err:
-            garmin_service.handle_rejected_token(user_id, session, err)
+            garmin_service.handle_rejected_token(user_id, session, err, rate_limits)
             return False
         except garmin_client_service.GarminRateLimitedError as err:
             raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err

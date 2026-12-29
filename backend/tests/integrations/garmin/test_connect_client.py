@@ -5,6 +5,7 @@ from datetime import date
 
 import garminconnect
 import pytest
+import requests
 
 import modules.integrations.garmin.client_service as garmin_client_service
 import modules.integrations.garmin.connect_client_service as garmin_connect_client_service
@@ -189,3 +190,40 @@ class TestToken:
             "di_refresh_token": "refresh-refreshed-1",
             "di_client_id": "client-1",
         }
+
+
+class TestRefreshOutcomes:
+    """What the real garminconnect client reports when Garmin Connect answers a token refresh with a failure."""
+
+    @staticmethod
+    def _client(monkeypatch, status: int) -> garmin_connect_client_service.ConnectClient:
+        """Build a client over the real library whose token endpoint answers ``status``."""
+        garmin = garminconnect.Garmin()
+        garmin.client.di_token = "access-1"
+        garmin.client.di_refresh_token = "refresh-1"
+        garmin.client.di_client_id = "client-1"
+        answer = requests.Response()
+        answer.status_code = status
+        monkeypatch.setattr(garmin.client, "_di_token_post", lambda *_args: answer)
+        return garmin_connect_client_service.ConnectClient(garmin)
+
+    @pytest.mark.parametrize("status", [400, 401])
+    def test_a_refused_refresh_token_is_a_rejection(self, monkeypatch, status):
+        with pytest.raises(garmin_client_service.GarminAuthRejectedError):
+            self._client(monkeypatch, status).refresh_token()
+
+    def test_a_rate_limited_refresh_is_a_rate_limit(self, monkeypatch):
+        with pytest.raises(garmin_client_service.GarminRateLimitedError):
+            self._client(monkeypatch, 429).refresh_token()
+
+    @pytest.mark.parametrize("status", [403, 500, 503])
+    def test_any_other_failure_is_not_a_rejection(self, monkeypatch, status):
+        with pytest.raises(garminconnect.GarminConnectConnectionError):
+            self._client(monkeypatch, status).refresh_token()
+
+    def test_a_client_without_a_refresh_token_is_rejected(self, monkeypatch):
+        client = self._client(monkeypatch, 200)
+        client.garmin.client.di_refresh_token = None
+
+        with pytest.raises(garmin_client_service.GarminAuthRejectedError):
+            client.refresh_token()
