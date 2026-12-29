@@ -92,7 +92,7 @@ ignore_imports =
 #   * ``activity_ingestion.provider_registry`` — a provider registers a fetch
 #     callable at startup; the refresh path names no provider.
 #   * ``activity_ingestion.contracts.BulkImportSource`` — a provider export
-#     subclasses it (``modules.strava.bulk_import_service``) instead of the base
+#     subclasses it (``modules.integrations.strava.bulk_import_service``) instead of the base
 #     class branching on ``strava_activities``.
 #   * ``GarminSource.gear_id`` — the provider resolves its own synced gear and
 #     passes the id, so enrichment only answers "and if not, what is the default?".
@@ -112,8 +112,8 @@ allow_indirect_imports = True
 source_modules =
     modules.activities
 forbidden_modules =
-    modules.strava
-    modules.garmin
+    modules.integrations.strava
+    modules.integrations.garmin
 
 # Health data and training work the same for every provider: a provider registers with
 # ``health_ingestion`` at startup and hands its records over as a ``HealthBatch``.
@@ -125,8 +125,8 @@ source_modules =
     modules.health
     modules.training
 forbidden_modules =
-    modules.strava
-    modules.garmin
+    modules.integrations.strava
+    modules.integrations.garmin
 
 # The activities core (activity/) is parsing-agnostic: it exposes the typed
 # ParsedActivity contract + ingestion_service.store_parsed_activity, but never
@@ -182,8 +182,8 @@ source_modules =
 forbidden_modules =
     modules.gears
     modules.users
-    modules.garmin
-    modules.strava
+    modules.integrations.garmin
+    modules.integrations.strava
     modules.activities.*.crud
     modules.activities.*.*.crud
     sqlalchemy
@@ -218,8 +218,8 @@ name = Provider modules must not import the users ORM models
 type = forbidden
 allow_indirect_imports = True
 source_modules =
-    modules.strava
-    modules.garmin
+    modules.integrations.strava
+    modules.integrations.garmin
 forbidden_modules =
     modules.users.users_privacy_settings.models
 
@@ -237,8 +237,8 @@ source_modules =
 forbidden_modules =
     modules.gears
     modules.health
-    modules.strava
-    modules.garmin
+    modules.integrations.strava
+    modules.integrations.garmin
     modules.training
     modules.activities.contributor_registry
     modules.activities.activity_file_storage

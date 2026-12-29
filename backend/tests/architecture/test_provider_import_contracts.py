@@ -33,7 +33,7 @@ _KNOWN_PROVIDER_LISTS = {
     ("providers-no-users-orm", "source_modules"),
     ("users-profile-owns-no-sections", "forbidden_modules"),
 }
-_CURRENT_PROVIDERS = {"modules.strava", "modules.garmin"}
+_CURRENT_PROVIDERS = {"modules.integrations.strava", "modules.integrations.garmin"}
 
 
 def _registry_callees(tree: ast.Module) -> set[str]:
@@ -64,9 +64,9 @@ def _registers_a_provider(tree: ast.Module) -> bool:
 
 @functools.cache
 def _provider_modules() -> frozenset[str]:
-    """Return the top-level modules (``modules.<name>``) with a file that registers a provider."""
+    """Return the packages (``modules.integrations.<name>``) with a file that registers a provider."""
     return frozenset(
-        f"modules.{path.relative_to(_MODULES_ROOT).parts[0]}"
+        ".".join(("modules", *path.relative_to(_MODULES_ROOT).parent.parts))
         for path in _MODULES_ROOT.rglob("*.py")
         if _registers_a_provider(ast.parse(path.read_text(encoding="utf-8")))
     )
@@ -134,7 +134,7 @@ def test_a_call_of_a_registry_counts_as_a_registration(source: str) -> None:
     [
         "def register_activity_provider() -> None:\n    pass\n",
         (
-            "import modules.strava.integration_service as strava_integration\n"
+            "import modules.integrations.strava.integration_service as strava_integration\n"
             "strava_integration.register_activity_provider()\n"
         ),
         (
@@ -158,11 +158,11 @@ def test_the_contracts_that_name_the_providers_still_do() -> None:
 def test_a_field_that_names_some_providers_but_not_all_is_a_gap() -> None:
     """A field naming only some providers is reported with the ones it leaves out."""
     lists = {
-        ("c", "forbidden_modules"): {"modules.strava", "modules.other"},
+        ("c", "forbidden_modules"): {"modules.integrations.strava", "modules.other"},
         ("d", "forbidden_modules"): {"modules.other"},
     }
-    providers = {"modules.strava", "modules.garmin"}
-    assert _gaps(lists, providers) == {"c.forbidden_modules": ["modules.garmin"]}
+    providers = {"modules.integrations.strava", "modules.integrations.garmin"}
+    assert _gaps(lists, providers) == {"c.forbidden_modules": ["modules.integrations.garmin"]}
 
 
 def test_every_contract_that_names_a_provider_names_every_provider() -> None:

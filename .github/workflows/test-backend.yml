@@ -48,13 +48,13 @@ jobs:
           - name: activities, health and migrations
             tests: tests/activities tests/health tests/migrations
           - name: auth, core, strava and users
-            tests: tests/auth tests/core tests/strava tests/users
+            tests: tests/auth tests/core tests/integrations/strava tests/users
           # Whatever the groups above leave out, so a new test directory runs without being listed here.
           - name: everything else
             tests: >-
               tests
               --ignore=tests/activities --ignore=tests/health --ignore=tests/migrations
-              --ignore=tests/auth --ignore=tests/core --ignore=tests/strava --ignore=tests/users
+              --ignore=tests/auth --ignore=tests/core --ignore=tests/integrations/strava --ignore=tests/users
     # Disposable maintenance database: the run migrates a template beside it and
     # gives each pytest-xdist worker a clone of its own.
     services:

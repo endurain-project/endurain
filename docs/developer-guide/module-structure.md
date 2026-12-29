@@ -5,12 +5,12 @@ make each module **replaceable**. A module can move to another distribution, or
 be replaced by another implementation, because callers import only surfaces the
 module deliberately publishes.
 
-`modules/activities`, `modules/auth`, `modules/gears`, `modules/health` and `modules/users` are
-composition namespaces containing several independent modules (`activity`, `activity_laps`,
-`activity_streams`, `health_weight`, `health_sleep`, and so on). `modules/followers` is the reference
-for a module that stays flat; `garmin`, `strava`, `notifications`, `server_settings`, `websocket`,
-`jobs` and `sync` are flat too. Every top-level module follows one of these shapes, and a new module
-does too.
+`modules/activities`, `modules/auth`, `modules/gears`, `modules/health`, `modules/integrations` and
+`modules/users` are composition namespaces containing several independent modules (`activity`,
+`activity_laps`, `activity_streams`, `health_weight`, `health_sleep`, `strava`, `garmin`, and so on).
+`modules/followers` is the reference for a module that stays flat; `notifications`, `server_settings`,
+`websocket`, `jobs` and `sync` are flat too. Every top-level module follows one of these shapes, and a
+new module does too.
 
 ## Rules at a glance
 
@@ -443,7 +443,7 @@ it rather than the platform importing it. Worked examples in the tree:
 | --- | --- |
 | The scheduler needed each module's recurring jobs | Each module declares `scheduled_jobs.recurring_jobs()`; `module_registry.recurring_jobs()` collects them and `main.py` hands the list to `start_scheduler`. |
 | Ingestion needed to pull from Strava and Garmin | Providers call `activity_ingestion.integration_service.register_activity_provider`; the private registry names no provider. |
-| Bulk import needed Strava-export semantics | `BulkImportFormat` is a registered layout (which members are activity files, the drop folder, how to build the source); `modules.strava.bulk_import_service` registers one and `StravaBulkImportSource` subclasses `BulkImportSource`. |
+| Bulk import needed Strava-export semantics | `BulkImportFormat` is a registered layout (which members are activity files, the drop folder, how to build the source); `modules.integrations.strava.bulk_import_service` registers one and `StravaBulkImportSource` subclasses `BulkImportSource`. |
 | Activity ingestion needed child records | Each child returns typed contributor objects from `integration_service`; `app/module_registry.py` installs them in `activities.contributor_registry`. |
 | Profile export and import needed each module's data, and account creation and height changes needed health | `users` states the questions in `users/contributors.py` (`UserLifecycleHooks`, `ProfileReaders`) and the section contracts in `users_profile/contracts.py` (`ProfileRecordsSection`, `ProfileArchiveSection`); `module_registry.configure_user_contributors` installs the new-user stagers (health targets, the Strava and Garmin Connect rows), the height hook, the followers, Strava and Garmin Connect profile readers, and the sections in import order: gears, gear components, activities, the `activity_social` comments and likes, the health packages, then Strava and Garmin Connect. `users_profile` keeps the zip, counts, limits, the user's own settings and images, the single import transaction and the post-commit file phase. |
 | Returning an activity needed its thumbnail's URL | `activity.service` asks `contributor_registry.resolve_thumbnail_url` for each activity it hands a client; `activity_thumbnail` registers the resolver at composition time. The stored key never leaves the server. |
@@ -880,7 +880,7 @@ These constraints remain visible until a coordinated design change resolves them
 - **Top-level cycles.** Five pairs import each other, and seven modules form one strongly connected set:
   `activities`, `auth`, `followers`, `gears`, `server_settings`, `users` and `websocket` (`followers`, `gears` and
   `websocket` join through longer loops: they import `auth.dependencies` or users surfaces, and `activities` or
-  `users` import them). `health`, `notifications`, `garmin` and `strava` are outside it.
+  `users` import them). `health`, `notifications` and `integrations` are outside it.
   - `users` ⇄ `auth`: users account workflows call auth integration surfaces, while auth credential, session and
     identity-provider flows read or update users through `users.integration_service`.
   - `users` ⇄ `activities`: goal progress (`users_goals/progress_service.py`) and the profile overview summary

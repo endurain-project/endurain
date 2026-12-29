@@ -3,7 +3,7 @@
 The routes run on the production application, so the assertions read what a client sees: the ``Content-Location``
 path, ``Retry-After`` and the ``409`` that names the running job. Reading a job, and its ``Retry-After`` while it
 runs, is tested with the job routes. The Garmin Connect and Strava starts need a provider account and a worker pool;
-their tests (``tests/garmin``, ``tests/strava``) run them with a fake provider.
+their tests (``tests/integrations/garmin``, ``tests/integrations/strava``) run them with a fake provider.
 """
 
 from datetime import UTC, datetime

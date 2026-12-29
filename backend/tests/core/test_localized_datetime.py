@@ -7,7 +7,7 @@ import pytest
 from babel.dates import format_datetime
 
 import core.localized_datetime as localized_datetime
-import modules.strava.constants as strava_constants
+import modules.integrations.strava.constants as strava_constants
 
 _LANGUAGES = strava_constants.EXPORT_LANGUAGES
 #: A date in each month, with days that could be months and hours of both halves of the day.

@@ -103,10 +103,6 @@ import modules.followers.audit_actions as followers_audit_actions
 import modules.followers.contributor_registry as followers_contributor_registry
 import modules.followers.contributors as followers_contributors
 import modules.followers.integration_service as followers_integration
-import modules.garmin.audit_actions as garmin_audit_actions
-import modules.garmin.integration_service as garmin_integration
-import modules.garmin.scheduled_jobs as garmin_scheduled_jobs
-import modules.garmin.subscriber_registry as garmin_subscriber_registry
 import modules.gears.contributor_registry as gears_contributor_registry
 import modules.gears.contributors as gears_contributors
 import modules.gears.gear.constants as gear_constants
@@ -129,6 +125,14 @@ import modules.health.health_targets.integration_service as health_targets_integ
 import modules.health.health_water.integration_service as health_water_integration
 import modules.health.health_weight.integration_service as health_weight_integration
 import modules.health.scheduled_jobs as health_scheduled_jobs
+import modules.integrations.garmin.audit_actions as garmin_audit_actions
+import modules.integrations.garmin.integration_service as garmin_integration
+import modules.integrations.garmin.scheduled_jobs as garmin_scheduled_jobs
+import modules.integrations.garmin.subscriber_registry as garmin_subscriber_registry
+import modules.integrations.strava.audit_actions as strava_audit_actions
+import modules.integrations.strava.integration_service as strava_integration
+import modules.integrations.strava.scheduled_jobs as strava_scheduled_jobs
+import modules.integrations.strava.subscriber_registry as strava_subscriber_registry
 import modules.notifications.integration_service as notifications_integration
 import modules.notifications.scheduled_jobs as notifications_scheduled_jobs
 import modules.notifications.subscriber_registry as notifications_subscriber_registry
@@ -136,10 +140,6 @@ import modules.server_settings.audit_actions as server_settings_audit_actions
 import modules.server_settings.constants as server_settings_constants
 import modules.server_settings.integration_service as server_settings_integration
 import modules.server_settings.scheduled_jobs as server_settings_scheduled_jobs
-import modules.strava.audit_actions as strava_audit_actions
-import modules.strava.integration_service as strava_integration
-import modules.strava.scheduled_jobs as strava_scheduled_jobs
-import modules.strava.subscriber_registry as strava_subscriber_registry
 import modules.training.training_load.events as training_load_events
 import modules.training.training_load.integration_service as training_load_integration
 import modules.training.training_load.scheduled_jobs as training_load_scheduled_jobs

@@ -58,7 +58,7 @@ ACTIONS: tuple[jasil_audit.AuditAction, ...] = (USER_UPDATE,)
 
 | Field | Rule |
 | ----- | ---- |
-| `id` | `<top-level module>.<resource>.<verb>`: three lower-case snake_case segments. The first is the top-level module under `app/modules` (`auth`, `users`, `strava`). |
+| `id` | `<top-level module>.<resource>.<verb>`: three lower-case snake_case segments. The first is the top-level module under `app/modules` (`auth`, `users`), or the provider for a module under `integrations` (`strava`, `garmin`). |
 | `category`, `severity` | `jasil_audit.Category` (`authentication`, `credential`, `authorization`, `identity`, `admin`, `data_change`, `data_transfer`, `integration`, `system`) and `jasil_audit.Severity` (`info` to `high`). |
 | `description_key` | `audit.<id>`. |
 | `description_default` | A short past-tense English sentence. |

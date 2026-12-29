@@ -280,7 +280,7 @@ _OUTBOUND_ROLES = frozenset({"integration_service", "schema", "contracts", "cons
 #: rooted at ``app``. Every entry is a deliberate seam; anything else fails.
 _LAYER_EXCEPTIONS: dict[tuple[str, str], str] = {
     (
-        "modules.strava.activity_service",
+        "modules.integrations.strava.activity_service",
         "modules.activities.computation",
     ): (
         "A provider adapter converts Strava's streams into activity metrics with the pure maths the file parsers "

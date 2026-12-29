@@ -42,7 +42,6 @@ import modules.activities.activity_streams.contracts as streams_contracts
 import modules.activities.activity_streams.crud as streams_crud
 import modules.activities.activity_workout_steps.contracts as steps_contracts
 import modules.activities.activity_workout_steps.crud as steps_crud
-import modules.garmin.crud as garmin_crud
 import modules.gears.gear.crud as gear_crud
 import modules.gears.gear.integration_service as gear_integration
 import modules.gears.gear.schema as gear_schema
@@ -55,7 +54,8 @@ import modules.health.health_poop.contracts as poop_contracts
 import modules.health.health_poop.service as poop_service
 import modules.health.health_targets.crud as targets_crud
 import modules.health.health_targets.schema as targets_schema
-import modules.strava.crud as strava_crud
+import modules.integrations.garmin.crud as garmin_crud
+import modules.integrations.strava.crud as strava_crud
 import modules.users.users.constants as users_constants
 import modules.users.users.crud as users_crud
 import modules.users.users.integration_service as users_integration

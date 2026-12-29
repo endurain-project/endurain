@@ -6,7 +6,7 @@ metadata applies to a file, where a failed file goes, and whether one activity o
 a multi-activity file should be imported at all.
 
 The Strava-export specialisation is a subclass owned by the Strava module and is
-tested in ``tests/strava/test_bulk_import_source.py`` — the split that stopped
+tested in ``tests/integrations/strava/test_bulk_import.py`` — the split that stopped
 activities importing a provider.
 """
 

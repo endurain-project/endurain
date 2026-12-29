@@ -9,8 +9,8 @@ import pytest
 import core.config as core_config
 import core.job_status as core_job_status
 import modules.auth.api_keys.constants as api_keys_constants
-import modules.strava.constants as strava_constants
-import modules.strava.sync_state_store as strava_sync_state_store
+import modules.integrations.strava.constants as strava_constants
+import modules.integrations.strava.sync_state_store as strava_sync_state_store
 from tests._factories.api_keys import key_client, make_api_key
 from tests._factories.jobs import make_bulk_edit_job, make_ingestion_job
 from tests._factories.users import make_user

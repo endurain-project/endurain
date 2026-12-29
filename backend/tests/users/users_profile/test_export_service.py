@@ -9,8 +9,8 @@ import pytest
 from sqlalchemy import column, delete, text
 from sqlalchemy import table as sa_table
 
-import modules.garmin.crud as garmin_crud
-import modules.strava.crud as strava_crud
+import modules.integrations.garmin.crud as garmin_crud
+import modules.integrations.strava.crud as strava_crud
 import modules.users.users.constants as users_constants
 import modules.users.users.integration_service as users_integration
 import modules.users.users_profile.exceptions as profile_exceptions

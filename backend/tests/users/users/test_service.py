@@ -18,10 +18,10 @@ import modules.auth.schema as auth_schema
 import modules.auth.security_generation.integration_service as security_generation_integration
 import modules.auth.sign_up_tokens.events as sign_up_tokens_events
 import modules.auth.sign_up_tokens.models as sign_up_models
-import modules.garmin.crud as garmin_crud
 import modules.health.health_weight.models as health_weight_models
+import modules.integrations.garmin.crud as garmin_crud
+import modules.integrations.strava.crud as strava_crud
 import modules.server_settings.integration_service as server_settings_integration
-import modules.strava.crud as strava_crud
 import modules.users.users.audit_actions as users_audit_actions
 import modules.users.users.crud as users_crud
 import modules.users.users.events as users_events

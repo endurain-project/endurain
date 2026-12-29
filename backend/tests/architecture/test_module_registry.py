@@ -17,10 +17,10 @@ import modules.activities.activity_ingestion.provider_registry as activity_inges
 import modules.activities.activity_social.models as social_models
 import modules.activities.contributor_registry as activities_contributor_registry
 import modules.followers.contributor_registry as followers_contributor_registry
-import modules.garmin.constants as garmin_constants
 import modules.gears.contributor_registry as gears_contributor_registry
 import modules.health.health_ingestion.provider_registry as health_ingestion_provider_registry
-import modules.strava.constants as strava_constants
+import modules.integrations.garmin.constants as garmin_constants
+import modules.integrations.strava.constants as strava_constants
 import modules.users.contributor_registry as users_contributor_registry
 from tests._factories.activities import make_activity, make_activity_media, make_like
 from tests._factories.users import make_user

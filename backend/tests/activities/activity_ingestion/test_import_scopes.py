@@ -10,8 +10,8 @@ import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.models as ingestion_models
 import modules.activities.activity_ingestion.provider_registry as provider_registry
 import modules.auth.api_keys.constants as api_keys_constants
-import modules.garmin.integration_service as garmin_integration
-import modules.strava.integration_service as strava_integration
+import modules.integrations.garmin.integration_service as garmin_integration
+import modules.integrations.strava.integration_service as strava_integration
 from tests._factories.api_keys import key_client, make_api_key
 from tests._factories.ingestion import stage_job
 from tests._factories.users import make_user

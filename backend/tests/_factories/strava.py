@@ -23,9 +23,9 @@ from jasil.audit.models import AuditLog
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+import modules.integrations.strava.contracts as strava_contracts
+import modules.integrations.strava.crud as strava_crud
 import modules.notifications.models as notifications_models
-import modules.strava.contracts as strava_contracts
-import modules.strava.crud as strava_crud
 
 #: The Strava application id and secret a linked user is given.
 CLIENT_ID = "424242"

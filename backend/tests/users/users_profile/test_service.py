@@ -13,9 +13,9 @@ import core.exceptions as core_exceptions
 import modules.auth.account_security.integration_service as account_security_integration
 import modules.auth.credentials.integration_service as credentials_integration
 import modules.auth.schema as auth_schema
-import modules.garmin.crud as garmin_crud
-import modules.strava.constants as strava_constants
-import modules.strava.crud as strava_crud
+import modules.integrations.garmin.crud as garmin_crud
+import modules.integrations.strava.constants as strava_constants
+import modules.integrations.strava.crud as strava_crud
 import modules.users.users.deletion_job_service as users_deletion_job_service
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema

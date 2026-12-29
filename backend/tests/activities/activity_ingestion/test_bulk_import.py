@@ -44,8 +44,8 @@ import modules.activities.activity_ingestion.models as ingestion_models
 import modules.activities.activity_ingestion.pipeline_service as ingestion_pipeline_service
 import modules.activities.activity_ingestion.service as ingestion_service
 import modules.activities.activity_ingestion.subscribers as ingestion_subscribers
-import modules.garmin.constants as garmin_constants
-import modules.strava.constants as strava_constants
+import modules.integrations.garmin.constants as garmin_constants
+import modules.integrations.strava.constants as strava_constants
 from tests._factories.garmin import EMPTY_GPX, activity_gpx
 from tests._factories.ingestion import (
     activities_of,

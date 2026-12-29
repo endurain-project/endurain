@@ -12,11 +12,11 @@ import pytest
 
 import modules.activities.activity.bulk_edit_constants as bulk_edit_constants
 import modules.activities.activity.bulk_edit_state_store as bulk_edit_state_store
-import modules.garmin.constants as garmin_constants
-import modules.garmin.sync_state_store as garmin_sync_state_store
 import modules.health.health_ingestion.sync_state_store as health_ingestion_sync_state_store
-import modules.strava.constants as strava_constants
-import modules.strava.sync_state_store as strava_sync_state_store
+import modules.integrations.garmin.constants as garmin_constants
+import modules.integrations.garmin.sync_state_store as garmin_sync_state_store
+import modules.integrations.strava.constants as strava_constants
+import modules.integrations.strava.sync_state_store as strava_sync_state_store
 import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.export_state_store as export_state_store
 import modules.users.users_profile.import_state_store as import_state_store

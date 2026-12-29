@@ -48,7 +48,6 @@ import modules.auth.sign_up_tokens.public_router as sign_up_tokens_router
 import modules.followers.blocks_router as followers_blocks_router
 import modules.followers.router as followers_router
 import modules.followers.user_router as followers_user_router
-import modules.garmin.router as garmin_router
 import modules.gears.gear.router as gears_router
 import modules.gears.gear_components.gear_router as gear_components_gear_router
 import modules.gears.gear_components.router as gear_components_router
@@ -62,12 +61,13 @@ import modules.health.health_steps.router as health_steps_router
 import modules.health.health_targets.router as health_targets_router
 import modules.health.health_water.router as health_water_router
 import modules.health.health_weight.router as health_weight_router
+import modules.integrations.garmin.router as garmin_router
+import modules.integrations.strava.router as strava_router
 import modules.jobs.router as jobs_router
 import modules.notifications.router as notifications_router
 import modules.server_settings.logs_router as server_settings_logs_router
 import modules.server_settings.public_router as server_settings_public_router
 import modules.server_settings.router as server_settings_router
-import modules.strava.router as strava_router
 import modules.sync.router as sync_router
 import modules.training.training_load.router as training_load_router
 import modules.training.training_thresholds.router as training_thresholds_router

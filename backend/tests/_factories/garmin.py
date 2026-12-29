@@ -22,10 +22,10 @@ import jasil.runtime as jasil_runtime
 import pytest
 from sqlalchemy.orm import Session
 
-import modules.garmin.constants as garmin_constants
-import modules.garmin.crud as garmin_crud
-import modules.garmin.rate_limit_store as garmin_rate_limit_store
-import modules.garmin.token_utils as garmin_token_utils
+import modules.integrations.garmin.constants as garmin_constants
+import modules.integrations.garmin.crud as garmin_crud
+import modules.integrations.garmin.rate_limit_store as garmin_rate_limit_store
+import modules.integrations.garmin.token_utils as garmin_token_utils
 
 #: The tokens of an account linked without any.
 ACCESS_TOKEN = "access-1"
@@ -62,7 +62,7 @@ class FakeGarminClient:
         """Restore the session from the JSON of a stored token.
 
         Args:
-            token_json: The token as :func:`modules.garmin.token_utils.deserialize_garmin_token` builds it.
+            token_json: The token as :func:`modules.integrations.garmin.token_utils.deserialize_garmin_token` builds it.
 
         Raises:
             GarminConnectAuthenticationError: When the account refuses stored sessions.

@@ -39,11 +39,11 @@ _SWALLOWING_BROAD_EXCEPTS: dict[str, int] = {
     "modules/activities/activity_ingestion/refresh_entry_service.py": 1,  # per provider; re-raises the first failure
     "modules/activities/activity_ingestion/window_service.py": 1,  # per activity; re-raises the first failure
     "modules/auth/identity_providers/callback_service.py": 2,  # browser callbacks always redirect to the failure page
-    "modules/garmin/link_service.py": 1,  # link thread must always record a terminal state
+    "modules/integrations/garmin/link_service.py": 1,  # link thread must always record a terminal state
     "modules/gears/gear/deletion_job_service.py": 1,  # a gear deletion that will not be retried is recorded as failed
     "modules/health/health_ingestion/sync_service.py": 1,  # one user's recent pull must not stop the rest
-    "modules/strava/client_service.py": 2,  # a 401 falls through to a token refresh; refresh failures are converted
-    "modules/strava/link_service.py": 1,  # link thread must always record a terminal state
+    "modules/integrations/strava/client_service.py": 2,  # a 401 falls through to a refresh; its failures are converted
+    "modules/integrations/strava/link_service.py": 1,  # link thread must always record a terminal state
     "modules/training/training_threshold_detection/service.py": 1,  # one user's failure must not stop the sweep
     "modules/users/users/deletion_job_service.py": 2,  # sweep moves on past a stall; a failed deletion is recorded
     "modules/users/users_profile/export_job_service.py": 1,  # an export that will not be retried is recorded as failed

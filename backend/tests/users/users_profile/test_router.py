@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import core.config as core_config
-import modules.strava.crud as strava_crud
+import modules.integrations.strava.crud as strava_crud
 import modules.users.users_goals.crud as goals_crud
 import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.export_service as export_service

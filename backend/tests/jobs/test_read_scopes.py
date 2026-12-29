@@ -6,11 +6,11 @@ from fastapi.security import SecurityScopes
 
 import modules.activities.activity.router as activity_router
 import modules.activities.activity_ingestion.router as ingestion_router
-import modules.garmin.router as garmin_router
 import modules.gears.gear.router as gear_router
+import modules.integrations.garmin.router as garmin_router
+import modules.integrations.strava.router as strava_router
 import modules.jobs.schema as jobs_schema
 import modules.jobs.service as jobs_service
-import modules.strava.router as strava_router
 import modules.users.users_profile.router as profile_router
 
 _Kind = jobs_schema.JobKind

@@ -1,7 +1,7 @@
 """The seam that lets ingestion pull from a provider without importing one.
 
 Ingestion needs "fetch this user's recent activities from everything they have
-linked". Importing ``modules.strava`` and ``modules.garmin`` to answer that would
+linked". Importing ``modules.integrations.strava`` and ``modules.integrations.garmin`` to answer that would
 make the dependency mutual, since both providers import back into ingestion.
 
 The direction is one-way: a provider depends on activities and *registers*

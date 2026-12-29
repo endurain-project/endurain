@@ -8,10 +8,10 @@ from pydantic import Field
 import core.pagination as core_pagination
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
-import modules.garmin.schema as garmin_schema
 import modules.gears.gear.schema as gears_schema
 import modules.health.health_ingestion.schema as health_ingestion_schema
-import modules.strava.schema as strava_schema
+import modules.integrations.garmin.schema as garmin_schema
+import modules.integrations.strava.schema as strava_schema
 import modules.users.users.schema as users_schema
 import modules.users.users_profile.schema as users_profile_schema
 
