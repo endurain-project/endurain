@@ -299,6 +299,16 @@ class TestIsTrustedPeer:
             assert core_network._is_trusted_peer("10.0.0.6") is True
             assert core_network._is_trusted_peer("2001:db8::1") is True
 
+    @pytest.mark.parametrize("entry", ["10.0.0.5", "10.0.0.0/8", "::ffff:10.0.0.5", "proxy.internal"])
+    def test_an_ipv4_mapped_peer_is_trusted_as_its_ipv4_address(self, entry):
+        """A dual-stack socket reports an IPv4 proxy as ::ffff:a.b.c.d."""
+        with (
+            patch.object(core_network.core_config.settings, "TRUSTED_PROXIES", [entry]),
+            patch.object(core_network.core_config.settings, "_resolved_trusted_proxy_ips", {"10.0.0.5"}),
+        ):
+            assert core_network._is_trusted_peer("::ffff:10.0.0.5") is True
+            assert core_network._is_trusted_peer("::ffff:192.168.1.1") is False
+
 
 class TestGetIpAddress:
     """Tests for get_ip_address function."""
@@ -319,6 +329,11 @@ class TestGetIpAddress:
         with patch.object(core_network.core_config.settings, "TRUSTED_PROXIES", ["10.0.0.0/8"]):
             result = core_network.get_ip_address(request)
             assert result == "1.2.3.4"
+
+    def test_trusted_proxy_on_a_dual_stack_socket(self):
+        request = _request("::ffff:10.0.0.1", {"X-Forwarded-For": "1.2.3.4"})
+        with patch.object(core_network.core_config.settings, "TRUSTED_PROXIES", ["10.0.0.0/8"]):
+            assert core_network.get_ip_address(request) == "1.2.3.4"
 
     def test_trusted_proxy_ignores_forged_prepended_hop(self):
         request = _request("10.0.0.1", {"X-Forwarded-For": "198.51.100.1, 203.0.113.9"})

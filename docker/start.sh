@@ -238,6 +238,16 @@ append_forwarded_allow_ip() {
     else
         FORWARDED_ALLOW_IPS_LIST="$FORWARDED_ALLOW_IPS_LIST,$1"
     fi
+
+    # A dual-stack socket (UVICORN_HOST=:: with several workers) reports an IPv4
+    # peer as ::ffff:a.b.c.d, which uvicorn does not match with a.b.c.d. The IPv4
+    # prefix length counts from the 96 bits in front of the address.
+    case "$1" in
+        *:*) ;;
+        */|*/0?*|*/*[!0-9]*) ;;
+        */*) append_forwarded_allow_ip "::ffff:${1%/*}/$((96 + ${1#*/}))" ;;
+        *) append_forwarded_allow_ip "::ffff:$1" ;;
+    esac
 }
 
 # uvicorn cannot resolve hostnames (unmatched names become inert literals), so

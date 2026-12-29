@@ -213,7 +213,9 @@ def _is_trusted_peer(peer_ip: str) -> bool:
 
     Supports exact IPs and CIDR notation. The special value ``"*"``
     (the default) trusts every peer. Also supports resolved hostnames
-    (cached from startup resolution).
+    (cached from startup resolution). An IPv4-mapped IPv6 address, which is
+    how a dual-stack socket reports an IPv4 peer, is also trusted when its
+    IPv4 address is.
 
     Args:
         peer_ip: The direct TCP-connection IP of the caller.
@@ -226,6 +228,8 @@ def _is_trusted_peer(peer_ip: str) -> bool:
         return True
     try:
         addr = ipaddress.ip_address(peer_ip)
+        if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped and _is_trusted_peer(str(addr.ipv4_mapped)):
+            return True
         for entry in trusted:
             entry = entry.strip()
             if not entry:
