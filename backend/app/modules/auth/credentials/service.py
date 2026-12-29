@@ -61,8 +61,8 @@ def get_password_hash(user_id: uuid.UUID, db: Session) -> str | None:
 def set_local_password_hash(user_id: uuid.UUID, password_hash: str, db: Session, *, change_required: bool) -> None:
     """Stage a user's local password hash.
 
-    Every write of the hash says whether the owner must replace the password at the next sign-in: true when an
-    administrator wrote it, false when the owner did, and unchanged for a rehash of the same password.
+    Every new password says whether the owner must replace it at the next sign-in: true when an administrator wrote
+    it, false when the owner did.
 
     Args:
         user_id: ID of the user whose credential is written.
@@ -71,6 +71,20 @@ def set_local_password_hash(user_id: uuid.UUID, password_hash: str, db: Session,
         change_required: Whether the owner must choose a new password at the next sign-in.
     """
     credentials_crud.upsert_password_hash(user_id, password_hash, change_required, db)
+
+
+def replace_verified_hash(user_id: uuid.UUID, verified_hash: str, password_hash: str, db: Session) -> None:
+    """Stage a new hash of a password that was just verified; whether its owner must change it stays as it is.
+
+    A password set since the verification, by a reset for example, is kept: only the verified hash is replaced.
+
+    Args:
+        user_id: ID of the user whose credential is written.
+        verified_hash: The stored hash the password was verified against.
+        password_hash: The new hash of the same password.
+        db: SQLAlchemy session.
+    """
+    credentials_crud.replace_verified_hash(user_id, verified_hash, password_hash, db)
 
 
 def require_password_change(user_id: uuid.UUID, db: Session) -> None:

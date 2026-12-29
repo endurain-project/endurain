@@ -284,6 +284,24 @@ class TestRehash:
 
         assert _credential(committed_sessions, mfa_account).password_hash != weak
 
+    def test_a_password_reset_while_it_is_verified_is_not_undone_by_the_replacement(
+        self, client, committed_sessions, must_change_account, monkeypatch
+    ):
+        _set_password(committed_sessions, must_change_account, self._weak_hash(must_change_account.password))
+        reset = credentials_integration.get_password_hasher().hash_password("chosen-by-the-reset")
+        verify = credentials_integration.verify_and_update_password
+
+        def verify_while_the_password_is_reset(*args, **kwargs):
+            verified = verify(*args, **kwargs)
+            _set_password(committed_sessions, must_change_account, reset)
+            return verified
+
+        monkeypatch.setattr(credentials_integration, "verify_and_update_password", verify_while_the_password_is_reset)
+
+        login(client, must_change_account)
+
+        assert _credential(committed_sessions, must_change_account).password_hash == reset
+
     def test_a_refused_sign_in_leaves_the_hash_as_it_was(self, client, committed_sessions, account):
         weak = self._weak_hash(account.password)
         _set_password(committed_sessions, account, weak)
