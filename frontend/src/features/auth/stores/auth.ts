@@ -138,6 +138,9 @@ export const useAuthStore = defineStore('auth', () => {
       clearLocalSession()
       throw error
     }
+    // A signed-out read of an activity is cached under the key a signed-in one uses, and holds less: a "not found"
+    // or the public view.
+    queryClient.removeQueries({ queryKey: queryKeys.activities.all() })
     // Seed the Query cache so useCurrentUser() resolves without a redundant
     // fetch; the store stays out of the server-state business beyond this.
     queryClient.setQueryData(queryKeys.currentUser(), nextUser)

@@ -18,7 +18,7 @@ import {
 import { exchangeSessionForTokens } from '@/services/identityProviders'
 import { queryClient } from '@/plugins/vueQuery'
 import { useAuthStore } from '@/features/auth/stores/auth'
-import { userUuid } from './fixtures/activity'
+import { activityUuid, userUuid } from './fixtures/activity'
 
 vi.mock('@/services/authTokens', async (importActual) => ({
   ...(await importActual<typeof import('@/services/authTokens')>()),
@@ -247,6 +247,17 @@ describe('auth store', () => {
     expect(auth.isAuthenticated).toBe(false)
     expect(auth.restoreFailed).toBe(false)
     expect(auth.isReady).toBe(true)
+  })
+
+  it('drops the activities read while signed out, which the user may see more of', async () => {
+    const notFound = queryKeys.activities.detail(activityUuid(1))
+    queryClient.setQueryData(notFound, null)
+    vi.mocked(loginWithPassword).mockResolvedValue(tokenResponse)
+    vi.mocked(fetchCurrentUser).mockResolvedValue(authUser)
+
+    await useAuthStore().login('demo', 'password123')
+
+    expect(queryClient.getQueryState(notFound)).toBeUndefined()
   })
 
   it('stores the tokens of a valid restore answer', async () => {
