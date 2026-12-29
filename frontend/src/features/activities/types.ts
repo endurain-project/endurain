@@ -386,7 +386,7 @@ export interface ActivitySummary {
 
   /**
    * Activity start as a UTC instant (ISO 8601 with offset), or `null` when the
-   * owner hid it. Always render it through `formatZonedDateTime` with
+   * owner hid it. Always render it through `useDateTimeFormat` with
    * {@link Activity.timezone} — never with the viewer's local zone — so the
    * activity reads in the timezone it was recorded in.
    */

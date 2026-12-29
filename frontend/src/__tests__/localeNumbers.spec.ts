@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 
 import { mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
@@ -23,6 +24,10 @@ import {
 import { formatTotalDistance } from '@/utils/units'
 import { buildChartConfiguration } from '@/providers/chartJsChartProvider'
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
+
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 
 const RUN = 'run'
 const label = (unit: string) => unit

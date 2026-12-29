@@ -84,6 +84,8 @@ describe('mapProfileDetails', () => {
       height: 170,
       preferredLanguage: 'en',
       firstDayOfWeek: 'monday',
+      dateFormat: null,
+      timeFormat: null,
       accessType: 'regular',
       avatarUrl: 'https://cdn.test/api/v1/users/5/photo?t=sig',
     })
@@ -192,6 +194,8 @@ describe('profile service requests', () => {
       height: 172,
       preferredLanguage: 'pt-PT',
       firstDayOfWeek: 'sunday',
+      dateFormat: null,
+      timeFormat: null,
       timezone: 'America/Los_Angeles',
     }
 
@@ -213,6 +217,8 @@ describe('profile service requests', () => {
       height: 172,
       preferred_language: 'pt-PT',
       first_day_of_week: 'sunday',
+      date_format: null,
+      time_format: null,
       timezone: 'America/Los_Angeles',
     })
   })

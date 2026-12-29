@@ -139,6 +139,9 @@
         "pound": "Font"
       },
       "firstDayOfWeek": "A hét első napja",
+      "dateFormat": "Dátumformátum",
+      "timeFormat": "Időformátum",
+      "formatAutomatic": "Nyelv követése",
       "timezone": "Időzóna",
       "timezoneNotSet": "Nincs beállítva",
       "timezoneUseBrowser": "A böngészőm időzónájának használata ({timezone})",

@@ -32,6 +32,10 @@ class Users(Base):
         active: Whether the user is active.
         first_day_of_week: First day of the week
             (sunday, monday, etc.).
+        date_format: Date format (day_first, month_first, iso),
+            null follows the language.
+        time_format: Time format (12_hour, 24_hour), null follows
+            the language.
         currency: Currency preference (euro, dollar, pound).
         email_verified: Whether the user's email address has
             been verified.
@@ -145,6 +149,16 @@ class Users(Base):
         default="monday",
         nullable=False,
         comment="User first day of week (sunday, monday, etc.)",
+    )
+    date_format: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
+        comment="User date format (day_first, month_first, iso), null follows the language",
+    )
+    time_format: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
+        comment="User time format (12_hour, 24_hour), null follows the language",
     )
     currency: Mapped[str] = mapped_column(
         String(20),

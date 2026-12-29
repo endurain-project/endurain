@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import BestEffortHistoryChart from '@/features/activities/components/BestEffortHistoryChart.vue'
 import RecordEffortValue from '@/features/activities/components/RecordEffortValue.vue'
 import { useBestEffortHistoryQuery } from '@/features/activities/composables/useBestEfforts'
-import { formatEffortDate } from '@/features/activities/utils/records'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The user whose efforts they are. */
@@ -24,7 +24,8 @@ const props = defineProps<{
   units: Units
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 
 const query = useBestEffortHistoryQuery(
   () => props.userId,
@@ -105,7 +106,7 @@ const locked = computed<ChartLockedDays | undefined>(() =>
                   :to="{ name: 'activity', params: { id: effort.activityId } }"
                   class="text-foreground underline underline-offset-2"
                 >
-                  {{ formatEffortDate(effort, locale) || '--' }}
+                  {{ formatDate(effort.activityStartAt, effort.timezone) || '--' }}
                 </RouterLink>
               </td>
               <td class="py-2">

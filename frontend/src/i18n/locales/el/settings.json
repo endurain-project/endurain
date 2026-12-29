@@ -139,6 +139,9 @@
         "pound": "Λίρα"
       },
       "firstDayOfWeek": "Πρώτη ημέρα της εβδομάδας",
+      "dateFormat": "Μορφή ημερομηνίας",
+      "timeFormat": "Μορφή ώρας",
+      "formatAutomatic": "Ακολουθεί τη γλώσσα",
       "timezone": "Ζώνη ώρας",
       "timezoneNotSet": "Δεν έχει οριστεί",
       "timezoneUseBrowser": "Χρήση της ζώνης ώρας του προγράμματος περιήγησης ({timezone})",

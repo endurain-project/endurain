@@ -123,7 +123,7 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
     version: rowVersion(dto.version),
 
     // The UTC instant plus the recording timezone. Views localize for display
-    // via `formatZonedDateTime`, so the athlete's own wall clock is shown to
+    // via `useDateTimeFormat`, so the athlete's own wall clock is shown to
     // every viewer regardless of where they are.
     startTime: dto.start_time ?? null,
     timezone: dto.timezone ?? null,

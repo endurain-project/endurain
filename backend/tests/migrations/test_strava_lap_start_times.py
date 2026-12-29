@@ -9,7 +9,7 @@ import sqlalchemy as sa
 
 from tests._helpers import alembic_chain
 
-_PREVIOUS_HEAD = "b3d8f60a271e"
+_PREVIOUS_HEAD = "6f1c3a9e7d24"
 _REVISION = "4e7a2c9f1d63"
 _START = datetime(2026, 3, 10, 8, tzinfo=UTC)
 _STAMP = datetime(2026, 3, 11, tzinfo=UTC)

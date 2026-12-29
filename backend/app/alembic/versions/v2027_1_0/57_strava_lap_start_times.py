@@ -10,7 +10,7 @@ An activity whose gap is no time zone's offset is left alone and logged.
 The downgrade changes nothing: the laps are right for the earlier code too.
 
 Revision ID: 4e7a2c9f1d63
-Revises: b3d8f60a271e
+Revises: 6f1c3a9e7d24
 Create Date: 2026-12-29 16:30:00.000000
 
 """
@@ -23,7 +23,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "4e7a2c9f1d63"
-down_revision: str | None = "b3d8f60a271e"
+down_revision: str | None = "6f1c3a9e7d24"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -32,6 +32,8 @@ const profileInput: ProfileEditInput = {
   height: null,
   preferredLanguage: 'en',
   firstDayOfWeek: 'sunday',
+  dateFormat: null,
+  timeFormat: null,
   timezone: 'Europe/Lisbon',
 }
 

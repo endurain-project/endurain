@@ -48,6 +48,8 @@ const user: ManagedUser = {
   weightUnits: null,
   currency: 'euro',
   firstDayOfWeek: 'monday',
+  dateFormat: null,
+  timeFormat: null,
   city: null,
   birthdate: null,
   height: null,

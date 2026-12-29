@@ -139,6 +139,9 @@
         "pound": "Pound"
       },
       "firstDayOfWeek": "First day of the week",
+      "dateFormat": "Date format",
+      "timeFormat": "Time format",
+      "formatAutomatic": "Follow language",
       "timezone": "Timezone",
       "timezoneNotSet": "Not set",
       "timezoneUseBrowser": "Use my browser's timezone ({timezone})",

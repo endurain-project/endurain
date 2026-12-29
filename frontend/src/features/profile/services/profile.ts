@@ -44,6 +44,8 @@ export async function updateProfile(
     height: input.height,
     preferred_language: input.preferredLanguage,
     first_day_of_week: input.firstDayOfWeek,
+    date_format: input.dateFormat,
+    time_format: input.timeFormat,
     timezone: input.timezone,
   }
   await apiFetch('/profile', {

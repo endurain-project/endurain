@@ -14,6 +14,9 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn<(message: string) => void>(),
 }))
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('@/composables/useToasts', () => ({
   useToasts: () => ({
     success: vi.fn<(message: string) => void>(),
@@ -56,6 +59,8 @@ function makeProfile(overrides: Partial<ProfileDetails> = {}): ProfileDetails {
     height: 170,
     preferredLanguage: 'en',
     firstDayOfWeek: 'monday',
+    dateFormat: null,
+    timeFormat: null,
     timezone: null,
     accessType: 'regular',
     hasLocalPassword: true,
@@ -171,5 +176,15 @@ describe('ProfileInfoCard', () => {
 
     const imperial = mountCard(makeProfile({ units: 'imperial', weightUnits: null }))
     expect(valueFor(imperial, 'Weight units')).toBe('Pounds (lb)')
+  })
+
+  it('shows the chosen date and time formats, automatic when unset', () => {
+    const unset = mountCard(makeProfile())
+    expect(valueFor(unset, 'Date format')).toBe('Follow language')
+    expect(valueFor(unset, 'Time format')).toBe('Follow language')
+
+    const chosen = mountCard(makeProfile({ dateFormat: 'iso', timeFormat: '24_hour' }))
+    expect(valueFor(chosen, 'Date format')).toBe('2026-12-28')
+    expect(valueFor(chosen, 'Time format')).toBe('14:30')
   })
 })

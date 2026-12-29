@@ -363,6 +363,24 @@ export function activityTypeUsesKnots(type: ActivityType): boolean {
 }
 
 /**
+ * Whether the sport takes place on water, where elevation is only sensor noise.
+ *
+ * @param type - The activity type.
+ * @returns Whether the type is a water sport.
+ */
+export function activityTypeIsOnWater(type: ActivityType): boolean {
+  return (
+    activityTypeIsSwimming(type) ||
+    activityTypeIsRowing(type) ||
+    activityTypeIsStandUpPaddling(type) ||
+    activityTypeIsSurf(type) ||
+    activityTypeIsSailing(type) ||
+    activityTypeIsWindsurf(type) ||
+    activityTypeIsKitesurf(type)
+  )
+}
+
+/**
  * Whether the activity is primarily distance-paced (pace metric) rather than
  * speed-based.
  *

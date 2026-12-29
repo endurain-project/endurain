@@ -139,6 +139,9 @@
         "pound": "Mārciņa"
       },
       "firstDayOfWeek": "Nedēļas pirmā diena",
+      "dateFormat": "Datuma formāts",
+      "timeFormat": "Laika formāts",
+      "formatAutomatic": "Pēc valodas",
       "timezone": "Laika josla",
       "timezoneNotSet": "Nav iestatīts",
       "timezoneUseBrowser": "Izmantot mana pārlūka laika joslu ({timezone})",

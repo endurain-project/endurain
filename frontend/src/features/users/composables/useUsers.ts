@@ -91,8 +91,9 @@ export function useCreateUserMutation() {
 }
 
 /**
- * Update mutation. Invalidates the users domain on settle, the signed-in user, who may be the one
- * edited, and the health data when their own height changed, since BMI derives from it.
+ * Update mutation. Invalidates the users domain on settle, the signed-in user, in
+ * case administrators edited their own account, and the health data when the
+ * signed-in user's own height changed, since BMI derives from it.
  *
  * @returns The TanStack Query mutation for updating a user.
  */

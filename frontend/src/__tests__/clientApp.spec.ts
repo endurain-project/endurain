@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 
 import type { Activity, ActivityDto, ActivityUpload } from '@/features/activities/types'
 import type { Schemas } from '@/types'
@@ -10,6 +11,10 @@ import { mapActivityUpload } from '@/features/activities/services/activities'
 import { clientAppLabel } from '@/utils/clientApp'
 
 import { makeActivity, userUuid } from './fixtures/activity'
+
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 
 type SourceDto = Schemas['ActivitySourceRead']
 

@@ -8,7 +8,7 @@ import type { HealthDay, HealthSourcedEntry } from '@/features/health/types'
 import HealthRecordRow from '@/features/health/components/HealthRecordRow.vue'
 import HealthSourceLabel from '@/features/health/components/HealthSourceLabel.vue'
 import { Button } from '@/components/ui/button'
-import { formatHealthEntryDate } from '@/features/health/utils/healthFormat'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * A day of a metric that can have one record per data source. It shows the record used for the
@@ -37,14 +37,15 @@ defineSlots<{
   details?: (scope: { record: Entry }) => unknown
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 
 /** Whether the record of every source is on screen, on a day that has several. */
 const expanded = ref(false)
 
 const usedRecord = computed(() => props.day.records[0])
 const hasSeveralSources = computed(() => props.day.records.length > 1)
-const dateLabel = computed(() => formatHealthEntryDate(props.day.date, locale.value))
+const dateLabel = computed(() => formatDate(props.day.date, 'UTC'))
 
 /** The name of the source the day's value comes from, or `null` when the user entered it. */
 const usedSourceLabel = computed(() =>

@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPage'
 import { useListPagination } from '@/composables/useListPagination'
 import { useGearActivitiesQuery } from '@/features/gears/composables/useGearActivities'
-import { formatZonedDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * The activities section of the gear detail page: a read-only, paginated list
@@ -23,7 +23,8 @@ const props = defineProps<{
   gearId: string
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 
 // Records-per-page is the server-enforced setting shared across paged lists.
 const { recordsPerPage } = useRecordsPerPage()
@@ -47,9 +48,7 @@ const { totalPages: activitiesTotalPages } = useListPagination(
 
 /** Formats an activity start time as a localized medium date. */
 function formatActivityDate(activity: GearActivity): string {
-  return formatZonedDateTime(activity.startTime, activity.timezone, locale.value, {
-    dateStyle: 'medium',
-  })
+  return formatDate(activity.startTime, activity.timezone)
 }
 </script>
 

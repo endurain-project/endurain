@@ -83,8 +83,6 @@ describe('buildActivityMetrics', () => {
     )
     const keys = tiles.map((tile) => tile.key)
     expect(keys).toEqual(['distance', 'time', 'pace', 'avgPower', 'elevationGain', 'calories'])
-    expect(keys).not.toContain('avgSpeed')
-    expect(tiles.length).toBeLessThanOrEqual(6)
   })
 
   it('shows speed (not pace) for cycling and caps at six', () => {
@@ -95,7 +93,89 @@ describe('buildActivityMetrics', () => {
     )
     const keys = tiles.map((tile) => tile.key)
     expect(keys).toEqual(['distance', 'time', 'elevationGain', 'avgPower', 'avgSpeed', 'calories'])
-    expect(keys).not.toContain('pace')
+  })
+
+  it.each([
+    ['run', ['distance', 'time', 'pace', 'elevationGain', 'avgHr', 'calories']],
+    ['ride', ['distance', 'time', 'elevationGain', 'avgSpeed', 'avgHr', 'calories']],
+  ] as const)('gives heart rate the room a %s without power leaves', (activityType, expected) => {
+    const tiles = buildActivityMetrics(
+      makeActivity({ activityType, averagePower: null, averageSpeed: 8 }),
+      'metric',
+      visible,
+    )
+    expect(tiles.map((tile) => tile.key)).toEqual(expected)
+  })
+
+  it('shows maximum heart rate too when there is room for both', () => {
+    const tiles = buildActivityMetrics(
+      makeActivity({ activityType: 'run', averagePower: null, calories: null }),
+      'metric',
+      visible,
+    )
+    expect(tiles.map((tile) => tile.key)).toEqual([
+      'distance',
+      'time',
+      'pace',
+      'elevationGain',
+      'avgHr',
+      'maxHr',
+    ])
+  })
+
+  it.each([
+    ['walk', 'pace'],
+    ['hike', 'pace'],
+    ['nordic_ski', 'avgSpeed'],
+    ['alpine_ski', 'avgSpeed'],
+    ['inline_skating', 'avgSpeed'],
+    ['ice_skate', 'avgSpeed'],
+  ] as const)('shows elevation and heart rate for %s, with %s', (activityType, tempo) => {
+    const keys = buildActivityMetrics(
+      makeActivity({ activityType, averageSpeed: 3 }),
+      'metric',
+      visible,
+    ).map((tile) => tile.key)
+    expect(keys).toEqual(['distance', 'time', tempo, 'elevationGain', 'avgHr', 'calories'])
+  })
+
+  it.each([
+    ['lap_swimming', 'pace'],
+    ['open_water_swimming', 'pace'],
+    ['rowing', 'pace'],
+    ['kayaking', 'pace'],
+    ['stand_up_paddling', 'pace'],
+    ['surf', 'avgSpeed'],
+    ['sailing', 'avgSpeed'],
+  ] as const)('leaves elevation out for %s, with %s', (activityType, tempo) => {
+    const keys = buildActivityMetrics(
+      makeActivity({ activityType, elevationGain: 12, averageSpeed: 3 }),
+      'metric',
+      visible,
+    ).map((tile) => tile.key)
+    expect(keys).toEqual(['distance', 'time', tempo, 'avgHr', 'maxHr', 'calories'])
+  })
+
+  it('hides elevation and heart rate from a viewer who may not see them', () => {
+    const keys = (['run', 'ride', 'walk'] as const).flatMap((activityType) =>
+      buildActivityMetrics(makeActivity({ activityType }), 'metric', {
+        ...visible,
+        hr: false,
+        elevation: false,
+      }).map((tile) => tile.key),
+    )
+    expect(keys).not.toContain('avgHr')
+    expect(keys).not.toContain('maxHr')
+    expect(keys).not.toContain('elevationGain')
+  })
+
+  it('leaves out heart rate and elevation the activity does not have', () => {
+    const keys = buildActivityMetrics(
+      makeActivity({ activityType: 'walk', averageHr: null, maxHr: null, elevationGain: null }),
+      'metric',
+      visible,
+    ).map((tile) => tile.key)
+    expect(keys).toEqual(['distance', 'time', 'pace', 'calories'])
   })
 
   it('shows only calories/time/HR for non-distance activities (e.g. strength)', () => {

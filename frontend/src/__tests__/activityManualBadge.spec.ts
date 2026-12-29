@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 
 import { mount } from '@vue/test-utils'
 
@@ -8,6 +9,10 @@ import i18n from '@/i18n'
 import ActivityDetailHeader from '@/features/activities/components/ActivityDetailHeader.vue'
 
 import { makeActivity, userUuid } from './fixtures/activity'
+
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 
 function mountHeader(activity: Activity) {
   return mount(ActivityDetailHeader, {

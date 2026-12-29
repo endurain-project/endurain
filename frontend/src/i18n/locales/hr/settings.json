@@ -139,6 +139,9 @@
         "pound": "Funta"
       },
       "firstDayOfWeek": "Prvi dan u tjednu",
+      "dateFormat": "Format datuma",
+      "timeFormat": "Format vremena",
+      "formatAutomatic": "Prati jezik",
       "timezone": "Vremenska zona",
       "timezoneNotSet": "Nije postavljeno",
       "timezoneUseBrowser": "Koristi vremensku zonu mog preglednika ({timezone})",

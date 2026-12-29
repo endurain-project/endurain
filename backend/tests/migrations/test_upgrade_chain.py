@@ -352,6 +352,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "users", "health_detail_days"),
         ("add_column", "users", "media_quota_bytes"),
         ("add_column", "users", "bulk_import_allowed"),
+        ("add_column", "users", "date_format"),
+        ("add_column", "users", "time_format"),
         ("add_column", "users_privacy_settings", "goal_completions_shared"),
         ("add_column", "health_steps", "data_source_id"),
         ("add_column", "health_weight", "data_source_id"),

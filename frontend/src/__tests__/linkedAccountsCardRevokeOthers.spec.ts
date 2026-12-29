@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn<(message: string) => void>(),
 }))
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: {}, path: '/settings/security' }),
   useRouter: () => ({ replace: vi.fn<() => Promise<void>>() }),

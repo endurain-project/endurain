@@ -19,6 +19,9 @@ const query = () => ({
 })
 const idle = () => ({ mutate: vi.fn<() => void>(), isPending: ref(false) })
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('@/features/security/composables/useSecurity', () => ({
   useSessionsQuery: () => query(),
   useRevokeSessionMutation: () => idle(),

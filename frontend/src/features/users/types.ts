@@ -44,6 +44,8 @@ export type UserAccessType = Schemas['UserAccessType']
  * @property weightUnits - Weight units override, or `null` to follow `units`.
  * @property currency - Preferred currency.
  * @property firstDayOfWeek - First day of the week.
+ * @property dateFormat - Date format, or `null` to follow the language.
+ * @property timeFormat - Time format, or `null` to follow the language.
  * @property city - City, or `null`.
  * @property birthdate - Birthdate (ISO string), or `null`.
  * @property height - Height in centimetres, or `null`.
@@ -72,6 +74,8 @@ export interface ManagedUser {
   weightUnits: Schemas['Units'] | null
   currency: Schemas['Currency']
   firstDayOfWeek: Schemas['WeekDay']
+  dateFormat: Schemas['DateFormat'] | null
+  timeFormat: Schemas['TimeFormat'] | null
   city: string | null
   birthdate: string | null
   height: number | null
@@ -173,6 +177,8 @@ export interface EditUserFields {
   weightUnits: Schemas['Units'] | null
   currency: Schemas['Currency']
   firstDayOfWeek: Schemas['WeekDay']
+  dateFormat: Schemas['DateFormat'] | null
+  timeFormat: Schemas['TimeFormat'] | null
   city: string | null
   birthdate: string | null
   height: number | null
@@ -196,6 +202,8 @@ export interface CreateUserInput {
   weightUnits: Schemas['Units'] | null
   currency: Schemas['Currency']
   firstDayOfWeek: Schemas['WeekDay']
+  dateFormat: Schemas['DateFormat'] | null
+  timeFormat: Schemas['TimeFormat'] | null
   city: string | null
   birthdate: string | null
   height: number | null

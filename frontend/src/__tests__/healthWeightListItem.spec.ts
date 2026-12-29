@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 
 import { mount } from '@vue/test-utils'
 
@@ -7,6 +8,10 @@ import type { WeightEntry } from '@/features/health/types'
 import i18n from '@/i18n'
 import HealthRestingHeartRateListItem from '@/features/health/components/HealthRestingHeartRateListItem.vue'
 import HealthWeightListItem from '@/features/health/components/HealthWeightListItem.vue'
+
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 
 const LABELS: Record<string, string> = { manual: 'Entered in Endurain', garmin: 'Garmin Connect' }
 const labelOf = (id: string) => LABELS[id] ?? ''

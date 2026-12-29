@@ -7,7 +7,7 @@ import type { ActivitySummary } from '@/features/activities/types'
 
 import { ActivityTypeBadge } from '@/components/ui/activity-type-badge'
 import { presentActivityType } from '@/features/activities/utils/activityType'
-import { formatZonedDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * One activity row in the search results: type icon, name, start date, and a
@@ -15,16 +15,14 @@ import { formatZonedDateTime } from '@/utils/datetime'
  */
 const props = defineProps<{ activity: ActivitySummary }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 
 const presentation = computed(() => presentActivityType(props.activity.activityType))
 
 /** The localized start date, or `null` when the activity has no/invalid time. */
 const dateLabel = computed(
-  () =>
-    formatZonedDateTime(props.activity.startTime, props.activity.timezone, locale.value, {
-      dateStyle: 'medium',
-    }) || null,
+  () => formatDate(props.activity.startTime, props.activity.timezone) || null,
 )
 </script>
 

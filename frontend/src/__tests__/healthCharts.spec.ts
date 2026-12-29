@@ -1,4 +1,4 @@
-import { computed, toValue, type Component } from 'vue'
+import { computed, toValue, type Component, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -14,6 +14,9 @@ import HealthWaterChart from '@/features/health/components/HealthWaterChart.vue'
 import HealthWeightChart from '@/features/health/components/HealthWeightChart.vue'
 import { useMetricChart } from '@/composables/useMetricChart'
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key, locale: computed(() => 'en') }),

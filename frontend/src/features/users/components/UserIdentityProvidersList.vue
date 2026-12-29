@@ -14,7 +14,6 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { HttpError } from '@/services/http'
-import { formatMediumDate } from '@/utils/datetime'
 import { LAST_SIGN_IN_METHOD_TYPE } from '@/features/security/services/linkedAccounts'
 import {
   isStepUpFailed,
@@ -26,6 +25,7 @@ import {
   useUnlinkUserIdentityProviderMutation,
   useUserIdentityProvidersQuery,
 } from '@/features/users/composables/useUserIdentityProviders'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * The Identity providers card on the user detail page: the target user's linked
@@ -39,7 +39,8 @@ const props = defineProps<{
   resume: IdpStepUpResume | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const toasts = useToasts()
 
 const userIdRef = computed(() => props.userId)
@@ -72,11 +73,6 @@ useResumeOnce(
 /** A display name for a provider, falling back to its slug. */
 function providerLabel(provider: UserIdentityProvider): string {
   return provider.name || provider.slug || t('settings.users.identityProviders.unknownProvider')
-}
-
-/** Formats an ISO timestamp in the active locale, or `''` when unparseable. */
-function formatDate(iso: string): string {
-  return formatMediumDate(iso, locale.value)
 }
 
 function openUnlink(provider: UserIdentityProvider): void {

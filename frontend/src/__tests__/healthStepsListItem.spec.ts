@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 
 import { mount } from '@vue/test-utils'
 
@@ -6,6 +7,10 @@ import type { StepsEntry } from '@/features/health/types'
 
 import i18n from '@/i18n'
 import HealthStepsListItem from '@/features/health/components/HealthStepsListItem.vue'
+
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 
 const LABELS: Record<string, string> = {
   manual: 'Entered in Endurain',

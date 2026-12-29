@@ -70,7 +70,7 @@ describe('admin user writes', () => {
     expect(queryClient.getQueryState(queryKeys.profile.detail())?.isInvalidated).toBe(true)
   })
 
-  it('an admin edit of a user refreshes the signed-in user, who may be the one edited', async () => {
+  it('an admin edit of a user refreshes the signed-in user, whose date format it may have changed', async () => {
     const queryClient = new QueryClient()
     queryClient.setQueryData(queryKeys.currentUser(), { id: USER_ID })
     vi.mocked(updateUser).mockResolvedValue({ id: USER_ID } as ManagedUser)

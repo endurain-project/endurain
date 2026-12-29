@@ -6,6 +6,7 @@ import { ImageUp, Trash2, UserPen } from '@lucide/vue'
 import type { ProfileDetails } from '@/features/auth/types'
 
 import ProfileFormDialog from '@/features/profile/components/ProfileFormDialog.vue'
+import { dateFormatExample, timeFormatExample } from '@/features/users/utils/formatExamples'
 import { IMAGE_ACCEPTED_TYPES } from '@/lib/imageTypes'
 import PhotoCropDialog from '@/components/PhotoCropDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -13,12 +14,12 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useToasts } from '@/composables/useToasts'
-import { formatMediumDate } from '@/utils/datetime'
 import { cmToFeetInches } from '@/utils/units'
 import {
   useDeleteProfilePhotoMutation,
   useUploadProfilePhotoMutation,
 } from '@/features/profile/composables/useProfile'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The current user's profile. */
@@ -26,6 +27,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const toasts = useToasts()
 const uploadMutation = useUploadProfilePhotoMutation()
 const deleteMutation = useDeleteProfilePhotoMutation()
@@ -54,9 +56,7 @@ const fields = computed<{ label: string; value: string | null }[]>(() => [
   { label: t('settings.users.form.city'), value: props.profile.city },
   {
     label: t('settings.users.form.birthdate'),
-    value: props.profile.birthdate
-      ? formatMediumDate(props.profile.birthdate, locale.value, 'UTC')
-      : null,
+    value: props.profile.birthdate ? formatDate(props.profile.birthdate, 'UTC') : null,
   },
   {
     label: t('settings.users.form.gender'),
@@ -90,6 +90,18 @@ const fields = computed<{ label: string; value: string | null }[]>(() => [
   {
     label: t('settings.users.form.firstDayOfWeek'),
     value: t(`settings.users.form.weekdays.${props.profile.firstDayOfWeek}`),
+  },
+  {
+    label: t('settings.users.form.dateFormat'),
+    value: props.profile.dateFormat
+      ? dateFormatExample(props.profile.dateFormat, locale.value)
+      : t('settings.users.form.formatAutomatic'),
+  },
+  {
+    label: t('settings.users.form.timeFormat'),
+    value: props.profile.timeFormat
+      ? timeFormatExample(props.profile.timeFormat, locale.value)
+      : t('settings.users.form.formatAutomatic'),
   },
   {
     label: t('settings.users.form.accessType'),

@@ -14,7 +14,7 @@ import {
   presentActivityType,
 } from '@/features/activities/utils/activityType'
 import { formatDistance, formatHmsDuration } from '@/features/activities/utils/format'
-import { formatMediumDate } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 import { formatTotalDistance } from '@/utils/units'
 
 /**
@@ -35,7 +35,8 @@ const emit = defineEmits<{
   clear: []
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { formatMetric } = useUnitFormat()
 
 /** The outings listed at first, and added by each "Show more". */
@@ -61,8 +62,8 @@ function journeySummary(outing: Outing): string {
   return [
     t('activities.globalMap.panel.journeyActivities', { count: journey.activityIds.length }),
     t('activities.globalMap.panel.journeyDates', {
-      start: formatMediumDate(journey.startDate, locale.value, 'UTC'),
-      end: formatMediumDate(journey.endDate, locale.value, 'UTC'),
+      start: formatDate(journey.startDate, 'UTC'),
+      end: formatDate(journey.endDate, 'UTC'),
     }),
     formatMetric(formatTotalDistance(total, props.units)),
   ].join(' · ')
@@ -70,7 +71,7 @@ function journeySummary(outing: Outing): string {
 
 /** An activity's local start date, distance (for a distance sport) and moving time, on one line. */
 function detailsOf(activity: ActivityTrack): string {
-  const parts = [formatMediumDate(activity.startDate, locale.value, 'UTC')]
+  const parts = [formatDate(activity.startDate, 'UTC')]
   if (activityTypeIsDistanceBased(activity.activityType)) {
     parts.push(formatMetric(formatDistance(activity.distance, activity.activityType, props.units)))
   }

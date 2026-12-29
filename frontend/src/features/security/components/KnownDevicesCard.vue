@@ -13,7 +13,6 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { isProblem } from '@/services/problems'
-import { formatMediumDateTime } from '@/utils/datetime'
 import {
   isStepUpFailed,
   isStepUpLocked,
@@ -25,6 +24,7 @@ import {
   useForgetOtherKnownDevicesMutation,
   useKnownDevicesQuery,
 } from '@/features/security/composables/useSecurity'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** Whether the account has a local password (gates the step-up password field). */
@@ -41,7 +41,8 @@ const props = defineProps<{
  * out and makes the next sign-in from it count as a new device. Forgetting every device also
  * forgets this one and leaves for the login page.
  */
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const toasts = useToasts()
 const handleIdpChallenge = useIdpReauthChallenge()
 
@@ -227,7 +228,7 @@ function onConfirmAll(input: StepUpInput): void {
             <p class="text-hint">
               {{
                 t('settings.security.devices.lastSeen', {
-                  date: formatMediumDateTime(device.lastSeenAt, locale),
+                  date: formatDateTime(device.lastSeenAt),
                 })
               }}
             </p>

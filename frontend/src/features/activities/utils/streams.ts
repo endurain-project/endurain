@@ -15,6 +15,7 @@ import type {
   StreamMetric,
 } from '../types'
 import {
+  activityTypeIsOnWater,
   activityTypeIsRowing,
   activityTypeIsStandUpPaddling,
   activityTypeIsSwimming,
@@ -100,7 +101,7 @@ export const METRIC_PRIVACY_FIELD: Record<StreamMetric, keyof ActivityPrivacy | 
 /**
  * Whether a metric is relevant to show for an activity type, following the
  * pace-vs-speed split: pace for foot/water sports, speed for cycling and other
- * speed sports, and no elevation for swimming. HR, power, cadence and
+ * speed sports, and no elevation for sports on water. HR, power, cadence and
  * temperature are always relevant when present.
  *
  * @param metric - The stream metric.
@@ -114,7 +115,7 @@ export function isMetricRelevantForType(metric: StreamMetric, activityType: Acti
     case 'velocity':
       return !activityTypeUsesPace(activityType)
     case 'elevation':
-      return !activityTypeIsSwimming(activityType)
+      return !activityTypeIsOnWater(activityType)
     default:
       return true
   }
