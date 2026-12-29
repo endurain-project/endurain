@@ -40,3 +40,17 @@ def app_id_for_redirect(address: str) -> str | None:
     if len(candidate) > client_apps_constants.APP_ID_MAX_LENGTH or not _APP_ID.fullmatch(candidate):
         return None
     return candidate
+
+
+def shared_app_id(app_id: str | None) -> str | None:
+    """Return the id under which every version of an app counts as one app.
+
+    Args:
+        app_id: The id the app signed in with, or None when it named none.
+
+    Returns:
+        Gadgetbridge's release id for any version of it, and any other id as it is.
+    """
+    if app_id is not None and client_apps_constants.GADGETBRIDGE_LABEL in app_id.split("."):
+        return client_apps_constants.GADGETBRIDGE_APP_ID
+    return app_id

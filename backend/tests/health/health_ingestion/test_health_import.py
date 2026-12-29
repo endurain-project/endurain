@@ -169,6 +169,15 @@ class TestWhoMaySend:
         assert len(sources()) == 1
         assert len(rows("steps")) == 3
 
+    def test_every_version_of_gadgetbridge_shares_one_source(self, as_app, rows, sources):
+        versions = [f"{_BRIDGE}.nightly", _BRIDGE, "com.espruino.gadgetbridge.banglejs"]
+        for day, app_id in enumerate(versions, start=1):
+            assert as_app(app_id).post(_URL, json=_steps(f"2026-01-0{day}")).status_code == 200
+
+        [source] = sources()
+        assert source.app_id == _BRIDGE
+        assert {row.data_source_id for row in rows("steps")} == {source.id}
+
     def test_two_origins_keep_their_own_record_of_a_day(self, as_app, rows, sources):
         client = as_app()
 

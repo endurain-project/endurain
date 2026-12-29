@@ -1,4 +1,4 @@
-import { CLIENT_APP_NAMES } from '@/constants/clientApps'
+import { knownAppName } from '@/constants/clientApps'
 
 /**
  * The app a session or an upload came from, as the app names itself.
@@ -22,7 +22,7 @@ export function clientAppLabel(app: ClientApp): string | null {
   if (app.appId === null) {
     return app.appName
   }
-  const known = CLIENT_APP_NAMES.get(app.appId)
+  const known = knownAppName(app.appId)
   if (known !== undefined) {
     return known
   }

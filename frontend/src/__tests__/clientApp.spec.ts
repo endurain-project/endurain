@@ -50,6 +50,7 @@ describe('clientAppLabel', () => {
     'com.espruino.gadgetbridge.banglejs',
     'com.espruino.gadgetbridge.banglejs.nightly',
     'com.espruino.gadgetbridge.banglejs.nightly-nopebble',
+    'nodomain.freeyourgadget.gadgetbridge.some-later-build',
   ])('names the Gadgetbridge build %s', (appId) => {
     expect(clientAppLabel({ appId, appName: null })).toBe('Gadgetbridge')
   })
