@@ -1,7 +1,7 @@
 """The followers surface other modules may call.
 
 That is the accepted-followee lookup the activities feed and visibility filter are
-built on, the profile follow counts, the check that a follow request is still pending,
+built on, the profile follow counts, the check that a follow still exists,
 and the block check a writer on a user's records runs under the lock of the two users'
 pair. The follow graph itself stays behind
 ``service``, which privacy-checks every read.
@@ -55,8 +55,8 @@ def get_profile_follow_counts(
     return followers_service.get_profile_follow_counts(target_user_id, requester_user_id, db)
 
 
-def lock_pending_request(requester_id: uuid.UUID, target_id: uuid.UUID, db: Session) -> bool:
-    """Tell whether a follow request is still pending and keep it so until the transaction ends.
+def lock_follow(requester_id: uuid.UUID, target_id: uuid.UUID, db: Session) -> bool:
+    """Tell whether a follow, requested or accepted, still exists and keep it until the transaction ends.
 
     Args:
         requester_id: The user who asked to follow.
@@ -64,9 +64,9 @@ def lock_pending_request(requester_id: uuid.UUID, target_id: uuid.UUID, db: Sess
         db: Database session.
 
     Returns:
-        True when the request is pending; False when it was accepted, withdrawn, rejected or removed by a block.
+        True when the follow exists; False when it was withdrawn, declined or removed by a block.
     """
-    return followers_crud.lock_pending_request(requester_id, target_id, db)
+    return followers_crud.lock_follow(requester_id, target_id, db)
 
 
 def lock_pair_and_check_block(owner_id: uuid.UUID, requester_id: uuid.UUID, db: Session) -> bool:

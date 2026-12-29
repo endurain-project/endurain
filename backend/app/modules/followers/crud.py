@@ -342,26 +342,24 @@ def get_follower_for_user_id_and_target_user_id(
     return followers_serializers.to_read_schema(follower) if follower is not None else None
 
 
-def lock_pending_request(requester_id: uuid.UUID, target_id: uuid.UUID, db: Session) -> bool:
-    """Tell whether a follow request is still pending, locking it ``FOR SHARE`` until the transaction ends.
+def lock_follow(requester_id: uuid.UUID, target_id: uuid.UUID, db: Session) -> bool:
+    """Tell whether a follow, requested or accepted, still exists, locking it ``FOR SHARE`` until the transaction ends.
 
-    An accept, a removal or a block waits for this transaction, or this read waits for it to commit and sees the
-    request accepted or gone.
+    A removal or a block waits for this transaction, or this read waits for it to commit and finds the follow gone.
 
     Args:
         requester_id: The user who asked to follow.
         target_id: The user the request is addressed to.
-        db: Database session, in the transaction that acts on the request.
+        db: Database session, in the transaction that acts on the follow.
 
     Returns:
-        True when the request is pending.
+        True when the follow exists.
     """
     stmt = (
         select(followers_models.Follower.id)
         .where(
             followers_models.Follower.follower_id == requester_id,
             followers_models.Follower.followee_id == target_id,
-            followers_models.Follower.status == followers_constants.FollowStatus.PENDING,
         )
         .with_for_update(read=True)
     )

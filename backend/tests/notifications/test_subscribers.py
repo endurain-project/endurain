@@ -606,7 +606,7 @@ class TestPersonalRecord:
 
 
 class TestFollowRequested:
-    """The target is told of a request that is still waiting for them."""
+    """The target is told of a request, unless it was removed before the event is delivered."""
 
     @staticmethod
     def _event(requester_id: uuid.UUID, target_id: uuid.UUID) -> Event:
@@ -620,12 +620,11 @@ class TestFollowRequested:
         "end",
         [
             lambda requester, target, db: followers_service.reject_follow_request(target, requester, db),
-            lambda requester, target, db: followers_service.accept_follow_request(target, requester, db),
             lambda requester, target, db: followers_service.block_user(target, requester, db),
         ],
-        ids=["removed", "accepted", "blocked"],
+        ids=["removed", "blocked"],
     )
-    def test_a_request_that_ended_before_delivery_creates_nothing(self, db, hints, durable, end):
+    def test_a_request_removed_before_delivery_creates_nothing(self, db, hints, durable, end):
         requester, target = make_user(db), make_user(db)
         make_follow(db, requester.id, target.id, accepted=False)
         end(requester.id, target.id, db)
@@ -637,6 +636,17 @@ class TestFollowRequested:
 
         assert _stored(db) == []
         assert hints == []
+
+    def test_a_request_accepted_before_delivery_still_notifies_the_target(self, db, durable):
+        requester, target = make_user(db), make_user(db)
+        make_follow(db, requester.id, target.id, accepted=False)
+        followers_service.accept_follow_request(target.id, requester.id, db)
+
+        durable.get(notifications_subscribers.FOLLOWER_REQUESTED_NOTIFICATION_SUBSCRIBER_ID)(
+            self._event(requester.id, target.id)
+        )
+
+        assert [(row.user_id, row.type) for row in _stored(db)] == [(target.id, _TYPES.NEW_FOLLOWER_REQUEST.stored)]
 
     def test_a_request_removed_while_it_is_notified_waits_and_finds_the_notification(
         self, committed_sessions, durable, monkeypatch
@@ -654,7 +664,7 @@ class TestFollowRequested:
             committed_sessions,
             monkeypatch,
             followers_integration,
-            "lock_pending_request",
+            "lock_follow",
             lambda _db: durable.get(notifications_subscribers.FOLLOWER_REQUESTED_NOTIFICATION_SUBSCRIBER_ID)(
                 self._event(requester.id, target.id)
             ),
