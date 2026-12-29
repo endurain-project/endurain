@@ -237,6 +237,11 @@ def verify_step_up_credentials(
     The ticket is checked first and redeemed only after every factor passed, so a wrong MFA code does not cost
     the user another trip through the provider.
 
+    A security change of the account that commits while the factors are checked, a password reset for one, refuses
+    the request. The account's generation row stays locked until the caller's transaction ends, so no such change
+    can commit before what the step-up authorised is written. A caller that makes a network call afterwards commits
+    first.
+
     Failed verifications are tracked per user and session with progressive lockout: 5 failures → 5 min, 10 → 30 min,
     15 → the end of the session (the 2 hours it also sets only matter if the session were still in use). A session's
     count lives as long as the account-wide one, 30 days after its last failure, so slow guessing cannot stay below
@@ -262,12 +267,15 @@ def verify_step_up_credentials(
     Raises:
         TooManyRequestsError: If the session or the account is currently locked out.
         IdpReauthRequiredError: If the account has no local password and the request carried no ticket.
-        StepUpFailedError: If the password, the ticket or the MFA code is missing or wrong; the answer is the
-            same whichever it was.
+        StepUpFailedError: If the password, the ticket or the MFA code is missing or wrong, or the account's
+            security changed meanwhile; the answer is the same whichever it was.
     """
     key = _step_up_key(user_id, session_id)
 
     _raise_if_locked_out(step_up_store, key, user_id, login_audit_actions.StepUpMethod.UNSPECIFIED)
+
+    # Read before the password hash, so a security change that commits while the proof is checked outdates it.
+    security_generation = security_generation_integration.current_generation(user_id, db)
 
     # Guard: ensure the user exists (raises 404 otherwise).
     users_integration.require_user(user_id, db)
@@ -340,6 +348,20 @@ def verify_step_up_credentials(
                 "wrong MFA code",
                 db,
             )
+
+    if not security_generation_integration.matches_locked(user_id, security_generation, db):
+        # The proof was right when it was given, so it is refused without counting as a guess.
+        method = (
+            login_audit_actions.StepUpMethod.PASSWORD
+            if password_hash is not None
+            else login_audit_actions.StepUpMethod.IDENTITY_PROVIDER
+        )
+        _record_refusal(user_id, method, login_audit_actions.StepUpFailureReason.SECURITY_CHANGED)
+        logger.warning(
+            "Step-up refused for user <user_id>: the account's security changed during the check",
+            extra=core_logger.context(user_id=user_id),
+        )
+        raise core_exceptions.StepUpFailedError()
 
     # The ticket pays for one request: of two that raced past the checks above, only one redeems it.
     if idp_reauth is not None and ticket is not None and step_up_store.redeem_ticket(idp_reauth.ticket) != ticket:

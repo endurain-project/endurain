@@ -8,6 +8,9 @@ import uuid
 import jasil.runtime as jasil_runtime
 import jasil.testing as jasil_testing
 import pytest
+import sqlalchemy as sa
+from pwdlib import PasswordHash
+from sqlalchemy.exc import OperationalError
 
 import core.config as core_config
 import core.exceptions as core_exceptions
@@ -22,7 +25,7 @@ import modules.auth.schema as auth_schema
 import modules.auth.security_generation.integration_service as security_generation_integration
 from tests._factories.account_security import deliver_notices, sent_to, session_ids, step_up_proof
 from tests._factories.identity_links import make_identity_link, make_identity_provider
-from tests._factories.tokens import audit_rows, make_mfa, totp_code
+from tests._factories.tokens import audit_rows, make_mfa, make_reset_token, totp_code
 from tests._factories.users import PASSWORD, audit_rows_of, make_user
 
 _API_KEYS = f"{core_config.ROOT_PATH}/profile/api-keys"
@@ -400,3 +403,68 @@ class TestDirectVerification:
                 idp_reauth=auth_schema.IdpReauthProof(ticket=proof["ticket"], code_verifier=proof["code_verifier"]),
                 action=None,
             )
+
+
+@pytest.fixture
+def reset_during_the_hash(monkeypatch, client, committed_sessions):
+    """Return a function that completes a password reset of an account while its old password is being verified.
+
+    The password hash check is the third-party step the reset lands in; the real check runs first and passes.
+    """
+
+    def arm(user) -> None:
+        with committed_sessions() as db:
+            token = make_reset_token(db, user)
+            db.commit()
+        original = PasswordHash.verify_and_update
+        pending = [token]
+
+        def verify_and_update(self, password, stored_hash):
+            outcome = original(self, password, stored_hash)
+            if pending:
+                confirmed = client.post(
+                    f"{core_config.ROOT_PATH}/public/password-reset/confirm",
+                    json={"token": pending.pop(), "password": "The-Owners-New-Passphrase-41!"},
+                )
+                assert confirmed.status_code == 204
+            return outcome
+
+        monkeypatch.setattr(PasswordHash, "verify_and_update", verify_and_update)
+
+    return arm
+
+
+class TestSecurityChangeDuringTheCheck:
+    @pytest.mark.parametrize(
+        ("path", "body"),
+        [
+            ("api-keys", {"name": "key", "scopes": ["account"]}),
+            ("password/change", {"password": "Chosen-With-The-Old-One-77!"}),
+            ("email/change", {"email": "someone-else@example.com"}),
+            ("delete-account", {}),
+        ],
+        ids=["api-key", "password", "email", "deletion"],
+    )
+    def test_the_old_password_authorises_nothing_once_a_reset_has_replaced_it(
+        self, committed_sessions, sign_in, reset_during_the_hash, path, body
+    ):
+        owner = _local_user(committed_sessions, sign_in)
+        reset_during_the_hash(owner.user)
+        proof = {"current_password": PASSWORD}
+
+        response = owner.client.post(f"{core_config.ROOT_PATH}/profile/{path}", json=body | {"step_up": proof})
+
+        assert response.status_code == 403, response.text
+        assert response.json()["type"] == _STEP_UP_FAILED
+        assert _refusals(committed_sessions) == [("failure", "password", "security_changed")]
+
+    def test_a_change_cannot_commit_between_the_check_and_what_it_authorised(self, committed_sessions, sign_in):
+        owner = _local_user(committed_sessions, sign_in)
+        with committed_sessions() as verifying, committed_sessions() as changing:
+            step_up_service.verify_step_up_credentials(
+                owner.user.id, PASSWORD, None, _store(), verifying, session_id=owner.session_id, action=_ACTION
+            )
+            changing.execute(sa.text("SET LOCAL lock_timeout = '200ms'"))
+
+            with pytest.raises(OperationalError):
+                security_generation_integration.stage_bump(owner.user.id, changing)

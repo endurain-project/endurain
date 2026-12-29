@@ -1,11 +1,13 @@
 """Administering identity providers over HTTP: listing, creating, deleting and the icon of a provider."""
 
 import io
+import socket
 import uuid
 from types import SimpleNamespace
 
 import jasil.runtime as platform_runtime
 import pytest
+import sqlalchemy as sa
 from PIL import Image
 
 import core.config as core_config
@@ -13,6 +15,7 @@ import modules.auth.identity_providers.constants as idp_constants
 import modules.auth.identity_providers.crud as idp_crud
 import modules.auth.identity_providers.scheduled_jobs as idp_scheduled_jobs
 import modules.auth.identity_providers.schema as idp_schema
+import modules.auth.security_generation.integration_service as security_generation_integration
 from tests._factories.identity_links import make_identity_link, make_identity_provider
 from tests._factories.users import PASSWORD, make_admin, make_user
 from tests._helpers.images import png_with_text
@@ -303,6 +306,39 @@ class TestUpdating:
 
         assert response.status_code == 403
         assert ctx.admin.client.get(f"{API}/identity-providers/{created['id']}").json()["name"] == "Acme"
+
+
+class TestLockDuringTheUrlCheck:
+    @pytest.mark.parametrize("edits", [False, True], ids=["create", "edit"])
+    def test_a_slow_resolver_does_not_hold_up_a_security_change_of_the_administrator(self, ctx, monkeypatch, edits):
+        created = _create(ctx, slug="acme").json() if edits else None
+        real = socket.getaddrinfo
+        lookups = []
+
+        def resolve(host, *args, **kwargs):
+            if host == "idp.example.com":
+                with ctx.sessions() as db:
+                    db.execute(sa.text("SET LOCAL lock_timeout = '500ms'"))
+                    security_generation_integration.stage_bump(ctx.admin.user.id, db)
+                    db.commit()
+                lookups.append(host)
+                return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0))]
+            return real(host, *args, **kwargs)
+
+        monkeypatch.setattr(socket, "getaddrinfo", resolve)
+        url = "https://idp.example.com/authorize"
+
+        if created is None:
+            response = _create(ctx, authorization_endpoint=url)
+        else:
+            response = ctx.admin.client.patch(
+                f"{API}/identity-providers/{created['id']}",
+                json={"authorization_endpoint": url, **STEP_UP},
+                headers={"If-Match": '"1"'},
+            )
+
+        assert response.is_success, response.text
+        assert lookups
 
 
 class TestDeleting:
