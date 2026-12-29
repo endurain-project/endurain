@@ -1,18 +1,21 @@
 """Bounded readers for trusted-but-large text-import files.
 
 CSV imports (Strava gear) read files that an operator placed in a
-known directory. They are not "uploads" in the multipart sense, but
-an oversized or malformed file could still exhaust memory. The
-helpers here apply byte- and row-level caps before parsing so the
-binary :mod:`core.file_uploads` pipeline does not need to grow text
+known directory, and a provider's export holds JSON files. They are
+not "uploads" in the multipart sense, but an oversized or malformed
+file could still exhaust memory. The helpers here apply byte-, row-
+and value-level caps before parsing so the binary
+:mod:`core.file_uploads` pipeline does not need to grow text
 parsing concerns.
 """
 
 import csv
+import json
 import os
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -136,6 +139,45 @@ def fit_display_name(name: str, listed_for: str) -> str:
         )
         return ""
     return name
+
+
+class JsonBudget:
+    """How many more JSON values the files of one import may hold in memory together.
+
+    A byte cap does not bound the memory JSON takes: ``{}`` and its comma are 3 bytes in a file and some 70 once
+    parsed. The values are counted before anything is parsed.
+    """
+
+    def __init__(self, max_values: int) -> None:
+        """Start a budget.
+
+        Args:
+            max_values: The most values the files may hold together.
+        """
+        self._left = max_values
+
+    def load(self, content: bytes) -> Any:
+        """Parse a JSON file and take its values from the budget.
+
+        Args:
+            content: The file's bytes.
+
+        Returns:
+            The parsed content.
+
+        Raises:
+            PayloadTooLargeError: When the file may hold more values than are left; it is not parsed and takes none.
+            ValueError: When the content is not JSON, or is nested too deeply to parse.
+        """
+        # Every value but the outermost follows one of these. One inside a text counts too, so this never counts low.
+        values = sum(map(content.count, (b"{", b"[", b",")))
+        if values > self._left:
+            raise core_exceptions.PayloadTooLargeError(f"JSON file holds more than the {self._left} values allowed")
+        self._left -= values
+        try:
+            return json.loads(content)
+        except RecursionError as err:
+            raise ValueError("JSON file is nested too deeply") from err
 
 
 def _enforce_size(path: Path, max_bytes: int) -> None:

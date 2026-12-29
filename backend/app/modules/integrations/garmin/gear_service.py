@@ -1,6 +1,5 @@
 """Garmin gear: store the user's Garmin Connect or data export gear and assign it to their activities."""
 
-import json
 import os
 import uuid
 from collections.abc import Collection, Mapping
@@ -172,12 +171,14 @@ def _read_export_gear(
 
     Raises:
         InvalidInputError: When a gear file is damaged or does not have the shape of one.
-        PayloadTooLargeError: When it is over the size cap of a member read into memory.
+        PayloadTooLargeError: When it is over the size cap of a member read into memory, or the gear files hold more
+            values than an import keeps in memory.
     """
     gear = _ExportGear({}, {}, [])
+    budget = core_text_imports.JsonBudget(garmin_constants.BULK_IMPORT_MAX_JSON_VALUES)
     for name in sorted(filter(is_export_gear_file, member_names)):
         try:
-            for part in json.loads(read_member(name, core_file_uploads.MAX_READ_MEMBER_BYTES) or b""):
+            for part in budget.load(read_member(name, core_file_uploads.MAX_READ_MEMBER_BYTES) or b""):
                 gear.pieces.update({int(piece["gearPk"]): dict(piece) for piece in part["gearDTOS"]})
                 for uses in part.get("gearActivityDTOs", {}).values():
                     for use in uses:

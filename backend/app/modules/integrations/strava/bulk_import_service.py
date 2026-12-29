@@ -219,9 +219,6 @@ _SPORT_SAMPLE = 200
 #: What an entry id of a row without a file starts with; the rest is the row's Strava activity id.
 _FILELESS_ENTRY_PREFIX = "manifest:"
 
-#: The most characters the description and the private notes of an activity hold.
-_MAX_TEXT_LENGTH = 2500
-
 #: A number as the export writes the SI columns: digits, a fraction and an exponent, no sign or separator.
 _PLAIN_NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 
@@ -911,8 +908,8 @@ class StravaBulkImportSource(activity_ingestion_integration.BulkImportSource):
                     "pace": 1 / average_speed if average_speed else None,
                     "elevation_gain": None if row.elevation_gain is None else round(row.elevation_gain),
                     "elevation_loss": None if row.elevation_loss is None else round(row.elevation_loss),
-                    "description": (metadata.description or "")[:_MAX_TEXT_LENGTH] or None,
-                    "private_notes": (metadata.private_notes or "")[:_MAX_TEXT_LENGTH] or None,
+                    "description": (metadata.description or "")[: activity_constants.MAX_TEXT_LENGTH] or None,
+                    "private_notes": (metadata.private_notes or "")[: activity_constants.MAX_TEXT_LENGTH] or None,
                     "workout_rpe": metadata.workout_rpe,
                 }
             )

@@ -200,6 +200,9 @@ SOURCE_PRECEDENCE_UNKNOWN = SOURCE_PRECEDENCE_DEVICE_FILE
 #: enters by hand may last.
 EFFORT_LOOKBACK = timedelta(days=7)
 
+#: The most characters an activity's description and private notes hold.
+MAX_TEXT_LENGTH = 2500
+
 #: The largest whole number an activity's integer columns (distance, elevation gain, calories) hold.
 MAX_WHOLE = 2**31 - 1
 

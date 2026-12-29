@@ -8,12 +8,11 @@ does not, and records the Garmin Connect id, so a later Garmin Connect sync reco
 it again.
 """
 
-import json
 import math
 import os
 import re
 import uuid
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -42,8 +41,9 @@ class GarminSummaryEntry:
     Attributes:
         activity_id: The Garmin Connect activity id, as text.
         name: The activity's name in Garmin Connect, or ``None`` when it has none.
-        garmin_type: Garmin Connect's key of the activity's type, such as ``trail_running``, or ``None``.
-        description: The description, or ``None``.
+        garmin_type: Garmin Connect's key of the activity's type, such as ``trail_running``, or ``None`` when it has
+            none or one Endurain does not have.
+        description: The description, cut to what an activity stores, or ``None``.
         workout_rpe: The perceived exertion, from 10 to 100 as Endurain stores it, or ``None``.
         workout_feeling: The feeling, from 0 to 100 as Endurain stores it, or ``None``.
         parent_id: For a leg of a multisport activity, the Garmin Connect id of that activity; ``None`` otherwise.
@@ -302,7 +302,7 @@ def _check_layout(member_names: Collection[str]) -> None:
         )
 
 
-def _summary_entries(content: bytes) -> list[Any]:
+def _part_entries(content: bytes) -> list[Any]:
     """Return the activities one summary part lists.
 
     Args:
@@ -312,17 +312,39 @@ def _summary_entries(content: bytes) -> list[Any]:
         The part's entries, unvalidated.
 
     Raises:
-        InvalidInputError: When the part is not a Garmin summary.
+        InvalidInputError: When the part is not a Garmin summary, or holds more than an import keeps in memory.
     """
     try:
-        parts = json.loads(content)
-    except ValueError as err:
+        parts = core_text_imports.JsonBudget(garmin_constants.BULK_IMPORT_MAX_JSON_VALUES).load(content)
+    except (ValueError, core_exceptions.PayloadTooLargeError) as err:
         raise core_exceptions.InvalidInputError("The export's activity summary is not readable") from err
     if not isinstance(parts, list) or not all(
         isinstance(part, dict) and isinstance(part.get(_SUMMARY_ENTRIES_KEY), list) for part in parts
     ):
         raise core_exceptions.InvalidInputError("The export's activity summary is not readable")
     return [entry for part in parts for entry in part[_SUMMARY_ENTRIES_KEY]]
+
+
+def _summary_entries(
+    read_member: activity_ingestion_integration.ArchiveMemberReader, member_names: Collection[str]
+) -> Iterator[Any]:
+    """Read the summary part by part, so only one part is in memory at a time.
+
+    Args:
+        read_member: Reads a member of the archive by name.
+        member_names: The archive's member names, among which the summary parts are found.
+
+    Yields:
+        Each entry of every part, unvalidated.
+
+    Raises:
+        InvalidInputError: When a part is not readable.
+    """
+    for name in sorted(filter(_is_summary_member, member_names)):
+        content = read_member(name, core_file_uploads.MAX_READ_MEMBER_BYTES)
+        if content is None:
+            raise core_exceptions.InvalidInputError("The export's activity summary is not readable")
+        yield from _part_entries(content)
 
 
 def _entry_start_second(entry: dict[str, Any]) -> int | None:
@@ -397,11 +419,13 @@ def _entry_of(entry: dict[str, Any]) -> GarminSummaryEntry | None:
     if activity_id is None:
         return None
     garmin_type = _text(entry.get("activityType"))
+    if garmin_type is not None and garmin_gear_service.activity_type_of(garmin_type) is None:
+        garmin_type = None
     return GarminSummaryEntry(
         activity_id=activity_id,
         name=core_text_imports.fit_display_name(_text(entry.get("name")) or "", activity_id) or None,
         garmin_type=None if garmin_type is None else garmin_type.lower(),
-        description=_text(entry.get("description")),
+        description=(_text(entry.get("description")) or "")[: activity_constants.MAX_TEXT_LENGTH] or None,
         workout_rpe=_whole_number(entry.get("workoutRpe"), 10, 100),
         workout_feeling=_whole_number(entry.get("workoutFeel"), 0, 100),
         parent_id=_provider_id(entry.get("parentId")),
@@ -409,7 +433,7 @@ def _entry_of(entry: dict[str, Any]) -> GarminSummaryEntry | None:
 
 
 def _index_entries(
-    entries: list[Any],
+    entries: Iterable[Any],
 ) -> tuple[dict[int, GarminSummaryEntry | None], dict[str, dict[int, GarminSummaryEntry | None]]]:
     """Index the summary's activities, and the legs of each multisport one, by their start second.
 
@@ -421,7 +445,11 @@ def _index_entries(
     Returns:
         The top-level entries by their start in whole Unix seconds, and those of legs in the same form by the Garmin
         Connect id of their activity.
+
+    Raises:
+        InvalidInputError: When there are more of them than files an archive may hold.
     """
+    indexed = 0
     activities: dict[int, GarminSummaryEntry | None] = {}
     legs_by_parent: dict[str, dict[int, GarminSummaryEntry | None]] = {}
     for raw in entries:
@@ -439,6 +467,9 @@ def _index_entries(
         else:
             index = activities
         if second not in index:
+            indexed += 1
+            if indexed > core_file_uploads.MAX_ARCHIVE_MEMBERS:
+                raise core_exceptions.InvalidInputError("The export's activity summary lists too many activities")
             index[second] = entry
         elif (listed := index[second]) is not None and listed.activity_id != entry.activity_id:
             index[second] = None
@@ -462,17 +493,12 @@ def _build_source(
 
     Raises:
         MissingManifestError: When the archive has neither a summary nor health files.
-        InvalidInputError: When a part of the summary or the list of gear is not readable.
+        InvalidInputError: When a part of the summary or the list of gear is not readable, or the summary lists too
+            much.
+        PayloadTooLargeError: When a file is over a size cap.
     """
     _check_layout(member_names)
-    summary_names = sorted(name for name in member_names if _is_summary_member(name))
-    entries: list[Any] = []
-    for name in summary_names:
-        content = read_member(name, core_file_uploads.MAX_READ_MEMBER_BYTES)
-        if content is None:
-            raise core_exceptions.InvalidInputError("The export's activity summary is not readable")
-        entries.extend(_summary_entries(content))
-    activities, legs_by_parent = _index_entries(entries)
+    activities, legs_by_parent = _index_entries(_summary_entries(read_member, member_names))
     return GarminBulkImportSource(
         user_id=user_id,
         entries_by_second=activities,

@@ -32,6 +32,10 @@ BULK_IMPORT_NIGHTS_PATTERN = "*_sleepData.json"
 BULK_IMPORT_HEALTH_STATUS_PATTERN = "*_healthStatusData.json"
 BULK_IMPORT_BODY_PATTERN = "*_userBioMetrics.json"
 
+#: The most JSON values of a Garmin export an import holds in memory at once, some hundreds of MiB at worst. A summary
+#: part of a few hundred activities has about 500,000 and five years of health history about 450,000.
+BULK_IMPORT_MAX_JSON_VALUES = 2_000_000
+
 #: The ZIPs of a Garmin export that hold its activity files, among the watch's other files. The export's other ZIPs,
 #: such as device backups, are never opened, so their content is not inspected either.
 BULK_IMPORT_NESTED_ARCHIVES = ("DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_*.zip",)

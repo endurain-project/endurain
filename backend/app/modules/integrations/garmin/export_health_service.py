@@ -6,7 +6,6 @@ the weigh-ins. A record is stored as the user's Garmin Connect source, whether o
 that source has already only gains what it lacks, as a synced night holds more than the export says about it.
 """
 
-import json
 import os
 import uuid
 from collections.abc import Collection, Iterable, Mapping
@@ -21,6 +20,7 @@ from sqlalchemy.orm import Session
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
 import core.logger as core_logger
+import core.text_imports as core_text_imports
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
 import modules.health.contracts as health_contracts
 import modules.health.health_data_sources.integration_service as health_data_sources_integration
@@ -104,14 +104,20 @@ def _matches(member_name: str, pattern: str) -> bool:
 
 
 def _read(
-    read_member: activity_ingestion_integration.ArchiveMemberReader, member_names: Collection[str], pattern: str
+    read_member: activity_ingestion_integration.ArchiveMemberReader,
+    member_names: Collection[str],
+    pattern: str,
+    budget: core_text_imports.JsonBudget,
 ) -> _Files:
-    """Read the export's files of one kind; one that cannot be read is counted and costs only its own entries."""
+    """Read the export's files of one kind; one that cannot be read is counted and costs only its own entries.
+
+    One that holds more than is left of the budget cannot be read either.
+    """
     files = _Files()
     for name in sorted(name for name in member_names if _matches(name, pattern)):
         files.found += 1
         try:
-            entries = json.loads(read_member(name, core_file_uploads.MAX_READ_MEMBER_BYTES) or b"")
+            entries = budget.load(read_member(name, core_file_uploads.MAX_READ_MEMBER_BYTES) or b"")
         except (*core_file_uploads.UNREADABLE_MEMBER_ERRORS, core_exceptions.DomainError, ValueError):
             entries = None
         if isinstance(entries, list):
@@ -353,10 +359,12 @@ def import_export_health(
     Returns:
         What importing the steps, the weight and the sleep did, leaving out a kind the export has no file of.
     """
-    summaries = _read(read_member, member_names, garmin_constants.BULK_IMPORT_DAYS_PATTERN)
-    body = _read(read_member, member_names, garmin_constants.BULK_IMPORT_BODY_PATTERN)
-    nights = _read(read_member, member_names, garmin_constants.BULK_IMPORT_NIGHTS_PATTERN)
-    statuses = _read(read_member, member_names, garmin_constants.BULK_IMPORT_HEALTH_STATUS_PATTERN)
+    # Every kind is in memory until the nights are built, so they share one budget.
+    budget = core_text_imports.JsonBudget(garmin_constants.BULK_IMPORT_MAX_JSON_VALUES)
+    summaries = _read(read_member, member_names, garmin_constants.BULK_IMPORT_DAYS_PATTERN, budget)
+    body = _read(read_member, member_names, garmin_constants.BULK_IMPORT_BODY_PATTERN, budget)
+    nights = _read(read_member, member_names, garmin_constants.BULK_IMPORT_NIGHTS_PATTERN, budget)
+    statuses = _read(read_member, member_names, garmin_constants.BULK_IMPORT_HEALTH_STATUS_PATTERN, budget)
     # A health status says something about a night only.
     nights.failed += statuses.failed
     steps = _build_steps(summaries.entries)

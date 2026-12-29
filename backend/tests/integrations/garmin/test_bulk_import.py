@@ -6,6 +6,7 @@ import io
 import json
 import pathlib
 import time
+import tracemalloc
 import uuid
 import zipfile
 from datetime import UTC, date, datetime, timedelta
@@ -109,6 +110,16 @@ def _gear(
             }
         ]
     ).encode()
+
+
+def _empty_objects(count: int) -> bytes:
+    """JSON objects that take 3 bytes each in a file and some 70 in memory, without the list around them."""
+    return b",".join([b"{}"] * count)
+
+
+def _nested_lists(depth: int) -> bytes:
+    """A JSON list inside a list inside a list, and so on."""
+    return b"[" * depth + b"]" * depth
 
 
 def _source(members: dict[str, bytes]) -> garmin_bulk.GarminBulkImportSource:
@@ -423,6 +434,8 @@ class TestAGarminExportImport:
             pytest.param(b'{"gearDTOS": []}', id="not a list"),
             pytest.param(b'[{"gearDTOS": [{"uuid": "a"}]}]', id="a piece without a number"),
             pytest.param(b'[{"gearDTOS": [{"gearPk": 1e999}]}]', id="an infinite number"),
+            pytest.param(b'[{"gearDTOS": [], "padding": [%s]}]' % _empty_objects(1_100_000), id="too many values"),
+            pytest.param(b'[{"gearDTOS": %s}]' % _nested_lists(1_000_000), id="nested too deeply"),
         ],
     )
     def test_a_gear_file_that_cannot_be_read_fails_the_import_and_stores_nothing(
@@ -435,6 +448,25 @@ class TestAGarminExportImport:
         )
 
         assert (job["status"], job["error_code"]) == ("failed", "invalid_gear_file")
+        assert activities == []
+
+    @pytest.mark.parametrize(
+        "entries",
+        [
+            pytest.param(b"[%s]" % _empty_objects(1_100_000), id="too many values"),
+            pytest.param(_nested_lists(1_000_000), id="nested too deeply"),
+        ],
+    )
+    def test_a_summary_that_cannot_be_held_or_parsed_fails_the_import_and_stores_nothing(
+        self, sign_in, committed_sessions, entries
+    ):
+        summary = b'[{"summarizedActivitiesExport":%s}]' % entries
+
+        _user, job, activities, _sources = self._import(
+            sign_in, committed_sessions, {_SUMMARY: summary, "ride.gpx": activity_gpx(start=_START)}
+        )
+
+        assert (job["status"], job["error_code"]) == ("failed", "invalid_file")
         assert activities == []
 
     def test_an_export_without_gear_counts_none(self, sign_in, committed_sessions):
@@ -757,11 +789,43 @@ class TestSummary:
             pytest.param(b"\xff\xfe", id="not text"),
             pytest.param(json.dumps({"activities": []}).encode(), id="another shape"),
             pytest.param(json.dumps([{"summarizedActivitiesExport": "none"}]).encode(), id="entries not a list"),
+            pytest.param(b'[{"summarizedActivitiesExport":[%s]}]' % _empty_objects(1_100_000), id="too many values"),
+            pytest.param(b'[{"summarizedActivitiesExport":%s}]' % _nested_lists(1_000_000), id="nested too deeply"),
         ],
     )
     def test_a_summary_that_cannot_be_read_is_not_a_garmin_export(self, content):
         with pytest.raises(core_exceptions.InvalidInputError):
             _source({_SUMMARY: content})
+
+    def test_a_summary_in_many_parts_takes_no_more_memory_than_its_largest_part(self):
+        part = _summary(*(_entry(n, start=_START + timedelta(minutes=n), laps=[{}] * 500) for n in range(1, 101)))
+
+        def peak(parts: int) -> int:
+            members = {_SUMMARY.replace("_0_", f"_{n}_"): part for n in range(parts)}
+            tracemalloc.start()
+            try:
+                assert len(_source(members).entries_by_second) == 100
+                return tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+
+        assert peak(8) < 1.5 * peak(1)
+
+    def test_a_summary_may_list_as_many_activities_as_an_archive_may_hold_files(self):
+        def parts(count: int) -> dict[str, bytes]:
+            entries = [b'{"activityId":%d,"startTimeGmt":%d}' % (n, n * 1000) for n in range(1, count + 1)]
+            halves = entries[: count // 2], entries[count // 2 :]
+            return {
+                _SUMMARY.replace("_0_", f"_{n}_"): b'[{"summarizedActivitiesExport":[%s]}]' % b",".join(half)
+                for n, half in enumerate(halves)
+            }
+
+        assert len(_source(parts(100_000)).entries_by_second) == 100_000
+        with pytest.raises(core_exceptions.InvalidInputError):
+            _source(parts(100_001))
+
+    def test_a_description_is_cut_to_what_an_activity_stores(self):
+        assert _metadata({_SUMMARY: _summary(_entry(description="a" * 3000))}, _START).description == "a" * 2500
 
     def test_an_archive_without_a_summary_is_not_a_garmin_export(self):
         with pytest.raises(core_exceptions.MissingManifestError):

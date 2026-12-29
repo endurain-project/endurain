@@ -311,6 +311,22 @@ class TestADamagedFile:
 
         assert (steps.kind, steps.files_failed) == (_Kind.STEPS, 1)
 
+    def test_files_that_list_too_much_together_are_not_all_read(self, db, user):
+        # Either file is within what an import holds in memory; the two are not.
+        filler = b"[" + b",".join([b"{}"] * 600_000) + b"]"
+        files = {
+            _DAYS.replace("2026-01-01", "2024-01-01"): filler,
+            _DAYS.replace("2026-01-01", "2025-01-01"): filler,
+            _DAYS: [export_summary_day(_DAY, totalSteps=9000)],
+            _BODY: [export_weigh_in(_DAY, 70000.0)],
+        }
+
+        result = _import(db, user, files)
+
+        assert (result[_Kind.STEPS].files_failed, result[_Kind.WEIGHT].files_failed) == (1, 0)
+        assert _one(db, steps_models.HealthSteps).steps == 9000
+        assert _one(db, weight_models.HealthWeight).weight_kg == 70
+
 
 class TestTheFilesOfAnExport:
     def test_an_export_without_health_files_reports_nothing(self, db, user):

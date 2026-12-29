@@ -1,4 +1,4 @@
-"""Tests for ``core.text_imports.read_bounded_csv``."""
+"""Tests for the bounded readers of ``core.text_imports``."""
 
 import csv
 import tracemalloc
@@ -158,3 +158,39 @@ def test_a_wide_header_with_many_short_rows_is_refused_cheaply(tmp_path: Path):
         tracemalloc.stop()
 
     assert peak < 20 * 1024 * 1024
+
+
+class TestJsonBudget:
+    def test_files_within_the_budget_are_parsed(self):
+        budget = core_text_imports.JsonBudget(6)
+
+        assert budget.load(b'[{"a": 1}]') == [{"a": 1}]
+        assert budget.load(b"[1, 2, 3]") == [1, 2, 3]
+
+    def test_a_file_beyond_what_earlier_ones_left_is_refused_and_takes_nothing(self):
+        budget = core_text_imports.JsonBudget(4)
+        budget.load(b"[1, 2]")
+
+        with pytest.raises(core_exceptions.PayloadTooLargeError):
+            budget.load(b"[1, 2, 3]")
+
+        assert budget.load(b"[1, 2]") == [1, 2]
+
+    @pytest.mark.parametrize("encoding", ["utf-8", "utf-16", "utf-32"])
+    def test_every_encoding_json_may_have_is_counted(self, encoding: str):
+        content = "[{}, [], 1]".encode(encoding)
+
+        assert core_text_imports.JsonBudget(20).load(content) == [{}, [], 1]
+        with pytest.raises(core_exceptions.PayloadTooLargeError):
+            core_text_imports.JsonBudget(4).load(content)
+
+    def test_content_that_is_not_json_raises_value_error(self):
+        with pytest.raises(ValueError, match="Expecting"):
+            core_text_imports.JsonBudget(10).load(b"{")
+
+    @pytest.mark.parametrize(("opening", "closing"), [(b"[", b"]"), (b'{"a":', b"}")])
+    def test_content_nested_too_deeply_to_parse_raises_value_error(self, opening: bytes, closing: bytes):
+        content = opening * 1_000_000 + b"1" + closing * 1_000_000
+
+        with pytest.raises(ValueError, match="nested too deeply"):
+            core_text_imports.JsonBudget(1_000_000).load(content)
