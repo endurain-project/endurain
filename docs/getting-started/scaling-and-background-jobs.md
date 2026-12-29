@@ -160,11 +160,13 @@ Set `JOBS_RUN_IN_PROCESS_WORKER=false` for the API and for the worker alike. `RE
     env_file: .env
     environment:
       APP_ROLE: worker
+    healthcheck:
+      disable: true
     depends_on:
       - endurain
 ```
 
-The API applies database migrations at startup; the worker does not. A worker started earlier waits, logging that it is waiting, until the schema is current, then starts claiming jobs.
+The API applies database migrations at startup; the worker does not. A worker started earlier waits, logging that it is waiting, until the schema is current, then starts claiming jobs. A worker serves no HTTP, so its service disables the image's health check, which would report it as unhealthy.
 
 ### Separate workers for background work
 
@@ -185,6 +187,8 @@ Give each queue workers of its own:
     environment:
       APP_ROLE: worker
       JOBS_QUEUES: default
+    healthcheck:
+      disable: true
     depends_on:
       - endurain
 
@@ -194,6 +198,8 @@ Give each queue workers of its own:
     environment:
       APP_ROLE: worker
       JOBS_QUEUES: background
+    healthcheck:
+      disable: true
     depends_on:
       - endurain
 
@@ -203,6 +209,8 @@ Give each queue workers of its own:
     environment:
       APP_ROLE: worker
       JOBS_QUEUES: enrichment
+    healthcheck:
+      disable: true
     depends_on:
       - endurain
 ```

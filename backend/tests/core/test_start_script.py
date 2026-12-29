@@ -140,7 +140,10 @@ def test_start_honours_forwarded_headers_from_a_trusted_proxy(tmp_path: Path) ->
         ("10.0.0.1,::ffff:10.0.0.1,10.0.0.1", "10.0.0.1,::ffff:10.0.0.1"),
         ("2001:db8::1,2001:db8::/32", "2001:db8::1,2001:db8::/32"),
         ("*", "*"),
-        # Only a plain decimal prefix length is translated.
+        ("10.0.0.0/19,10.0.0.1/32", "10.0.0.0/19,::ffff:10.0.0.0/115,10.0.0.1/32,::ffff:10.0.0.1/128"),
+        # Only a decimal prefix length from 0 to 32 is translated.
+        ("10.0.0.0/33", "10.0.0.0/33"),
+        ("10.0.0.1/18446744073709551520", "10.0.0.1/18446744073709551520"),
         ("10.0.0.0/255.0.0.0", "10.0.0.0/255.0.0.0"),
         ("10.0.0.0/08", "10.0.0.0/08"),
         ("10.0.0.0/", "10.0.0.0/"),
@@ -177,7 +180,7 @@ def test_start_listens_on_the_configured_address(tmp_path: Path, env: dict[str, 
     ],
 )
 def test_the_image_health_check_calls_the_configured_address(tmp_path: Path, env: dict[str, str], host: str) -> None:
-    """The image's HEALTHCHECK requests the address uvicorn listens on, an IPv6 one in brackets."""
+    """The image's HEALTHCHECK requests the address uvicorn listens on, past any proxy, an IPv6 one in brackets."""
     match = re.search(r"^HEALTHCHECK .*? CMD (.+)$", DOCKERFILE.read_text(), re.MULTILINE)
     assert match, "HEALTHCHECK is missing from the Dockerfile"
     stub = tmp_path / "curl"
@@ -196,4 +199,4 @@ def test_the_image_health_check_calls_the_configured_address(tmp_path: Path, env
         assert process.returncode == 0
         return stdout.decode().strip()
 
-    assert asyncio.run(run()) == f"-f http://{host}:8080/api/v1/about"
+    assert asyncio.run(run()) == f"-f --noproxy * http://{host}:8080/api/v1/about"

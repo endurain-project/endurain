@@ -241,11 +241,11 @@ append_forwarded_allow_ip() {
 
     # A dual-stack socket (UVICORN_HOST=:: with several workers) reports an IPv4
     # peer as ::ffff:a.b.c.d, which uvicorn does not match with a.b.c.d. The IPv4
-    # prefix length counts from the 96 bits in front of the address.
+    # prefix length, 0 to 32, counts from the 96 bits in front of the address.
     case "$1" in
         *:*) ;;
-        */|*/0?*|*/*[!0-9]*) ;;
-        */*) append_forwarded_allow_ip "::ffff:${1%/*}/$((96 + ${1#*/}))" ;;
+        */[0-9]|*/[12][0-9]|*/3[0-2]) append_forwarded_allow_ip "::ffff:${1%/*}/$((96 + ${1#*/}))" ;;
+        */*) ;;
         *) append_forwarded_allow_ip "::ffff:$1" ;;
     esac
 }
