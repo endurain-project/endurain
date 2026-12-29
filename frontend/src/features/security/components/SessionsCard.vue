@@ -147,8 +147,8 @@ function confirmSignOutEverywhere(): void {
         <div class="flex min-w-0 items-center gap-3">
           <Monitor class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div class="min-w-0">
-            <p v-if="clientAppLabel(session.app)" class="break-words text-item-title">
-              {{ clientAppLabel(session.app) }}
+            <p class="break-words text-item-title">
+              {{ clientAppLabel(session.app) ?? t('settings.security.sessions.unknownApp') }}
             </p>
             <div class="flex min-w-0 items-center gap-2">
               <p class="text-body">{{ sessionLabel(session) }}</p>

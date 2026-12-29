@@ -16,7 +16,7 @@ RunnerUp signs in through the first-party `/auth/login` route, which is meant fo
 
 The SSO hand-off through `ALLOWED_REDIRECT_URIS` is a first-party protocol for Endurain's own apps. [API keys](../integrate/api-keys.md) are the supported path for other applications; see the [first-party sign-in note](../integrate/authentication.md).
 
-Signed in with SSO, Gadgetbridge appears by its name in your list of sessions and on the activities it uploads, whichever version you use. All versions share one [health source](health.md). It can also sign in with your username and password; its session and its uploads then name no app unless Gadgetbridge says which app it is.
+Signed in with SSO, Gadgetbridge appears by its name in your list of sessions and on the activities it uploads, whichever version you use. All versions share one [health source](health.md). It can also sign in with your username and password; its session then reads **Unknown app** and its uploads name none, unless Gadgetbridge says which app it is.
 
 ## Garmin Connect
 

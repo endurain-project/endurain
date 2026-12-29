@@ -80,10 +80,9 @@ describe.each([
     )
   })
 
-  it('is left out when the session names none', () => {
+  it('reads as unknown when the session names none', () => {
     const text = listText(component, { appId: null, appName: null })
 
-    expect(text).toContain('Dart 3 · Android 16')
-    expect(text).not.toContain('Example')
+    expect(text).toMatch(/Unknown app.*Dart 3 · Android 16/s)
   })
 })
