@@ -792,6 +792,50 @@ def _attach(
     return activity_ingestion_constants.RestoreOutcome.RESTORED
 
 
+def _fill_from_lost_file(
+    activity_id: uuid.UUID,
+    target: _Target,
+    file: activity_file_storage_contracts.ActivityFileRef,
+    data: bytes,
+    isolation: platform_providers.IsolationProvider,
+) -> None:
+    """Store what an activity lacks of its own file, whose bytes are at hand again, in one transaction.
+
+    The walks that read these values from the retained files pass an activity whose file is gone, and do not come back.
+    A file that is refused is logged and changes nothing: it is the activity's all the same.
+
+    Args:
+        activity_id: The activity that references the file.
+        target: What is known of it.
+        file: Its file row.
+        data: The file's bytes.
+        isolation: The isolation provider the file is parsed on.
+
+    Raises:
+        ServiceUnavailableError: When the parse could not run, which says nothing of the file.
+    """
+    if file.extension.lower() != _FIT_EXTENSION:
+        return
+    try:
+        parsed_file = _parse(target, file.extension, data, isolation)
+    except core_exceptions.ServiceUnavailableError:
+        raise
+    except core_exceptions.DomainError as err:
+        logger.warning(
+            "Could not read the original file of an activity fetched again",
+            exc_info=err,
+            extra=core_logger.context(activity_id=activity_id, user_id=target.user_id),
+        )
+        return
+    if parsed_file is None:
+        return
+    pairs = _match(activity_id, target, parsed_file)
+    with core_database.SessionLocal() as db:
+        activity_ingestion_recompute_service.stage_missing_heart_rate_source(activity_id, file.file_id, parsed_file, db)
+        activity_ingestion_recompute_service.stage_missing_pool_lengths(activity_id, file.file_id, pairs or [], db)
+        db.commit()
+
+
 def restore_file(
     activity_id: uuid.UUID,
     extension: str,
@@ -804,12 +848,12 @@ def restore_file(
     """Retain again the original file of an activity, fetched again from where it came from.
 
     A file row whose blob is in storage is the activity's still: nothing is written. A row whose blob was lost takes the
-    same bytes back under its key and nothing else changes. Any other file is parsed with no session open: the legs of a
-    multisport file that were synced on their own before groups existed, which share the target's Garmin Connect
-    activity, are regrouped under a new multisport activity that keeps the file; otherwise the activity takes the file,
-    replacing the row whose blob was lost, and is recomputed from it. An activity recomputed from the file has the
-    provider it was fetched from as its primary source. Values the owner, a provider or geocoding owns stay as they are,
-    and ``version`` does not move.
+    same bytes back under its key, and the activity what it lacks of the file: its heart-rate source and its pool
+    lengths. Any other file is parsed with no session open: the legs of a multisport file that were synced on their own
+    before groups existed, which share the target's Garmin Connect activity, are regrouped under a new multisport
+    activity that keeps the file; otherwise the activity takes the file, replacing the row whose blob was lost, and is
+    recomputed from it. An activity recomputed from the file has the provider it was fetched from as its primary source.
+    Values the owner, a provider or geocoding owns stay as they are, and ``version`` does not move.
 
     Args:
         activity_id: The activity, which must not be a leg: a leg's file is its multisport activity's.
@@ -834,7 +878,10 @@ def restore_file(
     if target.file is not None:
         if activity_file_storage_integration.has_blob(target.file, storage):
             return activity_ingestion_constants.RestoreOutcome.PRESENT
-        if activity_file_storage_integration.restore_blob(target.file, data, storage):
+        if core_hashing.sha256_hex(data) == target.file.sha256:
+            # Read before the blob is back: a parse that could not run then leaves the file missing for the retry.
+            _fill_from_lost_file(activity_id, target, target.file, data, isolation)
+            activity_file_storage_integration.restore_blob(target.file, data, storage)
             return activity_ingestion_constants.RestoreOutcome.RESTORED
     try:
         parsed_file = _parse(target, extension, data, isolation)

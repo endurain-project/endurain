@@ -478,6 +478,7 @@ def store_activities_from_file(
         _mark_strava_sources(group_source, result, db)
         created_activities = result.activities
         added = any(_added_something(replaced) for replaced in (result, *leg_results))
+        _fill_existing(result, retained_file_id, parsed_file, db)
         _record_import_items(bulk_source, [result, *leg_results], db)
         retained.attach_if_referenced(db)
         # One commit per group: the parent, its legs, the file's attachment and their events land together.
@@ -531,6 +532,7 @@ def store_activities_from_file(
             _record_import_items(bulk_source, [result], db)
             created_activities.append(result.activity)
             added = added or _added_something(result)
+            _fill_existing(result, retained_file_id, parsed_file, db)
             retained.attach_if_referenced(db)
             # One commit per activity: the row, its components, the file's attachment and the event
             # land together, and a later file failing does not undo this one.
@@ -714,6 +716,26 @@ def _recompute_or_attach(
         return dataclasses.replace(result, activities=[recomputed if recomputed is not None else activity])
     attached = activity_integration.attach_source(activity.id, activity.user_id, source, db)
     return activity_contracts.IngestResult([attached], activity_contracts.IngestOutcome.ATTACHED, source=source)
+
+
+def _fill_existing(
+    result: activity_contracts.IngestResult,
+    file_id: uuid.UUID | None,
+    parsed_file: activity_contracts.ParsedFile,
+    db: Session,
+) -> None:
+    """Stage what the activities a file was imported as before lack of it, now that it is parsed again.
+
+    Args:
+        result: The outcome of the ingestion; one other than ``EXISTING`` changes nothing.
+        file_id: The row the file is retained as, ``None`` when the server keeps no original files.
+        parsed_file: The file.
+        db: The ingestion's session; the caller commits.
+    """
+    if result.outcome is not activity_contracts.IngestOutcome.EXISTING or file_id is None:
+        return
+    for activity in result.activities:
+        activity_ingestion_recompute_service.stage_missing_values(activity, file_id, parsed_file, db)
 
 
 def _release_replaced_file(

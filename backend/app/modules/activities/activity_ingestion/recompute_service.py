@@ -448,3 +448,34 @@ def stage_missing_pool_lengths(
             contributor.clear(swim_id, db)
             contributor.persist(data, swim, db)
     return len(filled)
+
+
+def stage_missing_values(
+    activity: activity_schema.ActivityRead,
+    file_id: uuid.UUID,
+    parsed_file: activity_contracts.ParsedFile,
+    db: Session,
+) -> None:
+    """Stage what a stored activity lacks of its own file, imported again, on the caller's session.
+
+    Args:
+        activity: The stored, top-level activity.
+        file_id: The row of the imported file; nothing is written when the activity references another.
+        parsed_file: What the file yields.
+        db: Database session; the caller commits.
+
+    Raises:
+        ProcessingError: When a component has no registered contributor.
+    """
+    if activity.id is None:
+        return
+    leg_ids = activity_integration.get_leg_ids_by_parent([activity.id], db).get(activity.id, [])
+    legs = get_served_legs(leg_ids, db) if leg_ids else None
+    pairs = match_file(activity.id, start_of(activity), legs, parsed_file)
+    sources = stage_missing_heart_rate_source(activity.id, file_id, parsed_file, db)
+    swims = stage_missing_pool_lengths(activity.id, file_id, pairs or [], db)
+    if sources or swims:
+        logger.debug(
+            "Filled in what an activity lacked of its file, imported again",
+            extra=core_logger.context(activity_id=activity.id, heart_rate_sources=sources, swims=swims),
+        )
